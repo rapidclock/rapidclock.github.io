@@ -182,6 +182,8 @@ class SceneRenderer {
       item.label.textContent = prim.label ?? "";
       item.label.setAttribute("class", `v-node-label${String(prim.label ?? "").length > 3 ? " is-long" : ""}`);
       item.sub.textContent = prim.sub ?? "";
+      item.sub.setAttribute("text-anchor", prim.subPos === "right" ? "start" : "middle");
+      item.sub.setAttribute("class", prim.subPos === "right" ? "v-node-sub is-side" : "v-node-sub");
       item.note.textContent = prim.note ?? "";
     } else if (prim.k === "edge") {
       item.g.setAttribute("class", stateClass("v-edge", prim.state));
@@ -223,8 +225,14 @@ class SceneRenderer {
       item.label.setAttribute("x", geo.x);
       item.label.setAttribute("y", geo.y);
       const below = (p.shape === "rect" ? geo.h / 2 : geo.r) + 15;
-      item.sub.setAttribute("x", geo.x);
-      item.sub.setAttribute("y", geo.y + below);
+      if (p.subPos === "right") {
+        // Beside the node, for graphs where edges run through the space below.
+        item.sub.setAttribute("x", geo.x + (p.shape === "rect" ? geo.w / 2 : geo.r) + 6);
+        item.sub.setAttribute("y", geo.y - (p.shape === "rect" ? geo.h / 2 : geo.r) + 4);
+      } else {
+        item.sub.setAttribute("x", geo.x);
+        item.sub.setAttribute("y", geo.y + below);
+      }
       item.note.setAttribute("x", geo.x);
       item.note.setAttribute("y", geo.y - below + 4);
     } else if (item.k === "edge") {

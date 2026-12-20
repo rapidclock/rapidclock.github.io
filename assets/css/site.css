@@ -1392,6 +1392,12 @@ pre:hover .copy-btn,
   fill: var(--ink-3);
 }
 
+.v-node-sub.is-side {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--ink-2);
+}
+
 .v-node-note {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1431,6 +1437,8 @@ pre:hover .copy-btn,
 .v-edge.is-path path { stroke: var(--v-path); stroke-width: 3.5; }
 .v-edge.is-new path { stroke: var(--v-new); stroke-width: 3; }
 .v-edge.is-muted { opacity: 0.3; }
+.v-edge.is-warn path { stroke: var(--v-warn); stroke-width: 3; stroke-dasharray: 6 4; }
+.v-edge.is-warn .v-edge-label { fill: var(--v-warn); }
 
 .v-edge-label {
   font-family: var(--font-mono);
@@ -1445,6 +1453,7 @@ pre:hover .copy-btn,
 
 .v-edge.is-active .v-edge-label { fill: var(--v-active); }
 .v-edge.is-done .v-edge-label { fill: var(--v-done); }
+.v-edge.is-path .v-edge-label { fill: var(--v-path); }
 
 .v-box rect {
   fill: var(--sunken);

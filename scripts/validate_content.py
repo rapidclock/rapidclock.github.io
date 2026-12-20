@@ -88,6 +88,13 @@ def main() -> int:
         text = path.read_text()
         fm = front_matter(text)
         pages[page_url(path, fm)] = (path, text, fm)
+        # A colon followed by a space inside an unquoted value is invalid
+        # YAML, and Jekyll then silently renders the page without a layout.
+        head = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+        for line in head.group(1).splitlines() if head else []:
+            kv = re.match(r"^([A-Za-z_]+):\s+([^\"'\[{|>].*)$", line)
+            if kv and ": " in kv.group(2):
+                errors.append(f"{path.relative_to(ROOT)}: front matter '{kv.group(1)}' contains ': '; wrap the value in quotes")
 
     known = set(pages) | {"/"}
     nav = nav_urls()

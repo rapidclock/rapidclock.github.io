@@ -1,6 +1,6 @@
 ---
 title: Tree Traversals
-description: Pre-order, in-order, post-order and level-order, what each one is for, and three ways to run them: recursion, an explicit stack, and Morris traversal with no extra memory at all.
+description: Pre-order, in-order, post-order and level-order, what each one is for, and three ways to run them, from plain recursion to Morris traversal with no extra memory at all.
 permalink: /algorithms/tree/traversals/
 level: Beginner
 time: 18 min
