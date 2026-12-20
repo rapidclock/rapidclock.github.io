@@ -53,7 +53,9 @@ def run(lang: str, code: str, workdir: Path) -> subprocess.CompletedProcess:
 
 
 def main() -> int:
-    targets = [Path(p) for p in sys.argv[1:]] or sorted((ROOT / "_docs").rglob("*.md"))
+    args = sys.argv[1:]
+    show = "--show" in args  # print each program's output, to compare languages
+    targets = [Path(p) for p in args if p != "--show"] or sorted((ROOT / "_docs").rglob("*.md"))
     available = {lang: shutil.which(tool) is not None for lang, tool in TOOLS.items()}
     for lang, ok in available.items():
         if not ok:
@@ -76,6 +78,8 @@ def main() -> int:
                 print((result.stderr or result.stdout)[-2000:])
             else:
                 print(f"ok   {rel} [{lang}]")
+                if show:
+                    print(result.stdout.rstrip())
     print(f"\n{checked} programs checked, {failures} failed")
     return 1 if failures else 0
 
