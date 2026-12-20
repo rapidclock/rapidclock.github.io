@@ -153,6 +153,11 @@ def main() -> int:
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
+        # check_examples.py only runs programs with an entry point, so a
+        # Python tab without one would silently go untested.
+        py = re.search(r'data-lang="python".*?```python\n(.*?)```', text, re.S)
+        if py and 'if __name__ == "__main__":' not in py.group(1):
+            errors.append(f'{rel}: the Python tab needs an `if __name__ == "__main__":` block so check_examples.py runs it')
         if not fm.get("description"):
             errors.append(f"{rel}: front matter needs a description")
 
