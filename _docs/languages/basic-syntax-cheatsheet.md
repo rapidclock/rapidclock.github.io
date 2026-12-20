@@ -1,59 +1,94 @@
 ---
-title: Basic Syntax Cheatsheet
-description: Core language fundamentals for Python, Rust, and Go in one fast-reference page.
+title: "Syntax Side by Side: Python, Rust and Go"
+description: The everyday building blocks of Python, Rust and Go next to each other. How each language runs your code, variables and types, strings, conditions and loops, functions, structs and classes, missing values, errors and modules.
+level: Beginner
+time: 40 min
+next:
+  - /languages/arrays/
+  - /languages/language-features/python/
+  - /languages/language-features/rust/
+  - /languages/language-features/go/
 ---
 
-## What This Covers
+## Why it matters
 
-This page is a dense fundamentals reference for day-to-day coding:
+Most of this site shows every example in Python, Rust and Go. You don't need to know all three to follow along, but you do need to be able to **read** all three, and they look more different than they are. Every program needs the same handful of things: values with names, decisions, repetition, functions, a way to group data, a way to say "nothing here", and a way to report failure. This page puts those building blocks side by side, so that when you meet `Option<T>` or `if err != nil` later, you already know which familiar idea it is.
 
-- program structure
-- variables, constants, and types
-- control flow
-- functions and methods
-- error handling
-- composite data modeling
-- modules/packages
-- concurrency basics
-- testing basics
+Each example is a complete program you can run. Pick a tab to see one language; the explanation above each block says what differs.
 
-For deeper topic-focused pages, continue with:
+## The mental model
 
-- [Frameworks]({{ '/languages/frameworks/' | relative_url }})
-- [Functional Programming]({{ '/languages/functional-programming/' | relative_url }})
-- [Arrays]({{ '/languages/arrays/' | relative_url }})
-- [Dictionaries]({{ '/languages/dictionaries/' | relative_url }})
-- [Sets]({{ '/languages/sets/' | relative_url }})
-- [Open, Read & Write to A File]({{ '/languages/file-io/' | relative_url }})
-- [File Formats]({{ '/languages/file-formats/' | relative_url }})
-- [TCP Streams]({{ '/languages/tcp-streams/' | relative_url }})
-- [HTTP Client]({{ '/languages/http-client/' | relative_url }})
+### Step 1: How your code runs
 
-## Program Entry Point and Comments
+**Python** is interpreted. `python3 app.py` reads your source, compiles it to bytecode on the fly, and runs it. You find out about most mistakes when the line runs, not before. Start-up is instant; raw speed is modest.
+
+**Rust** and **Go** are compiled. `cargo build` or `go build` turns the whole program into a native executable before anything runs, and the compiler rejects many mistakes (wrong types, missing cases, misuse of memory) up front. Go's compiler is famously fast and its rules are simple. Rust's compiler checks much more and takes longer, and in exchange catches whole classes of bugs.
+
+### Step 2: Where types are checked
+
+Python is **dynamically typed**: a variable can hold any kind of value, and types are checked when operations run. Type hints (`def f(x: int) -> str`) document intent and let tools like mypy check them, but Python itself ignores them.
+
+Rust and Go are **statically typed**: every variable has one type, fixed at compile time. Both infer types for local variables (`let x = 5`, `x := 5`), so you write fewer of them than you might expect.
+
+### Step 3: What a variable holds
+
+This is the difference that causes the most confusion when you move between the languages.
+
+- A **Python** variable is a name that **refers to** an object. `b = a` makes a second name for the same object.
+- A **Rust** variable **owns** its value. `let b = a` **moves** the value into `b` (for types like `Vec` and `String`), and `a` can't be used any more. To share without moving, you **borrow** with `&a`.
+- A **Go** variable **holds** its value. `b := a` **copies** it. Structs and arrays are copied whole; maps, slices and channels are small headers that point at shared data, so copying them shares the contents. Pointers (`&a`) share explicitly.
+
+The visual below steps through each case.
+
+### Step 4: How failure is reported
+
+Python **raises exceptions**, which unwind the call stack until something catches them. Rust returns a **`Result`** value that is either `Ok(value)` or `Err(error)`, and the compiler makes you deal with it. Go returns an **`error`** as an extra return value, and you check it with `if err != nil`.
+
+## Try it yourself
+
+Pick an example and step through it. Variables are on the left, grouped by stack frame; objects that live on the heap are on the right. Watch which arrows move when a line runs.
+
+{% include viz.html type="memory-model" %}
+
+## A first program
+
+Python runs the file top to bottom; the `if __name__ == "__main__":` guard marks the code to run when the file is executed directly (rather than imported). Rust and Go always start at a function called `main`. Go also needs a `package main` line and imports for anything it uses, including printing.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-# Single-line comment
+# Run with: python3 hello.py
+import sys
 
-def main() -> None:
-    """Docstring-style comment for function purpose."""
-    print("hello")
+
+def greet(name: str) -> str:
+    return f"Hello, {name}!"
+
 
 if __name__ == "__main__":
-    main()
+    print(greet("world"))          # Hello, world!
+    print("Python", sys.version_info.major)  # Python 3
+    # A comment runs to the end of the line.
+    """A string on its own line is often used as a block comment."""
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-// Single-line comment
+// Run with: cargo run   (or: rustc hello.rs && ./hello)
 
-/// Rust doc comment for APIs.
+/// Three slashes make a doc comment, shown by `cargo doc`.
+fn greet(name: &str) -> String {
+    format!("Hello, {name}!") // no semicolon: this is the return value
+}
+
 fn main() {
-    println!("hello");
+    println!("{}", greet("world")); // Hello, world!
+    /* Block comments
+       look like this. */
+    println!("Rust edition 2021"); // Rust edition 2021
 }
 ```
 
@@ -61,1240 +96,76 @@ fn main() {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Run with: go run hello.go
 package main
 
 import "fmt"
 
-// Single-line comment.
+// greet returns a greeting. Comments on exported names are their docs.
+func greet(name string) string {
+	return fmt.Sprintf("Hello, %s!", name)
+}
+
 func main() {
-    fmt.Println("hello")
+	fmt.Println(greet("world")) // Hello, world!
+	/* Block comments
+	   look like this. */
+	fmt.Println("Go") // Go
 }
 ```
 
 </div>
 </div>
 
-## Variables, Constants, and Types
+## Variables, constants and types
+
+Rust variables are immutable unless you write `mut`, which makes it obvious which values change. Go variables are always mutable, and every type has a **zero value** (`0`, `""`, `false`, `nil`) that a variable starts with if you don't assign one. Python has no constants; `UPPER_CASE` names are a convention that says "please don't change this".
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-name: str = "Ada"
-age: int = 20
-pi: float = 3.14159
-is_active: bool = True
+MAX_USERS = 100          # a constant by convention only
 
-# Python constants are a naming convention.
-MAX_RETRIES = 3
+if __name__ == "__main__":
+    count = 3            # int, arbitrary precision
+    price = 9.99         # float (64-bit)
+    name = "Ada"         # str
+    active = True        # bool
+    count = count + 1    # rebinding is always allowed
+    print(count, price, name, active)   # 4 9.99 Ada True
+    print(type(count).__name__, type(price).__name__)  # int float
 
-# Dynamic typing: variable can be rebound.
-value = 10
-value = "ten"
+    big = 2 ** 100       # ints never overflow
+    print(big)           # 1267650600228229401496703205376
+    print(7 / 2, 7 // 2, 7 % 2)   # 3.5 3 1
+    print(int("42") + 1, str(42) + "!", float("2.5"))  # 43 42! 2.5
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn main() {
-    let name: &str = "Ada";
-    let age: u32 = 20;
-    let pi: f64 = 3.14159;
-    let is_active: bool = true;
-
-    const MAX_RETRIES: u8 = 3;
-
-    // Immutable by default; mut enables reassignment.
-    let mut counter = 0;
-    counter += 1;
-
-    println!("{} {} {} {} {}", name, age, pi, is_active, counter);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-const MaxRetries int = 3
-
-func main() {
-    name := "Ada"       // inferred type string
-    var age int = 20
-    pi := 3.14159        // inferred float64
-    isActive := true
-
-    fmt.Println(name, age, pi, isActive, MaxRetries)
-}
-```
-
-</div>
-</div>
-
-## String Formatting and Conversion
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-name = "Ada"
-age = 20
-
-message = f"{name} is {age}"
-parsed = int("42")
-serialized = str(42)
-
-print(message, parsed, serialized)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let name = "Ada";
-    let age = 20;
-
-    let message = format!("{} is {}", name, age);
-    let parsed: i32 = "42".parse()?;
-    let serialized = parsed.to_string();
-
-    println!("{} {} {}", message, parsed, serialized);
-    Ok(())
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "strconv"
-)
-
-func main() {
-    name := "Ada"
-    age := 20
-
-    message := fmt.Sprintf("%s is %d", name, age)
-    parsed, _ := strconv.Atoi("42")
-    serialized := strconv.Itoa(parsed)
-
-    fmt.Println(message, parsed, serialized)
-}
-```
-
-</div>
-</div>
-
-## Strings (Detailed Reference)
-
-Strings are foundational in almost every program, so this section is intentionally dense.
-
-### Mental Model and Immutability
-
-- Python `str`, Rust `String`/`&str`, and Go `string` are immutable text values.
-- "Modify string" operations create new strings.
-- For frequent concatenation in loops, use builder-style patterns.
-
-### Create, Length, Indexing, Slicing
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-s = "hello"
-print(len(s))      # 5
-print(s[0])        # 'h'
-print(s[-1])       # 'o'
-print(s[1:4])      # 'ell'
-print(s[:3], s[3:])  # 'hel' 'lo'
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let s = "hello"; // &str
-    println!("{}", s.len()); // byte length (ASCII here => 5)
-
-    // Rust strings are UTF-8; direct indexing like s[0] is not allowed.
-    // Use chars() for scalar values, or byte slices only on valid boundaries.
-    let first = s.chars().next().unwrap_or('?');
-    let sub = &s[1..4]; // valid because ASCII boundaries here
-    println!("{} {}", first, sub); // h ell
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    s := "hello"
-    fmt.Println(len(s)) // byte length (ASCII => 5)
-    fmt.Printf("%c\n", s[0])
-    fmt.Println(s[1:4]) // ell
-}
-```
-
-</div>
-</div>
-
-### Unicode and "Character" Pitfalls
-
-What beginners often miss:
-
-- Python indexing is Unicode code-point based.
-- Rust and Go string length is bytes, not "characters."
-- In Go, use `[]rune` when you need code-point indexing.
-- In Rust, iterate with `.chars()` for code-point-level logic.
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-s = "cafe\u0301"      # 'e' + combining accent
-print(s, len(s))      # visually "café", length may surprise you
-for ch in s:
-    print(repr(ch))
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let s = "你好";
-    println!("bytes = {}", s.len()); // 6 bytes in UTF-8
-    println!("chars = {}", s.chars().count()); // 2 Unicode scalar values
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    s := "你好"
-    fmt.Println("bytes =", len(s))      // 6
-    fmt.Println("runes =", len([]rune(s))) // 2
-}
-```
-
-</div>
-</div>
-
-### Search, Contains, Prefix, Suffix
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-s = "the quick brown fox"
-
-print("quick" in s)            # contains
-print(s.find("brown"))         # index or -1
-print(s.startswith("the"))     # True
-print(s.endswith("fox"))       # True
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let s = "the quick brown fox";
-    println!("{}", s.contains("quick"));
-    println!("{:?}", s.find("brown")); // Some(byte_index)
-    println!("{}", s.starts_with("the"));
-    println!("{}", s.ends_with("fox"));
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "strings"
-)
-
-func main() {
-    s := "the quick brown fox"
-    fmt.Println(strings.Contains(s, "quick"))
-    fmt.Println(strings.Index(s, "brown"))
-    fmt.Println(strings.HasPrefix(s, "the"))
-    fmt.Println(strings.HasSuffix(s, "fox"))
-}
-```
-
-</div>
-</div>
-
-### Split, Join, Replace, Trim, Case
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-raw = "  apple,banana,pear  "
-parts = raw.strip().split(",")
-joined = " | ".join(parts)
-updated = joined.replace("pear", "orange")
-
-print(parts)             # ['apple', 'banana', 'pear']
-print(updated.upper())   # APPLE | BANANA | ORANGE
-print(updated.lower())   # apple | banana | orange
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let raw = "  apple,banana,pear  ";
-    let parts: Vec<&str> = raw.trim().split(',').collect();
-    let joined = parts.join(" | ");
-    let updated = joined.replace("pear", "orange");
-
-    println!("{:?}", parts);
-    println!("{}", updated.to_uppercase());
-    println!("{}", updated.to_lowercase());
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "strings"
-)
-
-func main() {
-    raw := "  apple,banana,pear  "
-    parts := strings.Split(strings.TrimSpace(raw), ",")
-    joined := strings.Join(parts, " | ")
-    updated := strings.ReplaceAll(joined, "pear", "orange")
-
-    fmt.Println(parts)
-    fmt.Println(strings.ToUpper(updated))
-    fmt.Println(strings.ToLower(updated))
-}
-```
-
-</div>
-</div>
-
-### Iterate Over Text
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-s = "abc"
-for i, ch in enumerate(s):
-    print(i, ch)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let s = "abc";
-    for (i, ch) in s.chars().enumerate() {
-        println!("{} {}", i, ch);
-    }
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    s := "abc"
-    for i, r := range s { // i is byte index, r is rune
-        fmt.Println(i, string(r))
-    }
-}
-```
-
-</div>
-</div>
-
-### Efficient String Building (Many Concats)
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-parts = []
-for i in range(5):
-    parts.append(f"item-{i}")
-result = ",".join(parts)
-print(result)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-use std::fmt::Write;
+const MAX_USERS: u32 = 100; // constants need a type
 
 fn main() {
-    let mut out = String::new();
-    for i in 0..5 {
-        if i > 0 {
-            out.push(',');
-        }
-        write!(&mut out, "item-{}", i).expect("write to string");
-    }
-    println!("{}", out);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "strconv"
-    "strings"
-)
-
-func main() {
-    var b strings.Builder
-    for i := 0; i < 5; i++ {
-        if i > 0 {
-            b.WriteByte(',')
-        }
-        b.WriteString("item-")
-        b.WriteString(strconv.Itoa(i))
-    }
-    fmt.Println(b.String())
-}
-```
-
-</div>
-</div>
-
-### Basic Regex
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-import re
-
-text = "Order IDs: A-100, B-250, C-999"
-ids = re.findall(r"[A-Z]-\\d+", text)
-print(ids)  # ['A-100', 'B-250', 'C-999']
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-// Cargo.toml: regex = "1"
-use regex::Regex;
-
-fn main() {
-    let text = "Order IDs: A-100, B-250, C-999";
-    let re = Regex::new(r"[A-Z]-\\d+").expect("valid regex");
-    let ids: Vec<&str> = re.find_iter(text).map(|m| m.as_str()).collect();
-    println!("{:?}", ids);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "regexp"
-)
-
-func main() {
-    text := "Order IDs: A-100, B-250, C-999"
-    re := regexp.MustCompile(`[A-Z]-\\d+`)
-    ids := re.FindAllString(text, -1)
-    fmt.Println(ids)
-}
-```
-
-</div>
-</div>
-
-### String and Bytes (Encoding Boundaries)
-
-Use bytes when:
-
-- reading/writing network payloads
-- parsing binary formats
-- working with explicit encodings
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-s = "hello"
-b = s.encode("utf-8")
-print(b)                 # b'hello'
-print(b.decode("utf-8")) # hello
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let s = String::from("hello");
-    let bytes = s.as_bytes();
-    println!("{:?}", bytes);
-    let back = std::str::from_utf8(bytes).expect("valid utf-8");
-    println!("{}", back);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    s := "hello"
-    b := []byte(s)
-    fmt.Println(b)
-    fmt.Println(string(b))
-}
-```
-
-</div>
-</div>
-
-## Conditionals and Multi-Branch Logic
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-status = 503
-
-if status == 200:
-    result = "ok"
-elif 500 <= status < 600:
-    result = "server error"
-else:
-    result = "other"
-
-print(result)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let status = 503;
-
-    let result = if status == 200 {
-        "ok"
-    } else if (500..600).contains(&status) {
-        "server error"
-    } else {
-        "other"
-    };
-
-    println!("{}", result);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    status := 503
-
-    var result string
-    switch {
-    case status == 200:
-        result = "ok"
-    case status >= 500 && status < 600:
-        result = "server error"
-    default:
-        result = "other"
-    }
-
-    fmt.Println(result)
-}
-```
-
-</div>
-</div>
-
-## Loops and Iteration
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-nums = [10, 20, 30]
-
-for i, v in enumerate(nums):
-    print(i, v)
-
-n = 3
-while n > 0:
-    print("tick", n)
-    n -= 1
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let nums = [10, 20, 30];
-
-    for (i, v) in nums.iter().enumerate() {
-        println!("{} {}", i, v);
-    }
-
-    let mut n = 3;
-    while n > 0 {
-        println!("tick {}", n);
-        n -= 1;
-    }
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    nums := []int{10, 20, 30}
-
-    for i, v := range nums {
-        fmt.Println(i, v)
-    }
-
-    n := 3
-    for n > 0 {
-        fmt.Println("tick", n)
-        n--
-    }
-}
-```
-
-</div>
-</div>
-
-## Functions, Methods, and Return Values
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-class Rectangle:
-    def __init__(self, w: float, h: float) -> None:
-        self.w = w
-        self.h = h
-
-    def area(self) -> float:
-        return self.w * self.h
-
-
-def clamp(x: int, lo: int, hi: int) -> int:
-    return max(lo, min(hi, x))
-
-r = Rectangle(3, 4)
-print(r.area(), clamp(12, 0, 10))
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-struct Rectangle {
-    w: f64,
-    h: f64,
-}
-
-impl Rectangle {
-    fn area(&self) -> f64 {
-        self.w * self.h
-    }
-}
-
-fn clamp(x: i32, lo: i32, hi: i32) -> i32 {
-    x.max(lo).min(hi)
-}
-
-fn main() {
-    let r = Rectangle { w: 3.0, h: 4.0 };
-    println!("{} {}", r.area(), clamp(12, 0, 10));
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-type Rectangle struct {
-    W float64
-    H float64
-}
-
-func (r Rectangle) Area() float64 {
-    return r.W * r.H
-}
-
-func clamp(x, lo, hi int) int {
-    if x < lo {
-        return lo
-    }
-    if x > hi {
-        return hi
-    }
-    return x
-}
-
-func main() {
-    r := Rectangle{W: 3, H: 4}
-    fmt.Println(r.Area(), clamp(12, 0, 10))
-}
-```
-
-</div>
-</div>
-
-## Error Handling
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-def parse_port(raw: str) -> int:
-    port = int(raw)
-    if not (1 <= port <= 65535):
-        raise ValueError("port out of range")
-    return port
-
-try:
-    print(parse_port("8080"))
-except ValueError as exc:
-    print("error:", exc)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn parse_port(raw: &str) -> Result<u16, String> {
-    let port: u16 = raw.parse().map_err(|_| "invalid integer".to_string())?;
-    if port == 0 {
-        return Err("port out of range".to_string());
-    }
-    Ok(port)
-}
-
-fn main() {
-    match parse_port("8080") {
-        Ok(port) => println!("{}", port),
-        Err(err) => eprintln!("error: {}", err),
-    }
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "errors"
-    "fmt"
-    "strconv"
-)
-
-func parsePort(raw string) (int, error) {
-    port, err := strconv.Atoi(raw)
-    if err != nil {
-        return 0, fmt.Errorf("invalid integer: %w", err)
-    }
-    if port < 1 || port > 65535 {
-        return 0, errors.New("port out of range")
-    }
-    return port, nil
-}
-
-func main() {
-    port, err := parsePort("8080")
-    if err != nil {
-        fmt.Println("error:", err)
-        return
-    }
-    fmt.Println(port)
-}
-```
-
-</div>
-</div>
-
-## Collections and Filtering/Mapping
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-nums = [1, 2, 3, 4, 5]
-
-evens = [x for x in nums if x % 2 == 0]
-squares = [x * x for x in nums]
-
-print(evens)   # [2, 4]
-print(squares) # [1, 4, 9, 16, 25]
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let nums = [1, 2, 3, 4, 5];
-
-    let evens: Vec<i32> = nums.into_iter().filter(|x| x % 2 == 0).collect();
-    let squares: Vec<i32> = nums.into_iter().map(|x| x * x).collect();
-
-    println!("{:?}", evens);   // [2, 4]
-    println!("{:?}", squares); // [1, 4, 9, 16, 25]
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    nums := []int{1, 2, 3, 4, 5}
-
-    evens := []int{}
-    squares := make([]int, 0, len(nums))
-
-    for _, x := range nums {
-        if x%2 == 0 {
-            evens = append(evens, x)
-        }
-        squares = append(squares, x*x)
-    }
-
-    fmt.Println(evens)   // [2 4]
-    fmt.Println(squares) // [1 4 9 16 25]
-}
-```
-
-</div>
-</div>
-
-## Modules and Package Imports
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-# file: math_utils.py
-
-def add(a: int, b: int) -> int:
-    return a + b
-
-# file: main.py
-from math_utils import add
-
-print(add(2, 3))
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-// file: src/math_utils.rs
-pub fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-
-// file: src/main.rs
-mod math_utils;
-
-fn main() {
-    println!("{}", math_utils::add(2, 3));
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-// file: mathutils/mathutils.go
-package mathutils
-
-func Add(a, b int) int {
-    return a + b
-}
-
-// file: main.go
-package main
-
-import (
-    "fmt"
-    "your-module/mathutils"
-)
-
-func main() {
-    fmt.Println(mathutils.Add(2, 3))
-}
-```
-
-</div>
-</div>
-
-## Concurrency Basics
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-import threading
-
-counter = 0
-lock = threading.Lock()
-
-def worker() -> None:
-    global counter
-    for _ in range(10000):
-        with lock:
-            counter += 1
-
-threads = [threading.Thread(target=worker) for _ in range(4)]
-for t in threads:
-    t.start()
-for t in threads:
-    t.join()
-
-print(counter)  # 40000
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-use std::sync::{Arc, Mutex};
-use std::thread;
-
-fn main() {
-    let counter = Arc::new(Mutex::new(0));
-    let mut handles = Vec::new();
-
-    for _ in 0..4 {
-        let c = Arc::clone(&counter);
-        handles.push(thread::spawn(move || {
-            for _ in 0..10_000 {
-                *c.lock().expect("mutex poisoned") += 1;
-            }
-        }));
-    }
-
-    for h in handles {
-        h.join().expect("thread panicked");
-    }
-
-    println!("{}", *counter.lock().expect("mutex poisoned")); // 40000
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-func main() {
-    counter := 0
-    var mu sync.Mutex
-    var wg sync.WaitGroup
-
-    for i := 0; i < 4; i++ {
-        wg.Add(1)
-        go func() {
-            defer wg.Done()
-            for j := 0; j < 10000; j++ {
-                mu.Lock()
-                counter++
-                mu.Unlock()
-            }
-        }()
-    }
-
-    wg.Wait()
-    fmt.Println(counter) // 40000
-}
-```
-
-</div>
-</div>
-
-## Testing Basics
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-# file: test_math_utils.py
-
-def add(a: int, b: int) -> int:
-    return a + b
-
-
-def test_add() -> None:
-    assert add(2, 3) == 5
-```
-
-Run with `pytest`.
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn add_works() {
-        assert_eq!(add(2, 3), 5);
-    }
-}
-```
-
-Run with `cargo test`.
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-// file: mathutils_test.go
-package mathutils
-
-import "testing"
-
-func Add(a, b int) int {
-    return a + b
-}
-
-func TestAdd(t *testing.T) {
-    if got := Add(2, 3); got != 5 {
-        t.Fatalf("Add(2,3)=%d, want 5", got)
-    }
-}
-```
-
-Run with `go test ./...`.
-
-</div>
-</div>
-
-## Data Models: Classes, Structs, and Methods
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-from dataclasses import dataclass
-
-
-@dataclass
-class User:
-    id: int
-    email: str
-
-    def masked_email(self) -> str:
-        name, domain = self.email.split("@", 1)
-        return f"{name[0]}***@{domain}"
-
-
-u = User(id=7, email="ada@example.com")
-print(u.masked_email())
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-#[derive(Debug)]
-struct User {
-    id: u64,
-    email: String,
-}
-
-impl User {
-    fn new(id: u64, email: impl Into<String>) -> Self {
-        Self { id, email: email.into() }
-    }
-
-    fn masked_email(&self) -> String {
-        if let Some((name, domain)) = self.email.split_once('@') {
-            let first = name.chars().next().unwrap_or('*');
-            return format!("{}***@{}", first, domain);
-        }
-        "***".to_string()
-    }
-}
-
-fn main() {
-    let u = User::new(7, "ada@example.com");
-    println!("{}", u.masked_email());
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import (
-	"fmt"
-	"strings"
-)
-
-type User struct {
-	ID    int64
-	Email string
-}
-
-func (u User) MaskedEmail() string {
-	parts := strings.SplitN(u.Email, "@", 2)
-	if len(parts) != 2 || len(parts[0]) == 0 {
-		return "***"
-	}
-	return fmt.Sprintf("%c***@%s", parts[0][0], parts[1])
-}
-
-func main() {
-	u := User{ID: 7, Email: "ada@example.com"}
-	fmt.Println(u.MaskedEmail())
-}
-```
-
-</div>
-</div>
-
-## Optional / Null-Like Values
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-from typing import Optional
-
-
-def parse_age(raw: str) -> Optional[int]:
-    raw = raw.strip()
-    if not raw:
-        return None
-    return int(raw)
-
-
-age = parse_age("42")
-if age is None:
-    print("missing")
-else:
-    print(age + 1)
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn parse_age(raw: &str) -> Option<u32> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    trimmed.parse::<u32>().ok()
-}
-
-fn main() {
-    match parse_age("42") {
-        Some(age) => println!("{}", age + 1),
-        None => println!("missing"),
-    }
+    let mut count = 3; // i32 by default; `mut` allows changes
+    let price = 9.99; // f64
+    let name = "Ada"; // &str, a borrowed string slice
+    let active = true; // bool
+    count += 1;
+    println!("{count} {price} {name} {active}"); // 4 9.99 Ada true
+
+    let small: u8 = 255; // explicit type: unsigned 8-bit
+    println!("{:?}", small.checked_add(1)); // None (would overflow)
+    println!("{} {} {}", 7 / 2, 7 % 2, 7.0 / 2.0); // 3 1 3.5
+
+    let parsed: i32 = "42".parse().unwrap(); // parse can fail; unwrap panics if so
+    println!("{} {}", parsed + 1, MAX_USERS); // 43 100
+
+    let x = 5;
+    let x = x * 2; // shadowing: a new variable with the same name
+    println!("{x}"); // 10
 }
 ```
 
@@ -1307,67 +178,497 @@ package main
 import (
 	"fmt"
 	"strconv"
+)
+
+const MaxUsers = 100 // untyped constant
+
+func main() {
+	count := 3 // int; := declares and infers
+	price := 9.99
+	name := "Ada"
+	active := true
+	count++
+	fmt.Println(count, price, name, active) // 4 9.99 Ada true
+
+	var total int                       // zero value: 0
+	var label string                    // zero value: ""
+	fmt.Printf("%d %q\n", total, label) // 0 ""
+
+	var small uint8 = 255
+	small++                        // wraps around silently
+	fmt.Println(small)             // 0
+	fmt.Println(7/2, 7%2, 7.0/2.0) // 3 1 3.5
+
+	n, err := strconv.Atoi("42")    // conversions return an error too
+	fmt.Println(n+1, err, MaxUsers) // 43 <nil> 100
+}
+```
+
+</div>
+</div>
+
+## Strings and formatting
+
+All three store text as UTF-8 under the hood, but they disagree on what `len` counts. Python counts **characters** (code points). Rust and Go count **bytes**, so `"héllo"` has length 6 there. Python strings are immutable, as are Go strings; Rust has two types, `&str` (a borrowed view) and `String` (an owned, growable buffer).
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+if __name__ == "__main__":
+    word = "héllo"
+    print(len(word), word.upper(), word[1], word[1:3])   # 5 HÉLLO é él
+    print(len(word.encode("utf-8")))                     # 6 bytes
+
+    name, score = "Ada", 93.456
+    print(f"{name} scored {score:.1f}")         # Ada scored 93.5
+    print(f"[{name:>6}] [{name:<6}] [{7:03d}]")  # [   Ada] [Ada   ] [007]
+
+    csv = " a, b ,c "
+    parts = [p.strip() for p in csv.split(",")]
+    print(parts, "-".join(parts))               # ['a', 'b', 'c'] a-b-c
+    print("llo" in word, word.startswith("hé"), word.replace("l", "L"))  # True True héLLo
+
+    # Building a big string: collect pieces, join once.
+    print(", ".join(str(n) for n in range(5)))  # 0, 1, 2, 3, 4
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn main() {
+    let word = "héllo";
+    println!("{} {}", word.len(), word.chars().count()); // 6 5
+    println!("{}", word.to_uppercase()); // HÉLLO
+    println!("{:?}", word.chars().nth(1)); // Some('é')
+    // &word[1..3] is a byte range: it is "é" here, and slicing
+    // through the middle of a character would panic.
+    println!("{}", &word[1..3]); // é
+
+    let (name, score) = ("Ada", 93.456);
+    println!("{name} scored {score:.1}"); // Ada scored 93.5
+    println!("[{name:>6}] [{name:<6}] [{:03}]", 7); // [   Ada] [Ada   ] [007]
+
+    let parts: Vec<&str> = " a, b ,c ".split(',').map(|p| p.trim()).collect();
+    println!("{:?} {}", parts, parts.join("-")); // ["a", "b", "c"] a-b-c
+    println!("{} {}", word.contains("llo"), word.replace('l', "L")); // true héLLo
+
+    let mut s = String::new(); // owned and growable
+    for n in 0..5 {
+        if !s.is_empty() {
+            s.push_str(", ");
+        }
+        s.push_str(&n.to_string());
+    }
+    println!("{s}"); // 0, 1, 2, 3, 4
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
+
+func main() {
+	word := "héllo"
+	fmt.Println(len(word), utf8.RuneCountInString(word)) // 6 5
+	fmt.Println(strings.ToUpper(word))                   // HÉLLO
+	fmt.Println(string([]rune(word)[1]))                 // é
+	fmt.Println(word[1], word[1:3])                      // 195 é  (a byte, then a byte range)
+
+	name, score := "Ada", 93.456
+	fmt.Printf("%s scored %.1f\n", name, score)        // Ada scored 93.5
+	fmt.Printf("[%6s] [%-6s] [%03d]\n", name, name, 7) // [   Ada] [Ada   ] [007]
+
+	var parts []string
+	for _, p := range strings.Split(" a, b ,c ", ",") {
+		parts = append(parts, strings.TrimSpace(p))
+	}
+	fmt.Println(parts, strings.Join(parts, "-"))                                   // [a b c] a-b-c
+	fmt.Println(strings.Contains(word, "llo"), strings.ReplaceAll(word, "l", "L")) // true héLLo
+
+	var b strings.Builder // efficient for many appends
+	for n := 0; n < 5; n++ {
+		if n > 0 {
+			b.WriteString(", ")
+		}
+		fmt.Fprintf(&b, "%d", n)
+	}
+	fmt.Println(b.String()) // 0, 1, 2, 3, 4
+}
+```
+
+</div>
+</div>
+
+## Conditions and loops
+
+Python uses indentation for blocks; Rust and Go use braces and don't need parentheses around conditions. In Rust, `if` and `match` are **expressions** that produce a value, and `match` must cover every case. Go has only one loop keyword, `for`, which also does the job of `while`.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def grade(score: int) -> str:
+    if score >= 90:
+        return "A"
+    elif score >= 75:
+        return "B"
+    else:
+        return "C"
+
+
+def describe(command: str) -> str:
+    match command.split():
+        case ["go", direction]:
+            return f"moving {direction}"
+        case ["quit" | "exit"]:
+            return "bye"
+        case _:
+            return "unknown"
+
+
+if __name__ == "__main__":
+    print([grade(s) for s in (95, 80, 40)])        # ['A', 'B', 'C']
+    print(describe("go north"), describe("exit"))  # moving north bye
+    label = "even" if 4 % 2 == 0 else "odd"        # conditional expression
+    print(label)                                   # even
+
+    for i in range(3):
+        print(i, end=" ")                          # 0 1 2
+    print()
+    for i, fruit in enumerate(["fig", "kiwi"]):
+        print(i, fruit, end="; ")                  # 0 fig; 1 kiwi;
+    print()
+    n = 10
+    while n > 1:
+        n //= 2
+    print(n)                                       # 1
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn grade(score: u32) -> char {
+    if score >= 90 {
+        'A'
+    } else if score >= 75 {
+        'B'
+    } else {
+        'C'
+    }
+}
+
+fn describe(command: &str) -> String {
+    let words: Vec<&str> = command.split_whitespace().collect();
+    match words.as_slice() {
+        ["go", direction] => format!("moving {direction}"),
+        ["quit"] | ["exit"] => "bye".to_string(),
+        _ => "unknown".to_string(),
+    }
+}
+
+fn main() {
+    let grades: Vec<char> = [95, 80, 40].iter().map(|&s| grade(s)).collect();
+    println!("{:?}", grades); // ['A', 'B', 'C']
+    println!("{} {}", describe("go north"), describe("exit")); // moving north bye
+    let label = if 4 % 2 == 0 { "even" } else { "odd" }; // if is an expression
+    println!("{label}"); // even
+
+    for i in 0..3 {
+        print!("{i} "); // 0 1 2
+    }
+    println!();
+    for (i, fruit) in ["fig", "kiwi"].iter().enumerate() {
+        print!("{i} {fruit}; "); // 0 fig; 1 kiwi;
+    }
+    println!();
+    let mut n = 10;
+    while n > 1 {
+        n /= 2;
+    }
+    println!("{n}"); // 1
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
 	"strings"
 )
 
-func parseAge(raw string) (*int, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return nil, nil
+func grade(score int) string {
+	switch {
+	case score >= 90:
+		return "A"
+	case score >= 75:
+		return "B"
+	default:
+		return "C"
 	}
-	n, err := strconv.Atoi(raw)
-	if err != nil {
-		return nil, err
+}
+
+func describe(command string) string {
+	words := strings.Fields(command)
+	switch {
+	case len(words) == 2 && words[0] == "go":
+		return "moving " + words[1]
+	case len(words) == 1 && (words[0] == "quit" || words[0] == "exit"):
+		return "bye"
 	}
-	return &n, nil
+	return "unknown"
 }
 
 func main() {
-	age, err := parseAge("42")
-	if err != nil {
-		fmt.Println("invalid age")
-		return
+	fmt.Println(grade(95), grade(80), grade(40))        // A B C
+	fmt.Println(describe("go north"), describe("exit")) // moving north bye
+
+	label := "odd" // no conditional expression in Go
+	if 4%2 == 0 {
+		label = "even"
 	}
-	if age == nil {
-		fmt.Println("missing")
-		return
+	fmt.Println(label) // even
+
+	for i := 0; i < 3; i++ {
+		fmt.Print(i, " ") // 0 1 2
 	}
-	fmt.Println(*age + 1)
+	fmt.Println()
+	for i, fruit := range []string{"fig", "kiwi"} {
+		fmt.Print(i, " ", fruit, "; ") // 0 fig; 1 kiwi;
+	}
+	fmt.Println()
+	n := 10
+	for n > 1 { // Go's "while"
+		n /= 2
+	}
+	fmt.Println(n) // 1
 }
 ```
 
 </div>
 </div>
 
-## CLI Arguments and Environment Variables
+## Functions and closures
+
+All three have first-class functions: you can store them in variables, pass them around and return them. A **closure** is a function that captures variables from where it was defined. Python has default and keyword arguments; Rust and Go don't, and use separate functions, option structs or builders instead. Go and Python can return several values; Rust returns a tuple.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-import argparse
-import os
+from collections.abc import Callable
 
-parser = argparse.ArgumentParser()
-parser.add_argument("--port", type=int, default=8080)
-args = parser.parse_args()
 
-env_mode = os.getenv("APP_ENV", "dev")
-print(args.port, env_mode)
+def divide(a: int, b: int) -> tuple[int, int]:
+    return a // b, a % b              # returns a tuple
+
+
+def connect(host: str, port: int = 443, *, timeout: float = 5.0) -> str:
+    return f"{host}:{port} (timeout {timeout}s)"
+
+
+def make_counter() -> Callable[[], int]:
+    count = 0
+
+    def next_value() -> int:
+        nonlocal count                # assign to the captured variable
+        count += 1
+        return count
+
+    return next_value
+
+
+if __name__ == "__main__":
+    q, r = divide(17, 5)
+    print(q, r)                                   # 3 2
+    print(connect("example.com"))                 # example.com:443 (timeout 5.0s)
+    print(connect("db", 5432, timeout=1))         # db:5432 (timeout 1s)
+    counter = make_counter()
+    print(counter(), counter(), counter())        # 1 2 3
+    double = lambda x: x * 2
+    print(list(map(double, [1, 2, 3])))           # [2, 4, 6]
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::env;
+fn divide(a: i32, b: i32) -> (i32, i32) {
+    (a / b, a % b)
+}
+
+fn connect(host: &str, port: Option<u16>) -> String {
+    format!("{host}:{}", port.unwrap_or(443)) // no default arguments
+}
+
+// Returns a closure that owns its counter (`move`).
+fn make_counter() -> impl FnMut() -> u32 {
+    let mut count = 0;
+    move || {
+        count += 1;
+        count
+    }
+}
+
+fn apply(f: impl Fn(i32) -> i32, values: &[i32]) -> Vec<i32> {
+    values.iter().map(|&v| f(v)).collect()
+}
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let port = args.get(1).and_then(|s| s.parse::<u16>().ok()).unwrap_or(8080);
-    let app_env = env::var("APP_ENV").unwrap_or_else(|_| "dev".to_string());
+    let (q, r) = divide(17, 5);
+    println!("{q} {r}"); // 3 2
+    println!("{}", connect("example.com", None)); // example.com:443
+    println!("{}", connect("db", Some(5432))); // db:5432
+    let mut counter = make_counter();
+    println!("{} {} {}", counter(), counter(), counter()); // 1 2 3
+    let double = |x| x * 2;
+    println!("{:?}", apply(double, &[1, 2, 3])); // [2, 4, 6]
+}
+```
 
-    println!("port={} env={}", port, app_env);
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+func divide(a, b int) (int, int) {
+	return a / b, a % b
+}
+
+// Variadic: any number of ints, received as a slice.
+func sum(nums ...int) int {
+	total := 0
+	for _, n := range nums {
+		total += n
+	}
+	return total
+}
+
+func makeCounter() func() int {
+	count := 0
+	return func() int {
+		count++ // closures capture variables by reference
+		return count
+	}
+}
+
+func apply(f func(int) int, values []int) []int {
+	out := make([]int, 0, len(values))
+	for _, v := range values {
+		out = append(out, f(v))
+	}
+	return out
+}
+
+func main() {
+	q, r := divide(17, 5)
+	fmt.Println(q, r)            // 3 2
+	fmt.Println(sum(1, 2, 3, 4)) // 10
+	counter := makeCounter()
+	fmt.Println(counter(), counter(), counter()) // 1 2 3
+	double := func(x int) int { return x * 2 }
+	fmt.Println(apply(double, []int{1, 2, 3})) // [2 4 6]
+}
+```
+
+</div>
+</div>
+
+## Structs, classes and methods
+
+Python groups data and behaviour in **classes**; `@dataclass` writes the boring parts (constructor, printing, equality) for you. Rust and Go use **structs** for data and attach methods separately (`impl` blocks in Rust, receiver functions in Go). Neither has inheritance: shared behaviour comes from traits (Rust) and interfaces (Go), which the next section's pages cover in depth.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Account:
+    owner: str
+    balance: int = 0
+    history: list[int] = field(default_factory=list)
+
+    def deposit(self, amount: int) -> None:
+        if amount <= 0:
+            raise ValueError("deposit must be positive")
+        self.balance += amount
+        self.history.append(amount)
+
+    @property
+    def is_empty(self) -> bool:
+        return self.balance == 0
+
+
+if __name__ == "__main__":
+    acct = Account("Ada")
+    print(acct.is_empty)            # True
+    acct.deposit(50)
+    acct.deposit(25)
+    print(acct)                     # Account(owner='Ada', balance=75, history=[50, 25])
+    print(acct == Account("Ada", 75, [50, 25]))  # True
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+#[derive(Debug, PartialEq)]
+struct Account {
+    owner: String,
+    balance: i64,
+    history: Vec<i64>,
+}
+
+impl Account {
+    // An associated function: called as Account::new, like a constructor.
+    fn new(owner: &str) -> Self {
+        Account { owner: owner.to_string(), balance: 0, history: Vec::new() }
+    }
+
+    // &mut self: this method changes the account.
+    fn deposit(&mut self, amount: i64) -> Result<(), String> {
+        if amount <= 0 {
+            return Err("deposit must be positive".to_string());
+        }
+        self.balance += amount;
+        self.history.push(amount);
+        Ok(())
+    }
+
+    // &self: read-only access.
+    fn is_empty(&self) -> bool {
+        self.balance == 0
+    }
+}
+
+fn main() {
+    let mut acct = Account::new("Ada");
+    println!("{}", acct.is_empty()); // true
+    acct.deposit(50).unwrap();
+    acct.deposit(25).unwrap();
+    println!("{:?}", acct); // Account { owner: "Ada", balance: 75, history: [50, 25] }
+    let same = Account { owner: "Ada".into(), balance: 75, history: vec![50, 25] };
+    println!("{}", acct == same); // true
 }
 ```
 
@@ -1378,55 +679,99 @@ fn main() {
 package main
 
 import (
-	"flag"
+	"errors"
 	"fmt"
-	"os"
 )
 
-func main() {
-	port := flag.Int("port", 8080, "server port")
-	flag.Parse()
+type Account struct {
+	Owner   string // capitalised fields are visible to other packages
+	Balance int
+	History []int
+}
 
-	env := os.Getenv("APP_ENV")
-	if env == "" {
-		env = "dev"
+// NewAccount is the usual constructor convention.
+func NewAccount(owner string) *Account {
+	return &Account{Owner: owner}
+}
+
+// A pointer receiver: the method can change the account.
+func (a *Account) Deposit(amount int) error {
+	if amount <= 0 {
+		return errors.New("deposit must be positive")
 	}
+	a.Balance += amount
+	a.History = append(a.History, amount)
+	return nil
+}
 
-	fmt.Printf("port=%d env=%s\n", *port, env)
+// A value receiver: works on a copy, fine for reading.
+func (a Account) IsEmpty() bool {
+	return a.Balance == 0
+}
+
+func main() {
+	acct := NewAccount("Ada")
+	fmt.Println(acct.IsEmpty()) // true
+	_ = acct.Deposit(50)
+	_ = acct.Deposit(25)
+	fmt.Printf("%+v\n", *acct) // {Owner:Ada Balance:75 History:[50 25]}
 }
 ```
 
 </div>
 </div>
 
-## Logging Quick Start
+## Missing values
 
-For production logging strategy (structured fields, multi-destination sinks, filtering, redaction), use:
-
-- [Logging]({{ '/languages/general/logging/' | relative_url }})
-
-Quick baseline snippets:
+Every program needs to say "there's no value here". Python uses `None`, and any variable can hold it, so forgetting to check is a runtime `AttributeError` or `TypeError`. Rust has no null at all: a value that might be missing has the type `Option<T>`, which is either `Some(value)` or `None`, and the compiler won't let you use it as a plain `T` until you've handled both. Go uses `nil` for pointers, maps, slices, interfaces and channels, and the **comma-ok** idiom to ask whether a lookup found something.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-import logging
+EMAILS = {"ada": "ada@example.com"}
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-log = logging.getLogger("app")
-log.info("startup", extra={"component": "api"})
+
+def find_email(user: str) -> str | None:
+    return EMAILS.get(user)             # None if missing
+
+
+if __name__ == "__main__":
+    for user in ("ada", "bob"):
+        email = find_email(user)
+        if email is None:               # compare to None with `is`
+            print(user, "has no email")
+        else:
+            print(user, email.upper())
+    # ada ADA@EXAMPLE.COM
+    # bob has no email
+    print(find_email("bob") or "n/a")   # n/a
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use tracing::info;
+use std::collections::HashMap;
+
+fn find_email<'a>(emails: &'a HashMap<&str, &str>, user: &str) -> Option<&'a str> {
+    emails.get(user).copied()
+}
 
 fn main() {
-    tracing_subscriber::fmt().with_max_level(tracing::Level::INFO).init();
-    info!(component = "api", "startup");
+    let emails = HashMap::from([("ada", "ada@example.com")]);
+    for user in ["ada", "bob"] {
+        match find_email(&emails, user) {
+            Some(email) => println!("{user} {}", email.to_uppercase()),
+            None => println!("{user} has no email"),
+        }
+    }
+    // ada ADA@EXAMPLE.COM
+    // bob has no email
+    println!("{}", find_email(&emails, "bob").unwrap_or("n/a")); // n/a
+    if let Some(e) = find_email(&emails, "ada") {
+        println!("{} characters", e.len()); // 15 characters
+    }
 }
 ```
 
@@ -1437,15 +782,250 @@ fn main() {
 package main
 
 import (
-	"log/slog"
-	"os"
+	"fmt"
+	"strings"
 )
 
+var emails = map[string]string{"ada": "ada@example.com"}
+
+func findEmail(user string) (string, bool) {
+	email, ok := emails[user] // comma-ok: ok is false if missing
+	return email, ok
+}
+
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	logger.Info("startup", "component", "api")
+	for _, user := range []string{"ada", "bob"} {
+		if email, ok := findEmail(user); ok {
+			fmt.Println(user, strings.ToUpper(email))
+		} else {
+			fmt.Println(user, "has no email")
+		}
+	}
+	// ada ADA@EXAMPLE.COM
+	// bob has no email
+	fmt.Printf("%q\n", emails["bob"]) // "" (missing keys give the zero value)
+
+	var p *int // a nil pointer
+	if p == nil {
+		fmt.Println("no value") // no value
+	}
 }
 ```
 
 </div>
 </div>
+
+## Errors
+
+The three approaches look different but answer the same questions: how does a function say it failed, how does the caller pass the failure up, and how do you add context on the way. Python raises and catches exceptions. Rust returns `Result`, and the `?` operator returns early with the error. Go returns an `error` value, and `fmt.Errorf("...: %w", err)` wraps it with context.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class ConfigError(Exception):
+    pass
+
+
+def parse_port(text: str) -> int:
+    try:
+        port = int(text)
+    except ValueError as err:
+        raise ConfigError(f"port {text!r} is not a number") from err
+    if not 0 < port < 65536:
+        raise ConfigError(f"port {port} out of range")
+    return port
+
+
+if __name__ == "__main__":
+    for text in ("8080", "http", "70000"):
+        try:
+            print("ok", parse_port(text))
+        except ConfigError as err:
+            print("error:", err)
+        finally:
+            pass                       # runs whether or not it failed
+    # ok 8080
+    # error: port 'http' is not a number
+    # error: port 70000 out of range
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::fmt;
+
+#[derive(Debug)]
+enum ConfigError {
+    NotANumber(String),
+    OutOfRange(u32),
+}
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            ConfigError::NotANumber(t) => write!(f, "port {t:?} is not a number"),
+            ConfigError::OutOfRange(p) => write!(f, "port {p} out of range"),
+        }
+    }
+}
+
+fn parse_port(text: &str) -> Result<u16, ConfigError> {
+    let port: u32 = text.parse().map_err(|_| ConfigError::NotANumber(text.to_string()))?;
+    if port == 0 || port > 65535 {
+        return Err(ConfigError::OutOfRange(port));
+    }
+    Ok(port as u16)
+}
+
+fn main() {
+    for text in ["8080", "http", "70000"] {
+        match parse_port(text) {
+            Ok(port) => println!("ok {port}"),
+            Err(err) => println!("error: {err}"),
+        }
+    }
+    // ok 8080
+    // error: port "http" is not a number
+    // error: port 70000 out of range
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+)
+
+var ErrOutOfRange = errors.New("out of range")
+
+func parsePort(text string) (int, error) {
+	port, err := strconv.Atoi(text)
+	if err != nil {
+		return 0, fmt.Errorf("port %q is not a number: %w", text, err)
+	}
+	if port <= 0 || port > 65535 {
+		return 0, fmt.Errorf("port %d: %w", port, ErrOutOfRange)
+	}
+	return port, nil
+}
+
+func main() {
+	for _, text := range []string{"8080", "http", "70000"} {
+		port, err := parsePort(text)
+		if err != nil {
+			fmt.Println("error:", err, "| out of range?", errors.Is(err, ErrOutOfRange))
+			continue
+		}
+		fmt.Println("ok", port)
+	}
+	// ok 8080
+	// error: port "http" is not a number: strconv.Atoi: parsing "http": invalid syntax | out of range? false
+	// error: port 70000: out of range | out of range? true
+}
+```
+
+</div>
+</div>
+
+## Modules and packages
+
+Code is split into files and grouped into units that can be imported. The rules for what's visible outside a unit differ: Python makes everything importable and uses a leading underscore as a "private" hint; Rust items are private unless marked `pub`; Go exports a name exactly when it starts with a capital letter.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```text
+shop/
+  pyproject.toml        # project metadata and dependencies
+  shop/
+    __init__.py         # makes the folder a package
+    pricing.py          # def total(items): ...   def _round(x): ...
+  app.py                # from shop.pricing import total
+```
+
+Install dependencies into a virtual environment (`python3 -m venv .venv`, then `pip install ...` or a tool like `uv`), and import with `import shop.pricing` or `from shop.pricing import total`.
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```text
+shop/
+  Cargo.toml            # crate name, edition, [dependencies]
+  src/
+    main.rs             # mod pricing;  use pricing::total;
+    pricing.rs          # pub fn total(...) { ... }   fn round(...) { ... }
+```
+
+A **crate** is a library or binary; **modules** (`mod`) organise code inside it. Add dependencies with `cargo add serde`, and bring names into scope with `use`.
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```text
+shop/
+  go.mod                # module example.com/shop, go version, requirements
+  main.go               # import "example.com/shop/pricing"; pricing.Total(...)
+  pricing/
+    pricing.go          # package pricing; func Total(...) ...; func round(...) ...
+```
+
+A **module** (`go.mod`) is a versioned set of **packages**; each folder is one package. Add dependencies with `go get`, and refer to imported names with the package prefix (`pricing.Total`).
+
+</div>
+</div>
+
+## How the three compare
+
+| | Python | Rust | Go |
+| --- | --- | --- | --- |
+| Runs by | Interpreter (`python3 app.py`) | Compiled binary (`cargo run`) | Compiled binary (`go run .`) |
+| Types | Dynamic, optional hints | Static, inferred | Static, inferred |
+| `b = a` on a list | Same object, two names | Moves (`clone()` to copy) | Copies the header, shares the data |
+| Mutability | Everything, by default | Immutable unless `mut` | Everything, by default |
+| No value | `None` | `Option<T>` | `nil`, zero values, comma-ok |
+| Errors | Exceptions | `Result<T, E>` and `?` | `error` return values |
+| Memory | Garbage collected | Ownership, freed at end of scope | Garbage collected |
+| Concurrency | Threads (GIL), `asyncio`, processes | Threads, async, compile-time race checks | Goroutines and channels |
+| Formatting | `f"{x:.2f}"` | `format!("{x:.2}")` | `fmt.Sprintf("%.2f", x)` |
+| Package tool | `pip` / `uv`, `pyproject.toml` | `cargo`, `Cargo.toml` | `go` command, `go.mod` |
+
+## Mistakes that bite
+
+- **Expecting `b = a` to copy (Python).** Two names for one list means a change through either is a change to both. Copy explicitly with `list(a)` or `a.copy()`, and `copy.deepcopy` for nested data.
+- **Using a value after moving it (Rust).** `let b = a;` and then `a.len()` won't compile. Borrow (`&a`) if you only need to look, `clone()` if you really need two copies.
+- **Ignoring Go's error returns.** `n, _ := strconv.Atoi(s)` throws the error away and gives you `0`. Handle it, or at least return it.
+- **Counting characters with `len` in Rust and Go.** `len("héllo")` is 6 bytes. Use `.chars().count()` or `utf8.RuneCountInString` for characters, and remember that even those count code points, not what a reader sees as one letter (emoji and accents can be several).
+- **Mutable default arguments (Python).** `def f(items=[])` shares one list between every call. Use `None` and create the list inside, or a dataclass with `default_factory`.
+- **Integer overflow.** Python ints grow forever. Go ints wrap around silently. Rust panics on overflow in debug builds and wraps in release builds; use `checked_add` and friends when it matters.
+- **Comparing with `==` versus `is` (Python).** `is` asks "same object?", `==` asks "equal value?". Use `is` only for `None` (and other singletons).
+- **Go's loop variable in old code.** Before Go 1.22, closures in a loop all captured the same variable. Go 1.22 and later give each iteration its own copy, but you'll still see `v := v` workarounds in older code.
+
+## Check yourself
+
+<details class="check">
+<summary>In Python, a = [1]; b = a; b.append(2). What is a? What would the same steps do in Go with a slice?</summary>
+<p>a is [1, 2]: both names refer to one list. In Go, b := a copies the slice header, so both share the backing array; b = append(b, 2) may write into that shared array but a's length is still 1, so a still prints [1].</p>
+</details>
+
+<details class="check">
+<summary>Why does Rust make let b = a; println!("{:?}", a) a compile error for a Vec, but not for an i32?</summary>
+<p>A Vec owns a heap buffer, so copying it bit for bit would create two owners that both free the buffer. Rust moves it instead. An i32 owns nothing, implements Copy, and is simply copied.</p>
+</details>
+
+<details class="check">
+<summary>A function might not find a user. How does each language express "no user" in its return type?</summary>
+<p>Python: Optional[User] (User | None), checked at runtime. Rust: Option&lt;User&gt;, which must be matched before use. Go: (User, bool) with comma-ok, or a *User that may be nil, or an error such as ErrNotFound.</p>
+</details>
+
+<details class="check">
+<summary>How do the three languages decide whether a function can be used from another module?</summary>
+<p>Python: everything is importable; a leading underscore is a convention for private. Rust: private unless marked pub. Go: exported when the name starts with a capital letter.</p>
+</details>

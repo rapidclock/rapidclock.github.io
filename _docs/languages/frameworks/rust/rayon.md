@@ -1,210 +1,129 @@
 ---
 title: Rayon
-description: Data-parallel execution in Rust with work-stealing parallel iterators.
+description: Easy data parallelism in Rust. Turn iterators into parallel iterators, how work stealing splits the job across cores, map-reduce with fold and reduce, parallel sorting, and when parallelism doesn't pay.
 permalink: /languages/frameworks/rust/rayon/
+level: Intermediate
+time: 20 min
+prereqs:
+  - /languages/general/detailed-concurrency/
+  - /languages/functional-programming/
+next:
+  - /languages/frameworks/rust/parking-lot/
+requires:
+  rust: [rayon]
 ---
 
-## Big Picture
+## What it's for
 
-`rayon` makes CPU-parallel workloads ergonomic by extending iterators to run in parallel.
+Rayon runs data-parallel work on all your CPU cores with almost no code change. If you have a `.iter()` chain that processes a big collection, changing it to `.par_iter()` usually makes it run in parallel, and the borrow checker guarantees you didn't introduce a data race in the process. It's the Rust answer to "I have a million items and eight cores".
 
-Use it for:
+It's for **CPU-bound** work: parsing, hashing, compressing, image processing, simulations, number crunching. For work that waits on the network, use async ([Tokio](/languages/frameworks/rust/tokio/)) instead.
 
-- CPU-heavy batch transforms
-- map/filter/reduce over large collections
-- parallel sorting and analytics
+## The mental model
 
-## Core Concepts
+**A parallel iterator is a splittable iterator.** Rayon keeps cutting the input in half until the pieces are small, and runs the pieces on a pool of worker threads (one per core by default). The same adapters you know from [iterators](/languages/functional-programming/) work: `map`, `filter`, `sum`, `collect`, `any`, `max_by_key`.
 
-- `par_iter()` / `into_par_iter()`
-- `map`, `filter`, `reduce`, `sum` in parallel
-- work-stealing scheduler
+**Work stealing balances the load.** Each worker has its own queue of pieces. A worker that runs out steals half of another worker's remaining pieces. Uneven items (some fast, some slow) still finish close together, without you tuning anything.
 
-## Example: Parallel Sum of Squares
+**`join` is the primitive underneath.** `rayon::join(a, b)` says "these two closures may run in parallel". Parallel iterators are built from it, and you can use it directly for divide-and-conquer algorithms like merge sort or tree traversal.
 
-```rust
-use rayon::prelude::*;
+**Closures must be safe to share.** The closures you pass run on several threads at once, so they can read shared data freely but can't mutate captured variables. The compiler rejects `let mut count = 0; v.par_iter().for_each(|_| count += 1)`. You return values and let rayon combine them instead (`map` + `sum`, or `fold` + `reduce`), or use an atomic.
 
-fn main() {
-    let nums: Vec<i64> = (1..=5_000_000).collect();
-    let total: i64 = nums
-        .par_iter()
-        .map(|x| x * x)
-        .sum();
+**Order is kept where it matters.** `collect()` into a `Vec` keeps the input order, even though the items were processed out of order. `for_each`, by contrast, runs in no particular order.
 
-    println!("{}", total);
-}
-```
+## A complete example
 
-## Example: Parallel Grouped Processing Sketch
+Three common shapes of parallel work: a parallel count, a map-reduce word frequency over a large text, and a parallel sort, plus a pool of a fixed size.
 
 ```rust
-use rayon::prelude::*;
+// Cargo.toml: rayon = "1"
 use std::collections::HashMap;
-
-fn main() {
-    let words = vec!["ada", "alan", "grace", "guido", "linus"];
-
-    let counts = words
-        .par_iter()
-        .fold(
-            HashMap::<char, usize>::new,
-            |mut acc, w| {
-                let c = w.chars().next().unwrap();
-                *acc.entry(c).or_insert(0) += 1;
-                acc
-            },
-        )
-        .reduce(
-            HashMap::<char, usize>::new,
-            |mut a, b| {
-                for (k, v) in b {
-                    *a.entry(k).or_insert(0) += v;
-                }
-                a
-            },
-        );
-
-    println!("{:?}", counts);
-}
-```
-
-## Tradeoffs
-
-### Pros
-
-- easy parallelization of iterator workflows
-- good scaling for CPU-bound tasks
-- minimal synchronization boilerplate
-
-### Cons
-
-- overhead can outweigh gains on small inputs
-- not suitable for IO-bound async tasks (Tokio fits those better)
-- shared mutable state still needs careful design
-
-## Edge Cases and Gotchas
-
-1. Tiny collections:
-   parallel overhead may be slower than sequential iterators.
-2. Side effects in parallel closures:
-   avoid shared mutation unless synchronized correctly.
-3. Non-associative reductions:
-   floating-point reductions may differ slightly across run order.
-4. CPU saturation:
-   coordinate with other thread pools to avoid oversubscription.
-
-## Documentation Links
-
-- Rayon docs: [docs.rs/rayon](https://docs.rs/rayon/latest/rayon/)
-- Parallel iterators: [docs.rs/rayon/latest/rayon/iter](https://docs.rs/rayon/latest/rayon/iter/index.html)
-- Rust std iterators (for comparison): [doc.rust-lang.org/std/iter](https://doc.rust-lang.org/std/iter/)
-
-## Deep Dive Cookbook Additions
-
-### Workload Fit Checklist
-
-Use Rayon when:
-
-- per-item work is CPU-heavy enough to amortize scheduling overhead
-- work units are independent or reduction is associative
-- memory bandwidth is not the dominant bottleneck
-
-### How-To: Parallel Sort + Transform
-
-```rust
 use rayon::prelude::*;
 
+fn is_prime(n: u64) -> bool {
+    n >= 2 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0)
+}
+
 fn main() {
-    let mut values: Vec<i64> = (0..2_000_000).rev().collect();
-    values.par_sort_unstable();
+    // 1. A parallel count: the only change from sequential code is into_par_iter().
+    let primes = (0..2_000_000u64).into_par_iter().filter(|&n| is_prime(n)).count();
+    println!("primes below 2,000,000: {primes}");
 
-    let out: Vec<i64> = values
+    // 2. Map-reduce: each worker builds its own map (fold), then the maps are merged (reduce).
+    let words = ["tokio", "rayon", "serde", "rayon", "axum", "rayon", "serde"];
+    let text: Vec<&str> = words.iter().cycle().take(700_000).copied().collect();
+    let counts: HashMap<&str, usize> = text
         .par_iter()
-        .map(|x| x * 2)
-        .collect();
+        .fold(HashMap::new, |mut local, w| {
+            *local.entry(*w).or_insert(0) += 1;
+            local
+        })
+        .reduce(HashMap::new, |mut a, b| {
+            for (w, n) in b {
+                *a.entry(w).or_insert(0) += n;
+            }
+            a
+        });
+    let mut top: Vec<_> = counts.into_iter().collect();
+    top.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    println!("word counts: {top:?}");
 
-    println!("{} {}", out[0], out[out.len() - 1]);
+    // 3. Parallel sort, and collect() keeping the input order.
+    let mut data: Vec<u64> = (0..1_000_000u64).map(|i| (i * 7_919) % 1_000_003).collect();
+    data.par_sort_unstable();
+    let squares: Vec<u64> = data[..5].par_iter().map(|x| x * x).collect();
+    println!("smallest five squared: {squares:?}");
+
+    // 4. A separate pool with a fixed number of threads, e.g. to leave cores free.
+    let pool = rayon::ThreadPoolBuilder::new().num_threads(2).build().unwrap();
+    let total: u64 = pool.install(|| (1..=1_000u64).into_par_iter().sum());
+    println!("sum on a 2-thread pool: {total} (threads: {})", pool.current_num_threads());
 }
+// primes below 2,000,000: 148933
+// word counts: [("rayon", 300000), ("serde", 200000), ("axum", 100000), ("tokio", 100000)]
+// smallest five squared: [0, 1, 4, 9, 16]
+// sum on a 2-thread pool: 500500 (threads: 2)
 ```
 
-### Operational Guidance
+The word count shows the most useful pattern in rayon. `fold` gives each worker its own private `HashMap`, so there's no lock and no contention while counting. `reduce` then merges the handful of per-worker maps. Sharing one map behind a `Mutex` would be correct, but every insert would fight over the lock and the parallel version could easily be slower than the sequential one.
 
-1. Benchmark sequential baseline first.
-2. Tune data chunking when custom splits are needed.
-3. Avoid hidden shared mutable state inside closures.
+## Mistakes that bite
 
-## Choosing Parallel Granularity
+- **Parallelising tiny work.** Splitting, scheduling and combining cost something. A `par_iter` over 100 cheap items is slower than `iter`. Parallelism pays when there's a lot of data or each item is expensive; measure with realistic sizes.
+- **Locking inside the closure.** A `Mutex` that every item touches turns parallel code back into sequential code, with overhead. Return values and combine them (`map`/`sum`, `fold`/`reduce`, `collect`).
+- **Blocking inside rayon.** Network calls or `sleep` inside a parallel iterator tie up rayon's worker threads, which are meant for computation. Use async or a separate thread pool for I/O.
+- **Calling rayon from async code.** A big `par_iter` inside a Tokio task blocks that runtime worker until it's done. Wrap it in `tokio::task::spawn_blocking`, or hand it to rayon with `rayon::spawn` and a oneshot channel.
+- **Expecting `for_each` to run in order.** It doesn't. If order matters, `collect` (which preserves it) or sort afterwards.
+- **Floating-point sums that change between runs.** Parallel `sum` adds in a different grouping each time, and floating-point addition isn't associative, so the last digits can differ. Use integers, or accept small differences.
+- **Nested pools by accident.** Building a new `ThreadPool` in a loop or per request creates threads each time. Build custom pools once, or use the global one.
 
-Rayon works best when each task has enough CPU work to amortize scheduling overhead.
+## When to use it
 
-Guideline:
+Use rayon when you have CPU-heavy work over collections or recursive structures in Rust: batch data processing, building indexes, image and audio processing, simulations, compiling or checking many independent files. It's at its best when items are independent and the work per item is meaningful. For a few long-running, different tasks, plain `std::thread::scope` is often clearer.
 
-- tiny operations on tiny vectors: keep sequential
-- medium/large independent operations: parallel iterators shine
-- extremely uneven work distribution: consider custom chunking
+## Alternatives
 
-## Complete Example: Parallel File Hash Pipeline
+| Option | Choose it when |
+| --- | --- |
+| `std::thread::scope` | A few distinct jobs to run side by side; no extra dependency |
+| Tokio, async | The work is mostly waiting on I/O, not computing |
+| SIMD (`std::simd`, `wide`), or auto-vectorisation | The bottleneck is a tight numeric loop on one core |
+| `crossbeam` channels and scoped threads | Pipeline stages (producer → workers → consumer) rather than "the same operation on every item" |
+| Polars, ndarray with rayon | Data-frame or array workloads that already parallelise internally |
 
-```rust
-use rayon::prelude::*;
-use std::collections::hash_map::DefaultHasher;
-use std::fs;
-use std::hash::{Hash, Hasher};
-use std::io;
-use std::path::PathBuf;
+## Check yourself
 
-fn hash_file(path: &PathBuf) -> io::Result<u64> {
-    let bytes = fs::read(path)?;
-    let mut hasher = DefaultHasher::new();
-    bytes.hash(&mut hasher);
-    Ok(hasher.finish())
-}
+<details class="check">
+<summary>Why does let mut total = 0; v.par_iter().for_each(|x| total += x); fail to compile?</summary>
+<p>The closure runs on several threads at once, and each call would mutate total at the same time: a data race. Rayon's closures must be Fn and Sync. Write v.par_iter().sum() instead, or use an atomic.</p>
+</details>
 
-fn hash_many(paths: &[PathBuf]) -> Vec<io::Result<u64>> {
-    paths.par_iter().map(hash_file).collect()
-}
-```
+<details class="check">
+<summary>What do fold and reduce each do in the word-count example?</summary>
+<p>fold builds one private HashMap per chunk of work, counting words without any sharing. reduce then merges those partial maps pairwise into one result.</p>
+</details>
 
-This pattern parallelizes independent CPU-heavy work units safely.
-
-## How-To: Custom Thread Pool for Isolation
-
-```rust
-use rayon::ThreadPoolBuilder;
-
-fn run_isolated_pool() {
-    let pool = ThreadPoolBuilder::new().num_threads(4).build().unwrap();
-    pool.install(|| {
-        let sum: i64 = (0..1_000_000_i64).into_par_iter().sum();
-        println!("{}", sum);
-    });
-}
-```
-
-Custom pools are useful when sharing a machine with other latency-sensitive workloads.
-
-## Reduction Correctness Notes
-
-For reductions, operation should be associative (and ideally commutative). If not, parallel execution may produce different results compared with sequential order.
-
-Examples:
-
-- integer sum: usually safe
-- floating-point sum: order-dependent rounding differences
-- string concatenation with ordering expectations: not safe without explicit ordering strategy
-
-## Performance Tuning Checklist
-
-1. benchmark sequential vs parallel for realistic input sizes
-2. avoid shared mutable state inside `par_iter` closures
-3. reduce temporary allocations in per-item closures
-4. inspect CPU utilization and memory bandwidth saturation
-5. cap threads when co-running other thread pools
-
-## Common Pitfalls
-
-1. parallelizing IO-bound work (Tokio or async IO often better)
-2. parallelizing too-small datasets where overhead dominates
-3. assuming deterministic element processing order
-4. hiding panics in parallel tasks without structured error handling
+<details class="check">
+<summary>Does collect() on a parallel iterator keep the original order?</summary>
+<p>Yes, for indexed sources like vectors and ranges: results land in their original positions even though they were computed out of order. for_each makes no such promise.</p>
+</details>

@@ -1,592 +1,233 @@
 ---
 title: Union-Find (Disjoint Set Union)
-description: Dynamic connectivity structure with near-constant amortized union/find using union by rank and path compression.
+description: Keeps track of which items belong together as connections arrive, answering "are these two in the same group?" in practically constant time with one array and two small tricks.
 permalink: /data-structures/misc/union-find/
+level: Intermediate
+time: 16 min
+prereqs:
+  - /data-structures/graphs/
+  - /data-structures/trees/binary-tree/
+next:
+  - /algorithms/graph/traversals-bfs-dfs/
+  - /algorithms/graph/dijkstra/
 ---
 
-## Basic Explanation
+## The problem
 
-Union-Find (also called DSU: Disjoint Set Union) tracks a collection of disjoint sets.
+Connections arrive one at a time, and in between you keep asking whether two things are now linked:
 
-It supports three core operations:
+- Cables are plugged in between computers. Can machine 0 reach machine 9 yet?
+- Two customer accounts turn out to share an email address, so they're the same person. Which accounts belong to whom?
+- Pixels of the same color touch. How many separate blobs are in the image?
 
-- `make_set(x)`: start a new set containing `x`
-- `find(x)`: return representative/root of `x`'s set
-- `union(a, b)`: merge sets containing `a` and `b`
+You could store the connections as a [graph]({{ '/data-structures/graphs/' | relative_url }}) and run a search every time someone asks, but that's `O(V + E)` per question. Union-find answers it in what is, for any input you will ever see, a small constant number of steps, using a single array.
 
-This is the standard tool for dynamic connectivity.
+It supports two operations:
 
-## Big Picture
+- **union(a, b)**: the groups containing `a` and `b` are now one group.
+- **find(a)**: which group is `a` in? Two items are connected exactly when `find` gives the same answer for both.
 
-Union-Find answers questions like:
+## Building the idea
 
-- "Are these two nodes in the same component?"
-- "After many merge operations, what components remain?"
+### Step 1: Name each group after one of its members
 
-Classic use cases:
+Every group picks one member to be its **root** (or representative). `find(a)` returns that root. Asking "are `a` and `b` connected?" becomes `find(a) == find(b)`.
 
-1. Kruskal's minimum spanning tree algorithm.
-2. Network connectivity (incremental edge additions).
-3. Grouping equivalent entities (accounts, aliases, IDs).
-4. Connected-component labeling in grids/images.
+The simplest way to store this is a label per item: `label[i]` is the root of `i`'s group. Find is a single lookup. Union is the problem: merging two groups means relabeling every member of one of them, which is `O(n)` per union.
 
-## Core Representation
+### Step 2: Store a parent, not the root
 
-Two arrays (or vectors/maps) are enough:
-
-- `parent[i]`: parent pointer of node `i`
-- `rank[i]` (or `size[i]`): heuristic metadata for balanced merges
-
-Initially each node is its own parent (`parent[i] = i`).
-
-## Mental Model (Built Slowly)
-
-If you are new to Union-Find, use this model:
-
-1. Every element points to a parent.
-2. A **root** is an element that points to itself.
-3. The root acts as the set representative.
-4. Two elements are in the same set if they have the same root.
-5. `union(a, b)` connects two roots so both sets become one set.
-
-You can think of each set as a small tree:
-
-- child nodes point upward
-- root is the "set name"
-- `find(x)` climbs up until it reaches the root
-
-### Concrete Trace (Naive/Basic Version)
-
-Start with 6 elements:
-
-- `parent = [0, 1, 2, 3, 4, 5]`
-
-Now apply operations:
-
-| Operation | Root Decision | Parent Array After |
-| --- | --- | --- |
-| `union(0, 1)` | attach root(1) under root(0) | `[0, 0, 2, 3, 4, 5]` |
-| `union(1, 2)` | root(1)=0, root(2)=2, attach 2 under 0 | `[0, 0, 0, 3, 4, 5]` |
-| `union(3, 4)` | attach root(4) under root(3) | `[0, 0, 0, 3, 3, 5]` |
-| `same(2, 4)` | root(2)=0, root(4)=3 | `False` (different sets) |
-| `union(2, 4)` | root(2)=0, root(4)=3, attach 3 under 0 | `[0, 0, 0, 0, 3, 5]` |
-| `same(2, 4)` | root(2)=0, root(4)=0 | `True` (same set) |
-
-Notice: element `4` still points to `3`, and `3` points to `0`.
-This is valid, because `find(4)` still reaches root `0`.
-
-## Basic Union-Find (No Rank, No Path Compression)
-
-This is the simplest correct implementation.
-
-- `find`: walk parent pointers until root
-- `union`: connect one root under the other root
-- no balancing
-- no path flattening
-
-It is the best starting point for learning correctness before optimization.
-
-### Basic Complexity
-
-| Operation | Basic Union-Find |
-| --- | --- |
-| `make_set` | O(1) |
-| `find` | O(h), worst-case O(n) |
-| `union` | O(h), worst-case O(n) |
-| Space | O(n) |
-
-`h` is tree height. In the worst case, the tree can become a long chain.
-
-### Why Basic Can Become Slow
-
-```mermaid
-graph LR
-  N0["0 (root)"] --> N1["1"]
-  N1 --> N2["2"]
-  N2 --> N3["3"]
-  N3 --> N4["4"]
-  N4 --> N5["5"]
-```
-
-In this shape, `find(5)` must walk through many pointers.
-
-### Basic Code Example (Python, Rust, Go)
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-class BasicUnionFind:
-    def __init__(self, n: int) -> None:
-        if n <= 0:
-            raise ValueError("n must be positive")
-        self.parent = list(range(n))
-        self.components = n
-
-    def find(self, x: int) -> int:
-        while self.parent[x] != x:
-            x = self.parent[x]
-        return x
-
-    def union(self, a: int, b: int) -> bool:
-        ra = self.find(a)
-        rb = self.find(b)
-        if ra == rb:
-            return False
-        self.parent[rb] = ra
-        self.components -= 1
-        return True
-
-    def same(self, a: int, b: int) -> bool:
-        return self.find(a) == self.find(b)
-
-
-uf = BasicUnionFind(6)
-uf.union(0, 1)
-uf.union(1, 2)
-uf.union(3, 4)
-print(uf.same(2, 4))  # False
-uf.union(2, 4)
-print(uf.same(2, 4))  # True
-print(uf.parent)      # One valid output: [0, 0, 0, 0, 3, 5]
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-struct BasicUnionFind {
-    parent: Vec<usize>,
-    components: usize,
-}
-
-impl BasicUnionFind {
-    fn new(n: usize) -> Self {
-        assert!(n > 0, "n must be positive");
-        Self {
-            parent: (0..n).collect(),
-            components: n,
-        }
-    }
-
-    fn find(&self, mut x: usize) -> usize {
-        while self.parent[x] != x {
-            x = self.parent[x];
-        }
-        x
-    }
-
-    fn union(&mut self, a: usize, b: usize) -> bool {
-        let ra = self.find(a);
-        let rb = self.find(b);
-        if ra == rb {
-            return false;
-        }
-        self.parent[rb] = ra;
-        self.components -= 1;
-        true
-    }
-
-    fn same(&self, a: usize, b: usize) -> bool {
-        self.find(a) == self.find(b)
-    }
-}
-
-fn main() {
-    let mut uf = BasicUnionFind::new(6);
-    uf.union(0, 1);
-    uf.union(1, 2);
-    uf.union(3, 4);
-    println!("{}", uf.same(2, 4)); // false
-    uf.union(2, 4);
-    println!("{}", uf.same(2, 4)); // true
-    println!("{:?}", uf.parent);
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-type BasicUnionFind struct {
-	parent     []int
-	components int
-}
-
-func NewBasicUnionFind(n int) *BasicUnionFind {
-	if n <= 0 {
-		panic("n must be positive")
-	}
-	parent := make([]int, n)
-	for i := 0; i < n; i++ {
-		parent[i] = i
-	}
-	return &BasicUnionFind{parent: parent, components: n}
-}
-
-func (uf *BasicUnionFind) Find(x int) int {
-	for uf.parent[x] != x {
-		x = uf.parent[x]
-	}
-	return x
-}
-
-func (uf *BasicUnionFind) Union(a, b int) bool {
-	ra := uf.Find(a)
-	rb := uf.Find(b)
-	if ra == rb {
-		return false
-	}
-	uf.parent[rb] = ra
-	uf.components--
-	return true
-}
-
-func (uf *BasicUnionFind) Same(a, b int) bool {
-	return uf.Find(a) == uf.Find(b)
-}
-
-func main() {
-	uf := NewBasicUnionFind(6)
-	uf.Union(0, 1)
-	uf.Union(1, 2)
-	uf.Union(3, 4)
-	fmt.Println(uf.Same(2, 4)) // false
-	uf.Union(2, 4)
-	fmt.Println(uf.Same(2, 4)) // true
-	fmt.Println(uf.parent)
-}
-```
-
-</div>
-</div>
-
-## Why Naive Union-Find Is Not Enough
-
-Without heuristics, repeated unions can create long chains.
-
-Then `find(x)` can degrade toward `O(n)` in worst cases.
-
-Two optimizations fix this in practice:
-
-1. **Union by Rank (or Size)**: attach shorter tree under taller tree.
-2. **Path Compression**: during `find`, rewrite visited nodes to point directly to root.
-
-Combined complexity is effectively near-constant amortized: `O(alpha(n))`, where `alpha` is inverse Ackermann.
-
-## Complexity
-
-| Operation | Naive | With rank + compression |
-| --- | --- | --- |
-| `make_set` | O(1) | O(1) |
-| `find` | O(n) worst-case | O(alpha(n)) amortized |
-| `union` | O(n) worst-case (via find) | O(alpha(n)) amortized |
-| Space | O(n) | O(n) |
-
-`alpha(n)` grows extremely slowly and is < 5 for realistic input sizes.
-
-## Detailed Explanation
-
-The optimized structure combines **union by rank** and **path compression** so trees stay shallow over time.
-Together, they make repeated connectivity checks very fast in practice.
-
-## Pros
-
-- Extremely fast amortized operations for large connectivity workloads.
-- Simple data layout (`parent`, optional `rank`/`size`) and low memory overhead.
-
-## Cons
-
-- Supports merges only; it does not support efficient edge deletions.
-- Best suited for connectivity/equivalence queries, not general graph traversal.
-
-## Step-by-Step: Union by Rank
-
-Suppose roots are `ra` and `rb`:
-
-1. If `rank[ra] < rank[rb]`, make `ra` child of `rb`.
-2. If `rank[ra] > rank[rb]`, make `rb` child of `ra`.
-3. If ranks equal, choose one as new root and increment its rank.
-
-This prevents trees from becoming tall too quickly.
-
-## Step-by-Step: Path Compression
-
-During `find(x)`:
-
-1. Traverse parent pointers until root.
-2. On unwind, set each visited node's parent directly to root.
-
-Future finds become much faster because paths flatten.
-
-## Worked Optimized Trace (Rank + Compression)
-
-Start:
-
-- `parent = [0, 1, 2, 3, 4, 5, 6, 7]`
-- `rank   = [0, 0, 0, 0, 0, 0, 0, 0]`
-
-Run operations:
-
-| Operation | What Happens | `parent` After | `rank` After |
-| --- | --- | --- | --- |
-| `union(0, 1)` | tie rank, attach 1 under 0, increment rank(0) | `[0, 0, 2, 3, 4, 5, 6, 7]` | `[1, 0, 0, 0, 0, 0, 0, 0]` |
-| `union(2, 3)` | tie rank, attach 3 under 2, increment rank(2) | `[0, 0, 2, 2, 4, 5, 6, 7]` | `[1, 0, 1, 0, 0, 0, 0, 0]` |
-| `union(1, 3)` | roots are 0 and 2 (same rank), attach 2 under 0, increment rank(0) | `[0, 0, 0, 2, 4, 5, 6, 7]` | `[2, 0, 1, 0, 0, 0, 0, 0]` |
-| `find(3)` | path `3 -> 2 -> 0`, compress so 3 points to 0 | `[0, 0, 0, 0, 4, 5, 6, 7]` | `[2, 0, 1, 0, 0, 0, 0, 0]` |
-
-Important beginner note:
-
-- rank is a balancing heuristic, not always exact current tree height after many compressions.
-- this is expected and still correct.
-
-## Asymptotic Analysis (Novice-Friendly)
-
-`find` and `union` cost depends on tree height.
-
-- Basic Union-Find can grow tall trees.
-- Tall tree means long parent-pointer walks.
-- So repeated operations can become slow.
-
-With both optimizations:
-
-1. **Union by rank/size** avoids creating tall trees too quickly.
-2. **Path compression** flattens trees during normal queries.
-
-This gives amortized `O(alpha(n))` per operation.
-
-- `alpha` is inverse Ackermann function.
-- It grows so slowly that for practical sizes it is < 5.
-- In engineering terms: "effectively constant" for most workloads.
-
-For `m` operations over `n` elements:
-
-- Basic worst-case: `O(mn)`
-- Optimized (rank + compression): `O((n + m) * alpha(n))`
-
-The second bound is why optimized Union-Find is standard in production and competitive programming.
-
-## Fancy Diagrams
-
-### Union by Rank (Balanced Merge)
-
-```mermaid
-graph TD
-  subgraph before["Before"]
-    A0["root 0 (rank 2)"]
-    A1["1"]
-    A2["2"]
-    A0 --> A1
-    A0 --> A2
-
-    B3["root 3 (rank 1)"]
-    B4["4"]
-    B3 --> B4
-  end
-
-  subgraph after["After union(0,3)"]
-    C0["root 0 (rank 2)"]
-    C1["1"]
-    C2["2"]
-    C3["3"]
-    C4["4"]
-    C0 --> C1
-    C0 --> C2
-    C0 --> C3
-    C3 --> C4
-  end
-```
-
-### Path Compression Effect
-
-```mermaid
-graph TD
-  P7["7"] --> P6["6"]
-  P6 --> P5["5"]
-  P5 --> P0["0 (root)"]
-
-  Q7["after find(7)"] --> Q0["0 (root)"]
-  Q6["after find(6)"] --> Q0
-  Q5["after find(5)"] --> Q0
-```
-
-After compression, repeated `find` calls are much shorter.
-
-## Animated Walkthroughs
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Part Animation: Union By Rank Merge</p>
-  <div class="op-step">1. Find roots for both elements.</div>
-  <div class="op-step">2. Compare rank (or size) metadata.</div>
-  <div class="op-step">3. Attach lower-rank root under higher-rank root.</div>
-  <div class="op-step">4. If ranks tie, choose one root and increment rank.</div>
-  <div class="op-step">5. Component count decreases by one.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Part Animation: Path Compression Find</p>
-  <div class="op-step">1. Start find(x) and follow parent pointers upward.</div>
-  <div class="op-step">2. Reach root representative.</div>
-  <div class="op-step">3. Revisit path nodes and repoint each to root.</div>
-  <div class="op-step">4. Future find calls skip intermediate nodes.</div>
-  <div class="op-step">5. Tree becomes flatter and faster for later operations.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Full Animation: Dynamic Connectivity Session</p>
-  <div class="op-step">1. Initialize n singleton components.</div>
-  <div class="op-step">2. Apply a stream of union operations.</div>
-  <div class="op-step">3. Interleave same-component queries via find().</div>
-  <div class="op-step">4. Path compression accelerates repeated queries.</div>
-  <div class="op-step">5. Final component partition is returned.</div>
-</div>
-
-## Pseudocode
+Instead of each item pointing directly at its root, let it point at *some* other member of its group, its **parent**. A root is its own parent. Following parents upward always ends at the root.
 
 ```text
-make_set(x):
-  parent[x] = x
-  rank[x] = 0
-
-find(x):
-  if parent[x] != x:
-    parent[x] = find(parent[x])
-  return parent[x]
-
-union(a, b):
-  ra = find(a)
-  rb = find(b)
-  if ra == rb:
-    return false
-
-  if rank[ra] < rank[rb]:
-    parent[ra] = rb
-  else if rank[ra] > rank[rb]:
-    parent[rb] = ra
-  else:
-    parent[rb] = ra
-    rank[ra] += 1
-  return true
+index:   0  1  2  3  4  5  6  7  8  9
+parent:  1  3  3  3  4  6  6  8  8  8
 ```
 
-## Full Examples
+Here `0 → 1 → 3` and `2 → 3`, so `{0, 1, 2, 3}` is one group with root 3. `4` is alone. `5 → 6`, so `{5, 6}`. `7 → 8` and `9 → 8`, so `{7, 8, 9}`.
+
+Now union is cheap: find both roots and make one the parent of the other. One write. The items form a forest of trees, but the trees exist only as numbers in the array.
+
+### Step 3: Spot the weakness
+
+Find has to walk from an item up to its root, so its cost is the height of the tree. Call `union(0, 1)`, then `union(1, 2)`, then `union(2, 3)` and so on, always hanging the old root under the new item, and you build a chain. `find(0)` now walks through all `n` items, just like a linked list.
+
+### Step 4: Hang the smaller tree under the larger (union by size)
+
+Keep a size count at each root. When merging, always put the root of the smaller tree under the root of the larger one.
+
+An item's depth only increases when its tree is hung under another tree at least as big, so every time an item gets one level deeper, the size of its group at least doubles. A group can only double `log₂ n` times, so no tree is ever taller than `log₂ n`. For a million items, that's at most 20 hops.
+
+(Union by rank, which tracks an upper bound on height instead of size, gives the same guarantee. Either is fine.)
+
+### Step 5: Flatten paths as you walk them (path compression)
+
+Once `find(x)` has found the root, go back along the path and point every item on it directly at the root. The work is done anyway, and the next find from any of those items takes one hop.
+
+### Step 6: Put both together
+
+With both tricks, a sequence of `m` operations on `n` items takes `O(m · α(n))` time, as Robert Tarjan proved in 1975. `α` is the inverse Ackermann function, which grows so slowly that it stays at 4 or below for any `n` that could fit in the universe. In practice: constant time per operation, amortized.
+
+## Try it yourself
+
+{% include viz.html type="union-find" %}
+
+The trees are drawn from the parent array underneath, which is all the structure actually stores. Worth trying:
+
+1. **Find a** with `a` = 0. It climbs `0 → 1 → 3`, then path compression points 0 straight at 3.
+2. **Union a, b** with 0 and 9. The four-item tree is bigger, so the root of the three-item tree goes under it.
+3. **Worst case: chain 0 to 9** in both versions. The naive version builds a nine-hop chain; union by size builds a tree one hop tall.
+4. After the naive chain, **Find a** with `a` = 0 walks all nine hops, every time.
+
+## Operations and their cost
+
+`n` is the number of items.
+
+| Operation | Labels (Step 1) | Parents, naive | Union by size | Size + path compression |
+| --- | --- | --- | --- | --- |
+| find | `O(1)` | `O(n)` | `O(log n)` | `O(α(n))` amortized |
+| union | `O(n)` | `O(n)` (two finds) | `O(log n)` | `O(α(n))` amortized |
+| connected? | `O(1)` | `O(n)` | `O(log n)` | `O(α(n))` amortized |
+| Memory | `n` | `n` | `2n` | `2n` |
+
+"Amortized" means an occasional find can still take `O(log n)` steps, but it flattens what it walks, so a long sequence of operations averages out to the bound.
+
+## Implementation
+
+The `DisjointSet` class has both tricks. `main` uses it twice: to count groups of networked machines, and to build a minimum spanning tree with Kruskal's algorithm, which is the classic place union-find shows up. Kruskal sorts edges by weight and takes each edge unless its two ends are already connected, because that edge would close a cycle.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-class UnionFind:
-    def __init__(self, n: int) -> None:
-        if n <= 0:
-            raise ValueError("n must be positive")
-        self.parent = list(range(n))
-        self.rank = [0] * n
-        self.components = n
+class DisjointSet:
+    """Union-find with union by size and path compression."""
 
-    def find(self, x: int) -> int:
-        if self.parent[x] != x:
-            self.parent[x] = self.find(self.parent[x])
-        return self.parent[x]
+    def __init__(self, n):
+        self.parent = list(range(n))  # parent[i] == i means i is a root
+        self.size = [1] * n           # only meaningful at roots
+        self.groups = n
 
-    def union(self, a: int, b: int) -> bool:
-        ra = self.find(a)
-        rb = self.find(b)
+    def find(self, x):
+        root = x
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while x != root:  # path compression: point the path at the root
+            self.parent[x], x = root, self.parent[x]
+        return root
+
+    def union(self, a, b):
+        """Merge the groups of a and b. Returns False if already merged."""
+        ra, rb = self.find(a), self.find(b)
         if ra == rb:
             return False
-
-        if self.rank[ra] < self.rank[rb]:
-            self.parent[ra] = rb
-        elif self.rank[ra] > self.rank[rb]:
-            self.parent[rb] = ra
-        else:
-            self.parent[rb] = ra
-            self.rank[ra] += 1
-
-        self.components -= 1
+        if self.size[ra] > self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[ra] = rb  # smaller tree goes under the larger
+        self.size[rb] += self.size[ra]
+        self.groups -= 1
         return True
 
-    def same(self, a: int, b: int) -> bool:
+    def connected(self, a, b):
         return self.find(a) == self.find(b)
 
 
-# Demo
-uf = UnionFind(8)
-ops = [(0, 1), (1, 2), (3, 4), (2, 4), (6, 7)]
-for a, b in ops:
-    uf.union(a, b)
+def kruskal(n, edges):
+    """Minimum spanning tree. edges are (weight, u, v)."""
+    ds = DisjointSet(n)
+    return [(u, v, w) for w, u, v in sorted(edges) if ds.union(u, v)]
 
-print(uf.same(0, 4))  # True
-print(uf.same(5, 7))  # False
-print(uf.components)  # 3
+
+def main():
+    machines = DisjointSet(10)
+    for a, b in [(0, 1), (2, 3), (1, 3), (5, 6), (7, 8), (8, 9)]:
+        machines.union(a, b)
+    print("groups:", machines.groups)
+    print("0~3:", machines.connected(0, 3))
+    print("0~9:", machines.connected(0, 9))
+
+    roads = [(1, 0, 1), (4, 0, 2), (3, 1, 2), (2, 1, 3), (5, 2, 3), (7, 3, 4), (6, 2, 4)]
+    tree = kruskal(5, roads)
+    print("MST:", " ".join(f"({u}, {v}, w={w})" for u, v, w in tree))
+    print("total weight:", sum(w for _, _, w in tree))
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-struct UnionFind {
-    parent: Vec<usize>,
-    rank: Vec<usize>,
-    components: usize,
+/// Union-find with union by size and path compression.
+struct DisjointSet {
+    parent: Vec<usize>, // parent[i] == i means i is a root
+    size: Vec<usize>,   // only meaningful at roots
+    groups: usize,
 }
 
-impl UnionFind {
+impl DisjointSet {
     fn new(n: usize) -> Self {
-        assert!(n > 0, "n must be positive");
-        Self {
-            parent: (0..n).collect(),
-            rank: vec![0; n],
-            components: n,
-        }
+        DisjointSet { parent: (0..n).collect(), size: vec![1; n], groups: n }
     }
 
-    fn find(&mut self, x: usize) -> usize {
-        if self.parent[x] != x {
-            let root = self.find(self.parent[x]);
+    fn find(&mut self, mut x: usize) -> usize {
+        let mut root = x;
+        while self.parent[root] != root {
+            root = self.parent[root];
+        }
+        while x != root {
+            // path compression: point the path at the root
+            let next = self.parent[x];
             self.parent[x] = root;
+            x = next;
         }
-        self.parent[x]
+        root
     }
 
+    /// Merge the groups of a and b. Returns false if already merged.
     fn union(&mut self, a: usize, b: usize) -> bool {
-        let ra = self.find(a);
-        let rb = self.find(b);
+        let (mut ra, mut rb) = (self.find(a), self.find(b));
         if ra == rb {
             return false;
         }
-
-        if self.rank[ra] < self.rank[rb] {
-            self.parent[ra] = rb;
-        } else if self.rank[ra] > self.rank[rb] {
-            self.parent[rb] = ra;
-        } else {
-            self.parent[rb] = ra;
-            self.rank[ra] += 1;
+        if self.size[ra] > self.size[rb] {
+            std::mem::swap(&mut ra, &mut rb);
         }
-
-        self.components -= 1;
+        self.parent[ra] = rb; // smaller tree goes under the larger
+        self.size[rb] += self.size[ra];
+        self.groups -= 1;
         true
     }
 
-    fn same(&mut self, a: usize, b: usize) -> bool {
+    fn connected(&mut self, a: usize, b: usize) -> bool {
         self.find(a) == self.find(b)
     }
 }
 
-fn main() {
-    let mut uf = UnionFind::new(8);
-    let ops = vec![(0, 1), (1, 2), (3, 4), (2, 4), (6, 7)];
-    for (a, b) in ops {
-        uf.union(a, b);
-    }
+/// Minimum spanning tree. edges are (weight, u, v).
+fn kruskal(n: usize, edges: &[(u32, usize, usize)]) -> Vec<(usize, usize, u32)> {
+    let mut sorted = edges.to_vec();
+    sorted.sort();
+    let mut ds = DisjointSet::new(n);
+    sorted.into_iter().filter(|&(_, u, v)| ds.union(u, v)).map(|(w, u, v)| (u, v, w)).collect()
+}
 
-    println!("{}", uf.same(0, 4)); // true
-    println!("{}", uf.same(5, 7)); // false
-    println!("{}", uf.components); // 3
+fn main() {
+    let mut machines = DisjointSet::new(10);
+    for (a, b) in [(0, 1), (2, 3), (1, 3), (5, 6), (7, 8), (8, 9)] {
+        machines.union(a, b);
+    }
+    println!("groups: {}", machines.groups);
+    println!("0~3: {}", machines.connected(0, 3));
+    println!("0~9: {}", machines.connected(0, 9));
+
+    let roads = [(1, 0, 1), (4, 0, 2), (3, 1, 2), (2, 1, 3), (5, 2, 3), (7, 3, 4), (6, 2, 4)];
+    let tree = kruskal(5, &roads);
+    let parts: Vec<String> = tree.iter().map(|(u, v, w)| format!("({u}, {v}, w={w})")).collect();
+    println!("MST: {}", parts.join(" "));
+    println!("total weight: {}", tree.iter().map(|t| t.2).sum::<u32>());
 }
 ```
 
@@ -596,116 +237,190 @@ fn main() {
 ```go
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
 
-type UnionFind struct {
-	parent     []int
-	rank       []int
-	components int
+// DisjointSet is union-find with union by size and path compression.
+type DisjointSet struct {
+	parent []int // parent[i] == i means i is a root
+	size   []int // only meaningful at roots
+	groups int
 }
 
-func NewUnionFind(n int) *UnionFind {
-	if n <= 0 {
-		panic("n must be positive")
+func NewDisjointSet(n int) *DisjointSet {
+	ds := &DisjointSet{parent: make([]int, n), size: make([]int, n), groups: n}
+	for i := range ds.parent {
+		ds.parent[i] = i
+		ds.size[i] = 1
 	}
-	parent := make([]int, n)
-	rank := make([]int, n)
-	for i := 0; i < n; i++ {
-		parent[i] = i
-	}
-	return &UnionFind{parent: parent, rank: rank, components: n}
+	return ds
 }
 
-func (uf *UnionFind) Find(x int) int {
-	if uf.parent[x] != x {
-		uf.parent[x] = uf.Find(uf.parent[x])
+func (ds *DisjointSet) Find(x int) int {
+	root := x
+	for ds.parent[root] != root {
+		root = ds.parent[root]
 	}
-	return uf.parent[x]
+	for x != root { // path compression: point the path at the root
+		ds.parent[x], x = root, ds.parent[x]
+	}
+	return root
 }
 
-func (uf *UnionFind) Union(a, b int) bool {
-	ra := uf.Find(a)
-	rb := uf.Find(b)
+// Union merges the groups of a and b. It returns false if already merged.
+func (ds *DisjointSet) Union(a, b int) bool {
+	ra, rb := ds.Find(a), ds.Find(b)
 	if ra == rb {
 		return false
 	}
-
-	if uf.rank[ra] < uf.rank[rb] {
-		uf.parent[ra] = rb
-	} else if uf.rank[ra] > uf.rank[rb] {
-		uf.parent[rb] = ra
-	} else {
-		uf.parent[rb] = ra
-		uf.rank[ra]++
+	if ds.size[ra] > ds.size[rb] {
+		ra, rb = rb, ra
 	}
-
-	uf.components--
+	ds.parent[ra] = rb // smaller tree goes under the larger
+	ds.size[rb] += ds.size[ra]
+	ds.groups--
 	return true
 }
 
-func (uf *UnionFind) Same(a, b int) bool {
-	return uf.Find(a) == uf.Find(b)
+func (ds *DisjointSet) Connected(a, b int) bool {
+	return ds.Find(a) == ds.Find(b)
+}
+
+type Edge struct{ W, U, V int }
+
+// Kruskal returns a minimum spanning tree of n nodes.
+func Kruskal(n int, edges []Edge) []Edge {
+	sorted := append([]Edge(nil), edges...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].W < sorted[j].W })
+	ds := NewDisjointSet(n)
+	var tree []Edge
+	for _, e := range sorted {
+		if ds.Union(e.U, e.V) {
+			tree = append(tree, e)
+		}
+	}
+	return tree
 }
 
 func main() {
-	uf := NewUnionFind(8)
-	ops := [][2]int{
-		{0, 1},
-		{1, 2},
-		{3, 4},
-		{2, 4},
-		{6, 7},
+	machines := NewDisjointSet(10)
+	for _, c := range [][2]int{
+		{0, 1}, {2, 3}, {1, 3}, {5, 6}, {7, 8}, {8, 9},
+	} {
+		machines.Union(c[0], c[1])
 	}
-	for _, op := range ops {
-		uf.Union(op[0], op[1])
-	}
+	fmt.Println("groups:", machines.groups)
+	fmt.Println("0~3:", machines.Connected(0, 3))
+	fmt.Println("0~9:", machines.Connected(0, 9))
 
-	fmt.Println(uf.Same(0, 4)) // true
-	fmt.Println(uf.Same(5, 7)) // false
-	fmt.Println(uf.components) // 3
+	roads := []Edge{
+		{1, 0, 1}, {4, 0, 2}, {3, 1, 2}, {2, 1, 3}, {5, 2, 3}, {7, 3, 4}, {6, 2, 4},
+	}
+	tree := Kruskal(5, roads)
+	var parts []string
+	total := 0
+	for _, e := range tree {
+		parts = append(parts, fmt.Sprintf("(%d, %d, w=%d)", e.U, e.V, e.W))
+		total += e.W
+	}
+	fmt.Println("MST:", strings.Join(parts, " "))
+	fmt.Println("total weight:", total)
 }
 ```
 
 </div>
 </div>
 
-## Use Cases
+Output (Python prints `True`/`False`; Rust and Go print them in lowercase):
 
-### Kruskal's MST
+```text
+groups: 4
+0~3: True
+0~9: False
+MST: (0, 1, w=1) (1, 3, w=2) (1, 2, w=3) (2, 4, w=6)
+total weight: 12
+```
 
-Sort edges by weight and use Union-Find to skip edges that form cycles.
+### Mistakes that bite
 
-- if `find(u) != find(v)`, include edge and `union(u, v)`
-- else skip edge
+- **Linking the items instead of their roots.** `parent[a] = b` looks like a union, but it detaches `a` from its own group, and everything below `a` goes with it to the wrong place. Always link `find(a)` to `find(b)`.
+- **Comparing parents instead of roots.** `parent[a] == parent[b]` is not the same as being connected. Compare `find(a)` and `find(b)`.
+- **A recursive find without the tricks.** The textbook one-line recursive find is fine with union by size, but on a naive chain of a million items it overflows the stack. The iterative version above has no such risk.
+- **Updating the size at the wrong node.** Size only means anything at a root. After `parent[ra] = rb`, add to `size[rb]`, not `size[ra]`.
+- **Expecting to split a group.** Union-find can only merge. If connections can be removed, you need a different structure (see below).
 
-### Dynamic Connectivity Service
+## Where it is used
 
-For a stream of edge additions and connectivity queries:
+- **Kruskal's minimum spanning tree.** As in the code above, union-find decides in near-constant time whether an edge would close a cycle. The same idea generates random mazes: shuffle the walls and knock each one down only if the cells on either side aren't connected yet.
+- **Connected-component labeling in images.** The classic two-pass algorithm gives each pixel a provisional label in the first pass, records "these two labels touch" with unions, then relabels each pixel with `find` in the second pass. OpenCV's `connectedComponents` is built on this approach.
+- **Type inference.** Hindley–Milner type checkers, as used for languages like OCaml, Haskell and Rust, unify type variables as they discover that two of them must be the same type. Each unification is a union.
+- **Entity resolution.** Records that share an email, phone number or device id are unioned, and each final group is one real customer.
+- **Percolation and physics simulations.** Opening sites in a grid one by one and asking "does the top connect to the bottom yet?" is a standard union-find workload.
+- **Libraries.** SciPy ships `scipy.cluster.hierarchy.DisjointSet`, and NetworkX ships `networkx.utils.UnionFind`, because so many graph and clustering algorithms need one.
 
-- union on edge add
-- answer `connected(a,b)` with `find(a) == find(b)`
+## When to reach for it
 
-### Grid/Percolation Problems
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Good fit
 
-Map 2D cell indices to 1D IDs, union neighbors that are open/active, and query connectivity between sentinel nodes.
+- Connections only ever get added, and you keep asking "are these connected?" in between.
+- You need to know whether adding an edge would create a cycle.
+- You need to group items by an equivalence that is discovered piece by piece.
 
-## Edge Cases and Gotchas
+</div>
+<div class="verdict-no" markdown="1">
+### Poor fit
 
-1. **Out-of-range index**: always validate IDs in public APIs.
-2. **Repeated union on same component**: should be a no-op (`False`/`false`).
-3. **Recursion depth in Python**: recursive find is concise; iterative find may be safer for huge pathological inputs.
-4. **Thread safety**: mutable parent/rank arrays need synchronization if shared.
-5. **Deletion unsupported**: classic Union-Find handles merges, not split/remove operations.
+- Connections can be removed. Union-find can't split a group.
+- You need the actual path between two items, not just whether one exists.
+- You only ask once, on a graph that's already complete. One BFS or DFS does it in `O(V + E)`.
 
-## When Not to Use Union-Find
+</div>
+</div>
 
-- you need to remove edges and maintain dynamic connectivity both ways
-- you need shortest path or traversal order (BFS/DFS/Dijkstra fit better)
-- you need component member enumeration very frequently without additional bookkeeping
+## Drawbacks
 
-## Practical Validation Checklist
+- **Merge only.** There is no delete or split. Undoing a union needs a variant that skips path compression and keeps a history of changes, at the cost of `O(log n)` finds.
+- **Answers "whether", not "how".** It knows two items are connected but not which edges connect them.
+- **No cheap list of a group's members.** Finding everyone in a group means calling `find` on every item, `O(n)`, unless you also keep explicit member lists.
+- **Items must be numbered.** The array form needs ids `0` to `n − 1`. For strings or objects, map them to integers first (or use a dictionary for the parent).
+- **Amortized, not per operation.** A single find can still take `O(log n)` steps. That rarely matters, but it does in hard real-time code.
 
-1. Verify parent pointers always eventually lead to a root.
-2. Verify component count only decreases on successful merges.
-3. Add random test harness comparing against a naive connectivity model.
-4. Benchmark with repeated query-heavy workloads to validate path compression benefit.
+## What to use instead
+
+| If you need | Consider | Why |
+| --- | --- | --- |
+| The path between two items, or distances | [BFS or DFS][bfs-dfs] on a graph | Search records how each node was reached. |
+| Components of a graph you already have in full | [BFS or DFS][bfs-dfs], once | `O(V + E)` and no extra structure. |
+| Connectivity while edges are both added and removed | Dynamic connectivity structures (for example link-cut trees for forests) | Support deletes, with much more complex code and higher constant factors. |
+| To list each group's members as groups merge | Member lists merged small-into-large | Each item moves `O(log n)` times, and each group's list is ready to read. |
+| A graph with weighted edges and shortest routes | [Dijkstra's algorithm][dijkstra] | Union-find has no notion of distance. |
+
+## Check yourself
+
+<details class="check">
+<summary>With union by size and no path compression, why can no item in a group of 1,000 be more than 9 hops from its root?</summary>
+<p>An item only gets deeper when its tree is placed under a tree at least as large, so its group at least doubles each time. Starting from 1, you can double at most 9.97 times before passing 1,000, so the depth is at most 9.</p>
+</details>
+
+<details class="check">
+<summary>parent = [1, 2, 2, 2, 3]. What is find(4), and what does the array look like after it, with path compression?</summary>
+<p>4 → 3 → 2, and 2 is its own parent, so find(4) = 2. Path compression points 4 and 3 at 2: [1, 2, 2, 2, 2]. Item 3 already pointed at 2, so only parent[4] changes.</p>
+</details>
+
+<details class="check">
+<summary>In Kruskal's algorithm, what does it mean when union(u, v) returns false?</summary>
+<p>u and v were already connected by edges chosen earlier, so this edge would close a cycle. It's skipped.</p>
+</details>
+
+<details class="check">
+<summary>Why is union-find a poor choice for a social network where people can unfriend each other?</summary>
+<p>Unfriending removes an edge, which may split a group. Union-find can only merge, so it would keep reporting the two sides as connected.</p>
+</details>
+
+[bfs-dfs]: <{{ '/algorithms/graph/traversals-bfs-dfs/' | relative_url }}>
+[dijkstra]: <{{ '/algorithms/graph/dijkstra/' | relative_url }}>

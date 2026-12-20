@@ -3,10 +3,20 @@
   <head>
     {% include head.html %}
   </head>
-  <body>
-    {{ content }}
-    <footer class="page-footer">
-      {% include copyright-notice.html %}
-    </footer>
+  <body class="{{ page.body_class | default: 'page' }}">
+    <a class="skip-link" href="#main">Skip to content</a>
+    {% include topbar.html %}
+    <div class="shell{% if page.layout == 'home' %} shell-home{% endif %}">
+      {% unless page.layout == 'home' %}{% include sidebar.html %}{% endunless %}
+      <main id="main" class="main">
+        {{ content }}
+        <footer class="site-footer">
+          {% include copyright-notice.html %}
+          <a href="https://github.com/rapidclock/rapidclock.github.io/blob/master/{{ page.path }}">Suggest an edit to this page</a>
+        </footer>
+      </main>
+    </div>
+    <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    {% if content contains 'data-viz=' %}<script type="module" src="{{ '/assets/js/viz/engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
   </body>
 </html>

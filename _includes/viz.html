@@ -1,0 +1,11 @@
+{% comment %}
+  Interactive visualization. Usage:
+    {% include viz.html type="heap" %}
+    {% include viz.html type="graph-traversal" mode="bfs" title="Breadth-first search" %}
+  Every extra parameter is passed to the module as data-* (see docs/authoring.md).
+{% endcomment %}
+<figure class="viz" data-viz="{{ include.type }}"{% if include.title %} data-title="{{ include.title }}"{% endif %}{% for p in include %}{% unless p[0] == 'type' or p[0] == 'title' or p[0] == 'caption' %} data-{{ p[0] }}="{{ p[1] | escape }}"{% endunless %}{% endfor %}>
+  <div class="viz-loading">Loading interactive visual…</div>
+  <noscript><p class="viz-noscript">This interactive visual needs JavaScript.</p></noscript>
+</figure>
+{% if include.caption %}<p class="viz-figcaption">{{ include.caption }}</p>{% endif %}

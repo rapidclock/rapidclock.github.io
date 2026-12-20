@@ -1,115 +1,77 @@
 ---
 title: Functional Programming
-description: Functional programming concepts that are practical and idiomatic in Python, Rust, and Go.
+description: The practical side of functional programming in Python, Rust and Go. Pure functions, values instead of mutation, closures, lazy pipelines, and modeling absence and failure as data, with honest notes on where a plain loop is better.
 permalink: /languages/functional-programming/
+level: Intermediate
+time: 30 min
+prereqs:
+  - /languages/arrays/
+  - /languages/dictionaries/
+next:
+  - /languages/language-specifics/
 ---
 
-## Big Picture
+## Why it matters
 
-Functional programming (FP) is about how you model logic:
+Functional programming has a reputation for monads and academic vocabulary. You don't need any of that to benefit from it. Python, Rust and Go are not functional languages, but they all support a handful of functional habits that make ordinary code easier to test, easier to reason about, and harder to break:
 
-- prefer pure functions when possible
-- treat data as values, not hidden mutable state
-- compose small transformations into larger workflows
+- functions whose result depends only on their arguments,
+- returning new values instead of changing existing ones,
+- passing behavior around as functions,
+- building data transformations as pipelines of small steps,
+- representing "nothing here" and "this failed" as ordinary values.
 
-Python, Rust, and Go are not purely functional languages. That is good for production work.
+This page covers each habit, what it buys you, how each language supports it, and the places where a plain loop is still the better tool.
 
-The goal here is pragmatic FP:
+## The mental model
 
-- use FP ideas where they improve clarity and correctness
-- avoid dogma where imperative code is simpler
+### Step 1: Pure functions
 
-## Concept Map
+A function is **pure** if it returns the same output for the same input and doesn't change anything outside itself: no writing files, no mutating its arguments, no reading the clock. `def area(w, h): return w * h` is pure. A function that appends to a global list or reads `datetime.now()` is not.
 
-| Concept | Python | Rust | Go |
-| --- | --- | --- | --- |
-| pure functions | common and easy | common and compiler-friendly | common in small helpers |
-| immutable data style | tuples, frozen dataclasses, copy/update | immutable by default, ownership checks | value-copy style + explicit clone/copy |
-| map/filter/reduce | built-ins + comprehensions | iterators (`map`, `filter`, `fold`) | usually explicit loops |
-| optional/failure as data | `None`, `Result`-like patterns | `Option`, `Result` | `(value, error)` |
-| lazy pipelines | generators | lazy iterators | channels/goroutines or pull loops |
-| algebraic-style modeling | `match` + tagged variants | enums + `match` (strongest) | interfaces + type switches |
+Pure functions are trivial to test (no setup, no mocks), safe to run in parallel (no shared state to fight over), and safe to cache (the same input always gives the same answer). A useful design is a **functional core with an imperative shell**: keep the decisions and calculations pure, and push I/O to a thin outer layer that calls them.
 
-## 1. Pure Functions
+### Step 2: Values instead of mutation
 
-### What It Means
+If nobody can change a value after it's made, you never have to wonder who changed it. Rather than editing a record in place, produce a new record with the change applied. The three languages support this in different ways:
 
-A pure function:
+- **Python** objects are mutable by default. Tuples, `frozenset` and `@dataclass(frozen=True)` give you immutable ones, and `dataclasses.replace()` makes a modified copy.
+- **Rust** variables are immutable unless declared `mut`, and the borrow checker ensures nobody else can change data while you hold a reference to it. Mutation is allowed, but always visible.
+- **Go** copies structs on assignment and when passing by value, so a function that receives a struct can't change the caller's copy. Slices and maps inside it are still shared, though.
 
-- depends only on its inputs
-- has no side effects
-- always returns the same output for the same input
+### Step 3: Functions are values
 
-Pure functions are easy to test and compose.
+You can store a function in a variable, pass it as an argument, and return it from another function. Sorting by a key, retrying an operation, or registering a handler all take a function as a parameter.
 
-### Example
+A function created inside another function can use the outer function's variables. It **captures** them, and the result is called a **closure**. Closures are how you build configured behavior on the fly: `make_multiplier(3)` returns a function that multiplies by 3. How the capture works differs (Python and Go capture variables, Rust decides between borrowing and moving), and that's the source of the classic closure bugs.
 
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
+### Step 4: Pipelines of small steps
 
-```python
-def discounted_total(subtotal: float, discount_pct: float) -> float:
-    return round(subtotal * (1.0 - discount_pct), 2)
+Many data jobs are "take these items, transform each, keep some, combine the rest". Written as `map`, `filter` and `fold` (also called `reduce`), each step is small and named, and the shape of the computation is visible at a glance.
 
+Pipelines can run **eagerly**, building a complete intermediate collection at each step, or **lazily**, passing one item at a time through all the steps on demand. Lazy pipelines use constant memory and can stop early, which makes infinite sources and huge files workable. Python generators, Rust iterators and Go's iterator functions are all lazy.
 
-print(discounted_total(100.0, 0.15))  # 85.0
-```
+### Step 5: Absence and failure are values
 
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
+Instead of a special "null" that can turn up anywhere, or an exception that can come from any line, functional style returns a value that says what happened: `Some(x)` or `None`, `Ok(x)` or `Err(e)`. The caller has to look at it to get the result out, so the unhappy path can't be forgotten. Rust builds this into the type system with `Option` and `Result`. Go returns `(value, error)` pairs. Python mostly uses `None` and exceptions, with type hints like `int | None` to make absence visible.
 
-```rust
-fn discounted_total(subtotal: f64, discount_pct: f64) -> f64 {
-    (subtotal * (1.0 - discount_pct) * 100.0).round() / 100.0
-}
+### Step 6: Recursion, in moderation
 
-fn main() {
-    println!("{}", discounted_total(100.0, 0.15)); // 85.0
-}
-```
+Functional languages loop by recursion and rely on the compiler to turn tail calls into jumps. None of these three languages guarantees that. Python stops at about 1,000 nested calls by default, and deep recursion in Rust or Go can overflow the stack. Use recursion where the data is recursive, such as trees, and loops or folds elsewhere.
 
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
+## Try it yourself
 
-```go
-package main
+{% include viz.html type="pipeline" %}
 
-import (
-    "fmt"
-    "math"
-)
+Worth trying:
 
-func discountedTotal(subtotal float64, discountPct float64) float64 {
-    v := subtotal * (1.0 - discountPct)
-    return math.Round(v*100) / 100
-}
+1. Run the **lazy** pipeline with take 2. It stops after the fourth source item; the rest are never computed.
+2. Switch to **eager**. The same answer costs 20 calls and two full intermediate lists.
+3. Set take to 10 in both modes. Laziness doesn't save work when you need everything, but it still holds only one value at a time.
 
-func main() {
-    fmt.Println(discountedTotal(100.0, 0.15)) // 85
-}
-```
+## Pure functions and immutable updates
 
-</div>
-</div>
-
-### Caveats
-
-- Keep I/O at boundaries and keep core computation pure.
-- Floating-point rounding is still a domain caveat; purity does not remove numeric precision issues.
-
-## 2. Immutability-Oriented Updates
-
-### What It Means
-
-Instead of mutating shared objects in place, create updated values.
-
-Benefits:
-
-- fewer hidden side effects
-- safer concurrent reasoning
-- easier undo/replay behavior
-
-### Example
+The pricing rule is pure: it takes an order and returns a new one. Printing, the side effect, happens outside it.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -119,36 +81,66 @@ from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
-class User:
-    name: str
-    quota: int
+class Order:
+    item: str
+    price: float
+    qty: int
+    discount: float = 0.0
 
 
-u1 = User(name="Ada", quota=10)
-u2 = replace(u1, quota=u1.quota + 5)
-print(u1, u2)  # original unchanged
+def apply_bulk_discount(order: Order) -> Order:
+    """Pure: depends only on its input, returns a new Order."""
+    if order.qty >= 10:
+        return replace(order, discount=0.1)
+    return order
+
+
+def total(order: Order) -> float:
+    return round(order.price * order.qty * (1 - order.discount), 2)
+
+
+if __name__ == "__main__":
+    original = Order("pen", 1.50, 12)
+    discounted = apply_bulk_discount(original)
+    print(total(original), total(discounted))   # 18.0 16.2
+    print(original.discount)                    # 0.0: the original is unchanged
+    try:
+        original.qty = 1
+    except Exception as err:
+        print(type(err).__name__)               # FrozenInstanceError
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-#[derive(Debug, Clone)]
-struct User {
-    name: String,
-    quota: u32,
+#[derive(Debug, Clone, PartialEq)]
+struct Order {
+    item: String,
+    price: f64,
+    qty: u32,
+    discount: f64,
+}
+
+/// Pure: takes the order by reference and returns a new one.
+fn apply_bulk_discount(order: &Order) -> Order {
+    if order.qty >= 10 {
+        Order { discount: 0.1, ..order.clone() } // struct update syntax
+    } else {
+        order.clone()
+    }
+}
+
+fn total(order: &Order) -> f64 {
+    (order.price * order.qty as f64 * (1.0 - order.discount) * 100.0).round() / 100.0
 }
 
 fn main() {
-    let u1 = User {
-        name: "Ada".to_string(),
-        quota: 10,
-    };
-    let u2 = User {
-        quota: u1.quota + 5,
-        ..u1.clone()
-    };
-    println!("{:?} {:?}", u1, u2);
+    let original = Order { item: "pen".into(), price: 1.50, qty: 12, discount: 0.0 };
+    let discounted = apply_bulk_discount(&original);
+    println!("{} {}", total(&original), total(&discounted)); // 18 16.2
+    println!("{}", original.discount); // 0: unchanged
+    // original.qty = 1; // error: cannot assign, `original` is not declared `mut`
 }
 ```
 
@@ -158,280 +150,116 @@ fn main() {
 ```go
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
-type User struct {
-    Name  string
-    Quota int
+type Order struct {
+	Item     string
+	Price    float64
+	Qty      int
+	Discount float64
 }
 
-func withQuota(u User, quota int) User {
-    v := u
-    v.Quota = quota
-    return v
+// ApplyBulkDiscount receives a copy of the order and returns a copy,
+// so it cannot change the caller's value.
+func ApplyBulkDiscount(o Order) Order {
+	if o.Qty >= 10 {
+		o.Discount = 0.1 // changes the local copy only
+	}
+	return o
+}
+
+func Total(o Order) float64 {
+	return math.Round(o.Price*float64(o.Qty)*(1-o.Discount)*100) / 100
 }
 
 func main() {
-    u1 := User{Name: "Ada", Quota: 10}
-    u2 := withQuota(u1, u1.Quota+5)
-    fmt.Println(u1, u2)
+	original := Order{Item: "pen", Price: 1.50, Qty: 12}
+	discounted := ApplyBulkDiscount(original)
+	fmt.Println(Total(original), Total(discounted)) // 18 16.2
+	fmt.Println(original.Discount)                  // 0: unchanged
 }
 ```
 
 </div>
 </div>
 
-### Caveats
-
-- Python and Go need discipline; immutability is not the default for all structures.
-- In Go, maps and slices are reference-like; copying the header is not a deep copy.
-
-## 3. First-Class and Higher-Order Functions
-
-### What It Means
-
-Functions can be passed to other functions, returned from functions, and stored in variables.
-
-Higher-order functions (HOFs) take functions as input or return functions.
-
-### Example
+## Functions as values and closures
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def apply_twice(fn, x):
-    return fn(fn(x))
+def make_multiplier(factor):
+    def multiply(x):
+        return x * factor          # captures `factor`
+    return multiply
 
 
-print(apply_twice(lambda n: n + 3, 10))  # 16
+def make_counter():
+    count = 0
+    def next_value():
+        nonlocal count             # needed to rebind a captured variable
+        count += 1
+        return count
+    return next_value
+
+
+if __name__ == "__main__":
+    triple = make_multiplier(3)
+    print(triple(5), list(map(triple, [1, 2, 3])))   # 15 [3, 6, 9]
+
+    counter = make_counter()
+    counter(); counter()
+    print(counter())                                   # 3
+
+    words = ["kiwi", "fig", "banana"]
+    print(sorted(words, key=len))                      # ['fig', 'kiwi', 'banana']
+
+    # Trap: closures capture variables, not values.
+    late = [lambda: i for i in range(3)]
+    print([f() for f in late])                         # [2, 2, 2]
+    fixed = [lambda i=i: i for i in range(3)]          # bind the current value
+    print([f() for f in fixed])                        # [0, 1, 2]
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn apply_twice<F>(f: F, x: i32) -> i32
-where
-    F: Fn(i32) -> i32,
-{
+fn make_multiplier(factor: i32) -> impl Fn(i32) -> i32 {
+    move |x| x * factor // `move` copies factor into the closure
+}
+
+fn make_counter() -> impl FnMut() -> u32 {
+    let mut count = 0;
+    move || {
+        count += 1; // FnMut: the closure changes its own state
+        count
+    }
+}
+
+fn apply_twice<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
     f(f(x))
 }
 
 fn main() {
-    println!("{}", apply_twice(|n| n + 3, 10)); // 16
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func applyTwice(fn func(int) int, x int) int {
-    return fn(fn(x))
-}
-
-func main() {
-    fmt.Println(applyTwice(func(n int) int { return n + 3 }, 10)) // 16
-}
-```
-
-</div>
-</div>
-
-### Caveats
-
-- Keep callback signatures simple; deeply nested function types reduce readability.
-- In Rust, choose `Fn`, `FnMut`, or `FnOnce` intentionally.
-
-## 4. Map, Filter, Fold (Reduce)
-
-### What It Means
-
-This is the core FP transform pattern:
-
-1. map: transform values
-2. filter: keep only matching values
-3. fold/reduce: combine into one result
-
-### Example
-
-Compute sum of squares of even numbers.
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-nums = [1, 2, 3, 4, 5, 6]
-answer = sum(x * x for x in nums if x % 2 == 0)
-print(answer)  # 56
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let nums = [1, 2, 3, 4, 5, 6];
-    let answer: i32 = nums
-        .iter()
-        .copied()
-        .filter(|x| x % 2 == 0)
-        .map(|x| x * x)
-        .sum();
-    println!("{}", answer); // 56
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    nums := []int{1, 2, 3, 4, 5, 6}
-    sum := 0
-    for _, x := range nums {
-        if x%2 == 0 {
-            sum += x * x
-        }
-    }
-    fmt.Println(sum) // 56
-}
-```
-
-</div>
-</div>
-
-### Caveats
-
-- Python comprehensions are often clearer than nested `map`/`filter` calls.
-- Go usually favors explicit loops over heavy functional helper layers.
-
-## 5. Closures and Captured State
-
-### What It Means
-
-A closure is a function that captures values from its outer scope.
-
-Closures can still be "functional style" when captured state is immutable.
-
-### Example
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-def make_adder(delta: int):
-    return lambda x: x + delta
-
-
-add10 = make_adder(10)
-print(add10(7))  # 17
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn make_adder(delta: i32) -> impl Fn(i32) -> i32 {
-    move |x| x + delta
-}
-
-fn main() {
-    let add10 = make_adder(10);
-    println!("{}", add10(7)); // 17
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func makeAdder(delta int) func(int) int {
-    return func(x int) int {
-        return x + delta
-    }
-}
-
-func main() {
-    add10 := makeAdder(10)
-    fmt.Println(add10(7)) // 17
-}
-```
-
-</div>
-</div>
-
-### Caveats
-
-- Be careful with loop-variable capture in goroutines and closures in Go.
-- In Rust, `move` captures by value; that is often the safest for async/concurrent use.
-
-## 6. Function Composition and Pipelines
-
-### What It Means
-
-Compose small functions into larger ones:
-
-- output of one becomes input of next
-
-This helps you keep each function focused.
-
-### Example
-
-Normalize a username with `trim -> lowercase -> replace spaces`.
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-def trim(s: str) -> str:
-    return s.strip()
-
-
-def lower(s: str) -> str:
-    return s.lower()
-
-
-def slugify_spaces(s: str) -> str:
-    return s.replace(" ", "-")
-
-
-def compose(*funcs):
-    def run(x):
-        for f in funcs:
-            x = f(x)
-        return x
-    return run
-
-
-normalize = compose(trim, lower, slugify_spaces)
-print(normalize("  Ada Lovelace  "))  # ada-lovelace
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
-fn main() {
-    let raw = "  Ada Lovelace  ";
-    let normalized = raw
-        .trim()
-        .to_ascii_lowercase()
-        .replace(' ', "-");
-    println!("{}", normalized); // ada-lovelace
+    let triple = make_multiplier(3);
+    let tripled: Vec<i32> = [1, 2, 3].iter().map(|&x| triple(x)).collect();
+    println!("{} {:?}", triple(5), tripled); // 15 [3, 6, 9]
+
+    let mut counter = make_counter();
+    counter();
+    counter();
+    println!("{}", counter()); // 3
+
+    let mut words = vec!["kiwi", "fig", "banana"];
+    words.sort_by_key(|w| w.len());
+    println!("{:?}", words); // ["fig", "kiwi", "banana"]
+
+    println!("{}", apply_twice(|x| x + 10, 1)); // 21
 }
 ```
 
@@ -442,80 +270,99 @@ fn main() {
 package main
 
 import (
-    "fmt"
-    "strings"
+	"fmt"
+	"slices"
 )
 
-func normalize(s string) string {
-    s = strings.TrimSpace(s)
-    s = strings.ToLower(s)
-    s = strings.ReplaceAll(s, " ", "-")
-    return s
+func makeMultiplier(factor int) func(int) int {
+	return func(x int) int { return x * factor }
+}
+
+func makeCounter() func() int {
+	count := 0
+	return func() int {
+		count++ // the closure shares `count` with the enclosing call
+		return count
+	}
 }
 
 func main() {
-    fmt.Println(normalize("  Ada Lovelace  ")) // ada-lovelace
+	triple := makeMultiplier(3)
+	fmt.Println(triple(5)) // 15
+
+	counter := makeCounter()
+	counter()
+	counter()
+	fmt.Println(counter()) // 3
+
+	words := []string{"kiwi", "fig", "banana"}
+	slices.SortFunc(words, func(a, b string) int { return len(a) - len(b) })
+	fmt.Println(words) // [fig kiwi banana]
+
+	// Since Go 1.22 each loop iteration has its own i, so this prints 0 1 2.
+	var funcs []func() int
+	for i := 0; i < 3; i++ {
+		funcs = append(funcs, func() int { return i })
+	}
+	for _, f := range funcs {
+		fmt.Print(f(), " ")
+	}
+	fmt.Println()
 }
 ```
 
 </div>
 </div>
 
-### Caveats
+## Map, filter and fold
 
-- Over-abstracted composition helpers can hide intent; explicit step-by-step code is often better in Go.
-- Prefer readable pipelines over clever one-liners.
-
-## 7. Modeling Absence and Failure as Values
-
-### What It Means
-
-FP style avoids hidden control flow for common error cases.
-
-Represent absence/failure explicitly:
-
-- Python: `None` or typed unions
-- Rust: `Option<T>` / `Result<T, E>`
-- Go: `(T, error)`
-
-### Example
-
-Parse a positive integer.
+The task: from a list of log lines, total the response times of the slow requests (over 100 ms), and find the slowest one.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from typing import Optional
+from functools import reduce
+
+LOGS = ["GET /a 120", "GET /b 40", "POST /c 300", "GET /d 95", "GET /e 101"]
 
 
-def parse_positive(raw: str) -> Optional[int]:
-    try:
-        v = int(raw)
-    except ValueError:
-        return None
-    return v if v > 0 else None
+def parse(line):
+    method, path, ms = line.split()
+    return path, int(ms)
 
 
-print(parse_positive("42"))   # 42
-print(parse_positive("-1"))   # None
+if __name__ == "__main__":
+    requests = [parse(line) for line in LOGS]                  # map
+    slow = [(p, ms) for p, ms in requests if ms > 100]         # filter
+    total = sum(ms for _, ms in slow)                          # fold, the readable way
+    slowest = reduce(lambda a, b: a if a[1] >= b[1] else b, slow)
+    print(slow)            # [('/a', 120), ('/c', 300), ('/e', 101)]
+    print(total, slowest)  # 521 ('/c', 300)
+    print(max(slow, key=lambda r: r[1]))   # same answer; prefer built-ins to reduce
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn parse_positive(raw: &str) -> Result<u32, &'static str> {
-    let v: i32 = raw.parse().map_err(|_| "not an integer")?;
-    if v <= 0 {
-        return Err("must be positive");
-    }
-    Ok(v as u32)
+const LOGS: [&str; 5] = ["GET /a 120", "GET /b 40", "POST /c 300", "GET /d 95", "GET /e 101"];
+
+fn parse(line: &str) -> (&str, u32) {
+    let mut parts = line.split_whitespace().skip(1);
+    let path = parts.next().unwrap();
+    let ms = parts.next().unwrap().parse().unwrap();
+    (path, ms)
 }
 
 fn main() {
-    println!("{:?}", parse_positive("42"));
-    println!("{:?}", parse_positive("-1"));
+    // Iterator adapters are lazy; nothing runs until collect/sum/fold.
+    let slow: Vec<(&str, u32)> = LOGS.iter().map(|l| parse(l)).filter(|&(_, ms)| ms > 100).collect();
+    let total: u32 = slow.iter().map(|&(_, ms)| ms).sum();
+    let slowest = slow.iter().fold(slow[0], |best, &r| if r.1 > best.1 { r } else { best });
+    println!("{:?}", slow); // [("/a", 120), ("/c", 300), ("/e", 101)]
+    println!("{} {:?}", total, slowest); // 521 ("/c", 300)
+    println!("{:?}", slow.iter().max_by_key(|r| r.1)); // Some(("/c", 300))
 }
 ```
 
@@ -526,238 +373,330 @@ fn main() {
 package main
 
 import (
-    "errors"
-    "fmt"
-    "strconv"
+	"fmt"
+	"strconv"
+	"strings"
 )
 
-func parsePositive(raw string) (int, error) {
-    v, err := strconv.Atoi(raw)
-    if err != nil {
-        return 0, err
-    }
-    if v <= 0 {
-        return 0, errors.New("must be positive")
-    }
-    return v, nil
+var logs = []string{"GET /a 120", "GET /b 40", "POST /c 300", "GET /d 95", "GET /e 101"}
+
+type request struct {
+	path string
+	ms   int
+}
+
+func parse(line string) request {
+	f := strings.Fields(line)
+	ms, _ := strconv.Atoi(f[2])
+	return request{f[1], ms}
 }
 
 func main() {
-    fmt.Println(parsePositive("42"))
-    fmt.Println(parsePositive("-1"))
+	// Go favors one plain loop over chained helpers: map, filter and fold in one pass.
+	var slow []request
+	total := 0
+	var slowest request
+	for _, line := range logs {
+		r := parse(line)
+		if r.ms <= 100 {
+			continue
+		}
+		slow = append(slow, r)
+		total += r.ms
+		if r.ms > slowest.ms {
+			slowest = r
+		}
+	}
+	fmt.Println(slow)           // [{/a 120} {/c 300} {/e 101}]
+	fmt.Println(total, slowest) // 521 {/c 300}
 }
 ```
 
 </div>
 </div>
 
-### Caveats
+## Lazy sequences
 
-- Keep error values informative; "invalid input" everywhere is not enough in production.
-- In Python, decide clearly when to return `None` vs raising exceptions.
+Laziness lets you describe an endless sequence and take only what you need. Here: the first three square numbers over 50 that are even, from an infinite counter.
 
-## 8. Algebraic-Style Data Modeling and Pattern Matching
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
 
-### What It Means
+```python
+from itertools import count, islice
 
-Represent a closed set of states/events, then handle each case explicitly.
 
-This reduces invalid states and makes control flow clearer.
+def squares():
+    for n in count(1):          # 1, 2, 3, ... forever
+        yield n * n
 
-### Example
+
+if __name__ == "__main__":
+    wanted = (s for s in squares() if s > 50 and s % 2 == 0)
+    print(list(islice(wanted, 3)))   # [64, 100, 144]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn main() {
+    let wanted: Vec<u64> = (1..) // an endless range
+        .map(|n: u64| n * n)
+        .filter(|s| *s > 50 && s % 2 == 0)
+        .take(3)
+        .collect();
+    println!("{:?}", wanted); // [64, 100, 144]
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"iter"
+)
+
+// squares is a lazy, endless sequence (range-over-func, Go 1.23+).
+func squares() iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for n := 1; ; n++ {
+			if !yield(n * n) { // the consumer said stop
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	var wanted []int
+	for s := range squares() {
+		if s > 50 && s%2 == 0 {
+			wanted = append(wanted, s)
+			if len(wanted) == 3 {
+				break // ends the sequence
+			}
+		}
+	}
+	fmt.Println(wanted) // [64 100 144]
+}
+```
+
+</div>
+</div>
+
+## Absence, failure and tagged data
+
+Model "it might not be there" and "it might fail" as return values, and model "one of several shapes" as a type the compiler (or `match`) can check.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
 from dataclasses import dataclass
-from typing import Union
+import math
 
 
 @dataclass(frozen=True)
-class Credit:
-    amount: int
+class Circle:
+    r: float
 
 
 @dataclass(frozen=True)
-class Debit:
-    amount: int
+class Rect:
+    w: float
+    h: float
 
 
-Event = Union[Credit, Debit]
+Shape = Circle | Rect
 
 
-def apply(balance: int, event: Event) -> int:
-    match event:
-        case Credit(amount=a):
-            return balance + a
-        case Debit(amount=a):
-            return balance - a
+def area(shape: Shape) -> float:
+    match shape:                       # structural pattern matching (3.10+)
+        case Circle(r=r):
+            return math.pi * r * r
+        case Rect(w=w, h=h):
+            return w * h
 
 
-print(apply(100, Credit(25)))  # 125
+def parse_port(text: str) -> int | None:
+    """None when the text isn't a valid port. The type hint says so."""
+    if text.isdigit() and 0 < int(text) < 65536:
+        return int(text)
+    return None
+
+
+if __name__ == "__main__":
+    print([round(area(s), 2) for s in (Circle(1), Rect(2, 3))])   # [3.14, 6]
+    for text in ("8080", "http", "70000"):
+        port = parse_port(text)
+        print(text, "->", port if port is not None else "invalid")
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-enum Event {
-    Credit(i32),
-    Debit(i32),
+use std::f64::consts::PI;
+
+enum Shape {
+    Circle { r: f64 },
+    Rect { w: f64, h: f64 },
 }
 
-fn apply(balance: i32, event: Event) -> i32 {
-    match event {
-        Event::Credit(a) => balance + a,
-        Event::Debit(a) => balance - a,
+fn area(shape: &Shape) -> f64 {
+    match shape {
+        // The compiler checks that every variant is handled.
+        Shape::Circle { r } => PI * r * r,
+        Shape::Rect { w, h } => w * h,
     }
 }
 
-fn main() {
-    println!("{}", apply(100, Event::Credit(25))); // 125
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-type Event interface {
-    isEvent()
-}
-
-type Credit struct{ Amount int }
-type Debit struct{ Amount int }
-
-func (Credit) isEvent() {}
-func (Debit) isEvent()  {}
-
-func apply(balance int, event Event) int {
-    switch e := event.(type) {
-    case Credit:
-        return balance + e.Amount
-    case Debit:
-        return balance - e.Amount
-    default:
-        panic("unknown event type")
+fn parse_port(text: &str) -> Result<u16, String> {
+    let n: u16 = text.parse().map_err(|_| format!("{text:?} is not a number from 0 to 65535"))?;
+    if n == 0 {
+        return Err("port 0 is reserved".into());
     }
+    Ok(n)
 }
 
-func main() {
-    fmt.Println(apply(100, Credit{Amount: 25})) // 125
-}
-```
-
-</div>
-</div>
-
-### Caveats
-
-- Rust gives strongest compile-time exhaustiveness checks.
-- In Go, type switches are open-world; define package boundaries carefully.
-
-## 9. Laziness and Streaming
-
-### What It Means
-
-Lazy processing computes values only when needed.
-
-This is useful for:
-
-- large datasets
-- streaming I/O
-- avoiding intermediate allocations
-
-### Example
-
-Take first 3 even squares from a longer stream.
-
-<div class="code-tabs">
-<div class="tab-panel" data-lang="python" markdown="1">
-
-```python
-def numbers():
-    i = 1
-    while True:
-        yield i
-        i += 1
-
-
-out = []
-for x in numbers():
-    if x % 2 == 0:
-        out.append(x * x)
-    if len(out) == 3:
-        break
-
-print(out)  # [4, 16, 36]
-```
-
-</div>
-<div class="tab-panel" data-lang="rust" markdown="1">
-
-```rust
 fn main() {
-    let out: Vec<i32> = (1..)
-        .filter(|x| x % 2 == 0)
-        .map(|x| x * x)
-        .take(3)
-        .collect();
-
-    println!("{:?}", out); // [4, 16, 36]
-}
-```
-
-</div>
-<div class="tab-panel" data-lang="go" markdown="1">
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    out := []int{}
-    for i := 1; len(out) < 3; i++ {
-        if i%2 == 0 {
-            out = append(out, i*i)
+    let shapes = [Shape::Circle { r: 1.0 }, Shape::Rect { w: 2.0, h: 3.0 }];
+    let areas: Vec<f64> = shapes.iter().map(|s| (area(s) * 100.0).round() / 100.0).collect();
+    println!("{:?}", areas); // [3.14, 6.0]
+    for text in ["8080", "http", "70000"] {
+        match parse_port(text) {
+            Ok(port) => println!("{text} -> {port}"),
+            Err(e) => println!("{text} -> invalid: {e}"),
         }
     }
-    fmt.Println(out) // [4 16 36]
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strconv"
+)
+
+type Shape interface{ isShape() }
+type Circle struct{ R float64 }
+type Rect struct{ W, H float64 }
+
+func (Circle) isShape() {}
+func (Rect) isShape()   {}
+
+func area(s Shape) float64 {
+	switch v := s.(type) { // a type switch; nothing checks it's exhaustive
+	case Circle:
+		return math.Pi * v.R * v.R
+	case Rect:
+		return v.W * v.H
+	}
+	panic("unknown shape")
+}
+
+func parsePort(text string) (int, error) {
+	n, err := strconv.Atoi(text)
+	if err != nil || n <= 0 || n > 65535 {
+		return 0, errors.New("not a port number")
+	}
+	return n, nil
+}
+
+func main() {
+	for _, s := range []Shape{Circle{1}, Rect{2, 3}} {
+		fmt.Printf("%.2f ", area(s))
+	}
+	fmt.Println() // 3.14 6.00
+	for _, text := range []string{"8080", "http", "70000"} {
+		if port, err := parsePort(text); err != nil {
+			fmt.Println(text, "-> invalid:", err)
+		} else {
+			fmt.Println(text, "->", port)
+		}
+	}
 }
 ```
 
 </div>
 </div>
 
-### Caveats
+## How the three compare
 
-- Infinite generators/iterators must have explicit stop conditions.
-- In Go, channel-based pipelines need cancellation paths to avoid goroutine leaks.
+| | Python | Rust | Go |
+| --- | --- | --- | --- |
+| Immutable data | Opt in: tuples, `frozen=True` | Default; `mut` opts in | Structs copy by value; slices and maps share |
+| Closures capture | Variables (late binding) | Borrow or move, checked | Variables (per-iteration loop vars since 1.22) |
+| Map / filter | Comprehensions, `map`, `filter` | Iterator adapters | Plain loops; `iter.Seq` for custom sequences |
+| Laziness | Generators, `itertools` | Iterators are lazy by default | Iterator functions, channels |
+| Absence | `None`, <code>X &#124; None</code> hints | `Option<T>` | Zero values, `(v, ok)` |
+| Failure | Exceptions | `Result<T, E>` and `?` | `(v, error)` |
+| Tagged unions | Dataclasses + `match` | `enum` + exhaustive `match` | Interfaces + type switch |
+| Tail calls | Not optimized | Not guaranteed | Not optimized |
 
-## 10. Recursion, Folds, and Pragmatism
+## Mistakes that bite
 
-### What It Means
+- **Late-binding closures in Python.** `[lambda: i for i in range(3)]` all return 2, because they share one `i`. Bind it as a default argument or use `functools.partial`.
+- **Reusing an exhausted generator.** A Python generator can be consumed once. The second `for` over it silently does nothing. Rebuild it, or `list()` it if you need two passes.
+- **Lazy pipelines with side effects.** If a `map` prints or writes, it runs when the pipeline is *consumed*, not when it's built. In Rust, `iter.map(...)` with no `collect` or `for` does nothing at all (and the compiler warns you).
+- **`reduce` for everything.** `sum`, `max`, `any`, `all`, `min_by_key`, `join` say what you mean. Save `fold` for the cases they don't cover.
+- **Deep recursion.** A recursive function over a 10,000-element linked list will hit Python's recursion limit or blow a goroutine's stack budget. Use a loop.
+- **Copying big values to stay "pure".** Rebuilding a large list on every small change is `O(n)` each time. Mutating a local value inside a function that's pure from the outside is fine.
+- **Forcing chains in Go.** Hand-written `Map`/`Filter` helpers with generics work, but most Go reviewers will ask for a loop. Write the idiomatic thing for each language.
 
-Recursion is a functional tool, but in these languages, deep recursion is often less practical than iteration.
+## Choosing a style
 
-### Practical Guidance
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Functional style helps when
 
-- Python: recursion depth is limited; prefer loops for deep traversals.
-- Rust: recursion is fine for moderate depth, but iterative solutions are often clearer for systems code.
-- Go: no tail-call optimization; deep recursion can grow stacks significantly.
+- The logic is a calculation: pricing, validation, parsing, transforming records. Pure functions make it easy to test.
+- Data flows through clear stages. A pipeline shows the stages.
+- Several threads touch the same data. Immutable values remove a whole class of races.
+- The input is large or endless. Lazy pipelines keep memory flat.
 
-Use recursion where it matches the domain shape (tree traversals), not as a blanket rule.
+</div>
+<div class="verdict-no" markdown="1">
+### A loop or mutation is better when
 
-## Functional Style Checklist
+- One pass does several things at once, as in the Go example: one loop is clearer than three chained passes.
+- You're updating a big structure in place for performance.
+- The control flow is irregular: early exits, retries, several accumulators.
+- The language's idiom says so, as in Go.
 
-1. Keep side effects at boundaries (I/O, logging, network).
-2. Use small pure functions for core business transforms.
-3. Prefer explicit data flow over hidden mutable shared state.
-4. Use language-idiomatic error/absence modeling (`Result`, `error`, `None`).
-5. Prefer readability over clever functional abstraction.
+</div>
+</div>
+
+## Check yourself
+
+<details class="check">
+<summary>Is a function that appends to its list argument and returns it pure?</summary>
+<p>No. It changes its input, so the caller's list is different afterwards. A pure version returns a new list, such as <code>items + [x]</code>.</p>
+</details>
+
+<details class="check">
+<summary>In the lazy pipeline (map, then filter, then take 2), how many times does map run on the input 1 to 10?</summary>
+<p>4. Items 1 to 4 are pulled; 4 and 16 pass the filter, and take stops asking after the second.</p>
+</details>
+
+<details class="check">
+<summary>Why does Rust have three closure traits, Fn, FnMut and FnOnce?</summary>
+<p>They say what the closure does with what it captured: only reads it (Fn), changes it (FnMut), or consumes it so it can only be called once (FnOnce). That tells the caller how the closure may be called and shared.</p>
+</details>
+
+<details class="check">
+<summary>What's the advantage of returning Result or (value, error) over throwing an exception?</summary>
+<p>The possibility of failure is part of the function's signature, and the caller has to handle it to get the value out. With exceptions, nothing at the call site shows that a line can fail.</p>
+</details>

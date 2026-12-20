@@ -29,3 +29,8 @@ plugins:
 exclude:
   - vendor
   - node_modules
+  - docs
+  - templates
+  - scripts
+  - README.md
+  - CONTRIBUTING.md

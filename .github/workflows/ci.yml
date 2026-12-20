@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  markdown-and-links:
+  content:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,21 +13,40 @@ jobs:
       - name: Markdown lint
         uses: DavidAnson/markdownlint-cli2-action@v18
         with:
-          globs: "**/*.md"
+          globs: |
+            **/*.md
+            !vendor/**
 
-      - name: Link check
-        uses: lycheeverse/lychee-action@v2
+      - name: Content structure checks
+        run: python3 scripts/validate_content.py --strict
+
+      - name: JavaScript syntax
+        run: |
+          node --check assets/js/site.js
+          for f in assets/js/viz/*.js; do node --check "$f"; done
+
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
-          args: >-
-            --verbose
-            --no-progress
-            --exclude-path .github
-            --exclude-path vendor
-            --exclude-file .lycheeignore
-            "**/*.md"
-
-      - name: Validate curriculum quality gates
-        run: python3 scripts/validate_curriculum.py
+          go-version: "1.24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Python packages used by examples
+        run: pip install pyyaml pandas numpy scipy pydantic fastapi httpx requests sqlalchemy asyncssh pytest
+      - name: Cache Cargo downloads and builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            /tmp/check-examples-target
+          key: examples-cargo-${{ hashFiles('_docs/**/*.md') }}
+          restore-keys: examples-cargo-
+      - name: Compile and run every code example
+        run: python3 scripts/check_examples.py
 
   jekyll-build:
     runs-on: ubuntu-latest
@@ -38,7 +57,19 @@ jobs:
           # Gemfile.lock currently pins google-protobuf 3.23.4 (x86_64-linux), which is not Ruby 3.3 compatible.
           ruby-version: "3.2"
           bundler-cache: true
-      - name: Validate frontend JavaScript syntax
-        run: node --check assets/js/app.js
       - name: Build site
         run: bundle exec jekyll build
+
+      # Check links in the built HTML, where Liquid has already turned
+      # {{ '/x/' | relative_url }} into real paths and root-relative links
+      # can be resolved against _site.
+      - name: Link check
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --root-dir ${{ github.workspace }}/_site
+            --exclude-file .lycheeignore
+            --max-retries 3
+            --accept 200,206,429
+            "_site/**/*.html"

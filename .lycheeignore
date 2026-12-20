@@ -1,2 +1,6 @@
 http://127.0.0.1
 http://localhost
+# The site itself: canonical and og:url links point at pages that may not be deployed yet.
+^https://rapidclock\.github\.io
+# "Edit this page" links point at master, so pages added in a PR 404 until it merges.
+^https://github\.com/rapidclock/rapidclock\.github\.io/(blob|edit)/master/

@@ -1,44 +1,45 @@
-<!doctype html>
-<html lang="en" data-baseurl="{{ site.baseurl }}">
-  <head>
-    {% include head.html %}
-  </head>
-  <body class="app-shell">
-    <button id="sidebar-toggle" class="mobile-sidebar-toggle" aria-label="Toggle navigation">Menu</button>
-    <aside id="sidebar" class="sidebar">
-      {% include sidebar.html %}
-    </aside>
-    <main class="main-content">
-      <header class="content-header">
-        <div class="header-title-wrap">
-          <p class="eyebrow">CS Cookbook</p>
-          <h1>{{ page.title }}</h1>
-        </div>
-        <div class="search-wrap">
-          <label for="search-input" class="visually-hidden">Search cookbook</label>
-          <input id="search-input" type="search" placeholder="Search topics, terms, or code..." autocomplete="off" />
-          <div id="search-results" class="search-results" aria-live="polite"></div>
-        </div>
-      </header>
+---
+layout: default
+---
+<div class="page-grid">
+  <article class="doc">
+    <header class="doc-header">
       {% include breadcrumbs.html %}
-      <div class="content-grid">
-        <article class="doc-content">
-          {{ content }}
-          {% include learning-module.html %}
-          {% include language-references.html %}
-        </article>
-        <aside class="section-rail" aria-label="Section navigation">
-          <nav id="section-nav" class="section-nav" aria-label="On this page">
-            <p class="section-nav-title">On This Page</p>
-            <ul id="section-nav-list" class="section-nav-list"></ul>
-          </nav>
-        </aside>
+      <h1>{{ page.title }}</h1>
+      {% if page.description %}<p class="lede">{{ page.description }}</p>{% endif %}
+      {% if page.level or page.prereqs %}
+      <dl class="doc-meta">
+        {% if page.level %}<div><dt>Level</dt><dd>{{ page.level }}</dd></div>{% endif %}
+        {% if page.time %}<div><dt>Reading time</dt><dd>{{ page.time }}</dd></div>{% endif %}
+        {% if page.prereqs %}<div class="doc-meta-wide"><dt>Builds on</dt><dd>{% include topic-links.html urls=page.prereqs %}</dd></div>{% endif %}
+      </dl>
+      {% endif %}
+    </header>
+    <div class="prose">
+      {{ content }}
+    </div>
+    {% if page.next %}
+    <section class="up-next" aria-labelledby="up-next-title">
+      <h2 id="up-next-title">Where to go next</h2>
+      <div class="up-next-list">
+        {% for u in page.next %}
+          {% assign linked = site.docs | where: 'url', u | first %}
+          {% if linked %}
+          <a class="up-next-card" href="{{ u | relative_url }}">
+            <span class="up-next-title">{{ linked.title }}</span>
+            <span class="up-next-desc">{{ linked.description }}</span>
+          </a>
+          {% endif %}
+        {% endfor %}
       </div>
-      <footer class="page-footer">
-        <p>Built for practical, language-idiomatic reference workflows.</p>
-        {% include copyright-notice.html %}
-      </footer>
-    </main>
-    <script src="{{ '/assets/js/app.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
-  </body>
-</html>
+    </section>
+    {% endif %}
+    {% include language-references.html %}
+  </article>
+  <aside class="toc-rail" aria-label="On this page">
+    <nav id="toc" class="toc" hidden>
+      <p class="toc-title">On this page</p>
+      <ol id="toc-list"></ol>
+    </nav>
+  </aside>
+</div>

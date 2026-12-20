@@ -1,428 +1,188 @@
 ---
 title: Segment Tree
-description: Range-query tree for interval aggregates with logarithmic updates and queries.
-permalink: /data-structures/trees/segment-tree/
+description: A tree of precomputed answers over halves, quarters and eighths of an array, so that any range sum, minimum or maximum takes O(log n) even while values keep changing.
+level: Advanced
+time: 20 min
+prereqs:
+  - /data-structures/trees/binary-tree/
+  - /data-structures/trees/heaps/
+next:
+  - /data-structures/trees/fenwick-tree/
+  - /algorithms/lists/sliding-window/
 ---
 
-## Basic Explanation
+## The problem
 
-A segment tree is a binary tree built over array index ranges.
+You have an array of numbers that keeps changing: stock prices per minute, free seats per row in a stadium, CPU load per server. You need to answer questions about *ranges* of it, over and over:
 
-Each node stores two things:
+- What is the total from index 2 to index 6?
+- What is the minimum between minute 100 and minute 400?
 
-- an interval `[l, r]`
-- the aggregate value for that interval (sum/min/max/gcd/xor/etc.)
+Summing the range directly costs `O(n)` per question. A prefix-sum array answers sums in `O(1)`, but a single changed value forces you to rebuild it in `O(n)`. With many updates *and* many queries, both approaches are too slow.
 
-So instead of recomputing a query from scratch every time, you reuse precomputed interval answers.
+A segment tree splits the difference: both queries and updates take `O(log n)`.
 
-If you are a beginner, think of it like this:
+## Building the idea
 
-- leaves store single elements
-- parents store merged answers from children
-- root stores answer for the full array
+### Step 1: Precompute answers for big chunks
 
-## Problem It Solves (Compared to Brute Force)
+Store the sum of the whole array. Then the sum of each half. Then each quarter, each eighth, all the way down to single elements. Arrange these as a binary tree: the root covers `[0..n-1]`, and each node's two children cover the left and right halves of its range. The leaves are the array itself.
 
-Suppose you keep an array and run mixed operations:
+### Step 2: Answer a range from a few stored chunks
 
-- query sum in `[L, R]`
-- update one index `arr[i] = new_value`
+To get the sum of `[l..r]`, start at the root and, at each node, compare its range with the query:
 
-Brute-force approach:
+- **Completely outside** the query: contributes nothing. Return 0 and don't go further.
+- **Completely inside** the query: its stored sum is exactly what we need for this piece. Return it and don't go further.
+- **Partly overlapping**: split the question between the two children and add their answers.
 
-- query scans `L..R` each time -> `O(n)` worst-case
-- update is `O(1)`
+On each level of the tree, at most two nodes are partly overlapping (the ones containing the range's left and right edges), so the walk touches `O(log n)` nodes.
 
-Prefix sums approach:
+### Step 3: Update along one path
 
-- query becomes `O(1)`
-- update becomes `O(n)` because many prefix values must change
+Changing `a[i]` changes exactly the nodes whose range contains `i`, which is the single path from leaf `i` up to the root. Update the leaf, then recompute each ancestor from its two children. That's `log2(n) + 1` nodes.
 
-Segment tree balances both:
+### Step 4: Store it in an array like a heap
 
-- query `O(log n)`
-- point update `O(log n)`
-- build `O(n)`
+The tree is complete, so it fits in an array with [heap-style indexing]({{ '/data-structures/trees/heaps/' | relative_url }}). The compact layout used here puts the root at index 1, children of `i` at `2i` and `2i + 1`, and the leaves at `n..2n-1`. It needs exactly `2n` slots and allows a loop-based (non-recursive) implementation.
 
-## Big Picture
+### Step 5: Swap in any combining operation
 
-Segment tree is a general-purpose **mutable interval index**.
+Nothing above depends on "sum" specifically. Any operation that is **associative**, where `(a ∘ b) ∘ c = a ∘ (b ∘ c)`, works: minimum, maximum, greatest common divisor, bitwise OR, or "the count and position of the maximum". That generality is the segment tree's superpower.
 
-Use it when you need:
+## Try it yourself
 
-- many queries
-- many updates
-- consistent fast worst-case bounds for both
+{% include viz.html type="segment-tree" %}
 
-If data is static (no updates), prefix sums are simpler.
+Worth trying:
 
-If you only need prefix/range sums with point updates and want simpler code/constants, Fenwick tree can be lighter.
+1. Query **2 to 6**. Count the teal boxes: the answer is assembled from just a few stored sums.
+2. Query **0 to 7**. The root alone answers it.
+3. Set index **3** to **10**, then run the same query again. Only one path changed.
 
-## Mental Model: "Every Node Owns a Range"
+## Operations and their cost
 
-Take:
-
-`arr = [2, 1, 5, 3, 4, 7, 6, 8]`
-
-Root node owns `[0, 7]` and stores `36`.
-
-It splits into:
-
-- left child `[0, 3]` storing `11`
-- right child `[4, 7]` storing `25`
-
-Those split again until leaves like `[3, 3]` storing `3`.
-
-You can picture it as recursively answering:
-
-- "what is the answer for the left half?"
-- "what is the answer for the right half?"
-- "merge those two"
-
-## Pros
-
-- Works for many associative operations (`sum`, `min`, `max`, `gcd`, `xor`).
-- Point update and range query are both `O(log n)`.
-- Extends to lazy propagation for range updates.
-- Deterministic worst-case performance.
-
-## Cons
-
-- More memory than plain array or Fenwick tree.
-- More code and more boundary conditions.
-- Constant factors can be larger than simpler structures.
-
-## Use Cases
-
-- mutable range sum/min/max dashboards
-- online query engines where values are edited frequently
-- competitive programming "range query + update" tasks
-- core primitive under lazy propagation and interval-update systems
-
-## Core Requirement: Merge Must Be Associative
-
-Segment tree correctness depends on merge associativity:
-
-`merge(a, merge(b, c)) == merge(merge(a, b), c)`
-
-Examples:
-
-| Query Type | Merge Function | Identity (no overlap return) |
+| Operation | Time | Notes |
 | --- | --- | --- |
-| sum | `a + b` | `0` |
-| min | `min(a, b)` | `+infinity` |
-| max | `max(a, b)` | `-infinity` |
-| xor | `a ^ b` | `0` |
-| gcd | `gcd(a, b)` | `0` (since `gcd(x,0)=x`) |
+| Build | `O(n)` | Fill leaves, then each parent from its children. |
+| Range query | `O(log n)` | At most about `2 log2 n` nodes contribute. |
+| Point update | `O(log n)` | One leaf-to-root path. |
+| Range update (add `x` to `[l..r]`) | `O(log n)` with lazy propagation | Store pending updates at nodes and push them down only when needed. |
 
-If identity is wrong, partial-overlap queries return incorrect answers.
+Space is `O(n)`: `2n` slots in the iterative layout, up to `4n` in the recursive one.
 
-## Complexity
+## Implementation
 
-| Operation | Time | Space |
-| --- | --- | --- |
-| Build | O(n) | O(n) tree |
-| Point update | O(log n) | O(log n) recursion stack |
-| Range query | O(log n) | O(log n) recursion stack |
-| Range update (lazy propagation) | O(log n) amortized | O(n) + lazy tags |
-
-### Why Build Is `O(n)` (Not `O(n log n)`)
-
-There are `n` leaves and fewer than `n` internal nodes in the binary decomposition.
-Each node is computed once.
-Total work is proportional to number of nodes -> `O(n)`.
-
-### Why Query/Update Are `O(log n)`
-
-Tree height is `O(log n)`.
-
-- update walks one root-to-leaf path, then recomputes along that same path
-- query only descends into overlapping branches
-
-For range queries, at each depth only a small number of nodes can be partially overlapping.
-So total visited nodes stays proportional to tree height.
-
-## Node Layout In Array Form
-
-Most implementations store tree in an array of size about `4*n`.
-
-- root at index `1`
-- left child at `2*i`
-- right child at `2*i + 1`
-
-Why `4*n`?
-
-- easiest safe upper bound for recursive implementation
-- avoids complicated exact sizing for non-power-of-two `n`
-- memory is still linear in `n`
-
-## Detailed Explanation
-
-Segment trees recursively split ranges and store merged results at internal nodes, so each query/update touches only `O(log n)` nodes instead of scanning full ranges.
-
-## Operations Step-by-Step (Detailed)
-
-### Build
-
-1. Start at root representing `[0, n-1]`.
-2. If `l == r`, this is a leaf; copy `arr[l]`.
-3. Otherwise split at `mid = (l + r) // 2`.
-4. Recursively build left `[l, mid]` and right `[mid+1, r]`.
-5. Merge children into parent.
-
-### Range Query `[ql, qr]`
-
-For current node interval `[l, r]`, exactly one case applies:
-
-1. **No overlap** (`r < ql` or `qr < l`):
-   return identity.
-2. **Full overlap** (`ql <= l` and `r <= qr`):
-   return precomputed node value.
-3. **Partial overlap**:
-   query both children and merge their results.
-
-That overlap triage is the core idea.
-
-### Point Update `idx = new_value`
-
-1. Descend to the unique leaf whose interval is `[idx, idx]`.
-2. Replace leaf value.
-3. While returning from recursion, recompute each ancestor by merging children.
-
-Only one branch is followed downward, so this is logarithmic.
-
-## Worked Trace: Query `[2, 5]` On Example Array
-
-For `arr = [2,1,5,3,4,7,6,8]`, query `[2,5]`:
-
-| Node Interval | Overlap Type | Contribution |
-| --- | --- | --- |
-| `[0,7]` | partial | split |
-| `[0,3]` | partial | split |
-| `[0,1]` | no overlap | `0` |
-| `[2,3]` | full overlap | `8` |
-| `[4,7]` | partial | split |
-| `[4,5]` | full overlap | `11` |
-| `[6,7]` | no overlap | `0` |
-
-Final merge: `8 + 11 = 19`.
-
-## Worked Trace: Update `arr[3] = 10`
-
-Original `arr[3] = 3`, new value `10`.
-
-Path visited:
-
-`[0,7] -> [0,3] -> [2,3] -> [3,3]`
-
-Recompute on return:
-
-- `[3,3]` becomes `10`
-- `[2,3]` becomes `5 + 10 = 15`
-- `[0,3]` becomes `2 + 1 + 5 + 10 = 18`
-- `[0,7]` becomes `18 + 25 = 43`
-
-After update, query `[2,5]` becomes `26`.
-
-## Edge Cases and Debugging Checklist
-
-1. Empty input array:
-   define behavior (`query` returns `0` or raises).
-2. Invalid ranges:
-   validate `0 <= l <= r < n`.
-3. Wrong identity:
-   common source of subtle bugs.
-4. Overflow:
-   use `int64` / larger types for large sums.
-5. Index convention drift:
-   stay consistent with inclusive `[l, r]`.
-6. Midpoint split mismatch:
-   always recurse left `[l, mid]`, right `[mid+1, r]`.
-
-## Animated Operation Trace
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Segment Tree Range Sum Query</p>
-  <div class="op-step">1. Start from root interval covering full array.</div>
-  <div class="op-step">2. Skip branches with no overlap.</div>
-  <div class="op-step">3. Take node values for full-coverage intervals.</div>
-  <div class="op-step">4. Recurse only on partial overlaps.</div>
-  <div class="op-step">5. Merge collected sums into final answer.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Full Animation: Point Update + Query Pipeline</p>
-  <div class="op-step">1. Build tree bottom-up from base array.</div>
-  <div class="op-step">2. Apply point update at target leaf.</div>
-  <div class="op-step">3. Recompute ancestor intervals on update path.</div>
-  <div class="op-step">4. Run range query using overlap rules.</div>
-  <div class="op-step">5. Return logarithmic-time updated result.</div>
-</div>
-
-### Diagram
-
-```mermaid
-graph TD
-  A["0..7 sum=36"] --> B["0..3 sum=11"]
-  A --> C["4..7 sum=25"]
-  B --> D["0..1 sum=3"]
-  B --> E["2..3 sum=8"]
-  C --> F["4..5 sum=11"]
-  C --> G["6..7 sum=14"]
-```
-
-## Pseudocode (Range Query, Sum Version)
-
-```text
-query(node, l, r, ql, qr):
-  if r < ql or qr < l: return 0
-  if ql <= l and r <= qr: return tree[node]
-  mid = (l + r) // 2
-  return query(left, l, mid, ql, qr) + query(right, mid+1, r, ql, qr)
-```
-
-## Full Examples
+The bottom-up version below is short, fast, and avoids recursion. The query loop walks `l` and `r` toward each other, collecting a node whenever the boundary sits on its edge.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from __future__ import annotations
-
-
 class SegmentTree:
-    def __init__(self, nums: list[int]) -> None:
-        self.n = len(nums)
-        self.tree = [0] * (4 * self.n if self.n else 1)
-        self.nums = nums[:]
-        if self.n:
-            self._build(1, 0, self.n - 1)
+    """Range-combine queries and point updates. Default combine is sum."""
 
-    def _build(self, node: int, l: int, r: int) -> None:
-        if l == r:
-            self.tree[node] = self.nums[l]
-            return
-        mid = (l + r) // 2
-        self._build(node * 2, l, mid)
-        self._build(node * 2 + 1, mid + 1, r)
-        self.tree[node] = self.tree[node * 2] + self.tree[node * 2 + 1]
+    def __init__(self, values, combine=lambda a, b: a + b, identity=0):
+        self.n = len(values)
+        self.f, self.e = combine, identity
+        self.t = [identity] * self.n + list(values)
+        for i in range(self.n - 1, 0, -1):
+            self.t[i] = self.f(self.t[2 * i], self.t[2 * i + 1])
 
-    def update(self, idx: int, value: int) -> None:
-        if not (0 <= idx < self.n):
-            raise IndexError("idx out of range")
-        self._update(1, 0, self.n - 1, idx, value)
+    def update(self, i, value):
+        i += self.n
+        self.t[i] = value
+        while i > 1:
+            i //= 2
+            self.t[i] = self.f(self.t[2 * i], self.t[2 * i + 1])
 
-    def _update(self, node: int, l: int, r: int, idx: int, value: int) -> None:
-        if l == r:
-            self.tree[node] = value
-            return
-        mid = (l + r) // 2
-        if idx <= mid:
-            self._update(node * 2, l, mid, idx, value)
-        else:
-            self._update(node * 2 + 1, mid + 1, r, idx, value)
-        self.tree[node] = self.tree[node * 2] + self.tree[node * 2 + 1]
-
-    def query(self, ql: int, qr: int) -> int:
-        if self.n == 0:
-            return 0
-        if not (0 <= ql <= qr < self.n):
-            raise IndexError("invalid query range")
-        return self._query(1, 0, self.n - 1, ql, qr)
-
-    def _query(self, node: int, l: int, r: int, ql: int, qr: int) -> int:
-        if r < ql or qr < l:
-            return 0
-        if ql <= l and r <= qr:
-            return self.tree[node]
-        mid = (l + r) // 2
-        return self._query(node * 2, l, mid, ql, qr) + self._query(node * 2 + 1, mid + 1, r, ql, qr)
+    def query(self, l, r):
+        """Combine values in [l, r] inclusive."""
+        left_acc, right_acc = self.e, self.e
+        l += self.n
+        r += self.n + 1
+        while l < r:
+            if l & 1:  # l is a right child: take it, then step past it
+                left_acc = self.f(left_acc, self.t[l])
+                l += 1
+            if r & 1:  # r-1 is a left child boundary
+                r -= 1
+                right_acc = self.f(self.t[r], right_acc)
+            l //= 2
+            r //= 2
+        return self.f(left_acc, right_acc)
 
 
-arr = [2, 1, 5, 3, 4, 7, 6, 8]
-st = SegmentTree(arr)
-print(st.query(2, 5))  # 19
-st.update(3, 10)       # arr[3] from 3 -> 10
-print(st.query(2, 5))  # 26
+if __name__ == "__main__":
+    st = SegmentTree([5, 3, 7, 2, 9, 4, 6, 1])
+    print(st.query(2, 6))  # 28
+    st.update(3, 10)
+    print(st.query(2, 6))  # 36
+
+    mins = SegmentTree([5, 3, 7, 2, 9], combine=min, identity=float("inf"))
+    print(mins.query(0, 2), mins.query(2, 4))  # 3 2
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-struct SegmentTree {
+/// Range queries for any associative operation, with point updates.
+struct SegmentTree<T: Copy, F: Fn(T, T) -> T> {
     n: usize,
-    tree: Vec<i64>,
+    t: Vec<T>,
+    f: F,
+    identity: T,
 }
 
-impl SegmentTree {
-    fn new(nums: &[i64]) -> Self {
-        let n = nums.len();
-        let mut st = Self {
-            n,
-            tree: vec![0; if n == 0 { 1 } else { 4 * n }],
-        };
-        if n > 0 {
-            st.build(1, 0, n - 1, nums);
+impl<T: Copy, F: Fn(T, T) -> T> SegmentTree<T, F> {
+    fn new(values: &[T], f: F, identity: T) -> Self {
+        let n = values.len();
+        let mut t = vec![identity; 2 * n];
+        t[n..].copy_from_slice(values);
+        for i in (1..n).rev() {
+            t[i] = f(t[2 * i], t[2 * i + 1]);
         }
-        st
+        SegmentTree { n, t, f, identity }
     }
 
-    fn build(&mut self, node: usize, l: usize, r: usize, nums: &[i64]) {
-        if l == r {
-            self.tree[node] = nums[l];
-            return;
+    fn update(&mut self, i: usize, value: T) {
+        let mut i = i + self.n;
+        self.t[i] = value;
+        while i > 1 {
+            i /= 2;
+            self.t[i] = (self.f)(self.t[2 * i], self.t[2 * i + 1]);
         }
-        let mid = (l + r) / 2;
-        self.build(node * 2, l, mid, nums);
-        self.build(node * 2 + 1, mid + 1, r, nums);
-        self.tree[node] = self.tree[node * 2] + self.tree[node * 2 + 1];
     }
 
-    fn update(&mut self, idx: usize, value: i64) {
-        assert!(idx < self.n, "idx out of range");
-        self.update_rec(1, 0, self.n - 1, idx, value);
-    }
-
-    fn update_rec(&mut self, node: usize, l: usize, r: usize, idx: usize, value: i64) {
-        if l == r {
-            self.tree[node] = value;
-            return;
+    /// Combine values in l..=r.
+    fn query(&self, l: usize, r: usize) -> T {
+        let (mut acc_l, mut acc_r) = (self.identity, self.identity);
+        let (mut l, mut r) = (l + self.n, r + self.n + 1);
+        while l < r {
+            if l & 1 == 1 {
+                acc_l = (self.f)(acc_l, self.t[l]);
+                l += 1;
+            }
+            if r & 1 == 1 {
+                r -= 1;
+                acc_r = (self.f)(self.t[r], acc_r);
+            }
+            l /= 2;
+            r /= 2;
         }
-        let mid = (l + r) / 2;
-        if idx <= mid {
-            self.update_rec(node * 2, l, mid, idx, value);
-        } else {
-            self.update_rec(node * 2 + 1, mid + 1, r, idx, value);
-        }
-        self.tree[node] = self.tree[node * 2] + self.tree[node * 2 + 1];
-    }
-
-    fn query(&self, ql: usize, qr: usize) -> i64 {
-        assert!(self.n > 0, "empty tree");
-        assert!(ql <= qr && qr < self.n, "invalid query range");
-        self.query_rec(1, 0, self.n - 1, ql, qr)
-    }
-
-    fn query_rec(&self, node: usize, l: usize, r: usize, ql: usize, qr: usize) -> i64 {
-        if r < ql || qr < l {
-            return 0;
-        }
-        if ql <= l && r <= qr {
-            return self.tree[node];
-        }
-        let mid = (l + r) / 2;
-        self.query_rec(node * 2, l, mid, ql, qr)
-            + self.query_rec(node * 2 + 1, mid + 1, r, ql, qr)
+        (self.f)(acc_l, acc_r)
     }
 }
 
 fn main() {
-    let arr = vec![2, 1, 5, 3, 4, 7, 6, 8];
-    let mut st = SegmentTree::new(&arr);
-    println!("{}", st.query(2, 5)); // 19
-    st.update(3, 10);
-    println!("{}", st.query(2, 5)); // 26
+    let mut sums = SegmentTree::new(&[5, 3, 7, 2, 9, 4, 6, 1], |a, b| a + b, 0);
+    println!("{}", sums.query(2, 6)); // 28
+    sums.update(3, 10);
+    println!("{}", sums.query(2, 6)); // 36
+
+    let mins = SegmentTree::new(&[5, 3, 7, 2, 9], i32::min, i32::MAX);
+    println!("{} {}", mins.query(0, 2), mins.query(2, 4)); // 3 2
 }
 ```
 
@@ -432,84 +192,143 @@ fn main() {
 ```go
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
-type SegmentTree struct {
-    n    int
-    tree []int64
+// SegmentTree supports range queries for any associative combine function.
+type SegmentTree[T any] struct {
+	n        int
+	t        []T
+	combine  func(a, b T) T
+	identity T
 }
 
-func NewSegmentTree(nums []int64) *SegmentTree {
-    n := len(nums)
-    size := 1
-    if n > 0 {
-        size = 4 * n
-    }
-    st := &SegmentTree{n: n, tree: make([]int64, size)}
-    if n > 0 {
-        st.build(1, 0, n-1, nums)
-    }
-    return st
+func NewSegmentTree[T any](values []T, combine func(a, b T) T, identity T) *SegmentTree[T] {
+	n := len(values)
+	t := make([]T, 2*n)
+	for i := range t[:n] {
+		t[i] = identity
+	}
+	copy(t[n:], values)
+	for i := n - 1; i >= 1; i-- {
+		t[i] = combine(t[2*i], t[2*i+1])
+	}
+	return &SegmentTree[T]{n, t, combine, identity}
 }
 
-func (st *SegmentTree) build(node, l, r int, nums []int64) {
-    if l == r {
-        st.tree[node] = nums[l]
-        return
-    }
-    mid := (l + r) / 2
-    st.build(node*2, l, mid, nums)
-    st.build(node*2+1, mid+1, r, nums)
-    st.tree[node] = st.tree[node*2] + st.tree[node*2+1]
+func (s *SegmentTree[T]) Update(i int, v T) {
+	i += s.n
+	s.t[i] = v
+	for i > 1 {
+		i /= 2
+		s.t[i] = s.combine(s.t[2*i], s.t[2*i+1])
+	}
 }
 
-func (st *SegmentTree) Update(idx int, value int64) {
-    if idx < 0 || idx >= st.n {
-        panic("idx out of range")
-    }
-    st.update(1, 0, st.n-1, idx, value)
-}
-
-func (st *SegmentTree) update(node, l, r, idx int, value int64) {
-    if l == r {
-        st.tree[node] = value
-        return
-    }
-    mid := (l + r) / 2
-    if idx <= mid {
-        st.update(node*2, l, mid, idx, value)
-    } else {
-        st.update(node*2+1, mid+1, r, idx, value)
-    }
-    st.tree[node] = st.tree[node*2] + st.tree[node*2+1]
-}
-
-func (st *SegmentTree) Query(ql, qr int) int64 {
-    if ql < 0 || qr >= st.n || ql > qr {
-        panic("invalid query range")
-    }
-    return st.query(1, 0, st.n-1, ql, qr)
-}
-
-func (st *SegmentTree) query(node, l, r, ql, qr int) int64 {
-    if r < ql || qr < l {
-        return 0
-    }
-    if ql <= l && r <= qr {
-        return st.tree[node]
-    }
-    mid := (l + r) / 2
-    return st.query(node*2, l, mid, ql, qr) + st.query(node*2+1, mid+1, r, ql, qr)
+// Query combines values in [l, r] inclusive.
+func (s *SegmentTree[T]) Query(l, r int) T {
+	accL, accR := s.identity, s.identity
+	l, r = l+s.n, r+s.n+1
+	for l < r {
+		if l&1 == 1 {
+			accL = s.combine(accL, s.t[l])
+			l++
+		}
+		if r&1 == 1 {
+			r--
+			accR = s.combine(s.t[r], accR)
+		}
+		l /= 2
+		r /= 2
+	}
+	return s.combine(accL, accR)
 }
 
 func main() {
-    arr := []int64{2, 1, 5, 3, 4, 7, 6, 8}
-    st := NewSegmentTree(arr)
-    fmt.Println(st.Query(2, 5)) // 19
-    st.Update(3, 10)
-    fmt.Println(st.Query(2, 5)) // 26
+	sums := NewSegmentTree([]int{5, 3, 7, 2, 9, 4, 6, 1}, func(a, b int) int { return a + b }, 0)
+	fmt.Println(sums.Query(2, 6)) // 28
+	sums.Update(3, 10)
+	fmt.Println(sums.Query(2, 6)) // 36
+
+	mins := NewSegmentTree([]int{5, 3, 7, 2, 9}, func(a, b int) int { return min(a, b) }, math.MaxInt)
+	fmt.Println(mins.Query(0, 2), mins.Query(2, 4)) // 3 2
 }
 ```
 
 </div>
 </div>
+
+### Mistakes that bite
+
+- **Inclusive versus exclusive ranges.** Decide once whether `r` is inclusive, document it, and convert at the boundary. Most segment tree bugs are off-by-one errors here.
+- **Wrong identity value.** The identity must not change a result: 0 for sum, `+∞` for minimum, `−∞` for maximum, 0 for gcd. Using 0 for a minimum tree silently returns 0 for everything.
+- **Non-commutative operations in the bottom-up loop.** If order matters (matrix products, string concatenation), keep separate left and right accumulators, as the examples do.
+- **Forgetting to push lazy updates down** before reading or splitting a node in a range-update tree.
+
+## Where it is used
+
+- **Competitive programming and interviews.** The go-to structure for "range query plus point update" problems: range sums, minimums, counting inversions, skyline problems.
+- **Computational geometry.** Rectangle area union and segment-intersection sweeps use segment trees over coordinates.
+- **Time-series and monitoring tools.** Precomputed aggregates over power-of-two time buckets, the same idea, let dashboards zoom and pan across long histories without rescanning raw data.
+- **Databases and analytics engines.** Range-aggregate indexes and the "sparse index plus min/max per block" metadata in columnar formats (Parquet's page statistics, ClickHouse's skip indexes) apply the same divide-and-summarize principle to skip data that can't match a query.
+- **Games and simulations.** Querying the strongest unit or the highest terrain in a region of a lane or strip.
+
+## When to reach for it
+
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Good fit
+
+- Many range queries mixed with many updates.
+- The question is min, max, gcd, or something else a [Fenwick tree]({{ '/data-structures/trees/fenwick-tree/' | relative_url }}) can't do easily.
+- You need range updates (with lazy propagation) as well as range queries.
+
+</div>
+<div class="verdict-no" markdown="1">
+### Poor fit
+
+- The array never changes. A prefix-sum array (for sums) or sparse table (for min and max) answers in `O(1)`.
+- You only need prefix sums with point updates. A Fenwick tree is smaller and simpler.
+- There are few queries. Just loop over the range.
+
+</div>
+</div>
+
+## Drawbacks
+
+- **More code and more memory** (`2n` to `4n` slots) than a Fenwick tree.
+- **Easy to get boundaries wrong**, especially with lazy propagation.
+- **Fixed size.** Inserting a new position in the middle means rebuilding; use a balanced BST with subtree aggregates if the sequence itself changes shape.
+- **Only associative operations.** "Median of a range", for example, needs a different structure (a merge-sort tree or wavelet tree).
+
+## What to use instead
+
+| If you need | Consider | Why |
+| --- | --- | --- |
+| Prefix or range sums with point updates | [Fenwick tree][fenwick-tree] | Half the memory, about ten lines of code. |
+| Range sums on a static array | Prefix sums | `O(1)` query after `O(n)` setup. |
+| Range min or max on a static array | Sparse table | `O(1)` query after `O(n log n)` setup. |
+| Inserts and deletes in the middle | Balanced BST augmented with subtree sums | Keeps aggregates while the sequence changes length. |
+| Fixed-size moving windows | [Sliding window][sliding-window] with a monotonic deque | `O(1)` amortized per step, no tree. |
+
+## Check yourself
+
+<details class="check">
+<summary>Why are at most two nodes per level partly inside a query range?</summary>
+<p>A range has only two edges. Nodes on one level don't overlap, so only the node containing the left edge and the node containing the right edge can be cut by the range. Every other node is entirely inside or entirely outside.</p>
+</details>
+
+<details class="check">
+<summary>What identity should a "maximum" segment tree use?</summary>
+<p>Negative infinity (or the smallest value of your type), so that combining it with any real value returns that value.</p>
+</details>
+
+<details class="check">
+<summary>With <code>n = 8</code>, which tree indexes change when <code>a[5]</code> is updated in the 1-based layout?</summary>
+<p>Leaf 8 + 5 = 13, then 6, 3 and 1.</p>
+</details>
+
+[fenwick-tree]: <{{ '/data-structures/trees/fenwick-tree/' | relative_url }}>
+[sliding-window]: <{{ '/algorithms/lists/sliding-window/' | relative_url }}>

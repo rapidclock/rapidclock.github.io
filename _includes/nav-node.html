@@ -1,32 +1,25 @@
 {% assign has_children = false %}
-{% if include.item.children and include.item.children.size > 0 %}
-  {% assign has_children = true %}
-{% endif %}
+{% if include.item.children and include.item.children.size > 0 %}{% assign has_children = true %}{% endif %}
 {% assign is_active = false %}
-{% if include.current_url == include.item.url %}
-  {% assign is_active = true %}
-{% endif %}
+{% if include.current_url == include.item.url %}{% assign is_active = true %}{% endif %}
 {% assign is_open = false %}
-{% if has_children %}
-  {% if include.item.url == '/' %}
-    {% assign is_open = true %}
-  {% elsif include.current_url contains include.item.url %}
-    {% assign is_open = true %}
-  {% endif %}
-{% endif %}
-<li class="nav-item{% if is_active %} is-active{% endif %}">
+{% if has_children and include.current_url contains include.item.url %}{% assign is_open = true %}{% endif %}
+{% comment %} Groups whose pages live outside their own URL (e.g. Collections) open when a child is current. {% endcomment %}
+{% if has_children and is_open == false %}{% for c in include.item.children %}{% if c.url == include.current_url %}{% assign is_open = true %}{% endif %}{% endfor %}{% endif %}
+<li class="nav-item depth-{{ include.depth }}{% if is_active %} is-active{% endif %}">
   <div class="nav-row">
+    <a href="{{ include.item.url | relative_url }}" class="nav-link"{% if is_active %} aria-current="page"{% endif %}>{{ include.item.title }}</a>
     {% if has_children %}
-      <button class="nav-toggle" aria-expanded="{% if is_open %}true{% else %}false{% endif %}" aria-label="Toggle {{ include.item.title }} section" type="button"></button>
-    {% else %}
-      <span class="nav-spacer" aria-hidden="true"></span>
+      <button class="nav-toggle" type="button" aria-expanded="{{ is_open }}" aria-label="Show {{ include.item.title }} topics">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     {% endif %}
-    <a href="{{ include.item.url | relative_url }}" class="nav-link{% if is_active %} is-active{% endif %}">{{ include.item.title }}</a>
   </div>
   {% if has_children %}
-    <ul class="nav-children{% unless is_open %} is-collapsed{% endunless %}">
+    <ul class="nav-children"{% unless is_open %} hidden{% endunless %}>
+      {% assign next_depth = include.depth | plus: 1 %}
       {% for child in include.item.children %}
-        {% include nav-node.html item=child current_url=include.current_url %}
+        {% include nav-node.html item=child current_url=include.current_url depth=next_depth %}
       {% endfor %}
     </ul>
   {% endif %}

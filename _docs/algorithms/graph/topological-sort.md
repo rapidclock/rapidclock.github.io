@@ -1,108 +1,92 @@
 ---
 title: Topological Sort
-description: Linear ordering of DAG vertices so every directed edge goes from earlier to later.
+description: Put tasks in an order that respects every "this before that" rule. Two linear-time methods, Kahn's in-degree counting and depth-first finish order, and how both detect impossible, circular rules.
+level: Intermediate
+time: 16 min
+prereqs:
+  - /algorithms/graph/traversals-bfs-dfs/
+  - /data-structures/graphs/
+next:
+  - /algorithms/graph/dijkstra/
+  - /data-structures/misc/union-find/
 ---
 
-## Basic Explanation
+## The problem
 
-Topological sorting applies to **directed acyclic graphs (DAGs)**.
+Some tasks have to happen before others. Shorts before trousers, trousers before shoes, socks before shoes. A library has to be compiled before the program that uses it. A course has prerequisites. A database migration that adds a column must run before the one that fills it.
 
-It produces an order where for every edge `u -> v`, `u` appears before `v`.
+Given a pile of these "A before B" rules, you want a single sequence that breaks none of them. That sequence is a **topological order**, and finding one is a topological sort. It's also how you find out that the rules are impossible: if A must come before B and B before A, no order exists, and you want to know which rules are to blame.
 
-If a directed cycle exists, no valid topological ordering exists.
+## Building the idea
 
-## Detailed Explanation
+### Step 1: Rules are arrows
 
-### Kahn's Algorithm (In-degree Method)
+Draw each task as a node and each rule "A before B" as an arrow from A to B. A topological order is a list of the nodes in which **every arrow points forward**.
 
-1. Compute in-degree of every node.
-2. Push all zero in-degree nodes into a queue.
-3. Repeatedly pop queue front, append to output, and reduce in-degree of its neighbors.
-4. Any neighbor whose in-degree becomes zero enters queue.
+Such an order exists exactly when the graph has no cycle. A directed graph without cycles is called a **DAG** (directed acyclic graph), and DAGs show up wherever there are dependencies.
 
-If output size is less than node count, graph has a cycle.
+### Step 2: Something must be able to go first
 
-### Complexity
+In a DAG, at least one node has no arrows coming into it (otherwise you could walk backwards along arrows forever, which means going round a cycle). Those nodes depend on nothing, so any of them can go first.
 
-| Metric | Value |
-| --- | --- |
-| Time | O(V + E) |
-| Space | O(V + E) |
+The number of arrows coming into a node is its **in-degree**. "Ready to go" means in-degree 0.
 
-## Illustration
+### Step 3: Place it, then update the rest (Kahn's algorithm)
 
-```mermaid
-flowchart LR
-  A["Math"] --> B["Algorithms"]
-  A --> C["Data Structures"]
-  C --> D["Graphs"]
-  B --> E["Compilers"]
-  D --> E
-```
+Arthur Kahn's 1962 method turns Step 2 into a loop:
 
-One valid order: `Math, Data Structures, Algorithms, Graphs, Compilers`.
+<div class="steps" markdown="1">
 
-## Pseudocode
+1. Count every node's in-degree. Put every node with in-degree 0 in a queue.
+2. Take a node from the queue and append it to the output.
+3. For each arrow leaving it, lower the target's in-degree by one. Anything that reaches 0 has nothing left blocking it, so add it to the queue.
+4. Repeat until the queue is empty.
 
-```text
-indegree = count incoming edges for each vertex
-queue = all vertices with indegree 0
-order = []
-while queue not empty:
-  u = pop_front(queue)
-  append u to order
-  for v in neighbors(u):
-    indegree[v] -= 1
-    if indegree[v] == 0:
-      push_back(queue, v)
-if len(order) != number_of_vertices:
-  cycle exists
-return order
-```
-
-## Edge Cases
-
-1. Graph with cycle:
-   No valid topological order exists; algorithm must detect and report failure.
-2. Multiple valid answers:
-   Topological order is often non-unique; queue order affects output sequence.
-3. Isolated vertices:
-   Nodes with no incoming/outgoing edges must still appear in the final order.
-4. Missing nodes in adjacency keys:
-   Nodes appearing only in neighbor lists still need in-degree initialization.
-5. Self-loop:
-   A self-loop is a cycle of length 1, so topological sort must fail.
-
-## Animated Walkthroughs
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Part Animation: In-Degree Drain Step</p>
-  <div class="op-step">1. Pop zero in-degree node u from queue.</div>
-  <div class="op-step">2. Append u to topological output.</div>
-  <div class="op-step">3. Decrement in-degree of each neighbor v.</div>
-  <div class="op-step">4. Push v when in-degree becomes zero.</div>
-  <div class="op-step">5. Continue with next queue node.</div>
 </div>
 
-<div class="operation-anim">
-  <p class="operation-anim-title">Full Animation: Kahn End-to-End</p>
-  <div class="op-step">1. Build indegree counts for all vertices.</div>
-  <div class="op-step">2. Seed queue with all zero-indegree nodes.</div>
-  <div class="op-step">3. Repeatedly pop and release outgoing constraints.</div>
-  <div class="op-step">4. Grow output order incrementally.</div>
-  <div class="op-step">5. Validate output size to detect cycle or success.</div>
-</div>
+If every node made it into the output, that's your order. If some didn't, those nodes are all waiting on each other: they're in or behind a cycle. Kahn's algorithm reports cycles at no extra cost.
 
-<div class="operation-anim">
-  <p class="operation-anim-title">Edge-Case Animation: Cycle Detection</p>
-  <div class="op-step">1. Queue becomes empty before all nodes are output.</div>
-  <div class="op-step">2. Remaining nodes still have positive indegree.</div>
-  <div class="op-step">3. Those nodes are mutually constrained in cycle.</div>
-  <div class="op-step">4. Algorithm reports cycle error instead of order.</div>
-  <div class="op-step">5. Caller can surface invalid dependency graph.</div>
-</div>
+### Step 4: Or let depth-first search do it
 
-## Full Examples (Kahn's Algorithm)
+[Depth-first search][bfs-dfs] gives a second method. When DFS finishes a node, it has already finished everything reachable from it, which is everything that has to come *after* it. So if you list nodes in the order they finish, every arrow points backwards. Reverse the list and every arrow points forward.
+
+DFS also finds cycles: mark each node "in progress" while its call is running. Meeting an in-progress node along an arrow means you've walked in a circle back into your own call chain.
+
+### Step 5: There are usually many valid orders
+
+In the dressing example, socks, shorts, shirt and watch can go in any order among themselves. Both methods pick one, depending on the order they look at nodes. If you need a particular one, for example alphabetical among ready tasks, use a [priority queue][heap] instead of a plain queue in Kahn's algorithm.
+
+Kahn's algorithm can also answer "what can run at the same time?" Process the queue in waves: everything ready now forms one wave, everything that becomes ready because of it forms the next. Each wave's tasks can run in parallel, and the number of waves is the shortest possible schedule length if every task takes one step.
+
+### Step 6: The order is a tool, not just an answer
+
+Once nodes are in topological order, you can process each node after everything it depends on. That makes many graph problems that are hard in general easy on a DAG: the longest path (the critical path of a project), shortest paths even with negative costs, and counting the number of distinct paths, all in one pass.
+
+## Try it yourself
+
+{% include viz.html type="topo-sort" %}
+
+Worth trying:
+
+1. Run **Kahn's algorithm** and watch the in-degree under each item tick down as its prerequisites are placed.
+2. Switch to **Depth-first search**. The numbers show finishing order; the final order is those reversed. It's a different valid order from Kahn's.
+3. Choose **With a cycle**, where someone added "jacket before shirt". Kahn's queue runs dry with four items left. DFS walks into a node that's still in progress and reports the loop.
+
+## Operations and their cost
+
+`V` nodes and `E` arrows, stored as an adjacency list:
+
+| Method | Time | Extra space | Finds a cycle? |
+| --- | --- | --- | --- |
+| Kahn's (queue of ready nodes) | `O(V + E)` | `O(V)` | Yes, as leftover nodes |
+| Kahn's with a priority queue | `O((V + E) log V)` | `O(V)` | Yes |
+| DFS finish order | `O(V + E)` | `O(V)`, plus recursion depth | Yes, as a back edge, with the exact loop |
+
+Both visit every node and every arrow once.
+
+## Implementation
+
+The dressing rules from the visual, sorted three ways (Kahn's, DFS, and parallel waves), then the same rules plus "jacket before shirt" to show both kinds of cycle report.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -110,44 +94,99 @@ return order
 ```python
 from collections import deque
 
-Graph = dict[str, list[str]]
+ITEMS = ["shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"]
+RULES = [("shorts", "pants"), ("shorts", "shoes"), ("socks", "shoes"),
+         ("pants", "shoes"), ("pants", "belt"), ("shirt", "belt"),
+         ("shirt", "tie"), ("tie", "jacket"), ("belt", "jacket")]
 
 
-def topo_sort_kahn(graph: Graph) -> list[str]:
-    indegree: dict[str, int] = {}
+def build(items, rules):
+    graph = {n: [] for n in items}  # every item, even ones with no rules
+    for before, after in rules:
+        graph[before].append(after)
+    return graph
 
-    # Include all nodes from keys and neighbor lists.
-    for u, nbrs in graph.items():
-        indegree.setdefault(u, 0)
-        for v in nbrs:
-            indegree[v] = indegree.get(v, 0) + 1
 
-    q = deque([node for node, deg in indegree.items() if deg == 0])
-    order: list[str] = []
+def in_degrees(graph):
+    indeg = {n: 0 for n in graph}
+    for u in graph:
+        for v in graph[u]:
+            indeg[v] += 1
+    return indeg
 
-    while q:
-        u = q.popleft()
+
+def kahn(graph):
+    """Returns (order, stuck). stuck is non-empty when there's a cycle."""
+    indeg = in_degrees(graph)
+    queue = deque(n for n in graph if indeg[n] == 0)
+    order = []
+    while queue:
+        u = queue.popleft()
         order.append(u)
-        for v in graph.get(u, []):
-            indegree[v] -= 1
-            if indegree[v] == 0:
-                q.append(v)
-
-    if len(order) != len(indegree):
-        raise ValueError("graph has a cycle")
-
-    return order
+        for v in graph[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                queue.append(v)
+    return order, [n for n in graph if indeg[n] > 0]
 
 
-graph = {
-    "Math": ["Algorithms", "Data Structures"],
-    "Algorithms": ["Compilers"],
-    "Data Structures": ["Graphs"],
-    "Graphs": ["Compilers"],
-    "Compilers": [],
-}
+def waves(graph):
+    """Groups of tasks that can run at the same time."""
+    indeg = in_degrees(graph)
+    wave = [n for n in graph if indeg[n] == 0]
+    out = []
+    while wave:
+        out.append(wave)
+        nxt = []
+        for u in wave:
+            for v in graph[u]:
+                indeg[v] -= 1
+                if indeg[v] == 0:
+                    nxt.append(v)
+        wave = nxt
+    return out
 
-print(topo_sort_kahn(graph))
+
+def dfs_order(graph):
+    """Reverse finishing order. Raises ValueError naming a cycle."""
+    state, finished, stack = {}, [], []   # state: 1 in progress, 2 done
+
+    def visit(u):
+        state[u] = 1
+        stack.append(u)
+        for v in graph[u]:
+            if state.get(v) == 1:
+                loop = stack[stack.index(v):] + [v]
+                raise ValueError("cycle: " + " -> ".join(loop))
+            if v not in state:
+                visit(v)
+        state[u] = 2
+        stack.pop()
+        finished.append(u)
+
+    for u in graph:
+        if u not in state:
+            visit(u)
+    return finished[::-1]
+
+
+def main():
+    graph = build(ITEMS, RULES)
+    print("kahn: ", " ".join(kahn(graph)[0]))
+    print("dfs:  ", " ".join(dfs_order(graph)))
+    print("waves:", " | ".join(" ".join(w) for w in waves(graph)))
+
+    bad = build(ITEMS, RULES + [("jacket", "shirt")])
+    order, stuck = kahn(bad)
+    print(f"placed {len(order)} of {len(ITEMS)}, stuck:", " ".join(stuck))
+    try:
+        dfs_order(bad)
+    except ValueError as e:
+        print(e)
+
+
+if __name__ == "__main__":
+    main()
 ```
 
 </div>
@@ -156,56 +195,122 @@ print(topo_sort_kahn(graph))
 ```rust
 use std::collections::{HashMap, VecDeque};
 
-fn topo_sort_kahn(graph: &HashMap<&str, Vec<&str>>) -> Result<Vec<String>, &'static str> {
-    let mut indegree: HashMap<&str, usize> = HashMap::new();
+const ITEMS: [&str; 9] = ["shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"];
+const RULES: [(&str, &str); 9] = [
+    ("shorts", "pants"), ("shorts", "shoes"), ("socks", "shoes"),
+    ("pants", "shoes"), ("pants", "belt"), ("shirt", "belt"),
+    ("shirt", "tie"), ("tie", "jacket"), ("belt", "jacket"),
+];
 
-    // Include all nodes from keys and neighbor lists.
-    for (&u, nbrs) in graph {
-        indegree.entry(u).or_insert(0);
-        for &v in nbrs {
-            *indegree.entry(v).or_insert(0) += 1;
+/// Nodes are indexes into ITEMS; graph[u] lists the nodes that come after u.
+fn build(rules: &[(&str, &str)]) -> Vec<Vec<usize>> {
+    let id: HashMap<&str, usize> = ITEMS.iter().enumerate().map(|(i, &n)| (n, i)).collect();
+    let mut graph = vec![Vec::new(); ITEMS.len()];
+    for (before, after) in rules {
+        graph[id[before]].push(id[after]);
+    }
+    graph
+}
+
+fn in_degrees(graph: &[Vec<usize>]) -> Vec<usize> {
+    let mut indeg = vec![0; graph.len()];
+    for vs in graph {
+        for &v in vs {
+            indeg[v] += 1;
         }
     }
+    indeg
+}
 
-    let mut q = VecDeque::new();
-    for (&node, &deg) in &indegree {
-        if deg == 0 {
-            q.push_back(node);
-        }
-    }
-
-    let mut order: Vec<String> = Vec::new();
-    while let Some(u) = q.pop_front() {
-        order.push(u.to_string());
-        if let Some(neighbors) = graph.get(u) {
-            for &v in neighbors {
-                if let Some(deg) = indegree.get_mut(v) {
-                    *deg -= 1;
-                    if *deg == 0 {
-                        q.push_back(v);
-                    }
-                }
+/// Returns (order, stuck). stuck is non-empty when there's a cycle.
+fn kahn(graph: &[Vec<usize>]) -> (Vec<usize>, Vec<usize>) {
+    let mut indeg = in_degrees(graph);
+    let mut queue: VecDeque<usize> = (0..graph.len()).filter(|&n| indeg[n] == 0).collect();
+    let mut order = Vec::new();
+    while let Some(u) = queue.pop_front() {
+        order.push(u);
+        for &v in &graph[u] {
+            indeg[v] -= 1;
+            if indeg[v] == 0 {
+                queue.push_back(v);
             }
         }
     }
+    let stuck = (0..graph.len()).filter(|&n| indeg[n] > 0).collect();
+    (order, stuck)
+}
 
-    if order.len() != indegree.len() {
-        return Err("graph has a cycle");
+/// Groups of tasks that can run at the same time.
+fn waves(graph: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    let mut indeg = in_degrees(graph);
+    let mut wave: Vec<usize> = (0..graph.len()).filter(|&n| indeg[n] == 0).collect();
+    let mut out = Vec::new();
+    while !wave.is_empty() {
+        let mut next = Vec::new();
+        for &u in &wave {
+            for &v in &graph[u] {
+                indeg[v] -= 1;
+                if indeg[v] == 0 {
+                    next.push(v);
+                }
+            }
+        }
+        out.push(std::mem::replace(&mut wave, next));
     }
+    out
+}
 
-    Ok(order)
+/// Reverse finishing order, or the cycle that makes ordering impossible.
+fn dfs_order(graph: &[Vec<usize>]) -> Result<Vec<usize>, Vec<usize>> {
+    // state: 0 unvisited, 1 in progress, 2 done
+    fn visit(u: usize, g: &[Vec<usize>], state: &mut [u8], stack: &mut Vec<usize>, finished: &mut Vec<usize>) -> Result<(), Vec<usize>> {
+        state[u] = 1;
+        stack.push(u);
+        for &v in &g[u] {
+            if state[v] == 1 {
+                let start = stack.iter().position(|&x| x == v).unwrap();
+                let mut cycle = stack[start..].to_vec();
+                cycle.push(v);
+                return Err(cycle);
+            }
+            if state[v] == 0 {
+                visit(v, g, state, stack, finished)?;
+            }
+        }
+        state[u] = 2;
+        stack.pop();
+        finished.push(u);
+        Ok(())
+    }
+    let (mut state, mut stack, mut finished) = (vec![0u8; graph.len()], Vec::new(), Vec::new());
+    for u in 0..graph.len() {
+        if state[u] == 0 {
+            visit(u, graph, &mut state, &mut stack, &mut finished)?;
+        }
+    }
+    finished.reverse();
+    Ok(finished)
+}
+
+fn names(ids: &[usize]) -> String {
+    ids.iter().map(|&i| ITEMS[i]).collect::<Vec<_>>().join(" ")
 }
 
 fn main() {
-    let graph: HashMap<&str, Vec<&str>> = HashMap::from([
-        ("Math", vec!["Algorithms", "Data Structures"]),
-        ("Algorithms", vec!["Compilers"]),
-        ("Data Structures", vec!["Graphs"]),
-        ("Graphs", vec!["Compilers"]),
-        ("Compilers", vec![]),
-    ]);
+    let graph = build(&RULES);
+    println!("kahn:  {}", names(&kahn(&graph).0));
+    println!("dfs:   {}", names(&dfs_order(&graph).unwrap()));
+    let w: Vec<String> = waves(&graph).iter().map(|w| names(w)).collect();
+    println!("waves: {}", w.join(" | "));
 
-    println!("{:?}", topo_sort_kahn(&graph));
+    let mut rules = RULES.to_vec();
+    rules.push(("jacket", "shirt"));
+    let bad = build(&rules);
+    let (order, stuck) = kahn(&bad);
+    println!("placed {} of {}, stuck: {}", order.len(), ITEMS.len(), names(&stuck));
+    if let Err(cycle) = dfs_order(&bad) {
+        println!("cycle: {}", names(&cycle).replace(' ', " -> "));
+    }
 }
 ```
 
@@ -216,108 +321,250 @@ fn main() {
 package main
 
 import (
-    "errors"
-    "fmt"
+	"fmt"
+	"strings"
 )
 
-func topoSortKahn(graph map[string][]string) ([]string, error) {
-    indegree := map[string]int{}
+var items = []string{"shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"}
+var rules = [][2]string{
+	{"shorts", "pants"}, {"shorts", "shoes"}, {"socks", "shoes"},
+	{"pants", "shoes"}, {"pants", "belt"}, {"shirt", "belt"},
+	{"shirt", "tie"}, {"tie", "jacket"}, {"belt", "jacket"},
+}
 
-    // Include all nodes from keys and neighbor lists.
-    for u, nbrs := range graph {
-        if _, ok := indegree[u]; !ok {
-            indegree[u] = 0
-        }
-        for _, v := range nbrs {
-            indegree[v]++
-        }
-    }
+// Graph lists, for each item, the items that must come after it.
+type Graph struct {
+	nodes []string
+	next  map[string][]string
+}
 
-    queue := []string{}
-    for node, deg := range indegree {
-        if deg == 0 {
-            queue = append(queue, node)
-        }
-    }
+func Build(nodes []string, rules [][2]string) Graph {
+	g := Graph{nodes: nodes, next: map[string][]string{}}
+	for _, r := range rules {
+		g.next[r[0]] = append(g.next[r[0]], r[1])
+	}
+	return g
+}
 
-    order := []string{}
-    for len(queue) > 0 {
-        u := queue[0]
-        queue = queue[1:]
-        order = append(order, u)
+func (g Graph) inDegrees() map[string]int {
+	indeg := map[string]int{}
+	for _, u := range g.nodes {
+		for _, v := range g.next[u] {
+			indeg[v]++
+		}
+	}
+	return indeg
+}
 
-        for _, v := range graph[u] {
-            indegree[v]--
-            if indegree[v] == 0 {
-                queue = append(queue, v)
-            }
-        }
-    }
+// Kahn returns the order and the nodes left over (non-empty means a cycle).
+func (g Graph) Kahn() (order, stuck []string) {
+	indeg := g.inDegrees()
+	var queue []string
+	for _, n := range g.nodes {
+		if indeg[n] == 0 {
+			queue = append(queue, n)
+		}
+	}
+	for len(queue) > 0 {
+		u := queue[0]
+		queue = queue[1:]
+		order = append(order, u)
+		for _, v := range g.next[u] {
+			indeg[v]--
+			if indeg[v] == 0 {
+				queue = append(queue, v)
+			}
+		}
+	}
+	for _, n := range g.nodes {
+		if indeg[n] > 0 {
+			stuck = append(stuck, n)
+		}
+	}
+	return order, stuck
+}
 
-    if len(order) != len(indegree) {
-        return nil, errors.New("graph has a cycle")
-    }
+// Waves groups tasks that can run at the same time.
+func (g Graph) Waves() [][]string {
+	indeg := g.inDegrees()
+	var wave []string
+	for _, n := range g.nodes {
+		if indeg[n] == 0 {
+			wave = append(wave, n)
+		}
+	}
+	var out [][]string
+	for len(wave) > 0 {
+		out = append(out, wave)
+		var next []string
+		for _, u := range wave {
+			for _, v := range g.next[u] {
+				indeg[v]--
+				if indeg[v] == 0 {
+					next = append(next, v)
+				}
+			}
+		}
+		wave = next
+	}
+	return out
+}
 
-    return order, nil
+// DFSOrder returns the reverse finishing order, or an error naming a cycle.
+func (g Graph) DFSOrder() ([]string, error) {
+	state := map[string]int{} // 1 in progress, 2 done
+	var finished, stack []string
+	var visit func(u string) error
+	visit = func(u string) error {
+		state[u] = 1
+		stack = append(stack, u)
+		for _, v := range g.next[u] {
+			if state[v] == 1 {
+				for i, s := range stack {
+					if s == v {
+						loop := append(append([]string{}, stack[i:]...), v)
+						return fmt.Errorf("cycle: %s", strings.Join(loop, " -> "))
+					}
+				}
+			}
+			if state[v] == 0 {
+				if err := visit(v); err != nil {
+					return err
+				}
+			}
+		}
+		state[u] = 2
+		stack = stack[:len(stack)-1]
+		finished = append(finished, u)
+		return nil
+	}
+	for _, u := range g.nodes {
+		if state[u] == 0 {
+			if err := visit(u); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for i, j := 0, len(finished)-1; i < j; i, j = i+1, j-1 {
+		finished[i], finished[j] = finished[j], finished[i]
+	}
+	return finished, nil
 }
 
 func main() {
-    graph := map[string][]string{
-        "Math":            {"Algorithms", "Data Structures"},
-        "Algorithms":      {"Compilers"},
-        "Data Structures": {"Graphs"},
-        "Graphs":          {"Compilers"},
-        "Compilers":       {},
-    }
+	g := Build(items, rules)
+	order, _ := g.Kahn()
+	fmt.Println("kahn: ", strings.Join(order, " "))
+	dfs, _ := g.DFSOrder()
+	fmt.Println("dfs:  ", strings.Join(dfs, " "))
+	var ws []string
+	for _, w := range g.Waves() {
+		ws = append(ws, strings.Join(w, " "))
+	}
+	fmt.Println("waves:", strings.Join(ws, " | "))
 
-    order, err := topoSortKahn(graph)
-    if err != nil {
-        panic(err)
-    }
-    fmt.Println(order)
+	bad := Build(items, append(append([][2]string{}, rules...), [2]string{"jacket", "shirt"}))
+	order, stuck := bad.Kahn()
+	fmt.Printf("placed %d of %d, stuck: %s\n", len(order), len(items), strings.Join(stuck, " "))
+	if _, err := bad.DFSOrder(); err != nil {
+		fmt.Println(err)
+	}
 }
 ```
 
 </div>
 </div>
 
-## DFS Variant (Alternative)
+All three print:
 
-Another standard approach uses DFS with three-color state (`unvisited`, `visiting`, `visited`).
+```text
+kahn:  shorts socks shirt watch pants tie shoes belt jacket
+dfs:   watch shirt tie socks shorts pants belt jacket shoes
+waves: shorts socks shirt watch | pants tie | shoes belt | jacket
+placed 5 of 9, stuck: shirt tie belt jacket
+cycle: belt -> jacket -> shirt -> belt
+```
 
-- Append node after visiting all descendants.
-- Reverse final list to get topological order.
-- Encountering an edge to a `visiting` node indicates a cycle.
+The two methods give different orders, and both are correct: check any rule, and its first item comes earlier in both lists.
 
-## Advanced Cookbook Additions
+### Mistakes that bite
 
-### Selection Notes
+- **Getting the arrow direction backwards.** "A depends on B" means B comes first, so the arrow goes from B to A. Mixing up "depends on" and "comes before" produces a perfectly reversed order that looks plausible.
+- **Dropping items that have no rules.** The watch has no rules at all. If the graph is built only from the rules list, it never appears in the output. Add every item as a node first.
+- **Ignoring an incomplete result.** Kahn's algorithm doesn't throw on a cycle; it just returns fewer nodes. Always compare the output length with the number of nodes.
+- **Using a plain visited set for DFS cycle detection.** A node that's already *finished* is fine to meet again (two paths can lead to the same place). Only a node that's still *in progress* means a cycle, so you need three states, not two.
+- **Deep recursion.** The DFS version recurses as deep as the longest dependency chain. For very long chains, use Kahn's algorithm or an explicit stack.
 
-Use topological sort when constraints are precedence edges in a DAG.
+## Where it is used
 
-Examples:
+- **Build systems.** Make, Ninja and Bazel model targets and their inputs as a DAG and build in topological order, running independent targets in parallel. "Circular dependency" errors are the cycle check.
+- **Package managers.** npm, pip, apt and Cargo install dependencies before the packages that need them, and report dependency cycles.
+- **Spreadsheets.** When a cell changes, the spreadsheet recalculates the formulas that depend on it in an order where every input is updated before the cells that use it. A circular reference warning is a cycle report.
+- **Workflow schedulers.** Apache Airflow and similar tools describe pipelines as DAGs of tasks and run each task once everything upstream of it has succeeded.
+- **Compilers and module loaders.** Deciding the order to initialize modules, resolve imports, or run passes that depend on each other.
+- **Project planning.** The critical path method finds the longest chain through a task DAG, the minimum time the whole project can take, using a pass in topological order.
 
-- build pipelines
-- task schedulers
-- migration ordering
-- compiler stage dependencies
+## When to reach for it
 
-### Determinism Guidance
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Good fit
 
-Multiple valid topo orders often exist.
+- You have tasks with "before" or "depends on" rules and need a valid sequence.
+- You need to detect circular dependencies and say which items are involved.
+- You want to run a dynamic-programming pass over a DAG: longest path, path counting, shortest paths with negative costs.
+- You need to know which tasks can run in parallel.
 
-If deterministic output is required:
+</div>
+<div class="verdict-no" markdown="1">
+### Poor fit
 
-1. use stable queue discipline (e.g., lexicographic/min-heap)
-2. document tie-breaking rules
-3. test with graphs that have multiple valid orders
+- The graph is undirected. "Before" needs a direction.
+- The rules change constantly and you need the order kept up to date after each change. Re-sorting from scratch each time is `O(V + E)`; incremental algorithms exist for that case.
+- Tasks have durations and limited workers. A topological order is a starting point, but scheduling with resources is a harder optimization problem.
 
-### Cycle Diagnostics Pattern
+</div>
+</div>
 
-When cycle exists, provide actionable output:
+## Drawbacks
 
-- list nodes with unresolved in-degree
-- include sample back-edge (if using DFS color tracking)
-- map cycle to domain entities (task names, module names)
+- **Only for DAGs.** With a cycle there's no answer, only a report.
+- **Order isn't unique.** Two runs over the same rules in a different input order can give different (equally valid) results, which can surprise people expecting reproducible builds. Sort ties explicitly if that matters.
+- **All-or-nothing.** It needs the whole graph up front. Adding one rule can change the position of many items.
+- **No notion of cost.** It says what order is allowed, not which allowed order is fastest. That needs extra work on top, such as the critical-path pass.
 
-This turns "cycle detected" from vague error into debuggable feedback.
+## What to use instead
+
+| If you need | Consider | Why |
+| --- | --- | --- |
+| Shortest routes with costs, cycles allowed | [Dijkstra's algorithm][dijkstra] | Topological order only exists without cycles. |
+| A specific order among equally valid ones | Kahn's algorithm with a [priority queue][heap] | Always picks, say, the smallest ready item. |
+| Which items are mutually dependent, not just whether a cycle exists | Strongly connected components (Tarjan's or Kosaraju's algorithm) | Groups every cycle into one component; the components then form a DAG. |
+| Only "is everything connected?" | [Union-find][union-find] or [BFS][bfs-dfs] | Direction and order don't matter for that question. |
+
+## Check yourself
+
+<details class="check">
+<summary>Rules: A before B, A before C, B before D, C before D. List every valid order.</summary>
+<p>A, B, C, D and A, C, B, D. A must be first and D last; B and C can go either way.</p>
+</details>
+
+<details class="check">
+<summary>Kahn's algorithm finishes with 7 of 10 nodes in the output. What do you know about the other 3?</summary>
+<p>None of them ever reached in-degree 0, so each one waits on something that never got placed. There's at least one cycle among them, though some of the three may just be stuck behind a cycle rather than part of it.</p>
+</details>
+
+<details class="check">
+<summary>Why is DFS finishing order reversed, rather than used directly?</summary>
+<p>A node finishes only after everything reachable from it has finished, so everything that must come after a node finishes before it. The finishing list has every arrow pointing backwards; reversing it makes every arrow point forward.</p>
+</details>
+
+<details class="check">
+<summary>In DFS cycle detection, why isn't meeting an already-visited node enough to declare a cycle?</summary>
+<p>In a DAG two different paths can lead to the same node, like shorts → shoes and socks → shoes. Meeting a node that's already finished is normal. Only meeting one that's still in progress, part of the current call chain, closes a loop.</p>
+</details>
+
+[bfs-dfs]: <{{ '/algorithms/graph/traversals-bfs-dfs/' | relative_url }}>
+[heap]: <{{ '/data-structures/trees/heaps/' | relative_url }}>
+[dijkstra]: <{{ '/algorithms/graph/dijkstra/' | relative_url }}>
+[union-find]: <{{ '/data-structures/misc/union-find/' | relative_url }}>

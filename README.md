@@ -1,71 +1,57 @@
-# CS Cookbook (GitHub Pages)
+# CS Cookbook
 
-A topic-first computer science coding reference with:
+A free, practical guide to data structures, algorithms, and programming in
+Python, Rust and Go, published at <https://rapidclock.github.io>.
 
-- 3-tier hierarchy: Main Topics -> Subtopics -> Sub-subtopics
-- Dark docs-style UI with collapsible sidebar navigation
-- Full-text client-side search
-- Syntax-highlighted code blocks with copy buttons
-- Language tabs for Python, Rust, and Go
-- Interactive algorithm/data-structure walkthrough animations
-- Learning modules on deep-topic pages (prereqs, objectives, worked example, checks, practice)
-- Official documentation link hub for language-centric pages
+Every topic starts from a concrete problem, builds the idea step by step, and
+lets you try it in an interactive visual that runs the real algorithm on input
+you choose. Data structure and algorithm pages also cover where each one is
+used in real systems, when to reach for it, its drawbacks, and what to use
+instead. Every code example is a complete program in Python, Rust and Go, and
+CI compiles and runs all of them.
 
-## Main Topic Structure
+## What's inside
 
-- Languages
-- Data Structures
-- Algorithms
+- **Data Structures**: linked lists and ring buffers, skip lists, trees
+  (binary, BST, AVL, red-black, heaps, segment and Fenwick trees, k-d trees),
+  graph representations, union-find.
+- **Algorithms**: list techniques (two pointers, sliding window), graph
+  traversal, Dijkstra, topological sort, tree traversals and LCA, string
+  matching (KMP, Rabin-Karp) and edit distance.
+- **Languages**: Python, Rust and Go side by side: collections, files and
+  networks, concurrency and async IO, each language's own features and
+  patterns, and the libraries you meet in real projects.
 
-## Local Development
+## Running it locally
 
 ```bash
 bundle config set --local path vendor/bundle
-bundle config set --local disable_shared_gems true
 bundle install
 bundle exec jekyll serve
 ```
 
-Then open `http://127.0.0.1:4000`.
+Then open <http://127.0.0.1:4000>. If Bundler tries to write under
+`/Library/Ruby/Gems` on macOS, you're using the system Ruby: the
+`bundle config` line above keeps gems inside the project. Avoid
+`sudo bundle install`.
 
-### If You Hit Permission Errors On macOS
+## Checks
 
-If Bundler tries to write under `/Library/Ruby/Gems/...`, you are using system Ruby.
-Use the two `bundle config set --local ...` commands above, then run `bundle install` again.
-Avoid `sudo bundle install`.
+```bash
+python3 scripts/validate_content.py --strict   # page structure, navigation, internal links
+python3 scripts/check_examples.py              # compile and run every code example
+npx markdownlint-cli2 "**/*.md" "#vendor"      # Markdown style
+node scripts/smoke_visuals.js                  # click through every visual (needs Playwright and a running site)
+```
 
-## Linux CI + GitHub Pages Deploy
+GitHub Actions runs these on every push (`.github/workflows/ci.yml`), plus a
+link check over the built site, and deploys `main` to GitHub Pages
+(`.github/workflows/deploy-pages.yml`; in the repository settings, Pages
+source must be "GitHub Actions").
 
-This repo is configured to build on Linux in GitHub Actions:
+## Adding content
 
-- `.github/workflows/ci.yml` runs markdown lint, link checks, curriculum quality checks, JS syntax checks, and `jekyll build`.
-- `.github/workflows/deploy-pages.yml` builds and deploys `_site` to GitHub Pages from Linux runners.
-
-In GitHub repository settings:
-
-1. Open `Settings -> Pages`.
-2. Set source to `GitHub Actions`.
-3. Keep your default branch as `main` (or `master`, both are supported by workflow trigger).
-
-## Content Principles
-
-- Explanations are factual and paced for early CS learners.
-- Data structure and algorithm pages include asymptotic time/space analysis.
-- Working code examples should provide Python, Rust, and Go variants.
-- Prefer standard library usage unless a third-party library is clearly justified.
-
-## Quality Gates
-
-The repository enforces curriculum consistency via `scripts/validate_curriculum.py`.
-It validates:
-
-- Required teaching sections exist in Data Structures and Algorithms leaf pages.
-- Mermaid illustration and interactive animation coverage.
-- Python/Rust/Go language panels on worked examples.
-- Learning-module coverage for deep DS/Algorithm pages.
-- Language reference link coverage for language leaf pages.
-
-## Authoring Docs
-
-- `CONTRIBUTING.md`
-- `templates/leaf-topic-template.md`
+Start with [docs/authoring.md](docs/authoring.md). It explains the page types,
+the writing style, how examples are checked, and how to build a visual. The
+[templates](templates/) folder has a starting point for each page type and for
+a visual module.

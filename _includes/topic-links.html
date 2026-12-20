@@ -1,0 +1,5 @@
+{% comment %} Renders a list of topic links from a list of URLs: include.urls {% endcomment %}
+{% for u in include.urls %}
+  {% assign linked = site.docs | where: 'url', u | first %}
+  {% if linked %}<a class="topic-chip" href="{{ u | relative_url }}">{{ linked.title }}</a>{% else %}<span class="topic-chip is-missing">{{ u }}</span>{% endif %}
+{% endfor %}

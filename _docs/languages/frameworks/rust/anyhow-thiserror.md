@@ -1,210 +1,177 @@
 ---
 title: anyhow + thiserror
-description: Practical Rust error-handling architecture using typed domain errors with thiserror and ergonomic app-boundary error propagation with anyhow.
+description: Error handling in real Rust programs. thiserror for precise error types inside libraries, anyhow for easy propagation with context in applications, and how the two fit together so failures read like a story.
 permalink: /languages/frameworks/rust/anyhow-thiserror/
+level: Intermediate
+time: 25 min
+prereqs:
+  - /languages/language-features/rust/
+next:
+  - /languages/frameworks/rust/tower-axum/
+requires:
+  rust: [anyhow, thiserror]
 ---
 
-## Big Picture
+## What it's for
 
-`thiserror` and `anyhow` solve different parts of Rust error handling.
+Rust functions that can fail return `Result<T, E>`, and `?` passes errors up to the caller. The standard library gives you that machinery but leaves two chores: writing error types (an enum, a `Display` impl, an `Error` impl, `From` conversions) and, at the top of the program, collecting errors of many different types with enough context to understand them.
 
-- `thiserror`: define **typed, domain-specific** error enums/structs.
-- `anyhow`: ergonomic **application-level** error propagation with context.
+These two crates take one chore each, and they're designed to be used together:
 
-A robust pattern is:
+- **thiserror** writes the boilerplate for your own error types, from a `#[derive(Error)]` and one attribute per variant. Use it where callers need to tell errors apart: libraries, and modules with a clear API.
+- **anyhow** gives you one error type, `anyhow::Error`, that can hold any error, plus `.context("...")` to say what you were doing when it happened. Use it in application code, where errors are mostly reported, not matched on.
 
-1. library/domain layers return typed errors (`thiserror`)
-2. top-level app boundaries (CLI, worker main, job runner) return `anyhow::Result`
+## The mental model
 
-## Core Concepts
+**An error has a chain of causes.** "Couldn't start the server" was caused by "couldn't load config.toml", which was caused by "line 3: port must be a number". Each layer adds the meaning it knows about, and keeps the lower error as its **source**. The standard `Error::source()` method links the chain; both crates are built around it.
 
-### `thiserror`
+**Libraries describe, applications decide.** A library can't know whether a missing file is fatal for you, so it returns a typed error you can `match` on: `ConfigError::Missing { key }`. The application at the top usually just wants to stop and explain, so it uses `anyhow::Result<()>` and adds context on the way up.
 
-- `#[derive(Error)]` to define custom error types.
-- `#[error("...")]` for human-readable messages.
-- `#[from]` to auto-convert source errors.
-- `#[source]` to keep causal error chain.
+**`?` converts as it propagates.** `?` calls `From::from` on the error. thiserror's `#[from]` writes that `From` impl for you, so an `io::Error` can turn into `ConfigError::Io` automatically. anyhow implements `From` for every error type, so any error turns into `anyhow::Error` with `?`.
 
-### `anyhow`
+**Printing chooses how much of the chain to show.** With anyhow, `{}` prints only the outermost message, `{:#}` prints the whole chain on one line, and `{:?}` (what `main` uses when it returns `Err`) prints the chain as a list, plus a backtrace when `RUST_BACKTRACE=1` is set.
 
-- `anyhow::Result<T>` as app-boundary result type.
-- `.context("...")` and `.with_context(...)` to attach rich diagnostics.
-- `bail!` and `ensure!` macros for concise guard-style failures.
-- single `Error` type that can wrap many causes.
+## A complete example
 
-## When To Use Which
-
-| Layer | Prefer | Why |
-| --- | --- | --- |
-| reusable library crate | `thiserror` typed errors | callers can pattern-match and recover correctly |
-| domain/service internal boundary | `thiserror` typed errors | explicit contracts and predictable branching |
-| CLI/worker `main` | `anyhow` | concise propagation + context-rich diagnostics |
-| scripts/prototypes | `anyhow` (possibly only) | speed and ergonomics |
-
-## Example: `thiserror` For Domain Errors
+A small config loader written like a library module, with a `thiserror` enum that callers can match on, and an application `main` using `anyhow` that adds context and decides what's fatal.
 
 ```rust
-use thiserror::Error;
-
-#[derive(Debug, Error)]
-pub enum ConfigError {
-    #[error("missing required field: {field}")]
-    MissingField { field: String },
-
-    #[error("invalid port: {value}")]
-    InvalidPort { value: String },
-
-    #[error("failed to read config file at {path}: {source}")]
-    Io {
-        path: String,
-        #[source]
-        source: std::io::Error,
-    },
-}
-```
-
-This is explicit and machine-checkable via `match` on variants.
-
-## Example: `anyhow` At App Boundary
-
-```rust
-use anyhow::{Context, Result};
+// Cargo.toml: anyhow = "1", thiserror = "2"
+use std::collections::HashMap;
 use std::fs;
+use std::path::Path;
 
-fn load_config(path: &str) -> Result<String> {
-    let raw = fs::read_to_string(path)
-        .with_context(|| format!("unable to read config file at {path}"))?;
-    Ok(raw)
+use anyhow::{Context, Result};
+
+/// "Library" side: precise, matchable errors.
+mod config {
+    use super::*;
+
+    #[derive(Debug, thiserror::Error)]
+    pub enum ConfigError {
+        // #[from] writes `impl From<io::Error> for ConfigError`, so `?` converts automatically.
+        #[error("couldn't read the file")]
+        Io(#[from] std::io::Error),
+        #[error("line {line}: expected `key = value`")]
+        Syntax { line: usize },
+        #[error("missing required key `{0}`")]
+        Missing(&'static str),
+        #[error("`{key}` must be a number, got {value:?}")]
+        NotANumber { key: &'static str, value: String },
+    }
+
+    #[derive(Debug)]
+    pub struct Config {
+        pub host: String,
+        pub port: u16,
+    }
+
+    pub fn load(path: &Path) -> Result<Config, ConfigError> {
+        let text = fs::read_to_string(path)?; // io::Error → ConfigError::Io
+        let mut values = HashMap::new();
+        for (i, line) in text.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let (k, v) = line.split_once('=').ok_or(ConfigError::Syntax { line: i + 1 })?;
+            values.insert(k.trim().to_string(), v.trim().to_string());
+        }
+        let get = |key: &'static str| values.get(key).cloned().ok_or(ConfigError::Missing(key));
+        let port = get("port")?;
+        Ok(Config {
+            host: get("host")?,
+            port: port.parse().map_err(|_| ConfigError::NotANumber { key: "port", value: port })?,
+        })
+    }
+}
+
+/// "Application" side: anyhow, context, and deciding what to do.
+fn start(path: &Path) -> Result<String> {
+    let cfg = config::load(path).with_context(|| format!("loading {}", path.display()))?;
+    Ok(format!("listening on {}:{}", cfg.host, cfg.port))
 }
 
 fn main() -> Result<()> {
-    let raw = load_config("./config/app.toml")
-        .context("startup failed while loading configuration")?;
-
-    println!("loaded {} bytes", raw.len());
+    let dir = std::env::temp_dir().join("anyhow-example");
+    fs::create_dir_all(&dir)?;
+    let cases = [
+        ("good.conf", Some("host = 127.0.0.1\nport = 8080\n")),
+        ("bad-port.conf", Some("host = localhost\nport = eighty\n")),
+        ("no-host.conf", Some("port = 80\n")),
+        ("syntax.conf", Some("host = a\nport 80\n")),
+        ("missing.conf", None),
+    ];
+    for (name, contents) in cases {
+        let path = dir.join(name);
+        match contents {
+            Some(text) => fs::write(&path, text)?,
+            None => {
+                let _ = fs::remove_file(&path);
+            }
+        }
+        match start(&path) {
+            Ok(msg) => println!("{name}: {msg}"),
+            // {:#} prints the whole chain on one line, outermost first.
+            Err(e) => {
+                let shown = format!("{e:#}").replace(&dir.display().to_string(), "$DIR");
+                println!("{name}: error: {shown}");
+                // The typed error is still inside: callers can match on it.
+                if let Some(config::ConfigError::Missing(key)) = e.downcast_ref() {
+                    println!("  hint: add `{key} = ...` to the file");
+                }
+            }
+        }
+    }
     Ok(())
 }
+// good.conf: listening on 127.0.0.1:8080
+// bad-port.conf: error: loading $DIR/bad-port.conf: `port` must be a number, got "eighty"
+// no-host.conf: error: loading $DIR/no-host.conf: missing required key `host`
+//   hint: add `host = ...` to the file
+// syntax.conf: error: loading $DIR/syntax.conf: line 2: expected `key = value`
+// missing.conf: error: loading $DIR/missing.conf: couldn't read the file: No such file or directory (os error 2)
 ```
 
-The extra context makes operational failures much easier to diagnose.
+Read the last line from left to right: what the application was doing, what the library failed at, and the operating system's underlying reason. Each layer contributed only what it knew. (The program replaces the temporary directory's path with `$DIR` so the output is the same on every machine.)
 
-## Combined Pattern: Typed Internals + Ergonomic Boundary
+## Mistakes that bite
 
-```rust
-use anyhow::{Context, Result};
-use thiserror::Error;
+- **Using anyhow in a library's public API.** Callers get an opaque `anyhow::Error` and can't match on what went wrong without downcasting to types you never documented. Return a `thiserror` enum from public functions; keep anyhow for binaries, tests and internal glue.
+- **Repeating the source in the message.** `#[error("couldn't read config: {0}")] Io(#[from] io::Error)` prints the io error twice when the chain is shown with `{:#}`: once in your message and again as the source. Either put the source in the message or mark it as a source, not both.
+- **Context that says nothing.** `.context("error")` or `.context("failed")` adds a layer with no information. Say what was being attempted, with the specifics: `with_context(|| format!("loading {}", path.display()))`.
+- **`.context(format!(...))` on a hot path.** The string is built even when there's no error. `with_context(|| ...)` builds it only on failure.
+- **`unwrap()` and `expect()` as error handling.** They turn a recoverable failure into a crash. Keep them for "this can't happen" invariants and for tests, and say why in the `expect` message.
+- **Printing with `{}` and losing the cause.** `println!("{e}")` on an anyhow error shows only the outermost context, like "loading config.toml", without the reason. Use `{:#}` or `{:?}` when reporting.
+- **One giant error enum for the whole crate.** Every function then appears able to fail in every way. Smaller enums per module or operation document what can actually go wrong.
 
-#[derive(Debug, Error)]
-enum ParsePortError {
-    #[error("port was empty")]
-    Empty,
-    #[error("port must be numeric, got: {0}")]
-    NotNumber(String),
-    #[error("port out of allowed range: {0}")]
-    OutOfRange(u16),
-}
+## When to use it
 
-fn parse_port(raw: &str) -> std::result::Result<u16, ParsePortError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Err(ParsePortError::Empty);
-    }
+Use both in almost every non-trivial Rust project: thiserror for the error types of libraries and well-defined modules, anyhow in `main`, command handlers, scripts and tests. In web services, a common pattern is thiserror types in the domain code, an error type that implements Axum's `IntoResponse` at the HTTP boundary (see [Tower + Axum](/languages/frameworks/rust/tower-axum/)), and anyhow for startup and background jobs.
 
-    let n: u16 = trimmed
-        .parse()
-        .map_err(|_| ParsePortError::NotNumber(trimmed.to_string()))?;
+## Alternatives
 
-    if !(1024..=65535).contains(&n) {
-        return Err(ParsePortError::OutOfRange(n));
-    }
-    Ok(n)
-}
+| Option | Choose it when |
+| --- | --- |
+| Hand-written error types | No dependencies allowed, or very few variants; thiserror only generates this code |
+| `eyre` / `color-eyre` | You want anyhow's model with customisable, colourful reports and span traces for CLIs |
+| `snafu` | You want context selectors that attach structured context to each error variant |
+| `miette` | Errors that point at a location in source text (compilers, config validators), with fancy diagnostics |
+| `Box<dyn Error + Send + Sync>` | Quick prototypes; anyhow is the same idea with context and nicer printing |
 
-fn run(raw_port: &str) -> Result<u16> {
-    let port = parse_port(raw_port)
-        .with_context(|| format!("invalid PORT value: {raw_port}"))?;
-    Ok(port)
-}
-```
+## Check yourself
 
-Inside domain logic you keep typed errors. At top boundary you add operational context and propagate with `anyhow`.
+<details class="check">
+<summary>A library function returns anyhow::Result. What does that make harder for its callers?</summary>
+<p>Telling errors apart. They can't match on variants; they have to guess which concrete types might be inside and downcast. A thiserror enum documents every failure case and lets callers handle each one.</p>
+</details>
 
-## Useful Macros and Functions
+<details class="check">
+<summary>What does #[from] on a thiserror variant do?</summary>
+<p>It generates a From implementation from the wrapped error type into your enum, and marks the wrapped error as the source. That lets ? convert, say, an io::Error into ConfigError::Io automatically.</p>
+</details>
 
-### `thiserror`
-
-1. `#[derive(Error)]`: derive `std::error::Error` implementation.
-2. `#[error("...")]`: display message template.
-3. `#[from]`: auto-conversion from source error type.
-4. `#[source]`: explicit causal source field.
-
-### `anyhow`
-
-1. `anyhow!(...)`: create ad-hoc error value.
-2. `bail!(...)`: return early with error.
-3. `ensure!(condition, ...)`: guard + error if condition false.
-4. `Context` trait (`context`, `with_context`): add layered diagnostics.
-
-## Design Patterns
-
-### Pattern 1: Error Contract in Library Crates
-
-- public APIs return concrete typed errors
-- callers can branch by variant
-- no hidden string parsing to decide behavior
-
-### Pattern 2: Context-at-Boundary Rule
-
-- each external boundary adds context once
-- avoid repeating same context at many levels
-- include identifiers useful in logs (path, ID, operation)
-
-### Pattern 3: One-Way Conversion Upward
-
-- lower layers: precise typed errors
-- upper layers: optionally convert to `anyhow::Error`
-- avoid converting to `anyhow` too early in reusable code
-
-## Best Practices
-
-1. Use `thiserror` for domain/library APIs that need stable error contracts.
-2. Use `anyhow` for top-level app orchestration and command handlers.
-3. Add context at I/O and external-call boundaries.
-4. Keep error messages actionable and specific.
-5. Preserve source chains; do not drop underlying causes.
-6. Match on typed errors where recovery behavior differs.
-
-## Anti-Patterns
-
-1. Returning `anyhow::Result` from public library APIs by default.
-2. Using string matching on error messages for control flow.
-3. Wrapping every function with duplicate context noise.
-4. Hiding recoverable error variants behind one opaque catch-all too early.
-
-## Testing Strategy
-
-1. Unit test typed error variants from domain functions.
-2. Assert conversion behavior (`#[from]`) where relevant.
-3. Test boundary errors include useful context text.
-4. Include failure-path tests for I/O, parse, and external dependency errors.
-
-## Edge Cases and Gotchas
-
-1. `anyhow` downcasting is possible but should not replace typed domain errors.
-2. Error messages are for humans; variants/types are for program logic.
-3. Overly generic variant names (`Internal`, `Unknown`) reduce debuggability.
-4. Context strings should include identifiers, not only generic text.
-
-## Documentation Links
-
-- thiserror: [docs.rs/thiserror](https://docs.rs/thiserror/latest/thiserror/)
-- anyhow: [docs.rs/anyhow](https://docs.rs/anyhow/latest/anyhow/)
-- Rust `std::error::Error`: [doc.rust-lang.org/std/error/trait.Error.html](https://doc.rust-lang.org/std/error/trait.Error.html)
-- Rust `Result`: [doc.rust-lang.org/std/result/enum.Result.html](https://doc.rust-lang.org/std/result/enum.Result.html)
-
-## Operational Checklist
-
-1. Decide error boundary policy per crate before implementation.
-2. Ensure logs include error chain and root cause.
-3. Standardize formatting for CLI/worker fatal errors.
-4. Keep error enums versioned and documented when they are public API.
+<details class="check">
+<summary>What's the difference between printing an anyhow::Error with {} and with {:#}?</summary>
+<p>{} prints only the outermost message (the last context added). {:#} prints the whole chain, outermost first, separated by colons. {:?} prints the chain as a multi-line list, plus a backtrace if enabled.</p>
+</details>

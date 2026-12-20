@@ -1,182 +1,187 @@
 - title: Home
   url: /
+- title: Data Structures
+  url: /data-structures/
+  summary: How to organize data so the operations you need are fast. Start with linked lists and work up to balanced and specialized trees.
+  children:
+  - title: Lists
+    url: /data-structures/lists/
+    children:
+    - title: Linked Lists
+      url: /data-structures/lists/linked-list/
+      children:
+      - title: Singly Linked List
+        url: /data-structures/lists/linked-list/singly/
+      - title: Doubly Linked List
+        url: /data-structures/lists/linked-list/doubly/
+      - title: Circular and Ring Buffers
+        url: /data-structures/lists/linked-list/circular-ring-buffer/
+    - title: Skip List
+      url: /data-structures/lists/skip-lists/
+  - title: Trees
+    url: /data-structures/trees/
+    children:
+    - title: Binary Tree
+      url: /data-structures/trees/binary-tree/
+    - title: Binary Search Tree
+      url: /data-structures/trees/binary-search-tree/
+    - title: AVL Tree
+      url: /data-structures/trees/avl-tree/
+    - title: Red-Black Tree
+      url: /data-structures/trees/red-black-tree/
+    - title: Heap
+      url: /data-structures/trees/heaps/
+    - title: Segment Tree
+      url: /data-structures/trees/segment-tree/
+    - title: Fenwick Tree
+      url: /data-structures/trees/fenwick-tree/
+    - title: K-D Tree
+      url: /data-structures/trees/k-d-tree/
+  - title: Graphs
+    url: /data-structures/graphs/
+  - title: Disjoint Sets
+    url: /data-structures/misc/
+    children:
+    - title: Union-Find
+      url: /data-structures/misc/union-find/
+- title: Algorithms
+  url: /algorithms/
+  summary: Reusable problem-solving techniques, each traced step by step on input you choose.
+  children:
+  - title: Arrays and Lists
+    url: /algorithms/lists/
+    children:
+    - title: Two Pointers
+      url: /algorithms/lists/two-pointers/
+    - title: Sliding Window
+      url: /algorithms/lists/sliding-window/
+  - title: Trees
+    url: /algorithms/tree/
+    children:
+    - title: Tree Traversals
+      url: /algorithms/tree/traversals/
+    - title: Lowest Common Ancestor
+      url: /algorithms/tree/lowest-common-ancestor/
+  - title: Graphs
+    url: /algorithms/graph/
+    children:
+    - title: BFS and DFS
+      url: /algorithms/graph/traversals-bfs-dfs/
+    - title: Dijkstra's Shortest Path
+      url: /algorithms/graph/dijkstra/
+    - title: Topological Sort
+      url: /algorithms/graph/topological-sort/
+  - title: Strings
+    url: /algorithms/string-based/
+    children:
+    - title: Edit and Hamming Distance
+      url: /algorithms/string-based/distance-metrics/
+    - title: KMP String Search
+      url: /algorithms/string-based/kmp/
+    - title: Rabin-Karp
+      url: /algorithms/string-based/rabin-karp/
 - title: Languages
   url: /languages/
-  summary: Core language operations and standard-library-first recipes.
+  summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
   children:
-    - title: Basic Syntax Cheatsheet
-      url: /languages/basic-syntax-cheatsheet/
-    - title: General
-      url: /languages/general/
-      children:
-        - title: Detailed Concurrency
-          url: /languages/general/detailed-concurrency/
-        - title: Async IO
-          url: /languages/general/async-io/
-        - title: Logging
-          url: /languages/general/logging/
-    - title: Features
-      url: /languages/language-features/
-      children:
-        - title: Python
-          url: /languages/language-features/python/
-        - title: Rust
-          url: /languages/language-features/rust/
-        - title: Go
-          url: /languages/language-features/go/
-    - title: Specifics
-      url: /languages/language-specifics/
-      children:
-        - title: Python
-          url: /languages/language-specifics/python-patterns/
-        - title: Rust
-          url: /languages/language-specifics/rust-patterns/
-        - title: Go
-          url: /languages/language-specifics/go-patterns/
-    - title: Frameworks
-      url: /languages/frameworks/
-      children:
-        - title: Python
-          url: /languages/frameworks/python/
-          children:
-            - title: Pandas
-              url: /languages/frameworks/python/pandas/
-            - title: NumPy + SciPy
-              url: /languages/frameworks/python/numpy-scipy/
-            - title: Pydantic
-              url: /languages/frameworks/python/pydantic/
-            - title: FastAPI
-              url: /languages/frameworks/python/fastapi/
-            - title: AsyncSSH
-              url: /languages/frameworks/python/asyncssh/
-            - title: HTTPX
-              url: /languages/frameworks/python/httpx/
-            - title: Requests
-              url: /languages/frameworks/python/requests/
-            - title: SQLAlchemy
-              url: /languages/frameworks/python/sqlalchemy/
-            - title: Pytest + Unittest + Mocking
-              url: /languages/frameworks/python/testing-mocking/
-        - title: Rust
-          url: /languages/frameworks/rust/
-          children:
-            - title: Tokio
-              url: /languages/frameworks/rust/tokio/
-            - title: Tower + Axum
-              url: /languages/frameworks/rust/tower-axum/
-            - title: Reqwest
-              url: /languages/frameworks/rust/reqwest/
-            - title: Serde + Serde JSON
-              url: /languages/frameworks/rust/serde-serde-json/
-            - title: anyhow + thiserror
-              url: /languages/frameworks/rust/anyhow-thiserror/
-            - title: parking_lot
-              url: /languages/frameworks/rust/parking-lot/
-            - title: Rayon
-              url: /languages/frameworks/rust/rayon/
-        - title: Go
-          url: /languages/frameworks/go/
-          children:
-            - title: Gin
-              url: /languages/frameworks/go/gin/
-            - title: Echo
-              url: /languages/frameworks/go/echo/
-            - title: GORM
-              url: /languages/frameworks/go/gorm/
-    - title: Functional Programming
-      url: /languages/functional-programming/
+  - title: Syntax Side by Side
+    url: /languages/basic-syntax-cheatsheet/
+  - title: Collections
+    url: /languages/collections/
+    children:
     - title: Arrays
       url: /languages/arrays/
     - title: Dictionaries
       url: /languages/dictionaries/
     - title: Sets
       url: /languages/sets/
-    - title: Open, Read & Write to A File
+    - title: Functional Programming
+      url: /languages/functional-programming/
+  - title: Files and Networks
+    url: /languages/io/
+    children:
+    - title: Reading and Writing Files
       url: /languages/file-io/
     - title: File Formats
       url: /languages/file-formats/
     - title: TCP Streams
       url: /languages/tcp-streams/
-    - title: HTTP Client
+    - title: HTTP Clients
       url: /languages/http-client/
-- title: Data Structures
-  url: /data-structures/
-  summary: Concept-first deep references with complexity analysis and idiomatic implementations.
-  children:
-    - title: Lists
-      url: /data-structures/lists/
+  - title: Concurrency and Operations
+    url: /languages/general/
+    children:
+    - title: Concurrency
+      url: /languages/general/detailed-concurrency/
+    - title: Async IO
+      url: /languages/general/async-io/
+    - title: Logging
+      url: /languages/general/logging/
+  - title: Language Features
+    url: /languages/language-features/
+    children:
+    - title: Python
+      url: /languages/language-features/python/
+    - title: Rust
+      url: /languages/language-features/rust/
+    - title: Go
+      url: /languages/language-features/go/
+  - title: Patterns
+    url: /languages/language-specifics/
+    children:
+    - title: Python
+      url: /languages/language-specifics/python-patterns/
+    - title: Rust
+      url: /languages/language-specifics/rust-patterns/
+    - title: Go
+      url: /languages/language-specifics/go-patterns/
+  - title: Libraries
+    url: /languages/frameworks/
+    children:
+    - title: Python
+      url: /languages/frameworks/python/
       children:
-        - title: Linked List
-          url: /data-structures/lists/linked-list/
-          children:
-            - title: Singly Linked List
-              url: /data-structures/lists/linked-list/singly/
-            - title: Doubly Linked List
-              url: /data-structures/lists/linked-list/doubly/
-            - title: Circular & Ring Buffers
-              url: /data-structures/lists/linked-list/circular-ring-buffer/
-        - title: Skip Lists
-          url: /data-structures/lists/skip-lists/
-    - title: Trees
-      url: /data-structures/trees/
+      - title: Requests
+        url: /languages/frameworks/python/requests/
+      - title: HTTPX
+        url: /languages/frameworks/python/httpx/
+      - title: Pydantic
+        url: /languages/frameworks/python/pydantic/
+      - title: FastAPI
+        url: /languages/frameworks/python/fastapi/
+      - title: SQLAlchemy
+        url: /languages/frameworks/python/sqlalchemy/
+      - title: pytest and Mocking
+        url: /languages/frameworks/python/testing-mocking/
+      - title: pandas
+        url: /languages/frameworks/python/pandas/
+      - title: NumPy and SciPy
+        url: /languages/frameworks/python/numpy-scipy/
+      - title: AsyncSSH
+        url: /languages/frameworks/python/asyncssh/
+    - title: Rust
+      url: /languages/frameworks/rust/
       children:
-        - title: Binary Tree
-          url: /data-structures/trees/binary-tree/
-        - title: Binary Search Tree
-          url: /data-structures/trees/binary-search-tree/
-          children:
-            - title: Red-Black Tree
-              url: /data-structures/trees/red-black-tree/
-            - title: K-D Tree
-              url: /data-structures/trees/k-d-tree/
-            - title: AVL Tree
-              url: /data-structures/trees/avl-tree/
-        - title: Heaps
-          url: /data-structures/trees/heaps/
-        - title: Segment Tree
-          url: /data-structures/trees/segment-tree/
-        - title: Fenwick Tree
-          url: /data-structures/trees/fenwick-tree/
-    - title: Graphs
-      url: /data-structures/graphs/
-    - title: Misc
-      url: /data-structures/misc/
+      - title: Serde
+        url: /languages/frameworks/rust/serde-serde-json/
+      - title: anyhow and thiserror
+        url: /languages/frameworks/rust/anyhow-thiserror/
+      - title: Reqwest
+        url: /languages/frameworks/rust/reqwest/
+      - title: Tokio
+        url: /languages/frameworks/rust/tokio/
+      - title: Axum and Tower
+        url: /languages/frameworks/rust/tower-axum/
+      - title: Rayon
+        url: /languages/frameworks/rust/rayon/
+      - title: parking_lot
+        url: /languages/frameworks/rust/parking-lot/
+    - title: Go
+      url: /languages/frameworks/go/
       children:
-        - title: Union-Find
-          url: /data-structures/misc/union-find/
-- title: Algorithms
-  url: /algorithms/
-  summary: Time-space tradeoffs, walkthroughs, and complete language implementations.
-  children:
-    - title: String Based
-      url: /algorithms/string-based/
-      children:
-        - title: Distance (Hamming, Levenshtein)
-          url: /algorithms/string-based/distance-metrics/
-        - title: Knuth-Morris-Pratt (KMP)
-          url: /algorithms/string-based/kmp/
-        - title: Rabin-Karp
-          url: /algorithms/string-based/rabin-karp/
-    - title: Lists
-      url: /algorithms/lists/
-      children:
-        - title: Two Pointers
-          url: /algorithms/lists/two-pointers/
-        - title: Sliding Window
-          url: /algorithms/lists/sliding-window/
-    - title: Graph
-      url: /algorithms/graph/
-      children:
-        - title: Traversals (BFS, DFS)
-          url: /algorithms/graph/traversals-bfs-dfs/
-        - title: Dijkstra
-          url: /algorithms/graph/dijkstra/
-        - title: Topological Sort
-          url: /algorithms/graph/topological-sort/
-    - title: Tree
-      url: /algorithms/tree/
-      children:
-        - title: Traversals (Pre/In/Post)
-          url: /algorithms/tree/traversals/
-        - title: Lowest Common Ancestor
-          url: /algorithms/tree/lowest-common-ancestor/
+      - title: Gin
+        url: /languages/frameworks/go/gin/
+      - title: Echo
+        url: /languages/frameworks/go/echo/
+      - title: GORM
+        url: /languages/frameworks/go/gorm/

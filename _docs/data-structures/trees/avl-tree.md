@@ -1,247 +1,166 @@
 ---
 title: AVL Tree
-description: Strictly height-balanced BST with rotations that keep operations logarithmic.
+description: A binary search tree that checks its balance after every change and fixes it with small rotations, so lookups never cost more than about 1.44 log n steps.
+level: Intermediate
+time: 18 min
+prereqs:
+  - /data-structures/trees/binary-search-tree/
+next:
+  - /data-structures/trees/red-black-tree/
+  - /data-structures/trees/segment-tree/
 ---
 
-## Basic Explanation
+## The problem
 
-An AVL tree is a BST where every node keeps a balance factor:
+A [binary search tree]({{ '/data-structures/trees/binary-search-tree/' | relative_url }}) is only fast while it stays bushy. Feed it keys in sorted order, which happens constantly with timestamps and IDs, and it degenerates into a linked list where every operation is `O(n)`.
 
-`height(left) - height(right)` must be in `{-1, 0, +1}`.
+We want a BST that repairs itself as it goes, cheaply, so that no insertion order can make it lopsided. The AVL tree, published by Adelson-Velsky and Landis in 1962, was the first structure to do this.
 
-If insertion/deletion violates this, rotations restore balance.
+## Building the idea
 
-## Big Picture
+### Step 1: Define "balanced" locally
 
-AVL is a BST with stricter balance than many alternatives.
+Checking the whole tree's shape after every insert would be expensive. AVL trees use a rule that can be checked at each node on its own:
 
-- strict balance gives excellent lookup performance
-- stricter balancing means more rotations during updates
+> At every node, the heights of the left and right subtrees differ by at most one.
 
-Use AVL when read performance is very important and update overhead is acceptable.
+The difference, left height minus right height, is the node's **balance factor**. It must be −1, 0 or +1. Each node stores its own height so the factor can be computed in `O(1)`.
 
-## Pros
+This local rule is enough to keep the whole tree shallow: an AVL tree with `n` nodes never has height more than about `1.44 · log2(n)`.
 
-- Strong balance guarantee keeps lookups consistently fast.
-- Deterministic O(log n) height bound.
-- Good for read-heavy workloads with strict latency targets.
+### Step 2: Only the insertion path can go out of balance
 
-## Cons
+Inserting a leaf changes the heights of its ancestors and nothing else. So after the normal BST insert, walk back up the path toward the root, updating each node's height and checking its balance factor. The first node you meet with a factor of ±2 is the one to fix.
 
-- More rotations than red-black trees on many update patterns.
-- Node stores extra height metadata.
-- Implementation complexity is higher than plain BST.
+### Step 3: Fix it with a rotation
 
-## Use Cases
+A **rotation** rearranges three nodes and their subtrees so that a different node becomes the local root, while keeping the left-smaller, right-larger order intact. A right rotation at `z` lifts its left child `y` up: `y` takes `z`'s place, `z` becomes `y`'s right child, and `y`'s old right subtree becomes `z`'s new left subtree. It's two pointer changes, plus height updates.
 
-- In-memory indexes with frequent lookups
-- Workloads needing tight worst-case lookup bounds
-- Educational study of self-balancing rotation logic
+### Step 4: Pick the rotation from the shape
 
-## Detailed Explanation
+Call the unbalanced node `z`, its taller child `y`, and `y`'s taller child `x` (the one the new key went into). There are four cases, two pairs of mirror images:
 
-### Complexity
-
-| Operation | Time | Space |
+| Case | Shape | Fix |
 | --- | --- | --- |
-| Search | O(log n) | O(1) |
-| Insert | O(log n) | O(log n) recursion |
-| Delete | O(log n) | O(log n) recursion |
+| Left-left | new key went left, then left | Rotate `z` right |
+| Right-right | right, then right | Rotate `z` left |
+| Left-right | left, then right (a zig-zag) | Rotate `y` left, then `z` right |
+| Right-left | right, then left | Rotate `y` right, then `z` left |
 
-### Rotation Cases
+The zig-zag cases need two rotations because a single rotation would just move the bulge to the other side. The first rotation straightens the zig-zag into a line; the second one then works.
 
-- LL -> right rotation
-- RR -> left rotation
-- LR -> left rotate child, then right rotate node
-- RL -> right rotate child, then left rotate node
+### Step 5: One fix per insert is enough
 
-## Operations Step-by-Step
+After the rotation, the repaired subtree has exactly the height it had before the insert. Its ancestors therefore see no change, and the walk up can stop. Insertion does at most one single or double rotation. Deletion is similar, but a fix can shrink a subtree's height, so it may need a rotation at several ancestors, still at most `O(log n)` of them.
 
-### Search
+## Try it yourself
 
-Same as BST:
+{% include viz.html type="avl" %}
 
-1. compare key with current node
-2. move left or right
-3. stop at match or null
+Worth trying:
 
-### Insert
+1. Insert **5**: the left-left case and a single right rotation at 20.
+2. Reset and insert **15**. It goes left at 20, then right at 10: a zig-zag. Watch the first rotation straighten it before the second one fixes it.
+3. Press **Insert 1 to 7 in order**. The same input that wrecks a plain BST produces a perfect tree here.
 
-1. Insert like normal BST.
-2. On recursion unwind, update each ancestor height.
-3. Compute each ancestor balance factor.
-4. If factor outside `[-1, 1]`, apply one of LL/LR/RR/RL rotations.
-5. Continue up until root is valid again.
+## Operations and their cost
 
-### Delete (Conceptual)
+| Operation | Time | Notes |
+| --- | --- | --- |
+| Search | `O(log n)` | Height is at most about `1.44 log2 n`. |
+| Insert | `O(log n)` | At most one single or double rotation. |
+| Delete | `O(log n)` | Up to `O(log n)` rotations on the way up. |
+| Min, max, successor, range | `O(log n)` (+ `k` results) | Same as any BST. |
 
-1. Delete like BST (0, 1, or 2 child case).
-2. Update heights on way back up.
-3. Rebalance each ancestor where needed.
-4. Multiple rotations may be needed along path.
+Space is `O(n)`: two child pointers plus a small height field per node. Some implementations store just the two-bit balance factor.
 
-## How All Pieces Fit Together
+## Implementation
 
-- BST invariant provides ordered search path.
-- Height metadata tells how balanced each node is.
-- Rotation operations are local pointer rewrites that preserve in-order key order.
-
-This combination gives predictable `O(log n)` height.
-
-## Edge Cases
-
-1. Cascading rebalances:
-   One insert/delete can trigger rotations at multiple ancestors.
-2. Duplicate keys:
-   Must define whether duplicates are ignored or stored with counts.
-3. Height update order bugs:
-   Updating heights after rotation in wrong order yields incorrect balance factors.
-4. Delete with two-child replacement:
-   Replacement key move must be followed by rebalance on full path.
-5. Extremely small trees:
-   Rotation logic should handle null children safely without assumptions.
-
-## Animated Operation Trace
-
-<div class="operation-anim">
-  <p class="operation-anim-title">AVL Insert Rebalance (LL Case)</p>
-  <div class="op-step">1. Insert new key using BST descent.</div>
-  <div class="op-step">2. Walk back up and update node heights.</div>
-  <div class="op-step">3. Detect balance factor +2 at ancestor.</div>
-  <div class="op-step">4. Child also left-heavy, so apply right rotation.</div>
-  <div class="op-step">5. Heights recomputed, subtree balance restored.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Full Animation: AVL Update Pipeline</p>
-  <div class="op-step">1. Perform BST insert or delete at leaf-side position.</div>
-  <div class="op-step">2. Recompute heights while unwinding recursion.</div>
-  <div class="op-step">3. Detect imbalance using balance factors.</div>
-  <div class="op-step">4. Apply LL/LR/RR/RL rotation sequence as needed.</div>
-  <div class="op-step">5. Return balanced subtree with updated heights.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Edge-Case Animation: Double Rotation (LR)</p>
-  <div class="op-step">1. Insert causes left-heavy parent but right-heavy left child.</div>
-  <div class="op-step">2. Single right rotation would fail to restore order.</div>
-  <div class="op-step">3. First rotate left on left child.</div>
-  <div class="op-step">4. Then rotate right on imbalanced parent.</div>
-  <div class="op-step">5. Subtree becomes both ordered and balanced.</div>
-</div>
-
-### Illustration
-
-```mermaid
-graph TD
-  A[30] --> B[20]
-  A --> C[40]
-  B --> D[10]
-```
-
-When this becomes left-heavy at `30`, rotate right around `30`.
-
-## Full Examples (Insert + Search)
+The examples implement insert and search. Delete follows the same "fix on the way back up" pattern, applying the BST delete first.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from __future__ import annotations
-from dataclasses import dataclass
-from typing import Optional
-
-@dataclass
 class Node:
-    key: int
-    height: int = 1
-    left: Optional["Node"] = None
-    right: Optional["Node"] = None
+    __slots__ = ("key", "left", "right", "height")
 
-class AVL:
-    def __init__(self) -> None:
-        self.root: Optional[Node] = None
+    def __init__(self, key):
+        self.key = key
+        self.left = self.right = None
+        self.height = 1
 
-    def _h(self, n: Optional[Node]) -> int:
-        return n.height if n else 0
 
-    def _update(self, n: Node) -> None:
-        n.height = 1 + max(self._h(n.left), self._h(n.right))
+def h(n):
+    return n.height if n else 0
 
-    def _bf(self, n: Node) -> int:
-        return self._h(n.left) - self._h(n.right)
 
-    def _rot_right(self, y: Node) -> Node:
-        x = y.left
-        assert x is not None
-        t2 = x.right
-        x.right = y
-        y.left = t2
-        self._update(y)
-        self._update(x)
-        return x
+def update(n):
+    n.height = 1 + max(h(n.left), h(n.right))
 
-    def _rot_left(self, x: Node) -> Node:
-        y = x.right
-        assert y is not None
-        t2 = y.left
-        y.left = x
-        x.right = t2
-        self._update(x)
-        self._update(y)
-        return y
 
-    def _rebalance(self, n: Node) -> Node:
-        self._update(n)
-        b = self._bf(n)
+def balance(n):
+    return h(n.left) - h(n.right)
 
-        if b > 1:
-            if n.left and self._bf(n.left) < 0:
-                n.left = self._rot_left(n.left)
-            return self._rot_right(n)
 
-        if b < -1:
-            if n.right and self._bf(n.right) > 0:
-                n.right = self._rot_right(n.right)
-            return self._rot_left(n)
+def rotate_right(z):
+    y = z.left
+    z.left, y.right = y.right, z
+    update(z)
+    update(y)
+    return y
 
-        return n
 
-    def _insert(self, n: Optional[Node], key: int) -> Node:
-        if n is None:
-            return Node(key=key)
-        if key < n.key:
-            n.left = self._insert(n.left, key)
-        elif key > n.key:
-            n.right = self._insert(n.right, key)
-        return self._rebalance(n)
+def rotate_left(z):
+    y = z.right
+    z.right, y.left = y.left, z
+    update(z)
+    update(y)
+    return y
 
-    def insert(self, key: int) -> None:
-        self.root = self._insert(self.root, key)
 
-    def contains(self, key: int) -> bool:
-        cur = self.root
-        while cur is not None:
-            if key == cur.key:
-                return True
-            cur = cur.left if key < cur.key else cur.right
-        return False
+def insert(node, key):
+    """Insert key and return the (possibly new) root of this subtree."""
+    if node is None:
+        return Node(key)
+    if key < node.key:
+        node.left = insert(node.left, key)
+    elif key > node.key:
+        node.right = insert(node.right, key)
+    else:
+        return node  # ignore duplicates
 
-avl = AVL()
-for k in [30, 20, 40, 10, 25, 35, 50, 5]:
-    avl.insert(k)
-print(avl.contains(25), avl.contains(99))  # True False
+    update(node)
+    b = balance(node)
+    if b > 1:
+        if key > node.left.key:          # left-right: straighten first
+            node.left = rotate_left(node.left)
+        return rotate_right(node)        # left-left
+    if b < -1:
+        if key < node.right.key:         # right-left
+            node.right = rotate_right(node.right)
+        return rotate_left(node)         # right-right
+    return node
+
+
+def in_order(n):
+    return in_order(n.left) + [n.key] + in_order(n.right) if n else []
+
+
+if __name__ == "__main__":
+    root = None
+    for k in range(1, 16):  # sorted input: the worst case for a plain BST
+        root = insert(root, k)
+    print("height", h(root))   # 4, the minimum possible for 15 keys
+    print(in_order(root)[:5])  # [1, 2, 3, 4, 5]
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::cmp::max;
-
 type Link = Option<Box<Node>>;
 
-#[derive(Debug)]
 struct Node {
     key: i32,
     height: i32,
@@ -249,114 +168,82 @@ struct Node {
     right: Link,
 }
 
-impl Node {
-    fn new(key: i32) -> Self {
-        Self {
-            key,
-            height: 1,
-            left: None,
-            right: None,
-        }
-    }
+fn h(n: &Link) -> i32 {
+    n.as_ref().map_or(0, |n| n.height)
 }
 
-#[derive(Debug, Default)]
-struct Avl {
-    root: Link,
+fn update(n: &mut Node) {
+    n.height = 1 + h(&n.left).max(h(&n.right));
 }
 
-impl Avl {
-    fn h(n: &Link) -> i32 {
-        n.as_ref().map_or(0, |n| n.height)
+fn balance(n: &Node) -> i32 {
+    h(&n.left) - h(&n.right)
+}
+
+fn rotate_right(mut z: Box<Node>) -> Box<Node> {
+    let mut y = z.left.take().expect("rotate_right needs a left child");
+    z.left = y.right.take();
+    update(&mut z);
+    y.right = Some(z);
+    update(&mut y);
+    y
+}
+
+fn rotate_left(mut z: Box<Node>) -> Box<Node> {
+    let mut y = z.right.take().expect("rotate_left needs a right child");
+    z.right = y.left.take();
+    update(&mut z);
+    y.left = Some(z);
+    update(&mut y);
+    y
+}
+
+fn insert(link: Link, key: i32) -> Box<Node> {
+    let mut node = match link {
+        None => return Box::new(Node { key, height: 1, left: None, right: None }),
+        Some(n) => n,
+    };
+    if key < node.key {
+        node.left = Some(insert(node.left.take(), key));
+    } else if key > node.key {
+        node.right = Some(insert(node.right.take(), key));
+    } else {
+        return node;
     }
-
-    fn update(n: &mut Box<Node>) {
-        n.height = 1 + max(Self::h(&n.left), Self::h(&n.right));
-    }
-
-    fn rotate_right(mut y: Box<Node>) -> Box<Node> {
-        let mut x = y.left.take().expect("left child required");
-        let t2 = x.right.take();
-        y.left = t2;
-        Self::update(&mut y);
-        x.right = Some(y);
-        Self::update(&mut x);
-        x
-    }
-
-    fn rotate_left(mut x: Box<Node>) -> Box<Node> {
-        let mut y = x.right.take().expect("right child required");
-        let t2 = y.left.take();
-        x.right = t2;
-        Self::update(&mut x);
-        y.left = Some(x);
-        Self::update(&mut y);
-        y
-    }
-
-    fn rebalance(mut n: Box<Node>) -> Box<Node> {
-        Self::update(&mut n);
-        let bf = Self::h(&n.left) - Self::h(&n.right);
-
-        if bf > 1 {
-            let left_left_h = n.left.as_ref().map_or(0, |l| Self::h(&l.left));
-            let left_right_h = n.left.as_ref().map_or(0, |l| Self::h(&l.right));
-            if left_right_h > left_left_h {
-                let left = n.left.take().expect("left exists");
-                n.left = Some(Self::rotate_left(left));
-            }
-            return Self::rotate_right(n);
+    update(&mut node);
+    let b = balance(&node);
+    if b > 1 {
+        if key > node.left.as_ref().unwrap().key {
+            node.left = Some(rotate_left(node.left.take().unwrap()));
         }
-
-        if bf < -1 {
-            let right_left_h = n.right.as_ref().map_or(0, |r| Self::h(&r.left));
-            let right_right_h = n.right.as_ref().map_or(0, |r| Self::h(&r.right));
-            if right_left_h > right_right_h {
-                let right = n.right.take().expect("right exists");
-                n.right = Some(Self::rotate_right(right));
-            }
-            return Self::rotate_left(n);
+        return rotate_right(node);
+    }
+    if b < -1 {
+        if key < node.right.as_ref().unwrap().key {
+            node.right = Some(rotate_right(node.right.take().unwrap()));
         }
-
-        n
+        return rotate_left(node);
     }
+    node
+}
 
-    fn insert_rec(node: Link, key: i32) -> Box<Node> {
-        match node {
-            None => Box::new(Node::new(key)),
-            Some(mut n) => {
-                if key < n.key {
-                    n.left = Some(Self::insert_rec(n.left.take(), key));
-                } else if key > n.key {
-                    n.right = Some(Self::insert_rec(n.right.take(), key));
-                }
-                Self::rebalance(n)
-            }
+fn contains(mut link: &Link, key: i32) -> bool {
+    while let Some(n) = link {
+        if key == n.key {
+            return true;
         }
+        link = if key < n.key { &n.left } else { &n.right };
     }
-
-    fn insert(&mut self, key: i32) {
-        self.root = Some(Self::insert_rec(self.root.take(), key));
-    }
-
-    fn contains(&self, key: i32) -> bool {
-        let mut cur = self.root.as_ref();
-        while let Some(n) = cur {
-            if key == n.key {
-                return true;
-            }
-            cur = if key < n.key { n.left.as_ref() } else { n.right.as_ref() };
-        }
-        false
-    }
+    false
 }
 
 fn main() {
-    let mut avl = Avl::default();
-    for k in [30, 20, 40, 10, 25, 35, 50, 5] {
-        avl.insert(k);
+    let mut root: Link = None;
+    for k in 1..=15 {
+        root = Some(insert(root, k));
     }
-    println!("{} {}", avl.contains(25), avl.contains(99)); // true false
+    println!("height {}", h(&root)); // 4
+    println!("{} {}", contains(&root, 9), contains(&root, 99)); // true false
 }
 ```
 
@@ -368,112 +255,156 @@ package main
 
 import "fmt"
 
-type Node struct {
-    Key          int
-    Height       int
-    Left, Right  *Node
+type node struct {
+	key, height int
+	left, right *node
 }
 
-type AVL struct {
-    Root *Node
+func h(n *node) int {
+	if n == nil {
+		return 0
+	}
+	return n.height
 }
 
-func h(n *Node) int {
-    if n == nil {
-        return 0
-    }
-    return n.Height
+func update(n *node)      { n.height = 1 + max(h(n.left), h(n.right)) }
+func balance(n *node) int { return h(n.left) - h(n.right) }
+
+func rotateRight(z *node) *node {
+	y := z.left
+	z.left, y.right = y.right, z
+	update(z)
+	update(y)
+	return y
 }
 
-func update(n *Node) {
-    hl, hr := h(n.Left), h(n.Right)
-    if hl > hr {
-        n.Height = hl + 1
-    } else {
-        n.Height = hr + 1
-    }
+func rotateLeft(z *node) *node {
+	y := z.right
+	z.right, y.left = y.left, z
+	update(z)
+	update(y)
+	return y
 }
 
-func rotateRight(y *Node) *Node {
-    x := y.Left
-    t2 := x.Right
-    x.Right = y
-    y.Left = t2
-    update(y)
-    update(x)
-    return x
+func insert(n *node, key int) *node {
+	if n == nil {
+		return &node{key: key, height: 1}
+	}
+	switch {
+	case key < n.key:
+		n.left = insert(n.left, key)
+	case key > n.key:
+		n.right = insert(n.right, key)
+	default:
+		return n
+	}
+	update(n)
+	if b := balance(n); b > 1 {
+		if key > n.left.key {
+			n.left = rotateLeft(n.left)
+		}
+		return rotateRight(n)
+	} else if b < -1 {
+		if key < n.right.key {
+			n.right = rotateRight(n.right)
+		}
+		return rotateLeft(n)
+	}
+	return n
 }
 
-func rotateLeft(x *Node) *Node {
-    y := x.Right
-    t2 := y.Left
-    y.Left = x
-    x.Right = t2
-    update(x)
-    update(y)
-    return y
-}
-
-func rebalance(n *Node) *Node {
-    update(n)
-    bf := h(n.Left) - h(n.Right)
-
-    if bf > 1 {
-        if h(n.Left.Right) > h(n.Left.Left) {
-            n.Left = rotateLeft(n.Left)
-        }
-        return rotateRight(n)
-    }
-
-    if bf < -1 {
-        if h(n.Right.Left) > h(n.Right.Right) {
-            n.Right = rotateRight(n.Right)
-        }
-        return rotateLeft(n)
-    }
-
-    return n
-}
-
-func insertRec(n *Node, key int) *Node {
-    if n == nil {
-        return &Node{Key: key, Height: 1}
-    }
-    if key < n.Key {
-        n.Left = insertRec(n.Left, key)
-    } else if key > n.Key {
-        n.Right = insertRec(n.Right, key)
-    }
-    return rebalance(n)
-}
-
-func (t *AVL) Insert(key int) {
-    t.Root = insertRec(t.Root, key)
-}
-
-func (t *AVL) Contains(key int) bool {
-    cur := t.Root
-    for cur != nil {
-        if key == cur.Key {
-            return true
-        }
-        if key < cur.Key {
-            cur = cur.Left
-        } else {
-            cur = cur.Right
-        }
-    }
-    return false
+func inOrder(n *node, out []int) []int {
+	if n == nil {
+		return out
+	}
+	out = inOrder(n.left, out)
+	out = append(out, n.key)
+	return inOrder(n.right, out)
 }
 
 func main() {
-    avl := &AVL{}
-    for _, k := range []int{30, 20, 40, 10, 25, 35, 50, 5} {
-        avl.Insert(k)
-    }
-    fmt.Println(avl.Contains(25), avl.Contains(99)) // true false
+	var root *node
+	for k := 1; k <= 15; k++ {
+		root = insert(root, k)
+	}
+	fmt.Println("height", h(root))       // 4
+	fmt.Println(inOrder(root, nil)[:5]) // [1 2 3 4 5]
 }
 ```
 
 </div>
 </div>
+
+### Mistakes that bite
+
+- **Updating heights in the wrong order during a rotation.** The node that moves down must be updated first, because the node that moves up depends on it.
+- **Choosing the case from balance factors of the wrong node.** For insert you can compare the new key with the child's key, as above. For delete you must look at the child's balance factor instead, since there is no "new key".
+- **Forgetting to reattach the rotated subtree.** A rotation returns a new subtree root; the parent's pointer must be updated to it.
+- **Recomputing heights recursively.** Height must be stored in each node. Computing it on demand turns every insert into `O(n)`.
+
+## Where it is used
+
+AVL trees are less common in standard libraries than red-black trees, but show up where reads dominate or where a simple, strict invariant is valuable:
+
+- **Windows.** The kernel runtime library exposes AVL-based generic tables (`RtlInsertElementGenericTableAvl`), and Windows has used AVL trees to track each process's virtual memory regions.
+- **Functional languages.** OCaml's standard `Map` and `Set` are height-balanced trees in the AVL family (with a slightly relaxed tolerance). The rule is easy to maintain when every update builds new nodes instead of modifying old ones.
+- **Read-heavy in-memory indexes.** The tighter height bound means fewer comparisons per lookup than a red-black tree, which pays off when lookups vastly outnumber updates.
+- **Teaching and testing.** AVL is the standard first example of self-balancing because the invariant is easy to state and to check in a test.
+
+## When to reach for it
+
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Good fit
+
+- Lookups heavily outnumber inserts and deletes.
+- You need guaranteed `O(log n)` and the shallowest practical tree.
+- You want a balanced tree whose invariant is easy to test.
+
+</div>
+<div class="verdict-no" markdown="1">
+### Poor fit
+
+- Writes are frequent. Red-black trees do fewer rotations per update.
+- Data lives on disk or the tree is very large. B-trees touch far fewer pages.
+- Your language already provides a balanced ordered map. Use it.
+
+</div>
+</div>
+
+## Drawbacks
+
+- **More rotations on updates** than red-black trees, especially on delete, which can rotate at every level on the way up.
+- **Per-node height or balance field**, though this is small.
+- **More complex delete** than insert, and easy to get subtly wrong.
+- **Still pointer-based**, with the usual cache-miss costs.
+
+## What to use instead
+
+| If you need | Consider | Why |
+| --- | --- | --- |
+| Balanced BST with cheaper updates | [Red-black tree][red-black-tree] | Looser balance, at most two or three rotations per update. |
+| Ordered map in production code | Standard library (`TreeMap`, `std::map`, `BTreeMap`, `sortedcontainers`) | Tested, tuned, and often faster in practice. |
+| Very large or disk-resident data | B-tree / B+ tree | Shallow and wide; fewer cache misses and disk reads. |
+| Simpler code with expected `O(log n)` | Treap or [skip list][skip-lists] | Randomization replaces careful case analysis. |
+| Frequently accessed keys to be fast | Splay tree | Recently used keys move to the root; amortized `O(log n)`. |
+
+## Check yourself
+
+<details class="check">
+<summary>A node has a left subtree of height 3 and a right subtree of height 1. Is the tree a valid AVL tree?</summary>
+<p>No. The balance factor is +2. A rotation is needed at this node.</p>
+</details>
+
+<details class="check">
+<summary>Why does a zig-zag (left-right) case need two rotations?</summary>
+<p>A single right rotation would move the middle key's subtree to the other side and leave the tree just as unbalanced, mirrored. Rotating the child first turns the zig-zag into a straight line, which one rotation can fix.</p>
+</details>
+
+<details class="check">
+<summary>What is the most rotations a single AVL insert can trigger?</summary>
+<p>One single rotation or one double rotation. After it, the subtree's height is what it was before the insert, so no ancestor changes.</p>
+</details>
+
+[red-black-tree]: <{{ '/data-structures/trees/red-black-tree/' | relative_url }}>
+[skip-lists]: <{{ '/data-structures/lists/skip-lists/' | relative_url }}>

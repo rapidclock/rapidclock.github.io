@@ -1,585 +1,102 @@
 ---
-title: Go
-description: Idiomatic Go patterns with practical tradeoffs, use cases, and production edge cases.
+title: "Go Patterns: Idioms for Services That Last"
+description: The patterns Go services are built from. Functional options, accepting interfaces and returning structs, HTTP middleware, bounded worker pools with errgroup, cancellable pipelines, one-time initialisation, table-driven tests, and graceful shutdown.
 permalink: /languages/language-specifics/go-patterns/
+level: Intermediate
+time: 40 min
+prereqs:
+  - /languages/language-features/go/
+next:
+  - /languages/frameworks/go/gin/
+  - /languages/general/detailed-concurrency/
+requires:
+  go: [golang.org/x/sync]
 ---
 
-## Big Picture
+## Why it matters
 
-Go emphasizes simple constructs that compose well under production load.
+Go's feature list is short on purpose, so most of the craft is in how the pieces are combined. Read the source of Kubernetes, Docker or the standard library's `net/http` and the same shapes appear again and again: constructors that take option functions, small interfaces defined next to the code that uses them, handlers wrapped in middleware, a fixed number of goroutines pulling work from a channel, `context` threaded through every call, tests written as tables. Learning these shapes makes other people's Go code readable at a glance, and makes yours look like it belongs.
 
-Strong Go codebases tend to use a few consistent patterns repeatedly rather than deep abstraction layers.
+## The mental model
 
-## Pattern 1: Context-First API Boundaries
+Two ideas run through all of these patterns.
 
-### Basic Idea
+**Compose small things.** Instead of a framework that does everything, Go code wires together small parts with plain function and interface types. A middleware is a function from handler to handler. An option is a function that changes a config. A worker is a loop over a channel. Because each part is a plain value, it's easy to test alone and easy to replace.
 
-Put `context.Context` as the first parameter for operations that can block, time out, or be canceled.
+**Every goroutine needs a way to stop.** Concurrency is cheap to start and easy to leak. The patterns below all answer "who waits for this goroutine, and how does it learn to quit?" The usual answer is a `context.Context` for cancellation and a `sync.WaitGroup` or `errgroup` for waiting.
 
-### Pros
+## Functional options
 
-- standardized cancellation/deadline propagation
-- request-scoped values where needed
+**The problem.** A constructor has a couple of required parameters and many optional ones. Go has no default arguments or overloading, and a config struct with fifteen fields makes the zero value ambiguous (is a timeout of `0` "no timeout" or "not set"?).
 
-### Cons
-
-- misuse of context values can turn it into a hidden parameter bag
-
-### When To Use
-
-- network/database calls
-- long-running background operations
-
-### Example
+**The pattern.** Each option is a function that modifies the object being built. The constructor applies defaults, then the options in order. Callers pass only what they want to change, the call reads like a sentence, and new options can be added later without breaking anyone.
 
 ```go
 package main
 
 import (
-    "context"
-    "fmt"
-    "time"
-)
-
-func fetchUser(ctx context.Context, id int) (string, error) {
-    select {
-    case <-time.After(200 * time.Millisecond):
-        return fmt.Sprintf("user-%d", id), nil
-    case <-ctx.Done():
-        return "", ctx.Err()
-    }
-}
-
-func main() {
-    ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
-    defer cancel()
-
-    user, err := fetchUser(ctx, 7)
-    fmt.Println(user, err)
-}
-```
-
-### Edge Cases
-
-- Always call cancel function (`defer cancel()`) to release resources.
-- Do not store context in structs for long-term reuse.
-
-## Pattern 2: Functional Options For Configurable Constructors
-
-### Basic Idea
-
-Avoid long constructor parameter lists by passing option functions.
-
-### Pros
-
-- readable call sites
-- backward-compatible extension
-- optional parameters without overloads
-
-### Cons
-
-- extra indirection in initialization path
-
-### When To Use
-
-- clients, servers, SDK wrappers with optional tuning knobs
-
-### Example
-
-```go
-package main
-
-import "fmt"
-
-type Client struct {
-    timeoutMs int
-    retries   int
-}
-
-type Option func(*Client)
-
-func WithTimeout(ms int) Option {
-    return func(c *Client) { c.timeoutMs = ms }
-}
-
-func WithRetries(n int) Option {
-    return func(c *Client) { c.retries = n }
-}
-
-func NewClient(opts ...Option) *Client {
-    c := &Client{timeoutMs: 1000, retries: 2}
-    for _, opt := range opts {
-        opt(c)
-    }
-    return c
-}
-
-func main() {
-    c := NewClient(WithTimeout(2500), WithRetries(4))
-    fmt.Printf("%+v\n", c)
-}
-```
-
-### Edge Cases
-
-- Validate option values and return errors when invalid combinations exist.
-- Keep option set coherent; avoid dozens of narrowly scoped options.
-
-## Pattern 3: Consumer-Side Interfaces
-
-### Basic Idea
-
-Define small interfaces where they are consumed, not where implementations are produced.
-
-### Pros
-
-- less coupling
-- easier testing with small fakes
-- avoids large, generic interface anti-patterns
-
-### Cons
-
-- can create many local interfaces if done excessively
-
-### When To Use
-
-- service layers calling repositories/clients
-
-### Example
-
-```go
-package main
-
-import "fmt"
-
-type UserStore interface {
-    Exists(id int) bool
-}
-
-type MemoryStore struct {
-    users map[int]struct{}
-}
-
-func (m MemoryStore) Exists(id int) bool {
-    _, ok := m.users[id]
-    return ok
-}
-
-func ensureUser(id int, store UserStore) error {
-    if !store.Exists(id) {
-        return fmt.Errorf("user %d not found", id)
-    }
-    return nil
-}
-```
-
-### Edge Cases
-
-- Keep interfaces minimal. One or two methods is often enough.
-- Avoid naming everything `*er` unless it expresses real behavior.
-
-## Pattern 4: Explicit Error Wrapping and Inspection
-
-### Basic Idea
-
-Return errors explicitly and wrap with `%w` so callers can inspect root cause.
-
-### Pros
-
-- transparent failure propagation
-- preserves context chain
-
-### Cons
-
-- repetitive if helper boundaries are poorly designed
-
-### When To Use
-
-- all operations that can fail
-
-### Example
-
-```go
-package main
-
-import (
-    "errors"
-    "fmt"
-    "strconv"
-)
-
-var ErrInvalidPort = errors.New("invalid port")
-
-func parsePort(raw string) (int, error) {
-    p, err := strconv.Atoi(raw)
-    if err != nil {
-        return 0, fmt.Errorf("parsePort: %w", ErrInvalidPort)
-    }
-    if p <= 0 || p > 65535 {
-        return 0, fmt.Errorf("parsePort: %w", ErrInvalidPort)
-    }
-    return p, nil
-}
-```
-
-### Edge Cases
-
-- Preserve original error when available for diagnostics.
-- Avoid string matching on errors; use sentinel errors or typed errors.
-
-## Pattern 5: Worker Pool With Backpressure
-
-### Basic Idea
-
-Use buffered channels and a fixed worker count to control throughput.
-
-### Pros
-
-- bounded concurrency
-- predictable resource usage
-- natural pipeline architecture
-
-### Cons
-
-- requires careful channel lifecycle management
-
-### When To Use
-
-- batch processing
-- background jobs
-- fan-out/fan-in workflows
-
-### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-func worker(id int, jobs <-chan int, out chan<- int, wg *sync.WaitGroup) {
-    defer wg.Done()
-    for j := range jobs {
-        out <- j * j
-        fmt.Println("worker", id, "processed", j)
-    }
-}
-
-func main() {
-    jobs := make(chan int, 8)
-    out := make(chan int, 8)
-
-    var wg sync.WaitGroup
-    for i := 0; i < 3; i++ {
-        wg.Add(1)
-        go worker(i, jobs, out, &wg)
-    }
-
-    for j := 1; j <= 6; j++ {
-        jobs <- j
-    }
-    close(jobs)
-
-    wg.Wait()
-    close(out)
-
-    for v := range out {
-        fmt.Println("result", v)
-    }
-}
-```
-
-### Edge Cases
-
-- Always close producer-owned channels.
-- Do not close a channel from multiple goroutines.
-
-## Pattern 6: Pipeline Cancellation With `select`
-
-### Basic Idea
-
-Every stage should listen for cancellation and terminate cleanly.
-
-### Pros
-
-- prevents goroutine leaks
-- enables fast shutdown
-
-### Cons
-
-- more branching in pipeline code
-
-### When To Use
-
-- streaming pipelines
-- continuously running workers
-
-### Example
-
-```go
-package main
-
-import (
-    "context"
-    "fmt"
-    "time"
-)
-
-func producer(ctx context.Context, out chan<- int) {
-    defer close(out)
-    for i := 0; i < 10; i++ {
-        select {
-        case out <- i:
-        case <-ctx.Done():
-            return
-        }
-    }
-}
-
-func main() {
-    ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-    defer cancel()
-
-    ch := make(chan int)
-    go producer(ctx, ch)
-
-    for v := range ch {
-        fmt.Println(v)
-        time.Sleep(20 * time.Millisecond)
-    }
-}
-```
-
-### Edge Cases
-
-- If one stage exits early, ensure upstream/downstream can also exit.
-- Drain or cancel to avoid blocked sends.
-
-## Pattern 7: `sync.Once` For One-Time Initialization
-
-### Basic Idea
-
-Use `sync.Once` to guarantee exactly-once initialization in concurrent programs.
-
-### Pros
-
-- thread-safe lazy initialization
-- simple semantics
-
-### Cons
-
-- difficult reset behavior in tests
-
-### When To Use
-
-- lazy loading config or expensive singleton resources
-
-### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-var (
-    once sync.Once
-    data map[string]string
-)
-
-func getData() map[string]string {
-    once.Do(func() {
-        data = map[string]string{"status": "ready"}
-    })
-    return data
-}
-
-func main() {
-    fmt.Println(getData()["status"])
-}
-```
-
-### Edge Cases
-
-- `Once` closure should not panic; panic marks it as done in older runtime behavior assumptions and can confuse startup paths.
-- For testability, consider explicit dependency injection instead of globals.
-
-## Pattern 8: Table-Driven Tests
-
-### Basic Idea
-
-Represent test cases as data and loop through them.
-
-### Pros
-
-- concise
-- easy to extend
-- consistent naming and coverage
-
-### Cons
-
-- large tables can become hard to read without structure
-
-### When To Use
-
-- parsing and validation logic
-- algorithmic function tests
-
-### Example
-
-```go
-package calc
-
-import "testing"
-
-func Add(a, b int) int { return a + b }
-
-func TestAdd(t *testing.T) {
-    cases := []struct {
-        name string
-        a    int
-        b    int
-        want int
-    }{
-        {name: "positive", a: 2, b: 3, want: 5},
-        {name: "with zero", a: 0, b: 7, want: 7},
-        {name: "negative", a: -1, b: -2, want: -3},
-    }
-
-    for _, tc := range cases {
-        t.Run(tc.name, func(t *testing.T) {
-            got := Add(tc.a, tc.b)
-            if got != tc.want {
-                t.Fatalf("got %d want %d", got, tc.want)
-            }
-        })
-    }
-}
-```
-
-### Edge Cases
-
-- When loop variable capture is involved in goroutine/subtest closures, bind explicitly in older Go codebases.
-- Keep case names meaningful for quick failure triage.
-
-## Pattern Selection Guide
-
-| Problem | Recommended pattern |
-| --- | --- |
-| cancellation/deadline propagation | context-first APIs |
-| constructor sprawl | functional options |
-| loose coupling and testability | consumer-side interfaces |
-| actionable failure flow | wrapped explicit errors |
-| bounded parallel processing | worker pool |
-| clean pipeline shutdown | select + context cancellation |
-| one-time init in concurrent code | sync.Once |
-| compact function verification | table-driven tests |
-
-## Global Edge Cases Checklist
-
-1. Goroutine leaks:
-   Missing cancellation/close discipline can accumulate blocked goroutines.
-2. Channel ownership confusion:
-   Define exactly who sends, who receives, and who closes each channel.
-3. Context misuse:
-   Do not use context as a general parameter container.
-4. Error swallowing:
-   Ignoring errors hides operational problems.
-5. Data races:
-   Use `go test -race` regularly on concurrent paths.
-
-## Advanced Pattern Layer
-
-## Pattern 9: Graceful Shutdown As A First-Class Design
-
-### Basic Idea
-
-Treat shutdown as part of normal control flow: stop intake, cancel background work, wait for in-flight operations, then exit.
-
-### Pros
-
-- fewer dropped requests/jobs
-- predictable process lifecycle
-- cleaner deployments and restarts
-
-### Cons
-
-- requires explicit coordination design
-
-### When To Use
-
-- API servers
-- worker daemons
-- streaming processors
-
-### Example
-
-```go
-package main
-
-import (
-	"context"
+	"errors"
 	"fmt"
-	"sync"
 	"time"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	var wg sync.WaitGroup
+type Server struct {
+	addr     string
+	timeout  time.Duration
+	maxConns int
+	logger   func(string)
+}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		ticker := time.NewTicker(100 * time.Millisecond)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				fmt.Println("worker tick")
-			case <-ctx.Done():
-				fmt.Println("worker stopping")
-				return
-			}
+type Option func(*Server) error
+
+func WithTimeout(d time.Duration) Option {
+	return func(s *Server) error {
+		if d <= 0 {
+			return errors.New("timeout must be positive")
 		}
-	}()
+		s.timeout = d
+		return nil
+	}
+}
 
-	time.Sleep(250 * time.Millisecond)
-	cancel()
-	wg.Wait()
+func WithMaxConns(n int) Option {
+	return func(s *Server) error { s.maxConns = n; return nil }
+}
+
+func WithLogger(f func(string)) Option {
+	return func(s *Server) error { s.logger = f; return nil }
+}
+
+func NewServer(addr string, opts ...Option) (*Server, error) {
+	s := &Server{addr: addr, timeout: 30 * time.Second, maxConns: 100, logger: func(string) {}}
+	for _, opt := range opts {
+		if err := opt(s); err != nil {
+			return nil, fmt.Errorf("new server: %w", err)
+		}
+	}
+	return s, nil
+}
+
+func main() {
+	s, _ := NewServer(":8080")
+	fmt.Println(s.addr, s.timeout, s.maxConns) // :8080 30s 100
+
+	s, _ = NewServer(":9090", WithTimeout(5*time.Second), WithLogger(func(m string) { fmt.Println("log:", m) }))
+	s.logger("ready")                  // log: ready
+	fmt.Println(s.timeout, s.maxConns) // 5s 100
+
+	_, err := NewServer(":1", WithTimeout(-1))
+	fmt.Println(err) // new server: timeout must be positive
 }
 ```
 
-### Edge Cases
+**Skip it when** there are one or two settings: a plain parameter or a small config struct is simpler. gRPC's `grpc.Dial(target, opts...)` and Zap's logger are well-known users of the pattern.
 
-- Ensure every goroutine has a shutdown signal path.
-- Avoid indefinite waits by adding timeout around shutdown wait.
+## Accept interfaces, return structs
 
-## Pattern 10: Error Classification With `errors.Is` / `errors.As`
+**The problem.** A package exports a big interface (`UserRepository` with twelve methods) and returns it from constructors. Every consumer depends on all twelve methods, test fakes must implement all of them, and adding a method breaks every implementation.
 
-### Basic Idea
-
-Use wrapped errors and typed/sentinel errors so callers can classify behavior without string parsing.
-
-### Pros
-
-- reliable branching for retry/HTTP mapping
-- preserves causal chain
-
-### Cons
-
-- requires consistent error contract discipline
-
-### When To Use
-
-- boundary adapters
-- transport/domain translation layers
-
-### Example
+**The pattern.** Constructors return concrete types (`*PostgresStore`), so callers get every method and the documentation. Functions that **use** a dependency declare the small interface they need, right where they need it. Because Go interfaces are satisfied implicitly, the concrete type fits without knowing the interface exists, and tests can pass a fake with just those methods.
 
 ```go
 package main
@@ -589,168 +106,538 @@ import (
 	"fmt"
 )
 
-var ErrNotFound = errors.New("not found")
+// ---- package storage: concrete type, many methods ----
+type PostgresStore struct{ rows map[string]int }
 
-type ValidationError struct{ Msg string }
-
-func (e ValidationError) Error() string { return e.Msg }
-
-func loadUser(id int) error {
-	if id == 0 {
-		return ValidationError{Msg: "id must be positive"}
-	}
-	return fmt.Errorf("loadUser: %w", ErrNotFound)
+func NewPostgresStore() *PostgresStore {
+	return &PostgresStore{rows: map[string]int{"ada": 120, "grace": 80}}
 }
+func (p *PostgresStore) Balance(user string) (int, error) {
+	b, ok := p.rows[user]
+	if !ok {
+		return 0, errors.New("no such user")
+	}
+	return b, nil
+}
+func (p *PostgresStore) SetBalance(user string, v int) error { p.rows[user] = v; return nil }
+func (p *PostgresStore) Migrate() error                      { return nil }
+func (p *PostgresStore) Close() error                        { return nil }
+
+// ---- package billing: declares only what it uses ----
+type BalanceReader interface {
+	Balance(user string) (int, error)
+}
+
+func CanAfford(r BalanceReader, user string, price int) (bool, error) {
+	b, err := r.Balance(user)
+	if err != nil {
+		return false, fmt.Errorf("can afford: %w", err)
+	}
+	return b >= price, nil
+}
+
+// ---- a test fake needs one method, not four ----
+type fakeBalances map[string]int
+
+func (f fakeBalances) Balance(user string) (int, error) { return f[user], nil }
 
 func main() {
-	err := loadUser(7)
-	if errors.Is(err, ErrNotFound) {
-		fmt.Println("map to 404")
-	}
-
-	err = loadUser(0)
-	var ve ValidationError
-	if errors.As(err, &ve) {
-		fmt.Println("validation:", ve.Msg)
-	}
+	store := NewPostgresStore()
+	fmt.Println(CanAfford(store, "ada", 100))             // true <nil>
+	fmt.Println(CanAfford(store, "grace", 100))           // false <nil>
+	fmt.Println(CanAfford(store, "nobody", 1))            // false can afford: no such user
+	fmt.Println(CanAfford(fakeBalances{"t": 5}, "t", 10)) // false <nil>
 }
 ```
 
-### Edge Cases
+## Middleware: wrap handlers in handlers
 
-- Wrap with `%w` when caller needs `Is`/`As` inspection.
-- Keep sentinel error set small and meaningful.
+**The problem.** Every HTTP endpoint needs logging, panic recovery, authentication and request IDs. Copying that into each handler is repetitive and easy to forget.
 
-## Pattern 11: Package Boundary Discipline (`internal` + small public API)
-
-### Basic Idea
-
-Constrain package visibility and keep exported API surface small and stable.
-
-### Pros
-
-- lower accidental coupling across modules
-- safer refactoring
-- clearer ownership of implementation details
-
-### Cons
-
-- requires up-front package organization decisions
-
-### When To Use
-
-- medium/large services with many packages
-- libraries that need compatibility guarantees
-
-### Example
-
-```text
-myservice/
-  cmd/api/main.go
-  internal/repository/
-  internal/service/
-  pkg/contracts/
-```
-
-Keep business wiring in `internal/*`; expose only intentional contracts in `pkg/*` if needed.
-
-### Edge Cases
-
-- Do not split packages too early; prefer coherent domain-oriented boundaries.
-- Avoid circular imports by keeping dependency direction clear.
-
-## Pattern 12: Structured Logging With Contextual Scoping
-
-### Basic Idea
-
-Use `log/slog` with scoped fields (`logger.With(...)`) so logs carry stable keys across request/job lifecycle.
-
-### Pros
-
-- queryable logs for incident debugging
-- consistent key naming across services
-
-### Cons
-
-- high-cardinality fields can explode log volume/storage
-
-### When To Use
-
-- HTTP handlers, worker loops, external boundary adapters
-
-### Example
+**The pattern.** A middleware is a `func(http.Handler) http.Handler`: it takes the next handler and returns a new one that does something before and/or after calling it. Middleware stack like layers of an onion. This works with plain `net/http`, and frameworks such as [Gin](/languages/frameworks/go/gin/) and [Echo](/languages/frameworks/go/echo/) use the same idea.
 
 ```go
 package main
 
 import (
-	"log/slog"
-	"os"
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 )
 
-func main() {
-	base := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	reqLog := base.With("request_id", "req-123", "component", "api")
+type Middleware func(http.Handler) http.Handler
 
-	reqLog.Info("begin")
-	reqLog.Warn("cache miss", "key", "user:42")
-	reqLog.Info("end", "duration_ms", 17)
+type ctxKey string
+
+func Chain(h http.Handler, mws ...Middleware) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- { // first in the list runs first
+		h = mws[i](h)
+	}
+	return h
+}
+
+func Logging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := &statusRecorder{ResponseWriter: w, status: 200}
+		next.ServeHTTP(rec, r)
+		fmt.Printf("  %s %s -> %d\n", r.Method, r.URL.Path, rec.status)
+	})
+}
+
+func Recover(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				http.Error(w, "internal error", http.StatusInternalServerError)
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func RequireKey(key string) Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-API-Key") != key {
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return // stop the chain
+			}
+			ctx := context.WithValue(r.Context(), ctxKey("user"), "ada")
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(code int) {
+	s.status = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "hello %v", r.Context().Value(ctxKey("user")))
+	})
+	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, r *http.Request) {
+		panic("bug")
+	})
+	app := Chain(mux, Logging, Recover, RequireKey("s3cret"))
+
+	for _, tc := range []struct{ path, key string }{
+		{"/hello", "s3cret"}, {"/hello", ""}, {"/boom", "s3cret"},
+	} {
+		req := httptest.NewRequest("GET", tc.path, nil)
+		req.Header.Set("X-API-Key", tc.key)
+		w := httptest.NewRecorder()
+		app.ServeHTTP(w, req)
+		fmt.Printf("%d %s\n", w.Code, strings.TrimSpace(w.Body.String()))
+	}
+	//   GET /hello -> 200
+	// 200 hello ada
+	//   GET /hello -> 401
+	// 401 unauthorized
+	//   GET /boom -> 500
+	// 500 internal error
 }
 ```
 
-### Edge Cases
+`Logging` is outermost, so it sees the final status of every request, including ones that `RequireKey` rejected and ones where `Recover` caught a panic. Order matters: put recovery outside anything that might panic, and authentication before the handlers it protects.
 
-- Never log secrets/tokens in clear text.
-- Standardize key names (`request_id`, `user_id`, `operation`) across codebase.
+## Bounded worker pools with errgroup
 
-## Architecture Playbooks (Go Specifics)
+**The problem.** You have 1,000 items to process concurrently (fetch URLs, resize images, call an API). Starting 1,000 goroutines may overload the other side; and if one fails, you want to stop the rest and report the error.
 
-### HTTP Service
+**The pattern.** `golang.org/x/sync/errgroup` runs goroutines, waits for them all, returns the first error, and (with `WithContext`) cancels a shared context when any of them fails. `SetLimit(n)` caps how many run at once, so `g.Go` blocks when the pool is full. It replaces a hand-written combination of `WaitGroup`, semaphore channel and error variable.
 
-- handler layer: bind/validate/map response
-- service layer: domain policy
-- repository layer: persistence/external systems
-- middleware: logging/auth/timeout/recovery
+```go
+package main
 
-### Worker Service
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync/atomic"
+	"time"
 
-- bounded queue + worker pool
-- context cancellation for shutdown
-- error classification + retry policy per job type
+	"golang.org/x/sync/errgroup"
+)
 
-### CLI/Batch Tool
+func fetch(ctx context.Context, id int) (int, error) {
+	select {
+	case <-time.After(10 * time.Millisecond): // stands in for real work
+	case <-ctx.Done():
+		return 0, ctx.Err() // stop early if another fetch failed
+	}
+	if id == 13 {
+		return 0, fmt.Errorf("item %d: %w", id, errors.New("server said 500"))
+	}
+	return id * id, nil
+}
 
-- parse flags/env once
-- setup logger once
-- return explicit exit codes by error class
+func fetchAll(ids []int, limit int) ([]int, int32, error) {
+	g, ctx := errgroup.WithContext(context.Background())
+	g.SetLimit(limit)
+	results := make([]int, len(ids)) // each goroutine writes its own slot: no lock needed
+	var running, peak int32
+	for i, id := range ids {
+		g.Go(func() error {
+			n := atomic.AddInt32(&running, 1)
+			for {
+				p := atomic.LoadInt32(&peak)
+				if n <= p || atomic.CompareAndSwapInt32(&peak, p, n) {
+					break
+				}
+			}
+			defer atomic.AddInt32(&running, -1)
+			v, err := fetch(ctx, id)
+			if err != nil {
+				return err
+			}
+			results[i] = v
+			return nil
+		})
+	}
+	err := g.Wait() // waits for every started goroutine
+	return results, peak, err
+}
 
-## Testing and Verification Checklist
+func main() {
+	ids := make([]int, 20)
+	for i := range ids {
+		ids[i] = i + 1
+	}
+	res, peak, err := fetchAll(ids[:10], 4)
+	fmt.Println(res, "peak", peak, "err", err) // [1 4 9 16 25 36 49 64 81 100] peak 4 err <nil>
 
-1. Run `go test -race` on concurrency-heavy packages.
-2. Test shutdown behavior with cancellation and timeout scenarios.
-3. Add contract tests for wrapped error classification (`Is`/`As`).
-4. Verify channel ownership and close behavior in tests.
-5. Test table-driven cases for both happy and edge paths.
+	_, _, err = fetchAll(ids, 4)
+	fmt.Println("err:", err) // err: item 13: server said 500
+}
+```
 
-## Go-Specific Anti-Patterns and Fixes
+Go 1.22 gives each loop iteration its own `i` and `id`, so the closures capture the right values. In older code you'll see `i, id := i, id` inside the loop for the same reason.
 
-1. Goroutine spawned without lifecycle ownership.
-   Fix: tie goroutine to context and wait group.
-2. Large interfaces shared globally.
-   Fix: define small consumer-side interfaces.
-3. `panic` for expected runtime errors.
-   Fix: return explicit wrapped errors and classify at boundary.
-4. Closing channels from multiple goroutines.
-   Fix: document single close owner.
-5. Logging unstructured blobs.
-   Fix: structured fields with stable key schema.
+## Pipelines with cancellation
 
-## Advanced Pattern Selection Guide
+**The problem.** Data flows through stages (read, parse, transform, write). Writing it as one loop mixes concerns; running stages concurrently with channels is natural in Go, but if the consumer stops early, the upstream goroutines block forever on sends and leak.
 
-| Problem | Strong pattern |
-| --- | --- |
-| controlled process restart behavior | graceful shutdown pattern |
-| precise caller-side error branching | `errors.Is` / `errors.As` classification |
-| avoiding package sprawl and hidden coupling | boundary discipline with `internal` |
-| searchable and actionable production logs | structured logging with scoped fields |
-| bounded high-throughput background processing | worker pool + context cancellation |
+**The pattern.** Each stage is a function that takes an input channel and returns an output channel, starts one goroutine that closes its output when done, and selects on `ctx.Done()` around every send. When the consumer cancels the context, every stage unblocks and exits.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"runtime"
+	"time"
+)
+
+func generate(ctx context.Context, n int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for i := 1; i <= n; i++ {
+			select {
+			case out <- i:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func square(ctx context.Context, in <-chan int) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for v := range in {
+			select {
+			case out <- v * v:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func filter(ctx context.Context, in <-chan int, keep func(int) bool) <-chan int {
+	out := make(chan int)
+	go func() {
+		defer close(out)
+		for v := range in {
+			if !keep(v) {
+				continue
+			}
+			select {
+			case out <- v:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+func main() {
+	before := runtime.NumGoroutine()
+	ctx, cancel := context.WithCancel(context.Background())
+
+	odd := func(v int) bool { return v%2 == 1 }
+	results := filter(ctx, square(ctx, generate(ctx, 1_000_000)), odd)
+
+	var first []int
+	for v := range results {
+		first = append(first, v)
+		if len(first) == 5 {
+			break // we only wanted five
+		}
+	}
+	cancel()           // tell every stage to stop
+	fmt.Println(first) // [1 9 25 49 81]
+
+	time.Sleep(20 * time.Millisecond)             // let the stages notice
+	fmt.Println(runtime.NumGoroutine() == before) // true: nothing leaked
+}
+```
+
+Without the `select` on `ctx.Done()`, the three stage goroutines would stay blocked on their sends forever, holding memory, after `main` stopped reading. In a server that runs this per request, that's a slow leak that eventually takes the process down.
+
+## One-time initialisation
+
+**The problem.** Something expensive (a parsed template set, a connection pool, a compiled regular expression table) should be created once, on first use, and shared, even if many goroutines ask for it at the same moment.
+
+**The pattern.** `sync.Once` runs a function exactly once, and every other caller waits until it has finished. Go 1.21 added `sync.OnceValue` and `sync.OnceValues`, which wrap a function returning a value (and an error) and cache the result.
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+)
+
+var loads int
+
+// Runs at most once, however many goroutines call it at the same time.
+var stopWords = sync.OnceValue(func() map[string]bool {
+	loads++
+	words := map[string]bool{}
+	for _, w := range strings.Fields("a an the and or of to in") {
+		words[w] = true
+	}
+	return words
+})
+
+func keywords(text string) []string {
+	var out []string
+	for _, w := range strings.Fields(strings.ToLower(text)) {
+		if !stopWords()[w] {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func main() {
+	var wg sync.WaitGroup
+	for i := 0; i < 50; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			keywords("The art of the deal")
+		}()
+	}
+	wg.Wait()
+	fmt.Println(keywords("The Art of Programming"), "loads:", loads) // [art programming] loads: 1
+}
+```
+
+Prefer plain package-level initialisation (`var re = regexp.MustCompile(...)`) when the work is cheap and can't fail; reach for `Once` when it's expensive, may not be needed at all, or depends on configuration that isn't ready at start-up.
+
+## Table-driven tests
+
+**The problem.** Ten test functions that differ only in their inputs and expected outputs are hard to read and tedious to extend.
+
+**The pattern.** Put the cases in a slice of structs and loop over them, running each as a named subtest with `t.Run`. Adding a case is one line, failures name the case, and `go test -run 'TestSlug/unicode'` runs just one.
+
+```go
+// slug_test.go, run with: go test ./...
+package slug
+
+import "testing"
+
+func TestSlug(t *testing.T) {
+	tests := []struct {
+		name, in, want string
+	}{
+		{"simple", "Hello World", "hello-world"},
+		{"extra spaces", "  Go   Patterns ", "go-patterns"},
+		{"punctuation", "Rust, Go & Python!", "rust-go-python"},
+		{"empty", "", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel() // cases are independent, so they can run concurrently
+			if got := Slug(tc.in); got != tc.want {
+				t.Errorf("Slug(%q) = %q, want %q", tc.in, got, tc.want)
+			}
+		})
+	}
+}
+```
+
+The function under test, and the same table run from `main` so you can see it work here:
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+	"unicode"
+)
+
+func Slug(s string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			dash = false
+		default:
+			dash = true
+		}
+	}
+	return b.String()
+}
+
+func main() {
+	tests := []struct{ name, in, want string }{
+		{"simple", "Hello World", "hello-world"},
+		{"extra spaces", "  Go   Patterns ", "go-patterns"},
+		{"punctuation", "Rust, Go & Python!", "rust-go-python"},
+		{"empty", "", ""},
+	}
+	for _, tc := range tests {
+		got := Slug(tc.in)
+		fmt.Printf("%-13s %-5v %q\n", tc.name, got == tc.want, got)
+	}
+	// simple        true  "hello-world"
+	// extra spaces  true  "go-patterns"
+	// punctuation   true  "rust-go-python"
+	// empty         true  ""
+}
+```
+
+## Graceful shutdown
+
+**The problem.** When a service is redeployed it receives `SIGTERM`. Exiting immediately cuts off requests that are halfway through: half-written responses, lost work, errors for users.
+
+**The pattern.** Run the server in a goroutine, wait for a signal (`signal.NotifyContext`), then call `server.Shutdown(ctx)` with a deadline. `Shutdown` stops accepting new connections and waits for in-flight requests to finish, up to the deadline. Then close everything else (database pools, queues) in reverse order of creation. The demo below triggers the shutdown itself instead of waiting for a real signal.
+
+```go
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"time"
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/slow", func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond) // a request that's in flight during shutdown
+		fmt.Fprint(w, "finished")
+	})
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.Serve(ln) }()
+
+	// In production: ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := context.WithCancel(context.Background())
+
+	got := make(chan string, 1)
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String() + "/slow")
+		if err != nil {
+			got <- "error: " + err.Error()
+			return
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		got <- string(body)
+	}()
+	time.Sleep(50 * time.Millisecond)
+	stop() // "SIGTERM arrives" while /slow is running
+
+	<-ctx.Done()
+	fmt.Println("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil { // waits for /slow
+		fmt.Println("forced shutdown:", err)
+	}
+	fmt.Println("in-flight request got:", <-got)
+	err := <-serveErr
+	fmt.Println("serve returned ErrServerClosed:", errors.Is(err, http.ErrServerClosed))
+	// shutting down
+	// in-flight request got: finished
+	// serve returned ErrServerClosed: true
+}
+```
+
+Kubernetes sends `SIGTERM` and waits 30 seconds by default before killing the pod, so keep the shutdown deadline below that.
+
+## Mistakes that bite
+
+- **Interfaces defined by the implementer "just in case".** An interface with one implementation and no consumer adds indirection and nothing else. Define interfaces where they're consumed, when you actually need a second implementation (often a test fake).
+- **Middleware that forgets to call `next`, or calls it twice.** Forgetting means the request silently gets an empty 200; calling twice writes two responses. Return right after writing an error.
+- **Unbounded `go` statements in loops.** One goroutine per item is fine for 100 items and a disaster for 10 million. Use `errgroup.SetLimit` or a fixed pool.
+- **Pipelines without cancellation.** A stage that does a bare `out <- v` blocks forever once the consumer stops reading. Always `select` on `ctx.Done()` next to the send.
+- **Storing contexts in structs.** A `context.Context` belongs to one call. Pass it as the first parameter of each function, not as a field set once.
+- **`sync.Once` with a function that can fail.** If the initialisation fails, `Once` still considers it done and never retries. Use `sync.OnceValues` and handle the error, or a mutex with your own retry logic.
+- **`os.Exit` or `log.Fatal` in library code.** They skip deferred calls and graceful shutdown. Return errors up to `main` and decide there.
+- **No deadline on `Shutdown`.** `srv.Shutdown(context.Background())` can wait forever for a stuck connection. Always give it a timeout.
+
+## Check yourself
+
+<details class="check">
+<summary>A new option WithTLS(cert) needs to be added to NewServer. Which existing callers have to change?</summary>
+<p>None. Functional options are variadic: existing calls keep passing the options they already use, and only callers that want TLS add WithTLS.</p>
+</details>
+
+<details class="check">
+<summary>In the middleware example, why does the log line for the panicking request show 500 rather than nothing?</summary>
+<p>Logging wraps Recover. The panic is caught inside Recover, which writes a 500, and control returns normally to Logging, whose status recorder saw that 500.</p>
+</details>
+
+<details class="check">
+<summary>Item 13 fails in fetchAll. What happens to the fetches still running at that moment?</summary>
+<p>errgroup cancels the shared context when the first error is returned. The other fetches see ctx.Done() in their select and return early, and Wait returns the first error.</p>
+</details>
+
+<details class="check">
+<summary>What does srv.Shutdown do that srv.Close does not?</summary>
+<p>Shutdown stops accepting new connections and waits for active requests to finish (until its context expires). Close closes all connections immediately, cutting off requests in progress.</p>
+</details>
