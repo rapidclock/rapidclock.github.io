@@ -8,10 +8,23 @@ failures. Languages whose toolchain is missing are skipped with a note.
 
     python3 scripts/check_examples.py                 # every page
     python3 scripts/check_examples.py _docs/data-structures/trees/heaps.md
+
+Pages that use third-party packages declare them in front matter:
+
+    requires:
+      python: [pandas, numpy]        # import names; skipped if not installed
+      rust: [serde+derive, serde_json, tokio+full]   # crate[+feature...]
+      go: [github.com/gin-gonic/gin] # resolved with `go mod tidy`
+
+Rust programs with requirements are built as a Cargo project (sharing one
+target directory, so each crate compiles once per run) and Go programs as a
+module. Both need network access the first time.
 """
 
 from __future__ import annotations
 
+import importlib.util
+import os
 import re
 import shutil
 import subprocess
@@ -27,13 +40,45 @@ MAIN = {
     "go": re.compile(r"^func main\(\)", re.M),
 }
 TOOLS = {"python": "python3", "rust": "rustc", "go": "go"}
+CARGO_TARGET = Path(tempfile.gettempdir()) / "check-examples-target"
 
 
-def run(lang: str, code: str, workdir: Path) -> subprocess.CompletedProcess:
+def requirements(text: str) -> dict[str, list[str]]:
+    """Read `requires:` from front matter without needing a YAML library."""
+    head = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    out: dict[str, list[str]] = {}
+    if not head:
+        return out
+    block = re.search(r"^requires:\n((?:[ \t]+.*\n?)*)", head.group(1) + "\n", re.M)
+    if not block:
+        return out
+    for line in block.group(1).splitlines():
+        m = re.match(r"\s+(python|rust|go):\s*\[(.*)\]", line)
+        if m:
+            out[m.group(1)] = [x.strip().strip("'\"") for x in m.group(2).split(",") if x.strip()]
+    return out
+
+
+def cargo_toml(crates: list[str]) -> str:
+    lines = ['[package]', 'name = "example"', 'version = "0.1.0"', 'edition = "2021"', "", "[dependencies]"]
+    for spec in crates:
+        name, *features = spec.split("+")
+        feats = ", ".join(f'"{f}"' for f in features)
+        lines.append(f'{name} = {{ version = "*", features = [{feats}] }}' if features else f'{name} = "*"')
+    return "\n".join(lines) + "\n"
+
+
+def run(lang: str, code: str, workdir: Path, needs: list[str]) -> subprocess.CompletedProcess:
     if lang == "python":
         src = workdir / "main.py"
         src.write_text(code)
-        return subprocess.run([sys.executable, "-I", str(src)], capture_output=True, text=True, timeout=60)
+        return subprocess.run([sys.executable, "-I", str(src)], capture_output=True, text=True, timeout=120)
+    if lang == "rust" and needs:
+        (workdir / "src").mkdir()
+        (workdir / "src" / "main.rs").write_text(code)
+        (workdir / "Cargo.toml").write_text(cargo_toml(needs))
+        env = {**os.environ, "CARGO_TARGET_DIR": str(CARGO_TARGET)}
+        return subprocess.run(["cargo", "run", "-q", "--release"], cwd=workdir, capture_output=True, text=True, timeout=900, env=env)
     if lang == "rust":
         src = workdir / "main.rs"
         src.write_text(code)
@@ -49,6 +94,12 @@ def run(lang: str, code: str, workdir: Path) -> subprocess.CompletedProcess:
         return subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
     src = workdir / "main.go"
     src.write_text(code)
+    if needs:
+        subprocess.run(["go", "mod", "init", "example"], cwd=workdir, capture_output=True, text=True)
+        tidy = subprocess.run(["go", "mod", "tidy"], cwd=workdir, capture_output=True, text=True, timeout=600)
+        if tidy.returncode != 0:
+            return tidy
+        return subprocess.run(["go", "run", "."], capture_output=True, text=True, timeout=600, cwd=workdir)
     return subprocess.run(["go", "run", str(src)], capture_output=True, text=True, timeout=180, cwd=workdir)
 
 
@@ -64,14 +115,22 @@ def main() -> int:
     checked = 0
     for page in targets:
         text = page.read_text()
+        needs = requirements(text)
+        rel = page.relative_to(ROOT) if page.is_absolute() else page
+        missing_py = [m for m in needs.get("python", []) if importlib.util.find_spec(m) is None]
         for i, m in enumerate(FENCE.finditer(text)):
             lang, code = m.group(1), m.group(2)
             if not MAIN[lang].search(code) or not available[lang]:
                 continue
+            if lang == "python" and missing_py:
+                print(f"skip {rel} [python]: not installed: {', '.join(missing_py)}")
+                continue
+            if lang == "rust" and needs.get("rust") and not shutil.which("cargo"):
+                print(f"skip {rel} [rust]: cargo not found")
+                continue
             checked += 1
             with tempfile.TemporaryDirectory() as tmp:
-                result = run(lang, code, Path(tmp))
-            rel = page.relative_to(ROOT) if page.is_absolute() else page
+                result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [])
             if result.returncode != 0:
                 failures += 1
                 print(f"FAIL {rel} [{lang} block {i}]")
