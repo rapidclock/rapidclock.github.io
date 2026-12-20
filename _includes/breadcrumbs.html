@@ -7,8 +7,7 @@
       {% if part == '' %}{% continue %}{% endif %}
       {% assign crumb_url = crumb_url | append: part | append: '/' %}
       {% if crumb_url == page.url %}{% break %}{% endif %}
-      {% assign crumb_doc = site.docs | where: 'url', crumb_url | first %}
-      {% if crumb_doc %}<li><a href="{{ crumb_url | relative_url }}">{{ crumb_doc.short_title | default: crumb_doc.title }}</a></li>{% endif %}
+      {% for crumb_doc in site.docs %}{% if crumb_doc.url == crumb_url %}<li><a href="{{ crumb_url | relative_url }}">{{ crumb_doc.title }}</a></li>{% endif %}{% endfor %}
     {% endfor %}
   </ol>
 </nav>

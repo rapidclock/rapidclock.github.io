@@ -68,10 +68,9 @@ def page_url(path: Path, fm: dict[str, object]) -> str:
     if fm.get("permalink"):
         return str(fm["permalink"])
     rel = path.relative_to(DOCS).with_suffix("")
-    parts = list(rel.parts)
-    if parts[-1] == "index":
-        parts = parts[:-1]
-    return "/" + "/".join(parts) + "/"
+    # Mirrors the collection permalink (/:path/). Jekyll does not drop
+    # "index" here, so index pages need an explicit permalink.
+    return "/" + "/".join(rel.parts) + "/"
 
 
 def nav_urls() -> list[str]:
