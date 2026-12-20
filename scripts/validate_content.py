@@ -112,6 +112,16 @@ def main() -> int:
             if not (VIZ / f"{viz}.js").exists():
                 errors.append(f"{rel}: visual type '{viz}' has no assets/js/viz/{viz}.js")
 
+        # Jekyll runs Liquid over code blocks too, so "{{" or "{%" in code
+        # (a Go or Rust literal like []Point{{1, 2}}) breaks the build.
+        for block in re.findall(r"^```[a-z]*\n(.*?)^```", text, flags=re.S | re.M):
+            if "{% raw %}" in block:
+                continue
+            for n, line in enumerate(block.splitlines(), 1):
+                if "{{" in line or "{%" in line:
+                    errors.append(f"{rel}: code block line '{line.strip()}' contains '{{{{' or '{{%', which Liquid will try to run. Add a space ('{{ {{') or a line break.")
+                    break
+
         is_topic = path.name != "index.md" and path.relative_to(DOCS).parts[0] in TOPIC_ROOTS
         if not is_topic:
             continue

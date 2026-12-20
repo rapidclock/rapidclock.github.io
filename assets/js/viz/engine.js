@@ -198,7 +198,10 @@ class SceneRenderer {
 
   apply(item, geo) {
     item.geo = geo;
-    item.g.style.opacity = geo.opacity ?? 1;
+    // Only set opacity inline while fading, so state classes such as
+    // is-muted (which dim through CSS) still apply once the tween ends.
+    if (geo.opacity == null || geo.opacity >= 1) item.g.style.removeProperty("opacity");
+    else item.g.style.opacity = geo.opacity;
     const p = item.prim;
     if (item.k === "node") {
       if (p.shape === "rect") {
@@ -486,7 +489,9 @@ class Player {
           { id, name: field.name },
           field.options.map((o) => el("option", { value: o.value, text: o.label, selected: String(o.value) === String(initial) })),
         );
-        input.addEventListener("change", () => this.reset());
+        // A select restarts the visual unless it is marked keep: true (a
+        // plain argument for the next action, like "from" or "to").
+        if (!field.keep) input.addEventListener("change", () => this.reset());
       } else {
         input = el("input", {
           id,
