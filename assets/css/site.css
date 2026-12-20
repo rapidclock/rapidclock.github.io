@@ -1042,6 +1042,8 @@ pre:hover .copy-btn,
 .viz-swatch.is-path { border-color: var(--v-path); background: var(--v-path-soft); }
 .viz-swatch.is-new { border-color: var(--v-new); background: var(--v-new-soft); }
 .viz-swatch.is-muted { opacity: 0.45; }
+.viz-swatch.is-warn { border-color: var(--v-warn); border-style: dashed; background: var(--v-compare-soft); }
+.viz-swatch.is-ghost { border-style: dashed; background: transparent; }
 
 .viz-inputs {
   display: flex;
@@ -1123,6 +1125,8 @@ pre:hover .copy-btn,
 
 .viz-stage {
   position: relative;
+  display: flex;
+  align-items: center;
   min-height: 220px;
   background-color: var(--surface);
   background-image:
