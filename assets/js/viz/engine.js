@@ -695,6 +695,7 @@ class Player {
 
   renderCode(code) {
     this.currentCode = code;
+    this.codeName = null; // force a redraw even if the block name is unchanged
     this.codeBox.innerHTML = "";
     if (!code) return;
     const blocks = Array.isArray(code) ? { main: code } : code;
