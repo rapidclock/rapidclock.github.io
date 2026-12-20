@@ -1,1132 +1,530 @@
 ---
-title: Rust
-description: Idiomatic Rust patterns with ownership-aware design, tradeoffs, and production edge cases.
+title: "Rust Patterns: Let the Compiler Do the Checking"
+description: Patterns that turn runtime bugs into compile errors in Rust. Newtypes, parse don't validate with TryFrom, builders, typestate, borrowed inputs with owned outputs and Cow, RAII guards, extension traits, and returning iterators.
 permalink: /languages/language-specifics/rust-patterns/
+level: Advanced
+time: 40 min
+prereqs:
+  - /languages/language-features/rust/
+next:
+  - /languages/frameworks/rust/anyhow-thiserror/
+  - /languages/frameworks/rust/serde-serde-json/
 ---
 
-## Big Picture
+## Why it matters
 
-Rust patterns are shaped by ownership, borrowing, and explicit error handling.
+Rust's type system can do much more than stop memory bugs. Used well, it can make whole categories of **logic** bugs impossible: mixing up a user ID with an order ID, using an email address nobody validated, sending a request before setting the URL, forgetting to release a lock. The patterns on this page are how experienced Rust developers do that. Each one moves a check from "remember to do it at run time" to "the code doesn't compile if you forget".
 
-The strongest Rust code usually has:
+They also answer the everyday API design questions: should this function take `String` or `&str`? How do I construct a struct with twelve optional fields? How do I return "a bunch of items" without allocating a `Vec`?
 
-- clear ownership boundaries
-- small, explicit APIs
-- compile-time guarantees that remove runtime classes of bugs
+## The mental model
 
-## Pattern 1: Newtype For Domain Safety
+The guiding idea is **make invalid states unrepresentable**. If a value of a type exists, it should already be valid; if an operation isn't allowed in some state, the method shouldn't exist in that state. Then the compiler enforces your rules everywhere the type is used, including in code written by someone who never read your documentation.
 
-### Basic Idea
+The second idea is **be generous in what you accept and precise in what you return**: take borrowed, general inputs (`&str`, `impl AsRef<Path>`, `impl IntoIterator`) and return owned, concrete or clearly bounded outputs. Callers then pass whatever they have without converting, and know exactly what they get back.
 
-Wrap primitive types in tuple structs to encode domain meaning and prevent value mixups.
+## Newtypes: distinct types for distinct meanings
 
-### Pros
+**The problem.** `fn transfer(from: u64, to: u64, amount: u64)` compiles happily when someone passes the arguments in the wrong order. Every ID, amount and timestamp is "just a number".
 
-- compile-time semantic safety
-- clearer function signatures
-- zero runtime overhead
-
-### Cons
-
-- additional type definitions
-- occasional conversion friction
-
-### When To Use
-
-- IDs (`UserId`, `OrderId`)
-- validated strings (`Email`, `ApiKey`)
-- unit-safe numeric values
-
-### Example
+**The pattern.** Wrap each meaning in its own single-field struct. It costs nothing at run time (the wrapper compiles away), but the compiler now refuses to mix them. You control which operations exist: an `Amount` can be added to another `Amount`, but not to a `UserId`.
 
 ```rust
+use std::fmt;
+use std::ops::Add;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct UserId(u64);
 
-fn load_user(id: UserId) {
-    println!("loading {:?}", id);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Cents(u64);
+
+impl Add for Cents {
+    type Output = Cents;
+    fn add(self, other: Cents) -> Cents {
+        Cents(self.0 + other.0)
+    }
+}
+
+impl fmt::Display for Cents {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "${}.{:02}", self.0 / 100, self.0 % 100)
+    }
+}
+
+fn transfer(from: UserId, to: UserId, amount: Cents) -> String {
+    format!("move {amount} from user {} to user {}", from.0, to.0)
 }
 
 fn main() {
-    let id = UserId(42);
-    load_user(id);
+    let ada = UserId(7);
+    let grace = UserId(42);
+    let total = Cents(1999) + Cents(501);
+    println!("{}", transfer(ada, grace, total)); // move $25.00 from user 7 to user 42
+    // transfer(total, ada, grace);   // error[E0308]: mismatched types
+    // let nonsense = ada + total;    // error[E0369]: cannot add `Cents` to `UserId`
+    println!("{}", Cents(5) < Cents(10)); // true
 }
 ```
 
-### Edge Cases
+## Parse, don't validate
 
-- Implement required traits (`Display`, `FromStr`) to keep ergonomics high.
-- Avoid exposing inner primitive directly unless necessary.
+**The problem.** A function checks that a string is a valid email, returns `true`, and the caller passes the raw `String` on. Twenty functions later, nobody knows whether that string was ever checked, so it gets checked again, or not at all.
 
-## Pattern 2: Builder For Complex Construction
-
-### Basic Idea
-
-Use a builder when struct initialization has many optional fields.
-
-### Pros
-
-- explicit configuration
-- readable call sites
-- avoids positional-argument mistakes
-
-### Cons
-
-- more code than direct struct literal
-- can be overkill for small types
-
-### When To Use
-
-- request objects
-- clients with many optional settings
-
-### Example
+**The pattern.** Turn the check into a conversion that produces a new type. `Email::try_from(raw)` either fails or returns an `Email`, and the only way to get an `Email` is through that check. Every function that takes `Email` can rely on it being valid with no further checks. Implement `TryFrom` (or `FromStr` for `.parse()`) so it fits the standard conversion traits.
 
 ```rust
-#[derive(Debug)]
-struct HttpConfig {
-    timeout_ms: u64,
-    retries: u8,
-    user_agent: String,
+use std::fmt;
+use std::str::FromStr;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Email(String); // the field is private: no way around the check
+
+#[derive(Debug, PartialEq)]
+pub enum EmailError {
+    Empty,
+    MissingAt,
+    BadDomain(String),
 }
 
-struct HttpConfigBuilder {
-    timeout_ms: u64,
-    retries: u8,
-    user_agent: String,
-}
-
-impl HttpConfigBuilder {
-    fn new() -> Self {
-        Self {
-            timeout_ms: 1_000,
-            retries: 2,
-            user_agent: "cs-cookbook".to_string(),
-        }
-    }
-
-    fn timeout_ms(mut self, timeout_ms: u64) -> Self {
-        self.timeout_ms = timeout_ms;
-        self
-    }
-
-    fn retries(mut self, retries: u8) -> Self {
-        self.retries = retries;
-        self
-    }
-
-    fn build(self) -> HttpConfig {
-        HttpConfig {
-            timeout_ms: self.timeout_ms,
-            retries: self.retries,
-            user_agent: self.user_agent,
+impl fmt::Display for EmailError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            EmailError::Empty => write!(f, "email is empty"),
+            EmailError::MissingAt => write!(f, "email needs exactly one @"),
+            EmailError::BadDomain(d) => write!(f, "domain {d:?} has no dot"),
         }
     }
 }
 
-fn main() {
-    let cfg = HttpConfigBuilder::new().timeout_ms(2_500).retries(4).build();
-    println!("{:?}", cfg);
-}
-```
-
-### Edge Cases
-
-- Validate cross-field invariants inside `build`.
-- Return `Result<T, E>` from `build` if invalid combinations are possible.
-
-## Pattern 3: Enum-Centered Error Modeling
-
-### Basic Idea
-
-Represent recoverable failures with explicit error enums.
-
-### Pros
-
-- compiler checks all known error variants
-- clear user-facing behavior mapping
-- works naturally with `?`
-
-### Cons
-
-- requires conversion wiring (`From`, `map_err`)
-
-### When To Use
-
-- libraries and core service domains
-- boundaries where error semantics matter
-
-### Example
-
-```rust
-use std::num::ParseIntError;
-
-#[derive(Debug)]
-enum PortError {
-    Parse(ParseIntError),
-    OutOfRange,
-}
-
-fn parse_port(raw: &str) -> Result<u16, PortError> {
-    let p: u16 = raw.parse().map_err(PortError::Parse)?;
-    if p == 0 {
-        return Err(PortError::OutOfRange);
-    }
-    Ok(p)
-}
-
-fn main() {
-    println!("{:?}", parse_port("8080"));
-}
-```
-
-### Edge Cases
-
-- Do not default to `String` errors in reusable crates; typed errors age better.
-- Distinguish expected user errors from internal invariant violations.
-
-## Pattern 4: Borrowed Inputs, Owned Outputs
-
-### Basic Idea
-
-Accept borrowed data (`&str`, `&[T]`) and return owned values when needed.
-
-### Pros
-
-- flexible callers
-- less cloning
-- clear ownership transfer points
-
-### Cons
-
-- lifetime signatures can initially feel complex
-
-### When To Use
-
-- parsing/transform functions
-- utility libraries
-
-### Example
-
-```rust
-fn normalize(input: &str) -> String {
-    input.trim().to_ascii_lowercase()
-}
-
-fn main() {
-    let raw = "  Ada Lovelace  ";
-    println!("{}", normalize(raw));
-}
-```
-
-### Edge Cases
-
-- Avoid returning references to temporary values.
-- Clone intentionally only at ownership boundaries.
-
-## Pattern 5: Interior Mutability With `RefCell` (Single-Thread)
-
-### Basic Idea
-
-Use `RefCell<T>` for runtime-checked mutable borrows when compile-time borrowing is too strict.
-
-### Pros
-
-- enables patterns like shared mutable graph nodes in single-threaded code
-
-### Cons
-
-- borrow rule violations become runtime panics
-- not thread-safe by itself
-
-### When To Use
-
-- complex in-memory structures on one thread
-
-### Example
-
-```rust
-use std::cell::RefCell;
-use std::rc::Rc;
-
-fn main() {
-    let v = Rc::new(RefCell::new(vec![1, 2, 3]));
-    {
-        let mut w = v.borrow_mut();
-        w.push(4);
-    }
-    println!("{:?}", v.borrow());
-}
-```
-
-### Edge Cases
-
-- Keep mutable borrow scope minimal to avoid borrow panics.
-- Prefer plain ownership/mut references first; use `RefCell` only when needed.
-
-## Pattern 6: Shared Mutable State Across Threads (`Arc<Mutex<T>>`)
-
-### Basic Idea
-
-Use `Arc` for shared ownership and `Mutex` for synchronized mutation.
-
-### Pros
-
-- straightforward and explicit
-- safe shared mutation in multi-threaded code
-
-### Cons
-
-- contention and lock overhead
-- lock ordering mistakes can deadlock
-
-### When To Use
-
-- shared counters/state where message passing is not a natural fit
-
-### Example
-
-```rust
-use std::sync::{Arc, Mutex};
-use std::thread;
-
-fn main() {
-    let total = Arc::new(Mutex::new(0u64));
-    let mut handles = Vec::new();
-
-    for _ in 0..4 {
-        let shared = Arc::clone(&total);
-        handles.push(thread::spawn(move || {
-            for _ in 0..10_000 {
-                *shared.lock().expect("mutex poisoned") += 1;
-            }
-        }));
-    }
-
-    for h in handles {
-        h.join().expect("thread panicked");
-    }
-
-    println!("{}", *total.lock().expect("mutex poisoned"));
-}
-```
-
-### Edge Cases
-
-- Never hold lock while doing slow I/O.
-- Define and document lock acquisition order when multiple locks exist.
-
-## Pattern 7: Generic Algorithms + Trait Bounds
-
-### Basic Idea
-
-Write algorithms over trait contracts, then specialize only if needed.
-
-### Pros
-
-- reusable abstractions
-- compile-time optimization via monomorphization
-
-### Cons
-
-- compile times may grow with many instantiations
-- trait bounds can become verbose
-
-### When To Use
-
-- reusable library code
-- data-structure/algorithm crates
-
-### Example
-
-```rust
-fn max_value<T: Ord + Copy>(values: &[T]) -> Option<T> {
-    values.iter().copied().max()
-}
-
-fn main() {
-    let nums = [3, 9, 1, 7];
-    println!("{:?}", max_value(&nums));
-}
-```
-
-### Edge Cases
-
-- Prefer `impl Trait` in parameters for simple public APIs.
-- Use trait objects (`dyn Trait`) when runtime polymorphism is required.
-
-## Pattern 8: Iterator-First Data Processing
-
-### Basic Idea
-
-Model transformations as iterator pipelines before materializing collections.
-
-### Pros
-
-- efficient and expressive
-- easy local reasoning about transform stages
-
-### Cons
-
-- very long chains can hurt readability
-
-### When To Use
-
-- filtering, mapping, aggregation tasks
-
-### Example
-
-```rust
-fn main() {
-    let nums = [1, 2, 3, 4, 5, 6];
-    let out: Vec<i32> = nums
-        .iter()
-        .copied()
-        .filter(|x| x % 2 == 0)
-        .map(|x| x * x)
-        .collect();
-
-    println!("{:?}", out);
-}
-```
-
-### Edge Cases
-
-- Materialize once at boundary; avoid repeated `collect` calls in hot paths.
-- Consider readability breakpoints using named helper iterators/functions.
-
-## Pattern 9: `Deref` / `DerefMut` For Wrapper Ergonomics
-
-### Basic Idea
-
-`Deref` lets your custom type behave like a reference to another type.
-
-`DerefMut` does the same for mutable references.
-
-This is the core trick behind smart pointers (`Box<T>`, `Rc<T>`, `Arc<T>`), and it is also useful for domain wrappers where you want:
-
-- stronger type safety than raw primitives
-- but API ergonomics close to the wrapped type
-
-### Build The Mental Model Slowly
-
-1. You create a wrapper type:
-   `struct Username(String);`
-2. By default, `Username` does not expose `String` methods directly.
-3. If you implement `Deref<Target = str>`, then `&Username` can coerce to `&str` in many places.
-4. If you also implement `DerefMut`, then `&mut Wrapper` can expose mutable methods of the target type.
-
-The compiler performs these conversions automatically when method resolution or function parameter types require it. This is called deref coercion.
-
-### Pros
-
-- keeps domain-specific wrapper type (safety + readability)
-- removes repetitive `.0` field access
-- integrates naturally with existing APIs that take references
-
-### Cons
-
-- can hide behavior if used too broadly
-- surprising conversions can make APIs harder to reason about
-
-### When To Use
-
-- smart-pointer-like types
-- wrapper/newtype types where the target relationship is obvious
-- ergonomic adapters where reference behavior is expected
-
-### Example 1: Read-Only Deref Coercion
-
-```rust
-use std::ops::Deref;
-
-#[derive(Debug, Clone)]
-struct Username(String);
-
-impl Username {
-    fn new(raw: &str) -> Self {
-        Self(raw.trim().to_ascii_lowercase())
+impl TryFrom<&str> for Email {
+    type Error = EmailError;
+    fn try_from(raw: &str) -> Result<Self, Self::Error> {
+        let raw = raw.trim();
+        if raw.is_empty() {
+            return Err(EmailError::Empty);
+        }
+        let (user, domain) = raw.split_once('@').ok_or(EmailError::MissingAt)?;
+        if user.is_empty() || domain.contains('@') {
+            return Err(EmailError::MissingAt);
+        }
+        if !domain.contains('.') {
+            return Err(EmailError::BadDomain(domain.to_string()));
+        }
+        Ok(Email(raw.to_lowercase()))
     }
 }
 
-impl Deref for Username {
-    type Target = str;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
+impl FromStr for Email {
+    type Err = EmailError;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Email::try_from(s)
     }
 }
 
-fn greet(name: &str) {
-    println!("hello, {name}");
+impl Email {
+    pub fn domain(&self) -> &str {
+        self.0.split_once('@').map(|(_, d)| d).unwrap() // safe: checked on creation
+    }
+}
+
+// No validation needed here: the type guarantees it.
+fn send_welcome(to: &Email) -> String {
+    format!("welcome mail to {} (via {})", to.0, to.domain())
 }
 
 fn main() {
-    let user = Username::new("  Ada_Lovelace  ");
-
-    // `&Username` coerces to `&str` because of Deref.
-    greet(&user);
-
-    // `str` methods are available through deref coercion.
-    println!("length = {}", user.len());
-    println!("starts_with_ada = {}", user.starts_with("ada"));
-}
-```
-
-### Example 2: Mutable Wrapper With `DerefMut`
-
-```rust
-use std::ops::{Deref, DerefMut};
-
-#[derive(Debug, Default)]
-struct Scores(Vec<i32>);
-
-impl Deref for Scores {
-    type Target = [i32];
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl DerefMut for Scores {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
-fn main() {
-    let mut scores = Scores(vec![30, 10, 20]);
-
-    // Slice methods become available through DerefMut.
-    scores.sort();
-    scores.reverse();
-
-    println!("{:?}", &*scores); // [30, 20, 10]
-}
-```
-
-### Edge Cases
-
-- `Deref` should be cheap and unsurprising. Avoid hidden allocation or I/O in `deref`.
-- Use `Deref` only when there is a clear primary target type.
-- Prefer explicit methods when conversion is not obvious to a reader.
-
-## Pattern 10: `PhantomData` For Compile-Time Type Or Lifetime Meaning
-
-### Basic Idea
-
-`PhantomData<T>` tells the compiler:
-
-- "this type logically acts like it contains `T`"
-- even when no `T` value is stored at runtime
-
-It is a zero-sized marker used to model:
-
-- type-level tags
-- lifetime relationships
-- ownership/drop-check intent for generic designs
-
-### Build The Mental Model Slowly
-
-1. You have generic type parameter `T`, but no field uses `T`.
-2. Without `PhantomData<T>`, the compiler treats `T` as unused.
-3. Adding `_marker: PhantomData<T>` ties the generic parameter to the struct at compile time.
-4. Runtime size usually does not change because `PhantomData` is zero-sized.
-
-### Pros
-
-- stronger compile-time guarantees without runtime cost
-- prevents accidental mixing of logically different IDs or handles
-- models lifetime relationships when only raw indices/pointers are stored
-
-### Cons
-
-- confusing at first because it has no runtime data
-- advanced effects (variance, auto traits, drop checking) require care
-
-### When To Use
-
-- typed IDs and resource handles
-- FFI wrappers and raw-pointer abstractions
-- generic/lifetime APIs that need compile-time marker semantics
-
-### Example 1: Typed IDs That Cannot Be Mixed
-
-```rust
-use std::marker::PhantomData;
-use std::mem::size_of;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct UserTag;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct OrderTag;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Id<Tag> {
-    raw: u64,
-    _tag: PhantomData<Tag>,
-}
-
-impl<Tag> Id<Tag> {
-    fn new(raw: u64) -> Self {
-        Self {
-            raw,
-            _tag: PhantomData,
+    for raw in ["  Ada@Example.COM ", "", "no-at-sign", "a@b@c.com", "ada@localhost"] {
+        match Email::try_from(raw) {
+            Ok(email) => println!("{}", send_welcome(&email)),
+            Err(e) => println!("rejected {raw:?}: {e}"),
         }
     }
-
-    fn raw(self) -> u64 {
-        self.raw
-    }
-}
-
-fn load_user(id: Id<UserTag>) {
-    println!("loading user {}", id.raw());
-}
-
-fn main() {
-    let user_id = Id::<UserTag>::new(7);
-    let order_id = Id::<OrderTag>::new(7);
-
-    load_user(user_id);
-    // load_user(order_id); // does not compile: expected Id<UserTag>
-
-    println!("size of Id<UserTag>: {}", size_of::<Id<UserTag>>());
-    println!("size of u64: {}", size_of::<u64>());
-
-    let _ = order_id;
+    // welcome mail to ada@example.com (via example.com)
+    // rejected "": email is empty
+    // rejected "no-at-sign": email needs exactly one @
+    // rejected "a@b@c.com": email needs exactly one @
+    // rejected "ada@localhost": domain "localhost" has no dot
+    let parsed: Result<Email, _> = "grace@navy.mil".parse();
+    println!("{:?}", parsed.map(|e| e.domain().to_string())); // Ok("navy.mil")
 }
 ```
 
-### Example 2: Lifetime Marker Without Storing A Borrow
+[Serde](/languages/frameworks/rust/serde-serde-json/) can use the same type when deserialising (`#[serde(try_from = "String")]`), so invalid emails are rejected at the moment JSON is parsed.
+
+## Builders for many optional settings
+
+**The problem.** A struct with a few required fields and many optional ones. Rust has no default or keyword arguments, so a constructor with eight parameters is unreadable, and `None, None, Some(30), None` at the call site is worse.
+
+**The pattern.** A builder: a separate struct with a method per setting, each taking and returning `self` so calls chain, and a final `build()` that checks the combination and returns the finished value (or an error). Required values go in the builder's constructor so they can't be forgotten.
 
 ```rust
-use std::marker::PhantomData;
-
-#[derive(Debug)]
-struct TokenRef<'a> {
-    offset: usize,
-    _borrow: PhantomData<&'a str>,
-}
-
-fn token_at<'a>(source: &'a str, offset: usize) -> TokenRef<'a> {
-    assert!(offset <= source.len());
-    TokenRef {
-        offset,
-        _borrow: PhantomData,
-    }
-}
-
-fn main() {
-    let src = "alpha beta gamma";
-    let t = token_at(src, 6);
-    println!("{:?}", t);
-}
-```
-
-This second example stores only an index, but the lifetime marker says: this token is only valid in contexts tied to the source lifetime.
-
-### Edge Cases
-
-- `PhantomData<T>` can affect `Send`/`Sync` auto-trait behavior; that is often exactly what you want.
-- Choose marker shape deliberately (`PhantomData<T>` vs `PhantomData<&'a T>`), because ownership meaning differs.
-- If behavior seems surprising, check variance and drop-check assumptions explicitly.
-
-## Pattern 11: `Pin` / `Unpin` For Values That Must Not Move
-
-### Basic Idea
-
-Rust normally allows values to move in memory (for example, when reassigned, pushed, or swapped).
-
-Some designs break if a value moves after internal references are created, such as:
-
-- self-referential structs
-- many async state machines/futures during polling
-
-`Pin<P>` is a wrapper that promises: the pointee will not be moved after pinning.
-
-`Unpin` is the marker trait for types that are safe to move even when pinned. Most normal Rust types are `Unpin` by default.
-
-### Build The Mental Model Slowly
-
-1. A normal `T` may move.
-2. `Pin<&mut T>` or `Pin<Box<T>>` introduces a "do not move this pointee" contract.
-3. This contract only matters for `!Unpin` types.
-4. You can make a type `!Unpin` using `PhantomPinned`.
-
-### Pros
-
-- enables safe APIs for address-sensitive types
-- foundation for async `Future::poll` design
-- expresses movement invariants in type signatures
-
-### Cons
-
-- conceptual overhead for beginners
-- often requires careful `unsafe` in low-level implementations
-
-### When To Use
-
-- custom futures/async primitives
-- self-referential or intrusive data structures
-- libraries exposing pin-sensitive APIs
-
-### Example 1: Why `Pin` Exists (Self-Reference)
-
-```rust
-use std::marker::PhantomPinned;
-use std::pin::Pin;
-use std::ptr::NonNull;
-
-#[derive(Debug)]
-struct SelfRef {
-    value: String,
-    ptr_to_value: Option<NonNull<String>>,
-    _pin: PhantomPinned, // makes this type !Unpin
-}
-
-impl SelfRef {
-    fn new(text: &str) -> Self {
-        Self {
-            value: text.to_string(),
-            ptr_to_value: None,
-            _pin: PhantomPinned,
-        }
-    }
-
-    fn init(self: Pin<&mut Self>) {
-        let ptr = NonNull::from(&self.as_ref().get_ref().value);
-        // SAFETY: once pinned, `self` will not move, so this pointer remains valid.
-        unsafe {
-            self.get_unchecked_mut().ptr_to_value = Some(ptr);
-        }
-    }
-
-    fn value_via_ptr(self: Pin<&Self>) -> &str {
-        let this = self.get_ref();
-        let ptr = this.ptr_to_value.expect("call init first");
-        // SAFETY: pointer was captured after pinning and pointee has not moved.
-        unsafe { ptr.as_ref().as_str() }
-    }
-}
-
-fn main() {
-    let mut item = Box::pin(SelfRef::new("pinned data"));
-    item.as_mut().init();
-
-    println!("{}", item.as_ref().value_via_ptr());
-
-    // Moving out is forbidden for this pinned !Unpin type:
-    // let moved = *item; // does not compile
-}
-```
-
-### Example 2: API Shape You Will See In Futures
-
-```rust
-use std::future::Future;
-use std::pin::Pin;
-use std::task::{Context, Poll};
-
-struct CountDown {
-    left: u8,
-}
-
-impl Future for CountDown {
-    type Output = &'static str;
-
-    fn poll(mut self: Pin<&mut Self>, _cx: &mut Context<'_>) -> Poll<Self::Output> {
-        if self.left == 0 {
-            Poll::Ready("done")
-        } else {
-            self.left -= 1;
-            Poll::Pending
-        }
-    }
-}
-```
-
-This example is simple, but it shows the core API contract: polling a future takes `Pin<&mut Self>`, not plain `&mut Self`.
-
-### Edge Cases
-
-- `Pin` does not freeze inner fields automatically; field-level movement rules still matter.
-- For `Unpin` types, pinning is usually not meaningful beyond API compatibility.
-- Avoid `unsafe` pin projection unless you are sure about invariants; prefer safe helper crates/patterns in production libraries.
-
-## Pattern 12: `Drop` For Deterministic Cleanup (RAII)
-
-### Basic Idea
-
-`Drop` is Rust's cleanup hook.
-
-When a value goes out of scope, Rust automatically runs its `drop` logic.
-
-This is the core of RAII (Resource Acquisition Is Initialization):
-
-- acquire resource when value is created
-- release resource automatically when value is dropped
-
-### Build The Mental Model Slowly
-
-1. Every value has an owner.
-2. When owner goes out of scope, value is dropped.
-3. If type implements `Drop`, Rust calls `drop(&mut self)` first.
-4. Then fields are dropped automatically.
-5. Cleanup runs even on early return (`?`) and most panic-unwind paths.
-
-### Pros
-
-- deterministic cleanup timing (scope-based)
-- fewer leaks from forgotten cleanup calls
-- composes naturally with error handling
-
-### Cons
-
-- drop timing is scope-driven, so large scopes can hold resources too long
-- expensive or blocking cleanup in `drop` can hurt latency
-- panic inside `drop` is dangerous
-
-### When To Use
-
-- file/socket/db connection wrappers
-- temporary filesystem artifacts (temp files/dirs)
-- lock-like and guard-like APIs
-- metrics/tracing spans that must always close
-
-### Example 1: Resource Guard With Automatic Cleanup
-
-```rust
-use std::fs;
-use std::path::{Path, PathBuf};
-
-#[derive(Debug)]
-struct TempFile {
-    path: PathBuf,
-}
-
-impl TempFile {
-    fn create(path: impl AsRef<Path>) -> std::io::Result<Self> {
-        let path = path.as_ref().to_path_buf();
-        fs::write(&path, b"temporary data")?;
-        Ok(Self { path })
-    }
-
-    fn path(&self) -> &Path {
-        &self.path
-    }
-}
-
-impl Drop for TempFile {
-    fn drop(&mut self) {
-        // Best effort cleanup: never panic in Drop.
-        let _ = fs::remove_file(&self.path);
-    }
-}
-
-fn main() -> std::io::Result<()> {
-    let tmp = TempFile::create("scratch.tmp")?;
-    println!("created {:?}", tmp.path());
-
-    // file is removed automatically when tmp goes out of scope
-    Ok(())
-}
-```
-
-### Example 2: Early Release With `std::mem::drop`
-
-```rust
-use std::sync::{Arc, Mutex};
-use std::thread;
 use std::time::Duration;
 
-fn main() {
-    let shared = Arc::new(Mutex::new(0));
-    let worker_shared = Arc::clone(&shared);
+#[derive(Debug)]
+pub struct HttpClient {
+    base_url: String,
+    timeout: Duration,
+    retries: u32,
+    user_agent: String,
+    headers: Vec<(String, String)>,
+}
 
-    let handle = thread::spawn(move || {
-        thread::sleep(Duration::from_millis(50));
-        let mut g = worker_shared.lock().expect("poisoned");
-        *g += 1;
-    });
+pub struct HttpClientBuilder {
+    base_url: String,
+    timeout: Duration,
+    retries: u32,
+    user_agent: Option<String>,
+    headers: Vec<(String, String)>,
+}
 
-    {
-        let mut guard = shared.lock().expect("poisoned");
-        *guard += 10;
-
-        // Explicitly release lock before doing slow work.
-        drop(guard);
-        thread::sleep(Duration::from_millis(100));
+impl HttpClient {
+    pub fn builder(base_url: impl Into<String>) -> HttpClientBuilder {
+        HttpClientBuilder {
+            base_url: base_url.into(),
+            timeout: Duration::from_secs(10),
+            retries: 0,
+            user_agent: None,
+            headers: Vec::new(),
+        }
     }
+}
 
-    handle.join().expect("worker panic");
-    println!("{}", *shared.lock().expect("poisoned"));
+impl HttpClientBuilder {
+    pub fn timeout(mut self, t: Duration) -> Self {
+        self.timeout = t;
+        self
+    }
+    pub fn retries(mut self, n: u32) -> Self {
+        self.retries = n;
+        self
+    }
+    pub fn user_agent(mut self, ua: impl Into<String>) -> Self {
+        self.user_agent = Some(ua.into());
+        self
+    }
+    pub fn header(mut self, k: &str, v: &str) -> Self {
+        self.headers.push((k.into(), v.into()));
+        self
+    }
+    pub fn build(self) -> Result<HttpClient, String> {
+        if !self.base_url.starts_with("https://") {
+            return Err(format!("base URL must use https: {}", self.base_url));
+        }
+        if self.retries > 0 && self.timeout > Duration::from_secs(30) {
+            return Err("long timeouts with retries can stall callers for minutes".into());
+        }
+        Ok(HttpClient {
+            base_url: self.base_url,
+            timeout: self.timeout,
+            retries: self.retries,
+            user_agent: self.user_agent.unwrap_or_else(|| "my-app/1.0".into()),
+            headers: self.headers,
+        })
+    }
+}
+
+fn main() {
+    let client = HttpClient::builder("https://api.example.com")
+        .timeout(Duration::from_secs(5))
+        .retries(2)
+        .header("Accept", "application/json")
+        .build()
+        .unwrap();
+    println!("{} {:?} {} {} {:?}", client.base_url, client.timeout, client.retries, client.user_agent, client.headers);
+    // https://api.example.com 5s 2 my-app/1.0 [("Accept", "application/json")]
+
+    println!("{:?}", HttpClient::builder("http://insecure").build().unwrap_err());
+    // "base URL must use https: http://insecure"
 }
 ```
 
-### Drop Order Gotcha (Important)
+You've already used this pattern: `reqwest::Client::builder()`, `std::process::Command`, `std::thread::Builder` and `tokio::runtime::Builder` all work this way. Crates such as `bon` or `typed-builder` generate builders from a struct definition.
 
-Within a struct, fields are dropped in declaration order (top to bottom).
+## Typestate: only the valid next step compiles
 
-If field A's drop logic depends on field B still being alive, declaration order matters.
+**The problem.** An object goes through stages (a draft post is reviewed, then published; a connection is opened, authenticated, then used). Calling a method in the wrong stage is a runtime error: `publish()` on an unreviewed draft, `query()` before `login()`.
 
-Keep dependent resources ordered intentionally and document the invariant.
-
-### Edge Cases
-
-- Do not call `x.drop()` directly; use `drop(x)` for early release.
-- Avoid panicking in `Drop`; panic during unwinding can abort the process.
-- `Drop` is not guaranteed on `std::process::exit` or abrupt termination.
-- Keep `drop` fast and non-blocking when possible.
-
-## Pattern Selection Guide
-
-| Problem | Recommended pattern |
-| --- | --- |
-| prevent primitive misuse | newtype |
-| many optional config fields | builder |
-| stable, explicit failure handling | error enum |
-| ergonomic API boundaries | borrowed input, owned output |
-| single-thread shared mutation | `Rc<RefCell<T>>` |
-| multi-thread shared mutation | `Arc<Mutex<T>>` |
-| reusable algorithms | generics + trait bounds |
-| transformation pipelines | iterators |
-| safe wrapper ergonomics over inner references | `Deref` / `DerefMut` |
-| type-level marker without runtime payload | `PhantomData` |
-| value must not move after setup/polling | `Pin` / `Unpin` |
-| deterministic resource cleanup at scope end | `Drop` |
-
-## Global Edge Cases Checklist
-
-1. Accidental clones:
-   Cloning to satisfy borrow checker can hide ownership design issues.
-2. `unwrap` in core paths:
-   Panics are unacceptable for normal operational failures.
-3. Mutex poisoning:
-   Decide project policy for poisoned locks and recovery.
-4. Deadlocks:
-   Multiple lock acquisition without global order can freeze systems.
-5. `unsafe` expansion:
-   Keep unsafe blocks minimal and document invariants inline.
-6. Overusing `Deref`:
-   If conversion is surprising, prefer explicit methods over implicit coercion.
-7. Mis-modeled marker types:
-   Wrong `PhantomData` shape can accidentally change `Send`/`Sync` or lifetime semantics.
-8. Pinning assumptions:
-   `Pin` only protects pointee movement contracts; verify field-level invariants explicitly.
-9. Drop behavior surprises:
-   Overly large scopes, expensive drops, or panics in `Drop` can create production failures.
-
-## Advanced Pattern Layer
-
-## Pattern 13: Typestate For Compile-Time Workflow Safety
-
-### Basic Idea
-
-Model workflow phases as distinct types so invalid state transitions are impossible to compile.
-
-### Pros
-
-- illegal call order prevented at compile time
-- clearer API contracts for multi-step builders/workflows
-
-### Cons
-
-- more generic/type boilerplate
-
-### When To Use
-
-- protocols with strict phase ordering
-- connection/session setup sequences
-- transaction lifecycle APIs
-
-### Example
+**The pattern.** Make each stage a different type. Methods exist only on the stage where they're valid, and each transition consumes the old value and returns the new one. Calling `publish()` on a draft isn't an error you handle; it doesn't compile. A zero-sized marker type parameter keeps the shared fields in one struct.
 
 ```rust
 use std::marker::PhantomData;
 
-struct New;
-struct Connected;
+// Marker types: no data, they only name the stage.
+struct Draft;
+struct InReview;
+struct Published;
 
-struct Client<State> {
-    endpoint: String,
+struct Post<State> {
+    title: String,
+    body: String,
+    approvals: u32,
     _state: PhantomData<State>,
 }
 
-impl Client<New> {
-    fn new(endpoint: impl Into<String>) -> Self {
-        Self { endpoint: endpoint.into(), _state: PhantomData }
+impl Post<Draft> {
+    fn new(title: &str) -> Self {
+        Post { title: title.into(), body: String::new(), approvals: 0, _state: PhantomData }
     }
-
-    fn connect(self) -> Client<Connected> {
-        Client { endpoint: self.endpoint, _state: PhantomData }
+    fn write(mut self, text: &str) -> Self {
+        self.body.push_str(text);
+        self
+    }
+    fn submit(self) -> Post<InReview> {
+        Post { title: self.title, body: self.body, approvals: 0, _state: PhantomData }
     }
 }
 
-impl Client<Connected> {
-    fn send(&self, payload: &str) {
-        println!("send to {} => {}", self.endpoint, payload);
+impl Post<InReview> {
+    fn approve(mut self) -> Self {
+        self.approvals += 1;
+        self
+    }
+    fn reject(self) -> Post<Draft> {
+        Post { title: self.title, body: self.body, approvals: 0, _state: PhantomData }
+    }
+    // Two approvals required: a runtime rule, so this one returns a Result.
+    fn publish(self) -> Result<Post<Published>, Post<InReview>> {
+        if self.approvals >= 2 {
+            Ok(Post { title: self.title, body: self.body, approvals: self.approvals, _state: PhantomData })
+        } else {
+            Err(self)
+        }
+    }
+}
+
+impl Post<Published> {
+    fn url(&self) -> String {
+        format!("/posts/{}", self.title.to_lowercase().replace(' ', "-"))
     }
 }
 
 fn main() {
-    let connected = Client::<New>::new("tcp://example").connect();
-    connected.send("hello");
-}
-```
-
-### Edge Cases
-
-- Keep typestate graph simple; too many states can harm readability.
-- Provide ergonomic wrappers for common "happy path" flows.
-
-## Pattern 14: Parsing Boundaries With `FromStr` / `TryFrom`
-
-### Basic Idea
-
-Move string-to-domain parsing into type implementations so call sites stay clean and validation remains centralized.
-
-### Pros
-
-- single source of truth for parse/validation logic
-- integrates with idiomatic Rust conversion traits
-
-### Cons
-
-- conversion trait implementations require careful error design
-
-### When To Use
-
-- config parsing
-- CLI/env boundary parsing
-- external payload normalization
-
-### Example
-
-```rust
-use std::str::FromStr;
-
-#[derive(Debug)]
-struct Port(u16);
-
-#[derive(Debug)]
-enum PortError {
-    NotNumber,
-    OutOfRange,
-}
-
-impl FromStr for Port {
-    type Err = PortError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let n: u16 = s.parse().map_err(|_| PortError::NotNumber)?;
-        if !(1..=65535).contains(&n) {
-            return Err(PortError::OutOfRange);
+    let draft = Post::new("Typestate in Rust").write("Make invalid states unrepresentable.");
+    // draft.publish();   // error[E0599]: no method named `publish` found for `Post<Draft>`
+    let review = draft.submit().approve();
+    let review = match review.publish() {
+        Ok(_) => unreachable!(),
+        Err(still_in_review) => {
+            println!("needs another approval"); // needs another approval
+            still_in_review
         }
-        Ok(Port(n))
-    }
+    };
+    let post = review.approve().publish().ok().unwrap();
+    println!("{} ({} chars)", post.url(), post.body.len()); // /posts/typestate-in-rust (36 chars)
+    // post.write("edit");  // error: no method named `write` found for `Post<Published>`
+    let _back_to_draft: Post<Draft> = Post::new("x").submit().reject();
 }
 ```
 
-### Edge Cases
+**Skip it when** states change based on runtime data you only learn later (an order loaded from the database could be in any state). Then an enum with a `match` is the right tool; typestate fits values whose stage is known from the code's structure.
 
-- Keep parse errors actionable; avoid generic `InvalidInput` everywhere.
-- Separate wire-format errors from domain invariants when helpful.
+## Borrow in, own out, and Cow when it depends
 
-## Pattern 15: `Cow<'a, str>` For Borrowed-Or-Owned Flexibility
+**The problem.** Should a function take `String` or `&str`? `Vec<T>` or `&[T]`? Take owned values and every caller has to clone; return borrowed values and you tie the result's lifetime to the inputs.
 
-### Basic Idea
-
-Use `Cow` (clone-on-write) when function inputs may be borrowed most of the time but occasionally require owned transformed data.
-
-### Pros
-
-- avoids unnecessary allocation on common paths
-- keeps API ergonomic for both borrowed and owned callers
-
-### Cons
-
-- can add conceptual overhead for newcomers
-
-### When To Use
-
-- normalization pipelines with conditional mutation
-- formatting wrappers where many values pass through unchanged
-
-### Example
+**The pattern.** Accept the most general borrowed form that works: `&str` (accepts `&String` and string literals), `&[T]` (accepts `&Vec<T>` and arrays), `impl AsRef<Path>`. Take ownership only when you store the value; then `impl Into<String>` lets callers pass either kind. Return owned values. When a function **usually** returns its input unchanged but sometimes must modify it, return `Cow<str>` (clone-on-write): borrowed when nothing changed, owned when it did, so the common case allocates nothing.
 
 ```rust
 use std::borrow::Cow;
+use std::path::Path;
 
-fn normalize_label(input: &str) -> Cow<'_, str> {
-    let trimmed = input.trim();
-    if trimmed == input && !trimmed.contains(' ') {
+// Borrowed input: works with String, &String and &'static str.
+fn word_count(text: &str) -> usize {
+    text.split_whitespace().count()
+}
+
+// Generic borrowed input: &str, String, PathBuf, &Path all work.
+fn extension(path: impl AsRef<Path>) -> Option<String> {
+    path.as_ref().extension().map(|e| e.to_string_lossy().into_owned())
+}
+
+struct Tag {
+    name: String, // stored, so owned
+}
+
+impl Tag {
+    fn new(name: impl Into<String>) -> Self {
+        Tag { name: name.into() } // no extra copy if the caller already had a String
+    }
+}
+
+// Allocates only when there's something to escape.
+fn escape_html(input: &str) -> Cow<'_, str> {
+    if !input.contains(['<', '>', '&']) {
         return Cow::Borrowed(input);
     }
-    Cow::Owned(trimmed.replace(' ', "_"))
+    let mut out = String::with_capacity(input.len() + 8);
+    for c in input.chars() {
+        match c {
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '&' => out.push_str("&amp;"),
+            _ => out.push(c),
+        }
+    }
+    Cow::Owned(out)
 }
 
 fn main() {
-    let a = normalize_label("user_id");
-    let b = normalize_label("  user id  ");
-    println!("{} {}", a, b);
+    let owned = String::from("borrow in own out");
+    println!("{} {}", word_count(&owned), word_count("two words")); // 4 2
+    println!("{:?} {:?}", extension("notes.md"), extension(std::path::PathBuf::from("a/b.tar.gz"))); // Some("md") Some("gz")
+    let t1 = Tag::new("rust");
+    let t2 = Tag::new(String::from("patterns"));
+    println!("{} {}", t1.name, t2.name); // rust patterns
+
+    for s in ["plain text", "a < b & c"] {
+        match escape_html(s) {
+            Cow::Borrowed(b) => println!("borrowed: {b}"),
+            Cow::Owned(o) => println!("allocated: {o}"),
+        }
+    }
+    // borrowed: plain text
+    // allocated: a &lt; b &amp; c
 }
 ```
 
-### Edge Cases
+## RAII guards: cleanup you can't forget
 
-- Do not use `Cow` where ownership semantics are already clear and stable.
-- Benchmark before introducing `Cow` in hot paths for micro-optimization reasons.
+**The problem.** Code that must undo something on every exit path (restore a setting, release a slot, record a metric, roll back a transaction) is easy to get wrong when there are early returns, `?` and panics.
 
-## Architecture Playbooks (Rust Specifics)
+**The pattern.** Return a guard value whose `Drop` does the cleanup. The guard lives as long as the work, and Rust runs `Drop` when it goes out of scope, however that happens. `MutexGuard` (unlock), `File` (close) and database transactions in sqlx (roll back unless committed) all work this way. A guard can also offer an explicit "success" method that disarms the cleanup.
 
-### Service Core
+```rust
+use std::cell::RefCell;
 
-- domain types modeled via newtypes and enums
-- error boundaries explicit with typed errors
-- ownership model chosen first, synchronization second
+struct Inventory {
+    reserved: RefCell<Vec<String>>,
+}
 
-### IO + CPU Hybrid
+// Reserves an item; un-reserves it on drop unless commit() was called.
+struct Reservation<'a> {
+    inv: &'a Inventory,
+    item: String,
+    committed: bool,
+}
 
-- borrowed input parsing into owned domain outputs
-- async boundaries isolated from CPU-heavy transforms
-- typed conversion traits at ingress points
+impl Inventory {
+    fn reserve(&self, item: &str) -> Reservation<'_> {
+        self.reserved.borrow_mut().push(item.to_string());
+        Reservation { inv: self, item: item.to_string(), committed: false }
+    }
+}
 
-### Library Crate API
+impl Reservation<'_> {
+    fn commit(mut self) {
+        self.committed = true; // Drop still runs, but now does nothing
+    }
+}
 
-- public API favors typed errors and stable trait contracts
-- internal modules hide implementation details behind narrow interfaces
-- avoid `anyhow` in core public library contracts unless intentionally opaque
+impl Drop for Reservation<'_> {
+    fn drop(&mut self) {
+        if !self.committed {
+            self.inv.reserved.borrow_mut().retain(|i| i != &self.item);
+            println!("  released {}", self.item);
+        }
+    }
+}
 
-## Testing and Verification Checklist
+fn checkout(inv: &Inventory, item: &str, card_ok: bool) -> Result<(), String> {
+    let r = inv.reserve(item);
+    if !card_ok {
+        return Err(format!("payment failed for {item}")); // r dropped here: released
+    }
+    r.commit();
+    Ok(())
+}
 
-1. Add compile-time tests/examples for typestate transition correctness.
-2. Test conversion trait failures (`FromStr`, `TryFrom`) with edge payloads.
-3. Add property-style tests for parser invariants when possible.
-4. Verify drop/cleanup behavior with explicit scope tests.
-5. Run concurrency tests with lock ordering and cancellation scenarios.
+fn main() {
+    let inv = Inventory { reserved: RefCell::new(Vec::new()) };
+    println!("{:?}", checkout(&inv, "lamp", true)); // Ok(())
+    println!("{:?}", checkout(&inv, "desk", false));
+    //   released desk
+    // Err("payment failed for desk")
+    println!("{:?}", inv.reserved.borrow()); // ["lamp"]
+}
+```
 
-## Rust-Specific Anti-Patterns and Fixes
+## Extension traits and returning iterators
 
-1. Converting to opaque errors too early.
-   Fix: keep typed domain errors until boundary layer.
-2. Over-synchronizing shared state with broad mutex scope.
-   Fix: narrow critical sections and prefer ownership/message passing.
-3. Excessive cloning to satisfy borrow checker quickly.
-   Fix: redesign ownership flow and borrow scopes.
-4. Public APIs exposing overly concrete internal types.
-   Fix: expose traits/newtypes and keep internals private.
-5. Ignoring panic paths in drop/cleanup-heavy code.
-   Fix: keep cleanup best-effort and panic-safe.
+**The problem.** You want a convenient method on a type you don't own (`str`, `Vec`, a type from another crate), and you want a function to produce a sequence without forcing an allocation on every caller.
 
-## Advanced Pattern Selection Guide
+**The pattern.** Define a trait with the methods you want and implement it for the foreign type; importing the trait brings the methods into scope (that's how `itertools` adds methods to every iterator). To return a sequence, return `impl Iterator<Item = T>` instead of `Vec<T>`: callers can stop early, chain more adapters, or `collect()` into whatever container they like.
 
-| Problem | Strong pattern |
-| --- | --- |
-| call order must be compile-time safe | typestate |
-| robust string-to-domain conversion | `FromStr` / `TryFrom` parsing boundary |
-| borrowed fast path with occasional owned transform | `Cow<'a, str>` |
-| semantic safety over primitive types | newtype |
-| deterministic cleanup and scope guards | `Drop` + RAII |
+```rust
+trait StrExt {
+    fn truncate_words(&self, max: usize) -> String;
+    fn is_blank(&self) -> bool;
+}
+
+impl StrExt for str {
+    fn truncate_words(&self, max: usize) -> String {
+        let words: Vec<&str> = self.split_whitespace().collect();
+        if words.len() <= max {
+            words.join(" ")
+        } else {
+            format!("{}…", words[..max].join(" "))
+        }
+    }
+    fn is_blank(&self) -> bool {
+        self.trim().is_empty()
+    }
+}
+
+// Lazily yields the non-comment, non-blank lines, trimmed.
+fn config_lines(text: &str) -> impl Iterator<Item = &str> + '_ {
+    text.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+}
+
+// An endless sequence is fine: the caller decides how much to take.
+fn powers_of(base: u64) -> impl Iterator<Item = u64> {
+    std::iter::successors(Some(1u64), move |&x| x.checked_mul(base))
+}
+
+fn main() {
+    println!("{}", "the quick brown fox jumps".truncate_words(3)); // the quick brown…
+    println!("{} {}", "   ".is_blank(), "x".is_blank()); // true false
+
+    let cfg = "# server\nport = 80\n\n  host = a  \n# end";
+    println!("{:?}", config_lines(cfg).collect::<Vec<_>>()); // ["port = 80", "host = a"]
+    println!("{:?}", config_lines(cfg).next()); // Some("port = 80")  (stops after the first)
+
+    println!("{:?}", powers_of(10).take(4).collect::<Vec<_>>()); // [1, 10, 100, 1000]
+    println!("{}", powers_of(2).count()); // 64  (stops before u64 overflows)
+}
+```
+
+## Mistakes that bite
+
+- **Public newtype fields.** `pub struct Email(pub String)` lets anyone construct an unchecked `Email`. Keep the field private and expose only checked constructors and read-only accessors.
+- **Typestate for everything.** Every state becomes a type and every transition a method; APIs get rigid and error messages long. Use it where the order of steps is fixed by the code, and enums where it depends on data.
+- **Builders that can't fail but should.** A `build()` that returns the struct directly can't reject invalid combinations. If any combination is invalid, return a `Result`.
+- **Taking `String` when `&str` would do.** It forces callers to allocate. Take `&str` unless you store the value, and then consider `impl Into<String>`.
+- **Returning references to fresh data.** A function can't return `&str` pointing into a `String` it created; that `String` is dropped at the end of the function. Return `String`, or `Cow` if you sometimes can borrow.
+- **Guards dropped too early.** `let _ = lock.lock();` drops the guard immediately (the `_` pattern doesn't bind). Use a named binding like `let _guard = ...` to keep it alive for the scope.
+- **Panicking in `Drop`.** A panic during unwinding aborts the process. Keep `Drop` simple and infallible; offer an explicit `close()` that returns a `Result` when cleanup can fail.
+
+## Check yourself
+
+<details class="check">
+<summary>Why does making Email's field private matter for the parse, don't validate pattern?</summary>
+<p>With a private field, the only way to create an Email from outside the module is through TryFrom/FromStr, which validates. If the field were public, anyone could write Email(anything) and the guarantee would be gone.</p>
+</details>
+
+<details class="check">
+<summary>In the typestate example, what happens if code calls publish() on a Post&lt;Draft&gt;?</summary>
+<p>It doesn't compile: publish is only defined in impl Post&lt;InReview&gt;. The compiler reports that no method named publish exists for Post&lt;Draft&gt;.</p>
+</details>
+
+<details class="check">
+<summary>escape_html returns Cow&lt;str&gt;. What does that save compared with always returning String?</summary>
+<p>For inputs with nothing to escape, which is most text, it returns the input borrowed and allocates nothing. Only inputs that change get a new String.</p>
+</details>
+
+<details class="check">
+<summary>let _ = mutex.lock().unwrap(); followed by code that touches the shared data. What's wrong?</summary>
+<p>The _ pattern doesn't bind, so the MutexGuard is dropped at the end of that statement and the lock is released immediately. The following code runs without holding the lock. Bind it to a name like _guard.</p>
+</details>

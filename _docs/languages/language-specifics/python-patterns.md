@@ -1,683 +1,484 @@
 ---
-title: Python
-description: Idiomatic Python patterns with detailed explanations, pros/cons, use cases, and edge-case guidance.
+title: "Python Patterns: Structuring Real Programs"
+description: Patterns experienced Python developers use to keep programs testable and fast. Functional core and imperative shell, injecting dependencies, streaming pipelines, registries, settings objects, request context with contextvars, and bounded concurrency for IO and CPU work.
 permalink: /languages/language-specifics/python-patterns/
+level: Intermediate
+time: 35 min
+prereqs:
+  - /languages/language-features/python/
+next:
+  - /languages/frameworks/python/testing-mocking/
+  - /languages/general/async-io/
 ---
 
-## Big Picture
+## Why it matters
 
-Python makes common tasks concise, but readability and runtime behavior depend heavily on pattern choice.
+The [Python features page](/languages/language-features/python/) covers the mechanisms: generators, decorators, context managers, protocols. This page is about putting them together. Small scripts can be one long function, but programs that grow (a service, a data pipeline, a CLI with ten commands) start to hurt in predictable ways: logic you can't test without a database, a 2 GB file that doesn't fit in memory, an `if/elif` chain that grows with every feature, configuration read from `os.environ` in forty places, and a batch job that's slow because it does one thing at a time.
 
-This page covers patterns you will repeatedly use in production Python services and tools.
+Each pattern below is a well-worn answer to one of those problems. For each one you'll see the problem, the pattern in a runnable program, and when it isn't worth it.
 
-## Pattern 1: EAFP (Ask Forgiveness, Not Permission)
+## The mental model
 
-### Basic Idea
+Most of these patterns are versions of one idea: **separate the decisions from the effects**. Decisions (what to charge, which rows are valid, which handler runs) are plain functions of their inputs. Effects (reading files, calling APIs, writing to the database, reading the clock) happen at the edges, through objects you pass in. Code built that way is easy to test, because the decisions need no setup, and easy to change, because the effects are in a few known places.
 
-Instead of checking every precondition up front, attempt the operation and handle exceptions.
+The other recurring idea is **laziness and limits**: process data as a stream instead of loading it all, and run work concurrently but with a cap, so the program behaves the same with 10 items or 10 million.
 
-### Why This Is Idiomatic In Python
+## Functional core, imperative shell
 
-Python's exception model is lightweight and integrated into normal control flow.
+**The problem.** Business logic tangled with input and output can only be tested by setting up the input and output: files, databases, mocks of everything.
 
-### Pros
-
-- fewer duplicated precondition checks
-- avoids race conditions between check and use (TOCTOU)
-- often clearer when success path is dominant
-
-### Cons
-
-- overly broad `except` blocks can hide real bugs
-- exception-heavy hot loops may be slower than direct checks
-
-### When To Use
-
-- dictionary lookups with fallback
-- parsing and conversion
-- file and network I/O where failures are expected
-
-### Example
-
-```python
-from collections.abc import Mapping
-
-
-def get_timeout(config: Mapping[str, str]) -> int:
-    try:
-        return int(config["timeout_ms"])
-    except KeyError:
-        return 500
-    except ValueError as exc:
-        raise ValueError("timeout_ms must be an integer") from exc
-```
-
-### Edge Cases
-
-- Catch only exceptions you expect (`KeyError`, `ValueError`), not bare `except`.
-- Preserve exception cause with `raise ... from ...` for debugging.
-
-## Pattern 2: Dataclass-Centered Domain Models
-
-### Basic Idea
-
-Use `@dataclass` to model structured data with clear fields and defaults.
-
-### Pros
-
-- less boilerplate (`__init__`, `__repr__`, equality)
-- clear, typed fields
-- easy conversion between layers
-
-### Cons
-
-- runtime validation is not automatic
-- mutable defaults can cause shared-state bugs
-
-### When To Use
-
-- request/response DTOs
-- configuration objects
-- immutable value objects
-
-### Example
-
-```python
-from dataclasses import dataclass, field
-
-
-@dataclass(frozen=True)
-class UserProfile:
-    user_id: int
-    name: str
-    roles: tuple[str, ...] = field(default_factory=tuple)
-
-    def is_admin(self) -> bool:
-        return "admin" in self.roles
-```
-
-### Edge Cases
-
-- Do not use mutable defaults like `roles=[]`; use `default_factory`.
-- Use `frozen=True` for value semantics when mutation is not required.
-
-## Pattern 3: Generator Pipelines For Large Streams
-
-### Basic Idea
-
-Compose iterables with generators to process data lazily.
-
-### Pros
-
-- low memory usage
-- easy composition
-- naturally testable in stages
-
-### Cons
-
-- debugging can be harder than materialized lists
-- one-pass consumption can surprise beginners
-
-### When To Use
-
-- log processing
-- CSV or JSONL ingestion
-- filtering/transforming large files
-
-### Example
-
-```python
-from collections.abc import Iterable, Iterator
-
-
-def non_empty(lines: Iterable[str]) -> Iterator[str]:
-    for line in lines:
-        trimmed = line.strip()
-        if trimmed:
-            yield trimmed
-
-
-def only_errors(lines: Iterable[str]) -> Iterator[str]:
-    for line in lines:
-        if "ERROR" in line:
-            yield line
-
-
-lines = ["", "INFO ok", "ERROR disk", "ERROR timeout"]
-print(list(only_errors(non_empty(lines))))
-```
-
-### Edge Cases
-
-- A consumed generator cannot be reused without recreating it.
-- If downstream needs random access, materialize with `list(...)` intentionally.
-
-## Pattern 4: Context Managers For Resource Safety
-
-### Basic Idea
-
-Wrap acquire/release logic in `with` so cleanup runs even on exceptions.
-
-### Pros
-
-- deterministic cleanup
-- less resource leakage
-- easier error handling
-
-### Cons
-
-- custom context managers add abstraction overhead if overused
-
-### When To Use
-
-- files/sockets
-- temporary state changes
-- transactions and locks
-
-### Example
-
-```python
-from contextlib import contextmanager
-from time import perf_counter
-
-
-@contextmanager
-def timed(label: str):
-    start = perf_counter()
-    try:
-        yield
-    finally:
-        elapsed = perf_counter() - start
-        print(f"{label}: {elapsed:.6f}s")
-
-
-with timed("batch"):
-    total = sum(range(200_000))
-    print(total)
-```
-
-### Edge Cases
-
-- Do not swallow exceptions unless you explicitly convert or log them.
-- Ensure cleanup code itself cannot fail silently.
-
-## Pattern 5: Decorators For Cross-Cutting Behavior
-
-### Basic Idea
-
-Decorators wrap function behavior for concerns like retry, timing, caching, auth checks.
-
-### Pros
-
-- reusable cross-cutting logic
-- keeps business functions focused
-
-### Cons
-
-- deep decorator stacks reduce readability
-- missing `functools.wraps` harms introspection and tooling
-
-### When To Use
-
-- instrumentation
-- retries/backoff
-- caching pure functions
-
-### Example
-
-```python
-from functools import wraps
-from time import sleep
-
-
-def retry(times: int):
-    def outer(fn):
-        @wraps(fn)
-        def inner(*args, **kwargs):
-            last_exc = None
-            for _ in range(times):
-                try:
-                    return fn(*args, **kwargs)
-                except ValueError as exc:
-                    last_exc = exc
-                    sleep(0.05)
-            raise last_exc
-
-        return inner
-
-    return outer
-
-
-@retry(times=3)
-def parse_positive(raw: str) -> int:
-    value = int(raw)
-    if value <= 0:
-        raise ValueError("value must be > 0")
-    return value
-```
-
-### Edge Cases
-
-- Keep retry scopes narrow; never retry non-idempotent operations blindly.
-- Include timeout and max-attempt boundaries in production.
-
-## Pattern 6: Protocol-Oriented Interfaces For Dependency Injection
-
-### Basic Idea
-
-Use `typing.Protocol` to define behavior contracts and swap implementations cleanly.
-
-### Pros
-
-- decouples callers from concrete classes
-- enables lightweight mocking in tests
-- improves static analysis quality
-
-### Cons
-
-- runtime does not enforce protocols by default
-- over-abstraction in small scripts can be unnecessary
-
-### When To Use
-
-- service clients (cache, queue, DB wrapper)
-- adapters for external systems
-
-### Example
-
-```python
-from typing import Protocol
-
-
-class Notifier(Protocol):
-    def send(self, user_id: int, message: str) -> None:
-        ...
-
-
-class ConsoleNotifier:
-    def send(self, user_id: int, message: str) -> None:
-        print(f"notify user={user_id}: {message}")
-
-
-def onboard(user_id: int, notifier: Notifier) -> None:
-    notifier.send(user_id, "welcome")
-
-
-onboard(42, ConsoleNotifier())
-```
-
-### Edge Cases
-
-- Keep protocol surface area small; large interfaces reduce substitutability.
-- Validate behavioral assumptions with unit tests.
-
-## Pattern 7: Async I/O With Bounded Concurrency
-
-### Basic Idea
-
-Use `asyncio` for high-fanout I/O and bound in-flight operations with a semaphore.
-
-### Pros
-
-- high throughput for I/O-bound workloads
-- explicit cancellation and timeout handling
-
-### Cons
-
-- not ideal for CPU-bound work
-- blocking calls inside async code stall event loop
-
-### When To Use
-
-- large batches of HTTP calls
-- queue consumers with remote I/O
-
-### Example
-
-```python
-import asyncio
-
-
-async def fetch_one(i: int, sem: asyncio.Semaphore) -> str:
-    async with sem:
-        await asyncio.sleep(0.05)
-        return f"item-{i}"
-
-
-async def main() -> None:
-    sem = asyncio.Semaphore(10)
-    tasks = [fetch_one(i, sem) for i in range(50)]
-    results = await asyncio.gather(*tasks)
-    print(len(results), results[0], results[-1])
-
-
-asyncio.run(main())
-```
-
-### Edge Cases
-
-- Use `asyncio.wait_for` or timeout wrappers for every external I/O boundary.
-- Cancel pending tasks during shutdown to avoid task leaks.
-
-## Pattern 8: Multiprocessing For CPU-Bound Work
-
-### Basic Idea
-
-Use multiple processes to sidestep the GIL for parallel CPU-heavy operations.
-
-### Pros
-
-- true CPU parallelism
-- straightforward with `concurrent.futures.ProcessPoolExecutor`
-
-### Cons
-
-- process startup overhead
-- serialization overhead for arguments/results
-
-### When To Use
-
-- CPU-heavy transforms
-- image/video processing
-- large numerical parsing pipelines
-
-### Example
-
-```python
-from concurrent.futures import ProcessPoolExecutor
-
-
-def cpu_task(n: int) -> int:
-    return sum(i * i for i in range(n))
-
-
-with ProcessPoolExecutor(max_workers=4) as pool:
-    outputs = list(pool.map(cpu_task, [100_000, 120_000, 150_000]))
-
-print(outputs)
-```
-
-### Edge Cases
-
-- Ensure top-level function definitions for pickling compatibility.
-- On macOS/Windows, protect entry with `if __name__ == "__main__":` in scripts.
-
-## Pattern Selection Guide
-
-| Problem | Recommended pattern |
-| --- | --- |
-| robust parsing and default behavior | EAFP + narrow exception handling |
-| typed business entities | dataclasses with explicit validation |
-| huge input streams | generator pipeline |
-| files, locks, temporary state | context managers |
-| instrumentation/retry/caching | decorators |
-| testable service boundaries | protocol-based DI |
-| high-fanout network calls | asyncio + semaphore |
-| CPU-heavy parallel workloads | multiprocessing |
-
-## Global Edge Cases Checklist
-
-1. Mutable defaults:
-   Never use mutable default arguments directly (`[]`, `{}`).
-2. Late-binding closures:
-   Loop variables captured in lambdas/functions can surprise without explicit binding.
-3. Silent exception swallowing:
-   Avoid broad catches that hide operational issues.
-4. Mixed async/blocking code:
-   Blocking calls in async loops can freeze concurrency.
-5. Hidden shared state:
-   Module-level mutable objects can create hard-to-debug coupling.
-
-## Advanced Pattern Layer
-
-## Pattern 9: Custom Exception Taxonomy For Domain Boundaries
-
-### Basic Idea
-
-Define a small domain-specific exception hierarchy so callers can branch on failure type instead of parsing strings.
-
-### Pros
-
-- explicit failure contract
-- cleaner retry and HTTP/status mapping logic
-- easier observability by error class
-
-### Cons
-
-- too many exception types can create maintenance overhead
-
-### When To Use
-
-- service/domain boundaries
-- parsing/validation layers
-- adapters around external systems
-
-### Example
-
-```python
-class AppError(Exception):
-    """Base class for application-domain errors."""
-
-
-class ValidationError(AppError):
-    pass
-
-
-class RetryableDependencyError(AppError):
-    pass
-
-
-def parse_port(raw: str) -> int:
-    value = raw.strip()
-    if not value:
-        raise ValidationError("port is required")
-    try:
-        port = int(value)
-    except ValueError as exc:
-        raise ValidationError("port must be numeric") from exc
-
-    if not (1 <= port <= 65535):
-        raise ValidationError("port out of range")
-    return port
-```
-
-### Edge Cases
-
-- Avoid exposing low-level error types directly across boundary layers.
-- Preserve exception cause with `raise ... from ...` for deep diagnostics.
-
-## Pattern 10: Request-Scoped Context With `contextvars`
-
-### Basic Idea
-
-Use `contextvars` for request/task-scoped metadata in async and mixed concurrency code.
-
-### Pros
-
-- avoids passing context fields through every function signature
-- safe per-task context separation in async workflows
-
-### Cons
-
-- implicit context can be harder to reason about if overused
-
-### When To Use
-
-- request ID propagation
-- tenant/account scoping in middleware-style code
-- structured logging enrichment
-
-### Example
-
-```python
-import contextvars
-import logging
-
-request_id_var = contextvars.ContextVar("request_id", default="-")
-log = logging.getLogger("app")
-
-
-def set_request_id(request_id: str) -> None:
-    request_id_var.set(request_id)
-
-
-def log_info(msg: str) -> None:
-    rid = request_id_var.get()
-    log.info("request_id=%s %s", rid, msg)
-```
-
-### Edge Cases
-
-- Reset/override context deliberately in worker pools and background task boundaries.
-- Do not use context vars as an untyped global data bag.
-
-## Pattern 11: Composition-First Service Objects
-
-### Basic Idea
-
-Compose service behavior from small collaborators instead of inheritance-heavy class trees.
-
-### Pros
-
-- clearer dependency boundaries
-- easier testing with protocol-based substitutes
-- lower coupling
-
-### Cons
-
-- can introduce more constructor wiring if not organized well
-
-### When To Use
-
-- business workflows combining repositories, clients, and policy modules
-
-### Example
+**The pattern.** Put the logic in pure functions that take data and return data (the core). A thin outer layer (the shell) reads inputs, calls the core and writes the results. The core needs no mocks to test; the shell is so simple it barely needs testing.
 
 ```python
 from dataclasses import dataclass
+from datetime import date
+
+
+# ---- core: pure functions, no I/O ----
+@dataclass(frozen=True)
+class Invoice:
+    customer: str
+    amount_cents: int
+    due: date
+    paid: bool
+
+
+@dataclass(frozen=True)
+class Reminder:
+    customer: str
+    days_late: int
+    fee_cents: int
+
+
+def reminders_for(invoices: list[Invoice], today: date) -> list[Reminder]:
+    """Decide who gets a reminder and what fee applies. Easy to test."""
+    out = []
+    for inv in invoices:
+        days_late = (today - inv.due).days
+        if inv.paid or days_late <= 0:
+            continue
+        fee = 0 if days_late < 14 else min(inv.amount_cents // 20, 5000)
+        out.append(Reminder(inv.customer, days_late, fee))
+    return sorted(out, key=lambda r: -r.days_late)
+
+
+# ---- shell: gather inputs, call the core, perform effects ----
+def run(load_invoices, send_email, today: date) -> int:
+    reminders = reminders_for(load_invoices(), today)
+    for r in reminders:
+        send_email(r.customer, f"{r.days_late} days late, fee {r.fee_cents / 100:.2f}")
+    return len(reminders)
+
+
+if __name__ == "__main__":
+    today = date(2026, 3, 31)
+    invoices = [
+        Invoice("ada", 12000, date(2026, 3, 1), paid=False),
+        Invoice("grace", 5000, date(2026, 3, 25), paid=False),
+        Invoice("linus", 9000, date(2026, 2, 1), paid=True),
+        Invoice("ken", 300000, date(2026, 1, 1), paid=False),
+    ]
+    # Testing the core: just data in, data out.
+    assert reminders_for(invoices, today)[0] == Reminder("ken", 89, 5000)
+
+    sent = run(lambda: invoices, lambda to, msg: print(f"  to {to}: {msg}"), today)
+    print(sent, "reminders sent")
+    #   to ken: 89 days late, fee 50.00
+    #   to ada: 30 days late, fee 6.00
+    #   to grace: 6 days late, fee 0.00
+    # 3 reminders sent
+```
+
+Notice that even `today` is a parameter. Code that calls `date.today()` inside the logic gives different answers on different days, and tests for it break at midnight.
+
+**Skip it when** the program is a short script that you run once. The split pays off once there's logic worth testing.
+
+## Inject dependencies, don't import them
+
+**The problem.** A class that creates its own database connection, HTTP client or clock inside its methods can't be tested without patching module internals, and can't be reused with a different backend.
+
+**The pattern.** Pass collaborators in through the constructor, typed as a `Protocol` that names only the methods you use. Production code passes real implementations; tests pass simple fakes. No mocking library and no patching required.
+
+```python
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
-class UserRepo(Protocol):
-    def exists(self, user_id: int) -> bool:
-        ...
+class UserStore(Protocol):
+    def get(self, user_id: int) -> dict | None: ...
+    def save(self, user: dict) -> None: ...
 
 
-class Notifier(Protocol):
-    def send(self, user_id: int, msg: str) -> None:
-        ...
+class Mailer(Protocol):
+    def send(self, to: str, subject: str) -> None: ...
+
+
+class SignupService:
+    def __init__(self, store: UserStore, mailer: Mailer) -> None:
+        self.store = store
+        self.mailer = mailer
+
+    def register(self, user_id: int, email: str) -> str:
+        if self.store.get(user_id) is not None:
+            return "already registered"
+        self.store.save({"id": user_id, "email": email.lower()})
+        self.mailer.send(email, "Welcome!")
+        return "registered"
+
+
+# Fakes: tiny, real implementations kept in memory.
+@dataclass
+class MemoryStore:
+    rows: dict[int, dict] = field(default_factory=dict)
+
+    def get(self, user_id: int) -> dict | None:
+        return self.rows.get(user_id)
+
+    def save(self, user: dict) -> None:
+        self.rows[user["id"]] = user
 
 
 @dataclass
-class UserService:
-    repo: UserRepo
-    notifier: Notifier
+class OutboxMailer:
+    sent: list[tuple[str, str]] = field(default_factory=list)
 
-    def welcome(self, user_id: int) -> None:
-        if not self.repo.exists(user_id):
-            raise ValueError("user not found")
-        self.notifier.send(user_id, "welcome")
+    def send(self, to: str, subject: str) -> None:
+        self.sent.append((to, subject))
+
+
+if __name__ == "__main__":
+    store, mailer = MemoryStore(), OutboxMailer()
+    service = SignupService(store, mailer)
+    print(service.register(1, "Ada@Example.com"))   # registered
+    print(service.register(1, "ada@example.com"))   # already registered
+    print(store.rows[1]["email"], mailer.sent)      # ada@example.com [('Ada@Example.com', 'Welcome!')]
 ```
 
-### Edge Cases
+Fakes like `MemoryStore` are often better than mocks: they behave like the real thing (saving and then getting returns the user), so a test can check outcomes rather than which methods were called.
 
-- Keep service methods small; orchestration layers should not absorb all business logic.
-- Prefer explicit constructor wiring over hidden global singletons.
+**Skip it when** a function only uses pure standard-library helpers. Injecting `json` or `math` adds ceremony for nothing.
 
-## Pattern 12: Retry Policy As A First-Class Primitive
+## Streaming pipelines with generators
 
-### Basic Idea
+**The problem.** `lines = f.readlines()` and a list for each processing step means a 5 GB log needs several times 5 GB of memory, and nothing comes out until everything has been read.
 
-Centralize retry behavior in one reusable function so retry rules stay consistent across call sites.
+**The pattern.** Write each step as a generator that takes an iterable and yields results. Chain them. Data flows through one item at a time, memory stays flat whatever the input size, and each step is a small function you can test on a list.
 
-### Pros
+```python
+import io
+import json
+from collections import Counter
+from itertools import islice
 
-- consistent timeout/backoff behavior
-- easier auditing of retryable vs non-retryable errors
 
-### Cons
+def parse(lines):
+    for n, line in enumerate(lines, 1):
+        try:
+            yield json.loads(line)
+        except json.JSONDecodeError:
+            print(f"  skipping bad line {n}")
 
-- incorrect retry classification can cause duplicate side effects
 
-### When To Use
+def only(records, level):
+    return (r for r in records if r.get("level") == level)
 
-- network and storage boundary adapters
-- queue/message ack/retry flows
 
-### Example
+def field_of(records, name):
+    for r in records:
+        yield r.get(name, "?")
+
+
+def batched(items, size):
+    it = iter(items)
+    while chunk := list(islice(it, size)):
+        yield chunk
+
+
+LOG = io.StringIO("""\
+{"level": "error", "service": "api", "msg": "timeout"}
+{"level": "info", "service": "api", "msg": "ok"}
+not json at all
+{"level": "error", "service": "db", "msg": "deadlock"}
+{"level": "error", "service": "api", "msg": "timeout"}
+""")  # in real code: open("app.log")
+
+if __name__ == "__main__":
+    services = field_of(only(parse(LOG), "error"), "service")
+    print(Counter(services).most_common())
+    #   skipping bad line 3
+    # [('api', 2), ('db', 1)]
+
+    for batch in batched(range(7), 3):   # e.g. insert rows 1,000 at a time
+        print(batch)
+    # [0, 1, 2]
+    # [3, 4, 5]
+    # [6]
+```
+
+The same shape works for database rows, API pages and CSV files. Python 3.12 added `itertools.batched`, which does what the `batched` helper here does.
+
+**Skip it when** you need to look at the data more than once (sorting, several passes): then a list, or [pandas](/languages/frameworks/python/pandas/), is clearer.
+
+## A registry instead of a growing if/elif
+
+**The problem.** A dispatcher like `if cmd == "add": ... elif cmd == "list": ...` grows with every new command, and adding one means editing a central function.
+
+**The pattern.** Keep a dictionary from name to handler, and fill it with a decorator. New handlers register themselves where they're defined. This is how web frameworks map routes, how CLIs map subcommands, and how plugin systems work.
 
 ```python
 from collections.abc import Callable
-import time
+
+Handler = Callable[[list[str]], str]
+COMMANDS: dict[str, Handler] = {}
 
 
-def retry_call(fn: Callable[[], str], attempts: int = 3, base_delay: float = 0.1) -> str:
-    last_exc: Exception | None = None
-    for i in range(attempts):
-        try:
-            return fn()
-        except TimeoutError as exc:
-            last_exc = exc
-            if i == attempts - 1:
-                break
-            time.sleep(base_delay * (2**i))
-    assert last_exc is not None
-    raise last_exc
+def command(name: str):
+    def register(func: Handler) -> Handler:
+        if name in COMMANDS:
+            raise ValueError(f"duplicate command {name!r}")
+        COMMANDS[name] = func
+        return func
+    return register
+
+
+TODO: list[str] = []
+
+
+@command("add")
+def add(args: list[str]) -> str:
+    TODO.append(" ".join(args))
+    return f"added #{len(TODO)}"
+
+
+@command("list")
+def list_items(args: list[str]) -> str:
+    return "; ".join(f"{i}. {t}" for i, t in enumerate(TODO, 1)) or "nothing to do"
+
+
+@command("help")
+def show_help(args: list[str]) -> str:
+    return "commands: " + ", ".join(sorted(COMMANDS))
+
+
+def dispatch(line: str) -> str:
+    name, *args = line.split()
+    handler = COMMANDS.get(name)
+    return handler(args) if handler else f"unknown command {name!r}, try help"
+
+
+if __name__ == "__main__":
+    for line in ["list", "add buy milk", "add call Ada", "list", "remove 1", "help"]:
+        print(">", line, "->", dispatch(line))
+    # > list -> nothing to do
+    # > add buy milk -> added #1
+    # > add call Ada -> added #2
+    # > list -> 1. buy milk; 2. call Ada
+    # > remove 1 -> unknown command 'remove', try help
+    # > help -> commands: add, help, list
 ```
 
-### Edge Cases
+**Skip it when** there are three fixed cases that will never grow. A `match` statement is more direct.
 
-- Retry only idempotent operations by default.
-- Combine retries with absolute deadline/time budget.
+## One settings object, read once
 
-## Architecture Playbooks (Python Specifics)
+**The problem.** `os.environ["DB_URL"]` scattered through the code fails late (a `KeyError` in the middle of a request), turns every value into a string, and makes it impossible to see what configuration the program needs.
 
-### API + Domain + Adapter Split
+**The pattern.** Read configuration once at start-up into a frozen dataclass, converting and validating as you go. Fail immediately with a message that lists every problem. Pass the object (or the values it holds) to the code that needs it. For bigger apps, `pydantic-settings` does the same with less code.
 
-- API layer: validation and transport mapping
-- Domain layer: business rules, typed exceptions
-- Adapter layer: persistence/external IO with retry/timeouts
+```python
+import os
+from dataclasses import dataclass
 
-### Batch/Worker Pipeline
 
-- ingestion stage: parse + validate
-- transform stage: pure functions/generator pipelines
-- sink stage: side effects + explicit retry policy
+class ConfigError(Exception):
+    pass
 
-### Tooling/CLI Service
 
-- config parse early with explicit validation errors
-- single logging setup function at startup
-- exit codes mapped from domain exception classes
+@dataclass(frozen=True)
+class Settings:
+    db_url: str
+    workers: int
+    debug: bool
+    allowed_hosts: tuple[str, ...]
 
-## Testing and Verification Checklist
+    @classmethod
+    def from_env(cls, env=os.environ) -> "Settings":
+        problems = []
 
-1. Unit test each pattern boundary (decorator behavior, context manager cleanup, protocol substitution).
-2. Test exception taxonomy mapping to user-facing/API-facing outputs.
-3. Add regression fixtures for generator pipelines and streaming behavior.
-4. Verify retry helpers do not re-run non-idempotent paths unintentionally.
-5. Add stress tests where async + context propagation interact.
+        def need(key):
+            value = env.get(key)
+            if not value:
+                problems.append(f"{key} is required")
+            return value or ""
 
-## Python-Specific Anti-Patterns and Fixes
+        def as_int(key, default):
+            raw = env.get(key, str(default))
+            if not raw.isdigit():
+                problems.append(f"{key} must be a whole number, got {raw!r}")
+                return default
+            return int(raw)
 
-1. `except Exception: pass`
-   Fix: catch expected subclasses and log/propagate unexpected failures.
-2. Hidden globals for runtime state
-   Fix: inject dependencies explicitly via constructor/function params.
-3. Long `async` functions doing blocking work
-   Fix: isolate blocking operations in executors/process pools.
-4. Decorators without clear contracts
-   Fix: document behavior and preserve metadata with `functools.wraps`.
-5. Validation in too many layers
-   Fix: validate once at trust boundary, then keep internal models stable.
+        settings = cls(
+            db_url=need("DB_URL"),
+            workers=as_int("WORKERS", 4),
+            debug=env.get("DEBUG", "false").lower() in ("1", "true", "yes"),
+            allowed_hosts=tuple(h.strip() for h in env.get("ALLOWED_HOSTS", "localhost").split(",")),
+        )
+        if problems:
+            raise ConfigError("; ".join(problems))
+        return settings
 
-## Advanced Pattern Selection Guide
 
-| Problem | Strong pattern |
-| --- | --- |
-| need actionable error classification | custom exception taxonomy |
-| request metadata should flow through async calls | `contextvars` |
-| avoid deep inheritance in service code | composition-first services |
-| repeated outbound calls need controlled retries | first-class retry primitive |
-| resource cleanup must always occur | context manager |
-| large data stream transformation | generator pipeline |
+if __name__ == "__main__":
+    good = {"DB_URL": "postgresql://db/app", "WORKERS": "8", "ALLOWED_HOSTS": "a.com, b.com"}
+    print(Settings.from_env(good))
+    # Settings(db_url='postgresql://db/app', workers=8, debug=False, allowed_hosts=('a.com', 'b.com'))
+    try:
+        Settings.from_env({"WORKERS": "lots"})
+    except ConfigError as err:
+        print("config error:", err)
+    # config error: DB_URL is required; WORKERS must be a whole number, got 'lots'
+```
+
+Taking `env` as a parameter (defaulting to `os.environ`) makes the loader trivial to test, the same idea as the functional core.
+
+## Request context with contextvars
+
+**The problem.** You want every log line produced while handling a request to include that request's ID, but passing `request_id` through every function signature is noisy, and a global variable is wrong as soon as two requests run concurrently.
+
+**The pattern.** A `contextvars.ContextVar` holds a value per task (each asyncio task gets its own copy of the context) and per thread. Set it at the edge where the request enters, read it wherever you need it, for example in a logging filter.
+
+```python
+import asyncio
+import contextvars
+import logging
+import sys
+
+request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+
+
+class RequestIdFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.request_id = request_id.get()
+        return True
+
+
+handler = logging.StreamHandler(sys.stdout)
+handler.addFilter(RequestIdFilter())
+handler.setFormatter(logging.Formatter("[%(request_id)s] %(message)s"))
+log = logging.getLogger("app")
+log.addHandler(handler)
+log.setLevel(logging.INFO)
+
+
+async def load_user(name: str) -> None:
+    log.info("loading %s", name)   # no request_id parameter needed
+    await asyncio.sleep(0.01)
+    log.info("loaded %s", name)
+
+
+async def handle(rid: str, name: str, delay: float) -> None:
+    request_id.set(rid)            # only affects this task's context
+    await asyncio.sleep(delay)
+    await load_user(name)
+
+
+async def main() -> None:
+    await asyncio.gather(handle("req-1", "ada", 0.0), handle("req-2", "grace", 0.005))
+    log.info("all done")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+    # [req-1] loading ada
+    # [req-2] loading grace
+    # [req-1] loaded ada
+    # [req-2] loaded grace
+    # [-] all done
+```
+
+The two requests interleave, and each log line still carries the right ID. The final line, outside any request, gets the default.
+
+## Bounded concurrency: asyncio for waiting, processes for computing
+
+**The problem.** A job that makes 500 API calls one after another spends almost all its time waiting. A job that resizes 500 images in one process uses one CPU core. In both cases, "do it all at once" without a limit overloads the other side, or your machine.
+
+**The pattern.** For IO-bound work, run tasks concurrently with `asyncio.TaskGroup` (Python 3.11+) and cap them with a `Semaphore`. For CPU-bound work, use `ProcessPoolExecutor`, which runs code in separate processes, sidestepping the GIL (the lock that lets only one thread run Python bytecode at a time in the standard interpreter).
+
+```python
+import asyncio
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+
+async def fetch(i: int, limit: asyncio.Semaphore, active: list[int]) -> int:
+    async with limit:                       # at most N inside at once
+        active[0] += 1
+        active[1] = max(active[1], active[0])
+        await asyncio.sleep(0.05)           # stands in for a network call
+        active[0] -= 1
+        return i * 10
+
+
+async def fetch_all(n: int, max_concurrent: int) -> tuple[list[int], int]:
+    limit = asyncio.Semaphore(max_concurrent)
+    active = [0, 0]                         # [now, peak]
+    async with asyncio.TaskGroup() as tg:   # if one task fails, the rest are cancelled
+        tasks = [tg.create_task(fetch(i, limit, active)) for i in range(n)]
+    return [t.result() for t in tasks], active[1]
+
+
+def count_primes(limit: int) -> int:        # CPU-bound: pure computation
+    sieve = bytearray([1]) * (limit + 1)
+    sieve[0:2] = b"\x00\x00"
+    for i in range(2, int(limit ** 0.5) + 1):
+        if sieve[i]:
+            sieve[i * i::i] = bytes(len(range(i * i, limit + 1, i)))
+    return sum(sieve)
+
+
+if __name__ == "__main__":
+    start = time.perf_counter()
+    results, peak = asyncio.run(fetch_all(20, max_concurrent=5))
+    took = time.perf_counter() - start
+    print(results[:4], "peak concurrency", peak, "fast:", took < 0.5)
+    # [0, 10, 20, 30] peak concurrency 5 fast: True
+
+    with ProcessPoolExecutor(max_workers=2) as pool:   # the __main__ guard is required here
+        counts = list(pool.map(count_primes, [100_000, 200_000, 300_000]))
+    print(counts)   # [9592, 17984, 25997]
+```
+
+Twenty 50 ms calls, five at a time, finish in about 0.2 s instead of 1 s, and the other side never sees more than five at once. The `if __name__ == "__main__":` guard matters for the process pool: on macOS and Windows, worker processes import your module, and without the guard they'd start pools of their own.
+
+## Mistakes that bite
+
+- **Patterns before problems.** A three-function script doesn't need dependency injection, a registry and a settings class. Add a pattern when you feel the pain it solves.
+- **Hidden effects in the "pure" core.** A core function that calls `datetime.now()`, `random`, or logs to a file isn't pure any more. Pass the time and the random generator in.
+- **Mocking what you could fake.** Patching ten internals to test a service means the design is fighting you. Inject the collaborator and pass a small in-memory fake.
+- **Materialising a stream by accident.** One `list(...)` or `sorted(...)` in the middle of a generator pipeline loads everything into memory again.
+- **Import-time side effects in registries.** A handler only registers when its module is imported. If nothing imports it, the command silently doesn't exist. Import handler modules explicitly in one place.
+- **Unbounded `gather`.** `asyncio.gather(*[fetch(u) for u in urls])` over 50,000 URLs opens 50,000 connections. Always add a limit.
+- **Threads for CPU-bound Python.** Because of the GIL, threads don't speed up pure-Python computation in the standard interpreter. Use processes, or a library (NumPy, Polars) that does the work in native code.
+
+## Check yourself
+
+<details class="check">
+<summary>reminders_for takes today as a parameter instead of calling date.today(). What does that buy you?</summary>
+<p>The function is deterministic: the same inputs always give the same output. Tests can pick any date, including edge cases like exactly 14 days late, and they don't change behaviour depending on when they run.</p>
+</details>
+
+<details class="check">
+<summary>A pipeline step is changed from a generator to return [transform(r) for r in records]. What changes for a 5 GB input?</summary>
+<p>That step now builds a list of every record before anything moves on, so memory grows with the input and the first output appears only after the whole file is read.</p>
+</details>
+
+<details class="check">
+<summary>Why does setting request_id in one task not change the value seen by another task running at the same time?</summary>
+<p>Each asyncio task runs in its own copy of the context. ContextVar.set changes only the current context, so concurrent tasks each see their own value.</p>
+</details>
+
+<details class="check">
+<summary>You need to compute hashes of 10,000 large files. Threads, asyncio or processes?</summary>
+<p>Mostly processes, since hashing is CPU-bound. In practice hashlib releases the GIL for large inputs, so threads can also help, but processes are the safe default for CPU-heavy pure Python. asyncio helps only with waiting, not computing.</p>
+</details>
