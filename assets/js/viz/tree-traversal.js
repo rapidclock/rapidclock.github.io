@@ -6,10 +6,34 @@ const CODE = {
   pre: ["preorder(node):", "  if node is null: return", "  visit(node)", "  preorder(node.left)", "  preorder(node.right)"],
   in: ["inorder(node):", "  if node is null: return", "  inorder(node.left)", "  visit(node)", "  inorder(node.right)"],
   post: ["postorder(node):", "  if node is null: return", "  postorder(node.left)", "  postorder(node.right)", "  visit(node)"],
+  iter: [
+    "inorder_iterative(root):",
+    "  stack = []; node = root",
+    "  while node or stack:",
+    "    while node:            # slide down-left",
+    "      stack.push(node); node = node.left",
+    "    node = stack.pop()",
+    "    visit(node)",
+    "    node = node.right",
+  ],
+  morris: [
+    "morris_inorder(root):",
+    "  node = root",
+    "  while node:",
+    "    if node.left is null:",
+    "      visit(node); node = node.right",
+    "    else:",
+    "      pred = rightmost node of node.left",
+    "      if pred.right is null:   # first visit",
+    "        pred.right = node; node = node.left",
+    "      else:                    # back via thread",
+    "        pred.right = null",
+    "        visit(node); node = node.right",
+  ],
   level: ["level_order(root):", "  queue = [root]", "  while queue is not empty:", "    node = queue.pop_front()", "    visit(node)", "    if node.left: queue.push(node.left)", "    if node.right: queue.push(node.right)"],
 };
 
-const NAMES = { pre: "Pre-order", in: "In-order", post: "Post-order", level: "Level-order" };
+const NAMES = { pre: "Pre-order", in: "In-order", post: "Post-order", level: "Level-order", iter: "Iterative in-order", morris: "Morris in-order" };
 
 export default {
   title: "Tree traversal",
@@ -31,6 +55,8 @@ export default {
         { value: "in", label: "In-order (left, node, right)" },
         { value: "post", label: "Post-order (left, right, node)" },
         { value: "level", label: "Level-order (breadth-first)" },
+        { value: "iter", label: "In-order with an explicit stack" },
+        { value: "morris", label: "In-order with no stack (Morris)" },
       ],
     },
     { name: "tree", label: "Tree (level order, null for gaps)", value: "8, 4, 12, 2, 6, 10, 14, 1, null, 5, 7", size: 30 },
@@ -47,11 +73,22 @@ export default {
     const subs = {};
     const out = [];
     const stack = [];
-    const rec = new Recorder(() => drawTree(root, { states, subs, top: 36 }).scene);
+    const threads = new Map(); // Morris: pred id -> node it temporarily points to
+    const rec = new Recorder(() => {
+      const { scene, pos } = drawTree(root, { states, subs, top: 36 });
+      for (const [pid, target] of threads) {
+        const a = pos.get(pid);
+        const b = pos.get(target.to.id);
+        scene.push({ k: "edge", id: `th-${pid}`, x1: a.x + 14, y1: a.y + 14, x2: b.x + 6, y2: b.y + 19, bend: -40, dashed: true, arrow: true, state: "new" });
+      }
+      return scene;
+    });
     const panels = () => [
       order === "level"
         ? { label: "Queue", items: stack.map((n) => ({ text: n.v, state: "new" })), empty: "empty" }
-        : { label: "Call stack", items: stack.map((n, i) => ({ text: n.v, state: i === stack.length - 1 ? "active" : undefined })), empty: "empty" },
+        : order === "morris"
+        ? { label: "Threads", items: [...threads.values()].map((t) => ({ text: `${t.from}→${t.to.v}`, state: "new" })), empty: "none" }
+        : { label: order === "iter" ? "Stack" : "Call stack", items: stack.map((n, i) => ({ text: n.v, state: i === stack.length - 1 ? "active" : undefined })), empty: "empty" },
       { label: "Output", items: out.map((v) => ({ text: v, state: "done" })), empty: "none yet" },
     ];
     const snap = (c, line) => rec.snap(c, { code: order, line, panels: panels() });
@@ -74,6 +111,61 @@ export default {
         snap(`Visit ${n.v}, then queue its children${n.l || n.r ? ` (${[n.l, n.r].filter(Boolean).map((c) => c.v).join(", ")})` : " (none)"}.`, 6);
       }
       snap(`Done: ${out.join(", ")}. This is the same idea as breadth-first search on a graph.`, null);
+      return { frames: rec.frames, code: CODE };
+    }
+
+    if (order === "iter") {
+      let node = root;
+      snap("The same in-order traversal, with the call stack made explicit. Nothing is recursive, so a very deep tree can't overflow the program's stack.", 2);
+      while (node || stack.length) {
+        while (node) {
+          stack.push(node);
+          states[node.id] = "path";
+          snap(`Push ${node.v} and step to its left child${node.l ? ` (${node.l.v})` : ", which is empty"}.`, 5);
+          node = node.l;
+        }
+        node = stack.pop();
+        states[node.id] = "active";
+        snap(`Nothing further left. Pop ${node.v}: everything smaller has been visited.`, 6);
+        visit(node);
+        snap(`Visit ${node.v}. Now handle its right subtree${node.r ? `, starting at ${node.r.v}` : ", which is empty"}.`, 7);
+        node = node.r;
+      }
+      snap(`Done: ${out.join(", ")}. The stack never held more than one path from the root, so its size is the tree's height.`, null);
+      return { frames: rec.frames, code: CODE };
+    }
+
+    if (order === "morris") {
+      // Threads are kept in a side map instead of being written into the
+      // tree, so drawing the tree never follows a cycle.
+      const right = (n) => threads.get(n.id)?.to ?? n.r;
+      let node = root;
+      snap("Morris traversal visits in-order with no stack and no recursion. It borrows empty right pointers to leave itself a way back up, then removes them.", 2);
+      while (node) {
+        if (states[node.id] !== "done") states[node.id] = "active";
+        if (!node.l) {
+          visit(node);
+          const next = right(node);
+          snap(`${node.v} has no left subtree. Visit it and go right${next ? ` to ${next.v}` : ""}${next && next !== node.r ? ", following a thread back up" : ""}.`, 5);
+          node = next;
+          continue;
+        }
+        let pred = node.l;
+        while (right(pred) && right(pred) !== node) pred = right(pred);
+        if (!right(pred)) {
+          threads.set(pred.id, { to: node, from: pred.v });
+          states[node.id] = "path";
+          snap(`First time at ${node.v}. Its in-order predecessor is ${pred.v} (rightmost in the left subtree), whose right pointer is empty. Point it at ${node.v} so we can find our way back, then go left.`, 9);
+          node = node.l;
+        } else {
+          threads.delete(pred.id);
+          visit(node);
+          const next = right(node);
+          snap(`Back at ${node.v} through the thread from ${pred.v}, so its left subtree is finished. Remove the thread, visit ${node.v}, go right${next && next !== node.r ? `, which follows another thread up to ${next.v}` : ""}.`, 12);
+          node = next;
+        }
+      }
+      snap(`Done: ${out.join(", ")}. Every thread was removed, so the tree is exactly as it was. Extra memory: a couple of pointers, no matter how big the tree.`, null);
       return { frames: rec.frames, code: CODE };
     }
 
@@ -116,3 +208,4 @@ export default {
     return { frames: rec.frames, code: CODE };
   },
 };
+
