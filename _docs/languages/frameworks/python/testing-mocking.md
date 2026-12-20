@@ -1,405 +1,225 @@
 ---
-title: Pytest + Unittest + Mocking
-description: Testing strategy and robust mocking patterns in Python, including sync/async/network/time/error scenarios.
+title: Testing with pytest and mocks
+description: Writing Python tests that catch real bugs. pytest tests, fixtures and parametrize, checking exceptions, temporary files, and unittest.mock done right (autospec, side effects for retries, AsyncMock, and patching where a name is looked up).
 permalink: /languages/frameworks/python/testing-mocking/
+level: Intermediate
+time: 30 min
+prereqs:
+  - /languages/functional-programming/
+next:
+  - /languages/frameworks/python/fastapi/
+requires:
+  python: [pytest]
 ---
 
-## Big Picture
+## What it's for
 
-For most Python teams, high-quality tests combine:
+Tests let you change code without fear: you make the change, run the suite, and know in seconds whether anything broke. **pytest** is the standard Python test runner. A test is a plain function whose name starts with `test_`, and a check is a plain `assert`; when one fails, pytest shows you the values on both sides. On top of that it gives you fixtures (reusable setup), parametrisation (one test, many inputs) and a large plugin ecosystem.
 
-- `pytest` for test execution ergonomics
-- `unittest` compatibility for legacy suites
-- `unittest.mock` for controlled dependency isolation
+**`unittest.mock`** (in the standard library) supplies stand-ins for the parts of a system you can't or shouldn't use in a test: a payment provider, an email service, the clock, the network. A mock records how it was called and returns whatever you tell it to, so you can test your code's logic in isolation and make rare situations (a timeout on the second attempt) happen on demand.
 
-The key is not "mock everything". Mock only boundaries you do not want in unit tests:
+## The mental model
 
-- network
-- filesystem
-- time
-- random/external side effects
+**A test has three parts: arrange, act, assert.** Set up the inputs, call the code, check the result. If a test needs a paragraph of setup, the code under test probably needs a simpler interface.
 
-## Test Pyramid (Pragmatic)
+**Fixtures are dependencies for tests.** A function decorated with `@pytest.fixture` builds something (a mock, a temporary database, a client). A test asks for it by naming it as a parameter. pytest has built-in fixtures too: `tmp_path` (a fresh directory), `monkeypatch` (temporary changes to attributes and environment variables), `capsys` (captured output).
 
-1. Unit tests: fast, isolated, heavy assertion coverage.
-2. Integration tests: real DB/service dependencies in controlled environment.
-3. End-to-end tests: critical user workflows only.
+**`parametrize` turns a table into tests.** `@pytest.mark.parametrize("country, expected", [...])` runs the test once per row and reports each row separately.
 
-## Example: Pytest Fixture + Parameterization
+**A mock is an object that says yes to everything, unless you constrain it.** `Mock()` accepts any attribute and any call. `create_autospec(RealClass)` only accepts the methods and arguments the real class has, so a typo or a changed signature fails the test instead of silently passing.
 
-```python
-import pytest
+**`return_value` and `side_effect` script the mock.** `return_value` is what a call returns. `side_effect` can be an exception to raise, a list of results to return (or raise) in order, or a function to call.
 
+**The best seam is a parameter.** The easiest code to test takes its collaborators as arguments (`checkout(gateway, ..., sleep=time.sleep)`). Then a test passes a fake directly, and patching isn't needed at all.
 
-def normalize_email(raw: str) -> str:
-    return raw.strip().lower()
+## A complete example
 
-
-@pytest.mark.parametrize(
-    "raw,expected",
-    [
-        (" Ada@Example.com ", "ada@example.com"),
-        ("BOB@EXAMPLE.COM", "bob@example.com"),
-    ],
-)
-def test_normalize_email(raw: str, expected: str) -> None:
-    assert normalize_email(raw) == expected
-```
-
-## Example: Unittest Style Test Case
+The code under test is a small checkout module: a tax calculation, a `checkout` function that calls a payment gateway and retries timeouts with backoff, a config loader and an async notifier. The tests cover each with the matching pytest or mock feature. Running the file runs pytest on itself.
 
 ```python
-import unittest
-
-
-def add(a: int, b: int) -> int:
-    return a + b
-
-
-class TestMath(unittest.TestCase):
-    def test_add(self) -> None:
-        self.assertEqual(add(2, 3), 5)
-```
-
-## Mocking Scenario 1: Replace External Function
-
-```python
-from unittest.mock import patch
-
-
-def get_exchange_rate() -> float:
-    raise RuntimeError("real external call")
-
-
-def convert(amount: float) -> float:
-    return amount * get_exchange_rate()
-
-
-@patch("__main__.get_exchange_rate", return_value=1.25)
-def test_convert(mock_rate):
-    assert convert(10.0) == 12.5
-    mock_rate.assert_called_once()
-```
-
-## Mocking Scenario 2: Simulate HTTP Success and Failure
-
-```python
-from unittest.mock import Mock, patch
-import requests
-
-
-def fetch_user_name(session: requests.Session, user_id: int) -> str:
-    r = session.get(f"https://api.example.com/users/{user_id}", timeout=5)
-    r.raise_for_status()
-    return r.json()["name"]
-
-
-def test_fetch_user_name_success():
-    session = Mock(spec=requests.Session)
-    response = Mock()
-    response.json.return_value = {"name": "Ada"}
-    response.raise_for_status.return_value = None
-    session.get.return_value = response
-
-    assert fetch_user_name(session, 7) == "Ada"
-
-
-def test_fetch_user_name_500():
-    session = Mock(spec=requests.Session)
-    response = Mock()
-    response.raise_for_status.side_effect = requests.HTTPError("500")
-    session.get.return_value = response
-
-    try:
-        fetch_user_name(session, 7)
-        assert False, "expected HTTPError"
-    except requests.HTTPError:
-        pass
-```
-
-## Mocking Scenario 3: Async Dependency with `AsyncMock`
-
-```python
-import pytest
-from unittest.mock import AsyncMock
-
-
-async def service_call(client, key: str) -> dict:
-    return await client.fetch(key)
-
-
-@pytest.mark.asyncio
-async def test_service_call_async():
-    client = AsyncMock()
-    client.fetch.return_value = {"ok": True}
-
-    out = await service_call(client, "abc")
-    assert out == {"ok": True}
-    client.fetch.assert_awaited_once_with("abc")
-```
-
-## Mocking Scenario 4: Ordered Side Effects (Retries)
-
-```python
-from unittest.mock import Mock
-
-
-def do_retrying(callable_obj, attempts=3):
-    for i in range(attempts):
-        try:
-            return callable_obj()
-        except Exception:
-            if i == attempts - 1:
-                raise
-
-
-def test_retry_eventual_success():
-    fn = Mock(side_effect=[RuntimeError("timeout"), "ok"])
-    assert do_retrying(fn) == "ok"
-```
-
-## Mocking Scenario 5: Environment and Time
-
-```python
-from unittest.mock import patch
-import os
-
-
-def is_prod() -> bool:
-    return os.getenv("APP_ENV") == "prod"
-
-
-def test_is_prod():
-    with patch.dict(os.environ, {"APP_ENV": "prod"}, clear=False):
-        assert is_prod() is True
-```
-
-## Tradeoffs
-
-### Pros
-
-- fast feedback loop
-- easier failure-path coverage
-- deterministic tests around unstable dependencies
-
-### Cons
-
-- over-mocking can hide integration failures
-- brittle patch paths can break silently during refactors
-- false confidence if contract with real dependency is never tested
-
-## Edge Cases and Gotchas
-
-1. Patch where used, not where defined:
-   patch the symbol in the module under test.
-2. Async tests need proper plugin/runtime:
-   use `pytest-asyncio` or equivalent.
-3. Mocking HTTP too deeply:
-   keep contract tests against real/stub server.
-4. Time-dependent logic:
-   patch time source consistently (not partially).
-5. Stateful mocks across tests:
-   avoid shared mutable mocks; prefer per-test fixtures.
-
-## Documentation Links
-
-- Pytest docs: [docs.pytest.org](https://docs.pytest.org/)
-- Pytest fixtures: [docs.pytest.org/en/stable/how-to/fixtures.html](https://docs.pytest.org/en/stable/how-to/fixtures.html)
-- Unittest docs: [docs.python.org/3/library/unittest.html](https://docs.python.org/3/library/unittest.html)
-- `unittest.mock`: [docs.python.org/3/library/unittest.mock.html](https://docs.python.org/3/library/unittest.mock.html)
-- `pytest-asyncio`: [pytest-asyncio.readthedocs.io](https://pytest-asyncio.readthedocs.io/)
-
-## Deep Dive Cookbook Additions
-
-### Test Double Matrix
-
-| Need | Preferred double |
-| --- | --- |
-| verify call arguments | `Mock` / `MagicMock` |
-| async dependency | `AsyncMock` |
-| external service contract | real stub/fake server |
-| filesystem behavior | temp dirs + real IO when cheap |
-
-### How-To: Patch Time Deterministically
-
-```python
-from datetime import datetime
-from unittest.mock import patch
-
-
-def now_iso() -> str:
-    return datetime.utcnow().isoformat()
-
-
-def test_now_iso_fixed():
-    fixed = datetime(2026, 1, 1, 0, 0, 0)
-    with patch("__main__.datetime") as dt:
-        dt.utcnow.return_value = fixed
-        assert now_iso().startswith("2026-01-01T00:00:00")
-```
-
-### How-To: Contract Test Against Stub HTTP Server
-
-```python
+import asyncio
 import json
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import requests
-
-
-class StubHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/users/7":
-            body = json.dumps({"name": "Ada"}).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        self.send_response(404)
-        self.end_headers()
-
-
-def test_contract_user_endpoint():
-    server = HTTPServer(("127.0.0.1", 0), StubHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        host, port = server.server_address
-        r = requests.get(f"http://{host}:{port}/users/7", timeout=3)
-        r.raise_for_status()
-        assert r.json() == {"name": "Ada"}
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=1)
-```
-
-### Operational Guidance
-
-1. Keep most tests deterministic and side-effect free.
-2. Use integration tests for boundaries mocks cannot faithfully simulate.
-3. Track flaky tests aggressively; quarantine and fix root causes quickly.
-4. Avoid asserting implementation details when behavior assertions are sufficient.
-
-## Cookbook: Designing Test Suites that Scale
-
-A reliable pattern for growing codebases:
-
-- fast unit tests around pure logic
-- integration tests around boundary adapters (DB, HTTP, filesystem)
-- contract tests for third-party interfaces
-- tiny number of end-to-end tests for critical user flows
-
-This balances speed with confidence.
-
-## Complete Example: Layered Tests for an API Adapter
-
-```python
-from __future__ import annotations
-
+import time
 from dataclasses import dataclass
-import httpx
+from pathlib import Path
+from unittest import mock
+
+import pytest
+
+# ---------------- The code under test ----------------
 
 
-class UserApiError(RuntimeError):
+class PaymentError(Exception):
     pass
 
 
+class PaymentGateway:
+    """Talks to a real payment provider over the network."""
+
+    def charge(self, customer_id: str, cents: int) -> str:
+        raise RuntimeError("tests must never reach the real gateway")
+
+
 @dataclass
-class UserApi:
-    client: httpx.Client
+class Receipt:
+    charge_id: str
+    cents: int
+    attempts: int
 
-    def get_name(self, user_id: int) -> str:
+
+def price_with_tax(cents: int, country: str) -> int:
+    rates = {"GB": 20, "DE": 19, "US": 0}
+    if country not in rates:
+        raise ValueError(f"unknown country {country!r}")
+    return cents + cents * rates[country] // 100
+
+
+def checkout(gateway: PaymentGateway, customer_id: str, cents: int,
+             retries: int = 3, sleep=time.sleep) -> Receipt:
+    """Charge a customer, retrying temporary failures with backoff.
+    The gateway and sleep are passed in, so tests can replace them."""
+    for attempt in range(1, retries + 1):
         try:
-            r = self.client.get(f"/users/{user_id}", timeout=3)
-            r.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise UserApiError("upstream call failed") from exc
-        return r.json()["name"]
+            return Receipt(gateway.charge(customer_id, cents), cents, attempt)
+        except TimeoutError:
+            if attempt == retries:
+                raise PaymentError(f"gave up after {retries} attempts")
+            sleep(0.1 * 2 ** (attempt - 1))
+
+
+def load_config(path: Path) -> dict:
+    config = json.loads(path.read_text())
+    config.setdefault("currency", "GBP")
+    return config
+
+
+async def notify(sender, user: str) -> bool:
+    await sender.send(user, "Your order is confirmed")
+    return True
+
+
+# ---------------- The tests ----------------
+
+
+@pytest.mark.parametrize("country, expected", [("GB", 1200), ("DE", 1190), ("US", 1000)])
+def test_price_with_tax(country, expected):
+    assert price_with_tax(1000, country) == expected
+
+
+def test_unknown_country_is_rejected():
+    with pytest.raises(ValueError, match="unknown country 'FR'"):
+        price_with_tax(1000, "FR")
+
+
+@pytest.fixture
+def gateway():
+    # spec= makes the mock reject methods the real class doesn't have.
+    return mock.create_autospec(PaymentGateway, instance=True)
+
+
+def test_checkout_charges_once(gateway):
+    gateway.charge.return_value = "ch_1"
+    receipt = checkout(gateway, "cus_9", 1200)
+    assert receipt == Receipt("ch_1", 1200, 1)
+    gateway.charge.assert_called_once_with("cus_9", 1200)
+
+
+def test_checkout_retries_then_succeeds(gateway):
+    # side_effect as a list: raise, raise, then return a value.
+    gateway.charge.side_effect = [TimeoutError, TimeoutError, "ch_2"]
+    sleeps = []
+    receipt = checkout(gateway, "cus_9", 500, sleep=sleeps.append)
+    assert receipt.attempts == 3
+    assert sleeps == [0.1, 0.2]  # backoff doubled, and no real waiting
+
+
+def test_checkout_gives_up(gateway):
+    gateway.charge.side_effect = TimeoutError
+    with pytest.raises(PaymentError, match="gave up after 3"):
+        checkout(gateway, "cus_9", 500, sleep=lambda s: None)
+    assert gateway.charge.call_count == 3
+
+
+def test_autospec_catches_typos(gateway):
+    with pytest.raises(AttributeError):
+        gateway.charge_card("cus_9", 500)  # no such method on the real class
+
+
+def test_load_config_uses_default_currency(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text('{"shop": "Ada\'s Books"}')
+    assert load_config(path) == {"shop": "Ada's Books", "currency": "GBP"}
+
+
+def test_patch_where_it_is_used(monkeypatch):
+    # checkout's default sleep was bound when the function was defined,
+    # so patching time.sleep now does not affect it.
+    calls = []
+    monkeypatch.setattr(time, "sleep", calls.append)
+    gw = mock.Mock()
+    gw.charge.side_effect = [TimeoutError, "ch_3"]
+    started = time.perf_counter()
+    checkout(gw, "cus_9", 100)
+    assert calls == []                                 # patch missed
+    assert time.perf_counter() - started >= 0.1       # real sleep happened
+
+
+def test_notify_awaits_sender():
+    sender = mock.AsyncMock()
+    assert asyncio.run(notify(sender, "ada")) is True
+    sender.send.assert_awaited_once_with("ada", "Your order is confirmed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
+# ...........                                                              [100%]
+# 11 passed
 ```
 
-Unit test with `MockTransport`:
+Two of those tests are worth reading closely.
 
-```python
-import httpx
+`test_checkout_retries_then_succeeds` makes the gateway time out twice and then succeed, and passes `sleeps.append` as the sleep function. The test proves the retry count **and** the backoff schedule (0.1 s, then 0.2 s) without waiting at all. That's the payoff of passing `sleep` in as a parameter.
 
+`test_patch_where_it_is_used` shows the most common mocking surprise. It patches `time.sleep`, but `checkout` captured the original `time.sleep` as its default argument when the module loaded, so the patch is never used and the test really sleeps. The rule is: **patch the name where the code looks it up, at the time it looks it up.** If a module does `from time import sleep`, you must patch `that_module.sleep`, not `time.sleep`. Passing dependencies in avoids the question entirely.
 
-def test_user_api_get_name_unit():
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"name": "Ada"})
+## Mistakes that bite
 
-    client = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://mock.local")
-    api = UserApi(client)
-    assert api.get_name(1) == "Ada"
-```
+- **Mocks without a spec.** A plain `Mock()` happily accepts `gateway.charge_card(...)` even though the real method is `charge`. The test passes and production fails. Use `create_autospec` or `Mock(spec=RealClass)`.
+- **Patching the wrong name.** `mock.patch("requests.get")` doesn't affect a module that did `from requests import get`. Patch `"mymodule.get"`, the name your code actually uses.
+- **Asserting on a mock method that doesn't exist.** `m.assert_called_once()` is real; a misspelled `m.assert_caled_once()` used to pass silently. Modern Python raises for names starting with `assert`, but autospec catches the rest.
+- **Testing the mock instead of the code.** If a test sets a return value and then asserts the code returned it, nothing was tested. Assert on decisions your code made: what it retried, what it computed, what it sent.
+- **Mocking everything.** Mock what's slow, external or non-deterministic (network, payment, clock, randomness). Don't mock your own pure functions or simple data classes; use the real ones, or the test stops reflecting reality.
+- **Real sleeps and real time.** Tests that sleep are slow, and tests that read the clock are flaky. Inject the clock and the sleep function, or use a library such as `time-machine` or `freezegun`.
+- **Shared state between tests.** A module-level list or a database that one test fills and another reads makes results depend on order. Build state in fixtures; `tmp_path` and fresh mocks make each test independent.
+- **Async mocks that aren't awaitable.** `Mock()` returned from an `await` raises `TypeError`. Use `AsyncMock`, and `assert_awaited_once_with` to check it was actually awaited, not just called.
 
-Contract test outline:
+## When to use it
 
-1. launch stub server with expected endpoint behavior
-2. run adapter against real network boundary
-3. assert status mapping, payload parsing, and error handling
+Use pytest for every Python project; it also runs `unittest`-style test classes, so it works with older suites. Use mocks at the boundaries: anything that crosses the network, costs money, sends messages, depends on the time, or is too slow to run hundreds of times. Keep a smaller set of integration tests that use the real things (a real database in a container, a sandbox payment account), because mocks only prove your code matches **your idea** of how the other system behaves.
 
-## Mocking Guidance by Scenario
+## Alternatives
 
-1. Pure unit logic: no mocks needed.
-2. Outbound HTTP call: mock transport or patch session client.
-3. Time-sensitive logic: patch time source once at module boundary.
-4. Randomness: inject RNG or patch random source deterministically.
-5. File IO: prefer temporary real files over deep mocks when cheap.
+| Option | Choose it when |
+| --- | --- |
+| `unittest` (standard library) | No dependency allowed, or an existing class-based suite |
+| Hypothesis | Generate hundreds of inputs automatically to find edge cases (property-based testing) |
+| pytest-asyncio or anyio | Many async tests; write them as `async def test_...` directly |
+| respx or `httpx.MockTransport` | Mock HTTP calls by URL instead of patching client methods (see [HTTPX](/languages/frameworks/python/httpx/)) |
+| Testcontainers | Integration tests against real Postgres, Redis or Kafka started in Docker |
 
-## How-To: Mock Multiple Sequential Failures
+## Check yourself
 
-```python
-from unittest.mock import Mock
+<details class="check">
+<summary>gateway.charge.side_effect = [TimeoutError, TimeoutError, "ch_2"]. What do three calls do?</summary>
+<p>The first two calls raise TimeoutError and the third returns "ch_2". A list side_effect is consumed in order; exceptions in it are raised, other values are returned.</p>
+</details>
 
+<details class="check">
+<summary>Your module does from time import sleep. Which name do you patch to stop it sleeping in a test?</summary>
+<p>yourmodule.sleep. The import copied the function into your module's namespace, so patching time.sleep changes a name your code no longer looks at.</p>
+</details>
 
-def retry_3(call):
-    for i in range(3):
-        try:
-            return call()
-        except RuntimeError:
-            if i == 2:
-                raise
-
-
-def test_retry_three_failures_then_error():
-    fn = Mock(side_effect=[RuntimeError("t1"), RuntimeError("t2"), RuntimeError("t3")])
-    try:
-        retry_3(fn)
-        assert False, "expected failure"
-    except RuntimeError as exc:
-        assert "t3" in str(exc)
-```
-
-## How-To: Mock Different Return Values by Input
-
-```python
-from unittest.mock import Mock
-
-
-def route_lookup(getter, key: str) -> str:
-    return getter(key)
-
-
-def test_mock_by_input():
-    getter = Mock(side_effect=lambda k: {"a": "alpha", "b": "beta"}[k])
-    assert route_lookup(getter, "a") == "alpha"
-    assert route_lookup(getter, "b") == "beta"
-```
-
-## Flaky Test Reduction Checklist
-
-1. remove real-time sleeps from tests
-2. avoid dependence on global mutable state
-3. run tests in random order periodically
-4. isolate network/filesystem unless intentionally integration testing
-5. use deterministic fixtures and explicit seeds for randomized tests
-
-## CI Strategy
-
-1. run fast unit suite on every commit
-2. run integration/contract suites in parallel jobs
-3. collect flaky-test history and gate releases on stability
-4. report code coverage by package and by critical path
+<details class="check">
+<summary>Why does the gateway fixture use create_autospec rather than Mock()?</summary>
+<p>An autospec mock only allows methods and signatures the real PaymentGateway has. A typo like charge_card, or calling charge with the wrong arguments, fails the test instead of passing silently.</p>
+</details>

@@ -1,295 +1,153 @@
 ---
-title: NumPy + SciPy
-description: Numerical computing and scientific algorithms in Python with vectorization-first design.
+title: NumPy and SciPy
+description: Numerical computing in Python. NumPy arrays, vectorised arithmetic and broadcasting, then SciPy for fitting models, solving equations and statistical tests, with the numerical habits that keep results trustworthy.
 permalink: /languages/frameworks/python/numpy-scipy/
+level: Intermediate
+time: 30 min
+prereqs:
+  - /languages/arrays/
+next:
+  - /languages/frameworks/python/pandas/
+requires:
+  python: [numpy, scipy]
 ---
 
-## Big Picture
+## What it's for
 
-`numpy` is the foundation for numeric arrays and vectorized compute.
+Python lists are flexible but slow for numbers: every element is a separate object, and every `+` goes through the interpreter. **NumPy** stores numbers in one contiguous block of memory with a single type, like a C array, and runs arithmetic on whole arrays in compiled code. A loop over a million numbers that takes half a second in plain Python takes a millisecond in NumPy. Nearly every numerical library in Python (pandas, scikit-learn, PyTorch, matplotlib) is built on NumPy arrays or speaks their format.
 
-`scipy` builds on NumPy for:
+**SciPy** sits on top and supplies the algorithms scientists and engineers reach for: optimisation and curve fitting, root finding, statistics and hypothesis tests, interpolation, integration, signal processing, sparse matrices and linear algebra. You describe the problem; SciPy runs a well-tested numerical method.
 
-- optimization
-- linear algebra wrappers
-- interpolation
-- signal processing
-- statistics
+## The mental model
 
-Use them when performance and numerical correctness matter more than convenience loops.
+**An array has a shape and a dtype.** `np.array([[1, 2, 3], [4, 5, 6]])` has shape `(2, 3)` and dtype `int64`. Every element has the same type, which is what makes it fast. Mixing in a float converts everything to float.
 
-## Core Concepts
+**Operations apply element by element.** `a * 2`, `a + b`, `np.sqrt(a)` and `a > 0` all produce a new array of the same shape. This is called vectorisation: you write the formula once, NumPy runs the loop.
 
-- `ndarray`: typed dense numeric array
-- vectorization: operate on arrays, not Python loops
-- broadcasting: shape-aware arithmetic expansion
-- SciPy submodules: focused algorithm packages
+**Broadcasting stretches smaller arrays to fit.** A `(3, 4)` grid minus a `(3, 1)` column subtracts each row's value from that whole row. Shapes are compared from the right; a dimension of size 1 is stretched to match. It's how you normalise rows or columns without a loop.
 
-## Example: Vectorized Feature Engineering
+**Axes say which direction to reduce.** `grid.mean(axis=0)` averages down the columns (one result per column); `axis=1` averages across each row. `keepdims=True` keeps the reduced axis as size 1, so the result broadcasts straight back against the original.
 
-```python
-import numpy as np
+**Masks select.** `a[a > 0]` keeps the positive elements; `np.flatnonzero(mask)` gives their positions. This replaces most `if` statements inside loops.
 
-x = np.array([1.0, 2.0, 3.0, 4.0])
-mean = x.mean()
-std = x.std()
+**SciPy takes functions and arrays.** You pass a Python function (the model, the equation, the thing to minimise) and NumPy arrays of data; SciPy calls your function many times and returns the answer, usually as an array or a result object.
 
-z = (x - mean) / std
-poly = np.column_stack([x, x**2, np.log1p(x)])
+## A complete example
 
-print(z)
-print(poly)
-```
-
-## Example: Optimization with SciPy
-
-```python
-from scipy.optimize import minimize
-
-
-def objective(v: tuple[float, float]) -> float:
-    x, y = v
-    return (x - 3) ** 2 + (y + 2) ** 2
-
-
-result = minimize(objective, x0=(0.0, 0.0), method="BFGS")
-print(result.x, result.fun)
-```
-
-## Example: Statistical Test
-
-```python
-from scipy import stats
-
-control = [10.2, 9.9, 10.5, 10.1, 9.8]
-treatment = [10.8, 10.9, 11.1, 10.7, 11.0]
-
-stat, p_value = stats.ttest_ind(control, treatment, equal_var=False)
-print(stat, p_value)
-```
-
-## Tradeoffs
-
-### Pros
-
-- major performance gain via native vectorized kernels
-- mature ecosystem for scientific and ML workflows
-- interoperates with pandas, PyTorch, scikit-learn
-
-### Cons
-
-- shape/dtype mistakes are common and can be subtle
-- numerical stability still needs careful thinking
-- memory copies can silently dominate runtime
-
-## Edge Cases and Gotchas
-
-1. Broadcasting surprises:
-   Always inspect array shapes before arithmetic.
-2. Copy vs view confusion:
-   slicing often returns views; mutation may affect source arrays.
-3. Float equality traps:
-   use `np.isclose`, not `==`, for most floating-point comparisons.
-4. Contiguous memory assumptions:
-   some operations copy arrays due to layout mismatches.
-5. Algorithm mismatch:
-   SciPy has many solvers; wrong method can fail silently or converge poorly.
-
-## Documentation Links
-
-- NumPy docs: [numpy.org/doc/stable](https://numpy.org/doc/stable/)
-- NumPy broadcasting: [numpy.org/doc/stable/user/basics.broadcasting.html](https://numpy.org/doc/stable/user/basics.broadcasting.html)
-- SciPy docs: [docs.scipy.org/doc/scipy](https://docs.scipy.org/doc/scipy/)
-- SciPy optimize: [docs.scipy.org/doc/scipy/reference/optimize.html](https://docs.scipy.org/doc/scipy/reference/optimize.html)
-- SciPy stats: [docs.scipy.org/doc/scipy/reference/stats.html](https://docs.scipy.org/doc/scipy/reference/stats.html)
-
-## Deep Dive Cookbook Additions
-
-### Numerical Reliability Practices
-
-1. Normalize scales before optimization.
-2. Use stable algorithms (avoid direct matrix inverse when possible).
-3. Check condition numbers for linear systems.
-4. Validate convergence criteria and solver status.
-
-### How-To: Solve Linear System Robustly
+Four everyday numerical jobs: finding faulty sensor readings, centring a grid of measurements, fitting a physical model to data and solving it, and testing whether a change really made a page faster.
 
 ```python
 import numpy as np
+from scipy import optimize, stats
 
-A = np.array([[3.0, 1.0], [1.0, 2.0]])
-b = np.array([9.0, 8.0])
 
-x = np.linalg.solve(A, b)
-print(x)
+def find_spikes(readings: np.ndarray, threshold: float = 3.5) -> np.ndarray:
+    """Indexes of readings far from the median, using the median absolute
+    deviation (MAD), which outliers can't drag around the way they drag
+    the mean and standard deviation."""
+    median = np.median(readings)
+    mad = np.median(np.abs(readings - median))
+    robust_z = 0.6745 * (readings - median) / mad
+    return np.flatnonzero(np.abs(robust_z) > threshold)
+
+
+def cooling(t, room, start, k):
+    """Newton's law of cooling: temperature after t minutes."""
+    return room + (start - room) * np.exp(-k * t)
+
+
+if __name__ == "__main__":
+    # 1. Whole-array arithmetic: no loops, one dtype, compiled speed.
+    temps = np.array([21.0, 21.4, 21.1, 35.2, 21.3, 20.9, 21.2, -4.0, 21.0, 21.3])
+    z = (temps - temps.mean()) / temps.std()
+    print("plain z-score flags:", np.flatnonzero(np.abs(z) > 3).tolist())
+    print("robust (MAD) flags: ", find_spikes(temps).tolist())
+
+    # 2. Broadcasting: a (3, 4) grid minus a (3, 1) column of row means.
+    grid = np.array([[20.0, 22.0, 24.0, 22.0],
+                     [30.0, 31.0, 29.0, 30.0],
+                     [10.0, 10.5, 11.0, 12.5]])
+    centered = grid - grid.mean(axis=1, keepdims=True)
+    print("row means:", grid.mean(axis=1).tolist())
+    print("centered:")
+    print(centered)
+
+    # 3. Fit a model to measurements with scipy.optimize.curve_fit.
+    minutes = np.arange(0, 60, 5, dtype=float)
+    wobble = np.array([0.3, -0.2, 0.1, -0.3, 0.2, 0.0, -0.1, 0.2, -0.2, 0.1, 0.0, -0.1])
+    measured = cooling(minutes, 22.0, 90.0, 0.05) + wobble
+    params, _ = optimize.curve_fit(cooling, minutes, measured, p0=[20, 80, 0.1])
+    room, start, k = params
+    print(f"fitted: room {room:.1f} C, start {start:.1f} C, k {k:.3f}/min")
+    # Solve the fitted model for when the coffee reaches 60 C.
+    t60 = optimize.brentq(lambda t: cooling(t, *params) - 60, 0, 120)
+    print(f"drinkable (60 C) after {t60:.1f} minutes")
+
+    # 4. Is the new page really faster? Welch's t-test on load times (ms).
+    old = np.array([212, 198, 230, 205, 221, 240, 199, 215, 226, 208], dtype=float)
+    new = np.array([190, 201, 185, 179, 210, 188, 195, 183, 199, 192], dtype=float)
+    result = stats.ttest_ind(new, old, equal_var=False)
+    print(f"mean old {old.mean():.1f} ms, new {new.mean():.1f} ms")
+    print(f"t = {result.statistic:.2f}, p = {result.pvalue:.4f}")
+    print("faster at the 5% level:", bool(result.pvalue < 0.05 and new.mean() < old.mean()))
+# plain z-score flags: []
+# robust (MAD) flags:  [3, 7]
+# row means: [22.0, 30.0, 11.0]
+# centered:
+# [[-2.   0.   2.   0. ]
+#  [ 0.   1.  -1.   0. ]
+#  [-1.  -0.5  0.   1.5]]
+# fitted: room 22.1 C, start 90.2 C, k 0.050/min
+# drinkable (60 C) after 11.6 minutes
+# mean old 215.4 ms, new 192.2 ms
+# t = -4.41, p = 0.0004
+# faster at the 5% level: True
 ```
 
-Prefer `solve` over computing `inv(A) @ b`.
+The first two lines are the interesting ones. The plain z-score found **no** outliers, even though 35.2 °C and −4.0 °C are obviously wrong: the two bad readings inflate the standard deviation so much that nothing is more than 3 deviations away. The median and the median absolute deviation (MAD) barely move when a few values are wild, so the robust version flags exactly readings 3 and 7. When your data might contain errors, prefer statistics that outliers can't drag.
 
-### How-To: Constrained Optimization (SciPy)
+`curve_fit` recovered the parameters used to generate the data (room 22, start 90, k 0.05) despite the noise, and `brentq` then solved the fitted model for the time it reaches 60 °C. The t-test says a 23 ms improvement this consistent would happen by chance about 4 times in 10,000 if the pages were really the same speed.
 
-```python
-from scipy.optimize import minimize
+## Mistakes that bite
 
+- **Looping over elements.** `for i in range(len(a)): out[i] = a[i] * 2` throws away NumPy's speed. Write `out = a * 2`. If a formula has an `if`, use `np.where(cond, x, y)` or a mask.
+- **Shapes that broadcast by accident.** A `(3,)` array and a `(3, 1)` array combine into a `(3, 3)` grid, not three values. Print `.shape` when a result looks too big, and use `keepdims=True` or `[:, None]` to say which way you mean.
+- **Views, not copies.** Slicing (`b = a[2:5]`) gives a view of the same memory: changing `b` changes `a`. Call `.copy()` when you need an independent array.
+- **Integer overflow and division.** An `int32` array silently wraps around at about 2.1 billion. Watch the dtype of counts and sums, and use `float64` for anything you'll divide.
+- **Comparing floats with `==`.** `0.1 + 0.2 == 0.3` is `False`. Use `np.isclose` or `np.allclose` with a tolerance.
+- **NaN spreading.** One `NaN` makes `a.sum()` and `a.mean()` return `NaN`. Find them with `np.isnan`, or use `np.nansum` and `np.nanmean` deliberately.
+- **Fits without a starting guess.** `curve_fit` and `minimize` start from `p0`. A bad or missing guess can converge to nonsense or fail. Give a realistic starting point and check the fitted values make sense.
+- **Reading p-values as effect sizes.** A tiny p-value means "unlikely to be chance", not "a big difference". Report the difference itself (23 ms here) next to it.
 
-def objective(v):
-    x, y = v
-    return (x - 1.5) ** 2 + (y - 2.5) ** 2
+## When to use it
 
-cons = ({"type": "ineq", "fun": lambda v: v[0] + v[1] - 2.0},)
-bounds = [(0, None), (0, None)]
+Use NumPy whenever you compute on many numbers at once: measurements, images (an image is a 3-D array), simulations, signals, matrices, model features. Use SciPy when the task has a standard numerical method behind it, such as fitting, optimising, integrating, interpolating or testing, instead of writing that method yourself. Numerical methods have edge cases that SciPy's implementations already handle.
 
-res = minimize(objective, x0=[0.1, 0.1], bounds=bounds, constraints=cons)
-print(res.success, res.x, res.fun)
-```
+NumPy is the wrong tool for labelled, mixed-type tables (pandas), for data with lots of text, and for small one-off calculations where a list and a loop are clearer.
 
-### How-To: Sparse Matrix Workflow
+## Alternatives
 
-```python
-import numpy as np
-from scipy import sparse
+| Option | Choose it when |
+| --- | --- |
+| [pandas](/languages/frameworks/python/pandas/) | Tables with named columns, mixed types, dates and missing values |
+| statsmodels | Regression and statistical models with full summaries and diagnostics |
+| scikit-learn | Machine learning: classification, clustering, model selection |
+| JAX or PyTorch | You need automatic gradients or a GPU |
+| Numba | A loop can't be vectorised; compile it to machine code with a decorator |
 
-rows = np.array([0, 0, 1, 2])
-cols = np.array([0, 2, 1, 2])
-vals = np.array([1.0, 2.0, 3.0, 4.0])
+## Check yourself
 
-m = sparse.csr_matrix((vals, (rows, cols)), shape=(3, 3))
-print(m.dot(np.array([1.0, 1.0, 1.0])))
-```
+<details class="check">
+<summary>Why did the plain z-score flag nothing in the sensor readings?</summary>
+<p>The two bad readings pulled the mean and inflated the standard deviation, so every reading, including the bad ones, ended up less than 3 standard deviations from the mean. The median and MAD are robust to a few extreme values.</p>
+</details>
 
-### Performance/Scale Guidance
+<details class="check">
+<summary>grid has shape (3, 4). What shape is grid.mean(axis=1), and why does the example pass keepdims=True?</summary>
+<p>(3,): one mean per row. With keepdims=True it is (3, 1), which broadcasts across each row of the (3, 4) grid, so each row has its own mean subtracted.</p>
+</details>
 
-- Profile memory copies and temporary arrays.
-- Prefer in-place ops when safe.
-- For very large or distributed workloads, hand off to specialized engines rather than forcing single-node NumPy.
-
-## Array Thinking (For Newcomers)
-
-Many beginners use NumPy as "a faster list". A better model is:
-
-- arrays have shape (`(rows, cols, ...)`) and dtype (`float64`, `int32`, ...)
-- operations are done over whole arrays, not one element at a time
-- broadcasting lets smaller arrays combine with larger arrays by matching trailing dimensions
-
-Before writing a transform, always write down expected input and output shapes.
-
-## Complete Example: Feature Matrix + Regularized Optimization
-
-```python
-from __future__ import annotations
-
-import numpy as np
-from scipy.optimize import minimize
-
-
-def build_features(x: np.ndarray) -> np.ndarray:
-    # x shape: (n_samples,)
-    # output shape: (n_samples, 4)
-    return np.column_stack([
-        np.ones_like(x),
-        x,
-        x**2,
-        np.log1p(np.clip(x, a_min=0.0, a_max=None)),
-    ])
-
-
-def ridge_loss(w: np.ndarray, X: np.ndarray, y: np.ndarray, lam: float) -> float:
-    pred = X @ w
-    residual = pred - y
-    mse = np.mean(residual**2)
-    reg = lam * np.sum(w[1:] ** 2)  # do not regularize bias term
-    return mse + reg
-
-
-def fit_ridge(X: np.ndarray, y: np.ndarray, lam: float = 0.1) -> np.ndarray:
-    w0 = np.zeros(X.shape[1], dtype=np.float64)
-    res = minimize(
-        ridge_loss,
-        x0=w0,
-        args=(X, y, lam),
-        method="L-BFGS-B",
-    )
-    if not res.success:
-        raise RuntimeError(f"optimizer failed: {res.message}")
-    return res.x
-
-
-def main() -> None:
-    rng = np.random.default_rng(7)
-    x = np.linspace(0.0, 10.0, 200)
-    noise = rng.normal(0.0, 0.3, size=x.shape[0])
-    y = 2.0 + 1.2 * x + 0.08 * (x**2) + noise
-
-    X = build_features(x)
-    w = fit_ridge(X, y, lam=0.01)
-
-    print("weights:", w)
-```
-
-## How-To: Numerical Stability Habits
-
-1. Scale features before optimization when magnitudes differ widely.
-2. Use `np.linalg.solve(A, b)` instead of `np.linalg.inv(A) @ b`.
-3. Prefer stable aggregations (`np.mean`, `np.log1p`, `np.expm1`) over naive formulas.
-4. Guard against divide-by-zero with explicit epsilon policy.
-5. Check condition number for linear systems (`np.linalg.cond`).
-
-## How-To: Validate Shape Contracts
-
-```python
-import numpy as np
-
-
-def assert_2d(name: str, a: np.ndarray) -> None:
-    if a.ndim != 2:
-        raise ValueError(f"{name} must be 2D, got shape={a.shape}")
-
-
-def matmul_checked(a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    assert_2d("a", a)
-    assert_2d("b", b)
-    if a.shape[1] != b.shape[0]:
-        raise ValueError(f"shape mismatch: {a.shape} x {b.shape}")
-    return a @ b
-```
-
-Shape assertions make failures immediate and understandable.
-
-## How-To: Sparse Pipeline for High-Dimensional Features
-
-```python
-import numpy as np
-from scipy import sparse
-from scipy.sparse.linalg import lsqr
-
-
-def sparse_regression() -> np.ndarray:
-    # Example sparse matrix with many zeros.
-    row = np.array([0, 0, 1, 2, 2, 3])
-    col = np.array([0, 3, 1, 2, 3, 1])
-    val = np.array([1.0, 0.5, 2.0, 3.0, 1.0, 4.0])
-
-    X = sparse.csr_matrix((val, (row, col)), shape=(4, 4))
-    y = np.array([1.0, 2.0, 3.0, 4.0])
-
-    result = lsqr(X, y)
-    return result[0]
-```
-
-## Troubleshooting Solver Failures
-
-If `scipy.optimize.minimize` fails or converges poorly:
-
-1. Confirm objective is finite at initialization.
-2. Check scale of input variables and objective value.
-3. Add simple bounds if domain is constrained.
-4. Try multiple initial points.
-5. Inspect `result.message`, `result.nit`, and gradient norm.
-
-## Performance Checklist
-
-1. Keep arrays contiguous when possible (`np.ascontiguousarray`).
-2. Minimize temporary allocations in tight loops.
-3. Prefer vectorized operations to Python-level loops.
-4. Use profiling to find copy-heavy operations.
-5. For giant workloads, consider chunking or parallel/distributed alternatives.
+<details class="check">
+<summary>b = a[:3]; b[0] = 99. What happens to a?</summary>
+<p>a[0] becomes 99 as well. Slices are views onto the same memory. Use a[:3].copy() for an independent array.</p>
+</details>
