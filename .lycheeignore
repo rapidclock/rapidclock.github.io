@@ -1,2 +1,4 @@
 http://127.0.0.1
 http://localhost
+# The site itself: canonical and og:url links point at pages that may not be deployed yet.
+^https://rapidclock\.github\.io

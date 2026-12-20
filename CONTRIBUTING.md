@@ -1,60 +1,38 @@
-# Contributing Guide
+# Contributing
 
-## Content Contract (Required for leaf pages)
+Thanks for helping. The full guide is [docs/authoring.md](docs/authoring.md);
+this page is the short version.
 
-Every leaf page in `Data Structures` and `Algorithms` should include:
+## Adding or changing a page
 
-1. Basic explanation (2-6 short paragraphs)
-2. Detailed explanation (invariants, failure modes, tradeoffs)
-3. Complexity section with time and space
-4. At least one illustration (`mermaid` or static diagram)
-5. Pseudocode
-6. Full working examples in:
-   - Python (3.12+)
-   - Rust (stable, edition 2021)
-   - Go (1.23+)
+1. Copy the matching template from [templates/](templates/) into `_docs/`, at
+   the path that should become the page's URL.
+2. Fill in the front matter (`title`, `description`, `level`, `time`,
+   `prereqs`, `next`, and `requires` if the examples use packages).
+3. Add the page to `_data/navigation.yml`, in learning order.
+4. Write the required sections for the page type. For data structures and
+   algorithms, that includes where it's used, when to use it, its drawbacks,
+   and what to use instead.
+5. Make every example a complete Python, Rust and Go program with its expected
+   output in comments, and check it with
+   `python3 scripts/check_examples.py --show _docs/your/page.md`.
+6. Topic pages need an interactive visual; see "Writing a visualization" in
+   the authoring guide.
 
-`Languages` pages should prioritize short, practical snippets.
+## Before opening a pull request
 
-## Code Quality Rules
-
-- Use idiomatic style for each language.
-- Keep snippets executable with minimal setup.
-- Avoid pseudo-APIs and placeholders.
-- Add comments only where they clarify non-obvious behavior.
-
-## Library Policy
-
-- Use standard library first.
-- If stdlib is insufficient, include:
-  - one recommended library
-  - one to two popular alternatives
-  - official documentation/GitHub links
-
-## Hierarchy and URLs
-
-- Keep pages under `_docs/` and follow hierarchy-based paths.
-- Add/update navigation in `_data/navigation.yml`.
-- Use simple, stable slugs.
-
-## Styling and Components
-
-- Use the existing tab structure:
-
-```html
-<div class="code-tabs">
-  <div class="tab-panel" data-lang="python" markdown="1">...</div>
-  <div class="tab-panel" data-lang="rust" markdown="1">...</div>
-  <div class="tab-panel" data-lang="go" markdown="1">...</div>
-</div>
+```bash
+python3 scripts/validate_content.py --strict
+python3 scripts/check_examples.py _docs/your/page.md
+npx markdownlint-cli2 "_docs/**/*.md"
+bundle exec jekyll build
+node scripts/smoke_visuals.js /your/page/   # if it has a visual
 ```
 
-- Missing language implementations should be treated as incomplete work.
+## Style in one paragraph
 
-## CI Expectations
-
-PRs should pass:
-
-- Markdown lint
-- Link checks
-- Jekyll build
+Write for a capable person meeting the idea for the first time. Start from a
+concrete problem, build the model in small steps, show before you name, and
+say why, not only what. Use plain words and full sentences, be honest about
+trade-offs, and check every output and claim by running the code or reading
+the official documentation.

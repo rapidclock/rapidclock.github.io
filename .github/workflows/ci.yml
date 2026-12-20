@@ -17,19 +17,8 @@ jobs:
             **/*.md
             !vendor/**
 
-      - name: Link check
-        uses: lycheeverse/lychee-action@v2
-        with:
-          args: >-
-            --verbose
-            --no-progress
-            --exclude-path .github
-            --exclude-path vendor
-            --exclude-file .lycheeignore
-            "**/*.md"
-
       - name: Content structure checks
-        run: python3 scripts/validate_content.py
+        run: python3 scripts/validate_content.py --strict
 
       - name: JavaScript syntax
         run: |
@@ -70,3 +59,17 @@ jobs:
           bundler-cache: true
       - name: Build site
         run: bundle exec jekyll build
+
+      # Check links in the built HTML, where Liquid has already turned
+      # {{ '/x/' | relative_url }} into real paths and root-relative links
+      # can be resolved against _site.
+      - name: Link check
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --root-dir ${{ github.workspace }}/_site
+            --exclude-file .lycheeignore
+            --max-retries 3
+            --accept 200,206,429
+            "_site/**/*.html"
