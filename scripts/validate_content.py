@@ -175,6 +175,12 @@ def main() -> int:
                     errors.append(f"{rel}: code block line '{line.strip()}' contains '{{{{' or '{{%', which Liquid will try to run. Add a space ('{{ {{') or a line break.")
                     break
 
+        # kramdown keeps the backslash of \| inside a code span in a table.
+        for line in text.splitlines():
+            if line.startswith("|") and re.search(r"`[^`]*\\\|[^`]*`", line):
+                errors.append(f"{rel}: table cell has \\| inside backticks, which renders with the backslash. Use <code>a &#124; b</code>.")
+                break
+
         kind = page_kind(path)
         if not kind:
             continue
