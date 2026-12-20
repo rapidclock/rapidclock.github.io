@@ -1,817 +1,523 @@
 ---
-title: Go
-description: Detailed Go language features, runtime model, and idiomatic patterns.
+title: "Go: Simple Pieces That Compose"
+description: The language features that shape Go code. Values, pointers and zero values, structs and embedding, interfaces satisfied implicitly, errors as values, defer, goroutines, channels and select, context, and generics.
 permalink: /languages/language-features/go/
+level: Intermediate
+time: 40 min
+prereqs:
+  - /languages/basic-syntax-cheatsheet/
+next:
+  - /languages/language-specifics/go-patterns/
+  - /languages/general/detailed-concurrency/
 ---
 
-## Big Picture
+## Why it matters
 
-Go optimizes for simplicity, readability, fast builds, and production concurrency.
+Go was designed at Google for large teams writing network services, and it shows. The language is deliberately small: no classes, no inheritance, no exceptions, few ways to do any one thing. Code written by different people looks the same (`gofmt` settles formatting for everyone), compiles in seconds into a single static binary, and runs thousands of concurrent tasks cheaply. Docker, Kubernetes, Terraform and Prometheus are written in it.
 
-Core characteristics:
+The flip side is that Go's power comes from **combining** a few features well: small interfaces, embedded structs, errors you wrap with context, goroutines that talk over channels. People coming from other languages often try to recreate class hierarchies or exceptions and end up fighting the language. This page shows the features as they're meant to be used.
 
-- lightweight goroutines and channels
-- explicit error returns
-- structural interfaces
-- simple, predictable standard library
+## The mental model
 
-## 1. Packages and Modules
+### Step 1: Values are copied; pointers share
 
-Go organizes code by packages and modules.
+Assignment and function calls copy values. A struct passed to a function is a copy, so changes inside don't affect the caller, unless you pass a pointer (`*T`). Maps, slices and channels are small headers pointing at shared data, so copying them shares the contents. The visual below steps through each case.
+
+### Step 2: Every type has a useful zero value
+
+A declared but unassigned variable is never garbage: numbers are `0`, strings `""`, pointers, maps, slices and interfaces `nil`, and structs have every field zeroed. Good Go types are designed so their zero value is ready to use: a `sync.Mutex{}` is an unlocked mutex, a `bytes.Buffer{}` is an empty buffer.
+
+### Step 3: Interfaces are satisfied implicitly
+
+An interface lists methods. Any type that has those methods satisfies it automatically, with no `implements` declaration. So interfaces are usually small (one or two methods) and defined by the code that **uses** them, not the code that implements them.
+
+### Step 4: Errors are ordinary return values
+
+A function that can fail returns an `error` as its last result. The caller checks it immediately with `if err != nil`, adds context, and returns it. Failure handling is visible on every line where it can happen. `panic` exists, but it's for programming bugs, not for expected failures.
+
+### Step 5: Concurrency is built in
+
+`go f()` runs `f` in a goroutine, a lightweight thread managed by Go's runtime (a few KB of stack, so you can have hundreds of thousands). Goroutines communicate through **channels**, and `select` waits on several channel operations at once.
+
+## Try it yourself
+
+Step through what happens when you copy a struct, take a pointer to it, and copy a map.
+
+{% include viz.html type="memory-model" scenario="go-values" %}
+
+## Structs, methods and embedding
+
+Methods are functions with a **receiver**. A pointer receiver (`func (c *Counter) Add()`) can change the value; a value receiver works on a copy. Go has no inheritance; instead, you **embed** one struct in another, and the outer struct gets the inner one's fields and methods "promoted" so they can be called directly. It's composition with convenient syntax.
 
 ```go
-package mathx
+package main
 
-func Add(a, b int) int {
-    return a + b
+import (
+	"fmt"
+	"sync"
+)
+
+// The zero value is ready to use: no constructor needed.
+type Counter struct {
+	mu     sync.Mutex
+	counts map[string]int
+}
+
+func (c *Counter) Add(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.counts == nil {
+		c.counts = make(map[string]int)
+	}
+	c.counts[key]++
+}
+
+func (c *Counter) Get(key string) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.counts[key] // a nil map reads as zero values
+}
+
+type Timestamps struct {
+	Created, Updated string
+}
+
+func (t *Timestamps) Touch(now string) { t.Updated = now }
+
+// Article embeds Timestamps: its fields and methods are promoted.
+type Article struct {
+	Title string
+	Timestamps
+}
+
+type Point struct{ X, Y int }
+
+func (p Point) Moved(dx int) Point { p.X += dx; return p } // value receiver: works on a copy
+func (p *Point) Move(dx int)       { p.X += dx }           // pointer receiver: changes p
+
+func main() {
+	var c Counter // zero value, used directly
+	for _, word := range []string{"go", "rust", "go"} {
+		c.Add(word)
+	}
+	fmt.Println(c.Get("go"), c.Get("python")) // 2 0
+
+	a := Article{Title: "Embedding", Timestamps: Timestamps{Created: "mon"}}
+	a.Touch("tue")                             // promoted method
+	fmt.Println(a.Title, a.Created, a.Updated) // Embedding mon tue
+
+	p := Point{1, 2}
+	q := p.Moved(10)
+	fmt.Println(p, q) // {1 2} {11 2}
+	p.Move(5)         // Go takes &p for you
+	fmt.Println(p)    // {6 2}
 }
 ```
 
-## 2. Structural Typing with Interfaces
+## Interfaces
 
-Types satisfy interfaces implicitly by method set.
+Because interfaces are satisfied implicitly, the standard library's tiny interfaces fit everywhere. `io.Reader` has one method, `Read`, and files, network connections, HTTP bodies, gzip streams and `strings.NewReader` all implement it, so a function written against `io.Reader` works with all of them. A **type switch** recovers the concrete type when you need it.
+
+```go
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strings"
+)
+
+// Defined where it's used, with only the method we need.
+type Notifier interface {
+	Notify(to, msg string) error
+}
+
+type Email struct{ From string }
+
+func (e Email) Notify(to, msg string) error {
+	fmt.Printf("  email %s -> %s: %s\n", e.From, to, msg)
+	return nil
+}
+
+type Recorder struct{ Sent []string } // a fake for tests
+
+func (r *Recorder) Notify(to, msg string) error {
+	r.Sent = append(r.Sent, to+": "+msg)
+	return nil
+}
+
+func welcome(n Notifier, user string) error {
+	return n.Notify(user, "welcome aboard")
+}
+
+// Works with any io.Reader: files, sockets, HTTP bodies, strings.
+func countLines(r io.Reader) (int, error) {
+	sc := bufio.NewScanner(r)
+	n := 0
+	for sc.Scan() {
+		n++
+	}
+	return n, sc.Err()
+}
+
+type Shape interface{ Area() float64 }
+type Square struct{ S float64 }
+type Circle struct{ R float64 }
+
+func (s Square) Area() float64 { return s.S * s.S }
+func (c Circle) Area() float64 { return 3.14159 * c.R * c.R }
+
+// fmt.Println uses this when it exists (the fmt.Stringer interface).
+func (s Square) String() string { return fmt.Sprintf("square(%g)", s.S) }
+
+func describe(v any) string {
+	switch x := v.(type) {
+	case Square:
+		return "a square of side " + fmt.Sprint(x.S)
+	case Shape:
+		return fmt.Sprintf("some shape with area %.1f", x.Area())
+	case string:
+		return "the text " + x
+	default:
+		return fmt.Sprintf("a %T", x)
+	}
+}
+
+func main() {
+	_ = welcome(Email{From: "team@example.com"}, "ada@example.com")
+	//   email team@example.com -> ada@example.com: welcome aboard
+	rec := &Recorder{}
+	_ = welcome(rec, "grace@example.com")
+	fmt.Println(rec.Sent) // [grace@example.com: welcome aboard]
+
+	n, _ := countLines(strings.NewReader("one\ntwo\nthree\n"))
+	fmt.Println(n) // 3
+
+	fmt.Println(Square{2})                                     // square(2)
+	fmt.Println(describe(Square{3}), "|", describe(Circle{1})) // a square of side 3 | some shape with area 3.1
+	fmt.Println(describe("hi"), "|", describe(42))             // the text hi | a int
+}
+```
+
+## Errors as values
+
+An `error` is any value with an `Error() string` method. Return it, check it, and wrap it with context using `fmt.Errorf("doing X: %w", err)`. Callers can then ask what's inside the chain: `errors.Is(err, ErrNotFound)` compares against a **sentinel** error value, and `errors.As(err, &target)` extracts a specific error **type** with its fields.
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+var ErrNotFound = errors.New("not found") // a sentinel: compare with errors.Is
+
+// A custom error type carries details: extract with errors.As.
+type ValidationError struct {
+	Field, Problem string
+}
+
+func (e *ValidationError) Error() string { return e.Field + " " + e.Problem }
+
+var users = map[int]string{1: "ada"}
+
+func findUser(id int) (string, error) {
+	name, ok := users[id]
+	if !ok {
+		return "", fmt.Errorf("user %d: %w", id, ErrNotFound)
+	}
+	return name, nil
+}
+
+func rename(id int, newName string) error {
+	if len(newName) < 2 {
+		return &ValidationError{Field: "name", Problem: "is too short"}
+	}
+	if _, err := findUser(id); err != nil {
+		return fmt.Errorf("rename: %w", err) // add context, keep the cause
+	}
+	users[id] = newName
+	return nil
+}
+
+func main() {
+	for _, tc := range []struct {
+		id   int
+		name string
+	}{
+		{1, "Ada L"}, {7, "Grace"}, {1, "x"},
+	} {
+		err := rename(tc.id, tc.name)
+		var ve *ValidationError
+		switch {
+		case err == nil:
+			fmt.Println("ok:", users[tc.id])
+		case errors.Is(err, ErrNotFound):
+			fmt.Println("404:", err)
+		case errors.As(err, &ve):
+			fmt.Println("400: field", ve.Field, "-", ve.Problem)
+		default:
+			fmt.Println("500:", err)
+		}
+	}
+	// ok: Ada L
+	// 404: rename: user 7: not found
+	// 400: field name - is too short
+}
+```
+
+Wrapping with `%w` gives you both a readable message ("rename: user 7: not found") **and** a machine-checkable cause. Using `%v` instead would produce the same text but break `errors.Is`.
+
+## defer, panic and recover
+
+`defer` schedules a call to run when the surrounding function returns, however it returns. Use it right after acquiring something: `f, err := os.Open(p)` followed by `defer f.Close()`. Deferred calls run in reverse order. `panic` stops normal execution and unwinds the stack, running deferred calls; `recover` inside a deferred function stops the unwinding. Servers use that pair at the edge of each request so one bug doesn't crash the whole process.
 
 ```go
 package main
 
 import "fmt"
 
-type Speaker interface {
-    Speak() string
+func steps() {
+	for i := 1; i <= 3; i++ {
+		defer fmt.Println("  deferred", i) // arguments are evaluated now, call runs later
+	}
+	fmt.Println("  body done")
 }
 
-type Dog struct{}
+// safely turns a panic inside fn into an ordinary error.
+func safely(fn func()) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recovered: %v", r) // named result can be set here
+		}
+	}()
+	fn()
+	return nil
+}
 
-func (Dog) Speak() string { return "woof" }
+func main() {
+	steps()
+	//   body done
+	//   deferred 3
+	//   deferred 2
+	//   deferred 1
 
-func talk(s Speaker) {
-    fmt.Println(s.Speak())
+	err := safely(func() {
+		var m map[string]int
+		m["boom"] = 1 // writing to a nil map panics
+	})
+	fmt.Println(err) // recovered: assignment to entry in nil map
+
+	err = safely(func() {
+		items := []int{1, 2, 3}
+		i := 5
+		fmt.Println(items[i])
+	})
+	fmt.Println(err) // recovered: runtime error: index out of range [5] with length 3
 }
 ```
 
-## 3. Composition over Inheritance (Embedding)
+## Goroutines, channels and select
 
-Go favors composition with struct embedding.
-
-```go
-package main
-
-import "fmt"
-
-type Logger struct{}
-
-func (Logger) Log(msg string) {
-    fmt.Println("log:", msg)
-}
-
-type Service struct {
-    Logger
-}
-```
-
-## 4. Error Returns and Wrapping
-
-Idiomatic Go uses explicit error values.
+A goroutine is started with `go`. A channel is a typed pipe between goroutines: `ch <- v` sends, `v := <-ch` receives, and both block until the other side is ready (for an unbuffered channel). Closing a channel tells receivers no more values are coming, and `for v := range ch` stops when it's closed. `select` waits on several channel operations and runs whichever is ready first, which is how you add timeouts and cancellation.
 
 ```go
 package main
 
 import (
-    "fmt"
-    "strconv"
+	"context"
+	"fmt"
+	"sync"
+	"time"
 )
 
-func parsePort(raw string) (int, error) {
-    p, err := strconv.Atoi(raw)
-    if err != nil {
-        return 0, fmt.Errorf("invalid port: %w", err)
-    }
-    return p, nil
+type result struct {
+	id      int
+	squared int
 }
-```
 
-## 5. `defer`, `panic`, `recover`
+// Three workers read jobs from one channel and send results to another.
+func squareAll(nums []int) []int {
+	jobs := make(chan int)
+	results := make(chan result)
 
-Use `defer` for cleanup; reserve panic for truly exceptional programmer faults.
+	var wg sync.WaitGroup
+	for w := 0; w < 3; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs { // ends when jobs is closed
+				results <- result{i, nums[i] * nums[i]}
+			}
+		}()
+	}
+	go func() {
+		for i := range nums {
+			jobs <- i
+		}
+		close(jobs)
+	}()
+	go func() {
+		wg.Wait()      // all workers finished
+		close(results) // so the range below can end
+	}()
 
-```go
-package main
+	out := make([]int, len(nums))
+	for r := range results {
+		out[r.id] = r.squared // results arrive in any order; the id puts them back
+	}
+	return out
+}
 
-import "fmt"
+func slowLookup(ctx context.Context, d time.Duration) (string, error) {
+	select {
+	case <-time.After(d):
+		return "found it", nil
+	case <-ctx.Done(): // cancelled or timed out
+		return "", ctx.Err()
+	}
+}
 
 func main() {
-    defer fmt.Println("cleanup")
-    fmt.Println("work")
+	fmt.Println(squareAll([]int{1, 2, 3, 4, 5})) // [1 4 9 16 25]
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	fmt.Println(slowLookup(ctx, 10*time.Millisecond))  // found it <nil>
+	fmt.Println(slowLookup(ctx, 200*time.Millisecond)) //  context deadline exceeded
+
+	done := make(chan struct{})
+	ticks := 0
+	go func() {
+		time.Sleep(35 * time.Millisecond)
+		close(done)
+	}()
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+loop:
+	for {
+		select {
+		case <-ticker.C:
+			ticks++
+		case <-done:
+			break loop
+		}
+	}
+	fmt.Println(ticks >= 2) // true
 }
 ```
 
-## 6. Slices as Core Sequence Type
+`context.Context` is the standard way to carry deadlines and cancellation through a call chain: every function that might block takes a `ctx` as its first parameter and gives up when `ctx.Done()` closes. The [concurrency guide](/languages/general/detailed-concurrency/) covers locks, races and the race detector in depth, and [Go patterns](/languages/language-specifics/go-patterns/) covers worker pools, pipelines and errgroup.
 
-Slices are views over arrays with length/capacity semantics.
+## Generics
 
-```go
-package main
-
-import "fmt"
-
-func main() {
-    s := []int{1, 2, 3}
-    s = append(s, 4)
-    fmt.Println(len(s), cap(s), s)
-}
-```
-
-## 7. Maps and `comma ok`
-
-Maps return zero value on missing key; use `comma ok` to test presence.
-
-```go
-m := map[string]int{"a": 1}
-v, ok := m["b"]
-fmt.Println(v, ok)
-```
-
-## 8. Goroutines and Channels
-
-Concurrency is a language-level feature.
-
-```go
-package main
-
-import "fmt"
-
-func main() {
-    ch := make(chan int)
-    go func() {
-        ch <- 42
-    }()
-    fmt.Println(<-ch)
-}
-```
-
-## 9. `context` for cancellation and deadlines
-
-Context is the standard mechanism for request-scoped cancellation.
+Since Go 1.18, functions and types can take **type parameters**. A constraint says what the type must support: `any` for anything, `comparable` for types usable with `==` and as map keys, `cmp.Ordered` for types with `<`. Generics are best for containers and algorithms that are otherwise copy-pasted per type; for behaviour, interfaces are still the first choice.
 
 ```go
 package main
 
 import (
-    "context"
-    "fmt"
-    "time"
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
 )
 
-func main() {
-    ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-    defer cancel()
-
-    select {
-    case <-time.After(2 * time.Second):
-        fmt.Println("done")
-    case <-ctx.Done():
-        fmt.Println("cancelled", ctx.Err())
-    }
-}
-```
-
-## 10. Generics
-
-Go generics support type parameters with interface constraints.
-
-```go
-package main
-
-import "fmt"
-
-type Number interface {
-    ~int | ~int64 | ~float64
+func Map[T, U any](items []T, f func(T) U) []U {
+	out := make([]U, 0, len(items))
+	for _, it := range items {
+		out = append(out, f(it))
+	}
+	return out
 }
 
-func Sum[T Number](xs []T) T {
-    var out T
-    for _, x := range xs {
-        out += x
-    }
-    return out
+func MaxBy[T any, K cmp.Ordered](items []T, key func(T) K) (T, bool) {
+	var best T
+	if len(items) == 0 {
+		return best, false
+	}
+	best = items[0]
+	for _, it := range items[1:] {
+		if key(it) > key(best) {
+			best = it
+		}
+	}
+	return best, true
 }
 
-func main() {
-    fmt.Println(Sum([]int{1, 2, 3}))
+// A generic type: a stack of anything.
+type Stack[T any] struct{ items []T }
+
+func (s *Stack[T]) Push(v T) { s.items = append(s.items, v) }
+func (s *Stack[T]) Pop() (T, bool) {
+	var zero T
+	if len(s.items) == 0 {
+		return zero, false
+	}
+	v := s.items[len(s.items)-1]
+	s.items = s.items[:len(s.items)-1]
+	return v, true
 }
-```
 
-## 11. Standard Tooling Culture
-
-First-class tooling is part of language design:
-
-- `go test`
-- `go fmt`
-- `go vet`
-- race detector (`-race`)
-
-## 12. Goroutine Design Patterns (Production Guide)
-
-Goroutines are cheap, but not free.
-
-Most production bugs come from lifecycle mistakes:
-
-- no shutdown path
-- no cancellation propagation
-- no backpressure
-- no error propagation contract
-
-Use explicit patterns so the lifecycle is obvious to readers.
-
-### Pattern 1: One-Shot Async Task + Done Channel
-
-#### Basic Idea
-
-Run one background task and wait for a completion signal.
-
-#### Pros
-
-- simple mental model
-- minimal moving parts
-
-#### Cons
-
-- weak error/cancellation model unless added explicitly
-
-#### When To Use
-
-- short independent task where caller must wait for completion
-
-#### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "time"
-)
-
-func main() {
-    done := make(chan struct{})
-
-    go func() {
-        defer close(done)
-        time.Sleep(100 * time.Millisecond)
-        fmt.Println("background work complete")
-    }()
-
-    <-done
-    fmt.Println("main exiting")
-}
-```
-
-#### Gotchas
-
-- Always signal completion on all code paths (`defer close(done)` helps).
-- Avoid unbuffered "fire-and-forget" sends with no receiver.
-
-### Pattern 2: Fan-Out + Join (`sync.WaitGroup`)
-
-#### Basic Idea
-
-Start multiple goroutines for independent work, then join all of them.
-
-#### Pros
-
-- easy parallelization of independent tasks
-- no channel needed if no data return path
-
-#### Cons
-
-- no built-in cancellation or error aggregation
-
-#### When To Use
-
-- independent computations where all tasks should finish
-
-#### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-func main() {
-    tasks := []int{2, 4, 6, 8}
-    var wg sync.WaitGroup
-
-    for _, n := range tasks {
-        n := n // capture loop value
-        wg.Add(1)
-        go func() {
-            defer wg.Done()
-            fmt.Println(n * n)
-        }()
-    }
-
-    wg.Wait()
-}
-```
-
-#### Gotchas
-
-- Capture loop variable (`n := n`) before launching goroutine.
-- Call `Add` before starting the goroutine.
-
-### Pattern 3: Worker Pool (Bounded Concurrency)
-
-#### Basic Idea
-
-Keep a fixed number of workers consuming jobs from a channel.
-
-#### Pros
-
-- bounded memory/CPU pressure
-- natural backpressure via channel capacity
-
-#### Cons
-
-- more wiring than naive goroutine-per-job
-- shutdown protocol must be explicit
-
-#### When To Use
-
-- many homogeneous jobs (I/O, parsing, ETL tasks)
-
-#### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-func worker(id int, jobs <-chan int, results chan<- int, wg *sync.WaitGroup) {
-    defer wg.Done()
-    for j := range jobs {
-        results <- j * j
-        fmt.Printf("worker %d processed %d\n", id, j)
-    }
+func Count[K comparable](items []K) map[K]int {
+	m := make(map[K]int)
+	for _, it := range items {
+		m[it]++
+	}
+	return m
 }
 
 func main() {
-    const workers = 3
-    jobs := make(chan int, 8)
-    results := make(chan int, 8)
+	words := []string{"go", "generics", "are", "here"}
+	fmt.Println(Map(words, strings.ToUpper))                      // [GO GENERICS ARE HERE]
+	fmt.Println(Map(words, func(s string) int { return len(s) })) // [2 8 3 4]
 
-    var wg sync.WaitGroup
-    for i := 0; i < workers; i++ {
-        wg.Add(1)
-        go worker(i, jobs, results, &wg)
-    }
+	longest, _ := MaxBy(words, func(s string) int { return len(s) })
+	fmt.Println(longest) // generics
 
-    for j := 1; j <= 8; j++ {
-        jobs <- j
-    }
-    close(jobs)
+	var s Stack[int]
+	s.Push(1)
+	s.Push(2)
+	v, _ := s.Pop()
+	fmt.Println(v) // 2
 
-    go func() {
-        wg.Wait()
-        close(results)
-    }()
-
-    for r := range results {
-        fmt.Println("result:", r)
-    }
+	fmt.Println(Count([]string{"a", "b", "a"})["a"]) // 2
+	fmt.Println(slices.Max([]float64{2.5, 9.1, 3}))  // 9.1  (the standard library is generic too)
 }
 ```
 
-#### Gotchas
-
-- Close job channel from producer side only.
-- Do not close results channel from workers; close once all workers are done.
-
-### Pattern 4: Pipeline Stages
-
-#### Basic Idea
-
-Compose stages where each stage reads from one channel and writes to another.
-
-#### Pros
-
-- clean stage separation
-- streaming behavior (low memory)
-
-#### Cons
-
-- cancellation/early-stop logic must be deliberate
-
-#### When To Use
-
-- transform flows: read -> parse -> filter -> aggregate
-
-#### Example
-
-```go
-package main
-
-import "fmt"
-
-func generate(nums ...int) <-chan int {
-    out := make(chan int)
-    go func() {
-        defer close(out)
-        for _, n := range nums {
-            out <- n
-        }
-    }()
-    return out
-}
-
-func square(in <-chan int) <-chan int {
-    out := make(chan int)
-    go func() {
-        defer close(out)
-        for n := range in {
-            out <- n * n
-        }
-    }()
-    return out
-}
-
-func main() {
-    for n := range square(generate(1, 2, 3, 4)) {
-        fmt.Println(n)
-    }
-}
-```
-
-#### Gotchas
-
-- Every stage must close its outbound channel.
-- If downstream stops early, upstream may block forever unless cancellation exists.
-
-### Pattern 5: Fan-Out / Fan-In
-
-#### Basic Idea
-
-Fan-out: multiple workers consume from same input stream.  
-Fan-in: merge multiple output channels into one.
-
-#### Pros
-
-- parallel processing with a single output consumer
-- scalable throughput pattern
-
-#### Cons
-
-- merge logic introduces synchronization complexity
-
-#### When To Use
-
-- CPU-heavy transforms or slow I/O operations that parallelize well
-
-#### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-)
-
-func worker(in <-chan int) <-chan int {
-    out := make(chan int)
-    go func() {
-        defer close(out)
-        for n := range in {
-            out <- n * 10
-        }
-    }()
-    return out
-}
-
-func merge(cs ...<-chan int) <-chan int {
-    var wg sync.WaitGroup
-    out := make(chan int)
-
-    output := func(c <-chan int) {
-        defer wg.Done()
-        for n := range c {
-            out <- n
-        }
-    }
-
-    wg.Add(len(cs))
-    for _, c := range cs {
-        go output(c)
-    }
-
-    go func() {
-        wg.Wait()
-        close(out)
-    }()
-    return out
-}
-
-func main() {
-    in := make(chan int)
-    go func() {
-        defer close(in)
-        for i := 1; i <= 6; i++ {
-            in <- i
-        }
-    }()
-
-    out := merge(worker(in), worker(in), worker(in))
-    for n := range out {
-        fmt.Println(n)
-    }
-}
-```
-
-#### Gotchas
-
-- Multiple workers reading one input channel split work nondeterministically.
-- Preserve ordering only if your design explicitly requires and enforces it.
-
-### Pattern 6: Semaphore Channel (Concurrency Limit)
-
-#### Basic Idea
-
-Use a buffered channel as a token semaphore to cap concurrent goroutines.
-
-#### Pros
-
-- small, stdlib-only pattern
-- easy to enforce global concurrency limits
-
-#### Cons
-
-- easy to forget token release
-- no built-in cancellation semantics
-
-#### When To Use
-
-- limit outbound API calls, DB queries, or file processing concurrency
-
-#### Example
-
-```go
-package main
-
-import (
-    "fmt"
-    "sync"
-    "time"
-)
-
-func main() {
-    items := []string{"a", "b", "c", "d", "e", "f"}
-    sem := make(chan struct{}, 2) // at most 2 concurrent tasks
-    var wg sync.WaitGroup
-
-    for _, item := range items {
-        item := item
-        wg.Add(1)
-        go func() {
-            defer wg.Done()
-            sem <- struct{}{}          // acquire
-            defer func() { <-sem }()   // release
-
-            time.Sleep(80 * time.Millisecond)
-            fmt.Println("processed", item)
-        }()
-    }
-    wg.Wait()
-}
-```
-
-#### Gotchas
-
-- Always release token in `defer` to avoid deadlocks on panic/error paths.
-- Token channels control concurrency, not request cancellation.
-
-### Pattern 7: Context-Aware Cancellation
-
-#### Basic Idea
-
-Goroutines should select on `ctx.Done()` so cancellation propagates quickly.
-
-#### Pros
-
-- prevents leaks
-- standard cancellation contract across package boundaries
-
-#### Cons
-
-- requires explicit plumbing through APIs
-
-#### When To Use
-
-- request-scoped work in servers and CLIs
-
-#### Example
-
-```go
-package main
-
-import (
-    "context"
-    "fmt"
-    "time"
-)
-
-func poll(ctx context.Context, out chan<- string) {
-    ticker := time.NewTicker(40 * time.Millisecond)
-    defer ticker.Stop()
-    defer close(out)
-
-    for {
-        select {
-        case <-ctx.Done():
-            return
-        case t := <-ticker.C:
-            out <- t.Format("15:04:05.000")
-        }
-    }
-}
-
-func main() {
-    ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
-    defer cancel()
-
-    out := make(chan string)
-    go poll(ctx, out)
-
-    for msg := range out {
-        fmt.Println(msg)
-    }
-}
-```
-
-#### Gotchas
-
-- Always call cancel function (`defer cancel()`) to release timers/resources.
-- Long blocking operations must also support context to be cancellable.
-
-### Pattern 8: Request/Response Goroutine (Actor-Style Loop)
-
-#### Basic Idea
-
-Own mutable state inside one goroutine and interact via messages.
-
-#### Pros
-
-- avoids mutex-heavy shared-memory design
-- serial access makes state reasoning simpler
-
-#### Cons
-
-- potential throughput bottleneck on one mailbox
-- protocol design needs care
-
-#### When To Use
-
-- stateful components (caches, counters, connection managers)
-
-#### Example
-
-```go
-package main
-
-import "fmt"
-
-type incReq struct {
-    delta int
-    reply chan int
-}
-
-func counterLoop(reqs <-chan incReq) {
-    total := 0
-    for r := range reqs {
-        total += r.delta
-        r.reply <- total
-    }
-}
-
-func main() {
-    reqs := make(chan incReq)
-    go counterLoop(reqs)
-
-    reply := make(chan int)
-    reqs <- incReq{delta: 3, reply: reply}
-    fmt.Println(<-reply)
-    reqs <- incReq{delta: 5, reply: reply}
-    fmt.Println(<-reply)
-
-    close(reqs)
-}
-```
-
-#### Gotchas
-
-- Define who closes channels; usually sender closes request channel.
-- Consider buffered reply channels to avoid deadlock in complex protocols.
-
-### Pattern 9: Error Propagation (Fail Fast)
-
-#### Basic Idea
-
-If one goroutine fails, cancel siblings and return first error.
-
-#### Pros
-
-- predictable failure semantics
-- avoids background tasks running after request has already failed
-
-#### Cons
-
-- requires an explicit coordination layer
-
-#### When To Use
-
-- multi-step concurrent request handlers
-- parallel I/O where one failure should abort all work
-
-#### Example (stdlib-only sketch)
-
-```go
-package main
-
-import (
-    "context"
-    "errors"
-    "fmt"
-    "sync"
-)
-
-func main() {
-    ctx, cancel := context.WithCancel(context.Background())
-    defer cancel()
-
-    errCh := make(chan error, 1)
-    var wg sync.WaitGroup
-
-    run := func(name string, fail bool) {
-        defer wg.Done()
-        select {
-        case <-ctx.Done():
-            return
-        default:
-        }
-
-        if fail {
-            select {
-            case errCh <- errors.New(name + " failed"):
-                cancel()
-            default:
-            }
-            return
-        }
-        fmt.Println(name, "ok")
-    }
-
-    wg.Add(3)
-    go run("task-a", false)
-    go run("task-b", true)
-    go run("task-c", false)
-
-    wg.Wait()
-    close(errCh)
-
-    if err, ok := <-errCh; ok {
-        fmt.Println("error:", err)
-    }
-}
-```
-
-#### Gotchas
-
-- Buffered error channel of size 1 avoids deadlock on "first error wins."
-- For production, `golang.org/x/sync/errgroup` is a strong standard choice.
-
-## Edge Cases
-
-1. Goroutine leaks:
-   Unbounded goroutines waiting on never-read channels can exhaust memory.
-2. Channel ownership confusion:
-   Double-close or send-on-closed-channel panics are common lifecycle bugs.
-3. Missing backpressure:
-   Unlimited goroutine-per-job patterns can overwhelm CPU, memory, or external services.
-4. Loop variable capture:
-   Launching goroutines in loops without rebinding can process wrong values.
-5. Nil map writes:
-   Reading nil map is okay; writing panics.
-6. Interface nil traps:
-   Interface value with typed nil can be non-nil interface.
-7. Slice aliasing:
-   Two slices can share backing array, causing accidental cross-mutation.
-8. Ignored errors:
-   Skipping error checks hides operational failures.
-9. Cancellation gaps:
-   Goroutines that ignore `ctx.Done()` continue running after caller timeout.
-10. No race testing:
-   Concurrency code without `go test -race` misses real data races.
+## Mistakes that bite
+
+- **Forgetting to check (or return) an error.** `f, _ := os.Open(p)` and carrying on gives you a nil file and a panic later, far from the cause. Handle every error, and wrap it with context when you return it.
+- **The nil interface that isn't nil.** A function returning `error` that does `var e *MyErr = nil; return e` returns a **non-nil** interface holding a nil pointer, and `err != nil` is true. Return a literal `nil` when there's no error.
+- **Writing to a nil map.** Reading a nil map is fine; writing panics. Initialise with `make(map[K]V)` or a literal.
+- **Value receivers that were meant to modify.** `func (c Counter) Inc() { c.n++ }` increments a copy. If a method changes the struct, use a pointer receiver, and keep all of a type's receivers consistent.
+- **Copying a struct that contains a mutex.** A copied `sync.Mutex` is a separate lock, so the copy and the original no longer protect each other. Pass such structs by pointer; `go vet` warns about this.
+- **Goroutine leaks.** A goroutine blocked forever on a channel nobody will send to (or read from) is never collected. Give every goroutine a way to finish: close channels, and select on `ctx.Done()`.
+- **Sending on a closed channel.** It panics. Only the sender closes a channel, and only when it's sure no more sends will happen.
+- **`defer` in a loop.** Deferred calls run when the **function** returns, not at the end of each iteration, so `defer f.Close()` in a loop over 10,000 files keeps them all open. Move the loop body into its own function.
+- **Ignoring the race detector.** `go test -race` finds data races that only show up under load. Run it in CI.
+
+## Check yourself
+
+<details class="check">
+<summary>A method func (a Account) Deposit(n int) { a.Balance += n } is called, but the balance never changes. Why?</summary>
+<p>It has a value receiver, so it works on a copy of the account. Change it to a pointer receiver, func (a *Account) Deposit(n int).</p>
+</details>
+
+<details class="check">
+<summary>Your type has a Read(p []byte) (int, error) method but never mentions io.Reader. Can you pass it to bufio.NewScanner?</summary>
+<p>Yes. Go interfaces are satisfied implicitly: having the methods with the right signatures is enough.</p>
+</details>
+
+<details class="check">
+<summary>Why wrap with fmt.Errorf("load config: %w", err) instead of returning err directly or using %v?</summary>
+<p>%w adds context to the message while keeping the original error in the chain, so callers can still use errors.Is and errors.As. Returning err alone loses the context; %v loses the chain.</p>
+</details>
+
+<details class="check">
+<summary>In squareAll, what would happen if the goroutine that calls wg.Wait() and close(results) were removed?</summary>
+<p>The for r := range results loop would never end, because nobody closes results. After the last result, main would block forever and the runtime would report "all goroutines are asleep - deadlock!".</p>
+</details>
