@@ -93,6 +93,12 @@ class SceneRenderer {
   }
 
   render(scene, duration) {
+    // If the previous transition is still running, jump it to its end first.
+    // Otherwise items it was about to remove (or had just created and never
+    // positioned) would linger with no geometry.
+    if (this.anim) cancelAnimationFrame(this.anim);
+    this.anim = null;
+    if (this.pending) this.pending();
     const seen = new Set();
     const tweens = [];
 
@@ -260,8 +266,8 @@ class SceneRenderer {
   }
 
   animate(tweens, duration) {
-    if (this.anim) cancelAnimationFrame(this.anim);
     const finish = () => {
+      this.pending = null;
       for (const t of tweens) {
         this.apply(t.item, t.to);
         if (t.remove) {
@@ -274,6 +280,7 @@ class SceneRenderer {
       finish();
       return;
     }
+    this.pending = finish;
     const start = performance.now();
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const step = (now) => {
@@ -491,7 +498,15 @@ class Player {
         );
         // A select restarts the visual unless it is marked keep: true (a
         // plain argument for the next action, like "from" or "to").
-        if (!field.keep) input.addEventListener("change", () => this.reset());
+        // An option may carry `sets: { field: value }` to fill in other
+        // inputs with a sensible example for that choice.
+        input.addEventListener("change", () => {
+          const chosen = field.options.find((o) => String(o.value) === input.value);
+          for (const [name, value] of Object.entries(chosen?.sets || {})) {
+            if (this.inputs[name]) this.inputs[name].value = value;
+          }
+          if (!field.keep) this.reset();
+        });
       } else {
         input = el("input", {
           id,
@@ -512,6 +527,16 @@ class Player {
       }
       this.inputs[field.name] = input;
       form.append(el("label", { class: `viz-field${field.type === "number" ? " is-short" : ""}`, for: id }, [el("span", { text: field.label }), input]));
+    }
+
+    // Apply `sets` for each select's starting option, unless the page gave
+    // that input an explicit value.
+    for (const field of mod.fields || []) {
+      if (field.type !== "select") continue;
+      const chosen = field.options.find((o) => String(o.value) === this.inputs[field.name].value);
+      for (const [name, value] of Object.entries(chosen?.sets || {})) {
+        if (this.inputs[name] && options.params[name] == null) this.inputs[name].value = value;
+      }
     }
 
     const actionBar = el("div", { class: "viz-actions" });

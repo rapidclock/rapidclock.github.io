@@ -85,8 +85,8 @@ export default {
       type: "select",
       value: "pair",
       options: [
-        { value: "pair", label: "Pair with a target sum" },
-        { value: "dedupe", label: "Remove duplicates in place" },
+        { value: "pair", label: "Pair with a target sum", sets: { values: "1, 3, 4, 6, 8, 11, 13, 15" } },
+        { value: "dedupe", label: "Remove duplicates in place", sets: { values: "1, 1, 2, 3, 3, 3, 5, 8, 8" } },
       ],
     },
     { name: "values", label: "Sorted values", value: "1, 3, 4, 6, 8, 11, 13, 15", size: 24 },
@@ -105,7 +105,6 @@ export default {
     const note = wasSorted ? "" : " (Sorted first: both techniques rely on sorted input.)";
 
     if (mode === "dedupe") {
-      if (params.values === "1, 3, 4, 6, 8, 11, 13, 15") s.a = a = [1, 1, 2, 3, 3, 3, 5, 8, 8];
       const v = { cells: {}, w: null, r: null };
       const rec = new Recorder(() => drawDedupe(s, v));
       rec.snap(`Remove duplicates from a sorted array without a second array.${note} One pointer reads every value; the other marks where the next kept value should be written.`, { code: "dedupe", line: 1 });

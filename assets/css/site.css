@@ -1454,8 +1454,8 @@ pre:hover .copy-btn,
 }
 
 .v-box-label {
-  font-size: 11px;
-  fill: var(--ink-3);
+  font-size: 13px;
+  fill: var(--ink-2);
   font-weight: 600;
 }
 
