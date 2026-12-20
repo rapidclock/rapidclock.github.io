@@ -4,6 +4,8 @@
 {% if include.current_url == include.item.url %}{% assign is_active = true %}{% endif %}
 {% assign is_open = false %}
 {% if has_children and include.current_url contains include.item.url %}{% assign is_open = true %}{% endif %}
+{% comment %} Groups whose pages live outside their own URL (e.g. Collections) open when a child is current. {% endcomment %}
+{% if has_children and is_open == false %}{% for c in include.item.children %}{% if c.url == include.current_url %}{% assign is_open = true %}{% endif %}{% endfor %}{% endif %}
 <li class="nav-item depth-{{ include.depth }}{% if is_active %} is-active{% endif %}">
   <div class="nav-row">
     <a href="{{ include.item.url | relative_url }}" class="nav-link"{% if is_active %} aria-current="page"{% endif %}>{{ include.item.title }}</a>

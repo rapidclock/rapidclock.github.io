@@ -82,20 +82,42 @@
       url: /algorithms/string-based/rabin-karp/
 - title: Languages
   url: /languages/
-  summary: 'A practical reference for Python, Rust, and Go: core collections, I/O, concurrency, idioms, and the libraries worth knowing.'
+  summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
   children:
-  - title: Basic Syntax Cheatsheet
+  - title: Syntax Side by Side
     url: /languages/basic-syntax-cheatsheet/
-  - title: General
+  - title: Collections
+    url: /languages/collections/
+    children:
+    - title: Arrays
+      url: /languages/arrays/
+    - title: Dictionaries
+      url: /languages/dictionaries/
+    - title: Sets
+      url: /languages/sets/
+    - title: Functional Programming
+      url: /languages/functional-programming/
+  - title: Files and Networks
+    url: /languages/io/
+    children:
+    - title: Reading and Writing Files
+      url: /languages/file-io/
+    - title: File Formats
+      url: /languages/file-formats/
+    - title: TCP Streams
+      url: /languages/tcp-streams/
+    - title: HTTP Clients
+      url: /languages/http-client/
+  - title: Concurrency and Operations
     url: /languages/general/
     children:
-    - title: Detailed Concurrency
+    - title: Concurrency
       url: /languages/general/detailed-concurrency/
     - title: Async IO
       url: /languages/general/async-io/
     - title: Logging
       url: /languages/general/logging/
-  - title: Features
+  - title: Language Features
     url: /languages/language-features/
     children:
     - title: Python
@@ -104,7 +126,7 @@
       url: /languages/language-features/rust/
     - title: Go
       url: /languages/language-features/go/
-  - title: Specifics
+  - title: Patterns
     url: /languages/language-specifics/
     children:
     - title: Python
@@ -113,47 +135,47 @@
       url: /languages/language-specifics/rust-patterns/
     - title: Go
       url: /languages/language-specifics/go-patterns/
-  - title: Frameworks
+  - title: Libraries
     url: /languages/frameworks/
     children:
     - title: Python
       url: /languages/frameworks/python/
       children:
-      - title: Pandas
-        url: /languages/frameworks/python/pandas/
-      - title: NumPy + SciPy
-        url: /languages/frameworks/python/numpy-scipy/
+      - title: Requests
+        url: /languages/frameworks/python/requests/
+      - title: HTTPX
+        url: /languages/frameworks/python/httpx/
       - title: Pydantic
         url: /languages/frameworks/python/pydantic/
       - title: FastAPI
         url: /languages/frameworks/python/fastapi/
-      - title: AsyncSSH
-        url: /languages/frameworks/python/asyncssh/
-      - title: HTTPX
-        url: /languages/frameworks/python/httpx/
-      - title: Requests
-        url: /languages/frameworks/python/requests/
       - title: SQLAlchemy
         url: /languages/frameworks/python/sqlalchemy/
-      - title: Pytest + Unittest + Mocking
+      - title: pytest and Mocking
         url: /languages/frameworks/python/testing-mocking/
+      - title: pandas
+        url: /languages/frameworks/python/pandas/
+      - title: NumPy and SciPy
+        url: /languages/frameworks/python/numpy-scipy/
+      - title: AsyncSSH
+        url: /languages/frameworks/python/asyncssh/
     - title: Rust
       url: /languages/frameworks/rust/
       children:
-      - title: Tokio
-        url: /languages/frameworks/rust/tokio/
-      - title: Tower + Axum
-        url: /languages/frameworks/rust/tower-axum/
+      - title: Serde
+        url: /languages/frameworks/rust/serde-serde-json/
+      - title: anyhow and thiserror
+        url: /languages/frameworks/rust/anyhow-thiserror/
       - title: Reqwest
         url: /languages/frameworks/rust/reqwest/
-      - title: Serde + Serde JSON
-        url: /languages/frameworks/rust/serde-serde-json/
-      - title: anyhow + thiserror
-        url: /languages/frameworks/rust/anyhow-thiserror/
-      - title: parking_lot
-        url: /languages/frameworks/rust/parking-lot/
+      - title: Tokio
+        url: /languages/frameworks/rust/tokio/
+      - title: Axum and Tower
+        url: /languages/frameworks/rust/tower-axum/
       - title: Rayon
         url: /languages/frameworks/rust/rayon/
+      - title: parking_lot
+        url: /languages/frameworks/rust/parking-lot/
     - title: Go
       url: /languages/frameworks/go/
       children:
@@ -163,19 +185,3 @@
         url: /languages/frameworks/go/echo/
       - title: GORM
         url: /languages/frameworks/go/gorm/
-  - title: Functional Programming
-    url: /languages/functional-programming/
-  - title: Arrays
-    url: /languages/arrays/
-  - title: Dictionaries
-    url: /languages/dictionaries/
-  - title: Sets
-    url: /languages/sets/
-  - title: Open, Read & Write to A File
-    url: /languages/file-io/
-  - title: File Formats
-    url: /languages/file-formats/
-  - title: TCP Streams
-    url: /languages/tcp-streams/
-  - title: HTTP Client
-    url: /languages/http-client/
