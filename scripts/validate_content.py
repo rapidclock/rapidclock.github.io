@@ -12,6 +12,10 @@ Checks for topic pages (Data Structures and Algorithms leaf pages that have
   * an interactive visual is included
   * code tabs cover Python, Rust and Go
 
+Language guides (leaf pages under languages/) and library pages (under
+languages/frameworks/) have their own, shorter section lists; see
+GUIDE_SECTIONS and LIBRARY_SECTIONS.
+
 Pages without `level:` are reported as "not yet migrated" and do not fail the
 run unless --strict is passed.
 """
@@ -40,6 +44,48 @@ TOPIC_SECTIONS = [
     ("Check yourself", r"^## Check yourself\b"),
 ]
 TOPIC_ROOTS = ("data-structures", "algorithms")
+
+# Language guides (leaf pages under languages/, except frameworks/).
+GUIDE_SECTIONS = [
+    ("Why it matters", r"^## Why it matters\b"),
+    ("The mental model", r"^## The mental model\b"),
+    ("Mistakes that bite", r"^## Mistakes that bite\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Library pages (leaf pages under languages/frameworks/).
+LIBRARY_SECTIONS = [
+    ("What it's for", r"^## What it's for\b"),
+    ("The mental model", r"^## The mental model\b"),
+    ("A complete example", r"^## A complete example\b"),
+    ("Mistakes that bite", r"^## Mistakes that bite\b"),
+    ("When to use it", r"^## When to use it\b"),
+    ("Alternatives", r"^## Alternatives\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+
+def page_kind(path: Path) -> str | None:
+    parts = path.relative_to(DOCS).parts
+    if path.name == "index.md":
+        return None
+    if parts[0] in TOPIC_ROOTS:
+        return "topic"
+    if parts[0] == "languages":
+        return "library" if len(parts) > 1 and parts[1] == "frameworks" else "guide"
+    return None
+
+
+def check_sections(rel, body: str, sections, errors: list[str]) -> None:
+    last = -1
+    for label, pattern in sections:
+        m = re.search(pattern, body, re.M)
+        if not m:
+            errors.append(f"{rel}: missing section '{label}'")
+            continue
+        if m.start() < last:
+            errors.append(f"{rel}: section '{label}' is out of order")
+        last = m.start()
 
 
 def front_matter(text: str) -> dict[str, object]:
@@ -129,37 +175,36 @@ def main() -> int:
                     errors.append(f"{rel}: code block line '{line.strip()}' contains '{{{{' or '{{%', which Liquid will try to run. Add a space ('{{ {{') or a line break.")
                     break
 
-        is_topic = path.name != "index.md" and path.relative_to(DOCS).parts[0] in TOPIC_ROOTS
-        if not is_topic:
+        kind = page_kind(path)
+        if not kind:
             continue
         if not fm.get("level"):
             pending.append(str(rel))
             continue
+        if not fm.get("description"):
+            errors.append(f"{rel}: front matter needs a description")
 
         body = text.split("\n---\n", 1)[-1]
         # Ignore headings inside fenced code.
         body_no_code = re.sub(r"^```.*?^```", "", body, flags=re.S | re.M)
-        last = -1
-        for label, pattern in TOPIC_SECTIONS:
-            m = re.search(pattern, body_no_code, re.M)
-            if not m:
-                errors.append(f"{rel}: missing section '{label}'")
-                continue
-            if m.start() < last:
-                errors.append(f"{rel}: section '{label}' is out of order")
-            last = m.start()
+        # check_examples.py only runs programs with an entry point, so a
+        # Python program without one would silently go untested.
+        py = re.search(r'data-lang="python".*?```python\n(.*?)```', text, re.S)
+        if py and "print(" in py.group(1) and 'if __name__ == "__main__":' not in py.group(1):
+            errors.append(f'{rel}: the first Python tab needs an `if __name__ == "__main__":` block so check_examples.py runs it')
+        if kind == "guide":
+            check_sections(rel, body_no_code, GUIDE_SECTIONS, errors)
+            continue
+        if kind == "library":
+            check_sections(rel, body_no_code, LIBRARY_SECTIONS, errors)
+            continue
+
+        check_sections(rel, body_no_code, TOPIC_SECTIONS, errors)
         if "include viz.html" not in text:
             errors.append(f"{rel}: topic pages need an interactive visual ({{% include viz.html ... %}})")
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
-        # check_examples.py only runs programs with an entry point, so a
-        # Python tab without one would silently go untested.
-        py = re.search(r'data-lang="python".*?```python\n(.*?)```', text, re.S)
-        if py and 'if __name__ == "__main__":' not in py.group(1):
-            errors.append(f'{rel}: the Python tab needs an `if __name__ == "__main__":` block so check_examples.py runs it')
-        if not fm.get("description"):
-            errors.append(f"{rel}: front matter needs a description")
 
     for p in pending:
         print(f"not yet migrated: {p}")
