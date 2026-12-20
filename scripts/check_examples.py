@@ -2,7 +2,7 @@
 """Compile and run the complete programs embedded in topic pages.
 
 Any fenced ```python, ```rust or ```go block that defines a main entry point
-(`if __name__ == "__main__":`, `fn main()`, `func main()`) is treated as a
+(`if __name__ == "__main__":`, `fn main()` or `async fn main()`, `func main()`) is treated as a
 complete program. The script writes it to a temp dir, runs it, and reports
 failures. Languages whose toolchain is missing are skipped with a note.
 
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FENCE = re.compile(r"^```(python|rust|go)\s*\n(.*?)^```", re.M | re.S)
 MAIN = {
     "python": re.compile(r'if __name__ == "__main__":'),
-    "rust": re.compile(r"^fn main\(\)", re.M),
+    "rust": re.compile(r"^(?:async )?fn main\(\)", re.M),
     "go": re.compile(r"^func main\(\)", re.M),
 }
 TOOLS = {"python": "python3", "rust": "rustc", "go": "go"}
