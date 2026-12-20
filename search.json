@@ -4,12 +4,13 @@ layout: null
 [
 {% assign docs = site.docs | sort: 'title' %}
 {% for doc in docs %}
+  {% assign seg = doc.url | split: '/' %}
   {
     "title": {{ doc.title | jsonify }},
     "url": {{ doc.url | relative_url | jsonify }},
+    "section": {{ seg[1] | replace: '-', ' ' | capitalize | jsonify }},
     "description": {{ doc.description | default: '' | strip_html | normalize_whitespace | jsonify }},
-    "content": {{ doc.content | strip_html | jsonify }},
-    "content_html": {{ doc.content | jsonify }}
+    "content": {{ doc.content | strip_html | normalize_whitespace | truncate: 6000 | jsonify }}
   }{% unless forloop.last %},{% endunless %}
 {% endfor %}
 ]

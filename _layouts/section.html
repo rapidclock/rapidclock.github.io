@@ -1,0 +1,50 @@
+---
+layout: default
+---
+{% comment %} Section landing page: intro content, then every child listed from _data/navigation.yml {% endcomment %}
+{% assign node = nil %}
+{% for a in site.data.navigation %}
+  {% if a.url == page.url %}{% assign node = a %}{% endif %}
+  {% for b in a.children %}
+    {% if b.url == page.url %}{% assign node = b %}{% endif %}
+    {% for c in b.children %}
+      {% if c.url == page.url %}{% assign node = c %}{% endif %}
+      {% for d in c.children %}
+        {% if d.url == page.url %}{% assign node = d %}{% endif %}
+      {% endfor %}
+    {% endfor %}
+  {% endfor %}
+{% endfor %}
+<div class="page-grid is-section">
+  <article class="doc">
+    <header class="doc-header">
+      {% include breadcrumbs.html %}
+      <h1>{{ page.title }}</h1>
+      {% if page.description %}<p class="lede">{{ page.description }}</p>{% endif %}
+    </header>
+    {% if content != '' %}<div class="prose">{{ content }}</div>{% endif %}
+    {% if node.children %}
+    <ol class="section-list">
+      {% for child in node.children %}
+        {% assign cd = site.docs | where: 'url', child.url | first %}
+        <li>
+          <a class="section-row" href="{{ child.url | relative_url }}">
+            <span class="section-row-main">
+              <span class="section-row-title">{{ child.title }}</span>
+              {% if cd.description %}<span class="section-row-desc">{{ cd.description }}</span>{% endif %}
+            </span>
+            <span class="section-row-meta">
+              {% if child.children %}{{ child.children.size }} topics{% elsif cd.level %}{{ cd.level }}{% endif %}
+            </span>
+          </a>
+          {% if child.children %}
+          <ul class="section-sublist">
+            {% for g in child.children %}<li><a href="{{ g.url | relative_url }}">{{ g.title }}</a></li>{% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </article>
+</div>
