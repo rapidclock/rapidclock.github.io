@@ -107,7 +107,7 @@ function resize(s, rec, v) {
 function find(s, key, rec, v, verb) {
   const h = hashOf(key);
   const i = h % s.n;
-  v.note = `hash("${key}") = ${h}    ${h} mod ${s.n} = ${i}`;
+  v.note = `hash("${key}") = ${h},  ${h} mod ${s.n} = ${i}`;
   v.buckets = { [i]: "active" };
   rec.snap(`${verb} "${key}": hash it to ${h}, then take the remainder mod ${s.n} buckets: bucket ${i}.`, { code: s.mode, line: L(s, "hash"), panels: panels(s, 0) });
   let steps = 0;
