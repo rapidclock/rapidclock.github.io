@@ -1043,6 +1043,8 @@ pre:hover .copy-btn,
 .viz-swatch.is-new { border-color: var(--v-new); background: var(--v-new-soft); }
 .viz-swatch.is-muted { opacity: 0.45; }
 .viz-swatch.is-warn { border-color: var(--v-warn); border-style: dashed; background: var(--v-compare-soft); }
+.viz-swatch.is-red { background: #d3324f; border-color: #a11d38; }
+.viz-swatch.is-black { background: #1d2540; border-color: #0b1020; }
 .viz-swatch.is-ghost { border-style: dashed; background: transparent; }
 
 .viz-inputs {
@@ -1397,6 +1399,12 @@ pre:hover .copy-btn,
   fill: var(--accent);
 }
 
+.v-node.is-red circle, .v-node.is-red rect { fill: #d3324f; stroke: #a11d38; }
+.v-node.is-black circle, .v-node.is-black rect { fill: #1d2540; stroke: #0b1020; }
+[data-theme="dark"] .v-node.is-black circle { fill: #050810; stroke: #5d6a8a; }
+.v-node.is-red .v-node-label, .v-node.is-black .v-node-label { fill: #fff; }
+.v-node.is-red.is-active circle { fill: #d3324f; stroke: var(--v-active); stroke-width: 5; }
+.v-node.is-black.is-active circle { fill: #1d2540; stroke: var(--v-active); stroke-width: 5; }
 .v-node.is-active circle, .v-node.is-active rect { fill: var(--v-active-soft); stroke: var(--v-active); stroke-width: 3; }
 .v-node.is-compare circle, .v-node.is-compare rect { fill: var(--v-compare-soft); stroke: var(--v-compare); stroke-width: 3; }
 .v-node.is-done circle, .v-node.is-done rect { fill: var(--v-done-soft); stroke: var(--v-done); stroke-width: 2.5; }

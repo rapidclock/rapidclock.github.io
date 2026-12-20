@@ -1,387 +1,206 @@
 ---
 title: Red-Black Tree
-description: Self-balancing BST with color constraints that guarantee O(log n) height.
+description: A self-balancing binary search tree that tolerates a little unevenness in exchange for cheap updates. It is the ordered map inside C++, Java and the Linux kernel.
+level: Advanced
+time: 22 min
+prereqs:
+  - /data-structures/trees/binary-search-tree/
+  - /data-structures/trees/avl-tree/
+next:
+  - /data-structures/trees/segment-tree/
+  - /data-structures/lists/skip-lists/
 ---
 
-## Basic Explanation
+## The problem
 
-A red-black tree is a binary search tree with node colors (`red` or `black`) and balancing rules.
+The [AVL tree]({{ '/data-structures/trees/avl-tree/' | relative_url }}) keeps a binary search tree almost perfectly balanced, but it pays for that with frequent rotations, especially on delete, where a fix can ripple all the way to the root.
 
-Key rules:
+For a general-purpose ordered map, where inserts and deletes are as common as lookups, it is better to accept a slightly taller tree if each update does less work. The red-black tree makes exactly that trade: its height can reach about `2 · log2(n)` instead of AVL's `1.44 · log2(n)`, but every insert or delete needs at most a handful of rotations.
 
-- Root is black.
-- No red node has a red child.
-- Every root-to-leaf path has the same number of black nodes.
+## Building the idea
 
-These rules bound height to O(log n).
+### Step 1: Paint every node red or black
 
-## Big Picture
+Each node carries one extra bit, its color. The colors are not meaningful on their own; they are bookkeeping that lets four simple rules guarantee balance:
 
-Red-black trees are balanced BSTs using **color constraints** instead of explicit height factors.
+1. Every node is red or black.
+2. The root is black.
+3. A red node never has a red child.
+4. Every path from a node down to an empty child slot passes through the same number of black nodes (its **black height**).
 
-- fewer strict updates than AVL on average
-- guaranteed logarithmic height
-- widely used in standard libraries and kernels
+### Step 2: See why the rules keep it shallow
 
-## Pros
+Rule 4 says every root-to-leaf path has the same number of black nodes, say `b`. Rule 3 says reds can't be stacked, so at most every other node on a path is red. The shortest possible path is all black (`b` nodes); the longest alternates black and red (`2b` nodes). So **no path is more than twice as long as any other**, and that is enough to keep the height `O(log n)`.
 
-- Guaranteed O(log n) operations with moderate balancing cost.
-- Typically fewer rotations than AVL during updates.
-- Proven, industry-standard balancing strategy.
+### Step 3: Insert red, then repair
 
-## Cons
+Insert the key as in a normal BST and color it red. A red node doesn't change any black height, so rule 4 still holds. Only rule 3 might break, if the new node's parent is also red. If the parent is black, you're done, which is the common case.
 
-- Invariants are subtle and easy to break in custom implementations.
-- Delete fix-up logic is significantly complex.
-- Harder for beginners to debug than AVL or plain BST.
+### Step 4: Look at the uncle
 
-## Use Cases
+When the parent is red, the repair depends on the parent's sibling, the **uncle**:
 
-- Ordered maps/sets in language runtimes and standard libraries
-- Kernel and systems data structures requiring stable performance
-- General-purpose balanced BST when update/read mix is balanced
+- **Uncle is red: recolor.** Make the parent and uncle black and the grandparent red. Each path through the grandparent still has the same black count. The grandparent may now clash with *its* parent, so repeat the check two levels up. This only recolors; nothing moves.
+- **Uncle is black and the new node is an inner child (zig-zag): rotate the parent** to turn it into a straight line, then continue with the next case.
+- **Uncle is black and the nodes form a straight line: rotate the grandparent** toward the uncle's side and swap the colors of the old parent and grandparent. The red-red conflict is gone, black heights are unchanged, and the repair is finished.
 
-## Detailed Explanation
+At most two rotations happen per insert. Recoloring can climb the tree, but it is cheap.
 
-### Complexity
+### Step 5: Finally, paint the root black
 
-| Operation | Time | Space |
-| --- | --- | --- |
-| Search | O(log n) | O(1) |
-| Insert | O(log n) | O(log n) recursion stack |
-| Delete | O(log n) | O(log n) recursion stack |
+If recoloring climbed all the way up and left the root red, paint it black. That adds one black node to every path equally, so rule 4 still holds.
 
-## Operations Step-by-Step
+Deletion follows the same spirit with more cases (removing a black node creates a "double black" debt that is paid off by recoloring or rotating), and needs at most three rotations.
 
-### Search
+## Try it yourself
 
-Exactly BST search:
+{% include viz.html type="rb-tree" %}
 
-1. compare key at current node
-2. move left for smaller, right for larger
-3. stop on match or null
+Worth trying:
 
-### Insert (LLRB-style in this page)
+1. Insert **15**. Its parent 10 is black, so nothing happens. That is the common case.
+2. Reset, insert **1**, then **2**. You'll see a recolor, then a rotation.
+3. Press **Insert 1 to 10 in order**, the worst case for a plain BST, and compare the final height with an [AVL tree]({{ '/data-structures/trees/avl-tree/' | relative_url }}#try-it-yourself) on similar input. The red-black tree may be a level taller, having done fewer rotations to get there.
 
-1. Insert new key as red leaf using BST logic.
-2. On unwind, fix right-leaning red links (rotate left).
-3. Fix consecutive left red links (rotate right).
-4. Split temporary 4-node representation (color flip).
-5. Force root to black.
+## Operations and their cost
 
-### Delete (High-Level)
+| Operation | Time | Rotations | Notes |
+| --- | --- | --- | --- |
+| Search | `O(log n)` | 0 | Height at most `2 log2(n + 1)`. |
+| Insert | `O(log n)` | at most 2 | Recoloring may climb, but it is constant work per level. |
+| Delete | `O(log n)` | at most 3 | The most intricate part of the structure. |
+| Min, max, successor, range | `O(log n)` (+ `k`) | 0 | Same as any BST. |
 
-1. Find node using BST descent.
-2. Transform path so deletions do not violate black-height constraints.
-3. Remove node.
-4. Restore invariants with recoloring and rotations on way up.
+The color needs only one bit, and real implementations hide it in the low bit of a pointer (the Linux kernel does this), so the memory cost over a plain BST is effectively zero.
 
-Deletion logic is the most subtle operation in red-black trees.
+## Implementation
 
-## How All Pieces Fit Together
-
-- BST invariant gives order.
-- Colors encode balancing information compactly.
-- Rotations change local structure.
-- Recoloring changes balance metadata without moving keys.
-
-Together, they preserve both order and near-balanced height.
-
-## Edge Cases
-
-1. Red-red violations after insert:
-   Parent-child both red must be fixed by rotation/recoloring.
-2. Root color drift:
-   Root must always be reset to black after operations.
-3. Delete black node:
-   Can change black-height and requires careful fix-up propagation.
-4. Consecutive color flips:
-   Local fix at one level can create violation at ancestor level.
-5. Duplicate-key policy:
-   Insert logic should clearly define replace/ignore behavior to avoid inconsistent trees.
-
-## Animated Operation Trace
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Red-Black Insert Fix-up</p>
-  <div class="op-step">1. Insert new key as red leaf.</div>
-  <div class="op-step">2. Detect right-leaning red link, rotate left.</div>
-  <div class="op-step">3. Detect two reds in a row on left, rotate right.</div>
-  <div class="op-step">4. If both children red, flip colors.</div>
-  <div class="op-step">5. Recolor root black to finalize invariants.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Full Animation: Ordered Map Operation Cycle</p>
-  <div class="op-step">1. Insert key using BST comparison path.</div>
-  <div class="op-step">2. Apply local rotations and color flips.</div>
-  <div class="op-step">3. Search queries follow logarithmic-height path.</div>
-  <div class="op-step">4. Delete performs structured fix-ups to preserve black height.</div>
-  <div class="op-step">5. Tree remains balanced for future operations.</div>
-</div>
-
-<div class="operation-anim">
-  <p class="operation-anim-title">Edge-Case Animation: Black-Height Violation on Delete</p>
-  <div class="op-step">1. Delete black node from one branch.</div>
-  <div class="op-step">2. Path loses one black count compared to sibling path.</div>
-  <div class="op-step">3. Apply recolor/rotation fix-up while moving imbalance upward.</div>
-  <div class="op-step">4. Resolve at ancestor or root.</div>
-  <div class="op-step">5. All root-to-leaf paths regain equal black height.</div>
-</div>
-
-### Illustration
-
-```mermaid
-graph TD
-  A[10 B] --> B[5 R]
-  A --> C[15 B]
-  B --> D[3 B]
-  B --> E[7 B]
-```
-
-## Pseudocode (LLRB-style insert)
-
-```text
-insert recursively like BST
-if right child is red and left child is black: rotate left
-if left child is red and left-left grandchild is red: rotate right
-if both children are red: flip colors
-set root black
-```
-
-## Full Examples
+Writing a red-black tree by hand is rarely the right call, because every mainstream language ships one or an equivalent. The examples first show the standard-library ordered map you should use, then a compact insert-only red-black tree to make the rules concrete. Python's standard library has no balanced tree; `sortedcontainers` is the usual choice there.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from __future__ import annotations
-from dataclasses import dataclass
-from typing import Optional
+RED, BLACK = True, False
 
-RED = True
-BLACK = False
 
-@dataclass
 class Node:
-    key: int
-    color: bool = RED
-    left: Optional["Node"] = None
-    right: Optional["Node"] = None
+    __slots__ = ("key", "color", "left", "right", "parent")
+
+    def __init__(self, key, parent=None):
+        self.key, self.color, self.parent = key, RED, parent
+        self.left = self.right = None
+
 
 class RedBlackTree:
-    def __init__(self) -> None:
-        self.root: Optional[Node] = None
+    def __init__(self):
+        self.root = None
 
-    def _is_red(self, n: Optional[Node]) -> bool:
-        return n is not None and n.color == RED
+    def _rotate(self, x, left):
+        y = x.right if left else x.left
+        inner = y.left if left else y.right
+        if left:
+            x.right = inner
+        else:
+            x.left = inner
+        if inner:
+            inner.parent = x
+        y.parent = x.parent
+        if x.parent is None:
+            self.root = y
+        elif x is x.parent.left:
+            x.parent.left = y
+        else:
+            x.parent.right = y
+        if left:
+            y.left = x
+        else:
+            y.right = x
+        x.parent = y
 
-    def _rotate_left(self, h: Node) -> Node:
-        x = h.right
-        assert x is not None
-        h.right = x.left
-        x.left = h
-        x.color = h.color
-        h.color = RED
-        return x
+    def insert(self, key):
+        parent, node = None, self.root
+        while node:
+            if key == node.key:
+                return
+            parent, node = node, (node.left if key < node.key else node.right)
+        z = Node(key, parent)
+        if parent is None:
+            self.root = z
+        elif key < parent.key:
+            parent.left = z
+        else:
+            parent.right = z
 
-    def _rotate_right(self, h: Node) -> Node:
-        x = h.left
-        assert x is not None
-        h.left = x.right
-        x.right = h
-        x.color = h.color
-        h.color = RED
-        return x
+        while z.parent and z.parent.color == RED:
+            p, g = z.parent, z.parent.parent
+            p_is_left = p is g.left
+            uncle = g.right if p_is_left else g.left
+            if uncle and uncle.color == RED:           # recolor and move up
+                p.color = uncle.color = BLACK
+                g.color = RED
+                z = g
+                continue
+            if z is (p.right if p_is_left else p.left):  # zig-zag: straighten
+                self._rotate(p, left=p_is_left)
+                z, p = p, z
+            self._rotate(g, left=not p_is_left)          # straight line
+            p.color, g.color = BLACK, RED
+            break
+        self.root.color = BLACK
 
-    def _flip_colors(self, h: Node) -> None:
-        h.color = RED if h.color == BLACK else BLACK
-        if h.left:
-            h.left.color = RED if h.left.color == BLACK else BLACK
-        if h.right:
-            h.right.color = RED if h.right.color == BLACK else BLACK
+    def black_height(self, node=None, first=True):
+        """Checks rule 4 and returns the black height (raises if violated)."""
+        if first:
+            node = self.root
+        if node is None:
+            return 1
+        lh = self.black_height(node.left, False)
+        rh = self.black_height(node.right, False)
+        assert lh == rh, "unequal black heights"
+        assert not (node.color == RED and any(
+            c and c.color == RED for c in (node.left, node.right))), "red-red"
+        return lh + (node.color == BLACK)
 
-    def _insert(self, h: Optional[Node], key: int) -> Node:
-        if h is None:
-            return Node(key=key, color=RED)
 
-        if key < h.key:
-            h.left = self._insert(h.left, key)
-        elif key > h.key:
-            h.right = self._insert(h.right, key)
-
-        if self._is_red(h.right) and not self._is_red(h.left):
-            h = self._rotate_left(h)
-        if self._is_red(h.left) and self._is_red(h.left.left if h.left else None):
-            h = self._rotate_right(h)
-        if self._is_red(h.left) and self._is_red(h.right):
-            self._flip_colors(h)
-
-        return h
-
-    def insert(self, key: int) -> None:
-        self.root = self._insert(self.root, key)
-        if self.root:
-            self.root.color = BLACK
-
-    def contains(self, key: int) -> bool:
-        cur = self.root
-        while cur is not None:
-            if key == cur.key:
-                return True
-            cur = cur.left if key < cur.key else cur.right
-        return False
-
-rb = RedBlackTree()
-for k in [10, 5, 15, 3, 7, 12, 18]:
-    rb.insert(k)
-print(rb.contains(7), rb.contains(9))  # True False
+if __name__ == "__main__":
+    t = RedBlackTree()
+    for k in range(1, 101):
+        t.insert(k)
+    print("black height", t.black_height())  # rules hold after 100 sorted inserts
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
+Rust's standard ordered map is a B-tree rather than a red-black tree, for better cache behavior. It offers the same operations.
+
 ```rust
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Color {
-    Red,
-    Black,
-}
-
-type Link = Option<Box<Node>>;
-
-#[derive(Debug)]
-struct Node {
-    key: i32,
-    color: Color,
-    left: Link,
-    right: Link,
-}
-
-impl Node {
-    fn new(key: i32, color: Color) -> Self {
-        Self {
-            key,
-            color,
-            left: None,
-            right: None,
-        }
-    }
-}
-
-#[derive(Debug, Default)]
-struct RedBlackTree {
-    root: Link,
-}
-
-impl RedBlackTree {
-    fn is_red(link: &Link) -> bool {
-        matches!(link, Some(n) if n.color == Color::Red)
-    }
-
-    fn toggle(c: Color) -> Color {
-        match c {
-            Color::Red => Color::Black,
-            Color::Black => Color::Red,
-        }
-    }
-
-    fn rotate_left(mut h: Box<Node>) -> Box<Node> {
-        let h_color = h.color;
-        let mut x = h.right.take().expect("rotate_left requires right child");
-        h.right = x.left.take();
-        x.left = Some(h);
-        x.color = h_color;
-        if let Some(left) = x.left.as_mut() {
-            left.color = Color::Red;
-        }
-        x
-    }
-
-    fn rotate_right(mut h: Box<Node>) -> Box<Node> {
-        let h_color = h.color;
-        let mut x = h.left.take().expect("rotate_right requires left child");
-        h.left = x.right.take();
-        x.right = Some(h);
-        x.color = h_color;
-        if let Some(right) = x.right.as_mut() {
-            right.color = Color::Red;
-        }
-        x
-    }
-
-    fn flip_colors(h: &mut Box<Node>) {
-        h.color = Self::toggle(h.color);
-        if let Some(left) = h.left.as_mut() {
-            left.color = Self::toggle(left.color);
-        }
-        if let Some(right) = h.right.as_mut() {
-            right.color = Self::toggle(right.color);
-        }
-    }
-
-    fn insert_rec(h: Link, key: i32) -> Box<Node> {
-        let mut node = match h {
-            None => return Box::new(Node::new(key, Color::Red)),
-            Some(n) => n,
-        };
-
-        if key < node.key {
-            node.left = Some(Self::insert_rec(node.left.take(), key));
-        } else if key > node.key {
-            node.right = Some(Self::insert_rec(node.right.take(), key));
-        }
-
-        if Self::is_red(&node.right) && !Self::is_red(&node.left) {
-            node = Self::rotate_left(node);
-        }
-
-        let left_left_red = if let Some(left) = node.left.as_ref() {
-            Self::is_red(&left.left)
-        } else {
-            false
-        };
-        if Self::is_red(&node.left) && left_left_red {
-            node = Self::rotate_right(node);
-        }
-
-        if Self::is_red(&node.left) && Self::is_red(&node.right) {
-            Self::flip_colors(&mut node);
-        }
-
-        node
-    }
-
-    fn insert(&mut self, key: i32) {
-        self.root = Some(Self::insert_rec(self.root.take(), key));
-        if let Some(root) = self.root.as_mut() {
-            root.color = Color::Black;
-        }
-    }
-
-    fn contains(&self, key: i32) -> bool {
-        let mut cur = self.root.as_ref();
-        while let Some(n) = cur {
-            if key == n.key {
-                return true;
-            }
-            cur = if key < n.key { n.left.as_ref() } else { n.right.as_ref() };
-        }
-        false
-    }
-}
+use std::collections::BTreeMap;
+use std::ops::Bound::{Excluded, Unbounded};
 
 fn main() {
-    let mut rb = RedBlackTree::default();
-    for k in [10, 5, 15, 3, 7, 12, 18] {
-        rb.insert(k);
+    let mut prices: BTreeMap<u32, &str> = BTreeMap::new();
+    for (t, label) in [(900, "open"), (1030, "news"), (1200, "lunch"), (1600, "close")] {
+        prices.insert(t, label);
     }
-    println!("{} {}", rb.contains(7), rb.contains(9)); // true false
+
+    // Ordered iteration, range queries, floor and ceiling: all O(log n).
+    let morning: Vec<_> = prices.range(900..1200).collect();
+    println!("{:?}", morning); // [(900, "open"), (1030, "news")]
+
+    let floor = prices.range(..=1100).next_back(); // largest key <= 1100
+    let ceiling = prices.range((Excluded(1100), Unbounded)).next(); // smallest key > 1100
+    println!("{:?} {:?}", floor, ceiling); // Some((1030, "news")) Some((1200, "lunch"))
+
+    println!("first {:?}, last {:?}", prices.first_key_value(), prices.last_key_value());
 }
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
+
+Go has no ordered map in the standard library. This is a compact insert-only red-black tree with a rules checker.
 
 ```go
 package main
@@ -389,106 +208,193 @@ package main
 import "fmt"
 
 const (
-    red   = true
-    black = false
+	red   = true
+	black = false
 )
 
-type Node struct {
-    key         int
-    color       bool
-    left, right *Node
+type node struct {
+	key                 int
+	color               bool
+	left, right, parent *node
 }
 
-type RedBlackTree struct {
-    root *Node
+type RBTree struct{ root *node }
+
+func (t *RBTree) rotate(x *node, left bool) {
+	var y, inner *node
+	if left {
+		y = x.right
+		inner = y.left
+		x.right = inner
+	} else {
+		y = x.left
+		inner = y.right
+		x.left = inner
+	}
+	if inner != nil {
+		inner.parent = x
+	}
+	y.parent = x.parent
+	switch {
+	case x.parent == nil:
+		t.root = y
+	case x == x.parent.left:
+		x.parent.left = y
+	default:
+		x.parent.right = y
+	}
+	if left {
+		y.left = x
+	} else {
+		y.right = x
+	}
+	x.parent = y
 }
 
-func isRed(n *Node) bool {
-    return n != nil && n.color == red
+func (t *RBTree) Insert(key int) {
+	var parent *node
+	for n := t.root; n != nil; {
+		if key == n.key {
+			return
+		}
+		parent = n
+		if key < n.key {
+			n = n.left
+		} else {
+			n = n.right
+		}
+	}
+	z := &node{key: key, color: red, parent: parent}
+	switch {
+	case parent == nil:
+		t.root = z
+	case key < parent.key:
+		parent.left = z
+	default:
+		parent.right = z
+	}
+
+	for z.parent != nil && z.parent.color == red {
+		p, g := z.parent, z.parent.parent
+		pIsLeft := p == g.left
+		uncle := g.left
+		if pIsLeft {
+			uncle = g.right
+		}
+		if uncle != nil && uncle.color == red { // recolor and move up
+			p.color, uncle.color, g.color = black, black, red
+			z = g
+			continue
+		}
+		if (pIsLeft && z == p.right) || (!pIsLeft && z == p.left) { // zig-zag
+			t.rotate(p, pIsLeft)
+			z, p = p, z
+		}
+		t.rotate(g, !pIsLeft) // straight line
+		p.color, g.color = black, red
+		break
+	}
+	t.root.color = black
 }
 
-func rotateLeft(h *Node) *Node {
-    x := h.right
-    h.right = x.left
-    x.left = h
-    x.color = h.color
-    h.color = red
-    return x
-}
-
-func rotateRight(h *Node) *Node {
-    x := h.left
-    h.left = x.right
-    x.right = h
-    x.color = h.color
-    h.color = red
-    return x
-}
-
-func flipColors(h *Node) {
-    h.color = !h.color
-    if h.left != nil {
-        h.left.color = !h.left.color
-    }
-    if h.right != nil {
-        h.right.color = !h.right.color
-    }
-}
-
-func insertRec(h *Node, key int) *Node {
-    if h == nil {
-        return &Node{key: key, color: red}
-    }
-
-    if key < h.key {
-        h.left = insertRec(h.left, key)
-    } else if key > h.key {
-        h.right = insertRec(h.right, key)
-    }
-
-    if isRed(h.right) && !isRed(h.left) {
-        h = rotateLeft(h)
-    }
-    if isRed(h.left) && isRed(h.left.left) {
-        h = rotateRight(h)
-    }
-    if isRed(h.left) && isRed(h.right) {
-        flipColors(h)
-    }
-
-    return h
-}
-
-func (t *RedBlackTree) Insert(key int) {
-    t.root = insertRec(t.root, key)
-    if t.root != nil {
-        t.root.color = black
-    }
-}
-
-func (t *RedBlackTree) Contains(key int) bool {
-    cur := t.root
-    for cur != nil {
-        if key == cur.key {
-            return true
-        }
-        if key < cur.key {
-            cur = cur.left
-        } else {
-            cur = cur.right
-        }
-    }
-    return false
+// blackHeight returns -1 if any rule is broken.
+func blackHeight(n *node) int {
+	if n == nil {
+		return 1
+	}
+	if n.color == red && ((n.left != nil && n.left.color == red) || (n.right != nil && n.right.color == red)) {
+		return -1
+	}
+	l, r := blackHeight(n.left), blackHeight(n.right)
+	if l < 0 || l != r {
+		return -1
+	}
+	if n.color == black {
+		return l + 1
+	}
+	return l
 }
 
 func main() {
-    rb := &RedBlackTree{}
-    for _, k := range []int{10, 5, 15, 3, 7, 12, 18} {
-        rb.Insert(k)
-    }
-    fmt.Println(rb.Contains(7), rb.Contains(9)) // true false
+	var t RBTree
+	for k := 1; k <= 100; k++ {
+		t.Insert(k)
+	}
+	fmt.Println("black height", blackHeight(t.root)) // positive means every rule holds
 }
 ```
 
 </div>
 </div>
+
+### Mistakes that bite
+
+- **Forgetting parent pointers during rotation.** A rotation touches up to six links (three child pointers and three parent pointers). Missing one corrupts the tree in ways that only show up later.
+- **Treating empty children as red.** Missing children count as black. Code that dereferences a null uncle to check its color will crash.
+- **Not repainting the root.** After recoloring climbs to the top, the root can be red; rule 2 requires painting it black.
+- **Testing only lookups.** Write a checker for all four rules, as the examples do, and run it after randomized inserts and deletes. Red-black bugs rarely cause wrong lookups straight away.
+
+## Where it is used
+
+- **Standard library ordered containers.** C++ `std::map`, `std::set` and `std::multimap` (in libstdc++ and libc++), and Java's `TreeMap` and `TreeSet`.
+- **Java's `HashMap`.** When one bucket collects 8 or more colliding entries, it is converted from a linked list to a red-black tree so a flood of collisions costs `O(log n)` instead of `O(n)`.
+- **The Linux kernel.** `lib/rbtree.c` is used all over the kernel: the CPU scheduler's run queue (CFS, and EEVDF since 6.6), virtual memory areas, epoll's set of watched file descriptors, and high-resolution timers.
+- **Memory allocators and networking stacks** use them to keep free regions or timers sorted for fast best-fit and expiry lookups.
+
+## When to reach for it
+
+<div class="verdict">
+<div class="verdict-yes" markdown="1">
+### Good fit
+
+- You need an ordered map or set with a mix of reads and writes.
+- You need guaranteed worst-case `O(log n)` per operation.
+- You need ordered queries: floor, ceiling, ranges, iteration in order.
+
+</div>
+<div class="verdict-no" markdown="1">
+### Poor fit
+
+- Exact-key lookups only. A hash map is faster.
+- Very large data or data on disk. A B-tree reads far fewer blocks.
+- Read-mostly workloads where an AVL tree or a sorted array would be shallower or more compact.
+
+</div>
+</div>
+
+## Drawbacks
+
+- **Complicated to implement correctly**, especially delete. Use a library unless you have a strong reason.
+- **Taller than an AVL tree** in the worst case, so slightly more comparisons per lookup.
+- **Pointer-heavy and cache-unfriendly** next to B-trees, which is why Rust's standard library chose a B-tree instead.
+- **Hard to make concurrent.** Rotations change several nodes at once; concurrent ordered maps usually use [skip lists]({{ '/data-structures/lists/skip-lists/' | relative_url }}) instead.
+
+## What to use instead
+
+| If you need | Consider | Why |
+| --- | --- | --- |
+| Faster lookups, fewer updates | [AVL tree][avl-tree] | Stricter balance, shallower tree. |
+| Better cache behavior in memory | B-tree (`BTreeMap`) | Many keys per node; fewer cache misses. |
+| An ordered map shared between threads | [Skip list][skip-lists] (`ConcurrentSkipListMap`) | Lock-free updates are practical. |
+| Exact lookups only | Hash map | `O(1)` average. |
+| Sorted container in Python | `sortedcontainers.SortedList` | A list of sorted lists; fast in practice and pure Python. |
+
+## Check yourself
+
+<details class="check">
+<summary>Why is a new node colored red rather than black?</summary>
+<p>A black node would add one to the black count of every path through it, breaking rule 4 immediately. A red node changes no black counts, so at worst it breaks rule 3, which is local and easier to fix.</p>
+</details>
+
+<details class="check">
+<summary>The parent of a new node is black. What fix is needed?</summary>
+<p>None. No rule is broken. Many inserts end here, which is part of why red-black trees are fast in practice.</p>
+</details>
+
+<details class="check">
+<summary>Why can the longest path be at most twice the shortest?</summary>
+<p>All paths contain the same number of black nodes, and red nodes can't be adjacent, so the longest path can at most alternate black and red. That doubles the length of an all-black path and no more.</p>
+</details>
+
+[avl-tree]: <{{ '/data-structures/trees/avl-tree/' | relative_url }}>
+[skip-lists]: <{{ '/data-structures/lists/skip-lists/' | relative_url }}>

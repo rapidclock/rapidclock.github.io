@@ -55,7 +55,7 @@ function svg(tag, attrs = {}) {
 /* `state` is one of: active, compare, done, path, muted, new, warn.   */
 /* ------------------------------------------------------------------ */
 
-const STATES = ["active", "compare", "done", "path", "muted", "new", "warn", "ghost"];
+const STATES = ["red", "black", "active", "compare", "done", "path", "muted", "new", "warn", "ghost"];
 
 function stateClass(base, state) {
   const parts = [base];
