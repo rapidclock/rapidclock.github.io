@@ -51,6 +51,15 @@ Each transaction sees the database **as it was at the moment the transaction sta
 
 This is done with **multi-version concurrency control (MVCC)**. The database never overwrites a row. Each write adds a new version stamped with its commit time. A reader with start time `t` is given the newest version no later than `t`. Readers never block writers, and writers never block readers.
 
+```text
+versions of row "balance":    100 (committed at time 5)    50 (committed at time 9)
+
+transaction started at time 7:   reads 100, now and every time it asks
+transaction started at time 10:  reads 50
+```
+
+The transaction that started at 7 is not blocked by the writer and does not see its work. It lives in the world of time 7 until it ends.
+
 To prevent lost updates, when two overlapping transactions write the **same row**, the second to commit is aborted. First committer wins.
 
 ### Step 5: Write skew, the hole in snapshot isolation
@@ -80,6 +89,15 @@ Three techniques are in use:
 ### Step 7: Two words, again
 
 **Serializability** concerns groups of operations and allows any serial order. **[Linearizability](/distributed-systems/replication/consistency-models/)** concerns single operations and respects real time. A system offering both is **strictly serializable**: transactions appear to run one at a time, in an order consistent with the clock on the wall. That is the strongest guarantee you will meet, and the target of the [distributed SQL](/distributed-systems/transactions/distributed-sql/) databases.
+
+## What people get wrong
+
+- **"My database is ACID, so my transactions are serializable."** ACID says isolation exists, not how much. PostgreSQL and Oracle default to read committed, and MySQL's default is a form of snapshot isolation. Serializable is a setting you choose.
+- **"The level names mean the same thing everywhere."** "Repeatable read" is snapshot isolation in one database and something weaker in another, and one well-known product's "serializable" was snapshot isolation for years. Read what your database actually prevents.
+- **"Snapshot isolation only fails in contrived cases."** Write skew is the shape of every "check, then insert or update something else" rule: at least one doctor on call, no double-booked seat, a username taken once, a balance across two accounts kept above zero.
+- **"Each of my statements is correct, so the transaction is."** The doctors' transactions were both correct alone. Anomalies are properties of interleavings, and no amount of testing one transaction at a time will show them.
+- **"Serializable means in the order the transactions arrived."** It means equivalent to *some* serial order. The order that respects real time is the extra promise called strict serializability.
+- **"An aborted transaction is an error to report."** Under optimistic schemes an abort is the mechanism working. The application must retry the whole transaction, including its reads.
 
 ## Try it yourself
 
@@ -302,16 +320,6 @@ serializable       commits: [True, False]  on call now: {'alice': False, 'bob': 
 
 Under snapshot isolation both transactions commit and nobody is on call. In serializable mode the second sees that a row it read has changed, and aborts. The application retries it, and on the retry it counts one doctor and refuses.
 
-## The papers
-
-{% include paper.html id="berenson-1995" %}
-
-The SQL standard of 1992 defined isolation levels by listing three anomalies that each level forbids. This paper, by a group that included Jim Gray, showed that the definitions were ambiguous and incomplete. It gives precise ones, names anomalies the standard missed, including write skew, and defines **snapshot isolation**, which several products already implemented under misleading names. The table in section 4 that lines up every level against every anomaly is the most useful single page. It is still the best way to see why "repeatable read" means different things in different databases.
-
-{% include paper.html id="cahill-2008" %}
-
-For years the choice was between snapshot isolation, which is fast with anomalies, and locking, which is correct and slow. Michael Cahill's paper showed a third way. Every snapshot isolation anomaly involves a particular pattern of two consecutive read-write dependencies between concurrent transactions. Detect that pattern at run time and abort one of the transactions, and you get full serializability with most of the speed. PostgreSQL adopted the technique in version 9.1, in 2011.
-
 ## Where it shows up
 
 - **PostgreSQL** defaults to read committed. Its "repeatable read" is snapshot isolation, and its "serializable" is SSI.
@@ -319,6 +327,12 @@ For years the choice was between snapshot isolation, which is fast with anomalie
 - **Oracle**'s "serializable" level is snapshot isolation, so write skew is possible.
 - **CockroachDB** defaults to serializable. **Google Spanner** and **FoundationDB** are strictly serializable.
 - **Redis** and **VoltDB** execute commands or transactions one at a time on a single thread.
+
+## The papers
+
+{% include paper.html id="berenson-1995" %}
+
+{% include paper.html id="cahill-2008" %}
 
 ## Limits
 
@@ -343,4 +357,14 @@ For years the choice was between snapshot isolation, which is fast with anomalie
 <details class="check">
 <summary>A seat-booking transaction checks that no booking exists for seat 14C, then inserts one. Two customers do this at once under snapshot isolation. What happens, and name one fix.</summary>
 <p>Both see no booking and both insert a new row. Different rows, so both commit and the seat is double-booked. This is write skew. Fixes: run at serializable, or give the database something to conflict on, such as a unique constraint on (flight, seat).</p>
+</details>
+
+<details class="check">
+<summary>A row has versions committed at times 5 and 9. A transaction starts at time 7, and at time 12 it reads the row. What does it see, and what happens if it then writes the row and commits?</summary>
+<p>It sees the version from time 5: the snapshot is fixed at the start, whenever the read happens. If it writes the row, the commit is refused, because a version newer than its snapshot (time 9) already exists. First committer wins, so this transaction aborts and should retry.</p>
+</details>
+
+<details class="check">
+<summary>A rule says the combined balance of a customer's two accounts must stay at or above zero. Each holds 60. Two transactions each check the total and withdraw 100, one from each account. What happens under snapshot isolation, and under serializable?</summary>
+<p>Under snapshot isolation both see a total of 120, both decide 100 is allowed, and they write different rows, so both commit. The total is now minus 80. That is write skew. Under serializable, one of them is aborted or made to wait, re-reads a total of 20 and is refused.</p>
 </details>

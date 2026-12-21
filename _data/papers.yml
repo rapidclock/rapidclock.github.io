@@ -57,7 +57,18 @@ berenson-1995:
   year: 1995
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/223784.223785"
-  why: "Showed that the SQL standard's isolation levels were ambiguous, and defined snapshot isolation and write skew."
+  why: "Showed that the SQL standard's definitions of isolation levels were ambiguous and incomplete, gave precise ones, and defined snapshot isolation and write skew."
+  tier: landmark
+  problem: |-
+    The SQL standard of 1992 defined four isolation levels by naming three things that could go wrong, dirty reads, non-repeatable reads and phantoms, and saying which each level forbids. The definitions were written in loose English. They could be read strictly or broadly, with different results, and under either reading a system could avoid all three and still not be serializable. Meanwhile commercial databases shipped levels that fitted none of the four, under the standard's names.
+  idea: |-
+    Restate each phenomenon precisely, as a pattern of reads and writes by two transactions, and show that the broad readings are the ones the standard needed. Then add what it missed. A **dirty write**, one transaction overwriting another's uncommitted data, was not excluded at all. **Lost update** gets a definition. Two forms of **skew** are named: reading two related items at different moments and seeing an inconsistent pair, and **write skew**, in which two transactions each read both items and each update a different one, breaking a rule that links them.
+
+    The paper then defines **snapshot isolation**, which multi-version databases were already providing: each transaction reads from a snapshot taken at its start, and of two concurrent transactions that write the same item, only the first to commit succeeds. It shows exactly where this sits. Snapshot isolation prevents every phenomenon in the standard and is still not serializable, because it allows write skew.
+  impact: |-
+    This is why isolation is now discussed as a lattice of levels defined by anomalies, and why "repeatable read" and even "serializable" are known to mean different things in different products. Every later treatment of isolation, including the test suites that check what databases really provide, builds on its catalogue.
+  read: |-
+    Section 2 for the standard's definitions and what is wrong with them, then Section 4 for snapshot isolation and skew. The final table, which lines up every level against every anomaly, is the most useful single page. The histories are written in a compact notation that takes a few minutes to get used to.
   tracks: [distributed-systems]
 
 
@@ -120,7 +131,20 @@ cahill-2008:
   year: 2008
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/1376616.1376690"
-  why: "Made snapshot isolation serializable at low cost by watching for one dangerous pattern. PostgreSQL's serializable mode is built on it."
+  why: "Serializable snapshot isolation. Makes snapshot isolation fully serializable by watching for one dangerous pattern at run time and aborting a transaction when it appears."
+  tier: landmark
+  problem: |-
+    Databases offered a choice between two bad options. Strict locking gave serializability, with readers and writers blocking each other. Snapshot isolation gave concurrency, with write skew. Applications on snapshot isolation had to be analysed by hand for anomalies and patched with artificial locks or dummy updates, which was fragile and rarely done.
+  idea: |-
+    Earlier theory, by Fekete and colleagues, had shown that every non-serializable execution under snapshot isolation contains a particular structure: a transaction with a read-write conflict coming *in* from one concurrent transaction and another going *out* to a concurrent transaction. A read-write conflict here means one transaction read something that the other then wrote.
+
+    So keep snapshot isolation, and track those conflicts as they occur. Each transaction carries two flags, one for an incoming conflict and one for an outgoing. Reads leave a marker that blocks nobody and lets a later writer notice the conflict. When a transaction ends up with both flags set, abort it or one of its neighbours. The test is conservative. Some transactions are aborted that would have been harmless, and no anomaly gets through. Nothing ever waits for a reader.
+
+    In the two doctors example, each transaction read the row the other wrote. Both flags are set on both, and one is aborted.
+  impact: |-
+    It ended the trade between correctness and concurrency for a large class of systems. PostgreSQL adopted the technique as its serializable level in version 9.1, in 2011, and distributed SQL databases use relatives of it. The paper won the best paper award at SIGMOD 2008.
+  read: |-
+    Sections 1 to 3: the background on snapshot isolation anomalies, the dangerous structure, and the algorithm. The evaluation shows the cost in throughput against plain snapshot isolation, which is the number to remember when deciding whether to turn serializable on.
   tracks: [distributed-systems]
 
 
@@ -338,7 +362,18 @@ garcia-molina-1987:
   year: 1987
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/38713.38742"
-  why: "Replaced one long transaction with a chain of short ones, each with an undo step. The pattern behind most microservice workflows."
+  why: "Named the saga: a long transaction split into a sequence of short ones, each with a compensating transaction that undoes it if a later step fails."
+  tier: landmark
+  problem: |-
+    Some transactions take a long time: processing a batch of orders, or a business activity that waits on a person. As a single database transaction, such a job holds its locks for minutes or hours, blocks every other transaction that touches the same data, and is likely to be caught in a deadlock or a crash and have to start again.
+  idea: |-
+    Many long transactions are really a sequence of steps that do not need to be isolated from the rest of the world as a whole. Write the job as transactions `T1, T2, ... Tn`, each committed as soon as it finishes, releasing its locks. For each `Ti`, supply a **compensating transaction** `Ci` that undoes its effect in the application's terms. The system guarantees one of two outcomes: all of `T1` to `Tn` run, or some prefix runs and is followed by the compensations in reverse order.
+
+    The price is stated plainly. Other transactions can see the saga's partial results between steps, so the application must be designed to tolerate that. A compensation cannot erase history. It is a new transaction that semantically reverses an old one, and other work may already have built on what it reverses. The paper also describes the alternative of **forward recovery**: save the saga's progress and, after a failure, push on to the end.
+  impact: |-
+    The idea was written for one database and found its real use twenty-five years later, in systems made of many services with separate databases and no shared transaction. "Saga" is now the standard name for a business transaction across services, and compensation is its standard failure handling.
+  read: |-
+    Sections 1 and 2 are the whole idea. The later sections on implementing sagas inside a database system matter less now. Notice how carefully the authors say what is given up: most later descriptions are less honest about isolation.
   tracks: [distributed-systems]
 
 
@@ -423,7 +458,18 @@ helland-2007:
   year: 2007
   venue: "CIDR"
   url: "https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf"
-  why: "Why very large applications give up cross-machine transactions, and the entity-and-message discipline that replaces them."
+  why: "Pat Helland, a builder of distributed transaction systems, explains why very large applications do without them, and what they do in their place."
+  tier: landmark
+  problem: |-
+    Distributed transactions across machines were the textbook way to keep data consistent as an application grew. In practice the largest systems did not use them. They were too fragile, since every participant had to be up, and too slow, and they tied together machines that needed to be scaled and operated independently. Developers were left to work out alternatives alone, usually by trial and error.
+  idea: |-
+    Describe what applications that scale without limit actually look like. Data is divided into **entities**, each identified by a key and each small enough to live on one machine. A transaction may touch **one entity** and no more, because the system must be free to move any two entities to different machines.
+
+    Everything that spans entities is done by **messages**. Messages are delivered at least once, so they may arrive twice, and the receiving entity must be **idempotent**: it remembers which messages it has processed. Since two entities cannot be updated together, there is always a period of uncertainty in between, and the business logic must manage it explicitly. One side makes a **tentative** request, such as a reservation, that the other can later confirm or cancel.
+  impact: |-
+    Patterns that are often presented as new, such as sagas across services, idempotent receivers, reservations in place of locks, and designing around a partition key, are all here, argued from experience. The paper is the usual citation for why microservice architectures avoid two-phase commit.
+  read: |-
+    All of it. It is short and has no formulas. Read Section 2 on entities and Section 4 on messaging most carefully. The vocabulary is Helland's own and takes a page to settle into.
   tracks: [distributed-systems]
 
 
