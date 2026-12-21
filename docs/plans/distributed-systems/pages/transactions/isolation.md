@@ -3,9 +3,9 @@ title: Transactions and Isolation Levels
 description: What a transaction promises, the anomalies that appear when transactions overlap, and how snapshot isolation and serializability differ. The single-database groundwork for distributed transactions.
 kind: concept
 level: Intermediate
-time: 16 min
+time: 22 min
 prereqs:
-  - /distributed-systems/foundations/concurrency-problems/
+  - /distributed-systems/concurrency/threads-and-races/
 next:
   - /distributed-systems/transactions/two-phase-commit/
 papers:
@@ -20,7 +20,7 @@ Moving 100 from account A to account B takes two writes: subtract from A, add to
 - If the database crashes between them, 100 has vanished.
 - If another request sums all balances between them, the total is 100 short.
 
-Both are versions of the [concurrency bugs](/distributed-systems/foundations/concurrency-problems/) from the first stage, now with a crash thrown in. A **transaction** groups several operations so that they behave as one. Before spreading transactions across machines, you need to know exactly what one database promises, because the promise comes in several strengths and the default is rarely the strongest.
+Both are versions of the [lost updates and races](/distributed-systems/concurrency/threads-and-races/) from the concurrency stage, now with a crash thrown in. A **transaction** groups several operations so that they behave as one. Before spreading transactions across machines, you need to know exactly what one database promises, because the promise comes in several strengths and the default is rarely the strongest.
 
 ## Building the idea
 
@@ -73,7 +73,7 @@ No serial order produces that result. Whoever went second would have counted 1 a
 
 Three techniques are in use:
 
-- **Two-phase locking.** Readers lock what they read and writers lock what they write, and locks are held until commit. Correct and old. Readers and writers block each other, and deadlocks appear.
+- **Two-phase locking.** Readers lock what they read and writers lock what they write, and locks are held until commit. Correct and old. Readers and writers block each other, and [deadlocks](/distributed-systems/concurrency/locks-and-deadlock/) appear.
 - **Serializable snapshot isolation (SSI).** Run under snapshot isolation, and also track what each transaction **read**. If a transaction's reads were made stale by a concurrent commit in a dangerous pattern, abort it. Optimistic: nobody waits, and some transactions retry.
 - **Actually run one at a time.** If transactions are short and the data fits in memory, a single thread executing them in order is serializable by construction and surprisingly fast.
 
@@ -92,6 +92,121 @@ Two transactions side by side, with the table of rows between them. You choose w
 3. Load **Doctors on call** under snapshot isolation. Step both transactions to commit and read the final table.
 4. Switch to **serializable** and repeat. Watch the second transaction abort, with the reason shown.
 5. Open the **versions** panel to see each row's history and which version each transaction reads.
+
+## Build it by hand
+
+You will build a small multi-version store and transactions that read from a snapshot, reproduce the two-doctors anomaly under snapshot isolation, and then stop it with one extra check at commit. This is the mechanism inside PostgreSQL and most modern databases, cut down to forty lines.
+
+### Build 1: Keep every version
+
+A normal dictionary overwrites. A **multi-version** store appends: each key holds a list of `(commit time, value)` pairs, oldest first. Nothing is ever changed in place.
+
+```python
+class Store:
+    def __init__(self, data: dict[str, bool]) -> None:
+        self.versions = {key: [(0, value)] for key, value in data.items()}  # (commit time, value)
+        self.clock = 0
+```
+
+`clock` is a counter that goes up by one for each commit. It gives every commit a position in a single order.
+
+### Build 2: Read as of a moment
+
+With versions kept, you can ask what a key's value was at any past time.
+
+```python
+    def read(self, key: str, at: int) -> bool:
+        return next(value for commit, value in reversed(self.versions[key]) if commit <= at)
+
+    def latest(self) -> dict[str, bool]:
+        return {key: versions[-1][1] for key, versions in self.versions.items()}
+```
+
+`read` walks the versions newest first and returns the first one committed at or before `at`. This one function is what a **snapshot** is: a view of the whole store as of one moment, however many commits happen afterwards.
+
+### Build 3: A transaction
+
+A transaction notes the clock when it starts, and that number is its snapshot. It also records which keys it read and holds its writes privately until commit.
+
+```python
+class Transaction:
+    def __init__(self, store: Store) -> None:
+        self.store = store
+        self.start = store.clock  # my snapshot
+        self.reads: set[str] = set()
+        self.writes: dict[str, bool] = {}
+
+    def read(self, key: str) -> bool:
+        self.reads.add(key)
+        return self.writes[key] if key in self.writes else self.store.read(key, self.start)
+
+    def write(self, key: str, value: bool) -> None:
+        self.writes[key] = value
+```
+
+Reads come from the snapshot, unless the transaction has itself written the key, in which case it sees its own write. Writes go into a private buffer and are invisible to everyone else. Recording `reads` costs almost nothing now and pays off in Build 5.
+
+### Build 4: Commit under snapshot isolation
+
+At commit, the transaction checks whether anyone else got in first.
+
+```python
+    def commit(self, serializable: bool) -> bool:
+        to_check = set(self.writes) | (self.reads if serializable else set())
+        if any(self.store.versions[key][-1][0] > self.start for key in to_check):
+            return False  # something I depend on changed after my snapshot
+        self.store.clock += 1
+        for key, value in self.writes.items():
+            self.store.versions[key].append((self.store.clock, value))
+        return True
+```
+
+Ignore `serializable` for a moment and take it as False, so `to_check` is the keys this transaction wrote. `versions[key][-1][0]` is the commit time of the newest version of a key. If that is later than my start, another transaction changed something I am about to overwrite. I abort, and the first committer wins. Otherwise the clock advances and my writes become new versions, all with the same commit time, which is what makes them appear at once.
+
+This catches lost updates: two transactions that write the *same* key.
+
+### Build 5: The anomaly it misses
+
+```python
+def go_off_call(txn: Transaction, doctor: str) -> None:
+    on_call = sum(txn.read(name) for name in ("alice", "bob"))
+    if on_call >= 2:  # the rule: someone must stay on call
+        txn.write(doctor, False)
+```
+
+Each doctor's transaction reads both rows, checks the rule, and writes only its own row.
+
+```python
+for serializable in (False, True):
+    store = Store({"alice": True, "bob": True})
+    t1, t2 = Transaction(store), Transaction(store)  # both start from the same snapshot
+    go_off_call(t1, "alice")
+    go_off_call(t2, "bob")
+    results = [t1.commit(serializable), t2.commit(serializable)]
+    level = "serializable" if serializable else "snapshot isolation"
+    print(f"{level:18} commits: {results}  on call now: {store.latest()}")
+```
+
+Under snapshot isolation both read "two on call", both pass the check, and they write *different* keys. Neither write conflicts with the other, both commit, and nobody is on call. Each transaction was correct on its own snapshot. Together they broke a rule that each one checked. That is **write skew**.
+
+### Build 6: Close the gap
+
+Now read the `serializable` branch of `commit`. It adds the keys the transaction *read* to the check. The second doctor's transaction read alice's row, which the first has since changed, so the decision it made is based on stale facts and it aborts. On retry it would see one doctor on call and refuse.
+
+One extra set in the comparison is the difference between the two isolation levels.
+
+### Check it
+
+- Snapshot isolation: commits `[True, True]`, nobody on call. Serializable: `[True, False]`, one doctor on call.
+- Start a transaction, commit a change from another, then read in the first. It must still see the old value.
+- Break it on purpose: make `Transaction.read` call `store.read(key, store.clock)`, the latest value instead of the snapshot. Read the same key twice in one transaction with a commit in between and get two different answers. That is the non-repeatable read of the weaker "read committed" level.
+
+### Take it further
+
+1. Reproduce a lost update: two transactions read a balance, add 10 and write it back. Run it with the conflict check removed, then restored.
+2. Add a retry loop around a transaction body, since under these schemes aborting and retrying is normal operation, not an error.
+3. The serializable check here aborts more than it needs to. Read Cahill's paper and track the two kinds of read-write dependency it describes, aborting only when one transaction has both.
+4. Add garbage collection: versions older than the oldest running transaction's snapshot can be deleted, keeping one. Work out why a single long-running transaction makes the store grow.
 
 ## In code
 

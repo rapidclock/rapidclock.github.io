@@ -3,7 +3,7 @@ title: Raft in Production
 description: What a real Raft system adds to the one-page algorithm. Snapshots, safe membership changes, reads that are never stale, pre-vote, and running thousands of Raft groups side by side.
 kind: concept
 level: Advanced
-time: 16 min
+time: 21 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/raft-log-replication/
@@ -50,7 +50,7 @@ A leader could answer a read from its own state without touching the log. That i
 Three ways to be safe:
 
 - **Put the read in the log.** Correct, and it costs a full write for every read.
-- **ReadIndex.** The leader notes its commit index, sends a round of heartbeats, and answers once a majority has replied. That proves it was still leader when the read arrived. No disk write.
+- **ReadIndex.** The leader notes its commit index (the last log position known to be safe on a majority), sends a round of heartbeats, and answers once a majority has replied. That proves it was still leader when the read arrived. No disk write.
 - **Leader lease.** Followers promise not to elect anyone else for a set time after each heartbeat. Within that window the leader answers at once. Fastest, and it relies on [clocks](/distributed-systems/time/physical-clocks/) not drifting too far.
 
 ### Step 4: Stopping disruptive servers
@@ -78,6 +78,90 @@ Three servers, with a client attached to the old leader.
 3. Press **Read (ReadIndex)**. The old leader tries its heartbeat round, gets no majority and refuses.
 4. Switch to the **Membership** scenario. Try to swap two servers at once and find the moment with two disjoint majorities. Then do it one server at a time.
 5. In the **Disruptive server** scenario, compare a rejoining server with pre-vote off and on.
+
+## Build it by hand
+
+You will build the stale-read bug and its fix: a three-server cluster in which a deposed leader still answers reads, and the ReadIndex check that stops it. It is the smallest of the production features and the one most often left out.
+
+### Build 1: A server that may be wrong about itself
+
+Each server knows its term and its copy of the value. It also has a belief, `believes_leader`, which is only a belief. Nothing forces it to be true.
+
+```python
+@dataclass
+class Server:
+    name: str
+    term: int
+    value: str
+    believes_leader: bool = False
+```
+
+### Build 2: The read that trusts itself
+
+The obvious way to serve a read: the leader has every committed entry, so answer from local state.
+
+```python
+def read_local(leader: Server) -> str:
+    return leader.value  # trusts that it is still the leader
+```
+
+This is correct for as long as the server really is the leader. The function does not check, and cannot: the server's own belief is all it has.
+
+### Build 3: The read that asks first
+
+ReadIndex has the leader confirm its position before answering. It sends a round of heartbeats and counts the peers that still accept its term.
+
+```python
+class NotLeader(Exception):
+    pass
+
+def read_index(leader: Server, reachable: list[Server], cluster_size: int) -> str:
+    """Prove leadership first: a majority must still accept this server's term."""
+    acks = 1 + sum(1 for peer in reachable if peer.term <= leader.term)
+    if acks <= cluster_size // 2:
+        raise NotLeader(f"{leader.name} reached {acks} of {cluster_size}")
+    return leader.value
+```
+
+`acks` starts at 1 for the leader itself. A peer acknowledges only if its term is not higher than the leader's. If a majority does not confirm, the server cannot be sure it still leads, and it refuses with an error so that the client can find the real leader.
+
+This costs one network round trip per read, or per batch of reads, and no disk write. That is much cheaper than putting every read through the log.
+
+### Build 4: Depose a leader without telling it
+
+```python
+a = Server("A", term=1, value="v1", believes_leader=True)
+b = Server("B", term=1, value="v1")
+c = Server("C", term=1, value="v1")
+
+# A is cut off. B and C elect B for term 2 and commit a new value.
+b.term = c.term = 2
+b.believes_leader = True
+b.value = c.value = "v2"
+
+print("client asks A, local read:", read_local(a), " <- stale, v2 is already committed")
+try:
+    read_index(a, reachable=[], cluster_size=3)
+except NotLeader as err:
+    print("client asks A, ReadIndex : refused,", err)
+print("client asks B, ReadIndex :", read_index(b, reachable=[c], cluster_size=3))
+```
+
+`A` is cut off. `B` and `C` move to term 2 and commit `v2`. `A` knows none of this. A local read on `A` returns `v1`, which was overwritten by a write that some client has already been told succeeded. Through ReadIndex, `A` reaches nobody, counts 1 of 3 and refuses. `B` reaches `C`, counts 2 of 3 and answers `v2`.
+
+### Check it
+
+- The local read on `A` returns `v1`. ReadIndex on `A` raises. ReadIndex on `B` returns `v2`.
+- Let `A` reach `C`. `C` is in term 2, which is higher than `A`'s term 1, so `C` does not acknowledge and `A` must still refuse.
+- Break it on purpose: count every reachable peer as an acknowledgement, ignoring terms. `A` reaching `C` now answers `v1`. A reply is not the same thing as agreement.
+
+### Take it further
+
+1. Real ReadIndex has one more step. The leader notes its commit index when the read arrives, confirms leadership, and then waits until its state machine has applied up to that index before answering. Add `commit_index` and `applied` to `Server` and implement the wait.
+2. Build lease reads: after a successful heartbeat round at time `t`, the leader may answer locally until `t + election_timeout - margin`. Then advance one server's clock too fast and produce a stale read. This is the price of trusting clocks.
+3. Add a snapshot to your Raft node from the previous page: save the state and the last included index and term, discard the log before it, and send the snapshot to a follower whose `next_index` has fallen behind the start of the log.
+4. Implement single-server membership change: the new configuration is itself a log entry, and a server uses the newest configuration in its log, committed or not. Add one server, then remove one, and assert after each step that any old majority and any new majority overlap.
+5. Add pre-vote: before incrementing its term, a would-be candidate asks whether peers *would* vote for it. Peers that heard from a leader recently say no.
 
 ## In code
 
@@ -170,7 +254,7 @@ A footnote on how hard this is: in 2015 Ongaro reported a bug in the thesis's ow
 
 {% include paper.html id="howard-2020" %}
 
-Heidi Howard and Richard Mortier describe Multi-Paxos in Raft's vocabulary and compare the two line by line. Their conclusion: the algorithms are far more alike than their reputations suggest. The real difference is in leader election. Raft only lets an up-to-date server win, which keeps things simple. Paxos lets any server win and makes it catch up, which is more flexible. Raft's advantage is mostly in presentation. A good paper to read once you know both.
+Heidi Howard and Richard Mortier describe Multi-Paxos in Raft's vocabulary and compare the two line by line. Their conclusion: the algorithms are far more alike than their reputations suggest. The real difference is in leader election. Raft only lets an up-to-date server win, which keeps things simple. [Paxos](/distributed-systems/consensus/paxos/) lets any server win and makes it catch up, which is more flexible. Raft's advantage is mostly in presentation. A good paper to read once you know both.
 
 ## Where it shows up
 

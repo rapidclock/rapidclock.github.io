@@ -3,7 +3,7 @@ title: "The Log: Kafka and Event Streaming"
 description: An append-only, replayable log as the meeting point for all the data in a company. Offsets, partitions, consumer groups, what "exactly once" means here, and where Kafka stands in 2026.
 kind: concept
 level: Intermediate
-time: 16 min
+time: 21 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/scaling/partitioning/
@@ -92,6 +92,112 @@ A topic with three partitions drawn as rows of cells, producers on the left and 
 3. Press **Crash consumer** after it has processed but before it commits. Restart it and see the records processed a second time.
 4. Add a consumer to the group and watch the partitions being reassigned.
 5. Press **New consumer group** and replay the topic from offset 0.
+
+## Build it by hand
+
+You will build a partitioned log, a consumer that tracks its position, and the crash that makes it process records twice. Then you will make the consumer safe against that. This is the core of Kafka's model in under fifty lines.
+
+### Build 1: An append-only log with partitions
+
+A record is an account name and an amount. The log is a list of partitions, and each partition is a list that only ever grows at the end.
+
+```python
+Record = tuple[str, int]  # (account, amount)
+
+class Log:
+    def __init__(self, partitions: int) -> None:
+        self.partitions: list[list[Record]] = [[] for _ in range(partitions)]
+
+    def produce(self, key: str, amount: int) -> None:
+        p = zlib.crc32(key.encode()) % len(self.partitions)  # same key, same partition
+        self.partitions[p].append((key, amount))
+```
+
+`produce` picks the partition by hashing the key, so every record for one account lands in the same partition, in the order it was produced. Order is guaranteed within a partition and nowhere else. `zlib.crc32` is used because it gives the same answer on every run, which the built-in `hash()` does not for strings.
+
+A record's index within its partition is its **offset**. The pair (partition, offset) names one record forever.
+
+### Build 2: A consumer with a bookmark
+
+The log does not track who has read what. Each consumer keeps its own position per partition, the **committed offset**, and saves it somewhere durable.
+
+```python
+def consume(log: Log, committed: dict[int, int], apply: Callable[[int, int, Record], None], crash: bool = False) -> None:
+    for p, records in enumerate(log.partitions):
+        for offset in range(committed.get(p, 0), len(records)):
+            apply(p, offset, records[offset])
+        if not crash:
+            committed[p] = len(records)  # save the position only after processing
+```
+
+For each partition the consumer starts from its saved position, hands each record to `apply`, and only afterwards saves the new position. The order of those two actions is the whole design decision.
+
+Process first and save second, as here, and a crash in between means the same records are read again after a restart: **at-least-once** delivery. Save first and process second, and a crash loses them: **at-most-once**. There is no third order.
+
+`crash=True` simulates dying after processing and before saving.
+
+### Build 3: Fill the log
+
+```python
+log = Log(partitions=2)
+for key, amount in [("alice", 10), ("bob", 5), ("alice", 7), ("carol", 1), ("bob", 2)]:
+    log.produce(key, amount)
+for p, records in enumerate(log.partitions):
+    print(f"partition {p}: {records}")
+```
+
+Look at where each account landed. All of an account's records are in one partition, in order.
+
+### Build 4: A consumer that is not ready for repeats
+
+```python
+naive: dict[str, int] = {}
+
+def add(p: int, offset: int, record: Record) -> None:
+    naive[record[0]] = naive.get(record[0], 0) + record[1]
+```
+
+Adding an amount to a balance is not idempotent: doing it twice gives a different result from doing it once.
+
+### Build 5: A consumer that is
+
+```python
+safe: dict[str, int] = {}
+done: set[tuple[int, int]] = set()  # stored together with the balances
+
+def add_once(p: int, offset: int, record: Record) -> None:
+    if (p, offset) not in done:
+        safe[record[0]] = safe.get(record[0], 0) + record[1]
+        done.add((p, offset))
+```
+
+`done` remembers which (partition, offset) pairs have been applied. A repeat is recognised and skipped. The comment matters: `done` and the balances must be stored together, in one transaction. If they could be saved separately, a crash between the two saves would bring the problem straight back.
+
+### Build 6: Crash both and compare
+
+```python
+for name, apply, balances in [("naive", add, naive), ("idempotent", add_once, safe)]:
+    committed: dict[int, int] = {}
+    consume(log, committed, apply, crash=True)  # processed, then died before committing
+    consume(log, committed, apply)  # restarted: reads the same records again
+    print(f"{name:10} balances after a crash and restart: {dict(sorted(balances.items()))}")
+```
+
+Each consumer processes everything, dies before saving its position, restarts and reads everything again. The naive balances are doubled. The idempotent ones are right.
+
+### Check it
+
+- Idempotent balances: alice 17, bob 7, carol 1. Naive: exactly double.
+- All records with the same key must be in one partition.
+- Run `consume` a third time on either consumer. Nothing new should be processed, because the position was saved on the second run.
+- Break it on purpose: move the `committed[p] = ...` line above the inner loop. Now crash in the middle of processing. Records are lost, and no error is raised anywhere.
+
+### Take it further
+
+1. Store less. In place of a set of every offset, keep one number per partition, the highest offset applied, next to the balances. Within a partition offsets only go up, so that is enough.
+2. Add consumer groups: several consumers share the partitions, each partition assigned to exactly one. Add and remove a consumer and reassign. Show that the newcomer resumes from the committed offset.
+3. Add a second consumer group that starts from offset 0 and builds a different view of the same records, such as the number of transactions per account. Nothing about the first group changes.
+4. Add retention and compaction: delete records older than a limit, or keep only the latest record per key. Work out what a new consumer can and cannot rebuild after each.
 
 ## In code
 

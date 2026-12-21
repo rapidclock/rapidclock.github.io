@@ -1,8 +1,9 @@
 # Section pages, navigation and home page
 
-The 36 topic pages are in `pages/`. This file holds everything else that goes
+The 41 topic pages are in `pages/`. This file holds everything else that goes
 into `_docs/distributed-systems/`: the track's front page, one index page per
-stage, the reading-list page, the navigation block and the home page changes.
+stage, the reading-list and glossary pages, the navigation block and the home
+page changes.
 
 Section pages use the existing `section` layout, which lists a section's
 children with their descriptions. So the text here is only the introduction
@@ -17,12 +18,16 @@ File: `_docs/distributed-systems/index.md`
 title: Distributed Systems
 layout: section
 permalink: /distributed-systems/
-description: How to build one reliable system out of many unreliable machines. From race conditions on one computer to Paxos, Raft and the problems engineers are working on in 2026.
+description: How to build one reliable system out of many unreliable machines. From race conditions on one computer to Paxos, Raft and the problems engineers are working on in 2026, with every idea built by hand.
 ---
 
 A distributed system is several computers that have to behave like one. That is hard for a single reason: any of them can fail, or just go quiet, while the others carry on, and from the outside you cannot tell which has happened. Everything in this track is a way of coping with that.
 
-You need to be comfortable reading Python. You do not need any background in networking, databases or theory. Every page starts from a concrete situation, builds one idea at a time, and gives you something to run and something to break.
+You need to be comfortable reading Python. You do not need any background in threads, networking, databases or theory. Every page starts from a concrete situation, builds one idea at a time, and then walks you through building it yourself, a few lines at a time, with something to run and something to break.
+
+The track begins on a single machine. Its first stage is about what goes wrong when two things happen at once inside one program: races, locks, deadlock, waiting, what one thread can see of another's work, and message passing. Distributed systems are those same problems with the safety nets removed, so they are much easier to follow once you have seen each one up close. If threads and locks are already familiar, start at stage 2 and follow the links back when you need them.
+
+Every term is explained where it first appears, and the [glossary](/distributed-systems/glossary/) has them all in one place.
 
 {% include learning-map.html track="distributed-systems" %}
 
@@ -30,11 +35,13 @@ You need to be comfortable reading Python. You do not need any background in net
 
 The map above shows every page and what it builds on. Three ways through it:
 
-- **Short on time.** Take the short route: 14 pages, about three hours, and you will know what the words mean and why the hard parts are hard.
+- **Short on time.** Take the short route: 16 pages, about five hours of reading, and you will know what the words mean and why the hard parts are hard.
 - **Breadth first.** Read one layer of the map at a time. You see the whole field at a shallow depth before going deep anywhere.
-- **Depth first.** Pick a question and follow it to the end: how machines agree, what time means, where the data lives, how transactions work, or why working systems fall over.
+- **Depth first.** Pick a question and follow it to the end: what goes wrong on one machine, how machines agree, what time means, where the data lives, how transactions work, or why working systems fall over.
 
 The stages below are also in a sensible order if you would rather read straight through.
+
+The time shown on each page is for reading it. Building the program yourself and trying the exercises takes longer, and it is where most of the learning happens.
 
 <div class="callout callout-tip" markdown="1">
 **Four ideas come back on almost every page.** Make an operation safe to do twice. Reject the past by attaching a number that only goes up. Make any two decision-making groups overlap. Put the truth in a log and derive everything else from it. If you finish the track able to spot those four in a system you have never seen, it has done its job.
@@ -51,6 +58,25 @@ sees before they touch the map, and what a reader without JavaScript gets.
 
 Each is `_docs/distributed-systems/<stage>/index.md` with `layout: section`.
 
+### Concurrency on one machine
+
+```markdown
+---
+title: Concurrency on One Machine
+layout: section
+permalink: /distributed-systems/concurrency/
+description: What goes wrong when two things happen at once inside one program, and the tools for coping. Races, locks, deadlock, waiting, memory visibility, compare-and-swap and message passing.
+---
+
+Before there is a network, there is one computer doing two things at once. Every problem in the rest of this track shows up here first in a smaller form, where you can see all of it.
+
+Read the first two pages in order: what a race is, and how a lock prevents one and what it costs. After that the pages can be read in any order. Waiting for a condition, what one thread can see of another's writes, and updating shared data without a lock are three separate topics. The last page turns the whole approach around, by not sharing data at all and sending messages instead, and that is the step that leads to distributed systems.
+
+The programs in this stage do not use real threads. Each one is its own tiny scheduler, so you decide the order in which the threads take their steps, and a bug that would show up once in a million real runs shows up every time. The first page explains why, including what Python's global interpreter lock does and does not protect.
+
+If you want more on the tools your own language gives you, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
+```
+
 ### Foundations
 
 ```markdown
@@ -61,7 +87,7 @@ permalink: /distributed-systems/foundations/
 description: Why spreading a system over several machines is harder than it looks. Partial failure, unreliable networks, and the retry that runs twice.
 ---
 
-Start here. The first page shows what you gain from more machines and what it costs. The second is a reminder of how concurrency goes wrong on a single machine, because every distributed problem is that problem with the safety net removed. The last two introduce the fact that shapes everything after them: when a remote call times out, you cannot know whether it happened.
+This is where the network arrives. The first page shows what you gain from more machines and what it costs. The other two introduce the fact that shapes everything after them: when a call to another machine times out, you cannot know whether it happened.
 ```
 
 ### Time and order
@@ -186,6 +212,28 @@ page without one. Add `kind: list` to its front matter and have the validator
 check only links for that kind. If the AI track's reading-list page is built
 first and solves this another way, do the same here.
 
+## Glossary page
+
+File: `_docs/distributed-systems/glossary.md`
+
+```markdown
+---
+title: Glossary
+layout: doc
+permalink: /distributed-systems/glossary/
+kind: list
+description: Every term the Distributed Systems track uses, in one or two plain sentences, with a link to the page that explains it properly.
+---
+
+Each term is explained on the page where it first matters. This list is for when you meet one somewhere else and want a reminder. Follow the link for the full explanation.
+
+{% include glossary-list.html track="distributed-systems" %}
+```
+
+The terms and their definitions are in [glossary.md](glossary.md). The
+include and the in-page definitions are specified in
+[site-features.md](site-features.md).
+
 ## Navigation
 
 Add this block to `_data/navigation.yml`, after "Algorithms" and before
@@ -195,15 +243,28 @@ as it is in its front matter.
 ```yaml
 - title: Distributed Systems
   url: /distributed-systems/
-  summary: 'How many unreliable machines become one reliable system. Failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
+  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
   children:
+  - title: Concurrency on One Machine
+    url: /distributed-systems/concurrency/
+    children:
+    - title: Threads and Races
+      url: /distributed-systems/concurrency/threads-and-races/
+    - title: Locks and Deadlock
+      url: /distributed-systems/concurrency/locks-and-deadlock/
+    - title: Waiting and Signalling
+      url: /distributed-systems/concurrency/waiting-and-signalling/
+    - title: Memory Models
+      url: /distributed-systems/concurrency/memory-visibility/
+    - title: Atomics and Compare-and-Swap
+      url: /distributed-systems/concurrency/atomics-and-cas/
+    - title: Actors and Channels
+      url: /distributed-systems/concurrency/message-passing/
   - title: Foundations
     url: /distributed-systems/foundations/
     children:
     - title: Why Distribute
       url: /distributed-systems/foundations/why-distributed/
-    - title: Concurrency Bugs
-      url: /distributed-systems/foundations/concurrency-problems/
     - title: Partial Failure
       url: /distributed-systems/foundations/partial-failure/
     - title: Retries and Idempotency
@@ -295,12 +356,14 @@ as it is in its front matter.
       url: /distributed-systems/frontier/state-of-the-field/
   - title: Reading List
     url: /distributed-systems/papers/
+  - title: Glossary
+    url: /distributed-systems/glossary/
 ```
 
 The home page shows the first seven children of each track. This track has
-nine entries (eight stages and the reading list), so the last two would be
-cut. The shared spec already proposes a "see all" link for long tracks. If
-that is not built, raise the limit to nine.
+eleven entries (nine stages, the reading list and the glossary), so the last
+four would be cut. The shared spec already proposes a "see all" link for long
+tracks. If that is not built, raise the limit to eleven.
 
 ## Home page
 
@@ -326,7 +389,9 @@ wording. Agree one version when both tracks are in.
 _docs/distributed-systems/
   index.md
   papers.md
-  foundations/   index.md + 4 pages
+  glossary.md
+  concurrency/   index.md + 6 pages
+  foundations/   index.md + 3 pages
   time/          index.md + 4 pages
   replication/   index.md + 5 pages
   consensus/     index.md + 9 pages
@@ -335,9 +400,12 @@ _docs/distributed-systems/
   operations/    index.md + 2 pages
   frontier/      index.md + 3 pages
 _data/tracks/distributed-systems.yml
-_data/papers.yml                      (65 entries from this track)
+_data/papers.yml                      (75 entries from this track)
+_data/glossary/distributed-systems.yml
+_includes/glossary-list.html
+assets/js/glossary.js
 assets/js/viz/dist.js                 (helper)
-assets/js/viz/<30 new modules>.js
+assets/js/viz/<34 new modules>.js
 scripts/check_protocols.mjs
 ```
 

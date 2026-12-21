@@ -1,6 +1,6 @@
 # Papers
 
-The track explains 65 papers and essays. Each page introduces a paper with a
+The track explains 75 papers and essays. Each page introduces a paper with a
 callout and then says, in plain words, what problem its authors had, what
 their idea was, what is worth reading in it, and what it changed. Those
 explanations are in the page files. This file holds the citation data that
@@ -8,11 +8,11 @@ the callouts and the reading list are built from.
 
 ## How the entries were checked
 
-- **47 entries have a DOI link.** Each was looked up in the Crossref
+- **54 entries have a DOI link.** Each was looked up in the Crossref
   registry on 21 December 2026 and resolves to the paper named.
 - **2 entries** (`howard-2016` on arXiv and `kreps-2011`) have other links
   that were fetched and answered.
-- **16 entries** link to hosts that could not be reached from the planning
+- **19 entries** link to hosts that could not be reached from the planning
   environment, mostly `usenix.org` and university pages. They are marked "to
   check" in the table. The site's link checker will test them in CI. If one
   fails, search for the paper's title and use the publisher's or the author's
@@ -36,8 +36,10 @@ the callouts and the reading list are built from.
 | Id | Year | Explained on | Link |
 | --- | --- | --- | --- |
 | `abadi-2012` | 2012 | [CAP and PACELC](pages/replication/cap-and-pacelc.md) | checked |
+| `adve-1996` | 1996 | [Memory Models: What Another Thread Can See](pages/concurrency/memory-visibility.md) | checked |
 | `akidau-2015` | 2015 | [MapReduce to Stream Processing](pages/scaling/batch-and-stream.md) | checked |
 | `armbrust-2020` | 2020 | [Databases on Object Storage](pages/frontier/object-storage.md) | checked |
+| `armstrong-2003` | 2003 | [Message Passing: Actors and Channels](pages/concurrency/message-passing.md) | to check |
 | `berenson-1995` | 1995 | [Transactions and Isolation Levels](pages/transactions/isolation.md) | checked |
 | `birrell-1984` | 1984 | [Timeouts, Retries and Idempotency](pages/foundations/retries-and-idempotency.md) | checked |
 | `bronson-2021` | 2021 | [Overload, Retry Storms and Metastable Failures](pages/operations/overload.md) | checked |
@@ -48,6 +50,7 @@ the callouts and the reading list are built from.
 | `chandra-2007` | 2007 | [From One Value to a Replicated Log](pages/consensus/replicated-log.md) | checked |
 | `chandy-1985` | 1985 | [MapReduce to Stream Processing](pages/scaling/batch-and-stream.md) | checked |
 | `chang-2006` | 2006 | [Partitioning: Splitting Data Across Machines](pages/scaling/partitioning.md) | to check |
+| `coffman-1971` | 1971 | [Locks, Critical Sections and Deadlock](pages/concurrency/locks-and-deadlock.md) | checked |
 | `corbett-2012` | 2012 | [Hybrid Clocks and TrueTime](pages/time/hybrid-clocks.md), [How Distributed SQL Databases Work](pages/transactions/distributed-sql.md) | to check |
 | `dageville-2016` | 2016 | [Databases on Object Storage](pages/frontier/object-storage.md) | checked |
 | `das-2002` | 2002 | [Gossip and Failure Detection](pages/scaling/gossip.md) | checked |
@@ -55,7 +58,7 @@ the callouts and the reading list are built from.
 | `dean-2013` | 2013 | [Overload, Retry Storms and Metastable Failures](pages/operations/overload.md) | checked |
 | `decandia-2007` | 2007 | [Quorums and Leaderless Replication](pages/replication/quorums.md) | checked |
 | `demers-1987` | 1987 | [Gossip and Failure Detection](pages/scaling/gossip.md) | checked |
-| `dijkstra-1965` | 1965 | [Concurrency Bugs on One Machine](pages/foundations/concurrency-problems.md) | checked |
+| `dijkstra-1965` | 1965 | [Locks, Critical Sections and Deadlock](pages/concurrency/locks-and-deadlock.md) | checked |
 | `dwork-1988` | 1988 | [Consensus: The Problem](pages/consensus/the-problem.md) | checked |
 | `fidge-1988` | 1988 | [Vector Clocks and Detecting Conflicts](pages/time/vector-clocks.md) | to check |
 | `fischer-1985` | 1985 | [Consensus: The Problem](pages/consensus/the-problem.md) | checked |
@@ -68,6 +71,8 @@ the callouts and the reading list are built from.
 | `helland-2007` | 2007 | [Sagas and the Outbox Pattern](pages/transactions/sagas.md) | to check |
 | `herlihy-1990` | 1990 | [Consistency Models](pages/replication/consistency-models.md) | checked |
 | `herlihy-1991` | 1991 | [Consensus After Raft](pages/consensus/after-raft.md) | checked |
+| `hoare-1974` | 1974 | [Waiting for a Condition: Semaphores and Condition Variables](pages/concurrency/waiting-and-signalling.md) | checked |
+| `hoare-1978` | 1978 | [Message Passing: Actors and Channels](pages/concurrency/message-passing.md) | checked |
 | `howard-2016` | 2016 | [Consensus After Raft](pages/consensus/after-raft.md) | checked |
 | `howard-2020` | 2020 | [Raft in Production](pages/consensus/raft-in-production.md) | checked |
 | `huang-2022` | 2022 | [Overload, Retry Storms and Metastable Failures](pages/operations/overload.md) | to check |
@@ -78,11 +83,15 @@ the callouts and the reading list are built from.
 | `kreps-2013` | 2013 | [The Log: Kafka and Event Streaming](pages/scaling/the-log.md) | to check |
 | `kulkarni-2014` | 2014 | [Hybrid Clocks and TrueTime](pages/time/hybrid-clocks.md) | checked |
 | `lamport-1978` | 1978 | [Lamport Clocks and Happens-Before](pages/time/lamport-clocks.md) | checked |
+| `lamport-1979` | 1979 | [Memory Models: What Another Thread Can See](pages/concurrency/memory-visibility.md) | checked |
 | `lamport-1982` | 1982 | [Byzantine Faults: When Nodes Lie](pages/consensus/byzantine-faults.md) | checked |
 | `lamport-1998` | 1998 | [Paxos: Agreeing on One Value](pages/consensus/paxos.md) | checked |
 | `lamport-2001` | 2001 | [Paxos: Agreeing on One Value](pages/consensus/paxos.md) | to check |
+| `lampson-1980` | 1980 | [Waiting for a Condition: Semaphores and Condition Variables](pages/concurrency/waiting-and-signalling.md) | checked |
 | `liskov-2012` | 2012 | [From One Value to a Replicated Log](pages/consensus/replicated-log.md) | to check |
+| `lu-2008` | 2008 | [Threads, Interleavings and Race Conditions](pages/concurrency/threads-and-races.md) | checked |
 | `mattern-1989` | 1989 | [Vector Clocks and Detecting Conflicts](pages/time/vector-clocks.md) | to check |
+| `michael-1996` | 1996 | [Atomics and Compare-and-Swap: Sharing Without Locks](pages/concurrency/atomics-and-cas.md) | checked |
 | `mills-1991` | 1991 | [Why You Cannot Trust the Clock](pages/time/physical-clocks.md) | checked |
 | `moraru-2013` | 2013 | [Consensus After Raft](pages/consensus/after-raft.md) | checked |
 | `nakamoto-2008` | 2008 | [Byzantine Faults: When Nodes Lie](pages/consensus/byzantine-faults.md) | to check |
@@ -91,6 +100,7 @@ the callouts and the reading list are built from.
 | `ongaro-thesis-2014` | 2014 | [Raft in Production](pages/consensus/raft-in-production.md) | to check |
 | `saltzer-1984` | 1984 | [Timeouts, Retries and Idempotency](pages/foundations/retries-and-idempotency.md) | checked |
 | `schneider-1990` | 1990 | [From One Value to a Replicated Log](pages/consensus/replicated-log.md) | checked |
+| `sewell-2010` | 2010 | [Memory Models: What Another Thread Can See](pages/concurrency/memory-visibility.md) | checked |
 | `shapiro-2011` | 2011 | [CRDTs: Merging Without Coordination](pages/replication/crdts.md) | checked |
 | `taft-2020` | 2020 | [How Distributed SQL Databases Work](pages/transactions/distributed-sql.md) | checked |
 | `thomson-2012` | 2012 | [How Distributed SQL Databases Work](pages/transactions/distributed-sql.md) | checked |
@@ -117,6 +127,15 @@ abadi-2012:
   why: "Names the trade that CAP leaves out: even with no partition, you choose between latency and consistency."
   tracks: [distributed-systems]
 
+adve-1996:
+  title: "Shared Memory Consistency Models: A Tutorial"
+  authors: "Adve, Gharachorloo"
+  year: 1996
+  venue: "IEEE Computer"
+  url: "https://doi.org/10.1109/2.546611"
+  why: "The clearest explanation of why processors and compilers reorder memory operations, and what each kind of reordering lets a program observe."
+  tracks: [distributed-systems]
+
 akidau-2015:
   title: "The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing"
   authors: "Akidau, Bradshaw, Chambers, Chernyak, Fernández-Moctezuma, Lax, McVeety, Mills, Perry, Schmidt, Whittle"
@@ -133,6 +152,15 @@ armbrust-2020:
   venue: "VLDB"
   url: "https://doi.org/10.14778/3415478.3415560"
   why: "Shows how a transaction log kept in the object store itself turns a pile of files into a table with ACID commits."
+  tracks: [distributed-systems]
+
+armstrong-2003:
+  title: "Making Reliable Distributed Systems in the Presence of Software Errors"
+  authors: "Joe Armstrong"
+  year: 2003
+  venue: "PhD thesis, Royal Institute of Technology, Stockholm"
+  url: "https://erlang.org/download/armstrong_thesis_2003.pdf"
+  why: "The thinking behind Erlang: processes that share nothing, messages only, let it crash, and supervisors that restart what fails."
   tracks: [distributed-systems]
 
 berenson-1995:
@@ -223,6 +251,15 @@ chang-2006:
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/event/osdi06/tech/chang.html"
   why: "Range partitioning at scale: sorted tablets that split and move on their own, with a lookup tree to find them."
+  tracks: [distributed-systems]
+
+coffman-1971:
+  title: "System Deadlocks"
+  authors: "Coffman, Elphick, Shoshani"
+  year: 1971
+  venue: "ACM Computing Surveys"
+  url: "https://doi.org/10.1145/356586.356588"
+  why: "Stated the four conditions that must all hold for a deadlock to happen. Every way of preventing one is still explained as breaking one of the four."
   tracks: [distributed-systems]
 
 corbett-2012:
@@ -405,6 +442,24 @@ herlihy-1991:
   why: "Ranked shared objects by their power to solve consensus, and showed that compare-and-swap can do anything."
   tracks: [distributed-systems]
 
+hoare-1974:
+  title: "Monitors: An Operating System Structuring Concept"
+  authors: "C. A. R. Hoare"
+  year: 1974
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/355620.361161"
+  why: "Packaged shared data, its lock and the conditions threads wait for into one unit. The origin of the condition variable."
+  tracks: [distributed-systems]
+
+hoare-1978:
+  title: "Communicating Sequential Processes"
+  authors: "C. A. R. Hoare"
+  year: 1978
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/359576.359585"
+  why: "Proposed building programs from processes that share nothing and interact only by sending and receiving. Go's channels follow it closely."
+  tracks: [distributed-systems]
+
 howard-2016:
   title: "Flexible Paxos: Quorum Intersection Revisited"
   authors: "Howard, Malkhi, Spiegelman"
@@ -495,6 +550,15 @@ lamport-1978:
   why: "Defined 'happened before' without a shared clock, and introduced logical clocks and the replicated state machine."
   tracks: [distributed-systems]
 
+lamport-1979:
+  title: "How to Make a Multiprocessor Computer That Correctly Executes Multiprocess Programs"
+  authors: "Leslie Lamport"
+  year: 1979
+  venue: "IEEE Transactions on Computers"
+  url: "https://doi.org/10.1109/TC.1979.1675439"
+  why: "Two pages that defined sequential consistency: the result must match some one-at-a-time order of all the operations."
+  tracks: [distributed-systems]
+
 lamport-1982:
   title: "The Byzantine Generals Problem"
   authors: "Lamport, Shostak, Pease"
@@ -522,6 +586,15 @@ lamport-2001:
   why: "Paxos again in eleven plain pages, derived from the safety requirement. The one to read."
   tracks: [distributed-systems]
 
+lampson-1980:
+  title: "Experience with Processes and Monitors in Mesa"
+  authors: "Lampson, Redell"
+  year: 1980
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/358818.358824"
+  why: "What happened when monitors were built into a real operating system. The source of the rule that a woken thread must check its condition again."
+  tracks: [distributed-systems]
+
 liskov-2012:
   title: "Viewstamped Replication Revisited"
   authors: "Liskov, Cowling"
@@ -531,6 +604,15 @@ liskov-2012:
   why: "A clean presentation of the leader-based replicated log that predates Paxos's publication and closely resembles Raft."
   tracks: [distributed-systems]
 
+lu-2008:
+  title: "Learning from Mistakes: A Comprehensive Study on Real World Concurrency Bug Characteristics"
+  authors: "Lu, Park, Seo, Zhou"
+  year: 2008
+  venue: "ASPLOS"
+  url: "https://doi.org/10.1145/1346281.1346323"
+  why: "A study of 105 real concurrency bugs in four large programs. Most fell into two simple patterns, and most needed only two threads to trigger."
+  tracks: [distributed-systems]
+
 mattern-1989:
   title: "Virtual Time and Global States of Distributed Systems"
   authors: "Friedemann Mattern"
@@ -538,6 +620,15 @@ mattern-1989:
   venue: "Workshop on Parallel and Distributed Algorithms"
   url: "https://www.vs.inf.ethz.ch/publ/papers/VirtTimeGlobStates.pdf"
   why: "The other independent invention of vector clocks, with the clearest explanation of why they capture causality exactly."
+  tracks: [distributed-systems]
+
+michael-1996:
+  title: "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue Algorithms"
+  authors: "Michael, Scott"
+  year: 1996
+  venue: "PODC"
+  url: "https://doi.org/10.1145/248052.248106"
+  why: "A queue that many threads can use with no lock, built from compare-and-swap. The design behind Java's ConcurrentLinkedQueue."
   tracks: [distributed-systems]
 
 mills-1991:
@@ -610,6 +701,15 @@ schneider-1990:
   venue: "ACM Computing Surveys"
   url: "https://doi.org/10.1145/98163.98167"
   why: "The standard statement of state machine replication: same commands, same order, same result."
+  tracks: [distributed-systems]
+
+sewell-2010:
+  title: "x86-TSO: A Rigorous and Usable Programmer's Model for x86 Multiprocessors"
+  authors: "Sewell, Sarkar, Owens, Zappa Nardelli, Myreen"
+  year: 2010
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/1785414.1785443"
+  why: "A small, precise model of what x86 processors really do with memory: every core has a store buffer, and that explains the surprises."
   tracks: [distributed-systems]
 
 shapiro-2011:

@@ -3,7 +3,7 @@ title: Durable Execution
 description: Write a long-running, multi-step process as ordinary code and have it survive crashes, by journaling every step and replaying the journal on restart. How it works, what it demands of your code, and why AI agents made it mainstream.
 kind: concept
 level: Intermediate
-time: 14 min
+time: 20 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/transactions/sagas/
@@ -98,6 +98,111 @@ A workflow's code on the left with a marker on the current line, the journal in 
 3. Crash at different points and count the side effects. Each happens once.
 4. Use **Crash between effect and journal**. Step 2's side effect happens twice. Turn on **idempotent steps** and try again.
 5. Turn on **Non-deterministic code**, which branches on the real clock. Restart after a crash and watch the replay fail when the code asks for a step the journal does not expect.
+
+## Build it by hand
+
+You will build a durable execution engine in seventeen lines: a `step` function that records each result in a journal and, after a crash, replays the journal so that work already done is not done again. Then you will crash a three-step workflow in the middle and resume it.
+
+### Build 1: A way to crash
+
+The test needs to kill the workflow at a chosen point. An exception stands in for the process dying.
+
+```python
+class Crash(Exception):
+    pass
+```
+
+### Build 2: The context
+
+A workflow does not perform its steps directly. It asks a **context** object to perform them, and the context is where the durability lives.
+
+```python
+class Context:
+    def __init__(self, journal: list[tuple[str, str]], crash_after: int | None) -> None:
+        self.journal = journal  # survives crashes; a database table in real life
+        self.position = 0
+        self.crash_after = crash_after
+```
+
+`journal` is the durable part: the ordered list of steps that have finished, each with its result. It is passed in from outside because it must outlive the process. In a real engine it is a database table. `position` counts how many steps the current run has passed. `crash_after` is test equipment.
+
+### Build 3: One step, two modes
+
+```python
+    def step(self, name: str, action: Callable[[], str]) -> str:
+        if self.position < len(self.journal):  # replay: this step already ran
+            recorded_name, result = self.journal[self.position]
+            assert recorded_name == name, "workflow code is not deterministic"
+        else:
+            result = action()  # first time: really do it
+            self.journal.append((name, result))  # and record the result
+            if self.crash_after == len(self.journal):
+                raise Crash(f"process died after '{name}'")
+        self.position += 1
+        return result
+```
+
+Everything is in the `if`. When `position` is still inside the journal, this step ran in an earlier life of the workflow. The context does not call `action`. It returns the recorded result, and the code calling it cannot tell the difference. This is **replay**.
+
+When `position` is past the end of the journal, the step is new. Call the action, append its result to the journal, and carry on.
+
+The `assert` protects the main assumption. On replay the code must ask for the same steps in the same order as the first time. If it asks for a step with a different name, the code took a different path, and the journal no longer describes what this run is doing.
+
+### Build 4: A workflow written as ordinary code
+
+```python
+effects: list[str] = []  # what the outside world saw
+
+def do(what: str) -> str:
+    effects.append(what)
+    return f"{what}: ok"
+
+def signup(ctx: Context) -> str:
+    receipt = ctx.step("charge", lambda: do("charge card"))
+    account = ctx.step("account", lambda: do("create account"))
+    ctx.step("email", lambda: do("send welcome email"))
+    return f"done ({receipt}; {account})"
+```
+
+`signup` reads like a normal function: three calls, a return value, local variables flowing from one line to the next. There is no state machine and no status column in sight. `effects` stands for the outside world, so that we can count how many times each thing really happened.
+
+### Build 5: Crash it
+
+```python
+journal: list[tuple[str, str]] = []
+try:
+    signup(Context(journal, crash_after=2))
+except Crash as crash:
+    print("first run: ", crash)
+print("journal:   ", [name for name, _ in journal])
+```
+
+The first run charges the card, creates the account and dies. The journal holds two entries. The local variables `receipt` and `account` are gone with the process.
+
+### Build 6: Run it again from the top
+
+```python
+print("second run:", signup(Context(journal, crash_after=None)))
+print("journal:   ", [name for name, _ in journal])
+print("side effects in the outside world:", effects)
+```
+
+Recovery is nothing more than calling the function again with the same journal. It starts at line 1. The first two steps find their results in the journal and return at once, which rebuilds `receipt` and `account` exactly as they were. The third step is new and runs for real. Each side effect appears once.
+
+### Check it
+
+- Journal after the crash: charge, account. After the second run: charge, account, email.
+- `effects` has exactly three entries, one per step.
+- Run it a third time with the same journal. It must return the same result and add no effects.
+- Break it on purpose: make `signup` branch on `random.random()` between two different second steps. Crash and replay until the assertion fires. Then fix it the way real engines do, by putting the random choice inside a step so that its result is journaled.
+
+### Take it further
+
+1. The crash here happens after the journal write. Move it to between `action()` and the append. The action now runs twice across the crash. This gap cannot be closed from inside the engine, which is why steps must be idempotent. Pass each action a key built from the workflow id and step name.
+2. Add `ctx.sleep(seconds)`: journal the wake-up time and exit. A scheduler restarts the workflow when the time comes, and replay skips past the sleep. A workflow can then wait a month while using no process at all.
+3. Add `ctx.wait_for_signal(name)` so that a workflow can pause until a human approves something.
+4. Store the journal in SQLite, keyed by workflow id, and write a worker that picks up unfinished workflows on start-up.
+5. Version your workflows. Change `signup` to add a step in the middle while an old journal exists, watch replay fail, and design a way for old and new runs to coexist.
 
 ## In code
 

@@ -3,7 +3,7 @@ title: "Consensus: The Problem"
 description: What it means for machines to agree, why agreement is the root of leader election, locks and replicated databases, why majorities are the key tool, and what the famous impossibility result does and does not rule out.
 kind: concept
 level: Intermediate
-time: 15 min
+time: 20 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
   - /distributed-systems/replication/consistency-models/
@@ -32,7 +32,7 @@ Several nodes may each **propose** a value. A correct consensus algorithm guaran
 - **Integrity.** A node decides at most once. A decision is final.
 - **Termination.** Every node that stays up eventually decides.
 
-The first three are [safety](/distributed-systems/foundations/partial-failure/) properties. The last is liveness.
+The first three are safety properties: nothing bad ever happens. The last is a liveness property: something good eventually happens. The page on [partial failure](/distributed-systems/foundations/partial-failure/) introduced the split.
 
 ### Step 2: One problem behind many
 
@@ -42,7 +42,7 @@ A surprising number of problems turn out to be this one in disguise:
 | --- | --- |
 | Leader election | who the leader is |
 | A lock service | who holds the lock |
-| Atomic commit | whether the transaction commits |
+| [Atomic commit](/distributed-systems/transactions/two-phase-commit/) | whether the transaction commits |
 | A replicated database | the next change to apply |
 | A linearizable store | the order of all operations |
 
@@ -106,6 +106,83 @@ Five nodes in a ring. Click nodes to form two groups, one teal and one blue.
 2. Change the group size to two. Find two groups with no node in common. That gap is where two different decisions could hide.
 3. Change the cluster to four nodes with groups of three. Count how many nodes can fail before no group can form.
 4. Run the **Split vote** scenario: three proposers, three acceptors, first come first served.
+
+## Build it by hand
+
+You will build two small experiments. The first proves by exhaustion that any two majorities share a node, and that anything smaller than a majority does not. The second runs the "first come, first served" voting scheme from Step 3 and catches it getting stuck.
+
+### Build 1: List every possible group
+
+A group of nodes that is allowed to make a decision is called a **quorum**. To test a claim about quorums, generate all of them. `combinations(range(n), size)` yields every way to pick `size` nodes out of `n`.
+
+```python
+def always_overlap(n: int, size: int) -> bool:
+    """Do any two groups of `size` nodes, out of n, share at least one node?"""
+    groups = [set(g) for g in combinations(range(n), size)]
+```
+
+For 5 nodes and groups of 3 this gives 10 groups. Each is turned into a `set` so that two groups can be intersected.
+
+### Build 2: Test every pair
+
+Now ask the question for every pair of groups: do they have a node in common? `a & b` is the set of shared nodes, and an empty set counts as false.
+
+```python
+    return all(a & b for a, b in combinations(groups, 2))
+```
+
+`all(...)` is true only if every single pair overlaps. One counterexample anywhere makes it false. This is a proof by checking every case, which works because the numbers are small.
+
+### Build 3: Print the table
+
+```python
+for n in range(3, 8):
+    majority = n // 2 + 1
+    print(
+        f"{n} nodes: majority {majority}, tolerates {n - majority} down, "
+        f"majorities always overlap: {always_overlap(n, majority)}, "
+        f"groups of {majority - 1} always overlap: {always_overlap(n, majority - 1)}"
+    )
+```
+
+For every cluster size, majorities always overlap and groups one smaller do not. The table also shows that 4 nodes tolerate one failure, the same as 3, which is why clusters have odd sizes.
+
+### Build 4: A voting scheme that almost works
+
+Now the scheme: each acceptor (a node that votes) takes the first proposal it hears and never changes its mind. A value wins with a majority of acceptors. The input describes, for each acceptor, the order in which proposals reached it.
+
+```python
+def first_come_first_served(arrival_order: dict[str, list[str]]) -> str | None:
+    """Attempt 3: each acceptor keeps the first proposal it hears."""
+    votes = Counter(order[0] for order in arrival_order.values())
+    value, count = votes.most_common(1)[0]
+    return value if count > len(arrival_order) // 2 else None
+```
+
+`order[0]` is the first proposal that acceptor heard, which is its vote. `Counter(...).most_common(1)` gives the leading value and its count. If that count is not a majority, the function returns `None`: no decision.
+
+### Build 5: Break it with timing alone
+
+```python
+lucky = {"a1": ["red", "blue"], "a2": ["red", "green"], "a3": ["blue", "red"]}
+split = {"a1": ["red", "blue"], "a2": ["green", "red"], "a3": ["blue", "green"]}
+print("first come first served, two hear red first:", first_come_first_served(lucky))
+print("first come first served, three-way split:   ", first_come_first_served(split))
+```
+
+In the first run two acceptors happen to hear red first, and red wins. In the second, the three proposals arrive in three different orders, every acceptor votes differently, and nobody may change their vote. No machine failed. The network's timing alone was enough.
+
+### Check it
+
+- For `n` from 3 to 7: majorities overlap, True. One smaller, False.
+- The lucky run returns "red". The split run returns `None`.
+- Break it on purpose: let acceptors change their vote to the most popular value they have heard of. Now find an arrival order where a value reaches a majority, one acceptor switches away, and a different value later reaches a majority. Being stuck was the safe failure. Two decisions is the dangerous one.
+
+### Take it further
+
+1. Add a crash to the lucky run: red has two votes, then one of those two acceptors dies. From the outside, can the survivors tell whether red was chosen? Write down what each survivor knows.
+2. Generalise `always_overlap` to two different sizes: do all groups of size `q1` overlap all groups of size `q2`? You will find the rule `q1 + q2 > n`, which returns on the [last page of this stage](/distributed-systems/consensus/after-raft/).
+3. Fix the voting scheme yourself before reading the Paxos page. Hint: let proposers try again with numbered attempts, and think about what an acceptor must promise.
 
 ## In code
 
@@ -184,7 +261,7 @@ The constructive answer to FLP. Dwork, Lynch and Stockmeyer define **partial syn
 
 ## Where it shows up
 
-- **Kubernetes** stores all cluster state in etcd, which uses Raft. If etcd loses its majority, the cluster's control plane stops accepting changes.
+- **Kubernetes** stores all cluster state in etcd, which uses Raft. If etcd loses its majority, the cluster's control plane, the part that manages everything else, stops accepting changes.
 - **Apache Kafka** has used a Raft-based controller quorum since version 4.0, replacing ZooKeeper.
 - **Distributed SQL databases** such as Spanner, CockroachDB and TiDB run one consensus group per slice of data.
 - **Coordination services** such as ZooKeeper and Consul exist to offer consensus to applications that should not build their own.

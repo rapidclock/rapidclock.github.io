@@ -3,7 +3,7 @@ title: CAP and PACELC
 description: During a network partition a replicated system must either refuse some requests or let its copies disagree. What the CAP theorem really says, what people wrongly think it says, and the latency trade that applies every day.
 kind: concept
 level: Intermediate
-time: 13 min
+time: 17 min
 prereqs:
   - /distributed-systems/replication/consistency-models/
 next:
@@ -85,6 +85,94 @@ Three nodes holding one value, with clients on each.
 2. Choose **AP** and repeat. Both sides accept writes. Look at the values.
 3. Press **Heal**. In CP mode the lone node catches up. In AP mode the nodes hold conflicting values and something must resolve them.
 4. Cut the cluster so that no side has a majority. In CP mode nobody can write.
+
+## Build it by hand
+
+You will build a three-node cluster as one small class, cut its network, and run the same requests in two modes. The mode is one `if` statement, and that `if` is the whole CAP choice.
+
+### Build 1: Nodes and who can reach whom
+
+The cluster holds each node's copy of one value, and a list of groups. Nodes in the same group can talk to each other. A healthy network is one group containing everyone.
+
+```python
+class Cluster:
+    def __init__(self, mode: str) -> None:
+        self.mode = mode  # "CP" or "AP"
+        self.data = {"n1": "red", "n2": "red", "n3": "red"}
+        self.groups = [{"n1", "n2", "n3"}]  # which nodes can reach each other
+```
+
+### Build 2: Cut the network
+
+A **partition** splits the nodes into groups that cannot reach each other. Model it by replacing the group list. Two helpers answer the questions every node will need to ask: who can I reach, and is that more than half of the cluster?
+
+```python
+    def partition(self, *groups: set[str]) -> None:
+        self.groups = list(groups)
+
+    def group_of(self, node: str) -> set[str]:
+        return next(g for g in self.groups if node in g)
+
+    def has_majority(self, node: str) -> bool:
+        return len(self.group_of(node)) > len(self.data) // 2
+```
+
+`len(self.data) // 2` is 1 for three nodes, so a group needs at least two. A node can count the peers it can reach. What it cannot know is whether the others are dead or only cut off, which is why it must decide from the count alone.
+
+### Build 3: Writes
+
+A write reaches every node in the writer's group. The mode decides what happens on the smaller side of a partition.
+
+```python
+    def write(self, node: str, value: str) -> str:
+        if self.mode == "CP" and not self.has_majority(node):
+            return "refused"
+        for peer in self.group_of(node):
+            self.data[peer] = value
+        return "ok"
+```
+
+The first two lines are the choice. In CP mode a node that cannot reach a majority refuses, giving up availability to stay consistent. In AP mode the `if` is skipped and the node accepts the write, knowing the other side will not see it.
+
+### Build 4: Reads
+
+Reads face the same choice. A minority node may be holding a value the majority has since replaced.
+
+```python
+    def read(self, node: str) -> str:
+        if self.mode == "CP" and not self.has_majority(node):
+            return "refused"
+        return self.data[node]
+```
+
+### Build 5: Same requests, both modes
+
+Cut `n3` off, write on both sides, read on the small side.
+
+```python
+for mode in ("CP", "AP"):
+    c = Cluster(mode)
+    c.partition({"n1", "n2"}, {"n3"})
+    print(f"{mode}: write blue at n1  -> {c.write('n1', 'blue')}")
+    print(f"{mode}: write green at n3 -> {c.write('n3', 'green')}")
+    print(f"{mode}: read at n3        -> {c.read('n3')}")
+    print(f"{mode}: after the partition, data = {c.data}")
+```
+
+In CP mode `n3` refuses twice and all three nodes that answer agree. In AP mode every request succeeds, and when the partition ends the nodes hold blue, blue and green.
+
+### Check it
+
+- CP: one "ok" and two "refused". Final data has no green in it.
+- AP: no "refused". Final data has two different values.
+- Partition into three groups of one in CP mode. Every write must be refused.
+- Break it on purpose: change `>` to `>=` in `has_majority` and split four nodes two and two. Both halves think they are a majority, both accept writes, and CP mode has silently become AP.
+
+### Take it further
+
+1. Add `heal()`. In CP mode the minority copies the majority's value. In AP mode you must pick: [last write wins](/distributed-systems/time/physical-clocks/) needs a timestamp, and keeping both needs [version vectors](/distributed-systems/time/vector-clocks/).
+2. Add the PACELC half. Give each node pair a delay and make a write in normal operation either wait for all nodes or return after one. Print latency next to the chance of a stale read.
+3. Allow CP reads on the minority side but mark them "possibly stale". Many real systems offer exactly this as a per-request option.
 
 ## In code
 

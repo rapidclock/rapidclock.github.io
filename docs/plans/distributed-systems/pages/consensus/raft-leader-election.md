@@ -3,7 +3,7 @@ title: "Raft: Electing a Leader"
 description: The first half of Raft, the consensus algorithm designed to be understood. Terms, heartbeats, randomized timeouts and the voting rules that allow at most one leader at a time.
 kind: concept
 level: Intermediate
-time: 16 min
+time: 22 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:
@@ -14,7 +14,7 @@ papers:
 
 ## The problem
 
-By 2013 Paxos had been the standard answer to consensus for over a decade, and it had a reputation. Students found it baffling. Engineers who built it found that the papers stopped well short of a working system, and each team filled the gaps differently.
+By 2013 [Paxos](/distributed-systems/consensus/paxos/) had been the standard answer to consensus for over a decade, and it had a reputation. Students found it baffling. Engineers who built it found that the papers stopped well short of a working system, and each team filled the gaps differently.
 
 Diego Ongaro and John Ousterhout at Stanford set a different goal: design a consensus algorithm whose first priority is that people can **understand** it. They split the problem into three parts that can be learned one at a time:
 
@@ -92,6 +92,139 @@ Five servers in a ring. Each shows its role, its term and a countdown arc for it
 3. Choose **Restart** on the old leader. It still thinks it leads. Watch what the first heartbeat from the new leader does to it.
 4. Press **Force split vote** to make two timeouts expire together. Step through the failed election and the retry.
 5. Use **Partition** to isolate two servers. Their terms climb as they keep failing to get elected.
+
+## Build it by hand
+
+You will build the election half of a Raft node and run a five-node cluster on a simulated clock: a first election, a leader crash, a second election, and the old leader coming back. Time advances in **ticks**, one loop iteration each, so the run is the same every time.
+
+### Build 1: What a node remembers
+
+```python
+@dataclass
+class Node:
+    name: str
+    timeout: int  # ticks of silence before starting an election
+    term: int = 0
+    voted_for: str | None = None
+    role: str = "follower"
+    silence: int = 0
+    alive: bool = True
+```
+
+`term` and `voted_for` are the two fields Raft's safety rests on, and a real node writes both to disk before answering any message. `timeout` is how many ticks of silence this node tolerates before it suspects the leader is gone, and `silence` counts the ticks since it last heard from one. Each node gets a different timeout, which stands in for Raft's randomised timers.
+
+### Build 2: Become a candidate
+
+A node whose patience runs out starts a new term, votes for itself and asks everyone else.
+
+```python
+def start_election(candidate: Node, nodes: list[Node], tick: int) -> None:
+    candidate.term += 1
+    candidate.role, candidate.voted_for, candidate.silence = "candidate", candidate.name, 0
+    votes = 1
+```
+
+Incrementing `term` first is what makes this a new attempt, distinct from every earlier one. The node counts its own vote.
+
+### Build 3: How a peer decides its vote
+
+In a real cluster this is the `RequestVote` message and its reply. Here the candidate's loop plays both sides.
+
+```python
+    for peer in nodes:
+        if peer is candidate or not peer.alive:
+            continue
+        if candidate.term > peer.term:  # a higher term: adopt it, forget the old vote
+            peer.term, peer.voted_for, peer.role = candidate.term, None, "follower"
+        if peer.term == candidate.term and peer.voted_for is None:
+            peer.voted_for, peer.silence = candidate.name, 0  # one vote per term
+            votes += 1
+```
+
+Two rules, in order. First, any node that sees a higher term adopts it at once, forgets its old vote and becomes a follower. This is how an old leader gets deposed. Second, a node grants its vote only if it has not voted in this term. `voted_for is None` is the entire "one vote per term" rule, and it is why two leaders cannot be elected in the same term: each would need a majority, and two majorities share a node that would have had to vote twice.
+
+Granting a vote also resets the voter's `silence`, so that it does not start a competing election a moment later.
+
+### Build 4: Count
+
+```python
+    won = votes > len(nodes) // 2
+    if won:
+        candidate.role = "leader"
+    result = "becomes leader" if won else "no majority"
+    print(f"tick {tick:2}: {candidate.name} times out, term {candidate.term}, {votes} of {len(nodes)} votes, {result}")
+```
+
+More than half of *all* nodes, counting dead ones. A candidate that can reach only two of five can never win, which is what keeps the small side of a partition from electing its own leader.
+
+### Build 5: Heartbeats
+
+A leader keeps its followers quiet by sending a message every tick.
+
+```python
+def send_heartbeats(leader: Node, nodes: list[Node], tick: int) -> None:
+    for peer in nodes:
+        if peer is leader or not peer.alive:
+            continue
+        if peer.term > leader.term:  # someone has moved on without me
+            print(f"tick {tick:2}: {leader.name} (term {leader.term}) sees term {peer.term} and steps down")
+            leader.term, leader.role, leader.voted_for = peer.term, "follower", None
+            return
+        if peer.term < leader.term:
+            peer.term, peer.voted_for = leader.term, None
+        peer.role, peer.silence = "follower", 0
+```
+
+The first branch is the leader discovering it is out of date: some peer is in a later term, so an election happened without it. It steps down immediately. Otherwise the heartbeat brings the peer up to the leader's term and resets its silence counter.
+
+### Build 6: The clock
+
+One tick: leaders send heartbeats, everyone else waits a little longer, and whoever has waited too long runs for election.
+
+```python
+def step(nodes: list[Node], tick: int) -> None:
+    for node in nodes:
+        if not node.alive:
+            continue
+        if node.role == "leader":
+            send_heartbeats(node, nodes, tick)
+        else:
+            node.silence += 1
+            if node.silence >= node.timeout:
+                start_election(node, nodes, tick)
+```
+
+Then script a crash and a return.
+
+```python
+nodes = [Node("n1", 5), Node("n2", 3), Node("n3", 7), Node("n4", 4), Node("n5", 6)]
+n2 = nodes[1]
+for tick in range(1, 14):
+    if tick == 6:
+        n2.alive = False
+        print("tick  6: n2 crashes")
+    if tick == 12:
+        n2.alive = True
+        print("tick 12: n2 restarts, still believing it leads term 1")
+    step(nodes, tick)
+print("final:", ", ".join(f"{n.name} {n.role} t{n.term}" for n in nodes))
+```
+
+`n2` has the shortest timeout and wins term 1. It crashes at tick 6. Nobody hears a heartbeat, `n4` runs out of patience first and wins term 2. At tick 12 `n2` comes back still marked leader of term 1, sends a heartbeat, sees term 2 and steps down.
+
+### Check it
+
+- At no tick may two live nodes be leader in the same term. Add that as an `assert` at the end of `step`.
+- `term` must never decrease on any node.
+- Break it on purpose: remove the `peer.voted_for is None` condition. Then give two nodes the same timeout. Both become leader of the same term.
+- Give all five the same timeout with the rule restored. Every election splits and nobody ever wins. That is why the timeouts are random.
+
+### Take it further
+
+1. Replace the direct loops with real messages: `RequestVote`, `VoteReply` and `Heartbeat` objects in a queue with seeded random delays. Candidates must now collect replies over several ticks, and a candidate that hears a heartbeat from a leader in its own term must give up.
+2. Pick a fresh random timeout every time a node's silence counter resets, as real Raft does.
+3. Add partitions: a table of which pairs of nodes can reach each other. Isolate the leader with one follower and check that the majority side elects a new one while the minority side cannot.
+4. Add the voting restriction from the [next page](/distributed-systems/consensus/raft-log-replication/): refuse a candidate whose log is behind yours. Election and log replication together are a complete Raft node.
 
 ## In code
 

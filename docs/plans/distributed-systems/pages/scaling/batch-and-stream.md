@@ -3,7 +3,7 @@ title: MapReduce to Stream Processing
 description: How to compute over more data than one machine can hold, on machines that fail mid-job. The MapReduce idea, what replaced it, and the three concepts stream processing adds, namely event time, windows and watermarks.
 kind: concept
 level: Intermediate
-time: 15 min
+time: 21 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/scaling/the-log/
@@ -93,6 +93,100 @@ Events appear on two axes: when they happened (horizontal) and when they arrived
 3. Find the event that arrives after its window has closed. See what **Drop** and **Update result** do with it.
 4. Move the **allowed lateness** slider. More lateness means fewer missed events and later results.
 5. Switch to **Processing time** and watch the same events land in the wrong windows.
+
+## Build it by hand
+
+You will build two small engines. The first is MapReduce in six lines, without the cluster. The second is a stream processor that groups events into time windows and uses a watermark to decide when a window is finished.
+
+### Build 1: Map, shuffle, reduce
+
+The user supplies two functions. The **mapper** turns one input record into any number of `(key, value)` pairs. The **reducer** turns one key and all of its values into a result. The engine does everything in between.
+
+```python
+def map_reduce(records: list[str], mapper: Callable[[str], Iterable[tuple[str, int]]], reducer: Callable[[str, list[int]], int]) -> dict[str, int]:
+    groups: defaultdict[str, list[int]] = defaultdict(list)
+    for record in records:  # in a real system, many machines do this in parallel
+        for key, value in mapper(record):
+            groups[key].append(value)  # the shuffle brings equal keys together
+    return {key: reducer(key, values) for key, values in sorted(groups.items())}
+```
+
+Three stages in six lines. The loops call the mapper on every record. `groups[key].append(value)` is the **shuffle**: bringing all values for the same key together. On a real cluster that line is the expensive part, because it moves data between machines. The last line calls the reducer once per key.
+
+Neither user function knows about machines, files or failures. Because each depends only on its input, the engine may run any piece again on another machine if one dies, and the answer is the same.
+
+### Build 2: Count page views
+
+```python
+lines = ["GET /home", "GET /cart", "GET /home", "POST /cart", "GET /home"]
+views = map_reduce(lines, mapper=lambda line: [(line.split()[1], 1)], reducer=lambda key, values: sum(values))
+print("views per page:", views)
+```
+
+The mapper pulls the path out of a log line and emits it with a 1. The reducer adds the ones up. Nearly every MapReduce job is this shape with different functions.
+
+### Build 3: Windows over a stream
+
+A stream has no end, so "count everything" never finishes. Count per **window** instead: a fixed slice of time, such as ten seconds. The important choice is which time. **Event time** is when something happened. **Processing time** is when the system heard about it. Events arrive late and out of order, so the two differ, and correct results need event time.
+
+```python
+def windowed_counts(event_times: list[int], size: int, allowed_lateness: int) -> None:
+    """Tumbling windows by event time. Events are given in arrival order."""
+    counts: defaultdict[int, int] = defaultdict(int)
+    watermark = 0
+```
+
+`counts` maps each window's start time to its running count. `watermark` is explained next.
+
+### Build 4: The watermark
+
+How does the system know that a window is complete, when a late event might still turn up? It cannot know. It makes a declared guess, the **watermark**: "I believe I have now seen everything that happened up to this time."
+
+```python
+    for t in event_times:
+        watermark = max(watermark, t - allowed_lateness)
+        start = t - t % size
+        if start + size <= watermark:
+            print(f"  event at {t:2}: too late, window [{start}, {start + size}) already closed")
+        else:
+            counts[start] += 1
+```
+
+This watermark is the latest event time seen so far, minus an allowance for lateness. `max` keeps it from going backwards. `t - t % size` rounds an event's time down to the start of its window. An event whose window ends at or before the watermark has missed its chance. Otherwise it is counted, even if it arrived out of order.
+
+### Build 5: Close windows
+
+```python
+        for s in sorted(w for w in counts if w + size <= watermark):
+            print(f"  watermark {watermark:2}: window [{s}, {s + size}) closes with {counts.pop(s)} events")
+    for s in sorted(counts):
+        print(f"  end of input: window [{s}, {s + size}) closes with {counts[s]} events")
+```
+
+After each event, any window whose end the watermark has passed is emitted and removed from memory. Removal matters: without it, state would grow for as long as the stream runs. When the input ends, whatever is left is flushed.
+
+### Build 6: Feed it late events
+
+```python
+print("events by time of occurrence, in order of arrival: 1, 4, 12, 9, 17, 8, 23, 27")
+windowed_counts([1, 4, 12, 9, 17, 8, 23, 27], size=10, allowed_lateness=5)
+```
+
+The events at times 9 and 8 both arrive after the event at 12. With five seconds of allowed lateness, 9 is still counted in window 0 to 10. By the time 8 arrives, an event at 17 has pushed the watermark to 12, the window has been emitted, and 8 is dropped.
+
+### Check it
+
+- Page views: `/cart` 2 and `/home` 3.
+- Window 0 to 10 closes with 3 events (1, 4 and 9), and the event at 8 is reported as too late.
+- Set `allowed_lateness=10` and run again. The 8 is now counted, and every window closes later. That is the trade: completeness against delay.
+- Break it on purpose: replace `t` with a counter of arrival order, which is processing time. The windows fill by when events arrived, and the counts no longer describe what happened.
+
+### Take it further
+
+1. Run the mappers in parallel with `concurrent.futures.ProcessPoolExecutor`, splitting the records into chunks. Then make one chunk's worker raise an exception and re-run only that chunk.
+2. Handle late events better than dropping: keep a closed window's count for a while, and when a late event arrives, emit a correction.
+3. Add sliding windows (every 5 seconds, covering the last 10) and session windows (a window ends after a gap of inactivity).
+4. Checkpoint the stream processor: save `counts`, `watermark` and the input position together. Kill it, restart from the checkpoint, and confirm that the output matches an uninterrupted run. That is the idea behind exactly-once processing in Flink.
 
 ## In code
 

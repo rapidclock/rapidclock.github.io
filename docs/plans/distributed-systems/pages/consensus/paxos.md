@@ -3,7 +3,7 @@ title: "Paxos: Agreeing on One Value"
 description: Build the Paxos algorithm one rule at a time, starting from a voting scheme that gets stuck. Ballot numbers, promises, and the one rule that keeps a chosen value chosen.
 kind: concept
 level: Advanced
-time: 20 min
+time: 26 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:
@@ -21,7 +21,7 @@ The [last page](/distributed-systems/consensus/the-problem/) ended with a voting
 - If each acceptor keeps the first value it hears, a split vote leaves the system stuck forever.
 - If acceptors may change their minds, a value that a majority had accepted could be replaced, and two nodes could decide differently.
 
-Paxos lets acceptors change their minds, so the system never gets stuck, while guaranteeing that **once a value is chosen, no other value can ever be chosen**. The whole algorithm is the answer to "how can both be true?".
+**Paxos** lets acceptors change their minds, so the system never gets stuck, while guaranteeing that **once a value is chosen, no other value can ever be chosen**. The whole algorithm is the answer to "how can both be true?".
 
 ## Building the idea
 
@@ -104,6 +104,126 @@ Two proposers on the left, three acceptors on the right. Each acceptor shows its
 3. Run **Crash mid-accept**, the walk-through above. Step slowly through P1's return.
 4. Run **Duel** and watch the ballots climb with nothing chosen. Then turn on **random backoff**.
 5. Use **Drop next message** at any step and check that no two different values are ever chosen.
+
+## Build it by hand
+
+You will build single-value Paxos: an acceptor with two methods, and a proposer as one function. Then you will drive it through the contest from Step 6 and watch the safety rule force a proposer to abandon its own value. The acceptor is eleven lines. Most of the understanding is in the proposer's one-line rule.
+
+### Build 1: What an acceptor remembers
+
+An acceptor needs two facts and nothing else. `promised` is the highest ballot (attempt number) it has promised to respect. `accepted` is the last proposal it accepted, as a `(ballot, value)` pair, or `None`.
+
+```python
+Accepted = tuple[int, str]  # (ballot, value)
+
+@dataclass
+class Acceptor:
+    name: str
+    promised: int = 0
+    accepted: Accepted | None = None
+```
+
+In a real system both fields are written to disk before any reply is sent. An acceptor that forgets a promise after a restart can break the whole protocol.
+
+### Build 2: Phase 1, the promise
+
+A proposer first asks: "will you ignore anything older than my ballot, and what have you already accepted?"
+
+```python
+    def prepare(self, ballot: int) -> tuple[bool, Accepted | None]:
+        if ballot > self.promised:
+            self.promised = ballot
+            return True, self.accepted
+        return False, None
+```
+
+Two things happen on success. The acceptor raises `promised`, which shuts out every older ballot from now on. And it reports what it has accepted so far. That report is how news of an earlier, possibly successful, proposal reaches the new proposer.
+
+### Build 3: Phase 2, the accept
+
+Then the proposer asks the acceptor to accept a value under that ballot.
+
+```python
+    def accept(self, ballot: int, value: str) -> bool:
+        if ballot >= self.promised:
+            self.promised = ballot
+            self.accepted = (ballot, value)
+            return True
+        return False
+```
+
+Note `>=` here and `>` in `prepare`. An acceptor accepts the very ballot it promised to, and refuses only if it has since promised a higher one.
+
+### Build 4: The proposer
+
+One attempt by one proposer: gather promises from a majority, pick the value, send accepts.
+
+```python
+def propose(who: str, ballot: int, wanted: str, quorum: list[Acceptor], reach: list[Acceptor] | None = None) -> None:
+    """One attempt by one proposer. `reach` limits how far the accept message gets."""
+    replies = [a.prepare(ballot) for a in quorum]
+    if not all(ok for ok, _ in replies):
+        print(f"{who} ballot {ballot}: refused, must retry with a higher ballot")
+        return
+```
+
+If any acceptor in the chosen majority refuses, someone with a higher ballot is active, and this attempt is over.
+
+```python
+    seen = [accepted for _, accepted in replies if accepted is not None]
+    value = max(seen)[1] if seen else wanted  # the rule that makes Paxos safe
+```
+
+This is the line the whole algorithm exists for. `seen` holds every `(ballot, value)` the promises reported. If it is empty, the proposer is free to use its own value. If not, it **must** propose the value with the highest ballot, and `max` on tuples finds exactly that. The proposer's own wish is dropped.
+
+Why this is safe: if some value was already chosen, a majority accepted it. The proposer's majority overlaps that one, so at least one promise reports it, and no promise can report anything with a higher ballot that is different. The proposer finishes the earlier work instead of contradicting it.
+
+```python
+    accepts = sum(a.accept(ballot, value) for a in (quorum if reach is None else reach))
+    outcome = "CHOSEN" if accepts >= 2 else f"not chosen, on {accepts} acceptor"
+    note = "" if value == wanted else f" (wanted {wanted}, found {value} already accepted)"
+    print(f"{who} ballot {ballot}: proposes {value}{note}: {outcome}")
+```
+
+The value is chosen once a majority, here 2 of 3, has accepted it. `reach` exists only so the test can make a proposer crash after its accept reached one acceptor.
+
+### Build 5: Three contests
+
+```python
+print("Late rival:")
+a1, a2, a3 = Acceptor("a1"), Acceptor("a2"), Acceptor("a3")
+propose("P1", 1, "red", [a1, a2])
+propose("P2", 2, "blue", [a2, a3])
+
+print("Crash mid-accept:")
+a1, a2, a3 = Acceptor("a1"), Acceptor("a2"), Acceptor("a3")
+propose("P1", 1, "red", [a1, a2], reach=[a1])  # P1 crashes after reaching a1
+propose("P2", 2, "blue", [a2, a3])
+print("a late accept(1, red) arrives at a2:", "accepted" if a2.accept(1, "red") else "refused")
+propose("P1", 3, "red", [a1, a2])  # P1 is back and still wants red
+
+print("Duel:")
+a1, a2, a3 = Acceptor("a1"), Acceptor("a2"), Acceptor("a3")
+a1.prepare(1), a2.prepare(1)  # P1 gets its promises
+a1.prepare(2), a2.prepare(2)  # P2 gets in before P1 can send accept
+print("P1's accept with ballot 1:", [a.accept(1, "red") for a in (a1, a2)])
+propose("P1", 1, "red", [a1, a2])
+```
+
+Follow the middle one. P1's red reaches only `a1`. P2 asks `a2` and `a3`, hears of nothing, and gets blue chosen. A stale accept for red then turns up at `a2` and is refused, because `a2` has promised ballot 2. When P1 comes back wanting red, its promises report `(1, red)` and `(2, blue)`. It takes the highest and proposes blue.
+
+### Check it
+
+- Late rival: P2 ends up proposing red. Crash mid-accept: blue is chosen and P1 later proposes blue. Duel: P1's accepts are `[False, False]`.
+- Add a check after every `propose`: collect the values that a majority of acceptors hold with the same ballot. That list must never contain two different values.
+- Break it on purpose: change the rule to `value = wanted`. In the crash scenario P1 now proposes red with ballot 3, `a1` and `a2` accept it, and red is chosen after blue was. Two values chosen: the one thing consensus must never allow.
+
+### Take it further
+
+1. Make ballots unique across proposers. Two proposers must never use the same number, so build each ballot as `(round, proposer_id)` and compare as tuples.
+2. Replace the direct method calls with messages in a queue that a seeded random generator may delay, reorder or drop. Run a thousand seeds with two competing proposers and assert the rule from "Check it" on every run.
+3. Add a retry loop with random backoff to the proposer, and measure how many rounds a duel lasts with and without it.
+4. Give acceptors a `save()` and `load()` to a file, and crash and restart them mid-run. Then delete the save in `prepare` and find the seed where two values get chosen.
 
 ## In code
 
@@ -244,7 +364,7 @@ Barbara Liskov and Brian Oki arrived at an equivalent protocol independently in 
 - **It can stall.** Duelling proposers may prevent progress. Safety is never at risk, and a leader or random backoff restores progress.
 - **It decides one value.** A database needs a sequence. Getting from one to many efficiently is its own subject.
 - **Disk writes are mandatory.** An acceptor that answers before its state is safely on disk can break agreement after a crash. This is also the main cost.
-- **The paper leaves a lot out.** Membership changes, log compaction, reads and client retries are all up to the implementer. Google's engineers wrote a whole paper about that gap, discussed next.
+- **The paper leaves a lot out.** Changing the set of servers, trimming a log that grows for ever, reads and client retries are all up to the implementer. Google's engineers wrote a whole paper about that gap, discussed next.
 - **It is hard to get right.** The rules are few and every one is load-bearing. Change any detail casually and safety goes.
 
 ## Check yourself

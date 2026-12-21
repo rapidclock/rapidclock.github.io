@@ -3,7 +3,7 @@ title: Why You Cannot Trust the Clock
 description: Computer clocks drift, jump and disagree. See how far apart they get, how NTP pulls them back, and how ordering events by timestamp silently loses data.
 kind: concept
 level: Beginner
-time: 12 min
+time: 16 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -22,7 +22,7 @@ Server B's clock is a fifth of a second behind server A's. The second save gets 
 
 ### Step 1: Every clock drifts
 
-A computer keeps time by counting the vibrations of a quartz crystal. Crystals are cheap and slightly wrong, and their speed changes with temperature. A typical server drifts by tens of parts per million. Google assumes up to 200 ppm when designing Spanner. That is 17 seconds a day.
+A computer keeps time by counting the vibrations of a quartz crystal. Crystals are cheap and slightly wrong, and their speed changes with temperature. A typical server's clock runs fast or slow by tens of parts per million (ppm). This steady error in speed is called **drift**. Google assumes up to 200 ppm when designing Spanner. That is 17 seconds a day.
 
 ### Step 2: Synchronizing helps, up to a point
 
@@ -67,6 +67,91 @@ Two servers, each with a clock that runs slightly fast or slow, and a true-time 
 2. Turn on **NTP sync** and see the sawtooth: drift, correct, drift.
 3. Press **Write via A** and then **Write via B**. Find a moment where the later write gets the earlier timestamp and is lost.
 4. Make the network asymmetric and see NTP settle on the wrong offset.
+
+## Build it by hand
+
+You will build two small things: a pair of servers with wrong clocks that lose a write under "last write wins", and the four-timestamp calculation NTP uses to estimate how wrong a clock is.
+
+### Build 1: A server with a clock that is off
+
+Give each server a fixed error, its **skew**: the difference between what its clock says and the true time. Positive means fast. The server never sees true time. It only sees `clock()`.
+
+```python
+@dataclass
+class Server:
+    name: str
+    skew_ms: int  # how far this server's clock is from true time
+    value: str = ""
+    stamp: int = -1
+
+    def clock(self, true_ms: int) -> int:
+        return true_ms + self.skew_ms
+```
+
+`@dataclass` writes the constructor for you from the listed fields. `value` and `stamp` are the stored data and the timestamp of the write that put it there.
+
+### Build 2: Last write wins
+
+The simplest rule for conflicting writes: every write carries a timestamp, and a replica keeps a write only if its timestamp is higher than what it already holds. The timestamp comes from the clock of whichever server took the request.
+
+```python
+def write(replicas: list[Server], via: Server, true_ms: int, value: str) -> None:
+    stamp = via.clock(true_ms)  # the receiving server's idea of "now"
+    for replica in replicas:
+        if stamp > replica.stamp:  # last write wins
+            replica.value, replica.stamp = value, stamp
+    print(f"true time {true_ms}: write {value!r} via {via.name}, stamped {stamp}")
+```
+
+The rule is one comparison, `stamp > replica.stamp`. It is only as good as the stamps.
+
+### Build 3: Lose a write
+
+Send one write through the fast server, then a later one through the slow server.
+
+```python
+a = Server("A", skew_ms=+120)
+b = Server("B", skew_ms=-90)
+write([a, b], via=a, true_ms=1000, value="alice@old.example")
+write([a, b], via=b, true_ms=1100, value="alice@new.example")
+print(f"stored: {a.value!r}  (the newer write was dropped)")
+```
+
+The second write happens 100 ms later in true time. But A stamped the first at 1120 and B stamps the second at 1010. The comparison says the newer write is older, and it is dropped without any error.
+
+### Build 4: Estimate a clock's error
+
+To correct a clock you ask a better one what time it is. The catch is that the answer is stale by the time it arrives. NTP records four times: `t0` when the client sends, `t1` when the server receives, `t2` when the server replies, `t3` when the client receives. `t0` and `t3` are read from the client's clock, `t1` and `t2` from the server's.
+
+```python
+def ntp_offset(t0: int, t1: int, t2: int, t3: int) -> float:
+    return ((t1 - t0) + (t2 - t3)) / 2
+```
+
+`t1 - t0` is the server's lead plus the outbound delay. `t2 - t3` is the server's lead minus the return delay. Average them and the delays cancel, if they are equal.
+
+```python
+# The server is really 250 ms ahead. The request takes 20 ms, the reply 30 ms.
+t0 = 1000
+t1 = t0 + 250 + 20
+t2 = t1 + 2
+t3 = t0 + 20 + 2 + 30
+print(f"NTP estimates the offset as {ntp_offset(t0, t1, t2, t3)} ms; the truth is 250")
+```
+
+Here the request takes 20 ms and the reply 30 ms. The estimate is off by 5 ms, which is half the difference between the two delays. No amount of arithmetic can remove that error, because the client has no way to measure each direction on its own.
+
+### Check it
+
+- The stored value must be the old address.
+- With equal delays in both directions, `ntp_offset` must return exactly 250.
+- Break it on purpose: give both servers the same skew. The write is no longer lost. It is the *difference* between clocks that hurts, not their distance from true time.
+
+### Take it further
+
+1. Add drift: make skew grow by a few milliseconds per simulated second, and run `ntp_offset` every ten seconds to pull it back. Plot the sawtooth.
+2. Find the smallest gap between two writes that last-write-wins orders correctly, as a function of the two skews.
+3. Use both of your machine's real clocks: time a `time.sleep(1)` with `time.time()` and with `time.monotonic()`, and read the documentation for why only the second is safe for measuring durations.
 
 ## In code
 

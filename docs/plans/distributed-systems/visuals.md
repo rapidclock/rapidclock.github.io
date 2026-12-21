@@ -5,7 +5,7 @@ This file specifies each one precisely enough to build: what is on the stage,
 which controls exist, what each control does, and which moments the captions
 must explain.
 
-There are 30 new modules and one existing module (`race`) that is reused. The
+There are 34 new modules and one existing module (`race`) that is reused. The
 "Try it yourself" list on each page was written against these specs, so the
 control names here and the bold names on the page must match.
 
@@ -63,13 +63,173 @@ with the AI track and are also listed there.
 
 ### Build priority
 
-All 30 are wanted. If the build has to be staged, do them in this order.
+All 34 are wanted. If the build has to be staged, do them in this order.
 
 | Tier | Modules | Why |
 | --- | --- | --- |
 | 1 | `raft`, `paxos`, `spacetime`, `quorum`, `majority`, `two-phase-commit`, `hash-ring`, `retry-storm`, `crdt`, `linearizability` | The ideas that are hardest to get from text |
-| 2 | `rpc-retry`, `replication`, `replicated-log`, `fencing`, `cap-partition`, `isolation`, `partitioned-log`, `gossip`, `stream-window`, `durable-replay`, `truetime` | A picture helps a lot |
-| 3 | `availability`, `two-generals`, `clock-drift`, `byzantine-generals`, `partitioning`, `saga`, `distributed-txn`, `sim-explorer`, `cas-manifest` | Simple to build, or the text carries the idea |
+| 2 | `store-buffer`, `bounded-buffer`, `cas-stack`, `rpc-retry`, `replication`, `replicated-log`, `fencing`, `cap-partition`, `isolation`, `partitioned-log`, `gossip`, `stream-window`, `durable-replay`, `truetime` | A picture helps a lot |
+| 3 | `actors`, `availability`, `two-generals`, `clock-drift`, `byzantine-generals`, `partitioning`, `saga`, `distributed-txn`, `sim-explorer`, `cas-manifest` | Simple to build, or the text carries the idea |
+
+## Concurrency on one machine
+
+All five modules in this stage share one idea: **the reader is the scheduler**.
+Each thread, core or actor has its own step button, nothing moves until a
+button is pressed, and the caption says what that one step did. These modules
+need only the engine. They do not use `dist.js`.
+
+### `race` (existing)
+
+Used on [Threads, Interleavings and Race Conditions](pages/concurrency/threads-and-races.md)
+with its default mode, and on [Locks, Critical Sections and Deadlock](pages/concurrency/locks-and-deadlock.md)
+with `mode="mutex"`. No changes. The first page uses the unsafe and atomic
+counter modes. The second uses the mutex mode and the two-lock scenarios,
+deadlock and ordered.
+
+### `bounded-buffer`
+
+Used on [Waiting for a Condition: Semaphores and Condition Variables](pages/concurrency/waiting-and-signalling.md).
+
+- **Purpose.** Show what a condition variable does, why a woken thread must
+  check again, how a wake-up can be lost, and that a full buffer makes the
+  producer wait.
+- **Stage** (680 x 360). A buffer of two slots in the centre. A lock drawn as
+  a padlock above it, labelled with its holder. One producer on the left and
+  two consumers on the right, each a box showing its current line of
+  pseudocode. Below the buffer, two waiting areas, "waiting for an item" and
+  "waiting for room", and a strip labelled "woken, needs the lock".
+- **Fields.** `recheck` select: while (default), if. `preset` select: Free
+  play (default), Lost wake-up.
+- **Actions.** **Step producer** (primary), **Step consumer 1**, **Step
+  consumer 2**, **Reset**. Stepping a thread that cannot run (it is asleep, or
+  waiting for a lock someone else holds) raises the usual `inputError`, with a
+  sentence saying what the thread is waiting for.
+- **Logic.** A real monitor, the same as the page's program: acquire, test the
+  condition, wait (release the lock and sleep in one step), notify (move one
+  sleeper to the woken strip), re-acquire. With `recheck: if` a woken consumer
+  continues without testing again. In the Lost wake-up preset, release and
+  sleep are two separate steps for the consumers.
+- **Key frames.** A consumer finds the buffer empty and moves to the waiting
+  area, and the padlock opens in the same frame. The producer's notify moves
+  that consumer to the woken strip, and the caption says it is only eligible
+  to run. The other consumer takes the item first. Then, under while, the
+  first consumer tests again and returns to waiting (`done` caption: "It
+  checked again, so nothing went wrong"). Under if, it takes from an empty
+  buffer: the slot flashes `warn` and the module stops until Reset. Buffer
+  full: the producer moves to "waiting for room", with a caption that names
+  backpressure. Lost wake-up preset: the producer's notify finds the waiting
+  area empty and fades out as `warn`, and the consumer then sleeps for ever.
+- **Panels.** Items produced, items consumed, wake-ups sent, wake-ups that
+  found nobody.
+- **Stuck state.** When no thread can run, the caption says who is waiting
+  for what, and every Step raises `inputError`.
+
+### `store-buffer`
+
+Used on [Memory Models: What Another Thread Can See](pages/concurrency/memory-visibility.md).
+
+- **Purpose.** Show that with store buffers both threads can read 0 after both
+  have written 1, an outcome no interleaving of the source lines allows, and
+  that a fence removes it.
+- **Stage** (680 x 340). Two cores side by side. Each shows its two-line
+  program with a marker on the next instruction, a store buffer drawn as a
+  short queue, and one register (`r0`, `r1`). Shared memory sits between
+  them as two cells, `x` and `y`. Under the stage, a 2 by 2 grid of the four
+  possible results, each cell lit once the reader has produced it.
+- **Fields.** `mode` select: No buffers, Store buffers (default). `fence`
+  select: Off, Fence after write. `preset` select: Two flags (default), Spin
+  on a flag.
+- **Actions.** **Step core 0** (primary), **Step core 1**, **Drain core 0**,
+  **Drain core 1**, **Reset**. Drain on an empty buffer raises `inputError`. With
+  the fence on, so does Step on a core whose own buffer holds something and
+  whose next instruction is a read ("Core 0 may not read until its own write
+  has reached memory").
+- **Logic.** The model from the page's program. A write goes to the core's own
+  buffer, or straight to memory in No buffers mode. Drain moves the oldest
+  buffered write to memory. A read takes the newest matching value in the
+  core's own buffer if there is one, and otherwise reads memory.
+- **Key frames.** A write lands in the buffer as `new` while the memory cell
+  still shows 0, with the caption "Core 0 believes x is 1. Nobody else can see
+  that yet." A read of the other variable shows the value travelling from
+  memory to the register. After both reads return 0 and both buffers drain,
+  memory shows 1 and 1, both registers show 0, and the `0, 0` grid cell lights
+  as `warn`. With the fence on, the `0, 0` cell can no longer be reached.
+- **Spin on a flag preset.** Core 0 runs `while not done: pass` and core 1
+  sets `done`. A `hoist` select (Off, On) models the compiler moving the read
+  out of the loop. With it on, core 0's register is loaded once, core 1's
+  write reaches memory, and core 0 keeps looping on its old copy. The caption
+  names the cure on the page: make the flag atomic or guard it with a lock.
+- **Panels.** Results seen so far out of the possible ones (3 in No buffers
+  mode or with the fence, 4 with buffers).
+
+### `cas-stack`
+
+Used on [Atomics and Compare-and-Swap: Sharing Without Locks](pages/concurrency/atomics-and-cas.md).
+
+- **Purpose.** Show the look, compute, commit loop, a failed compare-and-swap
+  leading to a retry, and the ABA problem with its repair.
+- **Stage** (680 x 360). In Stack mode: nodes A, B and C as boxes linked by
+  arrows, a `head` box pointing at the top with a small version number beside
+  it. Two thread panels, each listing what that thread has read so far ("saw
+  head = A, below = B, version 0") and its next step. In Counter mode: one
+  cell holding the counter, and the same two panels.
+- **Fields.** `mode` select: Counter, Stack (default). `stamps` select: Off,
+  Version stamps. `preset` select: Free play, ABA.
+- **Actions.** **Step thread 1** (primary), **Step thread 2**, **Reset**. In
+  Stack mode, `op1` and `op2` selects choose each thread's next operation:
+  Pop, Push A, Push D.
+- **Logic.** Real compare-and-swap on `head` (or on the counter). An
+  operation is two steps, read then compare-and-swap, so the other thread can
+  always be stepped in between. A popped node is marked freed and drawn
+  `ghost`. With stamps on, every successful swap adds one to the version, and
+  the comparison includes it. In the ABA preset thread 2 has a fixed queue of
+  three operations, and each press of Step thread 2 runs one of them from
+  start to finish.
+- **Key frames.** Counter: both threads read 0, the first swap succeeds
+  (`done`), the second fails (`warn`, caption "The counter is no longer the 0
+  this thread saw. It throws its 1 away and reads again."), and the retry
+  succeeds. ABA preset: thread 1 has already read and is paused. Three steps
+  of thread 2 pop A, pop B and push A, with B turning `ghost`. Thread 1's swap
+  then succeeds, and `head` points at the freed node: the arrow turns `warn`
+  and the caption says the comparison saw the same name and could not see the
+  three changes. With stamps on, the same step fails because the version is 3
+  and thread 1 expected 0.
+- **Panels.** Swaps tried, swaps that failed, current version.
+
+### `actors`
+
+Used on [Message Passing: Actors and Channels](pages/concurrency/message-passing.md).
+
+- **Purpose.** Show that a mailbox turns concurrent requests into a single
+  line, so the owner's state cannot be corrupted, and that the order of
+  messages from different senders is still a race.
+- **Stage** (680 x 340). An account actor in the centre showing its balance,
+  with its mailbox drawn as a row of envelopes. A sender actor on each side
+  with its list of messages still to send. Messages are tokens that travel
+  from a sender into the mailbox.
+- **Fields.** `preset` select: Deposits (default), Deposit and withdraw, Ask
+  then act, Waiting on each other. `mailbox` select: Unbounded, Limit of 4.
+  `speed` slider, sender messages per account step, 1 to 4, default 1.
+- **Actions.** **Deliver from left** (primary) and **Deliver from right**
+  move that sender's next message into the mailbox. **Handle next message**
+  lets the account process the oldest one. **Reset**. Each is offered only
+  when it applies: otherwise it raises the usual `inputError`.
+- **Logic.** A real mailbox queue per actor, as in the page's program. Handle
+  next message takes the oldest envelope and runs the account's handler to
+  completion in one trace. With a limit, a send to a full mailbox leaves the
+  token waiting at the sender.
+- **Key frames.** Deposits: whatever order the reader chooses, the balance
+  ends at the total, and the caption on the last message says why. Deposit
+  and withdraw: the withdrawal handled first is refused (`warn`), and the
+  caption says no data was damaged and the result still depended on order.
+  Ask then act: the reply "balance is 50" travels back to the sender, the
+  other sender's withdrawal is handled, and the first sender's withdrawal
+  arrives too late. Waiting on each other: two actors each hold an unread
+  request in their mailbox and a "waiting for reply" label, and every action
+  except Reset raises `inputError`, saying who is waiting for whom. Unbounded mailbox with `speed` above 1: the row of
+  envelopes grows off the stage, with a counter. Limit of 4: the senders
+  wait.
+- **Panels.** Balance, messages waiting, withdrawals refused.
 
 ## Foundations
 
@@ -100,11 +260,6 @@ Used on [Why Distribute, and What It Costs](pages/foundations/why-distributed.md
   majority of 3, matching the page's table.
 - **Must show.** 20 machines with Need all gives many red weeks. Three
   machines with Need any gives none at 99.9%.
-
-### `race` (existing)
-
-Used on [Concurrency Bugs on One Machine](pages/foundations/concurrency-problems.md). No
-changes. The page uses its unsafe, mutex and two-lock scenarios as they are.
 
 ### `two-generals`
 

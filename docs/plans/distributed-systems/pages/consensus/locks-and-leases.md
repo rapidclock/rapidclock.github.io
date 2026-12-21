@@ -3,10 +3,10 @@ title: Locks, Leases and Fencing Tokens
 description: How to make sure only one machine does a job at a time, why a lock with a timeout is not enough, and the token check that makes it safe. Also what Chubby, ZooKeeper and etcd are for.
 kind: concept
 level: Intermediate
-time: 15 min
+time: 20 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
-  - /distributed-systems/foundations/concurrency-problems/
+  - /distributed-systems/concurrency/locks-and-deadlock/
 next:
   - /distributed-systems/consensus/byzantine-faults/
   - /distributed-systems/frontier/object-storage/
@@ -19,7 +19,7 @@ papers:
 
 A nightly job rebuilds a report file in shared storage. You run the job on two machines so that one can fail. Now you must make sure only one of them writes the file, or they will overwrite each other's work halfway through.
 
-On one machine you would [take a lock](/distributed-systems/foundations/concurrency-problems/). Across machines, a lock runs into every difficulty from the foundations stage. This page builds a distributed lock, breaks it twice and repairs it.
+On one machine you would [take a lock](/distributed-systems/concurrency/locks-and-deadlock/). Across machines, a lock runs into every difficulty from the foundations stage. This page builds a distributed lock, breaks it twice and repairs it.
 
 ## Building the idea
 
@@ -87,6 +87,95 @@ A lock service, two clients and a storage server on a shared timeline.
 2. Turn **fencing on** and repeat. Watch storage compare tokens and reject the late write.
 3. Shorten the lease and see how easy the failure is to trigger. Lengthen it and see how long a crashed holder blocks everyone.
 4. Try to fix the problem with **Check lease before write** and no fencing. Place the pause after the check.
+
+## Build it by hand
+
+You will build a lock service that hands out leases, a storage server, and a client that pauses at the worst moment. Then you will add one integer and one comparison that make the pause harmless.
+
+### Build 1: A lock that expires
+
+A **lease** is a lock with an expiry time, so that a crashed holder cannot block everyone forever. The service remembers who holds it and until when.
+
+```python
+class LockService:
+    def __init__(self, lease_length: int) -> None:
+        self.lease_length = lease_length
+        self.holder: str | None = None
+        self.expires = 0
+        self.token = 0
+```
+
+`now` will be passed in by the caller instead of read from a real clock, so the test can place events at exact times.
+
+### Build 2: Grant the lease, and number the grant
+
+```python
+    def acquire(self, client: str, now: int) -> int | None:
+        if self.holder is not None and now < self.expires:
+            return None  # someone holds a live lease
+        self.holder, self.expires = client, now + self.lease_length
+        self.token += 1  # a new, higher token for every grant
+        return self.token
+```
+
+If a live lease exists, the caller is turned away. Otherwise the caller gets the lease, and `token` goes up by one. That counter is the **fencing token**: a number that is higher for every grant, so a later holder always has a larger one than an earlier holder. Adding it costs one line. In a real service this state lives in a consensus system, so the counter can never go backwards or be handed out twice.
+
+### Build 3: A storage server that can check
+
+The lock service cannot stop a client that wrongly believes it still holds the lease. Only the thing being protected can do that.
+
+```python
+class Storage:
+    def __init__(self, fenced: bool) -> None:
+        self.fenced = fenced
+        self.highest_token = 0
+        self.content = ""
+
+    def write(self, client: str, data: str, token: int) -> str:
+        if self.fenced and token < self.highest_token:
+            return f"{client} write REJECTED (token {token} < {self.highest_token})"
+        self.highest_token = max(self.highest_token, token)
+        self.content = data
+        return f"{client} write accepted (token {token})"
+```
+
+The storage server remembers the highest token it has seen. With fencing on, a write carrying a lower token is rejected: it comes from a holder that has since been replaced. `fenced` is a switch so that you can run the same scenario both ways.
+
+### Build 4: The pause
+
+```python
+def run(fenced: bool) -> None:
+    locks, storage = LockService(lease_length=10), Storage(fenced)
+    token_1 = locks.acquire("client-1", now=0)
+    # client-1 is paused by its garbage collector from t=1 to t=15
+    token_2 = locks.acquire("client-2", now=11)  # the lease expired at t=10
+    assert token_1 is not None and token_2 is not None
+    print("  t=12", storage.write("client-2", "report, complete", token_2))
+    print("  t=15", storage.write("client-1", "report, half written", token_1))
+    print("  file now contains:", repr(storage.content))
+```
+
+`client-1` takes the lease at time 0 and gets token 1. Then it stops, as a process does when the garbage collector (the part of a language runtime that pauses the program to reclaim memory) runs, or when its virtual machine is frozen. The lease expires at 10. `client-2` takes it at 11 with token 2 and writes. At 15 `client-1` wakes up with no idea that time has passed, and writes.
+
+```python
+print("without fencing:")
+run(fenced=False)
+print("with fencing:")
+run(fenced=True)
+```
+
+### Check it
+
+- Without fencing, the file ends as "report, half written": the stale writer went last and won.
+- With fencing, the second write is rejected with "token 1 < 2" and the file keeps "report, complete".
+- Break it on purpose: have `client-1` check `now < expires` just before writing, and remove fencing. Place the pause between the check and the write. The check passes and the write is still late. No check made by the client can close this gap, because the client can always pause after the check.
+
+### Take it further
+
+1. Add `release(client, token)` and `renew(client, token, now)`. Both must check that the caller is the current holder with the current token.
+2. Make `Storage.write` atomic with the token check when several writes arrive at once. Use the [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) idea: "write only if highest_token is still what I read".
+3. Build leader election on top: three nodes loop trying to acquire the lease, and the holder renews it. Kill the leader and measure how long the cluster has no leader, as a function of lease length.
+4. Protect something that cannot check tokens, such as an email being sent. Work out why you cannot, and what you would do in its place. (An idempotency key in the request is one answer.)
 
 ## In code
 
@@ -217,5 +306,5 @@ Martin Kleppmann's 2016 article "How to do distributed locking" is the standard 
 
 <details class="check">
 <summary>You use a lease so that only one worker sends the daily summary email. Is fencing needed?</summary>
-<p>It would be needed for correctness, but an email server cannot check tokens. So this is an efficiency lock: occasionally two emails may go out. If that is unacceptable, make the send idempotent with a key such as the date, which the mail system or your own outbox table can deduplicate.</p>
+<p>It would be needed for correctness, but an email server cannot check tokens. So this is an efficiency lock: occasionally two emails may go out. If that is unacceptable, make the send idempotent with a key such as the date, which the mail system, or a table of sent messages of your own, can use to drop the duplicate.</p>
 </details>

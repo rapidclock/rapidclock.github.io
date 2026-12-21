@@ -3,7 +3,7 @@ title: Sagas and the Outbox Pattern
 description: How to keep several services consistent without a distributed transaction. A chain of local transactions with compensating actions, and a reliable way to update a database and publish an event together.
 kind: concept
 level: Intermediate
-time: 14 min
+time: 19 min
 prereqs:
   - /distributed-systems/transactions/two-phase-commit/
   - /distributed-systems/foundations/retries-and-idempotency/
@@ -69,7 +69,7 @@ Use the one tool you do have: a local transaction.
 1. In the **same local transaction** as the business change, insert a row describing the event into an `outbox` table.
 2. A separate relay process reads new outbox rows and publishes them to [the log](/distributed-systems/scaling/the-log/), marking each as sent.
 
-The business change and the intent to publish now commit or fail together. The relay may publish an event twice if it crashes between sending and marking, so delivery is at least once, and consumers must ignore repeats. Many teams drop the relay and read the database's own replication log, a technique called change data capture.
+The business change and the intent to publish now commit or fail together. The relay may publish an event twice if it crashes between sending and marking, so delivery is at least once, and consumers must ignore repeats. Many teams drop the relay and read the database's own [replication log](/distributed-systems/replication/leader-follower/), a technique called change data capture.
 
 ### Step 7: You rarely write this by hand now
 
@@ -86,6 +86,114 @@ Three services in a row, each with its own small database, and an orchestrator a
 3. While the saga is between steps, press **Read order status** from another client. It sees `PENDING`.
 4. Make the **refund fail twice**. The orchestrator keeps retrying until it succeeds.
 5. Switch to the **Outbox** scenario. Crash the service between its database write and its publish, with the outbox off and then on.
+
+## Build it by hand
+
+You will build a saga runner in fourteen lines: it performs a list of steps in order and, when one fails, undoes the completed ones in reverse. Then you will run an order through it that fails at the last step.
+
+### Build 1: What a step is
+
+A step has a name, an action that does the work, and a **compensation** that undoes it. The compensation is ordinary business logic written by you, not a database rollback. A refund is a compensation for a charge.
+
+```python
+Step = tuple[str, Callable[[], None], Callable[[], None]]  # (name, action, compensation)
+```
+
+`Callable[[], None]` is the type of a function that takes no arguments and returns nothing.
+
+### Build 2: Run forward and remember
+
+```python
+def run_saga(steps: list[Step], journal: list[str]) -> bool:
+    done: list[tuple[str, Callable[[], None]]] = []
+    for name, action, compensate in steps:
+        try:
+            action()
+            journal.append(f"done: {name}")
+            done.append((name, compensate))
+```
+
+Each action that succeeds is recorded twice. `journal` is a human-readable record of what happened. `done` is the list of compensations that would be needed to undo the work so far, in the order the work was done.
+
+Each `action()` stands for a complete local transaction in one service. It has committed by the time it returns. Other parts of the system can already see its effect.
+
+### Build 3: Fail, and undo backwards
+
+```python
+        except RuntimeError as err:
+            journal.append(f"FAILED: {name} ({err})")
+            for earlier, undo in reversed(done):
+                undo()
+                journal.append(f"compensated: {earlier}")
+            return False
+    return True
+```
+
+When an action raises, the steps already completed are compensated in reverse order. Reverse matters for the same reason you take off your shoes before your socks: later steps were built on earlier ones.
+
+The failed step itself is not compensated. It did not complete, so there is nothing to undo. This assumes a failed action left no partial effect, which is something you must make true when you write real steps.
+
+### Build 4: An order with three steps
+
+```python
+world = {"stock": 5, "reserved": 0, "charged": 0, "refunded": 0, "couriers_free": 0}
+
+def reserve() -> None:
+    world["stock"] -= 1
+    world["reserved"] += 1
+
+def release() -> None:
+    world["stock"] += 1
+    world["reserved"] -= 1
+
+def charge() -> None:
+    world["charged"] += 50
+
+def refund() -> None:
+    world["refunded"] += 50
+
+def book_courier() -> None:
+    if world["couriers_free"] == 0:
+        raise RuntimeError("no courier available")
+    world["couriers_free"] -= 1
+
+def cancel_courier() -> None:
+    world["couriers_free"] += 1
+```
+
+`world` stands in for three separate services' databases. Each action and its compensation are a matched pair. No courier is free, so the third step will fail.
+
+Look at `refund`. It does not subtract from `charged`. It adds to `refunded`. The customer's statement really does show a charge and then a refund. Compensations add new facts. They do not erase history.
+
+### Build 5: Run it
+
+```python
+journal: list[str] = []
+ok = run_saga(
+    [("reserve stock", reserve, release), ("charge card", charge, refund), ("book courier", book_courier, cancel_courier)],
+    journal,
+)
+for line in journal:
+    print(line)
+print("order placed:", ok)
+print("world:", world)
+```
+
+The journal reads forwards and then backwards: stock reserved, card charged, courier failed, charge compensated, reservation compensated.
+
+### Check it
+
+- Final world: stock back to 5, nothing reserved, 50 charged and 50 refunded.
+- Set `couriers_free` to 1. The saga returns True and no compensation runs.
+- Between the charge and its refund, the customer's card is charged for an order that will not exist. Print `world` inside `book_courier` to see that intermediate state. A saga has no isolation, and this window is what you trade for not holding locks across services.
+- Break it on purpose: compensate in forward order. With these three steps the result is the same. Then add a reasonable business rule, that `release` refuses to run while a charge is still outstanding (`charged > refunded`). Forward order now fails and reverse order still works.
+
+### Take it further
+
+1. Make it survive a crash. Write each journal line to a file before moving on, and write a `resume` function that reads the file after a restart and either continues forward or continues compensating. This is the heart of a workflow engine, and the [durable execution page](/distributed-systems/frontier/durable-execution/) builds one.
+2. Compensations can fail too. Add retries with a limit, and decide what happens when the limit is reached. Real systems page a human.
+3. Make every action and compensation idempotent by passing a key derived from the saga's id and the step name, so that a retried step cannot double-charge.
+4. Build the outbox. A service writes its data and an "event to publish" row in one local transaction. A separate loop reads unpublished rows, publishes them and marks them sent. Crash it between publishing and marking, and confirm the event is sent twice and never zero times.
 
 ## In code
 

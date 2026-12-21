@@ -3,7 +3,7 @@ title: Hybrid Clocks and TrueTime
 description: Two ways to get timestamps that are close to real time and still safe to order by. Hybrid logical clocks patch a physical clock with a counter, and TrueTime waits out its own uncertainty.
 kind: concept
 level: Advanced
-time: 15 min
+time: 20 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/time/lamport-clocks/
@@ -100,6 +100,111 @@ Two transactions on two continents, each drawn against a band of clock uncertain
 2. Turn **commit wait on**. T1 now holds its reply until its uncertainty band has passed. Try to break the order.
 3. Drag the **uncertainty** slider. Watch the wait grow and shrink with it.
 4. Switch to **HLC** mode and send a message from the fast node to the slow one. See the receiver's `l` jump and its `c` start counting.
+
+## Build it by hand
+
+You will build a hybrid logical clock: a class with two numbers and two methods. It is the Lamport clock from two pages ago with one change, which is that it reads the machine's own clock first and only falls back to counting when that clock would break the ordering.
+
+### Build 1: The state
+
+A stamp is a pair. `l` is the largest physical time this node has seen anywhere, in milliseconds. `c` is a counter that separates events sharing the same `l`.
+
+```python
+Stamp = tuple[int, int]  # (l, c)
+
+class HLC:
+    def __init__(self, physical: Callable[[], int]) -> None:
+        self.physical = physical  # this node's own wall clock, in ms
+        self.l = 0
+        self.c = 0
+```
+
+The clock is passed in as a function, `physical`, so a test can hand each node a clock that is wrong by a chosen amount. Real code would pass `lambda: time.time_ns() // 1_000_000`.
+
+### Build 2: A local event or a send
+
+Read the physical clock. If it has moved past `l`, adopt it and reset the counter: this is the normal case, and the stamp is then simply the wall-clock time. If it has not, because the clock is behind or two events fell in the same millisecond, keep `l` and count.
+
+```python
+    def now(self) -> Stamp:
+        """Timestamp a local event or an outgoing message."""
+        pt = self.physical()
+        if pt > self.l:
+            self.l, self.c = pt, 0
+        else:
+            self.c += 1
+        return (self.l, self.c)
+```
+
+Either way the new stamp is larger than the last one this node issued. Compare stamps as tuples: `l` first, then `c`.
+
+### Build 3: A receive
+
+Now three numbers compete: the node's physical clock `pt`, its own `l`, and the message's `ml`. The new `l` is the largest of the three. What happens to `c` depends on which one won.
+
+```python
+    def update(self, message: Stamp) -> Stamp:
+        """Timestamp the receipt of a message."""
+        pt = self.physical()
+        ml, mc = message
+        if pt > self.l and pt > ml:
+            self.l, self.c = pt, 0
+        elif ml > self.l:
+            self.l, self.c = ml, mc + 1
+        elif self.l > ml:
+            self.c += 1
+        else:
+            self.c = max(self.c, mc) + 1
+        return (self.l, self.c)
+```
+
+Read the four branches as four questions:
+
+- **Is my physical clock ahead of everything?** Use it and reset `c`.
+- **Is the message ahead?** Jump to its `l` and continue from its counter.
+- **Am I ahead of the message?** Keep my `l` and count.
+- **Are we level?** Take the larger of the two counters and add one.
+
+In every branch the result is greater than both the node's previous stamp and the message's stamp. That is Lamport's rule, kept intact.
+
+### Build 4: Two nodes with wrong clocks
+
+Give one node a clock 50 ms fast and the other 50 ms slow, and send a message from fast to slow.
+
+```python
+true_time = 0
+fast = HLC(lambda: true_time + 50)  # this node's clock runs 50 ms ahead
+slow = HLC(lambda: true_time - 50)  # this one is 50 ms behind
+
+true_time = 100
+sent = fast.now()
+print(f"true {true_time}: fast node sends       {sent}")
+
+true_time = 105
+received = slow.update(sent)
+print(f"true {true_time}: slow node receives    {received}   (its own clock says {true_time - 50})")
+
+true_time = 110
+print(f"true {true_time}: slow node, next event {slow.now()}")
+
+true_time = 300
+print(f"true {true_time}: slow node, much later {slow.now()}   (physical time has caught up)")
+```
+
+The slow node's own clock says 55 when the message stamped 150 arrives. It jumps to `(150, 1)`. Its next event is `(150, 2)`: still counting, because its physical clock has not reached 150. By true time 300 its clock reads 250, which is past 150, and the stamp snaps back to physical time with the counter at zero.
+
+### Check it
+
+- Every stamp a node issues must be greater than its previous one.
+- A receive must return a stamp greater than the message's stamp.
+- `l` must never exceed the largest physical clock reading in the system. Here that bounds the gap between `l` and true time by the clock error, 50 ms.
+- Break it on purpose: in the second branch of `update`, set `self.c = 0`. Send two messages with the same `l` and counters 0 and 1. The receiver can now issue the same stamp twice.
+
+### Take it further
+
+1. Refuse messages whose `l` is too far ahead of your physical clock, say 500 ms. CockroachDB does this so that one node with a badly wrong clock cannot drag the whole cluster's timestamps into the future.
+2. Pack `(l, c)` into one 64-bit integer, with 48 bits for milliseconds and 16 for the counter, so it fits where a plain timestamp did.
+3. Build commit wait: a `TrueTime` class whose `now()` returns `(earliest, latest)`, and a `commit` that picks `latest` and sleeps until `earliest` has passed it. Show two transactions on nodes with different clock errors always getting stamps in their real order.
 
 ## In code
 
@@ -208,7 +313,7 @@ The Spanner paper is long, and the TrueTime part is section 3 and section 4.1. R
 ## Limits
 
 - **One bad clock can poison HLC.** A node whose clock is an hour ahead drags everyone's `l` forward. Systems defend themselves by rejecting timestamps too far in the future, and CockroachDB makes a node shut itself down if its clock strays past the limit.
-- **The configured error bound is a promise.** If real clock error exceeds the maximum offset you configured, HLC-based databases can return stale reads without knowing.
+- **The configured error bound is a promise.** If real clock error exceeds the maximum offset you configured, HLC-based databases can return [stale reads](/distributed-systems/replication/consistency-models/), values older than one already confirmed, without knowing.
 - **Commit wait is latency.** Every write transaction pays the uncertainty width. It is small with good clocks and unacceptable with bad ones.
 - **TrueTime needs hardware.** Atomic clocks and GPS antennas in every data center were once a Google-only luxury. Cloud time services have made bounded clocks available to everyone, with error bounds you should still measure and not assume.
 

@@ -3,7 +3,7 @@ title: Quorums and Leaderless Replication
 description: Replicate without a leader by writing to several nodes and reading from several, sized so the two sets always overlap. The Dynamo design, its repair mechanisms, and what it does not guarantee.
 kind: concept
 level: Intermediate
-time: 15 min
+time: 19 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
   - /distributed-systems/replication/consistency-models/
@@ -57,7 +57,7 @@ With `N = 3`, `W = 2`, `R = 2`: a write lands on two replicas. A read asks two. 
 Replicas that missed a write need to catch up. Three mechanisms do it:
 
 - **Read repair.** A reader that sees an old version on one replica writes the newest version back to it.
-- **Anti-entropy.** A background process compares replicas and copies what is missing. Hash trees (Merkle trees) let two replicas find their differences without sending all the data.
+- **Anti-entropy.** A background process compares replicas and copies what is missing. Hash trees (Merkle trees), which summarise a large data set as a small tree of checksums, let two replicas find their differences without sending all the data.
 - **Hinted handoff.** If a replica is down, another node keeps the write for it and passes it on when the replica returns.
 
 ### Step 6: Concurrent writes still conflict
@@ -84,6 +84,88 @@ Five replicas in a ring, each showing its value and version. Sliders set N, W an
 2. Set `W = 2`, `R = 2`. Press **Read** several times until the read misses every node that took the write.
 3. Turn on **read repair** and watch a stale replica get fixed by a read.
 4. Take two replicas down. Which settings can still write? Which can still read?
+
+## Build it by hand
+
+You will build two things. First a brute-force proof of the quorum rule: try every possible write set and read set and count the reads that miss the write. Then a quorum read with read repair. Seeing the count hit exactly zero is worth more than the algebra.
+
+### Build 1: What a replica holds
+
+Each replica stores a value and a version number that grows with every write. Putting the version first means Python's `max` picks the newest.
+
+```python
+Replica = tuple[int, str]  # (version, value)
+```
+
+### Build 2: Enumerate every write set and read set
+
+A write with `W = 3` out of 5 succeeds once any three replicas have it. Which three depends on timing. `combinations(range(n), w)` lists every possible choice, and the same goes for which `r` replicas answer a read.
+
+```python
+def stale_reads(n: int, w: int, r: int) -> tuple[int, int]:
+    """Try every choice of W replicas for a write and R replicas for the next read."""
+    stale = total = 0
+    for wrote in combinations(range(n), w):
+        for asked in combinations(range(n), r):
+            total += 1
+            if not set(wrote) & set(asked):  # nobody we asked has the new value
+                stale += 1
+    return stale, total
+```
+
+`set(wrote) & set(asked)` is the intersection: the replicas that took the write *and* were asked by the read. If it is empty, nobody the reader asked has the new value, and the read is stale.
+
+### Build 3: Run the table
+
+```python
+n = 5
+for w, r in [(3, 3), (4, 2), (2, 4), (2, 3), (2, 2), (1, 1)]:
+    stale, total = stale_reads(n, w, r)
+    rule = "R + W > N " if r + w > n else "R + W <= N"
+    print(f"N={n} W={w} R={r}  {rule}  stale reads: {stale:3} of {total}")
+```
+
+Whenever `R + W > N`, the stale count is 0 out of every possible combination. Drop to `R + W = N` and stale reads appear. This is the pigeonhole argument from Step 3, checked exhaustively.
+
+### Build 4: A quorum read
+
+The reader asks `R` replicas and takes the answer with the highest version.
+
+```python
+def read(replicas: list[Replica], asked: tuple[int, ...], repair: bool) -> Replica:
+    newest = max(replicas[i] for i in asked)
+    if repair:
+        for i in asked:
+            replicas[i] = newest  # read repair: bring stale replicas up to date
+    return newest
+```
+
+`max(replicas[i] for i in asked)` compares `(version, value)` pairs, so the version decides. The `repair` branch is **read repair**: having learned the newest value, the reader writes it back to any replica it asked that was behind. Reads slowly heal the cluster as a side effect.
+
+### Build 5: Watch repair happen
+
+```python
+replicas: list[Replica] = [(1, "old")] * 5
+for i in (0, 1, 2):
+    replicas[i] = (2, "new")  # a write with W = 3 reached replicas 0, 1, 2
+print("read from 2, 3, 4:", read(replicas, (2, 3, 4), repair=True))
+print("replicas after read repair:", [value for _, value in replicas])
+```
+
+The write reached replicas 0, 1 and 2. The read asks 2, 3 and 4. Replica 2 is the overlap that carries the new value, and after the read, 3 and 4 hold it too.
+
+### Check it
+
+- Every row with `R + W > N` must show 0 stale reads. `W=2, R=3` must show some.
+- `W=1, R=1` on five replicas: 20 of 25 reads are stale. That is the default of many "fast" configurations.
+- Break it on purpose: store `(value, version)` with the value first. `max` now compares strings, and "old" beats "new" alphabetically.
+
+### Take it further
+
+1. Add replica failures: mark some replicas down, and make writes and reads fail when fewer than `W` or `R` are up. Tabulate which settings survive one and two failures.
+2. Build the write path too: `write(replicas, reached, value)` that reads the current highest version first and stores version + 1.
+3. Issue two writes concurrently from the same starting version. Both get the same version number, and `max` breaks the tie on the value. Replace the integer with a vector clock and return both values as siblings.
+4. Implement a sloppy quorum: when a home replica is down, write to a stand-in with a hint, and deliver the hint when the home replica returns. Then find a read that misses a sloppy write despite `R + W > N`.
 
 ## In code
 
@@ -171,7 +253,7 @@ Whenever `R + W > N` there is no way to choose the sets that produces a stale re
 
 The most influential industry paper of its decade. It describes the key-value store behind Amazon's shopping cart and combines, in one system, ideas that each have a page in this track: [consistent hashing](/distributed-systems/scaling/consistent-hashing/) to place data, quorums to replicate it, [vector clocks](/distributed-systems/time/vector-clocks/) to detect conflicts, [gossip](/distributed-systems/scaling/gossip/) to track membership, and hash trees to repair. Its Table 1 lists each problem beside the technique that solves it and is a fine map of the field. Cassandra, Riak and Voldemort are direct descendants.
 
-One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 shares the name and little else. Its 2022 paper describes a leader per partition, kept in agreement with Multi-Paxos.
+One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 shares the name and little else. Its 2022 paper describes a leader per partition, kept in agreement with [Multi-Paxos](/distributed-systems/consensus/replicated-log/), a consensus protocol from later in this track.
 
 {% include paper.html id="gifford-1979" %}
 
@@ -189,7 +271,7 @@ The origin of the quorum idea. Gifford gives each copy of a file a number of vot
 - **Not linearizable**, for the reasons in step 7.
 - **Timestamps decide conflicts in most deployments.** Cassandra keeps the write with the highest timestamp, so a server with a fast clock wins arguments it should lose.
 - **Deletes can come back.** A deleted value must be remembered as a "tombstone" until every replica has heard. Drop the tombstone too early and an out-of-date replica brings the value back.
-- **Tail latency.** Waiting for the R-th or W-th fastest answer is good. But a request needing 3 of 3 is as slow as the slowest replica.
+- **Tail latency**, the time taken by the slowest few requests. Waiting for the R-th or W-th fastest answer is good. But a request needing 3 of 3 is as slow as the slowest replica.
 
 ## Check yourself
 

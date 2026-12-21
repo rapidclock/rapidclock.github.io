@@ -3,7 +3,7 @@ title: Gossip and Failure Detection
 description: How a thousand machines keep track of who is alive and spread news without a central registry, by each telling a few random others. Epidemic protocols, the SWIM failure detector, and where gossip must not be used.
 kind: concept
 level: Intermediate
-time: 13 min
+time: 18 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -24,7 +24,7 @@ A central registry is a bottleneck and one more thing that can fail. Having ever
 
 ### Step 1: Failure detection is always a guess
 
-From the [foundations](/distributed-systems/foundations/partial-failure/): you cannot tell a dead node from a slow one. A detector can only trade speed against false alarms. A simple heartbeat with a fixed timeout is blunt. A better detector outputs a **suspicion level** that rises the longer a node stays silent, measured against how regular its past heartbeats were. Each application picks its own threshold. This is the **phi accrual** detector used by Cassandra and Akka.
+From the [foundations](/distributed-systems/foundations/partial-failure/): you cannot tell a dead node from a slow one. A **failure detector**, the component that guesses which nodes have died, can only trade speed against false alarms. A simple heartbeat (a regular "I am alive" message) with a fixed timeout is blunt. A better detector outputs a **suspicion level** that rises the longer a node stays silent, measured against how regular its past heartbeats were. Each application picks its own threshold. This is the **phi accrual** detector used by Cassandra and Akka.
 
 ### Step 2: Spread news the way rumours spread
 
@@ -53,13 +53,13 @@ SWIM is the best known design that does both jobs.
 3. If nobody gets an ack, the peer is marked **suspect**, and that suspicion is gossiped.
 4. If the suspect does not speak up within a timeout, it is declared **dead**.
 
-A suspected node that is in fact alive hears the rumour about itself and refutes it by announcing a higher **incarnation number**. Membership updates travel piggybacked on the pings, so there is no separate gossip traffic.
+A suspected node that is in fact alive hears the rumour about itself and refutes it by announcing a higher **incarnation number**. Membership updates travel attached to the pings, a trick known as piggybacking, so there is no separate gossip traffic.
 
 ### Step 6: Know what gossip cannot do
 
 Gossip gives every node a view that is **eventually** the same. At any instant, two nodes may disagree about who is in the cluster. That is fine for hints: where to route a request, how loaded a peer is, which nodes are probably up.
 
-It is **not** fine for decisions that must have one answer: who owns this partition, who is the leader, what the schema is. Those need [consensus](/distributed-systems/consensus/the-problem/). Several databases learned this the slow way and moved such decisions from gossip to Raft.
+It is **not** fine for decisions that must have one answer: who owns this partition, who is the leader, what the schema is. Those need [consensus](/distributed-systems/consensus/the-problem/). Several databases learned this the slow way and moved such decisions from gossip to [Raft](/distributed-systems/consensus/raft-leader-election/).
 
 ## Try it yourself
 
@@ -72,6 +72,76 @@ A grid of nodes. One knows a rumour (teal). The rest do not (grey).
 3. Raise the grid to 400 nodes. Count how few extra rounds it takes.
 4. Set **message loss** to 30%. It still finishes, a few rounds later.
 5. Switch to **SWIM**. Kill a node and follow the direct ping, the indirect pings, the suspicion and the declaration.
+
+## Build it by hand
+
+You will build a rumour spreading through a cluster by random gossip and measure how many rounds it takes as the cluster grows and as messages get lost. The simulation is a dozen lines. The result, that a thousand times more nodes cost only a few times more rounds, is the reason gossip is used.
+
+### Build 1: Who knows
+
+The entire state of the simulation is one list of true and false values: does node `i` know the rumour yet? One node starts informed.
+
+```python
+def rounds_to_spread(n: int, fanout: int, loss: float, seed: int) -> int:
+    """How many rounds until all n nodes have heard a rumour that starts at one node."""
+    rng = random.Random(seed)
+    knows = [False] * n
+    knows[0] = True
+    rounds = 0
+```
+
+The seeded random generator makes each run repeatable, so a surprising result can be looked at again.
+
+### Build 2: One round
+
+In a round, every node that knows the rumour picks `fanout` peers at random and tells them. **Fanout** is how many peers each node contacts per round.
+
+```python
+    while not all(knows):
+        rounds += 1
+        for _ in range(sum(knows) * fanout):  # every informed node tells `fanout` peers
+            peer = rng.randrange(n)
+            if rng.random() >= loss:
+                knows[peer] = True
+    return rounds
+```
+
+`sum(knows)` counts the informed nodes, because Python treats True as 1. Each of them makes `fanout` attempts. An attempt picks any node at all, including ones that already know, which is wasted effort and also the source of the method's robustness: nobody needs to track who knows what. `rng.random() >= loss` drops the message with probability `loss`.
+
+The count of tellers is taken once, at the start of the round. Nodes that learn the rumour during a round start telling others in the next one.
+
+### Build 3: Average several runs
+
+One run of a random process can be lucky or unlucky. Average five seeds.
+
+```python
+def average_rounds(n: int, fanout: int, loss: float = 0.0) -> float:
+    runs = [rounds_to_spread(n, fanout, loss, seed) for seed in range(5)]
+    return sum(runs) / len(runs)
+```
+
+### Build 4: Grow the cluster
+
+```python
+print(f"{'nodes':>7} {'fanout 1':>9} {'fanout 3':>9} {'fanout 3, 30% loss':>19}")
+for n in (10, 100, 1_000, 10_000):
+    print(f"{n:>7} {average_rounds(n, 1):>9.1f} {average_rounds(n, 3):>9.1f} {average_rounds(n, 3, 0.3):>19.1f}")
+```
+
+Read down a column: each time the cluster grows tenfold, the rounds go up by roughly the same fixed amount. That is logarithmic growth. Read across: three peers per round is about twice as fast as one, and losing 30% of all messages costs a round or two, not a failure.
+
+### Check it
+
+- With `fanout=1` and no loss, the number of informed nodes can at most double each round, so 1000 nodes need at least 10 rounds. Your result must be above that.
+- With `loss=1.0` the loop never ends. Add a round limit and return a marker for "did not finish".
+- Break it on purpose: have each informed node tell its neighbour `i + 1` only. The rumour now needs `n - 1` rounds, and one dead node stops it. Randomness is what buys both the speed and the fault tolerance.
+
+### Take it further
+
+1. Record the number of informed nodes after each round and print it as a bar per round. You will see the S-curve: slow start, explosive middle, slow finish chasing the last few nodes.
+2. Switch from push to push-pull: each node contacts a random peer and they exchange whatever either knows. The slow finish disappears, because uninformed nodes now seek out the rumour.
+3. Build the SWIM failure detector. Each round every node pings one random peer. If no reply comes, it asks three other nodes to ping that peer for it. Only if they also fail is the peer marked suspect, and after a few more rounds, dead. Kill a node and measure the time to detection. Then make one node slow instead of dead and count false alarms with and without the indirect pings.
+4. Give each node a version number per piece of state and gossip only the versions, fetching the data when a peer's version is higher. This is anti-entropy, and it is how Cassandra keeps cluster metadata in step.
 
 ## In code
 
@@ -181,6 +251,6 @@ SWIM stands for Scalable Weakly-consistent Infection-style Process Group Members
 </details>
 
 <details class="check">
-<summary>A team uses gossip to decide which node owns each shard. What can go wrong?</summary>
+<summary>A team uses gossip to decide which node owns each shard (each piece of a split-up data set). What can go wrong?</summary>
 <p>Two nodes with different views can both believe they own the same shard and both accept writes to it. Gossip only guarantees that views converge eventually. Ownership needs a single agreed answer at all times, which requires consensus.</p>
 </details>

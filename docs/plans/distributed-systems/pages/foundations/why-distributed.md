@@ -3,9 +3,8 @@ title: Why Distribute, and What It Costs
 description: The three reasons to spread a system over several machines, the new kind of failure you get in return, and how to tell whether more machines make you more reliable or less.
 kind: concept
 level: Beginner
-time: 10 min
+time: 14 min
 next:
-  - /distributed-systems/foundations/concurrency-problems/
   - /distributed-systems/foundations/partial-failure/
 papers:
   - waldo-1994
@@ -19,7 +18,7 @@ Your shop's backend runs on one server. It is simple and it works, until one of 
 - **Black Friday needs more than one machine can give.** You can buy a bigger server only so many times.
 - **Customers in Sydney wait on a server in Virginia.** Every round trip costs about 200 ms, and no amount of code tuning makes light go faster.
 
-These are the three reasons anyone distributes a system: **availability**, **scale** and **latency**. The fix for all three is the same: more machines, in more places, working together. This track is about what "working together" costs.
+These are the three reasons anyone distributes a system: **availability**, **scale** and **latency**. The fix for all three is the same: more machines, in more places, working together. Each machine taking part is called a **node**. This track is about what "working together" costs.
 
 ## Building the idea
 
@@ -79,6 +78,77 @@ Set the number of machines and how reliable each one is, then switch between **n
 2. Go to 20 machines with **need all**. The system is down whenever any dot is red.
 3. Switch to **need any** with 3 machines. Try to catch an outage.
 4. Try **need a majority** with 3, then 4, then 5 machines. Four is no better than three. You will see why on the consensus pages.
+
+## Build it by hand
+
+You will build a small availability calculator: three formulas, one per way of combining machines, and a table that compares them. Type it out. It takes ten minutes, and the numbers are more convincing when your own code prints them.
+
+### Build 1: Decide what one machine is
+
+One number describes a machine: `p`, the fraction of time it is up. 0.999 means it is down for about nine hours a year. Assume machines fail independently, which means one machine failing tells you nothing about the others. Real machines share racks, power and bugs, so this assumption flatters every result that follows.
+
+### Build 2: Every machine is needed
+
+A request that passes through ten services needs all ten. Each is up with probability `p`, and for independent events you multiply.
+
+```python
+def need_all(p: float, n: int) -> float:
+    """Every one of n machines must be up, like links in a chain."""
+    return p**n
+```
+
+Multiplying numbers below 1 only ever shrinks them. That one line is why long call chains are fragile.
+
+### Build 3: Any one machine will do
+
+With copies, the system is down only when every copy is down at the same moment. Work out that unlucky case and subtract it from 1.
+
+```python
+def need_any(p: float, n: int) -> float:
+    """At least one of n copies must be up."""
+    return 1 - (1 - p) ** n
+```
+
+`1 - p` is the chance that one machine is down. Raising it to the power `n` gives the chance that all are down together.
+
+### Build 4: A majority is needed
+
+"More than half" sits between the two. The system is up when exactly 3 of 5 are up, or exactly 4, or all 5, so add those cases.
+
+```python
+def need_majority(p: float, n: int) -> float:
+    """More than half must be up. This is what consensus needs."""
+    need = n // 2 + 1
+    return sum(comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(need, n + 1))
+```
+
+`comb(n, k)` counts the ways to choose which `k` machines are the ones that are up. Each such choice has probability `p**k * (1 - p)**(n - k)`: `k` machines up, the rest down. Note `n // 2 + 1`, which is 3 for both 4 and 5 machines. A fourth machine raises the bar without adding slack.
+
+### Build 5: Make the numbers readable
+
+A figure like 99.9997% means little to a person. Turn it into downtime per year and print a table.
+
+```python
+def downtime_per_year(availability: float) -> str:
+    seconds = (1 - availability) * 365 * 24 * 3600
+    if seconds >= 3600:
+        return f"{seconds / 3600:7.1f} hours"
+    if seconds >= 60:
+        return f"{seconds / 60:7.1f} minutes"
+    return f"{seconds:7.1f} seconds"
+```
+
+### Check it
+
+- `need_all(p, 1)`, `need_any(p, 1)` and `need_majority(p, 1)` must all equal `p`.
+- `need_majority(p, 3)` must be larger than `need_majority(p, 4)`.
+- Break it on purpose: change `n // 2 + 1` to `n // 2`. Now 2 of 4 counts as a majority and the 4-machine line looks better than the 3-machine line. That "improvement" is the split-brain bug of the consensus pages: two halves of a cluster each believing they are the majority.
+
+### Take it further
+
+1. Replace the formulas with a simulation. Give each machine random outages over a simulated year and measure how often each rule holds. Your measurements should land close to the formulas.
+2. Add correlated failure: with a small probability, a whole rack of machines goes down together. Watch "need any" lose most of its advantage.
+3. Model a service that needs a majority of 3 database nodes and all of 4 services in front of it that hold no data of their own. Which part dominates the downtime?
 
 ## In code
 

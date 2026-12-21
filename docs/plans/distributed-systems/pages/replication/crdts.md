@@ -3,7 +3,7 @@ title: "CRDTs: Merging Without Coordination"
 description: Data types designed so that any two copies can always be merged, in any order, with the same result. Counters, sets and the ideas behind collaborative editors and local-first apps.
 kind: concept
 level: Intermediate
-time: 16 min
+time: 21 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/time/vector-clocks/
@@ -89,6 +89,127 @@ Two replicas side by side, with a sync button between them.
 2. Switch to **Naive counter** and do the same. Watch it lose or double counts.
 3. In **Set** mode, add "milk" on both, sync, then remove it on one and re-add it on the other. Sync and see which wins.
 4. Open the **internal state** panel to see the per-replica counts and the tags.
+
+## Build it by hand
+
+You will build two CRDTs from scratch: a counter that never loses an increment, and a set where adding and removing can happen on different devices at once. Each is a class with a `merge` method, and the craft is entirely in choosing state for which merging is safe.
+
+### Build 1: A counter that knows who counted
+
+A single shared number cannot be merged: given 3 and 2, is the answer 3, 5, or something else? Keep one count per replica and the question disappears.
+
+```python
+class GCounter:
+    def __init__(self, replica: str) -> None:
+        self.replica = replica
+        self.counts: dict[str, int] = {}
+
+    def increment(self, n: int = 1) -> None:
+        self.counts[self.replica] = self.counts.get(self.replica, 0) + n
+
+    def value(self) -> int:
+        return sum(self.counts.values())
+```
+
+A replica only ever raises its own entry. The value everyone sees is the sum.
+
+### Build 2: Merge by taking the larger
+
+Each entry only grows, so for any entry the larger number is the more recent one.
+
+```python
+    def merge(self, other: "GCounter") -> None:
+        for replica, n in other.counts.items():
+            self.counts[replica] = max(self.counts.get(replica, 0), n)
+```
+
+Because the merge is "take the maximum", it has the three properties from Step 1 for free. Order does not matter, grouping does not matter, and merging the same state twice changes nothing.
+
+### Build 3: A set, and why removal is hard
+
+For a set that only grows, union is a perfect merge. Removal breaks it: if one replica removes milk while another adds milk, should the merged set contain it? Storing only "milk is absent" cannot tell "removed" apart from "never heard of it".
+
+The fix is to give every add a unique **tag**, here the replica's name and a sequence number.
+
+```python
+Tag = tuple[str, int]  # (replica, sequence number): unique for every add
+
+class ORSet:
+    def __init__(self, replica: str) -> None:
+        self.replica = replica
+        self.seq = 0
+        self.adds: dict[str, set[Tag]] = {}
+        self.removed: set[Tag] = set()
+
+    def add(self, item: str) -> None:
+        self.seq += 1
+        self.adds.setdefault(item, set()).add((self.replica, self.seq))
+```
+
+`adds` maps each item to all the tags it was ever added with. `removed` collects tags that have been cancelled. Such a record of deleted things is called a **tombstone**.
+
+### Build 4: Remove only what you have seen
+
+```python
+    def remove(self, item: str) -> None:
+        self.removed |= self.adds.get(item, set())  # only the tags seen here
+
+    def items(self) -> list[str]:
+        return sorted(item for item, tags in self.adds.items() if tags - self.removed)
+```
+
+`remove` cancels the tags this replica currently knows for the item, and no others. An add that happened elsewhere, with a tag this replica has never seen, is untouched. An item is present if it has at least one tag that has not been cancelled: `tags - self.removed` is the set difference.
+
+This is where the name comes from. OR-Set stands for observed-remove set: you can only remove what you have observed.
+
+### Build 5: Merge the set
+
+Both pieces of state only grow, so both merge by union.
+
+```python
+    def merge(self, other: "ORSet") -> None:
+        for item, tags in other.adds.items():
+            self.adds.setdefault(item, set()).update(tags)
+        self.removed |= other.removed
+```
+
+### Build 6: Try the hard cases
+
+```python
+phone, laptop = GCounter("phone"), GCounter("laptop")
+phone.increment(3)
+laptop.increment(2)
+phone.merge(laptop)
+laptop.merge(phone)
+phone.merge(laptop)  # a duplicate sync changes nothing
+print("counter:", phone.value(), laptop.value(), phone.counts)
+
+a, b = ORSet("phone"), ORSet("laptop")
+a.add("milk")
+b.merge(a)  # both now have milk
+a.remove("milk")  # the phone removes it...
+b.add("milk")  # ...while the laptop adds it again
+b.add("eggs")
+a.merge(b)
+b.merge(a)
+print("set on phone: ", a.items())
+print("set on laptop:", b.items())
+```
+
+The counter is synced three times, once redundantly, and both sides read 5. In the set, the phone removes milk while the laptop adds it again with a fresh tag. After merging both ways, both hold eggs and milk: the concurrent add wins, and both replicas agree.
+
+### Check it
+
+- Merge in a different order, and merge extra times. The final values must not change.
+- After `a.merge(b); b.merge(a)`, the two replicas' `items()` must be equal.
+- Break it on purpose: make `GCounter.merge` add the counts. The duplicate sync now inflates the total. Then make `ORSet.remove` delete the item from `adds`. The removed milk comes back after the next merge, because the other replica still has the tag and nothing records that it was cancelled.
+
+### Take it further
+
+1. Build a PN-counter, one that can go down, from two `GCounter`s: one for increments and one for decrements.
+2. Build a last-writer-wins register using the [hybrid clock](/distributed-systems/time/hybrid-clocks/) for its timestamps, and show the write it silently drops.
+3. Write a property test: generate random sequences of operations and merges on three replicas, and assert that any two replicas that have merged with each other are equal. This is how real CRDT libraries are tested.
+4. Tombstones grow forever. Work out when a tag can be forgotten safely, and why every replica must have seen its removal first.
 
 ## In code
 

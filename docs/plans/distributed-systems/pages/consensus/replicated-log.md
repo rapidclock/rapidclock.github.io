@@ -3,7 +3,7 @@ title: From One Value to a Replicated Log
 description: Turn single-value consensus into a fault-tolerant database by agreeing on a sequence of commands. State machine replication, Multi-Paxos with a stable leader, and what the papers leave for engineers to work out.
 kind: concept
 level: Advanced
-time: 14 min
+time: 19 min
 prereqs:
   - /distributed-systems/consensus/paxos/
 next:
@@ -80,6 +80,97 @@ Three replicas, each with a log of slots and a small key-value state underneath.
 2. Pause one replica and keep sending commands. Its state falls behind and stays correct. Resume it and watch it catch up.
 3. Press **Duplicate last command** to simulate a client retry. With deduplication on, the second copy is skipped by every replica.
 4. Turn on **Non-deterministic command** (it uses each replica's local clock). Watch the replicas diverge.
+
+## Build it by hand
+
+You will build the state machine half of a replicated database: a replica that turns a log of commands into a key-value store. Consensus, from the previous page, is what gets every replica the same log. This is what they do with it.
+
+### Build 1: Commands and log entries
+
+A **state machine** is anything whose next state depends only on its current state and the next input. Ours is a dictionary, and its inputs are small commands. Each log entry also records which client sent the command and that client's own running number for it.
+
+```python
+Command = tuple[str, str, int]  # (operation, key, number)
+Entry = tuple[str, int, Command]  # (client id, client's sequence number, command)
+```
+
+The client id and sequence number look like bookkeeping. Build 3 shows why the design fails without them.
+
+### Build 2: A replica
+
+A replica holds the state, a count of how many log entries it has applied, and for each client the sequence number of the last command applied.
+
+```python
+class Replica:
+    def __init__(self) -> None:
+        self.state: dict[str, int] = {}
+        self.applied = 0  # how many log entries have been applied
+        self.last_seq: dict[str, int] = {}  # per client: last command applied
+```
+
+`applied` is a bookmark into the log. It is what lets a slow or restarted replica continue from where it stopped.
+
+### Build 3: Apply the log, in order, once
+
+```python
+    def catch_up(self, log: list[Entry], upto: int | None = None) -> None:
+        for client, seq, (op, key, n) in log[self.applied : upto]:
+            if seq > self.last_seq.get(client, 0):  # skip a client's retries
+                if op == "set":
+                    self.state[key] = n
+                elif op == "add":
+                    self.state[key] = self.state.get(key, 0) + n
+                self.last_seq[client] = seq
+            self.applied += 1
+```
+
+`log[self.applied : upto]` is the part of the log this replica has not applied yet. Each entry is applied and the bookmark moves forward by one, so no entry is ever applied twice by the same replica.
+
+The `if seq > ...` line handles a different kind of repeat. A client that times out sends its command again, and both copies can end up in the log as separate entries. Every replica sees both. Each skips the second, because that client's sequence number has not gone up. Without this check, bob's `add 5` would run twice everywhere: all replicas would agree, and all would be wrong.
+
+Notice what is *not* here: no clock, no random numbers, no reading of anything outside `state` and the entry. That is the determinism requirement. Any outside input would let two replicas compute different states from the same log.
+
+### Build 4: Three replicas, one log
+
+```python
+log: list[Entry] = [
+    ("alice", 1, ("set", "x", 1)),
+    ("bob", 1, ("add", "x", 5)),
+    ("bob", 1, ("add", "x", 5)),  # bob timed out and sent it again
+    ("alice", 2, ("set", "y", 2)),
+]
+a, b, c = Replica(), Replica(), Replica()
+a.catch_up(log)
+b.catch_up(log, upto=2)  # b is slow
+print("a:", a.state, " b (behind):", b.state)
+b.catch_up(log)
+c.catch_up(log)  # c joins late and replays everything
+print("a:", a.state, " b:", b.state, " c:", c.state)
+```
+
+Replica `b` stops after two entries and has an older but valid state. When it resumes, it reaches the same state as `a`. Replica `c` starts from nothing and replays the whole log. All three end identical.
+
+### Build 5: Why order is everything
+
+```python
+wrong.catch_up([log[1], log[0], log[3]])  # same commands, different order
+print("same commands in another order:", wrong.state)
+```
+
+The same commands in a different order give a different state: `set x 1` after `add x 5` wipes the addition out. Agreement on the *set* of commands is not enough. Replicas must agree on the sequence, which is exactly what a log is.
+
+### Check it
+
+- `a`, `b` and `c` must be equal at the end, with `x` at 6 and not 11.
+- Calling `catch_up(log)` twice in a row must change nothing.
+- Break it on purpose: add an operation `("stamp", key, 0)` that stores `time.time()`. Run two replicas and compare. Then fix it the way real systems do: the leader reads the clock once and puts the value into the command, so the log carries the time.
+
+### Take it further
+
+1. Add snapshots: save `state`, `applied` and `last_seq` together, and let a new replica start from a snapshot plus the log entries after it. Explain why `last_seq` has to be in the snapshot.
+2. Add the leader's side: `submit(command)` appends to the leader's log, waits until a majority of replicas hold the entry, and only then lets replicas apply it. That waiting point is the **commit index**.
+3. Return results to clients. Store each client's last reply next to `last_seq`, so that a retry gets the original answer back.
+4. Replace the single shared `log` list with one log per replica and build the leader's replication loop. You have then started the [Raft log replication page](/distributed-systems/consensus/raft-log-replication/).
 
 ## In code
 
@@ -167,7 +258,7 @@ The standard tutorial on state machine replication. Lamport introduced the idea 
 
 {% include paper.html id="chandra-2007" %}
 
-Google engineers describing what it took to turn Paxos into the Chubby lock service. It is the best account of the distance between an algorithm on paper and a system in production: disk corruption, master leases, snapshots, upgrades, and how they tested it. It also makes an uncomfortable observation. By the time all the necessary extensions were added, the system was running a protocol that had never been proved correct as a whole.
+Google engineers describing what it took to turn Paxos into the Chubby lock service. It is the best account of the distance between an algorithm on paper and a system in production: disk corruption, master leases (leadership that expires unless renewed), snapshots, upgrades, and how they tested it. It also makes an uncomfortable observation. By the time all the necessary extensions were added, the system was running a protocol that had never been proved correct as a whole.
 
 {% include paper.html id="liskov-2012" %}
 

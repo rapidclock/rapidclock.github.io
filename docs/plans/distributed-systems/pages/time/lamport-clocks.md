@@ -3,7 +3,7 @@ title: Lamport Clocks and Happens-Before
 description: Order events across machines without any clock, using a counter and one rule. Covers the happens-before relation and the 1978 paper that started the field.
 kind: concept
 level: Intermediate
-time: 14 min
+time: 18 min
 prereqs:
   - /distributed-systems/time/physical-clocks/
 next:
@@ -39,7 +39,7 @@ So happens-before is a **partial order**: some pairs are ordered, some are not. 
 
 ### Step 3: A counter that respects the order
 
-Give every process a counter, starting at 0, and three rules:
+Give every process a counter, starting at 0. A counter that orders events without reading the time of day is called a **logical clock**, and this one is the **Lamport clock**. It has three rules:
 
 ```text
 before any event of your own:   counter = counter + 1
@@ -71,6 +71,88 @@ Three processes drawn as horizontal lines, with time running left to right and m
 2. Find the receive where the counter jumps by more than one. Why?
 3. Click two events. The panel says whether one happened before the other or they are concurrent, and shows their Lamport numbers. Find a concurrent pair whose numbers differ.
 4. Switch on **Total order** to see the events numbered in `(counter, id)` order.
+
+## Build it by hand
+
+You will build a process that carries a Lamport clock, send messages between three of them, and use the stamps to put a jumbled conversation back in order. The clock itself is three lines. Type them anyway: the `max` is easy to get wrong.
+
+### Build 1: A process with a counter
+
+Each process needs a name, a counter that starts at zero, and somewhere to keep what it receives.
+
+```python
+class Process:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.clock = 0
+        self.inbox: list[tuple[int, str, str]] = []  # (stamp, sender, text)
+```
+
+The counter is the entire clock. It has no connection to the time of day.
+
+### Build 2: Sending
+
+Sending is an event, so it advances the counter. The new value travels with the message. That stamp is how one process's sense of order reaches another.
+
+```python
+    def send(self, text: str) -> tuple[int, str, str]:
+        self.clock += 1
+        print(f"{self.name:5} clock {self.clock}: sends {text!r}")
+        return (self.clock, self.name, text)  # the stamp travels with the message
+```
+
+A message is a tuple with the stamp first. That ordering of fields is deliberate, and Build 4 uses it.
+
+### Build 3: Receiving
+
+This is the line that makes it a Lamport clock. On receipt, jump to whichever is larger, your own counter or the stamp on the message, and then add one for the receive event itself.
+
+```python
+    def receive(self, message: tuple[int, str, str]) -> None:
+        stamp, sender, text = message
+        self.clock = max(self.clock, stamp) + 1
+        self.inbox.append(message)
+        print(f"{self.name:5} clock {self.clock}: receives {text!r} (stamped {stamp})")
+```
+
+`max(self.clock, stamp) + 1` guarantees that the receive gets a larger number than the send that caused it, however far behind the receiver was. Without the `max`, a slow process would hand out small numbers to events that happened after large ones.
+
+### Build 4: Use the stamps
+
+Deliver a question and its answer to Carol in the wrong order, then sort her inbox.
+
+```python
+alice, bob, carol = Process("Alice"), Process("Bob"), Process("Carol")
+
+question = alice.send("Where is the meeting?")
+bob.receive(question)
+answer = bob.send("Room 4")
+
+carol.receive(answer)  # the answer overtakes the question on the way to Carol
+carol.receive(question)
+alice.receive(answer)
+
+print("Carol's screen, in arrival order:")
+for stamp, sender, text in carol.inbox:
+    print(f"  {sender}: {text}")
+print("Carol's screen, sorted by (stamp, sender):")
+for stamp, sender, text in sorted(carol.inbox):
+    print(f"  {sender}: {text}")
+```
+
+`sorted` on tuples compares the first field, then the second on a tie. So sorting orders by stamp and breaks ties by sender name. That pair, `(stamp, sender)`, is the total order from Step 5: every process that sorts this way arrives at the same sequence.
+
+### Check it
+
+- Bob's answer must carry a larger stamp than Alice's question, because Bob received the question first.
+- Carol's sorted view must show the question before the answer.
+- Break it on purpose: change `receive` to `self.clock += 1`, without the `max`. Have a process that has done nothing receive a message stamped 9. Its next send is stamped 2, smaller than a message it has already seen. Cause now has a larger number than effect.
+
+### Take it further
+
+1. Add a `local_event` method and record every event with its stamp. For each pair, work out by hand whether one happened before the other, then check that happened-before always means a smaller stamp, and find a pair where a smaller stamp does *not* mean happened-before.
+2. Build Lamport's [mutual exclusion](/distributed-systems/concurrency/locks-and-deadlock/) algorithm from his paper, which lets one process at a time hold a lock with no central server: processes broadcast timestamped requests for a lock, and the lowest `(stamp, name)` goes first once everyone has acknowledged.
+3. Run three processes as real threads passing messages through `queue.Queue`, with random sleeps. The stamps must still order every send before its receive.
 
 ## In code
 

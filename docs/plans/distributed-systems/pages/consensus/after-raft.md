@@ -3,7 +3,7 @@ title: Consensus After Raft
 description: The ideas that came after Multi-Paxos and Raft. Quorums that need not be majorities, protocols with no leader, cheap tie-breakers, and the growing habit of borrowing consensus from a storage service.
 kind: concept
 level: Advanced
-time: 13 min
+time: 18 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/paxos/
@@ -19,7 +19,7 @@ papers:
 
 ## The problem
 
-Raft and Multi-Paxos share three properties that hurt in some settings:
+Raft and [Multi-Paxos](/distributed-systems/consensus/replicated-log/) share three properties that hurt in some settings:
 
 - **One leader.** Every write passes through one machine.
 - **The leader may be far away.** A client in Tokyo using a group whose leader is in Frankfurt pays an intercontinental round trip before the protocol even starts.
@@ -65,7 +65,7 @@ If a leader is unavoidable, at least place it well. Systems that run many indepe
 
 The most practical trend of the 2020s is to avoid implementing consensus at all.
 
-If you have access to one small strongly consistent store, any group of machines can agree on something by racing to [compare-and-swap](/distributed-systems/foundations/concurrency-problems/) a value in it. The first to succeed wins, and the others see the result. Leader election becomes:
+If you have access to one small strongly consistent store, any group of machines can agree on something by racing to [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) a value in it. The first to succeed wins, and the others see the result. Leader election becomes:
 
 ```text
 read (leader, version)
@@ -89,6 +89,86 @@ A cluster with two sliders: the election quorum `Q1` and the commit quorum `Q2`.
 2. Set `Q2 = 2` and `Q1 = 4`. Still safe. Notice how small the commit group is.
 3. Set `Q2 = 2` and `Q1 = 3`. Find a commit group and an election group with no node in common. The new leader would miss the committed command.
 4. With `Q1 = 4`, take two nodes down. Commits still work. Can a new leader be elected?
+
+## Build it by hand
+
+You will build two short experiments. The first checks by exhaustion which pairs of quorum sizes are safe, which is the whole of Flexible Paxos in one function. The second elects a leader with no consensus code at all, by racing to write one versioned value.
+
+### Build 1: Do the two kinds of quorum always meet?
+
+A leader-based protocol uses quorums at two moments: to elect a leader (size `q1`) and to commit an entry (size `q2`). Safety needs a new leader's election quorum to include at least one node from every commit quorum, so that it learns of everything committed.
+
+```python
+def safe(n: int, q1: int, q2: int) -> bool:
+    """Does every election quorum (q1) overlap every commit quorum (q2)?"""
+    return all(set(a) & set(b) for a in combinations(range(n), q1) for b in combinations(range(n), q2))
+```
+
+The function generates every election quorum and every commit quorum and intersects each pair. It never compares two commit quorums with each other, and that omission is the paper's insight. Classic Paxos required all quorums to overlap. Only this cross-overlap is needed.
+
+### Build 2: Tabulate the trade
+
+```python
+n = 5
+for q1, q2 in [(3, 3), (4, 2), (5, 1), (3, 2), (2, 2)]:
+    print(
+        f"N={n} elect with {q1}, commit with {q2}: safe={safe(n, q1, q2)}, "
+        f"commits survive {n - q2} down, elections survive {n - q1} down"
+    )
+```
+
+Any sizes with `q1 + q2 > N` pass. Shrinking `q2` makes every commit cheaper, since fewer nodes must answer. Growing `q1` to pay for it makes elections harder: with `q1 = 4` of 5, two failures block the election of a new leader. Commits are frequent and elections are rare, which is why the trade is often worth making.
+
+### Build 3: A value with a version
+
+Now the second idea. If something you already run offers compare-and-swap, you can borrow its consensus instead of running your own.
+
+```python
+class Register:
+    """Stands in for etcd, a DynamoDB item, or an S3 object written with If-Match."""
+
+    def __init__(self) -> None:
+        self.value: str | None = None
+        self.version = 0
+
+    def read(self) -> tuple[str | None, int]:
+        return self.value, self.version
+
+    def cas(self, expected_version: int, new: str) -> bool:
+        if self.version != expected_version:
+            return False  # someone else changed it since you read
+        self.value, self.version = new, self.version + 1
+        return True
+```
+
+`read` returns the value together with its version. `cas` writes only if the version is still the one the caller read, and bumps it. Etcd, a DynamoDB conditional write and an S3 object written with `If-Match` all behave like this.
+
+### Build 4: Elect a leader by racing
+
+```python
+register = Register()
+seen = {name: register.read()[1] for name in ("n1", "n2", "n3")}  # all read version 0
+for name in ("n2", "n1", "n3"):  # then race to write
+    won = register.cas(seen[name], name)
+    print(f"{name} tries to become leader: {'wins' if won else 'loses'}")
+print("leader:", register.read())
+```
+
+All three nodes read version 0. Then each tries to write its own name, on the condition that the version is still 0. The first write succeeds and moves the version to 1. The other two find the version changed and lose. Exactly one winner, whatever the order, and the losers know they lost.
+
+The register's version is doing the job of a Raft term, and whoever runs the register is running the consensus for you.
+
+### Check it
+
+- `(3, 3)`, `(4, 2)` and `(5, 1)` are safe. `(3, 2)` and `(2, 2)` are not.
+- Shuffle the order in which nodes attempt the `cas`. There must always be exactly one winner.
+- Break it on purpose: replace `cas` with an unconditional write. All three "win", and the last writer silently replaces the others, each of which still believes it leads.
+
+### Take it further
+
+1. Add a [lease](/distributed-systems/consensus/locks-and-leases/) to the election: the winner writes its name and an expiry time, and others may take over with a `cas` once it has expired. Then add a fencing token, using the version number itself.
+2. Try grid quorums: arrange 9 nodes in a 3 by 3 square, let a commit quorum be any row and an election quorum be any column. Check with a variant of `safe` that every row meets every column, and note that both quorums are smaller than a majority.
+3. Implement a witness: a third node that votes and stores the log but never applies it to a state machine. Work out what it must store for the cluster to stay safe when one of the two full replicas is lost.
 
 ## In code
 

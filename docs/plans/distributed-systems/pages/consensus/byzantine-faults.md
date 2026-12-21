@@ -3,7 +3,7 @@ title: "Byzantine Faults: When Nodes Lie"
 description: Agreement when some participants send wrong or contradictory messages. The generals story, why you need more than two thirds to be honest, PBFT, and how blockchains extend the idea to strangers.
 kind: concept
 level: Advanced
-time: 16 min
+time: 21 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/the-problem/
@@ -17,7 +17,7 @@ papers:
 
 ## The problem
 
-Paxos and Raft assume that a failed node stops. It may crash, pause or lose messages, but whatever it does say is true.
+[Paxos](/distributed-systems/consensus/paxos/) and [Raft](/distributed-systems/consensus/raft-leader-election/) assume that a failed node stops. It may crash, pause or lose messages, but whatever it does say is true.
 
 Drop that assumption. A node might send "yes" to one peer and "no" to another. It might be buggy, have corrupted memory, or be run by someone who profits if the others disagree. A fault where a node behaves arbitrarily, including lying, is a **Byzantine fault**.
 
@@ -94,6 +94,90 @@ A commander at the top and lieutenants below. Click any general to make it a tra
 2. Switch to **four** generals. Try every choice of one traitor and every lie. The loyal lieutenants always agree.
 3. With four generals, add a **second** traitor and break the agreement.
 4. Switch to seven generals and check that two traitors can be tolerated.
+
+## Build it by hand
+
+You will build the generals' message exchange for any number of generals, with one traitor who may tell different things to different people. Then you will run it with three and with four and see where agreement breaks.
+
+### Build 1: Round one, the commander speaks
+
+General 0 is the commander. Generals 1 to `n - 1` are lieutenants. A loyal commander sends the same order to everyone. A traitor commander sends each lieutenant whatever `lies` says.
+
+```python
+def views(n: int, order: str, traitor: int, lies: dict[int, str]) -> dict[int, list[str]]:
+    """General 0 commands. Returns what each loyal lieutenant ends up holding.
+
+    A traitor commander tells lieutenant i the order lies[i].
+    A traitor lieutenant tells lieutenant i that the commander said lies[i].
+    """
+    lieutenants = range(1, n)
+    received = {i: (lies[i] if traitor == 0 else order) for i in lieutenants}
+```
+
+`received[i]` is what lieutenant `i` heard directly from the commander.
+
+### Build 2: Round two, the lieutenants compare notes
+
+Each lieutenant tells every other lieutenant what it heard. A loyal one repeats it faithfully. A traitor lieutenant says whatever `lies` holds for that listener.
+
+```python
+    held = {}
+    for i in lieutenants:
+        if i == traitor:
+            continue
+        relayed = [lies[i] if j == traitor else received[j] for j in lieutenants if j != i]
+        held[i] = [received[i], *relayed]
+    return held
+```
+
+`held[i]` is everything loyal lieutenant `i` ends up with: its own order from the commander, then one relayed report from each other lieutenant. The traitor is skipped in the outer loop because nobody cares what a traitor concludes.
+
+A fault where a participant sends different, contradictory messages to different peers is called **equivocation**. It is what separates a Byzantine fault from a crash.
+
+### Build 3: Decide by majority
+
+```python
+def decide(heard: list[str]) -> str:
+    (top, count), *rest = Counter(heard).most_common()
+    return top if not rest or count > rest[0][1] else "no majority"
+```
+
+A lieutenant takes the most common value among what it holds. `most_common()` sorts values by count. If the top two are level, there is no majority and the lieutenant cannot decide.
+
+### Build 4: Three generals
+
+```python
+def show(title: str, held: dict[int, list[str]]) -> None:
+    print(title)
+    for lieutenant, heard in held.items():
+        print(f"  lieutenant {lieutenant} holds {heard} -> {decide(heard)}")
+
+show("3 generals, lieutenant 2 lies:", views(3, "attack", 2, {1: "retreat"}))
+show("3 generals, commander lies:", views(3, "attack", 0, {1: "attack", 2: "retreat"}))
+```
+
+Look at lieutenant 1 in both runs. When lieutenant 2 is the traitor, lieutenant 1 holds `[attack, retreat]`. When the commander is the traitor, lieutenant 1 holds `[attack, retreat]` again. The two situations are identical from where it stands, and they need opposite responses: obey the commander in the first, distrust the commander in the second. No rule can get both right.
+
+### Build 5: Four generals
+
+```python
+show("4 generals, lieutenant 3 lies:", views(4, "attack", 3, {1: "retreat", 2: "retreat"}))
+show("4 generals, commander lies:", views(4, "attack", 0, {1: "attack", 2: "retreat", 3: "retreat"}))
+```
+
+With a traitor lieutenant, each loyal lieutenant holds two honest "attack" reports against one lie, and the majority is right. With a traitor commander who sends attack, retreat, retreat, all three loyal lieutenants hold the same three values in some order, so all compute the same majority. They may not do what the commander "wanted", but they all do the same thing, which is the requirement.
+
+### Check it
+
+- Three generals: lieutenant 1's held values must be equal in both runs.
+- Four generals, any single traitor, any lies: all loyal lieutenants must decide the same value. Test it exhaustively by looping over every traitor and every combination of lies.
+- Break it on purpose: run four generals with two traitors. This function supports only one, so extend `traitor` to a set first. Find lies that make two loyal lieutenants decide differently.
+
+### Take it further
+
+1. Implement the full recursive algorithm from the paper, OM(m), which tolerates `m` traitors with `3m + 1` generals by relaying for `m + 1` rounds. Check seven generals against every pair of traitors.
+2. Add signatures: each message carries the chain of generals who signed it, and a traitor cannot alter a signed order without detection. Use Python's `hmac` module with one key per general. Show that three generals now cope with one traitor.
+3. Count messages as `n` grows for the unsigned algorithm. The growth explains why PBFT's three-phase design was a breakthrough and why blockchains use other approaches.
 
 ## In code
 
@@ -184,7 +268,7 @@ The paper that named the problem. Lamport later said he chose the story of gener
 
 {% include paper.html id="castro-1999" %}
 
-Castro and Liskov built a Byzantine fault tolerant file system that ran only 3% slower than the unreplicated one. Before this, Byzantine agreement was assumed to be too slow for real use. The paper gives the three-phase protocol, the view change and a set of optimisations. Section 4 is the core. Every later protocol in this area describes itself by how it differs from PBFT.
+Castro and Liskov built a Byzantine fault tolerant file system that ran only 3% slower than the unreplicated one. Before this, Byzantine agreement was assumed to be too slow for real use. The paper gives the three-phase protocol, the view change (how a faulty leader is replaced) and a set of optimisations. Section 4 is the core. Every later protocol in this area describes itself by how it differs from PBFT.
 
 {% include paper.html id="nakamoto-2008" %}
 

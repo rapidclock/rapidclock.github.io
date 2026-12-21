@@ -3,7 +3,7 @@ title: Consistent Hashing
 description: Place keys and machines on a ring so that adding or removing a machine moves only a small share of the keys. Virtual nodes, replication around the ring, and simpler modern alternatives.
 kind: concept
 level: Intermediate
-time: 13 min
+time: 18 min
 prereqs:
   - /distributed-systems/scaling/partitioning/
 next:
@@ -25,7 +25,7 @@ You want a scheme where losing one server of four disturbs about a quarter of th
 
 ### Step 1: Hash the machines too
 
-Picture the whole output range of the hash function bent into a circle. Hash each **server's name** to a point on the circle. Hash each **key** to a point on the same circle.
+The scheme that does this is called **consistent hashing**. Picture the whole output range of the hash function bent into a circle. Hash each **server's name** to a point on the circle. Hash each **key** to a point on the same circle.
 
 A key belongs to the first server found by walking clockwise from the key's point.
 
@@ -78,6 +78,110 @@ A ring with servers as large dots and keys as small ones, coloured by owner.
 3. Raise **Virtual nodes** to 8, then 64. Watch the shares even out.
 4. Remove a server again. Its keys now scatter among all the others.
 5. Set **Replicas** to 3 and click a key to see its preference list. Notice that it skips repeated points of the same server.
+
+## Build it by hand
+
+You will build a hash ring with virtual nodes in about fifteen lines, measure how evenly it spreads keys and how few move when a server joins, and then build the main alternative in one line.
+
+### Build 1: Positions on a ring
+
+Hash servers and keys with the same function. Think of the output range bent into a circle. A fixed hash function is needed for the same reason as on the [partitioning page](/distributed-systems/scaling/partitioning/): every client must compute the same positions.
+
+```python
+def h(text: str) -> int:
+    return int(hashlib.md5(text.encode()).hexdigest(), 16)
+```
+
+### Build 2: The ring's data
+
+The ring is a sorted list of positions, plus a dictionary saying which server each position belongs to.
+
+```python
+class Ring:
+    def __init__(self, vnodes: int) -> None:
+        self.vnodes = vnodes
+        self.points: list[int] = []  # sorted positions on the ring
+        self.owner: dict[int, str] = {}
+```
+
+Keeping the list sorted is what makes a lookup fast. `vnodes` is how many positions each server gets. Start by thinking of it as 1.
+
+### Build 3: Add a server
+
+```python
+    def add(self, server: str) -> None:
+        for i in range(self.vnodes):
+            point = h(f"{server}#{i}")
+            bisect.insort(self.points, point)
+            self.owner[point] = server
+```
+
+Each server is hashed several times under slightly different names, `A#0`, `A#1` and so on, which gives it several positions scattered around the ring. These are **virtual nodes**. `bisect.insort` inserts into a sorted list at the right place so that it stays sorted.
+
+### Build 4: Find a key's owner
+
+A key belongs to the first server position at or after its own, going clockwise.
+
+```python
+    def lookup(self, key: str) -> str:
+        i = bisect.bisect(self.points, h(key)) % len(self.points)  # wrap around
+        return self.owner[self.points[i]]
+```
+
+`bisect.bisect` is a binary search: it returns the index where the key's hash would be inserted, which is the index of the next position clockwise. If the key hashes past the last position, that index equals the length of the list, and `% len(...)` wraps it round to position 0. That wrap is what makes the line a ring.
+
+### Build 5: Measure balance and movement
+
+```python
+keys = [f"user:{i}" for i in range(20_000)]
+servers = ["A", "B", "C", "D"]
+
+for vnodes in (1, 200):
+    ring = Ring(vnodes)
+    for server in servers:
+        ring.add(server)
+    before = {k: ring.lookup(k) for k in keys}
+    shares = Counter(before.values())
+    ring.add("E")
+    moved = [k for k in keys if ring.lookup(k) != before[k]]
+    went_to_new = all(ring.lookup(k) == "E" for k in moved)
+    print(
+        f"{vnodes:3} point(s) per server: shares {[shares[s] * 100 // len(keys) for s in servers]}%, "
+        f"adding E moves {len(moved) / len(keys):.0%}, all of them to E: {went_to_new}"
+    )
+```
+
+For each setting the program records every key's owner, adds a fifth server, and looks at which keys changed owner. Three things to read off: how even the shares were before, what fraction of keys moved, and whether every moved key went to the new server.
+
+With one point per server the arcs are whatever the hash happened to produce, and the shares are wildly uneven. With 200 points each the law of averages evens them out. In both cases only keys that the new server now owns have moved. Nothing shuffles between old servers.
+
+### Build 6: The one-line alternative
+
+**Rendezvous hashing** needs no ring. For each key, score every server by hashing the server and key together, and pick the highest score.
+
+```python
+def rendezvous(key: str, servers: list[str]) -> str:
+    return max(servers, key=lambda server: h(f"{server}:{key}"))
+
+moved = sum(rendezvous(k, [*servers, "E"]) != before[k] for k in keys)
+print(f"rendezvous hashing: adding E moves {moved / len(keys):.0%}")
+```
+
+When a server is added, a key moves only if the new server's score beats its current best, which happens for about one key in five. The cost is that every lookup scores every server, so it suits small server lists.
+
+### Check it
+
+- Every moved key must end up on `E`.
+- With 200 virtual nodes, each server's share should be within a few points of 25%, and about 20% of keys should move.
+- Removing a server and adding it back must restore exactly the original assignment.
+- Break it on purpose: drop the `% len(self.points)`. Keys that hash past the last point raise `IndexError`. Then "fix" it by clamping to the last index and see one server's share jump.
+
+### Take it further
+
+1. Add `remove(server)` and `preference_list(key, n)`: walk clockwise from the key and collect the first `n` *distinct* servers, skipping further virtual nodes of servers already chosen. That list is where a Dynamo-style store puts its replicas.
+2. Give servers different weights by giving them different numbers of virtual nodes, and check that shares follow the weights.
+3. Implement jump consistent hash from the 2014 Google paper. It needs no memory at all and about five lines, and it only supports numbering servers 0 to n - 1.
+4. Plot the largest server's share against the number of virtual nodes, from 1 to 1000, to see how many you need for a given evenness.
 
 ## In code
 

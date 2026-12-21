@@ -3,7 +3,7 @@ title: "Raft: Replicating the Log Safely"
 description: The second half of Raft. How a leader copies its log to followers, repairs logs that have diverged, decides when an entry is committed, and why a newly elected leader can never lose committed data.
 kind: concept
 level: Advanced
-time: 18 min
+time: 26 min
 prereqs:
   - /distributed-systems/consensus/raft-leader-election/
 next:
@@ -95,6 +95,129 @@ Five servers, each showing its log as a row of cells coloured by term, with a ma
 3. Load **Diverged logs**, the situation from the top of this page. Step through the repair and watch the leader walk back to the matching point.
 4. Load **Figure 8**. Follow the entry that reaches a majority and is still overwritten, then see how the current-term rule prevents the same thing from happening to a committed entry.
 5. Crash the leader and check that only servers with complete logs can win the election.
+
+## Build it by hand
+
+You will build the three pieces of Raft's log machinery as three functions: the follower's check that accepts or rejects new entries, the leader's loop that walks back until a follower agrees, and the rule for when an entry counts as committed. A log is a plain list of `(term, command)` pairs.
+
+### Build 1: Represent the log
+
+```python
+Entry = tuple[int, str]  # (term, command)
+```
+
+The term stored in each entry is what lets two servers compare histories cheaply. Raft guarantees that if two logs hold an entry with the same index and the same term, the logs are identical up to that point. So comparing one entry is as good as comparing everything before it.
+
+The paper numbers log positions from 1. A Python list numbers from 0. The code keeps the paper's numbering for messages and subtracts 1 when it touches the list. Off-by-one errors are the most common bug in hand-written Raft, so write the convention down before you start.
+
+### Build 2: The follower's consistency check
+
+The leader never sends entries on their own. It also says which entry comes immediately before them: its index and its term. The follower accepts only if it has that exact entry.
+
+```python
+def append_entries(log: list[Entry], prev_index: int, prev_term: int, entries: list[Entry]) -> bool:
+    """Follower side. Indexes are 1-based, as in the paper. Index 0 is 'before the log'."""
+    if prev_index > len(log):
+        return False  # a gap: I am missing entries before these
+    if prev_index > 0 and log[prev_index - 1][0] != prev_term:
+        return False  # same index, different term: our histories differ
+```
+
+Two ways to fail. The follower's log is too short to contain the previous entry, or it has an entry at that position from a different term, which means the two histories split at or before that point. Either way the follower answers "no" and changes nothing.
+
+### Build 3: Accept, and overwrite what conflicts
+
+Past the check, the logs agree up to `prev_index`. Now each new entry goes into its slot.
+
+```python
+    for i, entry in enumerate(entries):
+        slot = prev_index + i  # position in the Python list
+        if slot < len(log) and log[slot][0] != entry[0]:
+            del log[slot:]  # conflict: drop this entry and all after it
+        if slot >= len(log):
+            log.append(entry)
+    return True
+```
+
+Read the two `if`s as two cases. If the follower already has something in the slot from a different term, that entry and everything after it came from a leader that failed, and it is deleted. Then, if the slot is empty, the new entry is appended.
+
+If the follower has the *same* entry there already, neither branch fires and nothing happens. That makes the handler safe to call twice with the same message, which matters because leaders retry.
+
+### Build 4: The leader walks back
+
+The leader does not know where a follower's log parts from its own, so it guesses optimistically and steps back on each refusal.
+
+```python
+def replicate(leader: list[Entry], follower: list[Entry]) -> int:
+    """Leader side: step next_index back until the follower accepts. Returns the tries."""
+    next_index = len(leader) + 1
+    tries = 0
+    while True:
+        tries += 1
+        prev = next_index - 1
+        prev_term = leader[prev - 1][0] if prev > 0 else 0
+        if append_entries(follower, prev, prev_term, leader[prev:]):
+            return tries
+        next_index -= 1
+```
+
+`next_index` is the leader's guess at the first entry the follower needs. It starts just past the leader's own last entry. Each refusal moves it back by one. When the follower finally accepts, `leader[prev:]` carries everything from that point on, and Build 3 overwrites whatever differed.
+
+### Build 5: When is an entry committed?
+
+The leader tracks `match_index`, the highest entry it knows each server holds. An entry on a majority is safe, with one condition.
+
+```python
+def commit_index(match_index: list[int], log: list[Entry], current_term: int) -> int:
+    """The highest index on a majority, counted only if it is from the current term."""
+    on_majority = sorted(match_index, reverse=True)[len(match_index) // 2]
+    return on_majority if on_majority > 0 and log[on_majority - 1][0] == current_term else 0
+```
+
+Sort the positions from highest to lowest and take the one in the middle. With five servers that is the third highest, and at least three servers hold everything up to it.
+
+The condition after it is the subtle rule from Step 5. The leader only counts an entry as committed this way if the entry is from its own current term. An older entry on a majority can still be overwritten, as Figure 8 in the paper shows. Older entries become committed indirectly, when a current-term entry after them commits.
+
+### Build 6: Repair two broken followers
+
+```python
+def terms(log: list[Entry]) -> str:
+    return " ".join(str(term) for term, _ in log)
+
+leader = [(1, "a"), (1, "b"), (2, "c"), (3, "d"), (3, "e")]
+short = [(1, "a"), (1, "b")]
+diverged = [(1, "a"), (1, "b"), (2, "c"), (2, "x"), (2, "y")]
+print("leader terms:    ", terms(leader))
+for name, follower in [("short", short), ("diverged", diverged)]:
+    before = terms(follower)
+    tries = replicate(leader, follower)
+    print(f"{name:9} {before:9} -> {terms(follower)}   in {tries} tries, matches leader: {follower == leader}")
+
+# match_index: the highest entry known to be on each of the five servers
+print("commit index, stored on [5, 4, 4, 2, 1]:", commit_index([5, 4, 4, 2, 1], leader, current_term=3))
+print("commit index, stored on [5, 3, 3, 2, 1]:", commit_index([5, 3, 3, 2, 1], leader, current_term=3))
+```
+
+The short follower needs 4 tries: the leader steps back from index 5 to index 2 before the check passes. The diverged one needs 3: the check passes at index 3, and its two entries from term 2 are thrown away. On `[5, 4, 4, 2, 1]` index 4 is on three servers and is from term 3, so it commits. On `[5, 3, 3, 2, 1]` the majority position is index 3, a term-2 entry, so nothing new commits yet.
+
+### Check it
+
+- Both followers must end exactly equal to the leader.
+- Calling `replicate` a second time must take 1 try and change nothing.
+- An entry at or below the commit index must never be deleted. Add an assertion for that inside `append_entries` by passing the follower's commit index in.
+- Break it on purpose: delete the term comparison in the consistency check, keeping only the length test. The diverged follower now accepts at once and keeps `x` in slot 4 forever. Two servers hold different commands at the same index.
+
+### Take it further
+
+1. Speed up the walk back. On a refusal, have the follower return the term of its conflicting entry and the first index of that term, so the leader can skip a whole term per round trip.
+2. Add the election restriction: a function `at_least_as_up_to_date(my_log, candidate_last_index, candidate_last_term)` that compares last terms first and lengths second. Use it in the vote from the [previous page](/distributed-systems/consensus/raft-leader-election/).
+3. Join the two halves into one node. Do it in this order, running your tests after each step:
+   - one `Node` class holding `term`, `voted_for`, `log`, `commit_index`, `role`, and for leaders `next_index` and `match_index` per peer;
+   - two message handlers, `on_request_vote` and `on_append_entries`, each starting with the same rule: a higher term in any message means adopt it and become a follower;
+   - a tick function: followers count silence and start elections, leaders send `AppendEntries` (empty ones are the heartbeats);
+   - a simulated network that can delay, drop and partition, driven by a seed;
+   - two assertions checked after every event: at most one leader per term, and no two nodes ever disagree about a committed entry.
+4. When that survives ten thousand seeds, write `term`, `voted_for` and the log to a file before replying to any message, and move the nodes onto real sockets. MIT's 6.5840 course publishes a test suite you can run it against.
 
 ## In code
 

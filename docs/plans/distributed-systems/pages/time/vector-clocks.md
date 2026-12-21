@@ -3,7 +3,7 @@ title: Vector Clocks and Detecting Conflicts
 description: Tell whether two versions of the same data are old-and-new or genuinely in conflict, by keeping one counter per machine instead of one counter overall.
 kind: concept
 level: Intermediate
-time: 14 min
+time: 18 min
 prereqs:
   - /distributed-systems/time/lamport-clocks/
 next:
@@ -79,6 +79,103 @@ The same space-time diagram as on the Lamport page, now with a vector beside eve
 2. Click two events on different processes. The panel compares the vectors entry by entry and names the result: before, after or concurrent.
 3. Find two concurrent events. Then add a message from one process to the other and watch later events stop being concurrent.
 4. Switch between **Lamport** and **Vector** mode on the same run. Find a pair that Lamport orders but that is really concurrent.
+
+## Build it by hand
+
+You will build vector clocks as four small functions on plain dictionaries, then use them to detect that two edits of a shopping cart conflict, and to merge them.
+
+### Build 1: Choose a representation
+
+A vector clock is one counter per node. A dictionary from node name to count does it, and a missing name counts as zero, so new nodes cost nothing.
+
+```python
+Clock = dict[str, int]
+```
+
+### Build 2: Advance your own entry
+
+When a node handles a write, it adds one to its own entry and leaves the rest alone.
+
+```python
+def bump(clock: Clock, node: str) -> Clock:
+    return {**clock, node: clock.get(node, 0) + 1}
+```
+
+`{**clock, node: ...}` builds a new dictionary: a copy of `clock` with one entry replaced. The original is untouched. That matters here because several versions of the cart will share a common ancestor, and changing a clock in place would corrupt its siblings.
+
+### Build 3: Combine two clocks
+
+When a node learns of another version, it takes the larger count for every node. The result means "I have seen everything either of these has seen".
+
+```python
+def merge(a: Clock, b: Clock) -> Clock:
+    return {node: max(a.get(node, 0), b.get(node, 0)) for node in sorted(a.keys() | b.keys())}
+```
+
+`a.keys() | b.keys()` is the union of the two sets of names, so a node known to only one side is kept.
+
+### Build 4: Compare
+
+One clock is at or before another if every one of its counts is less than or equal to the other's.
+
+```python
+def leq(a: Clock, b: Clock) -> bool:
+    return all(count <= b.get(node, 0) for node, count in a.items())
+```
+
+From that single test you get all four possible answers.
+
+```python
+def compare(a: Clock, b: Clock) -> str:
+    if leq(a, b) and leq(b, a):
+        return "equal"
+    if leq(a, b):
+        return "before"
+    if leq(b, a):
+        return "after"
+    return "concurrent"
+```
+
+The last line is the reason vector clocks exist. If neither is at or before the other, each has seen something the other has not. They are **concurrent**, and no rule about time can pick a winner.
+
+### Build 5: Detect a conflict and resolve it
+
+Start from one cart, edit it in two places that cannot see each other, and compare.
+
+```python
+# The cart with a book, written through server X and copied to Y.
+base_items, base_clock = {"book"}, bump({}, "X")
+
+# Laptop adds a lamp through X. Phone adds a pen through Y. Neither saw the other.
+laptop_items, laptop_clock = base_items | {"lamp"}, bump(base_clock, "X")
+phone_items, phone_clock = base_items | {"pen"}, bump(base_clock, "Y")
+
+print("base   ", base_clock, sorted(base_items))
+print("laptop ", laptop_clock, sorted(laptop_items))
+print("phone  ", phone_clock, sorted(phone_items))
+print("base vs laptop: ", compare(base_clock, laptop_clock))
+print("laptop vs phone:", compare(laptop_clock, phone_clock))
+
+# Concurrent, so keep both and merge: union the items, join the clocks.
+merged_items = laptop_items | phone_items
+merged_clock = bump(merge(laptop_clock, phone_clock), "X")
+print("merged ", merged_clock, sorted(merged_items))
+print("phone vs merged:", compare(phone_clock, merged_clock))
+```
+
+`laptop vs phone` comes out concurrent, so the program keeps both edits: it unions the items and merges the clocks. The extra `bump` after the merge records that the merge was itself a new write. Afterwards the merged clock is after both parents, so any replica holding either one can safely replace it.
+
+### Check it
+
+- `compare(c, c)` is "equal" for any clock. If `compare(a, b)` is "before" then `compare(b, a)` must be "after".
+- `base vs laptop` is "before". `laptop vs phone` is "concurrent". `phone vs merged` is "before".
+- Break it on purpose: make `merge` return `b` when `b` has the larger total count. It now looks like last-write-wins, and the lamp or the pen disappears.
+
+### Take it further
+
+1. Wrap it in a small store: `put(key, value, context)` and `get(key)` that returns all current versions with their clocks. A `put` whose context is before an existing version must not overwrite it. This is the shape of the Dynamo API.
+2. Remove an item in one branch and see it come back after the merge. That is the problem the [CRDT page](/distributed-systems/replication/crdts/) solves.
+3. Count entries after a thousand writes through fifty different nodes. Then implement pruning of the oldest entries and find a case where pruning turns "before" into a false "concurrent".
 
 ## In code
 

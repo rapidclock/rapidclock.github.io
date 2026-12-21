@@ -3,7 +3,7 @@ title: Consistency Models
 description: What a reader is allowed to see when data is copied across machines. Linearizability, causal and eventual consistency explained as contracts, with a checker you can run on small histories.
 kind: concept
 level: Intermediate
-time: 16 min
+time: 20 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
 next:
@@ -87,6 +87,97 @@ Three clients on three lanes, with operations drawn as bars along a time axis.
 2. Change the last read's value so the history becomes legal.
 3. Drag a bar so that two operations overlap. Overlapping operations may take effect in either order, so more histories become legal.
 4. Load **read your writes violated** and decide whether it is linearizable before pressing Check.
+
+## Build it by hand
+
+You will build a linearizability checker: a function that takes a recorded history of operations on one register (a single stored value) and says whether one copy of the data could have produced it. This is what Jepsen-style tests do, in miniature.
+
+### Build 1: Record what clients saw
+
+The checker never looks inside the system. Its only input is what each client did and when: the operation, the value written or returned, the time the client sent it and the time the answer came back.
+
+```python
+class Op(NamedTuple):
+    client: str
+    kind: str  # "write" or "read"
+    value: int
+    start: int  # when the client sent it
+    end: int  # when the client got the answer
+```
+
+A `NamedTuple` is a tuple whose fields have names. For a read, `value` is what came back. The interval from `start` to `end` is the window in which the operation could have taken effect.
+
+### Build 2: Try an order
+
+A history is linearizable if you can line the operations up in some single order that satisfies two rules. The brute-force way to find one is to try every order. `permutations` yields each possible arrangement of the list.
+
+```python
+def linearizable(history: list[Op], initial: int = 0) -> list[Op] | None:
+    """Return a valid order if one exists. Brute force: fine for a handful of ops."""
+    for order in permutations(history):
+```
+
+### Build 3: The real-time rule
+
+First rule: the order may not contradict the clock. If operation `b` had finished before `a` even started, then `b` cannot be placed after `a`.
+
+```python
+        # Real-time rule: if b finished before a started, b cannot come after a.
+        if any(b.end < a.start for i, a in enumerate(order) for b in order[i + 1 :]):
+            continue
+```
+
+The check scans every pair where `b` sits later in the candidate order than `a`, and throws the candidate out if `b` ended before `a` began. Operations whose intervals overlap pass either way round. That freedom is what "concurrent" means here.
+
+### Build 4: The register rule
+
+Second rule: replayed one at a time, the operations must behave like a plain variable. A write sets it. A read must return what is currently in it.
+
+```python
+        current, legal = initial, True
+        for op in order:
+            if op.kind == "write":
+                current = op.value
+            elif op.value != current:
+                legal = False
+                break
+        if legal:
+            return list(order)
+    return None
+```
+
+The first order that passes both rules is returned as proof. If none does, no explanation exists and the history is not linearizable.
+
+### Build 5: Three histories
+
+```python
+def report(name: str, history: list[Op]) -> None:
+    order = linearizable(history)
+    if order is None:
+        print(f"{name}: NOT linearizable")
+    else:
+        story = ", ".join(f"{op.client} {op.kind} {op.value}" for op in order)
+        print(f"{name}: linearizable as [{story}]")
+
+write = Op("A", "write", 1, start=0, end=10)
+report("read sees the write early", [write, Op("B", "read", 1, 2, 4), Op("C", "read", 1, 12, 14)])
+report("value goes back in time  ", [write, Op("B", "read", 1, 2, 4), Op("C", "read", 0, 5, 7)])
+report("stale read after the ack ", [write, Op("C", "read", 0, 12, 14)])
+```
+
+The first passes: reader B overlaps the write and may see it early. The second fails: B has already seen 1, and C starts after B finished yet sees 0, so the value went backwards. The third fails: the write had been acknowledged before C began.
+
+### Check it
+
+- Results must be: linearizable, not, not.
+- A history with only writes is always linearizable. So is any history where all operations overlap, as long as every read returns the initial value or a value some write wrote.
+- Break it on purpose: delete the real-time check. All three histories now pass. What is left is a weaker model called serializability-style ordering, where some order must exist but it need not respect the clock.
+
+### Take it further
+
+1. Brute force tries n! orders, which is hopeless past ten operations. Rewrite it as a depth-first search that only ever picks, as the next operation, one whose start is before every remaining operation's end. This is the Wing and Gong algorithm behind real checkers.
+2. Support operations that never returned (`end` is infinity): they may have taken effect at any point after `start`, or not at all.
+3. Generate histories by running many threads against a real system, such as a dictionary guarded by a lock, and one deliberately broken version. Your checker should pass the first and catch the second.
 
 ## In code
 

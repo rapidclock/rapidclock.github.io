@@ -3,7 +3,7 @@ title: Timeouts, Retries and Idempotency
 description: How to call another machine safely when you can never be sure the call arrived. Delivery guarantees, idempotency keys, backoff with jitter, and why "exactly once" is something you build at the ends.
 kind: concept
 level: Beginner
-time: 14 min
+time: 19 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -53,7 +53,7 @@ One rule makes or breaks this: **the work and the key must be saved together, at
 
 ### Step 4: Pick the timeout on purpose
 
-Too short, and healthy-but-busy servers are treated as dead, which adds retries exactly when the server is struggling. Too long, and users stare at a spinner. A reasonable start is a little above the slowest normal response you see (for example the 99.9th percentile). Pass a **deadline** along with the request so downstream services stop working on something the caller has already given up on.
+Too short, and healthy-but-busy servers are treated as dead, which adds retries exactly when the server is struggling. Too long, and users stare at a spinner. A reasonable start is a little above the slowest normal response you see (for example the 99.9th percentile, the time that only one request in a thousand exceeds). Pass a **deadline** along with the request so downstream services stop working on something the caller has already given up on.
 
 ### Step 5: Retry politely
 
@@ -67,7 +67,7 @@ Retries protect one client and endanger the whole system. The page on [overload]
 
 ### Step 6: Only the ends can know
 
-TCP already retransmits lost packets. Why isn't that enough? Because TCP's job ends when bytes reach the other machine's kernel. It knows nothing about whether your application charged the card, or crashed one line before. Only the two applications at the ends know what "done" means, so only they can guarantee it. This is the **end-to-end argument**, and it is why every layer of reliability below you still leaves you needing idempotency keys.
+TCP already retransmits lost packets. Why isn't that enough? Because TCP's job ends when bytes reach the other machine's operating system. It knows nothing about whether your application charged the card, or crashed one line before. Only the two applications at the ends know what "done" means, so only they can guarantee it. This is the **end-to-end argument**, and it is why every layer of reliability below you still leaves you needing idempotency keys.
 
 ## Try it yourself
 
@@ -79,6 +79,93 @@ A client, a server and the network between them. Choose where the fault strikes 
 2. Drop the **reply**, with no key. Retry. Count the charges.
 3. Same fault, with a key. The server answers from its table.
 4. Crash the server **between charging and saving the key**. See why the two must be atomic.
+
+## Build it by hand
+
+You will build a payment server, a network that loses replies, and a client that retries. Then you will add a few lines to the server that make retrying safe. The whole thing is under forty lines.
+
+### Build 1: A server with a side effect
+
+Start with the server at its simplest: it adds to a running total and returns a receipt. The total stands for money taken from a customer.
+
+```python
+class PaymentServer:
+    def __init__(self) -> None:
+        self.charged = 0
+        self.completed: dict[str, str] = {}  # idempotency key -> stored reply
+```
+
+`charged` is the side effect, the thing that must not happen twice. `completed` is empty for now. It becomes the table of requests already handled.
+
+### Build 2: A network that loses the reply
+
+The dangerous failure is the one where the work happens and the answer does not come back. Model exactly that: always run the request, then maybe throw the reply away.
+
+```python
+def call(server: PaymentServer, amount: int, key: str | None, reply_lost: bool) -> str | None:
+    reply = server.charge(amount, key)  # the request arrived and ran
+    return None if reply_lost else reply  # None is what a timeout looks like
+```
+
+Returning `None` stands for a timeout. The caller cannot tell it apart from a lost request, even though here the request always ran.
+
+### Build 3: A client that retries
+
+A caller that hears nothing has one sensible move: ask again. Loop until a reply arrives and count the attempts.
+
+```python
+def charge_with_retries(server: PaymentServer, amount: int, key: str | None, lost_replies: int) -> int:
+    """Retry until a reply gets through. Returns the number of attempts."""
+    attempt = 0
+    while True:
+        attempt += 1
+        reply = call(server, amount, key, reply_lost=attempt <= lost_replies)
+        if reply is not None:
+            return attempt
+```
+
+`lost_replies=2` means the first two replies vanish and the third gets through. Run this against the simple server with no key and the customer pays three times.
+
+### Build 4: Make the server remember
+
+The fix is on the server. The client attaches a unique name to the request, an **idempotency key**, and sends the same key on every retry. The server looks the key up before doing anything.
+
+```python
+    def charge(self, amount: int, key: str | None = None) -> str:
+        if key is not None and key in self.completed:
+            return self.completed[key]  # a repeat: answer without charging
+        self.charged += amount  # the side effect
+        reply = f"receipt for {amount}"
+        if key is not None:
+            self.completed[key] = reply  # saved together with the charge
+        return reply
+```
+
+Two lines do the work. The lookup at the top answers a repeat from the table without charging. The save at the bottom records the reply under the key. In a real system those two writes, the charge and the key, must commit in one database transaction. If the server could crash between them, a retry would find no key and charge again.
+
+### Build 5: Compare
+
+Same client, same lost replies, with and without a key.
+
+```python
+for label, key in [("no key", None), ("with key", "order-42")]:
+    server = PaymentServer()
+    attempts = charge_with_retries(server, 50, key, lost_replies=2)
+    print(f"{label:9} attempts: {attempts}  customer charged: {server.charged}")
+```
+
+### Check it
+
+- Without a key: 3 attempts, charged 150. With a key: 3 attempts, charged 50.
+- Call `charge` twice with the same key and different amounts. The second call returns the first receipt. Decide whether that is right. Real services reject a reused key whose request body differs, and you can add that check in two lines.
+- Break it on purpose: generate a fresh key inside the retry loop. Each attempt now looks new and the protection is gone. The key must be chosen once, before the first attempt.
+
+### Take it further
+
+1. Add the sleep the comment describes: exponential backoff with jitter. "Backoff" means waiting longer after each failure, and "jitter" means adding randomness so that many clients do not retry at the same instant.
+2. Give keys an expiry time and a clock. Show a retry that arrives after expiry being charged again, and think about how long is long enough.
+3. Split `charge` into two steps with a crash point between "add to total" and "save key". Show the double charge, then make the two steps atomic by building the new state first and swapping it in with one assignment.
+4. Put it on a real socket: `http.server` for the server, `urllib` with a timeout for the client, and an `Idempotency-Key` header.
 
 ## In code
 
@@ -161,7 +248,7 @@ Two replies were lost, so the client sent the request three times. Without a key
 
 {% include paper.html id="birrell-1984" %}
 
-The paper that made remote procedure calls practical, from Xerox PARC. It introduced the pieces every RPC system still has: stubs generated from an interface, a way to find the server, and a protocol on the wire. Notice what the authors promise. If the call returns, the procedure ran exactly once. If it raises an exception, it ran once or not at all, and the caller is not told which. That honest "at most once" is the gap idempotency keys fill.
+A **remote procedure call**, or **RPC**, is a function that runs on another machine and is called as if it were local. This is the paper that made the idea practical, from Xerox PARC. It introduced the pieces every RPC system still has: stubs (generated code that turns a local call into a network message), a way to find the server, and a protocol on the wire. Notice what the authors promise. If the call returns, the procedure ran exactly once. If it raises an exception, it ran once or not at all, and the caller is not told which. That honest "at most once" is the gap idempotency keys fill.
 
 {% include paper.html id="saltzer-1984" %}
 
@@ -171,17 +258,17 @@ Ten pages that changed how systems are layered. The argument: a function such as
 
 - **Stripe** accepts an `Idempotency-Key` header on POST requests and replays the stored response for repeats.
 - **AWS APIs** take a client token on calls that create resources, such as launching an EC2 instance.
-- **Kafka's idempotent producer** tags each batch with a producer id and a sequence number, and the broker drops duplicates.
+- **Kafka's idempotent producer** tags each batch with a producer id and a sequence number, and the broker, Kafka's name for its server, drops duplicates.
 - **HTTP itself** defines GET, PUT and DELETE as idempotent and POST as not, which is why browsers warn before re-submitting a form.
 - **Consensus systems** deduplicate client commands by client id and sequence number. You will see this in [replicated logs](/distributed-systems/consensus/replicated-log/).
 
 ## Limits
 
 - **The key table grows.** Keys have to expire eventually (Stripe keeps them for at least 24 hours). A retry after expiry is a new request.
-- **Check-then-act races.** Two retries arriving together can both find the key missing. The lookup and the insert must be one atomic step, such as a unique constraint. This is the [race from the concurrency page](/distributed-systems/foundations/concurrency-problems/) in a new place.
+- **Check-then-act races.** Two retries arriving together can both find the key missing. The lookup and the insert must be one atomic step, such as a unique constraint. This is the [check-then-act race](/distributed-systems/concurrency/threads-and-races/) from the concurrency stage in a new place.
 - **Same key, different request.** A client bug that reuses a key for a different amount should get an error, not the old reply.
 - **Retries multiply.** Three layers that each retry three times turn one failure into 27 requests.
-- **Side effects outside your database.** Sending an email or calling a third party cannot join your transaction. Pass your key through to them, or accept at-least-once.
+- **Side effects outside your database.** Sending an email or calling a third party cannot join your transaction. Pass your key through to them, or accept that the effect may happen more than once.
 
 ## Check yourself
 

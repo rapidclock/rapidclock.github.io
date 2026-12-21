@@ -3,7 +3,7 @@ title: Partial Failure and the Unreliable Network
 description: What a network can do to a message, what a machine can do behind your back, and why a timeout never tells you what happened. The vocabulary every later page relies on.
 kind: concept
 level: Beginner
-time: 14 min
+time: 18 min
 prereqs:
   - /distributed-systems/foundations/why-distributed/
 next:
@@ -82,6 +82,64 @@ Send messengers between the two camps and choose which ones are captured.
 2. Add an acknowledgement and capture it. Compare what each general now believes.
 3. Add as many rounds as you like. Watch the "last messenger" problem move but never go away.
 
+## Build it by hand
+
+You will build a model of one remote call that can fail in three different places, then measure what a timeout tells the caller. The program is short because the point is small and sharp: the caller's view is two outcomes, the truth is four.
+
+### Build 1: Write down the path of a call
+
+A call that charges a card has four stages: the request travels, the server does the work, the reply travels back, the client receives it. Decide where a failure can strike and with what probability. Here: 10% of requests are lost, 5% of the time the server crashes before doing the work, and 10% of replies are lost.
+
+### Build 2: Return what the client sees and what really happened
+
+The function returns a pair. The first item is all the client will ever know. The second is the truth, which only we, standing outside the simulation, can see.
+
+```python
+def call_charge(rng: random.Random) -> tuple[str, bool]:
+    """One remote call. Returns (what the client sees, was the card charged)."""
+    if rng.random() < 0.10:
+        return "timeout", False  # request lost on the way
+    if rng.random() < 0.05:
+        return "timeout", False  # server crashed before charging
+    charged = True  # the side effect happens here
+    if rng.random() < 0.10:
+        return "timeout", charged  # reply lost on the way back
+    return "ok", charged
+```
+
+Read the function top to bottom as a timeline. Everything above `charged = True` fails before the card is touched. The third failure comes after it. From the client's side, all three produce the same string, `"timeout"`.
+
+The charge is a **side effect**: a change in the outside world that stays done whether or not anyone hears about it.
+
+### Build 3: Run it many times and count
+
+One call proves nothing. Ten thousand calls give stable proportions. `Counter` tallies how many times each (seen, truth) pair occurred.
+
+```python
+rng = random.Random(7)
+seen = Counter(call_charge(rng) for _ in range(10_000))
+for (result, charged), count in sorted(seen.items()):
+    truth = "charged" if charged else "not charged"
+    print(f"client sees {result:8} card {truth:12} {count:5}")
+timeouts = seen["timeout", True] + seen["timeout", False]
+share = seen["timeout", True] / timeouts
+print(f"of {timeouts} timeouts, {share:.0%} had charged the card")
+```
+
+The last three lines answer the question that matters to the caller: given that I saw a timeout, how likely is it that the work was done anyway?
+
+### Check it
+
+- There must be no row reading "ok, not charged". Success as seen by the client always means the work happened.
+- There must be two timeout rows, one charged and one not. If you only get one, a failure branch is missing.
+- Break it on purpose: set the reply-loss probability to 0. Every timeout now means "not charged" and retrying becomes safe. Lost replies are the whole problem.
+
+### Take it further
+
+1. Add a fourth failure: the server is slow, and replies after the client has given up. The client sees a timeout and the charge still lands, seconds later.
+2. Make the client retry once on a timeout. Count how many customers are charged twice. This is the next page's starting point.
+3. Replace the fixed probabilities with a delay drawn at random for each message, and a timeout value. Plot how the share of "timeout but charged" changes as the timeout gets shorter.
+
 ## In code
 
 The same request, sent ten thousand times through a network that sometimes drops things. Count what the client sees against what really happened.
@@ -152,7 +210,7 @@ Jim Gray's lecture notes are a 100-page tour of how a database is built, written
 ## Where it shows up
 
 - **Every timeout in your code.** HTTP clients, database drivers and message consumers all face the four-way ambiguity above.
-- **Long pauses.** A stop-the-world garbage collection of several seconds makes a healthy node miss its heartbeats. The cluster declares it dead, and then it wakes up and carries on as if nothing happened. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with the damage.
+- **Long pauses.** Some language runtimes freeze the whole program while they reclaim unused memory, and such a garbage collection pause can last seconds. A healthy node then misses its heartbeats, the regular "I am alive" messages it sends. The cluster declares it dead, and then it wakes up and carries on as if nothing happened. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with the damage.
 - **Partitions in real networks.** In October 2018 a 43-second loss of connectivity between two GitHub data centers led to more than 24 hours of degraded service, because the two sides had each accepted writes the other never saw.
 - **Health checks.** A load balancer removing a slow server is a failure detector making a guess.
 
