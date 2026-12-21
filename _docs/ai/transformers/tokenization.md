@@ -2,7 +2,7 @@
 title: "Tokenization"
 description: "Models read numbers, not text. Tokenization decides how text is cut into pieces, and byte-pair encoding, the method behind GPT, finds pieces that are neither whole words nor single letters."
 level: Beginner
-time: 15 min
+time: 18 min
 prereqs:
   - /ai/transformers/language-models/
 next:
@@ -13,45 +13,83 @@ papers:
 
 ## The problem
 
-"Predict the next token" needs a fixed list of possible tokens. Use whole words and you need millions of entries, and any new word ("rizz", a product name, a typo) is unknown. Use single characters and nothing is ever unknown, but sequences become five times longer and the model must learn to spell before it can learn anything else.
+"Predict the next token" needs a fixed list of possible tokens, decided before training. A model's last layer has exactly one output per entry in that list. So: what should the entries be?
+
+**Whole words** is the obvious answer, and it fails in two ways. English alone has well over a million word forms once you count names, plurals, tenses and typos, and each needs its own row of weights. And the list is closed: a word coined after training ("rizz"), a product name, or a misspelling has no entry at all, so the model literally cannot read or write it.
+
+**Single characters** fixes both. A hundred or so entries cover everything, and nothing is ever unknown. But a sentence becomes five or six times longer, which costs compute at every layer, and the model must spend capacity learning that `t`, `h`, `e` together mean something before it can learn anything about language.
+
+You want the short sequences of words *and* the closed-world safety of characters. That is what tokenization solves.
 
 ## Building the idea
 
 ### Step 1: Aim for the middle
 
-Common words should be one token. Rare words should break into a few meaningful pieces: "unhappiness" as "un", "happi", "ness". Then the vocabulary stays small (tens of thousands), nothing is ever unknown, and related words share pieces.
+The target: common words are one token each. Rare words break into a few reusable pieces, such as "unhappiness" into "un", "happi", "ness". Anything truly strange falls back to single characters.
 
-### Step 2: Byte-pair encoding, training
+Then the vocabulary stays small (tens of thousands of entries), nothing is ever unknown, and related words share pieces, so what the model learns about "happy" helps with "unhappiness".
 
-Start with every character as its own token. Count every adjacent pair of tokens in the corpus. Merge the most frequent pair into a new token. Repeat until the vocabulary reaches the size you want. In the program, the first merges on a toy corpus are `t+_`, `s+t_`, `e+st_` (building the suffix "est"), then `o+w`, `l+ow` (building "low").
+The question is how to choose the pieces. Nobody writes the list by hand. The data chooses.
 
-### Step 3: Encoding new text
+### Step 2: Let frequency choose: byte-pair encoding
 
-Split it into characters and replay the merges in the order they were learned. "lowest" was never in the corpus, yet it encodes as `low` + `est_`: two meaningful pieces. A word with no learned pieces falls back to characters and still encodes.
+**Byte-pair encoding**, BPE, builds the vocabulary with one rule applied over and over:
 
-### Step 4: The numbers
+1. Start with every character as its own token.
+2. Count every pair of adjacent tokens in the training text.
+3. Merge the most frequent pair into one new token.
+4. Go back to 2, until the vocabulary is as large as you want.
 
-Each token has an integer id. The model sees only ids: its embedding table ([Embeddings](/ai/neural-networks/embeddings/)) has one row per id, and its output is one score per id. GPT-2's vocabulary has 50,257 tokens; recent models use 100,000 to 200,000.
+Follow it on the program's corpus: "low" five times, "lower" twice, "newest" six times, "widest" three times. Each word ends with `_` so the model can tell the end of a word from its middle.
 
-### Step 5: Bytes, not characters
+Count the pairs. `e s` occurs 9 times (six in "newest", three in "widest"). So do `s t` and `t _`. Nothing else beats 9, so the program breaks the tie alphabetically and merges `t _` into the single token `t_`. Count again, merge again:
 
-Real tokenizers start from the 256 possible bytes, not from characters, so any text in any language, emoji included, can be represented. Spaces are usually attached to the front of the following word, so " cat" and "cat" are different tokens.
+```text
+merges: t+_ s+t_ e+st_ o+w l+ow w+est_ n+e ne+west_ low+_ w+i
+```
+
+The first three merges assemble `est_`, the ending shared by "newest" and "widest". The next two assemble `low`. Nobody told the algorithm that "est" is a suffix or that "low" is a word. Frequent strings simply get glued together first.
+
+### Step 3: Encode text you have never seen
+
+To tokenize new text, split it into characters and replay the merges, in the order they were learned.
+
+```text
+lowest  -> ['low', 'est_']
+newer   -> ['ne', 'w', 'e', 'r', '_']
+wide    -> ['wi', 'd', 'e', '_']
+```
+
+"lowest" was never in the corpus, and it comes out as two meaningful pieces, each learned from other words. "newer" has no learned ending, so it falls back mostly to characters. It still encodes. That fallback is the guarantee: with characters as the floor, there is no such thing as an unknown word.
+
+### Step 4: The model sees only numbers
+
+Each token in the final vocabulary gets an integer id. From here on the text is gone. The model's embedding table ([Embeddings](/ai/neural-networks/embeddings/)) has one row per id, and its output is one score per id.
+
+GPT-2 used 50,257 tokens. Recent models use 100,000 to 200,000. The number is a trade: a bigger vocabulary gives shorter sequences but a larger embedding table and rarer, less-trained tokens.
+
+### Step 5: Real tokenizers start from bytes
+
+The toy starts from characters. Real tokenizers start from the 256 possible byte values. Every piece of text in every language, emoji included, is already a sequence of bytes, so a byte-level tokenizer can represent anything without a single special case.
+
+Two practical details follow. A space is usually attached to the front of the word after it, so `" cat"` and `"cat"` are different tokens with different ids. And text in a language that was rare in the tokenizer's training data breaks into many more tokens per word, which makes it slower and more expensive to process.
 
 ### Step 6: Why you should care as a user
 
-Costs and context limits are counted in tokens; in English a token is about three quarters of a word. Models are bad at tasks that cut across token boundaries, such as counting the letters in a word or reversing a string, because they never see letters. Numbers are split unpredictably ("1234567" may become "123", "45", "67"), which is one reason arithmetic is hard for them.
+**Cost and limits are counted in tokens.** In English, one token is about three quarters of a word.
 
-## The paper
+**Models never see letters.** "strawberry" might arrive as two or three ids. Nothing in those ids says how many r's the word has. A model can only answer if it has memorised the spelling of each token, which is why letter-counting and string-reversal are oddly hard for systems that write essays.
 
-{% include paper.html id="sennrich-2016" %}
+**Numbers are cut arbitrarily.** "1234567" may become "123", "45", "67", with no regard for place value. That is one reason arithmetic on long numbers is unreliable without a tool.
 
-**The problem they had.** Translation models had fixed word vocabularies and replaced every rare word with "unknown", which ruined names and compounds.
+## What people get wrong
 
-**The idea.** Borrow a 1994 compression algorithm, byte-pair encoding, to learn a vocabulary of subword units from the data. Rare words become sequences of known pieces.
-
-**What to read.** Section 3 and the 20-line Python listing (algorithm 1), which this page's program follows.
-
-**What it changed.** Open-vocabulary modelling became standard. GPT-2's byte-level variant and its successors are used by nearly every LLM.
+- **"A token is a word."** Sometimes. It may also be a piece of a word, a word with its leading space, a punctuation mark, or a single byte.
+- **"The tokenizer understands word structure."** It counts. Pieces like "est" and "ing" emerge because they are frequent, and so do meaningless fragments that happen to be frequent.
+- **"The tokenizer is part of the neural network."** It is a separate, fixed program, built before training and never updated by it. Change the tokenizer and every learned weight is useless.
+- **"Unknown words are a problem."** Not since subword tokenizers. Any string encodes, at worst as bytes.
+- **"The same text always costs the same."** Different models use different tokenizers. The same paragraph can differ in token count by a large factor, especially outside English.
+- **"Spaces and capital letters do not matter."** "Hello", " hello" and "HELLO" are different token sequences. The model has to learn that they are related.
 
 ## Try it yourself
 
@@ -267,6 +305,10 @@ The first merge, `t+_`, is the most common pair because "newest" and "widest" bo
 - **Every LLM API:** pricing, rate limits and context windows are in tokens. `tiktoken` (OpenAI) and the Hugging Face `tokenizers` library are the common implementations.
 - **Other modalities:** images become patch tokens, audio becomes codec tokens ([Multimodal Models](/ai/frontier/multimodal-models/)). "Everything is a token sequence" is the organising idea of multimodal models.
 
+## The paper
+
+{% include paper.html id="sennrich-2016" %}
+
 ## Limits
 
 - The tokenizer is frozen before training. A poor one handicaps the model permanently.
@@ -277,20 +319,30 @@ The first merge, `t+_`, is the most common pair because "newest" and "widest" bo
 
 <details class="check">
 <summary>Why not use whole words as tokens?</summary>
-<p>The vocabulary would be enormous and still miss new words, names and typos.</p>
+<p>The vocabulary would be enormous, most of its entries would be seen too rarely to learn, and any word not on the list (a new name, a typo) could not be represented at all.</p>
+</details>
+
+<details class="check">
+<summary>Why not use single characters?</summary>
+<p>Nothing is ever unknown, but sequences become several times longer, which costs compute at every layer, and the model must learn spelling before it can learn meaning.</p>
 </details>
 
 <details class="check">
 <summary>How does BPE handle a word it has never seen?</summary>
-<p>It splits it into known subword pieces, down to single bytes if necessary.</p>
+<p>It splits the word into characters and replays the learned merges. Familiar parts become familiar tokens, as "lowest" became <code>low</code> and <code>est_</code>, and unfamiliar parts stay as characters.</p>
 </details>
 
 <details class="check">
 <summary>Why do LLMs struggle to count the letters in "strawberry"?</summary>
-<p>They see two or three tokens, not ten letters. The spelling is not directly visible.</p>
+<p>They receive a few token ids, not letters. Nothing in an id reveals the characters inside it, so the model can only answer from memorised spellings.</p>
 </details>
 
 <details class="check">
 <summary>You double the number of merges. What happens to vocabulary size and to sequence length?</summary>
-<p>Vocabulary grows; sequences get shorter.</p>
+<p>The vocabulary grows by one token per merge. Sequences get shorter, because more strings are covered by a single token. The cost is a larger embedding table and more tokens that are each seen rarely.</p>
+</details>
+
+<details class="check">
+<summary>You fine-tune a model and decide to swap in a better tokenizer. What goes wrong?</summary>
+<p>Every id now means something different. The embedding rows and output weights were learned for the old ids, so the model's knowledge no longer lines up with its input. The tokenizer is fixed for the life of a model.</p>
 </details>

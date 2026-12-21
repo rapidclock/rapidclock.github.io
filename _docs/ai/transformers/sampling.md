@@ -2,7 +2,7 @@
 title: "Sampling: Choosing the Next Token"
 description: "A model outputs probabilities; something has to pick a token. Temperature, top-k and top-p are the three dials on every LLM API. See exactly what each one does to the distribution."
 level: Beginner
-time: 12 min
+time: 15 min
 prereqs:
   - /ai/transformers/language-models/
 next:
@@ -14,49 +14,94 @@ papers:
 
 ## The problem
 
-The model says: mat 60%, sofa 22%, floor 13%, roof 3%, moon 1%, piano under 1%. Which do you output? Always the top one, and the text is safe, repetitive and sometimes stuck in loops. Sample faithfully, and about one time in twenty you emit "roof" or "moon", after which the model must continue a sentence that has gone off the rails. Good text needs something in between.
+A model has read "the cat sat on the" and says: mat 60%, sofa 22%, floor 13%, roof 3%, moon 1%, piano under 1%. It has done its job. Somebody still has to pick a word.
+
+**Always take the top one?** Then the same prompt always gives the same text, and long passages go flat and fall into loops, repeating a phrase forever, because the likeliest continuation of a repeated phrase is the phrase again.
+
+**Roll the dice exactly as the model says?** Then about one token in twenty comes from the unlikely tail: "roof", "moon", "piano". That sounds harmless. Over a 100-token paragraph, the chance that at least one tail token slipped in is 1 − 0.95¹⁰⁰, over 99%. And the model must then carry on from "the cat sat on the piano" as if it were intended.
+
+Good text lives between those two. The dials on every LLM API are ways of choosing where.
 
 ## Building the idea
 
 ### Step 1: Greedy decoding
 
-Always take the most probable token. Deterministic. Fine for short factual answers and code; dull and loop-prone for long prose.
+Take the most probable token, every time. It is deterministic and it is the right choice when there is one correct answer: extracting a date, writing code to a specification, answering a factual question.
 
-### Step 2: Temperature
+For open-ended prose it is dull at best. The Language Models page showed the worst case: a model that writes "the cat sat on the cat sat on the cat" until stopped.
 
-Divide the logits by a number `T` before the softmax. `T` below 1 widens the gaps between scores: the distribution sharpens (at 0.5, "mat" goes from 60% to 84%). `T` above 1 narrows the gaps: it flattens (at 2.0, "mat" falls to 40% and "piano" rises to 3%). `T` approaching 0 is greedy. Temperature changes how adventurous the choice is, not what the model believes.
+### Step 2: Temperature reshapes the distribution
 
-### Step 3: Top-k
+The model does not produce probabilities directly. It produces raw scores, called **logits**, and softmax turns them into probabilities ([Logistic Regression](/ai/ml/logistic-regression/)). What softmax cares about is the *gap* between two scores: a gap of 1 means one token is about 2.7 times as likely as the other.
 
-Keep the `k` most probable tokens, discard the rest, renormalise, sample. It removes the long tail of nonsense. Its weakness is that `k` is fixed: sometimes only two tokens are sensible, sometimes two hundred.
+**Temperature** divides every logit by a number `T` before the softmax, which stretches or shrinks every gap.
 
-### Step 4: Top-p (nucleus)
+| | mat | sofa | gap | mat is … as likely as sofa |
+| --- | --- | --- | --- | --- |
+| Raw logits (`T` = 1) | 4.0 | 3.0 | 1.0 | 2.7 times |
+| Divided by `T` = 0.5 | 8.0 | 6.0 | 2.0 | 7.4 times |
+| Divided by `T` = 2 | 2.0 | 1.5 | 0.5 | 1.6 times |
 
-Keep the smallest set of tokens whose probabilities add up to at least `p`, say 0.9, and sample from those. The set grows when the model is unsure and shrinks when it is confident. In the example it keeps three tokens. This is the usual default.
+Across all six tokens:
 
-### Step 5: The loop
+```text
+temperature 1.0  mat=0.60  sofa=0.22  floor=0.13  roof=0.03  moon=0.01  piano=0.00
+temperature 0.5  mat=0.84  sofa=0.11  floor=0.04  roof=0.00  moon=0.00  piano=0.00
+temperature 2.0  mat=0.40  sofa=0.24  floor=0.19  roof=0.09  moon=0.05  piano=0.03
+```
 
-Generation is: run the model, adjust the distribution, sample one token, append it, repeat until an end token or a length limit. Every dial acts at each step.
+Below 1, the favourite pulls ahead and the tail all but vanishes. Above 1, everything is pulled towards equal, and the tail grows: at `T` = 2 the three unlikely words hold 17% between them. As `T` approaches 0 the favourite takes everything, which is greedy decoding.
 
-### Step 6: Consequences you will meet
+The order of the tokens never changes. Temperature changes how adventurous the pick is, not what the model believes.
 
-The same prompt gives different outputs on different runs unless temperature is 0 (and even then, hardware differences can cause small variations). "Creative" settings raise the chance of errors along with variety. And one useful trick follows directly: sample several answers and compare them, which [Reasoning Models](/ai/frontier/reasoning-models/) turns into a method.
+### Step 3: Top-k cuts off the tail
+
+Temperature alone cannot solve the tail problem, because it treats every token the same way. So cut the tail off directly: keep the `k` most probable tokens, discard the rest, rescale the survivors to add up to 1, and sample.
+
+```text
+top-k, k=2       mat=0.73  sofa=0.27  floor=0.00  roof=0.00  moon=0.00  piano=0.00
+```
+
+Its weakness is that `k` is one number for every situation. After "the capital of France is", one token is sensible, and `k` = 40 lets in thirty-nine bad ones. After "my favourite food is", hundreds are fine, and `k` = 40 cuts off most of them.
+
+### Step 4: Top-p adapts the cut
+
+**Top-p**, also called nucleus sampling, fixes that. Sort the tokens from most to least probable and keep adding them until their total reaches `p`. Sample from that set.
+
+With `p` = 0.9: mat brings the total to 0.60, sofa to 0.82, floor to 0.95. Three tokens, and the tail is gone:
+
+```text
+top-p, p=0.9     mat=0.63  sofa=0.23  floor=0.14  roof=0.00  moon=0.00  piano=0.00
+```
+
+When the model is sure, one token may already exceed 0.9 and it is the only one kept. When the model is unsure, the set grows to dozens. The cut follows the model's own confidence, which is why top-p is the usual default.
+
+### Step 5: The whole loop
+
+Generation is one loop. Run the model on the text so far. Take the logits for the next position. Apply temperature, then the cut. Sample one token. Append it. Stop at an end-of-text token or a length limit.
+
+Every dial acts at every step, and every choice is final. There is no going back to revise token 12 because token 40 turned out badly.
+
+### Step 6: What follows from this
+
+**The same prompt gives different answers on different runs**, unless temperature is 0. Even then, tiny numerical differences between machines can occasionally flip a near-tie.
+
+**Variety and errors rise together.** A "creative" setting does not make the model more imaginative. It makes unlikely tokens more likely, the good surprises and the mistakes alike.
+
+**You can exploit the randomness.** Sample several answers and compare them: if they agree, trust rises. [Reasoning Models](/ai/frontier/reasoning-models/) turns that into a method.
 
 ### Step 7: Constrained decoding
 
-You can also zero out every token that would break a format, for example anything that is not valid JSON at this point, and sample from the rest. That is how APIs guarantee structured output.
+One more cut is possible. Suppose the output must be valid JSON. At each step, work out which tokens could legally come next, set every other token's probability to zero, and sample from what remains. The model cannot produce an invalid document, because every invalid token was removed before it could be chosen. That is how APIs guarantee structured output.
 
-## The paper
+## What people get wrong
 
-{% include paper.html id="holtzman-2019" %}
-
-**The problem they had.** Text generated by picking the most likely continuation (greedy or beam search) was bland and repetitive, while pure sampling wandered into nonsense. Human text is neither.
-
-**The idea.** Humans do not always choose the most probable word. Sample, but only from the "nucleus", the smallest set of words holding most of the probability.
-
-**What to read.** Sections 1 to 3 and figure 1, which shows beam search repeating one sentence forever.
-
-**What it changed.** Top-p became a standard parameter of every text generation API.
+- **"Temperature 0 makes the model accurate."** It makes it consistent. If the model's top choice is wrong, you get the same wrong answer every time.
+- **"High temperature makes the model more creative."** It makes it more random. The model's knowledge and its ranking of tokens are unchanged.
+- **"The model decided to say that."** The model produced a distribution. A random draw, with settings somebody chose, produced the word.
+- **"Top-k and top-p are alternatives to temperature."** They compose. Temperature reshapes, the cut removes the tail, and most systems apply both.
+- **"Sampling can recover from a bad token."** There is no backtracking. Everything after a bad token is conditioned on it.
+- **"The dials are always yours to set."** Many reasoning models fix some of them, because their quality was tuned at one setting.
 
 ## Try it yourself
 
@@ -276,6 +321,10 @@ The first three rows are the same six scores at three temperatures: at 0.5, "mat
 - **Structured output and tool calling** rely on constrained decoding.
 - **Evaluation:** benchmark scores depend on these settings, a common source of results that will not reproduce ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
 
+## The paper
+
+{% include paper.html id="holtzman-2019" %}
+
 ## Limits
 
 - Sampling cannot fix a wrong distribution. If the model's top choice is a fabrication, no dial helps.
@@ -285,21 +334,31 @@ The first three rows are the same six scores at three temperatures: at 0.5, "mat
 ## Check yourself
 
 <details class="check">
-<summary>You set temperature to 0. What strategy is that?</summary>
-<p>Greedy decoding: always the highest-probability token.</p>
+<summary>You set temperature to 0. What strategy is that, and what does it not guarantee?</summary>
+<p>Greedy decoding: always the most probable token. It guarantees repeatability, more or less. It does not guarantee the answer is right.</p>
 </details>
 
 <details class="check">
-<summary>When does top-p keep more tokens than top-k = 5, and when fewer?</summary>
-<p>More when the distribution is flat (many plausible tokens); fewer when one or two tokens hold most of the probability.</p>
+<summary>Two tokens have logits 5 and 3. Roughly how many times more likely is the first at temperature 1, and at temperature 2?</summary>
+<p>At 1 the gap is 2, so e² ≈ 7.4 times. At 2 the logits become 2.5 and 1.5, the gap is 1, and the ratio falls to about 2.7.</p>
+</details>
+
+<details class="check">
+<summary>When does top-p = 0.9 keep more tokens than top-k = 5, and when fewer?</summary>
+<p>More when the model is unsure and probability is spread over many tokens, so it takes more than five to reach 0.9. Fewer when the model is confident and one or two tokens already hold 0.9.</p>
 </details>
 
 <details class="check">
 <summary>Does raising temperature make the model more knowledgeable or less?</summary>
-<p>Neither. It changes how the choice is made from the same beliefs.</p>
+<p>Neither. The model's scores are unchanged. Only the way a token is drawn from them changes.</p>
 </details>
 
 <details class="check">
-<summary>Why can the same prompt give two different answers?</summary>
-<p>The output is sampled from a distribution.</p>
+<summary>A sampled token has a 2% chance of being a poor choice. Why does that matter more for a 500-token answer than it sounds?</summary>
+<p>The chance that all 500 are fine is 0.98⁵⁰⁰, about 0.004%. Some poor choice is nearly certain, and the model must continue from it. That is why the tail is cut off.</p>
+</details>
+
+<details class="check">
+<summary>How can an API promise that a model's output is valid JSON?</summary>
+<p>At each step it removes every token that would make the output invalid, then samples from the rest. An invalid document cannot be produced.</p>
 </details>
