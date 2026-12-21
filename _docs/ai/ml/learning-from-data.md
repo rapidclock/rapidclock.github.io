@@ -14,41 +14,101 @@ next:
 
 ## The problem
 
-Write a function that decides whether an email is spam. You start with rules: contains "lottery", has many exclamation marks. Spammers adapt within a week and your rule list grows without end. The other approach: collect 100,000 emails that people already labelled, and let a program find the pattern. You have traded writing rules for collecting examples. Section 2 was about searching with knowledge you wrote down; from here on, the knowledge comes from data.
+Write a function that decides whether an email is spam.
+
+You start with rules. It contains "lottery". It has five exclamation marks. The sender's address is a string of digits. Each rule catches some spam and the list grows. Within a week the spammers write "l0ttery", and you add a rule for that. A year later you have two thousand rules, they contradict each other, and nobody dares delete one.
+
+There is another way. Collect 100,000 emails that people have already marked as spam or not, and let a program find what separates them. When spammers change tactics, you collect fresh examples and run it again. You have traded *writing rules* for *collecting examples*.
+
+That trade is machine learning. The previous section was about searching with knowledge somebody wrote down. From here on, the knowledge comes from data.
+
+It comes with one trap, which this page is about. Fitting the examples you have is easy. Doing well on examples you have not seen is the whole game.
 
 ## Building the idea
 
 ### Step 1: The setup
 
-Each example has **features** (the inputs, as a vector: word counts, sender reputation) and, in **supervised learning**, a **label** (the answer: spam or not). A **model** is a function with adjustable numbers, its **parameters**. **Training** adjusts the parameters so the model's outputs match the labels. Predicting a number is **regression**; predicting a category is **classification**.
+Every example is described by **features**: the inputs, as a list of numbers. For an email that might be how often each word appears, and how many messages the sender has sent before.
+
+In **supervised learning**, each example also has a **label**: the right answer. Spam, or not.
+
+A **model** is a function with adjustable numbers inside it, its **parameters**. **Training** means adjusting the parameters until the model's outputs match the labels. If the label is a number, such as a house price, the task is **regression**. If it is a category, such as spam or not, it is **classification**.
 
 ### Step 2: A loss turns "match the labels" into a number
 
-Measure how far predictions are from labels; training means making that number small. You already have the pieces: squared error for numbers, cross-entropy ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)) for categories, gradient descent ([Gradient Descent](/ai/math/gradient-descent/)) to shrink them.
+"Match the labels" is too vague to optimise. So define a **loss**: one number that says how far the predictions are from the labels. Training is then a precise task: make the loss small.
+
+You already have the parts. Squared error for numbers. Cross-entropy for categories ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)). Gradient descent to push the loss down ([Gradient Descent](/ai/math/gradient-descent/)).
 
 ### Step 3: Memorising is not learning
 
-A model that stores every training example scores perfectly on them and knows nothing about the next one. The goal is **generalisation**: doing well on data the model has not seen.
+Here is a model with a loss of exactly zero: store every training email with its label, and look the answer up.
+
+It is perfect on the 100,000 emails it has seen and useless on the next one, which is never an exact copy. Nobody wants a spam filter for last year's mail. The real goal is **generalisation**: doing well on data the model has *not* seen.
+
+And that creates a measurement problem. The loss on the training data cannot tell a model that learned the pattern from one that memorised the examples. Both score well.
 
 ### Step 4: So hold some data back
 
-Split the examples: fit on the **training set**, measure on a **test set** the model never touches during fitting. The test score is your estimate of real-world performance. This single habit is the most important practice in the field.
+The fix is simple, and it is the most important habit in the field. Before training, set aside part of the data. Fit on the **training set**. Measure on the **test set**, which the model never sees while it is being fitted.
+
+The test score is your estimate of how the model will do in the real world. The training score is only a measure of how hard it tried.
 
 ### Step 5: Too simple, too flexible
 
-The program fits curves to 15 noisy points from a sine wave. A straight line cannot bend: high error on both sets (**underfitting**). A cubic fits well on both. A degree-9 polynomial threads nearly every training point (error 0.007) and swings wildly between them (test error 4.0): **overfitting**. It has learned the noise.
+Watch the two scores come apart. The program takes 15 points from a sine wave, adds a little noise, and fits three curves of increasing flexibility. It scores each on its 15 training points and on 200 fresh ones:
+
+```text
+degree  train error  test error
+     1        0.127       0.198
+     3        0.020       0.061
+     9        0.007       4.021
+```
+
+**Degree 1** is a straight line. It cannot bend to follow a wave, so it is poor on both sets. This is **underfitting**: the model is too simple for the pattern.
+
+**Degree 3** can bend twice. It follows the wave and does well on both.
+
+**Degree 9** has enough freedom to pass almost exactly through all 15 points, so its training error is the best of the three. Between the points it swings wildly, and on new data it is sixty times worse than degree 3. This is **overfitting**. It did not learn the wave. It learned the noise in those particular fifteen points.
+
+If you had looked only at training error, you would have picked the worst model.
 
 ### Step 6: The diagnostic
 
-Compare the two errors. Both high: the model is too simple or the features are poor. Training low and test high: too flexible for the amount of data. The cures for overfitting are more data, a simpler model, or a penalty on complexity (**regularisation**).
+Two numbers, read together, tell you what is wrong.
+
+| Training error | Test error | Diagnosis | Try |
+| --- | --- | --- | --- |
+| High | High | Underfitting | A more flexible model, or better features |
+| Low | High | Overfitting | More data, a simpler model, or a penalty on complexity |
+| Low | Low | Working | Ship it |
+
+A penalty on complexity is called **regularisation**. More data is the strongest cure of the three: with 1,000 points in place of 15, the degree-9 curve has no room to swing.
 
 ### Step 7: Three sets, not two
 
-If you try twenty model variants and keep the one with the best test score, you have fitted the test set by hand. Keep a third, **validation**, set for making choices, and touch the test set once at the end.
+One more trap. Suppose you try twenty variations of your model and keep the one with the best test score. You have now used the test set to make a choice, twenty times. The winner may simply be the one that got lucky on those particular test examples. You have overfitted to the test set, by hand.
+
+So keep three sets. Train on the training set. Make every choice, which model, which settings, using a **validation set**. Touch the test set once, at the very end, to report an honest number.
 
 ### Step 8: Other kinds of learning, named
 
-Without labels, find structure: **unsupervised** learning ([Clustering and PCA](/ai/ml/clustering-and-pca/)). With labels manufactured from the data itself, such as "predict the next word": **self-supervised** learning, which is how LLMs are trained ([Language Models](/ai/transformers/language-models/)). With rewards instead of labels: **reinforcement** learning (touched in [Game Trees: Minimax and Alpha-Beta](/ai/search/game-trees/), [From Base Model to Assistant](/ai/llms/base-model-to-assistant/) and [Reasoning Models](/ai/frontier/reasoning-models/)).
+Everything above assumed labels. There are other arrangements, and the track will meet each.
+
+- **Unsupervised learning**: no labels. Find structure in the data itself ([Clustering and PCA](/ai/ml/clustering-and-pca/)).
+- **Self-supervised learning**: labels made from the data, such as "predict the next word". This is how LLMs are trained ([Language Models](/ai/transformers/language-models/)).
+- **Reinforcement learning**: no labels, but a reward for good outcomes ([Game Trees: Minimax and Alpha-Beta](/ai/search/game-trees/), [From Base Model to Assistant](/ai/llms/base-model-to-assistant/), [Reasoning Models](/ai/frontier/reasoning-models/)).
+
+The trap is the same in all of them: doing well on what you trained on proves nothing.
+
+## What people get wrong
+
+- **"Low training error means a good model."** It means the model fits what it was shown. A lookup table has zero training error.
+- **"A more powerful model is always better."** With 15 points, the most flexible model was by far the worst. Flexibility has to be paid for with data.
+- **"The test set is for tuning."** The moment you choose anything by its test score, the test score stops being an honest estimate.
+- **"Overfitting is a bug in the code."** It is what flexible models do with too little data. The code can be perfect.
+- **"A high test score means it will work in production."** Only if production data looks like the test data. A model tested on 2019 emails faces 2026 spammers.
+- **"The model found the cause."** It found a pattern that predicts the label. Whether changing the feature would change the outcome is a different question, and one that data alone does not answer.
 
 ## Try it yourself
 
@@ -214,15 +274,25 @@ Everywhere on the rest of the track. Concretely: spam filters, credit scoring, d
 
 <details class="check">
 <summary>Training error 1%, test error 30%. What happened and what would you try?</summary>
-<p>Overfitting. More data, a simpler model, or regularisation.</p>
+<p>Overfitting: the model has fitted details of its training examples that do not hold in general. Get more data, use a simpler model, or add regularisation.</p>
+</details>
+
+<details class="check">
+<summary>Training error 28%, test error 30%. What happened and what would you try?</summary>
+<p>Underfitting. The model cannot capture the pattern even on data it has seen. More data will not help. Use a more flexible model or more informative features.</p>
 </details>
 
 <details class="check">
 <summary>Why is choosing a model by its test score a mistake?</summary>
-<p>The test set then influenced a decision, so it no longer measures performance on unseen data.</p>
+<p>You would be fitting your choices to the test set. The winner's score is then partly luck, and you have no untouched data left to find out how much. Choose on a validation set.</p>
+</details>
+
+<details class="check">
+<summary>In the program, degree 9 has the lowest training error. Why is it the worst model?</summary>
+<p>With ten adjustable numbers and fifteen points it can pass almost through every point, noise included. Between the points nothing constrains it, so it swings far from the true curve.</p>
 </details>
 
 <details class="check">
 <summary>A model gets 99% on a test set drawn from 2019 data. Should you expect 99% in 2026?</summary>
-<p>Only if the world has not changed. Test scores assume the future looks like the test set.</p>
+<p>No. The test score estimates performance on data like the test data. If the world has changed since, which for spam it certainly has, the estimate no longer applies.</p>
 </details>

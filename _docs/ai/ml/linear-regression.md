@@ -12,37 +12,98 @@ next:
 
 ## The problem
 
-You have six flats with their size, number of rooms and rent, and want to price a seventh. Eyeballing a line through a scatter plot works for one feature. With two or twenty features you need a procedure.
+You know the size, number of rooms and rent of six flats. A seventh comes on the market: 70 m², three rooms. What should it cost?
+
+| Size (m²) | Rooms | Rent (€ per month) |
+| --- | --- | --- |
+| 30 | 1 | 700 |
+| 45 | 2 | 950 |
+| 50 | 2 | 1,000 |
+| 65 | 3 | 1,300 |
+| 80 | 3 | 1,500 |
+| 95 | 4 | 1,850 |
+
+With one feature you could plot size against rent and draw a line through the dots by eye. But there are two features here, and real problems have twenty or two thousand. You cannot eyeball a line in twenty dimensions. You need a procedure that finds it.
+
+That procedure is the simplest model that learns anything, and its parts, a weighted sum, a loss, gradient descent, are the parts of every model after it.
 
 ## Building the idea
 
 ### Step 1: The model is a weighted sum
 
-`rent = w_size × size + w_rooms × rooms + b`. Each weight says how much the prediction moves when that feature moves by one unit; the bias `b` is the prediction when every feature is zero. In vector form: `prediction = w · x + b`, a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)).
+Guess that rent is built up like this:
 
-### Step 2: Score it with squared error
+```text
+rent = w_size × size + w_rooms × rooms + b
+```
 
-For each flat, take prediction minus actual rent, square it, and average over the flats: **mean squared error**. Squaring makes errors positive and makes big misses count much more than small ones.
+Each **weight** says how much the prediction moves when that feature goes up by one unit. The **bias** `b` is a fixed starting amount. In vector form the model is `w · x + b`, a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)).
+
+The whole problem is now: which three numbers?
+
+### Step 2: Score a guess with squared error
+
+To choose between two settings of the weights, you need a score. For each flat, take the predicted rent minus the actual rent. Square it. Average over the flats. This is the **mean squared error**.
+
+Squaring does two jobs. It makes every miss positive, so that an overshoot and an undershoot cannot cancel. And it makes large misses count for much more than small ones: being €200 out on one flat costs four times as much as being €100 out on two.
 
 ### Step 3: Fit by gradient descent
 
-The gradient of the loss with respect to a weight is "the average of error × that feature". If the model overshoots on large flats, the error is positive where size is large, the gradient for `w_size` is positive, and the update lowers `w_size`. Twenty lines of NumPy.
+Start with every weight at zero. Then the model predicts a rent of 0 for every flat, and every error is large and negative. Which way should `w_size` move?
+
+The gradient answers. For each weight, it is the average of *error × that feature* over the flats. The errors are all negative and the sizes all positive, so the gradient for `w_size` comes out strongly negative. Gradient descent steps against the gradient: `w_size` goes up. Exactly what you would do by hand.
+
+Later on, when the fit is nearly right, the same formula does something subtler. If the model overshoots on *large* flats and undershoots on small ones, the positive errors line up with large sizes, the gradient for `w_size` is positive, and the weight comes down. Each weight is adjusted according to how its own feature lines up with the mistakes.
+
+The program does this 20,000 times, in about five lines of NumPy.
 
 ### Step 4: This loss is a bowl
 
-Mean squared error for a linear model has one minimum and no local traps, so gradient descent always finds it. There is even an exact formula (least squares). The program computes both and they agree to three decimals: `w = [1.426, 0.734], b = 1.660`.
+For a weighted-sum model with squared error, the loss as a function of the weights is shaped like a bowl: one lowest point, and downhill leads to it from everywhere. Gradient descent cannot get stuck somewhere bad. This is unusual, and it is why linear regression is such a reliable tool.
+
+Because the shape is so simple, there is also an exact formula for the lowest point, called least squares. The program computes both, and they agree:
+
+```text
+gradient descent: w=[1.426 0.734] b=1.660
+exact solution:   w=[1.426 0.734] b=1.660
+```
+
+When a problem has an exact answer, use it to check your iterative method. You will rarely have that luxury again.
 
 ### Step 5: Read the weights
 
-Each extra 10 m² adds about €143 a month; each extra room adds €73 on top. This readability is why linear models survive in medicine, economics and anywhere a decision must be explained.
+The program measures size in tens of square metres and rent in hundreds of euros. So the model it found says:
+
+- every extra 10 m² adds about €143 a month,
+- every extra room adds about €73 on top of that,
+- and there is a base of €166.
+
+For the seventh flat: 1.426 × 7 + 0.734 × 3 + 1.660 = 13.84, which is €1,384.
+
+You can read this model, argue with it and explain its answer to a customer. That is why linear models survive in medicine, lending and economics, wherever a decision has to be justified.
+
+One caution. "An extra room adds €73" means: comparing flats *of the same size*. Rooms and size rise together in this data, and the model has had to split the credit between them. With features this entangled, the split is shaky, and a few more flats could move it a good deal.
 
 ### Step 6: Prepare the features
 
-If one feature is in square metres and another in millions, the loss bowl becomes a narrow ravine and gradient descent crawls ([Gradient Descent](/ai/math/gradient-descent/)). Rescale each feature to a similar range first. A linear model can also fit curves if you hand it curved features (size squared); choosing features by hand like this was most of ML before deep learning.
+The units above were chosen so that all the numbers are of similar size. That was deliberate. Put size in square metres and rent in euros and one feature is a hundred times larger than the other. The bowl becomes a long narrow ravine, and gradient descent zigzags across it for a very long time ([Gradient Descent](/ai/math/gradient-descent/)). Rescale each feature to a similar range first. [Preparing Data](/ai/ml/preparing-data/) shows how.
+
+Features are also how a "linear" model fits curves. Add a column containing size squared and the model can bend, while still being a weighted sum of its inputs. Before deep learning, inventing features like that by hand was most of the work of machine learning.
 
 ### Step 7: Keep the weights small
 
-Adding a penalty on the size of the weights (**ridge** uses squared size, **lasso** uses absolute size) trades a little training error for stability, and lasso pushes useless weights to exactly zero. This is the regularisation promised in [Learning from Data](/ai/ml/learning-from-data/).
+With many features and little data, a linear model overfits like anything else, usually by giving some weights huge values that happen to cancel on the training set.
+
+The cure is to add a penalty on the size of the weights to the loss. **Ridge** regression penalises their squares, which shrinks every weight a little. **Lasso** penalises their absolute values, which pushes useless weights to exactly zero and so tells you which features can be dropped. Both give up a little training error for a model that is more stable on new data. This is the regularisation promised in [Learning from Data](/ai/ml/learning-from-data/).
+
+## What people get wrong
+
+- **"Linear means it can only fit straight lines."** Linear in the *weights*. Hand it curved features and it fits curves.
+- **"A large weight means an important feature."** Weights depend on units. Measure size in square centimetres and its weight becomes tiny. Compare weights only after putting features on the same scale.
+- **"The weight on rooms is what a room is worth."** It is the difference between flats of equal size. When features move together, the individual weights are unstable.
+- **"The weights show what causes rent."** They show what predicts it in this data.
+- **"Gradient descent and the formula are different models."** The same model and the same answer, reached two ways. The formula is exact but slow when there are very many features. Gradient descent scales.
+- **"It is too simple to be worth trying."** It trains in a moment and is hard to get wrong. If a complicated model cannot beat it, that is worth knowing first.
 
 ## Try it yourself
 
@@ -227,15 +288,25 @@ Gradient descent and the exact solver land on the same weights, which is the poi
 
 <details class="check">
 <summary>The weight on "rooms" is 0.73 with rent in hundreds of euros. Say what that means in a sentence.</summary>
-<p>Holding size fixed, each extra room adds about €73 to the predicted monthly rent.</p>
+<p>Between two flats of the same size, the one with an extra room is predicted to cost about €73 a month more.</p>
+</details>
+
+<details class="check">
+<summary>Using the fitted model, predict the rent of a 50 m² flat with two rooms, and compare with the real one in the table.</summary>
+<p>1.426 × 5 + 0.734 × 2 + 1.660 = 10.26, so €1,026. The real rent is €1,000. The model is €26 out.</p>
 </details>
 
 <details class="check">
 <summary>Why can gradient descent not get stuck in a bad local minimum here?</summary>
-<p>The loss surface is a single bowl; every downhill path leads to the same bottom.</p>
+<p>For a linear model with squared error the loss is a bowl with a single lowest point. There are no other dips to get caught in.</p>
 </details>
 
 <details class="check">
 <summary>One flat's rent was mistyped as ten times its value. What happens to the fit and why?</summary>
-<p>The line is dragged towards it: squaring makes that one error count a hundred times more than an ordinary miss.</p>
+<p>The line is dragged towards that flat. Its error is huge, and squaring makes it dominate the average, so the model sacrifices the fit on every other flat to reduce it.</p>
+</details>
+
+<details class="check">
+<summary>You change size from tens of square metres to square metres. What happens to its weight, and to the predictions?</summary>
+<p>The weight becomes ten times smaller and the predictions do not change. Gradient descent, though, will converge more slowly unless the features are rescaled.</p>
 </details>
