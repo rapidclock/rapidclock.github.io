@@ -80,6 +80,123 @@
       url: /algorithms/string-based/kmp/
     - title: Rabin-Karp
       url: /algorithms/string-based/rabin-karp/
+- title: Distributed Systems
+  url: /distributed-systems/
+  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
+  children:
+  - title: Concurrency on One Machine
+    url: /distributed-systems/concurrency/
+    children:
+    - title: Threads and Races
+      url: /distributed-systems/concurrency/threads-and-races/
+    - title: Locks and Deadlock
+      url: /distributed-systems/concurrency/locks-and-deadlock/
+    - title: Waiting and Signalling
+      url: /distributed-systems/concurrency/waiting-and-signalling/
+    - title: Memory Models
+      url: /distributed-systems/concurrency/memory-visibility/
+    - title: Atomics and Compare-and-Swap
+      url: /distributed-systems/concurrency/atomics-and-cas/
+    - title: Actors and Channels
+      url: /distributed-systems/concurrency/message-passing/
+  - title: Foundations
+    url: /distributed-systems/foundations/
+    children:
+    - title: Why Distribute
+      url: /distributed-systems/foundations/why-distributed/
+    - title: Partial Failure
+      url: /distributed-systems/foundations/partial-failure/
+    - title: Retries and Idempotency
+      url: /distributed-systems/foundations/retries-and-idempotency/
+  - title: Time and Order
+    url: /distributed-systems/time/
+    children:
+    - title: Physical Clocks
+      url: /distributed-systems/time/physical-clocks/
+    - title: Lamport Clocks
+      url: /distributed-systems/time/lamport-clocks/
+    - title: Vector Clocks
+      url: /distributed-systems/time/vector-clocks/
+    - title: Hybrid Clocks and TrueTime
+      url: /distributed-systems/time/hybrid-clocks/
+  - title: Replication and Consistency
+    url: /distributed-systems/replication/
+    children:
+    - title: Leaders and Followers
+      url: /distributed-systems/replication/leader-follower/
+    - title: Consistency Models
+      url: /distributed-systems/replication/consistency-models/
+    - title: CAP and PACELC
+      url: /distributed-systems/replication/cap-and-pacelc/
+    - title: Quorums
+      url: /distributed-systems/replication/quorums/
+    - title: CRDTs
+      url: /distributed-systems/replication/crdts/
+  - title: Consensus
+    url: /distributed-systems/consensus/
+    children:
+    - title: The Problem
+      url: /distributed-systems/consensus/the-problem/
+    - title: Paxos
+      url: /distributed-systems/consensus/paxos/
+    - title: The Replicated Log
+      url: /distributed-systems/consensus/replicated-log/
+    - title: 'Raft: Leader Election'
+      url: /distributed-systems/consensus/raft-leader-election/
+    - title: 'Raft: Log Replication'
+      url: /distributed-systems/consensus/raft-log-replication/
+    - title: Raft in Production
+      url: /distributed-systems/consensus/raft-in-production/
+    - title: Locks and Leases
+      url: /distributed-systems/consensus/locks-and-leases/
+    - title: Byzantine Faults
+      url: /distributed-systems/consensus/byzantine-faults/
+    - title: After Raft
+      url: /distributed-systems/consensus/after-raft/
+  - title: Scaling Out
+    url: /distributed-systems/scaling/
+    children:
+    - title: Partitioning
+      url: /distributed-systems/scaling/partitioning/
+    - title: Consistent Hashing
+      url: /distributed-systems/scaling/consistent-hashing/
+    - title: Gossip
+      url: /distributed-systems/scaling/gossip/
+    - title: The Log
+      url: /distributed-systems/scaling/the-log/
+    - title: Batch and Stream
+      url: /distributed-systems/scaling/batch-and-stream/
+  - title: Transactions
+    url: /distributed-systems/transactions/
+    children:
+    - title: Isolation Levels
+      url: /distributed-systems/transactions/isolation/
+    - title: Two-Phase Commit
+      url: /distributed-systems/transactions/two-phase-commit/
+    - title: Sagas and the Outbox
+      url: /distributed-systems/transactions/sagas/
+    - title: Distributed SQL
+      url: /distributed-systems/transactions/distributed-sql/
+  - title: Running Real Systems
+    url: /distributed-systems/operations/
+    children:
+    - title: Overload
+      url: /distributed-systems/operations/overload/
+    - title: Testing
+      url: /distributed-systems/operations/testing/
+  - title: The 2026 Frontier
+    url: /distributed-systems/frontier/
+    children:
+    - title: Object Storage
+      url: /distributed-systems/frontier/object-storage/
+    - title: Durable Execution
+      url: /distributed-systems/frontier/durable-execution/
+    - title: The Field in 2026
+      url: /distributed-systems/frontier/state-of-the-field/
+  - title: Reading List
+    url: /distributed-systems/papers/
+  - title: Glossary
+    url: /distributed-systems/glossary/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

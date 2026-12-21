@@ -49,33 +49,77 @@ function pagesWithVisuals() {
         errors.push(`visual ${v + 1} (${await viz.getAttribute("data-viz")}) never loaded`);
         continue;
       }
-      // Every select option combination is too many; try each option of each select once.
+      // Every select option combination is too many. For each option of each
+      // select (others at their defaults), press every action visible for it,
+      // twice round, playing each trace to the end. Then move every slider
+      // to its minimum and maximum.
+      const toEnd = () => viz.locator(".viz-scrub").evaluate((r) => {
+        r.value = r.max;
+        r.dispatchEvent(new Event("input"));
+      });
+      const checkCaption = async (what) => {
+        const kind = await viz.locator(".viz-caption").getAttribute("data-error");
+        if (kind === "bug") errors.push(`visual ${v + 1}, ${what}: ${await viz.locator(".viz-caption").textContent()}`);
+      };
+      const pressAll = async (what) => {
+        const buttons = viz.locator(".viz-action:visible");
+        const n = await buttons.count();
+        for (let round = 0; round < 2; round++) {
+          for (let b = 0; b < n; b++) {
+            const label = await buttons.nth(b).textContent();
+            if (/^Reset$/.test(label.trim()) && round === 0) continue;
+            await buttons.nth(b).click();
+            await toEnd();
+            await checkCaption(`${what}, button "${label}"`);
+          }
+        }
+      };
       const selects = viz.locator(".viz-inputs select");
-      for (let s = 0; s < (await selects.count()); s++) {
+      const nSel = await selects.count();
+      const defaults = [];
+      for (let s = 0; s < nSel; s++) defaults.push(await selects.nth(s).inputValue());
+      // Fields with `when` may be hidden, so options are set directly.
+      const choose = (s, value) => selects.nth(s).evaluate((el, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event("change"));
+      }, value);
+      const shown = (s) => selects.nth(s).evaluate((el) => !el.closest("[hidden]"));
+      const visibleAtDefaults = [];
+      for (let s = 0; s < nSel; s++) visibleAtDefaults.push(await shown(s));
+      await pressAll("defaults");
+      for (let s = 0; s < nSel; s++) {
         const opts = await selects.nth(s).locator("option").evaluateAll((os) => os.map((o) => o.value));
         for (const o of opts) {
-          await selects.nth(s).selectOption(o);
-          await viz.locator(".viz-scrub").evaluate((r) => {
-            r.value = r.max;
-            r.dispatchEvent(new Event("input"));
-          });
-        }
-        await selects.nth(s).selectOption(opts[0]);
-      }
-      const buttons = viz.locator(".viz-action");
-      for (let b = 0; b < (await buttons.count()); b++) {
-        await buttons.nth(b).click();
-        await viz.locator(".viz-scrub").evaluate((r) => {
-          r.value = r.max;
-          r.dispatchEvent(new Event("input"));
-        });
-        const cap = await viz.locator(".viz-caption").evaluate((n) => (n.classList.contains("is-error") ? "" : n.textContent));
-        if (!cap.trim()) {
-          const text = await viz.locator(".viz-caption").textContent();
-          // Friendly input errors are fine; anything else is a bug.
-          if (!/Type|empty|holds up to|Add at least|nothing|not in|already|Pick|between|must|at most|least|only/i.test(text)) {
-            errors.push(`visual ${v + 1}, button "${await buttons.nth(b).textContent()}": ${text}`);
+          await choose(s, o);
+          await toEnd();
+          await checkCaption(`option ${o}`);
+          await pressAll(`option ${o}`);
+          // Selects this option reveals get their own options tried too.
+          for (let t = 0; t < nSel; t++) {
+            if (t === s || visibleAtDefaults[t] || !(await shown(t))) continue;
+            const inner = await selects.nth(t).locator("option").evaluateAll((os) => os.map((x) => x.value));
+            for (const io of inner) {
+              await choose(t, io);
+              await toEnd();
+              await checkCaption(`option ${o}, then ${io}`);
+              await pressAll(`option ${o}, then ${io}`);
+            }
+            await choose(t, defaults[t]);
           }
+        }
+        await choose(s, defaults[s]);
+      }
+      const ranges = viz.locator(".viz-inputs input[type=range]");
+      for (let r = 0; r < (await ranges.count()); r++) {
+        for (const end of ["min", "max"]) {
+          await ranges.nth(r).evaluate((el, which) => {
+            el.value = el[which];
+            el.dispatchEvent(new Event("input"));
+            el.dispatchEvent(new Event("change"));
+          }, end);
+          await toEnd();
+          await checkCaption(`slider ${r + 1} at ${end}`);
+          await pressAll(`slider ${r + 1} at ${end}`);
         }
       }
     }

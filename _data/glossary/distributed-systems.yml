@@ -1,0 +1,748 @@
+# Glossary for the Distributed Systems track. Rendered by
+# _includes/glossary-list.html and shown in place by assets/js/glossary.js.
+# `local` forms are everyday words: they are matched only on pages in the
+# same section as the home page.
+
+- term: "ABA problem"
+  also: ["ABA"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A value changes from A to B and back to A, and a compare-and-swap wrongly concludes that nothing happened."
+- term: "acceptor"
+  also: ["acceptors"]
+  home: /distributed-systems/consensus/paxos/
+  definition: "In Paxos, a node that votes on proposals and remembers what it has promised and accepted."
+- term: "actor"
+  also: ["actors", "actor model"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A unit with private state, a mailbox and a handler that processes one message at a time."
+- term: "anti-entropy"
+  home: /distributed-systems/scaling/gossip/
+  definition: "A background process in which replicas compare their data and repair any differences."
+- term: "asynchronous replication"
+  also: ["asynchronous"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The leader confirms the write to the client first and sends it to followers afterwards."
+- term: "at-least-once"
+  home: /distributed-systems/scaling/the-log/
+  definition: "A delivery guarantee: every message is delivered, possibly more than once."
+- term: "at-most-once"
+  home: /distributed-systems/scaling/the-log/
+  definition: "A delivery guarantee: no message is delivered twice, but some may be lost."
+- term: "atomic"
+  also: ["atomically"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Indivisible. An atomic operation happens completely or not at all, and nothing can observe it half done."
+- term: "atomic commit"
+  home: /distributed-systems/transactions/two-phase-commit/
+  definition: "All participants in a transaction commit, or all abort. Never some of each."
+- term: "availability"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "The fraction of time a system is able to do its job."
+- term: "backoff"
+  also: ["exponential backoff"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "Waiting longer before each retry, usually doubling the wait every time."
+- term: "backpressure"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A slow receiver making the sender slow down, instead of letting unfinished work pile up."
+- term: "ballot number"
+  also: ["ballot", "ballots", "ballot numbers", "proposal number"]
+  home: /distributed-systems/consensus/paxos/
+  definition: "A unique, increasing number attached to each attempt in Paxos. A higher number overrides a lower one."
+- term: "bounded buffer"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A queue with a maximum size, shared between threads that add items and threads that remove them."
+- term: "busy-waiting"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "Checking a condition over and over in a tight loop, using a whole processor core while waiting."
+- term: "Byzantine fault"
+  also: ["Byzantine", "Byzantine faults"]
+  home: /distributed-systems/consensus/byzantine-faults/
+  definition: "A failure in which a node does not just stop but behaves arbitrarily: sends wrong, conflicting or malicious messages."
+- term: "CAP theorem"
+  also: ["CAP"]
+  home: /distributed-systems/replication/cap-and-pacelc/
+  definition: "During a network partition a replicated system must choose: refuse some requests, or risk answering with out-of-date data."
+- term: "causal consistency"
+  also: ["causal"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Everyone sees an effect only after its cause. Unrelated updates may be seen in different orders."
+- term: "channel"
+  also: ["channels"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A queue that threads send values into and receive values from, used in place of shared variables."
+- term: "chaos engineering"
+  home: /distributed-systems/operations/testing/
+  definition: "Deliberately injecting failures into a running system to check that it copes."
+- term: "check-then-act"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Testing a condition and then acting on it as two separate steps, so that the condition may have changed in between."
+- term: "circuit breaker"
+  also: ["circuit breakers"]
+  home: /distributed-systems/operations/overload/
+  definition: "A client-side switch that stops calling a failing service for a while and fails fast instead."
+- term: "clock drift"
+  also: ["drift", "drifts"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The rate at which a clock runs fast or slow."
+- term: "clock skew"
+  also: ["skew"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The difference between two clocks at the same instant."
+- term: "commit index"
+  home: /distributed-systems/consensus/replicated-log/
+  definition: "The position in the log up to which entries are known to be safely stored on a majority."
+- term: "commit wait"
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "Waiting out the clock's uncertainty before reporting a transaction as committed, so that timestamp order matches real order."
+- term: "committed"
+  home: /distributed-systems/consensus/raft-log-replication/
+  definition: "Stored on enough replicas that it can never be lost or changed. Only committed entries are applied."
+- term: "compare-and-swap"
+  also: ["CAS"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "One indivisible operation: \"set this to the new value, but only if it still holds the value I expect\". Reports whether it worked."
+- term: "compensating action"
+  also: ["compensation", "compensating actions"]
+  home: /distributed-systems/transactions/sagas/
+  definition: "The undo step for one stage of a saga, such as a refund for a charge."
+- term: "concurrency"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Several tasks in progress over the same period, taking turns or truly at once."
+- term: "concurrent events"
+  also: ["concurrent"]
+  local: ["concurrent"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "Two events where neither could have influenced the other. Not the same as \"at the same time\"."
+- term: "condition variable"
+  also: ["condition variables"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "An object a thread can sleep on until another thread signals that something has changed. Always used with a lock."
+- term: "conditional write"
+  also: ["conditional writes"]
+  home: /distributed-systems/frontier/object-storage/
+  definition: "A write that succeeds only if the object is still in the state the writer last saw. Compare-and-swap for a file."
+- term: "consensus"
+  home: /distributed-systems/consensus/the-problem/
+  definition: "Getting a group of machines to agree on one value, so that the decision stands even if some of them fail."
+- term: "consistency model"
+  also: ["consistency models"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "A precise statement of what a client may observe when it reads from a replicated system."
+- term: "consistent hashing"
+  home: /distributed-systems/scaling/consistent-hashing/
+  definition: "A way of assigning keys to servers so that adding or removing one server moves only a small share of the keys."
+- term: "consumer group"
+  also: ["consumer groups"]
+  home: /distributed-systems/scaling/the-log/
+  definition: "A set of readers that share the work of reading a log, each record going to one of them."
+- term: "coordination service"
+  also: ["coordination services"]
+  home: /distributed-systems/consensus/locks-and-leases/
+  definition: "A small, strongly consistent store, such as etcd or ZooKeeper, that other systems use for locks, leader election and configuration."
+- term: "coordinator"
+  home: /distributed-systems/transactions/two-phase-commit/
+  definition: "The node that runs two-phase commit and makes the final decision."
+- term: "CRDT"
+  also: ["CRDTs", "conflict-free replicated data type"]
+  home: /distributed-systems/replication/crdts/
+  definition: "A data type designed so that replicas can be updated independently and always merge to the same result."
+- term: "critical section"
+  also: ["critical sections"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A stretch of code that must not be run by two threads at once."
+- term: "CSP"
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "Communicating sequential processes: the style of concurrency built on channels, from Hoare's 1978 paper."
+- term: "data race"
+  also: ["data races"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "Two threads touching the same variable at the same time, at least one of them writing, with nothing coordinating them."
+- term: "deadline"
+  also: ["deadlines"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "The moment after which a request's answer is no longer wanted, passed along so that nobody works on it past that point."
+- term: "deadlock"
+  also: ["deadlocks"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A group of threads each waiting for something another in the group holds, so that none can ever continue."
+- term: "deterministic"
+  home: /distributed-systems/consensus/replicated-log/
+  definition: "Always producing the same result from the same input. No dependence on time, randomness or thread scheduling."
+- term: "deterministic simulation testing"
+  also: ["deterministic simulation"]
+  home: /distributed-systems/operations/testing/
+  definition: "Running a whole distributed system inside one simulated, repeatable world, so that any failure found can be replayed exactly."
+- term: "distributed SQL"
+  home: /distributed-systems/transactions/distributed-sql/
+  definition: "A database that offers ordinary SQL transactions while spreading data over many machines with consensus underneath."
+- term: "distributed system"
+  also: ["distributed systems"]
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "Several computers that work together over a network and appear to their users as one system."
+- term: "dual-write problem"
+  also: ["dual write"]
+  home: /distributed-systems/transactions/sagas/
+  definition: "Updating two systems, such as a database and a message queue, with nothing to make both updates happen or neither."
+- term: "durable execution"
+  home: /distributed-systems/frontier/durable-execution/
+  definition: "Running ordinary code so that it survives crashes, by recording each completed step and skipping it on restart."
+- term: "election timeout"
+  home: /distributed-systems/consensus/raft-leader-election/
+  definition: "How long a Raft follower waits without hearing from a leader before it starts an election."
+- term: "end-to-end argument"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A guarantee can only be fully provided by the two ends of a conversation. Layers in between can help performance but cannot replace the check."
+- term: "EPaxos"
+  home: /distributed-systems/consensus/after-raft/
+  definition: "A leaderless consensus protocol in which any replica can commit a command, and only commands that conflict need ordering."
+- term: "epoch"
+  also: ["epochs"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "A number that goes up every time leadership changes, used to recognise and reject messages from an old leader."
+- term: "equivocation"
+  home: /distributed-systems/consensus/byzantine-faults/
+  definition: "Telling different nodes different things about the same decision."
+- term: "ETag"
+  home: /distributed-systems/frontier/object-storage/
+  definition: "An identifier an object store gives each version of an object, used to say \"only if it is still this version\"."
+- term: "event time"
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "When something actually happened, according to the device that recorded it."
+- term: "eventual consistency"
+  also: ["eventually consistent", "eventual"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "If writes stop, all replicas end up with the same value. Nothing is promised about what you read before then."
+- term: "exactly-once"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "The effect of each message happens once. Achieved by retrying until delivered and making the receiver ignore duplicates."
+- term: "failover"
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Promoting a follower to leader after the old leader fails."
+- term: "failure detector"
+  also: ["failure detection"]
+  home: /distributed-systems/scaling/gossip/
+  definition: "A component that guesses, from missing replies, which nodes have failed. It can be wrong."
+- term: "fanout"
+  home: /distributed-systems/scaling/gossip/
+  definition: "How many others each node contacts per round."
+- term: "fault injection"
+  home: /distributed-systems/operations/testing/
+  definition: "Making parts of a system fail on purpose: dropping messages, crashing nodes, filling disks."
+- term: "fencing token"
+  also: ["fencing tokens", "fencing"]
+  home: /distributed-systems/consensus/locks-and-leases/
+  definition: "A number that increases every time a lock is granted. The protected resource rejects any request carrying an older number."
+- term: "Flexible Paxos"
+  home: /distributed-systems/consensus/after-raft/
+  definition: "The observation that only the leader-election quorum and the replication quorum need to overlap, so they may be different sizes."
+- term: "FLP"
+  also: ["FLP result", "FLP impossibility"]
+  home: /distributed-systems/consensus/the-problem/
+  definition: "The 1985 proof that no protocol can guarantee agreement in a network with no timing limits if even one machine may crash."
+- term: "follower"
+  also: ["followers", "secondary"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "A replica that copies the leader's changes. Also called a secondary or a standby."
+- term: "garbage collector"
+  also: ["garbage collection"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "The part of a language runtime that reclaims memory automatically once nothing refers to it."
+- term: "generator"
+  also: ["generators"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A Python function that can pause at a `yield` and be resumed later. This track uses generators as hand-controlled threads."
+- term: "GIL"
+  also: ["global interpreter lock"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A lock inside the standard Python interpreter that lets only one thread run Python code at a time."
+- term: "goodput"
+  home: /distributed-systems/operations/overload/
+  definition: "The useful work a system completes: responses that arrive in time for someone who still wants them."
+- term: "gossip"
+  home: /distributed-systems/scaling/gossip/
+  definition: "Spreading information by having each node regularly tell a few randomly chosen others."
+- term: "happened before"
+  also: ["happened-before"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "Event A happened before event B if A could have influenced B: same node and earlier, or connected by a chain of messages."
+- term: "happens-before"
+  also: ["happens before"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "The ordering a memory model guarantees: if A happens before B, then B is certain to see A's effects."
+- term: "hash function"
+  also: ["hash", "hashing"]
+  home: /distributed-systems/scaling/partitioning/
+  definition: "A function that turns any input into a number that looks random but is always the same for the same input."
+- term: "heartbeat"
+  also: ["heartbeats"]
+  home: /distributed-systems/consensus/raft-leader-election/
+  definition: "A small message sent regularly to say \"I am still here\"."
+- term: "hedged request"
+  also: ["hedged requests", "hedging"]
+  home: /distributed-systems/operations/overload/
+  definition: "Sending a second copy of a slow request to another server and using whichever answer comes first."
+- term: "hinted handoff"
+  home: /distributed-systems/replication/quorums/
+  definition: "A stand-in node keeping a write for an unreachable replica and passing it on when that replica returns."
+- term: "hot spot"
+  also: ["hot key", "hot keys", "hot spots"]
+  home: /distributed-systems/scaling/partitioning/
+  definition: "One partition or key that receives far more traffic than the rest."
+- term: "hybrid logical clock"
+  also: ["HLC", "hybrid logical clocks"]
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "A timestamp that stays close to real time and still never runs backwards, by combining a physical clock with a logical counter."
+- term: "idempotency key"
+  also: ["idempotency keys"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A unique identifier a client attaches to a request so that the server can recognise a retry and not repeat the work."
+- term: "idempotent"
+  also: ["idempotence", "idempotency"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "Safe to do more than once: repeating the operation leaves the same result as doing it once."
+- term: "in doubt"
+  home: /distributed-systems/transactions/two-phase-commit/
+  definition: "A participant that has voted yes and has not yet heard the decision. It can neither commit nor abort on its own."
+- term: "in-sync replicas"
+  also: ["ISR"]
+  home: /distributed-systems/scaling/the-log/
+  definition: "In Kafka, the followers that are fully caught up with the leader. A write counts as committed once all of them have it."
+- term: "interleaving"
+  also: ["interleavings"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "One particular order in which the steps of several threads are mixed together."
+- term: "invariant"
+  also: ["invariants"]
+  home: /distributed-systems/operations/testing/
+  definition: "A statement that must be true at all times, such as \"at most one leader per term\"."
+- term: "isolation level"
+  also: ["isolation levels", "isolation"]
+  home: /distributed-systems/transactions/isolation/
+  definition: "How much one transaction is allowed to see of another that is running at the same time."
+- term: "jitter"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A random amount added to a wait so that many clients do not all retry at the same instant."
+- term: "journal"
+  home: /distributed-systems/frontier/durable-execution/
+  definition: "The stored record of every step a workflow has completed and what each returned."
+- term: "Lamport clock"
+  also: ["Lamport timestamp", "Lamport timestamps", "Lamport clocks"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "A single counter per node, increased on every event and carried on every message, so that a cause always has a smaller number than its effect."
+- term: "last write wins"
+  also: ["last-writer-wins", "LWW"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "Resolving a conflict by keeping the write with the latest timestamp and discarding the other."
+- term: "latency"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "How long one request takes, from sending it to receiving the reply."
+- term: "leader"
+  also: ["leaders", "primary"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The replica that accepts writes and tells the others what to apply. Also called the primary."
+- term: "learner"
+  also: ["learners"]
+  home: /distributed-systems/consensus/raft-in-production/
+  definition: "A server that receives the log but does not vote, used to bring a new member up to date safely."
+- term: "lease"
+  also: ["leases"]
+  home: /distributed-systems/consensus/locks-and-leases/
+  definition: "A lock that expires on its own after a set time, so that a crashed holder cannot keep it for ever."
+- term: "linearizability"
+  also: ["linearizable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "The strongest single-object guarantee: the system behaves as if there were one copy and every operation took effect at one instant between its start and its end."
+- term: "livelock"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "Threads that keep reacting to each other and stay busy without making progress."
+- term: "liveness"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A property of the form \"something good eventually happens\", such as \"every request eventually gets an answer\"."
+- term: "load shedding"
+  home: /distributed-systems/operations/overload/
+  definition: "Deliberately rejecting some requests early so that the rest can still be served well."
+- term: "local-first"
+  home: /distributed-systems/replication/crdts/
+  definition: "Software that keeps the working copy of the data on the user's device and synchronises with others in the background."
+- term: "lock"
+  also: ["locks", "mutex", "mutexes"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "An object that one thread at a time can hold. Others who want it wait until it is released. Also called a mutex."
+- term: "lock-free"
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A guarantee that some thread always makes progress, even if others are paused at any point."
+- term: "log"
+  also: ["logs", "replication log"]
+  local: ["log", "logs"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "An ordered list of records that is only ever added to at the end. A replication log is the list of changes a leader sends to its followers."
+- term: "log compaction"
+  home: /distributed-systems/scaling/the-log/
+  definition: "Shrinking a log by discarding entries that later entries have made unnecessary."
+- term: "log entry"
+  also: ["entry", "entries"]
+  local: ["entry", "entries"]
+  home: /distributed-systems/consensus/raft-log-replication/
+  definition: "One command in the replicated log, stored with its position and the term in which it was created."
+- term: "logical clock"
+  also: ["logical clocks"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "A counter that orders events without reading the time of day."
+- term: "lost update"
+  also: ["lost updates"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Two writers each read a value, change it and write it back, and one change silently overwrites the other."
+- term: "lost wake-up"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A signal sent just before the waiting thread falls asleep, so that nobody is left to wake it."
+- term: "mailbox"
+  also: ["mailboxes"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "The queue in which messages for one actor wait to be handled."
+- term: "majority"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "More than half. Two majorities of the same group always overlap in at least one member."
+- term: "manifest"
+  home: /distributed-systems/frontier/object-storage/
+  definition: "A file listing which data files make up the current state of a table."
+- term: "MapReduce"
+  also: ["map", "reduce"]
+  local: ["map", "reduce"]
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "A way to process huge data sets: a map function handles records independently, and a reduce function combines the results for each key."
+- term: "membership change"
+  also: ["membership"]
+  home: /distributed-systems/consensus/raft-in-production/
+  definition: "Adding or removing servers from a consensus group while it keeps running."
+- term: "memory barrier"
+  also: ["memory barriers", "fence"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "An instruction that makes a core's pending writes reach memory before it continues. Also called a fence."
+- term: "memory model"
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "A language's or processor's rules for when a value written by one thread becomes visible to another."
+- term: "message"
+  local: ["message"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A piece of data sent from one thread, actor or machine to another."
+- term: "metastable failure"
+  also: ["metastable"]
+  home: /distributed-systems/operations/overload/
+  definition: "An outage that keeps itself going after its trigger has gone, because the system's own reaction, such as retries, sustains the overload."
+- term: "model checker"
+  also: ["model checking"]
+  home: /distributed-systems/operations/testing/
+  definition: "A tool that explores every reachable state of a small model of a design and reports any that break a stated rule."
+- term: "monitor"
+  also: ["monitors"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A lock packaged together with the condition variables threads wait on."
+- term: "monotonic clock"
+  home: /distributed-systems/time/physical-clocks/
+  definition: "A clock that only moves forwards at a steady rate. Good for measuring durations, meaningless as a date."
+- term: "Multi-Paxos"
+  home: /distributed-systems/consensus/replicated-log/
+  definition: "Paxos run once per log slot, with a stable leader so that the first phase is skipped most of the time."
+- term: "mutual exclusion"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "The guarantee that at most one thread is inside a critical section at any moment."
+- term: "MVCC"
+  also: ["multi-version concurrency control"]
+  home: /distributed-systems/transactions/isolation/
+  definition: "Keeping several versions of each row so that readers see a consistent picture without blocking writers."
+- term: "node"
+  also: ["nodes"]
+  local: ["node", "nodes"]
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "One computer taking part in a distributed system. Also called a server or a machine."
+- term: "NTP"
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The Network Time Protocol, which computers use to set their clocks from more accurate ones over the network."
+- term: "object storage"
+  also: ["object store", "object stores"]
+  home: /distributed-systems/frontier/object-storage/
+  definition: "A service, such as Amazon S3, that stores whole files under names and is reached over HTTP."
+- term: "offset"
+  also: ["offsets"]
+  home: /distributed-systems/scaling/the-log/
+  definition: "A record's position in a log. A reader keeps track of the offset it has reached."
+- term: "optimistic concurrency"
+  also: ["optimistic"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Do the work without locking, and check at the end that nobody interfered. Retry if they did."
+- term: "outbox"
+  also: ["outbox pattern"]
+  home: /distributed-systems/transactions/sagas/
+  definition: "Writing a message into a table in the same database transaction as the change it announces, and sending it afterwards."
+- term: "PACELC"
+  home: /distributed-systems/replication/cap-and-pacelc/
+  definition: "An extension of CAP: during a partition choose availability or consistency, and otherwise choose low latency or consistency."
+- term: "parallelism"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Several tasks running at the same instant on different processor cores."
+- term: "partial failure"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "Some parts of a system have failed while others keep running, and the working parts cannot be sure which is which."
+- term: "partial order"
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "An ordering in which some pairs of items are not ordered relative to each other at all."
+- term: "partial synchrony"
+  home: /distributed-systems/consensus/the-problem/
+  definition: "The realistic assumption that the network misbehaves for a while but eventually delivers messages within some time limit."
+- term: "partition"
+  also: ["network partition", "partitions"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "A network fault that splits the nodes into groups that cannot reach each other. (Also used for one piece of a split-up data set, see shard.)"
+- term: "Paxos"
+  home: /distributed-systems/consensus/paxos/
+  definition: "The first proven consensus protocol, by Leslie Lamport. Two phases: win a promise from a majority, then ask a majority to accept a value."
+- term: "pessimistic concurrency"
+  also: ["pessimistic"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Lock first so that nobody can interfere, then do the work."
+- term: "pre-vote"
+  home: /distributed-systems/consensus/raft-in-production/
+  definition: "A trial election in Raft that checks whether a candidate could win before it disturbs a working leader."
+- term: "process"
+  also: ["processes"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A running program with its own private memory. Two processes cannot see each other's variables."
+- term: "processing time"
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "When the system got round to handling the record."
+- term: "proposer"
+  also: ["proposers"]
+  home: /distributed-systems/consensus/paxos/
+  definition: "In Paxos, a node that tries to get a value chosen."
+- term: "quorum"
+  also: ["quorums"]
+  home: /distributed-systems/replication/quorums/
+  definition: "The minimum number of replicas that must take part in an operation, chosen so that any two quorums share at least one member."
+- term: "race condition"
+  also: ["race conditions"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A bug in which the result depends on the timing or order of events you do not control."
+- term: "Raft"
+  home: /distributed-systems/consensus/raft-leader-election/
+  definition: "A consensus protocol designed to be understandable. One elected leader orders all entries, and followers copy its log."
+- term: "read repair"
+  home: /distributed-systems/replication/quorums/
+  definition: "Fixing out-of-date replicas at the moment a read notices that they disagree."
+- term: "read-your-writes"
+  also: ["read your writes"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "After you write something, your own later reads always show it."
+- term: "rebalancing"
+  home: /distributed-systems/scaling/partitioning/
+  definition: "Moving data between machines when machines are added or removed, or when load is uneven."
+- term: "replay"
+  home: /distributed-systems/scaling/the-log/
+  definition: "Reading a log again from an earlier position to rebuild state or reprocess data."
+- term: "replica"
+  also: ["replicas"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "One of the copies, or the machine holding it."
+- term: "replicated state machine"
+  also: ["state machine replication", "state machine"]
+  home: /distributed-systems/consensus/replicated-log/
+  definition: "Several replicas that start in the same state and apply the same commands in the same order, and so stay identical."
+- term: "replication"
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Keeping copies of the same data on several machines."
+- term: "replication lag"
+  also: ["lag"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "How far a follower is behind the leader."
+- term: "retry budget"
+  home: /distributed-systems/operations/overload/
+  definition: "A limit on retries as a fraction of normal traffic."
+- term: "retry storm"
+  also: ["retry storms"]
+  home: /distributed-systems/operations/overload/
+  definition: "A flood of retries that adds more load to a system that is already failing because of load."
+- term: "RPC"
+  also: ["remote procedure call", "remote procedure calls"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A function call that is carried out on another machine, with the arguments and the result sent as messages."
+- term: "safety"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A property of the form \"nothing bad ever happens\", such as \"two threads are never in the critical section together\"."
+- term: "saga"
+  also: ["sagas"]
+  home: /distributed-systems/transactions/sagas/
+  definition: "A long operation carried out as a chain of small transactions, each with an undo step to run if a later one fails."
+- term: "schedule"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "In this track's programs, a list saying which thread takes each step. Replaying it reproduces a run exactly."
+- term: "scheduler"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "The part of the operating system or runtime that decides which thread runs next, and for how long."
+- term: "seed"
+  also: ["seeds"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "The starting number given to a random number generator. The same seed always produces the same sequence, so a run can be repeated."
+- term: "semaphore"
+  also: ["semaphores"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A counter of permits. Taking one waits if none are left. Used to limit how many threads do something at once."
+- term: "sequential consistency"
+  also: ["sequentially consistent"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "The result is the same as if all operations had run one at a time in some single order that respects each thread's own order."
+- term: "serializability"
+  also: ["serializable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Transactions behave as if they had run one after another in some order, with no overlap."
+- term: "sharding"
+  also: ["shard", "shards", "sharded", "partitioning"]
+  home: /distributed-systems/scaling/partitioning/
+  definition: "Splitting a data set into pieces, called shards or partitions, that live on different machines."
+- term: "shared-nothing"
+  home: /distributed-systems/frontier/object-storage/
+  definition: "An architecture in which each node owns its own disk and data, and nothing is shared between nodes."
+- term: "shuffle"
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "The step that brings together all records with the same key before they are reduced."
+- term: "siblings"
+  home: /distributed-systems/time/vector-clocks/
+  definition: "Two or more concurrent versions of a value that a store keeps side by side until someone merges them."
+- term: "side effect"
+  also: ["side effects"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "A change a piece of code makes to the outside world, such as charging a card or sending an email."
+- term: "sloppy quorum"
+  home: /distributed-systems/replication/quorums/
+  definition: "Accepting a write on any reachable nodes when the proper ones are unreachable, to stay available at the cost of the overlap guarantee."
+- term: "snapshot"
+  also: ["snapshots"]
+  home: /distributed-systems/consensus/raft-in-production/
+  definition: "A saved copy of the whole state at one point, which lets the log before that point be thrown away."
+- term: "snapshot isolation"
+  home: /distributed-systems/transactions/isolation/
+  definition: "Each transaction reads from a frozen picture of the data taken when it started, and two transactions that write the same row cannot both commit."
+- term: "split brain"
+  also: ["split-brain"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Two nodes both believing they are the leader and both accepting writes."
+- term: "split vote"
+  also: ["split votes"]
+  home: /distributed-systems/consensus/the-problem/
+  definition: "A vote in which no option reaches a majority."
+- term: "spurious wake-up"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A waiting thread waking although nobody signalled it. Allowed by most systems, which is one reason to recheck the condition."
+- term: "stale read"
+  also: ["stale reads"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "A read that returns an older value although a newer one has already been confirmed."
+- term: "starvation"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "One thread never getting its turn because others always get in first."
+- term: "stateless"
+  home: /distributed-systems/frontier/object-storage/
+  definition: "Keeping no data of its own between requests, so that any instance can be replaced by another."
+- term: "store buffer"
+  also: ["store buffers"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "A small private queue in each processor core where writes wait before reaching shared memory."
+- term: "strict serializability"
+  also: ["strictly serializable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Serializable, and the order also matches real time: a transaction that finished before another began comes first."
+- term: "strong eventual consistency"
+  home: /distributed-systems/replication/crdts/
+  definition: "Replicas that have received the same set of updates are in the same state, whatever order the updates arrived in."
+- term: "supervisor"
+  also: ["supervisors"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "An actor whose job is to notice when another actor has died and start a replacement."
+- term: "SWIM"
+  home: /distributed-systems/scaling/gossip/
+  definition: "A membership protocol that checks one random node per round, asks others to double-check before suspecting it, and spreads the result by gossip."
+- term: "Sybil attack"
+  home: /distributed-systems/consensus/byzantine-faults/
+  definition: "One attacker pretending to be many independent participants in order to outvote the honest ones."
+- term: "synchronous replication"
+  also: ["synchronous"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The leader waits for a follower to confirm a write before telling the client it succeeded."
+- term: "tail latency"
+  home: /distributed-systems/operations/overload/
+  definition: "The response time of the slowest few requests. Often quoted as the 99th percentile: the time that 99% of requests beat."
+- term: "term"
+  also: ["terms"]
+  local: ["term", "terms"]
+  home: /distributed-systems/consensus/raft-leader-election/
+  definition: "Raft's numbered periods of leadership. Each term has at most one leader, and a higher term always wins."
+- term: "thread"
+  also: ["threads"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "One sequence of steps running inside a program. Several threads in one program share the same memory."
+- term: "time-of-day clock"
+  also: ["wall clock", "wall-clock"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The clock that tells the date and time. It can jump forwards or backwards when it is corrected."
+- term: "timeout"
+  also: ["timeouts"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "Giving up waiting for a reply after a set time. A timeout says the reply did not arrive. It does not say what happened."
+- term: "timestamp oracle"
+  home: /distributed-systems/transactions/distributed-sql/
+  definition: "One service that hands out increasing timestamps to every transaction in a cluster."
+- term: "TLA+"
+  home: /distributed-systems/operations/testing/
+  definition: "A language for describing a system's design precisely enough for a model checker to explore it."
+- term: "tombstone"
+  also: ["tombstones"]
+  home: /distributed-systems/replication/crdts/
+  definition: "A marker recording that something was deleted, kept so that the deletion is not undone by an older copy."
+- term: "topic"
+  also: ["topics"]
+  home: /distributed-systems/scaling/the-log/
+  definition: "A named log in Kafka and similar systems."
+- term: "total order"
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "An ordering in which every pair of items has a definite first and second."
+- term: "transaction"
+  also: ["transactions"]
+  home: /distributed-systems/transactions/isolation/
+  definition: "A group of operations that take effect together or not at all."
+- term: "TrueTime"
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "Google's clock service, which returns an interval guaranteed to contain the true time instead of a single value."
+- term: "two-phase commit"
+  also: ["2PC"]
+  home: /distributed-systems/transactions/two-phase-commit/
+  definition: "A protocol for atomic commit: a coordinator asks every participant to prepare, and tells them all to commit only if every one agreed."
+- term: "vector clock"
+  also: ["vector clocks", "version vector", "version vectors"]
+  home: /distributed-systems/time/vector-clocks/
+  definition: "One counter per node, kept as a list. Comparing two lists tells you whether one event came before the other or the two are concurrent."
+- term: "virtual node"
+  also: ["virtual nodes", "vnodes"]
+  home: /distributed-systems/scaling/consistent-hashing/
+  definition: "One of many positions a single server takes on a consistent hashing ring, to even out its share."
+- term: "wait-free"
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A stronger guarantee that every thread finishes within a bounded number of its own steps."
+- term: "watermark"
+  also: ["watermarks"]
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "A stream processor's estimate that it has now seen all records up to a certain event time."
+- term: "window"
+  also: ["windows"]
+  local: ["window", "windows"]
+  home: /distributed-systems/scaling/batch-and-stream/
+  definition: "A slice of a never-ending stream, usually by time, over which a result is computed."
+- term: "workflow"
+  also: ["workflows"]
+  home: /distributed-systems/frontier/durable-execution/
+  definition: "A function run under durable execution. It may last seconds or months."
+- term: "write intent"
+  also: ["intent", "intents"]
+  home: /distributed-systems/transactions/distributed-sql/
+  definition: "A provisional value written by a transaction that has not committed yet, visible as \"someone is working here\"."
+- term: "write skew"
+  home: /distributed-systems/transactions/isolation/
+  definition: "Two transactions each read the same data, each make a change that is fine alone, and together break a rule."

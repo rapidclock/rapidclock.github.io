@@ -1,0 +1,10 @@
+{%- comment -%}
+  Sets `page_track` to the id of the track this page belongs to (a file in
+  _data/tracks/ whose root is a prefix of the page URL), or to nil.
+{%- endcomment -%}
+{%- assign page_track = nil -%}
+{%- for pair in site.data.tracks -%}
+{%- assign tr = pair[1] -%}
+{%- assign prefix = page.url | slice: 0, tr.root.size -%}
+{%- if prefix == tr.root -%}{%- assign page_track = pair[0] -%}{%- endif -%}
+{%- endfor -%}

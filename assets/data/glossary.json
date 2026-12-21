@@ -1,0 +1,13 @@
+---
+layout: null
+---
+{
+{%- for pair in site.data.glossary %}
+  {{ pair[0] | jsonify }}: [
+  {%- for t in pair[1] %}
+    {%- assign hd = site.docs | where: "url", t.home | first %}
+    {"term": {{ t.term | jsonify }}, "also": {% if t.also %}{{ t.also | jsonify }}{% else %}[]{% endif %}, "local": {% if t.local %}{{ t.local | jsonify }}{% else %}[]{% endif %}, "auto": {% if t.auto == false %}false{% else %}true{% endif %}, "home": {{ t.home | relative_url | jsonify }}, "homeTitle": {{ hd.title | default: "" | jsonify }}, "definition": {{ t.definition | jsonify }}}{% unless forloop.last %},{% endunless %}
+  {%- endfor %}
+  ]{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+}

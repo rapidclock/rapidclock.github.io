@@ -17,6 +17,18 @@
       </main>
     </div>
     <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+    {% include page-track.html %}
+    {% if page_track %}
+    <script type="application/json" id="track-data">{"id": {{ page_track | jsonify }}, "routes": [{% assign tr = site.data.tracks[page_track] %}{% assign rsep = "" %}{% for r in tr.routes %}{% if r.pages and r.pages != "all" %}{{ rsep }}{"id": {{ r.id | jsonify }}, "title": {{ r.title | jsonify }}, "pages": [{% for u in r.pages %}{{ u | relative_url | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}]}{% assign rsep = ", " %}{% endif %}{% endfor %}], "pages": {% include track-pages-json.html track=page_track %}}</script>
+    <script type="module" src="{{ '/assets/js/track.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+    {% if site.data.glossary[page_track] %}<script type="module" src="{{ '/assets/js/glossary.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
+    {% endif %}
+    {% if page.math %}
+    <link rel="stylesheet" href="{{ '/assets/vendor/katex/katex.min.css' | relative_url }}" />
+    <script defer src="{{ '/assets/vendor/katex/katex.min.js' | relative_url }}"></script>
+    <script defer src="{{ '/assets/vendor/katex/contrib/auto-render.min.js' | relative_url }}"></script>
+    <script defer src="{{ '/assets/js/math.js' | relative_url }}"></script>
+    {% endif %}
     {% if content contains 'data-viz=' %}<script type="module" src="{{ '/assets/js/viz/engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
   </body>
 </html>

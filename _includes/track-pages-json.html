@@ -1,0 +1,17 @@
+{%- comment -%} JSON list of a track's pages from the navigation: url, title, short title, column, row, prereqs, time, level. {%- endcomment -%}
+{%- assign tr = site.data.tracks[include.track] -%}
+{%- assign root_nav = site.data.navigation | where: "url", tr.root | first -%}
+[
+{%- assign sep = "" -%}
+{%- for stage in root_nav.children -%}
+{%- if stage.children -%}
+{%- assign col = stage.url | split: "/" | last -%}
+{%- for pg in stage.children -%}
+{%- assign d = site.docs | where: "url", pg.url | first -%}
+{%- assign ov = tr.nodes[pg.url] -%}
+{{ sep }}{"url": {{ pg.url | relative_url | jsonify }}, "title": {{ d.title | default: pg.title | jsonify }}, "short": {{ pg.title | jsonify }}, "column": {{ ov.column | default: col | jsonify }}, "row": {{ ov.row | default: forloop.index0 | jsonify }}, "prereqs": [{% for u in d.prereqs %}{{ u | relative_url | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}], "time": {{ d.time | default: "" | jsonify }}, "level": {{ d.level | default: "" | jsonify }}}
+{%- assign sep = ", " -%}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
+]

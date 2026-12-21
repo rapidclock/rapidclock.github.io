@@ -4,3 +4,15 @@ http://localhost
 ^https://rapidclock\.github\.io
 # "Edit this page" links point at master, so pages added in a PR 404 until it merges.
 ^https://github\.com/rapidclock/rapidclock\.github\.io/(blob|edit)/master/
+# ACM and IEEE answer automated link checkers with 403 (bot protection), so
+# their DOIs cannot be checked from CI. Paper links live in _data/papers.yml.
+^https://doi\.org/10\.1145/
+^https://doi\.org/10\.1109/
+^https://dl\.acm\.org/
+^https://ieeexplore\.ieee\.org/
+# LinkedIn answers automated checkers with 404 or 999 for pages that exist
+# (Jay Kreps' "The Log" essay is still served to browsers there).
+^https://engineering\.linkedin\.com/
+# The only open copy of Fidge (1988), which has no DOI, is on a Lund
+# University server that times out from CI runners.
+^https://fileadmin\.cs\.lth\.se/

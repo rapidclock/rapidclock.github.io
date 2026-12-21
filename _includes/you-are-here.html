@@ -1,0 +1,12 @@
+{%- comment -%}
+  For a page in a track: what it unlocks, plus a route bar (filled by
+  assets/js/track.js) when the reader has picked a route on the map.
+  Expects `page_track` from page-track.html.
+{%- endcomment -%}
+{%- if page_track -%}
+{%- assign tr = site.data.tracks[page_track] -%}
+{%- assign unlocks = site.docs | where_exp: "d", "d.prereqs contains page.url" -%}
+{%- if unlocks.size > 0 %}
+<div class="doc-meta-wide"><dt>Unlocks</dt><dd>{% for d in unlocks %}<a class="topic-chip" href="{{ d.url | relative_url }}">{{ d.title }}</a>{% endfor %}</dd></div>
+{%- endif -%}
+{%- endif -%}
