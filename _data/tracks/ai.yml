@@ -1,0 +1,100 @@
+# Learning map for the AI and LLMs track. Edges come from each page's
+# prereqs; see docs/authoring.md ("The learning map").
+id: ai
+title: AI and LLMs
+root: /ai/
+columns:
+  - { id: math, title: "The Maths Toolkit" }
+  - { id: search, title: "Classical AI: Search and Games" }
+  - { id: ml, title: "Classical Machine Learning" }
+  - { id: neural-networks, title: "Neural Networks" }
+  - { id: transformers, title: "Transformers" }
+  - { id: llms, title: "Large Language Models" }
+  - { id: frontier, title: "The Frontier, December 2026" }
+routes:
+  - id: gpt
+    title: "Depth first: to a working GPT"
+    blurb: "18 pages, about 5.5 hours of reading. Exactly what the GPT you build on the last of them needs."
+    pages:
+      - /ai/math/numpy/
+      - /ai/math/vectors-and-matrices/
+      - /ai/math/derivatives-and-gradients/
+      - /ai/math/probability/
+      - /ai/math/entropy-and-cross-entropy/
+      - /ai/math/gradient-descent/
+      - /ai/ml/learning-from-data/
+      - /ai/ml/linear-regression/
+      - /ai/ml/logistic-regression/
+      - /ai/neural-networks/perceptron-to-mlp/
+      - /ai/neural-networks/backpropagation/
+      - /ai/neural-networks/embeddings/
+      - /ai/transformers/language-models/
+      - /ai/transformers/tokenization/
+      - /ai/transformers/attention/
+      - /ai/transformers/transformer-architecture/
+      - /ai/transformers/sampling/
+      - /ai/transformers/build-a-gpt/
+  - id: practitioner
+    title: "Practitioner"
+    blurb: "13 pages, about 3.5 hours. A correct mental model of LLMs for engineers who use them, without the calculus or the code."
+    pages:
+      - /ai/math/vectors-and-matrices/
+      - /ai/math/probability/
+      - /ai/math/entropy-and-cross-entropy/
+      - /ai/transformers/language-models/
+      - /ai/transformers/tokenization/
+      - /ai/transformers/sampling/
+      - /ai/llms/gpt-1-2-3/
+      - /ai/llms/base-model-to-assistant/
+      - /ai/llms/retrieval-augmented-generation/
+      - /ai/llms/tools-and-agents/
+      - /ai/llms/evaluating-llms/
+      - /ai/frontier/reasoning-models/
+      - /ai/frontier/state-of-the-field/
+  - id: breadth
+    title: "Section by section"
+    blurb: "All 47 pages, about 15 hours of reading, in sidebar order."
+    pages: all
+  - id: vision
+    title: "Side quest: vision"
+    blurb: "From convolutions to image tokens to models that see."
+    pages:
+      - /ai/neural-networks/training-in-practice/
+      - /ai/neural-networks/convolutional-networks/
+      - /ai/frontier/multimodal-models/
+  - id: images
+    title: "Side quest: generating images"
+    blurb: "Two networks in competition, why that was hard to train, and how diffusion took over."
+    pages:
+      - /ai/neural-networks/training-in-practice/
+      - /ai/neural-networks/gans/
+      - /ai/frontier/multimodal-models/
+  - id: classical
+    title: "Side quest: classical AI"
+    blurb: "Search and constraint solving still run route planners, schedulers and game engines."
+    pages:
+      - /ai/search/a-star/
+      - /ai/search/constraint-satisfaction/
+      - /ai/search/game-trees/
+  - id: sequences
+    title: "Side quest: sequence models before attention"
+    blurb: "Recurrent networks, LSTM and GRU, encoder-decoder, and the bottleneck that attention removed."
+    pages:
+      - /ai/neural-networks/recurrent-networks/
+      - /ai/neural-networks/lstm-and-gru/
+      - /ai/neural-networks/sequence-to-sequence/
+      - /ai/transformers/attention/
+  - id: data
+    title: "Side quest: working with data"
+    blurb: "Cleaning, splitting and preparing data for tables and for text, and how to test honestly."
+    pages:
+      - /ai/ml/preparing-data/
+      - /ai/ml/evaluating-models/
+      - /ai/llms/training-data/
+  - id: hood
+    title: "Side quest: under the hood"
+    blurb: "Why a 2026 model is fast and affordable to serve."
+    pages:
+      - /ai/frontier/modern-transformer-stack/
+      - /ai/frontier/mixture-of-experts/
+      - /ai/frontier/efficient-inference/

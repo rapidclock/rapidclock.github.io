@@ -1,0 +1,1100 @@
+# Glossary for the AI and LLMs track. Rendered by _includes/glossary-list.html
+# and shown in place by assets/js/glossary.js. Entries with auto: false are
+# everyday words, marked by hand with {% include term.html t="..." %}.
+
+- term: "activation function"
+  also: ["activation functions"]
+  home: /ai/neural-networks/perceptron-to-mlp/
+  definition: "The simple non-linear function applied after each layer's weighted sum. Without it, stacked layers collapse into one."
+- term: "activations"
+  home: /ai/frontier/interpretability-and-safety/
+  definition: "The vectors inside a model while it processes an input."
+- term: "active parameters"
+  home: /ai/frontier/mixture-of-experts/
+  definition: "The parameters actually used to process one token, as opposed to all those stored."
+- term: "Adam"
+  home: /ai/math/gradient-descent/
+  auto: false
+  definition: "The most widely used optimiser: gradient descent with momentum and a separate, self-adjusting step size for every weight."
+- term: "admissible"
+  also: ["admissibles"]
+  home: /ai/search/a-star/
+  definition: "Said of a heuristic that never overestimates the true remaining cost. A* with one is guaranteed to find the cheapest path."
+- term: "adversarial"
+  also: ["adversarials"]
+  home: /ai/neural-networks/gans/
+  auto: false
+  definition: "Said of training in which one network's gain is another's loss."
+- term: "adversarial loss"
+  home: /ai/neural-networks/gans/
+  definition: "A loss supplied by a discriminator trained alongside the model: a learned judgement of whether an output looks real."
+- term: "agent"
+  also: ["agents"]
+  home: /ai/llms/tools-and-agents/
+  auto: false
+  definition: "A model run in a loop with tools: it requests an action, receives the result, and decides what to do next."
+- term: "alpha-beta pruning"
+  also: ["alpha-beta prunings"]
+  home: /ai/search/game-trees/
+  definition: "Skipping branches of a game tree that cannot change the minimax decision."
+- term: "approximate nearest-neighbour"
+  also: ["approximate nearest-neighbours"]
+  home: /ai/llms/retrieval-augmented-generation/
+  definition: "Search that finds vectors close to a query quickly by accepting that it may occasionally miss the very closest."
+- term: "arc consistency"
+  also: ["arc consistencies"]
+  home: /ai/search/constraint-satisfaction/
+  definition: "A check that removes any value of a variable that has no compatible value left in a neighbouring variable."
+- term: "array"
+  also: ["arrays"]
+  home: /ai/math/numpy/
+  definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+- term: "attribution graphs"
+  home: /ai/frontier/interpretability-and-safety/
+  definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
+- term: "autoregressive"
+  also: ["autoregressives"]
+  home: /ai/transformers/language-models/
+  definition: "Generating one item at a time, each conditioned on everything generated so far."
+- term: "axis"
+  home: /ai/math/numpy/
+  auto: false
+  definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 along the columns."
+- term: "backpropagation"
+  also: ["backpropagations"]
+  home: /ai/neural-networks/backpropagation/
+  definition: "Computing the gradient of the loss for every weight by applying the chain rule backward through the network, from output to input."
+- term: "backpropagation through time"
+  also: ["BPTT", "backpropagation through times"]
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "Backpropagation run backward over the steps of a sequence."
+- term: "backtracking"
+  also: ["backtrackings"]
+  home: /ai/search/constraint-satisfaction/
+  definition: "Search that tries a choice, goes on, and undoes the choice when it leads to a dead end."
+- term: "bagging"
+  also: ["baggings"]
+  home: /ai/ml/trees-and-forests/
+  definition: "Training many models on different bootstrap samples and averaging their answers."
+- term: "base model"
+  also: ["base models"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "A language model after pre-training and before any instruction tuning: it continues text and does not follow requests."
+- term: "beam search"
+  also: ["beam searchs"]
+  home: /ai/transformers/sampling/
+  definition: "Keeping the few best partial outputs at every step instead of only one."
+- term: "bias"
+  home: /ai/ml/linear-regression/
+  auto: false
+  definition: "In a model's formula, the number added after the weighted sum, which shifts the output up or down."
+- term: "bidirectional"
+  also: ["bidirectionals"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "Said of a model that reads a sequence in both directions and joins the two results."
+- term: "bigram"
+  also: ["bigrams"]
+  home: /ai/transformers/language-models/
+  definition: "A pair of adjacent tokens. A bigram model predicts the next token from the current one alone."
+- term: "binary classification"
+  also: ["binary classifications"]
+  home: /ai/ml/logistic-regression/
+  definition: "Classification with exactly two classes."
+- term: "bit"
+  also: ["bits"]
+  home: /ai/math/entropy-and-cross-entropy/
+  auto: false
+  definition: "The unit of information: one yes-or-no question's worth."
+- term: "block"
+  also: ["blocks"]
+  home: /ai/transformers/transformer-architecture/
+  auto: false
+  definition: "One layer of a transformer: attention, then a feed-forward network, each wrapped in a residual connection."
+- term: "bootstrap sample"
+  also: ["bootstrap", "bootstrap samples"]
+  home: /ai/ml/trees-and-forests/
+  auto: false
+  definition: "A new dataset made by drawing rows from the original at random, with repeats allowed, until it is the same size."
+- term: "bottleneck"
+  also: ["bottlenecks"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  auto: false
+  definition: "In an encoder-decoder, the single fixed-size vector through which everything about the input must pass."
+- term: "broadcasting"
+  also: ["broadcastings"]
+  home: /ai/math/numpy/
+  definition: "NumPy's rule for combining arrays of different shapes: sizes are lined up from the right and a size of 1 is stretched to fit."
+- term: "byte-pair encoding"
+  also: ["BPE", "byte-pair encodings"]
+  home: /ai/transformers/tokenization/
+  definition: "Building a vocabulary by repeatedly merging the most frequent adjacent pair of symbols."
+- term: "calibrated"
+  also: ["calibrateds"]
+  home: /ai/math/probability/
+  definition: "A model is calibrated when the things it calls 70% likely happen about 70% of the time."
+- term: "calibration set"
+  also: ["calibration sets"]
+  home: /ai/frontier/efficient-inference/
+  definition: "A small sample of representative inputs used to choose how a model is quantised."
+- term: "catastrophic forgetting"
+  also: ["catastrophic forgettings"]
+  home: /ai/llms/fine-tuning-and-lora/
+  definition: "A model losing what it knew when it is trained further on something new."
+- term: "categorical"
+  also: ["categoricals"]
+  home: /ai/ml/preparing-data/
+  definition: "Said of a column whose values are names from a fixed set, such as a district."
+- term: "causal mask"
+  also: ["causal masks"]
+  home: /ai/transformers/attention/
+  definition: "The rule that stops each position from attending to later positions, so a model cannot see the future while learning to predict it."
+- term: "cell state"
+  also: ["cell states"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "The LSTM's long-term memory, changed only by scaling and adding."
+- term: "central difference"
+  also: ["central differences"]
+  home: /ai/math/derivatives-and-gradients/
+  definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the size of the nudge."
+- term: "chain rule"
+  also: ["chain rules"]
+  home: /ai/math/derivatives-and-gradients/
+  definition: "The rule for slopes through a chain of steps: multiply the slope of each step along the way."
+- term: "chat template"
+  also: ["chat templates"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "The fixed text format, with role markers, in which a conversation is written out for a model."
+- term: "chunk"
+  also: ["chunks"]
+  home: /ai/llms/retrieval-augmented-generation/
+  auto: false
+  definition: "A passage a document is cut into for retrieval."
+- term: "class imbalance"
+  also: ["imbalanced", "class imbalances"]
+  home: /ai/ml/logistic-regression/
+  definition: "One class being far rarer than another, which makes plain accuracy misleading."
+- term: "classification"
+  also: ["classifications"]
+  home: /ai/ml/learning-from-data/
+  auto: false
+  definition: "Predicting which of a fixed set of categories an example belongs to."
+- term: "CLIP"
+  home: /ai/frontier/multimodal-models/
+  definition: "A pair of encoders trained so that an image and its caption produce similar vectors."
+- term: "compaction"
+  also: ["compactions"]
+  home: /ai/llms/tools-and-agents/
+  auto: false
+  definition: "Replacing a long conversation history with a summary so an agent can keep working within its context window."
+- term: "computation graph"
+  also: ["computation graphs"]
+  home: /ai/neural-networks/backpropagation/
+  definition: "A record of every operation that produced a result, so that gradients can be passed backward through the same steps."
+- term: "conditional GAN"
+  home: /ai/neural-networks/gans/
+  definition: "A GAN whose generator and discriminator both receive an extra input, such as a class label or an image, that the output must fit."
+- term: "conditional probability"
+  also: ["conditional probabilities"]
+  home: /ai/math/probability/
+  definition: "The probability of one thing given that another is known to have happened."
+- term: "confidence interval"
+  also: ["confidence intervals"]
+  home: /ai/llms/evaluating-llms/
+  definition: "The range a measured score could plausibly have landed in with a different sample of test questions."
+- term: "confusion matrix"
+  also: ["confusion matrixs"]
+  home: /ai/ml/evaluating-models/
+  definition: "A table counting predictions against truth: true positives, false positives, true negatives, false negatives."
+- term: "contamination"
+  also: ["contaminations"]
+  home: /ai/llms/training-data/
+  auto: false
+  definition: "Test questions ending up in a model's training data, which inflates its scores."
+- term: "context window"
+  also: ["context windows"]
+  home: /ai/neural-networks/embeddings/
+  definition: "The stretch of neighbouring words or tokens a model looks at. For an LLM, the maximum amount of text it can take in at once."
+- term: "contrast pairs"
+  home: /ai/frontier/interpretability-and-safety/
+  definition: "Prompts that differ only in the one concept being studied."
+- term: "contrastive learning"
+  also: ["contrastive learnings"]
+  home: /ai/frontier/multimodal-models/
+  definition: "Training by pulling matching pairs together and pushing mismatched pairs apart."
+- term: "convolution"
+  also: ["convolutions"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Sliding one small grid of weights across an image and taking a weighted sum at each position."
+- term: "corpus"
+  home: /ai/neural-networks/embeddings/
+  auto: false
+  definition: "A collection of text used for training or counting."
+- term: "cosine similarity"
+  also: ["cosine similarities"]
+  home: /ai/math/vectors-and-matrices/
+  definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated."
+- term: "critic"
+  also: ["critics"]
+  home: /ai/neural-networks/gans/
+  auto: false
+  definition: "A discriminator that outputs an unbounded score instead of a probability, used in Wasserstein GANs."
+- term: "cross-entropy"
+  also: ["cross-entropies"]
+  home: /ai/math/entropy-and-cross-entropy/
+  definition: "The average surprise when outcomes come from the real world but the probabilities come from your model. The standard loss for classifiers and language models."
+- term: "data augmentation"
+  also: ["data augmentations"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Making extra training examples by changing existing ones in ways that leave the label unchanged, such as flipping an image."
+- term: "decision boundary"
+  also: ["decision boundaries"]
+  home: /ai/ml/logistic-regression/
+  definition: "The line or surface where a classifier's answer changes from one class to the other."
+- term: "decoder"
+  also: ["decoders"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  auto: false
+  definition: "The part of a model that produces the output one item at a time."
+- term: "decoder-only"
+  also: ["decoder-onlies"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "A transformer with a causal mask and no separate encoder. GPT models are decoder-only."
+- term: "deduplication"
+  also: ["deduplications"]
+  home: /ai/llms/training-data/
+  definition: "Removing repeated documents from a dataset."
+- term: "derivative"
+  also: ["derivatives"]
+  home: /ai/math/derivatives-and-gradients/
+  auto: false
+  definition: "How fast a function's output changes when its input is nudged: the slope at a point."
+- term: "diffusion language model"
+  also: ["diffusion language models"]
+  home: /ai/frontier/beyond-the-transformer/
+  definition: "A model that produces text by refining a whole noisy draft over several passes instead of writing left to right."
+- term: "dimension"
+  also: ["dimensions"]
+  home: /ai/math/vectors-and-matrices/
+  auto: false
+  definition: "One position in a vector. A vector of three numbers has three dimensions."
+- term: "discriminative"
+  also: ["discriminatives"]
+  home: /ai/neural-networks/gans/
+  auto: false
+  definition: "Said of a model that labels or scores data and does not produce any."
+- term: "discriminator"
+  also: ["discriminators"]
+  home: /ai/neural-networks/gans/
+  definition: "In a GAN, the network that judges whether a sample is real or generated."
+- term: "distribution shift"
+  also: ["distribution shifts"]
+  home: /ai/ml/learning-from-data/
+  definition: "When the data a model meets in use differs from the data it was trained on."
+- term: "dot product"
+  also: ["dot products"]
+  home: /ai/math/vectors-and-matrices/
+  definition: "Multiply two vectors entry by entry and add the results. Large when the vectors point the same way."
+- term: "dropout"
+  also: ["dropouts"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "Switching off a random share of neurons at each training step so the network cannot rely on any single one."
+- term: "early stopping"
+  also: ["early stoppings"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "Ending training when the loss on the validation set stops improving."
+- term: "elementwise"
+  also: ["elementwises"]
+  home: /ai/math/numpy/
+  definition: "Applied to every entry of an array separately, with no loop written out."
+- term: "embedding"
+  also: ["embeddings"]
+  home: /ai/neural-networks/embeddings/
+  definition: "A learned vector that stands for a discrete thing, such as a word, placed so that similar things are close together."
+- term: "encoder"
+  also: ["encoders"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  auto: false
+  definition: "The part of a model that reads the input and turns it into vectors."
+- term: "encoder-only"
+  also: ["encoder-onlies"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "A transformer without a causal mask, which reads text but does not generate it. BERT is encoder-only."
+- term: "entropy"
+  also: ["entropies"]
+  home: /ai/math/entropy-and-cross-entropy/
+  definition: "The average surprise of a probability distribution: how many bits, on average, it takes to say what happened."
+- term: "epoch"
+  also: ["epochs"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "One pass through the whole training set."
+- term: "evaluation function"
+  also: ["evaluation functions"]
+  home: /ai/search/game-trees/
+  definition: "A quick score for a game position, used when the search cannot reach the end of the game."
+- term: "expected value"
+  also: ["expected values"]
+  home: /ai/math/probability/
+  definition: "The average you would get in the long run: each outcome times its probability, added up."
+- term: "exposure bias"
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "The gap that arises because a model trained with teacher forcing never practises recovering from its own mistakes."
+- term: "F1"
+  home: /ai/ml/evaluating-models/
+  auto: false
+  definition: "A single score combining precision and recall; it is high only when both are."
+- term: "feature importance"
+  also: ["feature importances"]
+  home: /ai/ml/trees-and-forests/
+  definition: "A score for how much each feature contributed to a tree model's decisions."
+- term: "feature map"
+  also: ["feature maps"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "The grid of outputs one convolution filter produces across an image."
+- term: "features"
+  also: ["feature"]
+  home: /ai/ml/learning-from-data/
+  auto: false
+  definition: "The input numbers that describe one example, such as a flat's size and number of rooms."
+- term: "feed-forward"
+  also: ["feed-forwards"]
+  home: /ai/transformers/transformer-architecture/
+  auto: false
+  definition: "The small two-layer network applied to each token separately after attention in a transformer block."
+- term: "few-shot"
+  also: ["few-shots"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "Doing a task after seeing a handful of examples in the prompt."
+- term: "FID"
+  home: /ai/neural-networks/gans/
+  definition: "Fréchet inception distance: a score comparing statistics of generated and real images as seen by a pretrained network. Lower is better."
+- term: "fine-tune"
+  also: ["fine-tuning", "fine-tunes"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "To train an already trained model a little further on a smaller, more specific dataset."
+- term: "forget gate"
+  also: ["forget gates"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "The LSTM gate that decides how much of the old cell state to keep."
+- term: "forward checking"
+  also: ["forward checkings"]
+  home: /ai/search/constraint-satisfaction/
+  definition: "After each choice, removing the now-impossible values from the variables not yet assigned."
+- term: "gate"
+  also: ["gates"]
+  home: /ai/neural-networks/lstm-and-gru/
+  auto: false
+  definition: "A layer ending in a sigmoid whose outputs, between 0 and 1, multiply another value to let more or less of it through."
+- term: "gated recurrent unit"
+  also: ["GRU", "gated recurrent units"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "A simpler relative of the LSTM with one merged memory and two gates."
+- term: "generalisation"
+  also: ["generalisations"]
+  home: /ai/ml/learning-from-data/
+  definition: "Doing well on examples the model has never seen."
+- term: "generative adversarial network"
+  also: ["GAN", "GANs", "generative adversarial networks"]
+  home: /ai/neural-networks/gans/
+  definition: "A generator and a discriminator trained against each other: one makes fakes, the other tries to catch them."
+- term: "generative model"
+  also: ["generative models"]
+  home: /ai/neural-networks/gans/
+  definition: "A model that produces new data resembling its training data, as opposed to labelling or scoring data."
+- term: "generator"
+  also: ["generators"]
+  home: /ai/neural-networks/gans/
+  auto: false
+  definition: "In a GAN, the network that turns random numbers into a sample."
+- term: "Gini impurity"
+  home: /ai/ml/trees-and-forests/
+  definition: "A measure of how mixed the classes are in a group of examples: 0 when all are the same class."
+- term: "gradient"
+  also: ["gradients"]
+  home: /ai/math/derivatives-and-gradients/
+  auto: false
+  definition: "The list of a function's slopes, one per input. It points in the direction that increases the output fastest."
+- term: "gradient boosting"
+  also: ["gradient boostings"]
+  home: /ai/ml/trees-and-forests/
+  definition: "Building trees one after another, each trained to fix the errors of those before it."
+- term: "gradient check"
+  also: ["gradient checks"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "Comparing a gradient you computed by algebra with one measured by nudging, to prove a backward pass is right."
+- term: "gradient clipping"
+  also: ["gradient clippings"]
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "Limiting the size of the gradient before each update, so one huge gradient cannot wreck the weights."
+- term: "gradient penalty"
+  also: ["gradient penalties"]
+  home: /ai/neural-networks/gans/
+  definition: "A term added to a discriminator's loss that stops its judgement changing too sharply between nearby samples."
+- term: "greedy decoding"
+  also: ["greedy decodings"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "Generating by always taking the single most likely next item."
+- term: "grounding"
+  also: ["groundings"]
+  home: /ai/llms/retrieval-augmented-generation/
+  auto: false
+  definition: "Tying a model's answer to supplied sources it can cite."
+- term: "hash"
+  also: ["hashs"]
+  home: /ai/llms/training-data/
+  auto: false
+  definition: "A short, fixed-size fingerprint of a piece of data. Identical data always gives the identical hash."
+- term: "He initialisation"
+  home: /ai/neural-networks/training-in-practice/
+  definition: "Starting weights at random with a spread chosen from the layer's size, so signals neither die out nor blow up."
+- term: "head"
+  also: ["heads"]
+  home: /ai/transformers/attention/
+  auto: false
+  definition: "One attention operation among the several that run side by side in a layer."
+- term: "heuristic"
+  also: ["heuristics"]
+  home: /ai/search/a-star/
+  auto: false
+  definition: "A cheap estimate of the remaining cost to the goal, used to decide what to explore first."
+- term: "hidden layer"
+  also: ["hidden layers"]
+  home: /ai/neural-networks/perceptron-to-mlp/
+  definition: "A layer of neurons between a network's input and its output."
+- term: "hidden state"
+  also: ["hidden states"]
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "A recurrent network's memory: a vector updated at each step that summarises what has been read so far."
+- term: "hinge loss"
+  home: /ai/ml/support-vector-machines/
+  definition: "A loss that is zero for points safely on the right side of the margin and grows the further a point is on the wrong side."
+- term: "hybrid search"
+  also: ["hybrid", "hybrid searchs"]
+  home: /ai/llms/retrieval-augmented-generation/
+  auto: false
+  definition: "Combining keyword matching with embedding similarity."
+- term: "imputation"
+  also: ["imputations"]
+  home: /ai/ml/preparing-data/
+  definition: "Filling a missing value with a typical one, such as the column's median."
+- term: "input gate"
+  also: ["input gates"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "The LSTM gate that decides how much new content is written into the cell state."
+- term: "Jaccard similarity"
+  home: /ai/llms/training-data/
+  definition: "The overlap of two sets: the number of items they share divided by the number either contains."
+- term: "Jacobian"
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "A table of sensitivities: how much each output of a step changes when each input is nudged."
+- term: "joint-embedding predictive architecture"
+  also: ["joint-embedding predictive architectures"]
+  home: /ai/frontier/beyond-the-transformer/
+  definition: "A model trained to predict the representation of missing content, not the content itself."
+- term: "kernel"
+  also: ["kernels"]
+  home: /ai/ml/support-vector-machines/
+  auto: false
+  definition: "In an SVM, a function that measures the similarity of two points. In a convolutional network, the small grid of weights that is slid over the image."
+- term: "kernel trick"
+  also: ["kernel tricks"]
+  home: /ai/ml/support-vector-machines/
+  definition: "Getting the effect of adding many new features by only changing how similarity between two points is computed."
+- term: "key"
+  also: ["keys"]
+  home: /ai/transformers/attention/
+  auto: false
+  definition: "In attention, the vector a token uses to say \"this is what I contain\". Queries are matched against keys."
+- term: "KL divergence"
+  home: /ai/math/entropy-and-cross-entropy/
+  definition: "The extra surprise you pay for using your model's probabilities in place of the true ones: cross-entropy minus entropy."
+- term: "KV cache"
+  home: /ai/frontier/modern-transformer-stack/
+  definition: "The stored keys and values of earlier tokens, kept so that generating each new token does not recompute them."
+- term: "label"
+  also: ["labels"]
+  home: /ai/ml/learning-from-data/
+  auto: false
+  definition: "The answer attached to a training example: the thing the model should learn to predict."
+- term: "language model"
+  also: ["language models"]
+  home: /ai/transformers/language-models/
+  definition: "A model that assigns a probability to what comes next in a piece of text."
+- term: "latent reasoning"
+  also: ["latent reasonings"]
+  home: /ai/frontier/reasoning-models/
+  definition: "Reasoning carried out in a model's internal vectors without being written out as text."
+- term: "latent vector"
+  also: ["latent vectors"]
+  home: /ai/neural-networks/gans/
+  definition: "The vector of random numbers a generator turns into a sample. Different vectors give different samples."
+- term: "layer normalisation"
+  also: ["layer normalisations"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Rescaling the numbers in one vector to mean 0 and spread 1, which keeps values in a workable range through many layers."
+- term: "leakage"
+  also: ["leakages"]
+  home: /ai/ml/preparing-data/
+  auto: false
+  definition: "Information about the test data, or about the answer, reaching the model during training. It makes results look better than they are."
+- term: "learning rate"
+  also: ["learning rates"]
+  home: /ai/math/gradient-descent/
+  definition: "The size of each step in gradient descent. Too small and training crawls; too large and it overshoots."
+- term: "load balancing"
+  also: ["load balancings"]
+  home: /ai/frontier/mixture-of-experts/
+  definition: "Keeping the tokens spread evenly over the experts so that none is overworked or left untrained."
+- term: "locality-sensitive hashing"
+  also: ["locality-sensitive hashings"]
+  home: /ai/llms/training-data/
+  definition: "Hashing designed so that similar items are likely to land in the same bucket, which makes near copies cheap to find."
+- term: "logits"
+  also: ["logit"]
+  home: /ai/ml/logistic-regression/
+  definition: "A model's raw scores before they are turned into probabilities."
+- term: "long short-term memory"
+  also: ["LSTM", "long short-term memories"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "A recurrent cell with a separate memory updated by addition and three gates that control what is kept, written and revealed."
+- term: "LoRA"
+  home: /ai/llms/fine-tuning-and-lora/
+  definition: "Fine-tuning by training two small matrices beside each frozen weight matrix instead of changing the matrix itself."
+- term: "loss mask"
+  also: ["loss masks"]
+  home: /ai/llms/training-data/
+  definition: "A marker saying which positions of a training example count toward the loss."
+- term: "margin"
+  also: ["margins"]
+  home: /ai/ml/support-vector-machines/
+  auto: false
+  definition: "The width of the gap between a classifier's boundary and the nearest training points."
+- term: "mask"
+  also: ["masks"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "An array of True and False used as an index, keeping only the True positions."
+- term: "matrix"
+  also: ["matrixs"]
+  home: /ai/math/vectors-and-matrices/
+  auto: false
+  definition: "A grid of numbers with rows and columns. Multiplying a vector by a matrix turns it into another vector."
+- term: "mean squared error"
+  also: ["mean squared errors"]
+  home: /ai/ml/linear-regression/
+  definition: "The average of the squared differences between predictions and true values."
+- term: "MinHash"
+  home: /ai/llms/training-data/
+  definition: "A short signature of a document that lets the overlap between two documents be estimated without comparing them in full."
+- term: "mini-batch"
+  also: ["mini-batches", "mini-batchs"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "A small random group of training examples used for one update of the weights."
+- term: "minimax"
+  also: ["minimaxs"]
+  home: /ai/search/game-trees/
+  definition: "Choosing the move that is best for you assuming your opponent then picks the reply that is worst for you."
+- term: "minimum remaining values"
+  also: ["MRV"]
+  home: /ai/search/constraint-satisfaction/
+  definition: "The rule \"assign next the variable with the fewest values left\", which finds dead ends early."
+- term: "mixture of experts"
+  also: ["expert", "experts"]
+  home: /ai/frontier/mixture-of-experts/
+  auto: false
+  definition: "A layer made of many small networks of which each token uses only a few, chosen by a router."
+- term: "mode"
+  also: ["modes"]
+  home: /ai/neural-networks/gans/
+  auto: false
+  definition: "One of the distinct kinds of thing a dataset contains, such as one cluster of points or one type of face."
+- term: "mode collapse"
+  also: ["mode collapses"]
+  home: /ai/neural-networks/gans/
+  definition: "A generator producing only a few of the kinds of thing in its training data."
+- term: "Model Context Protocol"
+  home: /ai/llms/tools-and-agents/
+  definition: "An open standard for describing tools and data sources to a model, so one integration works with many applications."
+- term: "momentum"
+  also: ["momentums"]
+  home: /ai/math/gradient-descent/
+  auto: false
+  definition: "Keeping a running average of recent gradients and stepping along that, so descent does not zigzag."
+- term: "Monte Carlo tree search"
+  home: /ai/search/game-trees/
+  definition: "Game-tree search that judges a move by playing many random or guided games from it."
+- term: "multi-head attention"
+  also: ["multi-head attentions"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Several attention operations run side by side, each free to look for a different kind of relationship."
+- term: "multilayer perceptron"
+  also: ["MLP", "multilayer perceptrons"]
+  home: /ai/neural-networks/perceptron-to-mlp/
+  definition: "A network of fully connected layers, each followed by an activation function."
+- term: "non-saturating loss"
+  home: /ai/neural-networks/gans/
+  definition: "The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples."
+- term: "nucleus sampling"
+  also: ["nucleus samplings"]
+  home: /ai/transformers/sampling/
+  definition: "Sampling only from the smallest set of tokens whose probabilities add up to a chosen share, such as 90%."
+- term: "one-hot encoding"
+  also: ["one-hot", "one-hot vector", "one-hot encodings"]
+  home: /ai/ml/preparing-data/
+  definition: "Representing a category as a list of zeros with a single 1 in the position for that category."
+- term: "out-of-bag"
+  also: ["out-of-bags"]
+  home: /ai/ml/trees-and-forests/
+  definition: "Said of the rows a tree did not see in its bootstrap sample, which can be used to test that tree for free."
+- term: "output gate"
+  also: ["output gates"]
+  home: /ai/neural-networks/lstm-and-gru/
+  definition: "The LSTM gate that decides how much of the cell state is revealed as the hidden state."
+- term: "overfitting"
+  also: ["overfittings"]
+  home: /ai/ml/learning-from-data/
+  definition: "Fitting the training examples so closely, noise included, that the model does worse on new ones."
+- term: "padding"
+  also: ["paddings"]
+  home: /ai/neural-networks/lstm-and-gru/
+  auto: false
+  definition: "Filler added so that inputs of different sizes fit one array; the filler positions are then ignored."
+- term: "parallel corpus"
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "A collection of sentences paired with their translations."
+- term: "parameters"
+  also: ["weights"]
+  home: /ai/ml/learning-from-data/
+  auto: false
+  definition: "The adjustable numbers inside a model. Training means finding good values for them."
+- term: "patch"
+  also: ["patches", "patchs"]
+  home: /ai/frontier/multimodal-models/
+  auto: false
+  definition: "A small square of an image, treated as one token."
+- term: "perceptron"
+  also: ["perceptrons"]
+  home: /ai/neural-networks/perceptron-to-mlp/
+  definition: "A single artificial neuron: a weighted sum of its inputs followed by a yes-or-no threshold."
+- term: "perplexity"
+  also: ["perplexities"]
+  home: /ai/transformers/language-models/
+  definition: "Two to the power of the cross-entropy: the number of equally likely choices the model acts as if it is choosing between at each step."
+- term: "pointwise mutual information"
+  also: ["pointwise mutual informations"]
+  home: /ai/neural-networks/embeddings/
+  definition: "How much more often two words occur together than they would by chance."
+- term: "pooling"
+  also: ["max pooling", "poolings"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Shrinking a feature map by keeping one number, usually the largest, from each small block."
+- term: "positional encoding"
+  also: ["positional encodings"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Information added to each token's vector saying where in the sequence it sits."
+- term: "precision"
+  also: ["precisions"]
+  home: /ai/ml/evaluating-models/
+  auto: false
+  definition: "Of the examples the model flagged, the share that were truly positive."
+- term: "precision-recall curve"
+  also: ["precision-recall curves"]
+  home: /ai/ml/evaluating-models/
+  definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
+- term: "pretrain"
+  also: ["pre-training", "pretraining", "pretrains"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "To train a model on a very large general dataset first, before adapting it to anything specific."
+- term: "principal component analysis"
+  also: ["PCA", "first principal component"]
+  home: /ai/ml/clustering-and-pca/
+  definition: "Finding the few directions along which data varies most, and describing each example by its position along them."
+- term: "prior"
+  also: ["priors"]
+  home: /ai/math/probability/
+  auto: false
+  definition: "What you believed before seeing the evidence, as a probability."
+- term: "priority queue"
+  also: ["priority queues"]
+  home: /ai/search/a-star/
+  definition: "A collection that always hands back its lowest-cost item next."
+- term: "probability distribution"
+  also: ["probability distributions"]
+  home: /ai/math/probability/
+  definition: "A list of every possible outcome with its probability. The probabilities sum to 1."
+- term: "probe"
+  also: ["probes"]
+  home: /ai/frontier/interpretability-and-safety/
+  auto: false
+  definition: "A simple method for reading a concept out of a model's activations."
+- term: "prompt injection"
+  also: ["prompt injections"]
+  home: /ai/llms/tools-and-agents/
+  definition: "Text inside a document or tool result that is written to be mistaken for instructions."
+- term: "quantisation"
+  also: ["quantisations"]
+  home: /ai/frontier/efficient-inference/
+  definition: "Storing each weight in fewer bits by rounding it to one of a small number of levels."
+- term: "query"
+  also: ["queries"]
+  home: /ai/transformers/attention/
+  auto: false
+  definition: "In attention, the vector a token uses to ask \"what am I looking for?\". It is compared with every key."
+- term: "random forest"
+  also: ["random forests"]
+  home: /ai/ml/trees-and-forests/
+  definition: "Many decision trees, each trained on a bootstrap sample and a random subset of features, voting together."
+- term: "rank"
+  also: ["ranks"]
+  home: /ai/llms/fine-tuning-and-lora/
+  auto: false
+  definition: "The number of independent patterns a matrix is built from. Low rank means a simple change."
+- term: "recall"
+  also: ["recalls"]
+  home: /ai/ml/evaluating-models/
+  auto: false
+  definition: "Of the truly positive examples, the share the model found."
+- term: "receptive field"
+  also: ["receptive fields"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "The patch of the input image that can affect one unit's output."
+- term: "recurrent"
+  also: ["RNN", "recurrents"]
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "Said of a network whose output at one step is fed back in as input to the next step."
+- term: "reduction"
+  also: ["reductions"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "An operation such as sum or mean that squashes one axis of an array into a single number per row or column."
+- term: "regression"
+  also: ["regressions"]
+  home: /ai/ml/learning-from-data/
+  auto: false
+  definition: "Predicting a number."
+- term: "regularisation"
+  also: ["regularisations"]
+  home: /ai/ml/learning-from-data/
+  definition: "Any change to training that discourages overfitting, usually by penalising large weights."
+- term: "ReLU"
+  home: /ai/neural-networks/perceptron-to-mlp/
+  definition: "The activation function that passes positive numbers unchanged and turns negative ones to zero."
+- term: "repetition penalty"
+  also: ["repetition penalties"]
+  home: /ai/transformers/sampling/
+  definition: "Lowering the scores of tokens that have already been generated, to stop a model looping."
+- term: "reranker"
+  also: ["rerankers"]
+  home: /ai/llms/retrieval-augmented-generation/
+  definition: "A second, slower model that reorders the retrieved passages by reading each one with the question."
+- term: "residual connection"
+  also: ["residual connections"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Adding a layer's input to its output, giving information and gradients a path that skips the layer."
+- term: "residual stream"
+  also: ["residual streams"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "The running vector for each token that every layer of a transformer reads from and adds to."
+- term: "retrieval-augmented generation"
+  also: ["RAG", "retrieval-augmented generations"]
+  home: /ai/llms/retrieval-augmented-generation/
+  definition: "Fetching relevant documents and placing them in the prompt so the model answers from them."
+- term: "reward model"
+  also: ["reward models"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "A model trained on human comparisons to score how good a response is."
+- term: "ridge"
+  also: ["L2 regularisation", "ridges"]
+  home: /ai/ml/linear-regression/
+  auto: false
+  definition: "Linear regression with a penalty on the squared size of the weights."
+- term: "RLHF"
+  home: /ai/llms/base-model-to-assistant/
+  definition: "Reinforcement learning from human feedback: improving a model using a reward model trained on people's preferences."
+- term: "RMSNorm"
+  home: /ai/frontier/modern-transformer-stack/
+  definition: "A cheaper relative of layer normalisation that divides by the root mean square and skips subtracting the mean."
+- term: "ROC curve"
+  home: /ai/ml/evaluating-models/
+  definition: "A plot of the share of positives caught against the share of negatives wrongly flagged, as the decision threshold moves."
+- term: "RoPE"
+  home: /ai/frontier/modern-transformer-stack/
+  definition: "Rotary position embedding: telling attention where tokens are by rotating query and key vectors by an angle that depends on position."
+- term: "router"
+  also: ["routers"]
+  home: /ai/frontier/mixture-of-experts/
+  auto: false
+  definition: "In a mixture of experts, the small layer that scores the experts for each token."
+- term: "sampling"
+  also: ["samplings"]
+  home: /ai/math/probability/
+  auto: false
+  definition: "Drawing a random outcome according to a probability distribution."
+- term: "scaled dot-product attention"
+  also: ["scaled dot-product attentions"]
+  home: /ai/transformers/attention/
+  definition: "The attention formula: score each query against every key with a dot product, turn scores into weights with a softmax, and average the values with those weights."
+- term: "seed"
+  also: ["seeded generator", "seeds"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "The number that fixes a random generator's stream, so a program gives the same \"random\" numbers on every run."
+- term: "self-attention"
+  also: ["self-attentions"]
+  home: /ai/transformers/attention/
+  definition: "Attention where a sequence attends to itself: every token gathers information from the other tokens."
+- term: "self-consistency"
+  also: ["self-consistencies"]
+  home: /ai/frontier/reasoning-models/
+  definition: "Sampling several answers to one question and taking the most common."
+- term: "self-supervised learning"
+  also: ["self-supervised", "self-supervised learnings"]
+  home: /ai/neural-networks/embeddings/
+  definition: "Learning where the answers are made from the data itself, such as hiding the next word and predicting it."
+- term: "sequence to sequence"
+  also: ["seq2seq", "sequence to sequences"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "Turning one sequence into another, such as a sentence into its translation, with an encoder and a decoder."
+- term: "shape"
+  also: ["shapes"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "The size of an array along each of its directions, written as a tuple: (2, 3) is two rows of three."
+- term: "shared expert"
+  also: ["shared experts"]
+  home: /ai/frontier/mixture-of-experts/
+  definition: "An expert in a mixture-of-experts layer that every token always uses, alongside the routed ones."
+- term: "shingles"
+  home: /ai/llms/training-data/
+  definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
+- term: "sigmoid"
+  also: ["sigmoids"]
+  home: /ai/ml/logistic-regression/
+  definition: "The S-shaped function that squeezes any number into the range 0 to 1, so it can be read as a probability."
+- term: "slice"
+  also: ["slices"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "A stretch of an array chosen with a:b notation. It is a window onto the same memory, not a copy."
+- term: "smoothing"
+  also: ["smoothings"]
+  home: /ai/transformers/language-models/
+  auto: false
+  definition: "Reserving a little probability for events never seen in the training text."
+- term: "soft margin"
+  also: ["soft margins"]
+  home: /ai/ml/support-vector-machines/
+  definition: "Allowing a few points inside or beyond the margin, for a penalty, so that one awkward point does not dictate the boundary."
+- term: "softmax"
+  also: ["softmaxs"]
+  home: /ai/ml/logistic-regression/
+  definition: "A function that turns a list of scores into probabilities: exponentiate each score, then divide by the total so they sum to 1."
+- term: "sparse autoencoder"
+  also: ["sparse autoencoders"]
+  home: /ai/frontier/interpretability-and-safety/
+  definition: "A network trained to rewrite activations as a combination of a few items from a large dictionary of features."
+- term: "stacked"
+  also: ["stackeds"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  auto: false
+  definition: "Said of recurrent layers placed on top of each other, each reading the hidden states of the one below."
+- term: "standardisation"
+  also: ["standardisations"]
+  home: /ai/ml/preparing-data/
+  definition: "Subtracting a column's mean and dividing by its spread, so every column is centred on 0 with a spread of 1."
+- term: "state-space model"
+  also: ["state-space models"]
+  home: /ai/frontier/beyond-the-transformer/
+  definition: "A sequence model that keeps a fixed-size running state and updates it with each token, in time proportional to the length."
+- term: "steering"
+  also: ["steerings"]
+  home: /ai/frontier/interpretability-and-safety/
+  auto: false
+  definition: "Changing a model's behaviour by adding a direction to its activations."
+- term: "stochastic gradient descent"
+  also: ["stochastic gradient descents"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "Gradient descent where each step uses a mini-batch instead of the whole training set."
+- term: "stratified split"
+  also: ["stratified splits"]
+  home: /ai/ml/evaluating-models/
+  definition: "Splitting data so that each part keeps the same class proportions as the whole."
+- term: "stride"
+  also: ["strides"]
+  home: /ai/neural-networks/convolutional-networks/
+  auto: false
+  definition: "How many positions a convolution filter moves between one output and the next."
+- term: "sub-agents"
+  home: /ai/llms/tools-and-agents/
+  definition: "Separate agent runs that a main agent starts for parts of a task, each with its own context."
+- term: "subwords"
+  home: /ai/transformers/tokenization/
+  definition: "Pieces of words used as tokens, so that rare words can be spelled out of common parts."
+- term: "superposition"
+  also: ["superpositions"]
+  home: /ai/frontier/interpretability-and-safety/
+  definition: "A model representing more concepts than it has dimensions by using directions that overlap slightly."
+- term: "supervised fine-tuning"
+  also: ["supervised fine-tunings"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "Further training on examples of prompts with the desired responses."
+- term: "supervised learning"
+  also: ["supervised learnings"]
+  home: /ai/ml/learning-from-data/
+  definition: "Learning from examples that come with the right answers."
+- term: "support vector machine"
+  also: ["SVM", "support vector machines"]
+  home: /ai/ml/support-vector-machines/
+  definition: "A classifier that places its boundary so that the gap to the nearest points of each class is as wide as possible."
+- term: "support vectors"
+  home: /ai/ml/support-vector-machines/
+  definition: "The training points that sit on the edge of the margin. They alone decide where the boundary goes."
+- term: "SwiGLU"
+  home: /ai/frontier/modern-transformer-stack/
+  definition: "The gated activation function used in the feed-forward networks of many current LLMs."
+- term: "sycophancy"
+  also: ["sycophancies"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "A model telling users what they want to hear instead of what is true."
+- term: "synthetic data"
+  also: ["synthetic datas"]
+  home: /ai/llms/training-data/
+  definition: "Training examples written by a model instead of collected from people."
+- term: "system prompt"
+  also: ["system prompts"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "Instructions placed at the start of a conversation that the model is trained to give priority to."
+- term: "teacher forcing"
+  also: ["teacher forcings"]
+  home: /ai/neural-networks/sequence-to-sequence/
+  definition: "Training a decoder by feeding it the correct previous item at each step, whatever it predicted itself."
+- term: "test set"
+  also: ["test sets"]
+  home: /ai/ml/learning-from-data/
+  definition: "Examples kept away from training and used once, at the end, to measure how well the model does on new data."
+- term: "test-time compute"
+  also: ["test-time computes"]
+  home: /ai/frontier/reasoning-models/
+  definition: "Computation spent while answering a question, as opposed to while training."
+- term: "TF-IDF"
+  home: /ai/llms/retrieval-augmented-generation/
+  definition: "Weighting a word by how often it occurs in a document and how rare it is across all documents."
+- term: "token"
+  also: ["tokens"]
+  home: /ai/transformers/language-models/
+  auto: false
+  definition: "The unit of text a language model reads and writes: a word, part of a word, or a character."
+- term: "tokenisation"
+  also: ["tokenisations"]
+  home: /ai/transformers/language-models/
+  definition: "Splitting text into tokens."
+- term: "tool"
+  also: ["tools"]
+  home: /ai/llms/tools-and-agents/
+  auto: false
+  definition: "A function a model may ask the surrounding program to run for it."
+- term: "topological order"
+  also: ["topological orders"]
+  home: /ai/neural-networks/backpropagation/
+  definition: "An ordering of a graph's nodes in which every node comes after the nodes it depends on."
+- term: "trace"
+  also: ["traces"]
+  home: /ai/llms/tools-and-agents/
+  auto: false
+  definition: "The full record of one agent run: every message, tool call and result."
+- term: "training cutoff"
+  also: ["training cutoffs"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "The date a model's training data was collected. It knows nothing after it."
+- term: "training set"
+  also: ["training sets"]
+  home: /ai/ml/learning-from-data/
+  definition: "The examples a model learns from."
+- term: "translation equivariance"
+  also: ["translation equivariances"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "The property that shifting the input shifts the output by the same amount and changes nothing else."
+- term: "transpose"
+  also: ["transposes"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "Swapping an array's rows and columns."
+- term: "underfitting"
+  also: ["underfittings"]
+  home: /ai/ml/learning-from-data/
+  definition: "A model too simple to capture the pattern even in its training examples."
+- term: "unembedding"
+  also: ["unembeddings"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "The final step that turns a token's vector back into a score for every word in the vocabulary."
+- term: "unsupervised learning"
+  also: ["unsupervised", "unsupervised learnings"]
+  home: /ai/ml/clustering-and-pca/
+  definition: "Learning from examples with no answers attached, by finding structure in them."
+- term: "validation set"
+  also: ["validation", "validation sets"]
+  home: /ai/neural-networks/training-in-practice/
+  auto: false
+  definition: "Examples kept away from training and used during development to make choices, such as when to stop."
+- term: "value"
+  also: ["values"]
+  home: /ai/transformers/attention/
+  auto: false
+  definition: "In attention, the vector a token hands over when another token attends to it."
+- term: "vanishing gradient"
+  also: ["vanishing gradients"]
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "The learning signal shrinking toward zero as it is passed back through many steps or layers."
+- term: "vector"
+  also: ["vectors"]
+  home: /ai/math/vectors-and-matrices/
+  auto: false
+  definition: "An ordered list of numbers describing one thing, such as a film's scores for action, romance and comedy."
+- term: "vectorising"
+  also: ["vectorisings"]
+  home: /ai/math/numpy/
+  definition: "Replacing a Python loop with one array expression that runs in compiled code."
+- term: "verifiable reward"
+  also: ["verifiable rewards"]
+  home: /ai/frontier/reasoning-models/
+  definition: "A training signal that a program can check, such as a test suite passing."
+- term: "view"
+  also: ["views"]
+  home: /ai/math/numpy/
+  auto: false
+  definition: "An array that shares memory with another, so writing to one changes both."
+- term: "Vision Transformer"
+  home: /ai/frontier/multimodal-models/
+  definition: "A transformer that takes an image as a sequence of patches."
+- term: "vocabulary"
+  also: ["vocabularies"]
+  home: /ai/neural-networks/embeddings/
+  auto: false
+  definition: "The fixed list of words or tokens a model knows."
+- term: "weight decay"
+  also: ["weight decays"]
+  home: /ai/neural-networks/training-in-practice/
+  definition: "Shrinking every weight slightly at each step, a form of regularisation."
+- term: "weight sharing"
+  also: ["weight sharings"]
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Using the same weights at every position, so a pattern learned in one place is recognised everywhere."
+- term: "weight tying"
+  also: ["weight tyings"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "Using one matrix both to embed tokens on the way in and to score them on the way out."
+- term: "word2vec"
+  also: ["word2vecs"]
+  home: /ai/neural-networks/embeddings/
+  definition: "The 2013 method that learns word embeddings by training a small network to predict a word's neighbours."
+- term: "world model"
+  also: ["world models"]
+  home: /ai/frontier/multimodal-models/
+  definition: "A model that predicts what happens next in an environment, so that plans can be tried in imagination."
+- term: "zero-shot"
+  also: ["zero-shots"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "Doing a task from a description alone, with no examples."
+- term: "zero-shot classification"
+  also: ["zero-shot classifications"]
+  home: /ai/frontier/multimodal-models/
+  definition: "Classifying an image by finding which of several text labels its embedding is closest to, with no training on those labels."

@@ -1,0 +1,31 @@
+---
+title: AI and LLMs
+layout: section
+permalink: /ai/
+description: From the maths behind machine learning to how large language models work and where the field stands in December 2026. Search, classical machine learning, neural networks, transformers and a GPT you build yourself, every idea built by hand.
+---
+
+This track takes you from the maths behind machine learning to how a large language model works and where the field stands in December 2026. It is a map, not a corridor: follow the shortest route to building your own GPT, read section by section, or jump to what you need and let each page tell you what it builds on.
+
+You need to be comfortable reading Python. You do not need any background in machine learning, statistics or calculus beyond school algebra. Every page starts from a concrete situation, builds one idea at a time, gives you something to play with, and then walks you through building the idea yourself, a few lines at a time, with something to run and something to break. All the code uses NumPy and nothing else, so nothing hides inside a framework, and the first page teaches all of NumPy you will need.
+
+Every term is explained where it first appears, and the [glossary](/ai/glossary/) has them all in one place.
+
+{% include learning-map.html track="ai" %}
+
+## How to read it
+
+The map above shows every page and what it builds on. Some ways through it:
+
+- **Depth first, to a working GPT.** 18 pages, about five and a half hours of reading. It is exactly what the last of them, a GPT written from scratch, needs. If you type every build on the way, you will have written gradient descent, logistic regression, a neural network with backpropagation, word vectors, a tokenizer, attention, a transformer block and a GPT.
+- **Practitioner.** 13 pages, about three and a half hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
+- **Section by section.** All 47 pages in sidebar order, about 15 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
+- **Side quests.** Short, self-contained branches: classical AI, vision, generating images, sequence models before attention, working with data, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
+
+The time shown on each page is for reading it and using its visual. Building the program yourself and trying the exercises roughly doubles it, and it is where most of the learning happens.
+
+<div class="callout callout-tip" markdown="1">
+**Five ideas carry the whole track.** Describe things as vectors. Score a guess with a loss. Follow the gradient downhill. Test on data the model has not seen. Predict the next token, and let every token look at every other to do it. If you finish able to find those five inside a system you have never seen, the track has done its job.
+</div>
+
+Papers matter in this field, and several of the important ones are short and readable. Each page explains the papers behind its idea in plain words and says which parts are worth your time. The [reading list](/ai/reading-list/) collects them.
