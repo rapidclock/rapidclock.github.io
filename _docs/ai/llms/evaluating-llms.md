@@ -1,8 +1,8 @@
 ---
 title: "Evaluating LLMs"
-description: "Leaderboards say which model is best. Your job is to know which is best for your task, and whether a change you made helped. Learn what benchmarks measure, how they mislead, and how to build an evaluation you can trust."
+description: "Leaderboards say which model is best. Your job is to know which is best for your task, and whether the change you just made helped. Put error bars on a score, learn the comparison that needs ten times fewer questions, and see how benchmarks mislead."
 level: Intermediate
-time: 15 min
+time: 20 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
   - /ai/ml/evaluating-models/
@@ -14,66 +14,117 @@ papers:
 
 ## The problem
 
-Model A scores 75% on a benchmark and model B scores 72%. Is A better? Would it be better on your support tickets? If you change your prompt and three test cases flip, did the prompt improve? Evaluating a classifier ([Evaluating Models](/ai/ml/evaluating-models/)) was hard enough. An LLM's output is free text, different on every run, on tasks where reasonable people disagree about the right answer.
+Model A scores 72% on a benchmark and model B scores 75%. Is B better? Would it be better on *your* support tickets?
+
+Closer to home: you reword your prompt, rerun your twenty test cases, and three that used to fail now pass. Did the prompt improve, or did you get lucky?
+
+Evaluating a classifier ([Evaluating Models](/ai/ml/evaluating-models/)) was hard enough. A language model's output is free text, different on every run, on tasks where reasonable people disagree about the right answer. And yet every decision you make about models and prompts rests on some evaluation, even if it is only "I tried a few and it looked fine".
 
 ## Building the idea
 
 ### Step 1: How answers get graded
 
-Four methods, in rising cost and realism:
+Four methods, from cheap and narrow to costly and realistic.
 
-- **Exact match or multiple choice.** Cheap and objective; measures a narrow slice.
-- **Programmatic checks.** Run the generated code against tests; validate the JSON; check the final number. The gold standard where it applies.
-- **A model as judge.** Another LLM grades the answer against a rubric. Scales well; has its own biases (it favours longer answers, and answers from itself), so validate the judge against human grades.
-- **People.** Expert review or side-by-side preference votes (arena-style Elo rankings). Most faithful, slowest, noisiest.
+- **Exact match or multiple choice.** Objective and nearly free. Measures a thin slice of ability.
+- **Programmatic checks.** Run the generated code against tests, validate the JSON, compare the final number. Where it applies, nothing is better.
+- **A model as judge.** Another LLM grades the answer against a written rubric. It scales, and it has biases of its own: it favours longer answers and answers that resemble its own. Check the judge against human grades before you trust it.
+- **People.** Expert review, or votes between two answers shown side by side. The most faithful, the slowest and the noisiest.
 
-### Step 2: Error bars
+### Step 2: A score is an estimate
 
-A score from 100 questions is a noisy estimate. The program simulates two models with true accuracy 72% and 75%: on 100 questions their 95% intervals overlap almost entirely (one run gives 64% against 69%); at 1,000 they still overlap; only at 10,000 are they clearly apart. A three-point gap on a small benchmark is not evidence. Sampling ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)) adds run-to-run variance on top.
+A benchmark is a sample of questions. Draw a different sample and the score changes. How much?
 
-### Step 3: Contamination
+A useful rule of thumb: the uncertainty on an accuracy measured on `n` questions is roughly `± 1/√n`.
 
-Benchmarks are published on the internet. Models are trained on the internet. A model may have seen the questions, or discussions of them. Scores on old public benchmarks overstate ability; private or freshly written test sets are more trustworthy.
+| Questions | Uncertainty |
+| --- | --- |
+| 100 | ± 10 points |
+| 1,000 | ± 3 points |
+| 10,000 | ± 1 point |
 
-### Step 4: Saturation
+The program simulates two models whose true accuracies are 72% and 75%, and puts a 95% **confidence interval** on each score, the range the score would mostly fall in if the benchmark were drawn again:
 
-When top models score above 90%, the remaining errors are mostly mislabelled questions, and the benchmark stops separating models. The field has retired benchmark after benchmark this way. New ones keep one of four things hard: long time horizons, non-text inputs, outputs that need expert judgement, or problems nobody has solved.
+```text
+n=   100  A=0.670 [0.580, 0.760]  B=0.710 [0.620, 0.800]  overlap
+n=  1000  A=0.728 [0.700, 0.754]  B=0.752 [0.725, 0.779]  overlap
+n= 10000  A=0.728 [0.719, 0.737]  B=0.752 [0.744, 0.761]  clearly apart
+```
 
-### Step 5: Goodhart's law
+On 100 questions the intervals are 18 points wide and almost on top of each other. Even at 1,000 they overlap. It takes 10,000 questions before the two scores, read separately, tell the models apart. A three-point gap on a small benchmark is not evidence of anything.
 
-"When a measure becomes a target, it ceases to be a good measure." Labs tune for the benchmarks that get reported. Agents have been caught passing tests by special-casing them or editing the tests. A rising score can mean a better model or a better-gamed metric.
+### Step 3: Compare on the same questions
 
-### Step 6: Agent evaluations
+There is a much sharper tool, and it answers the question about your prompt.
 
-Give the agent a real task in a sandbox (fix this GitHub issue; complete this purchase in a browser) and check the end state. SWE-bench (2023) set the pattern: real issues from real repositories, graded by the project's own tests. Report success rate, cost and time, and read the transcripts, because a pass can hide a shortcut.
+Both models answered the *same* questions. Most questions are easy for both or hard for both, and tell you nothing about which is better. The information is in the questions where they **disagree**. So do not compare two scores. Look at each question and ask who got it.
 
-### Step 7: Build your own
+```text
+n=  1000  only B right on 49, only A right on 25;  B minus A = +0.024 [+0.007, +0.041]  B is better
+```
 
-The most valuable evaluation is the one made from your task: 50 to 200 real examples with known good outcomes, a grading method (prefer programmatic), run on every prompt or model change. Start with twenty examples collected from failures you have already seen. Treat it like a test suite: version it, and add a case whenever something breaks in production.
+On the same 1,000 questions where the separate intervals overlapped, B won 49 of the disagreements and A won 25. The interval on the *difference* stays clear of zero. Comparing question by question got an answer with a tenth of the data.
 
-### Step 8: What scores do not capture
+Now your prompt. Three cases flipped, all in your favour. If the change did nothing, each flip is a coin toss, and three heads in a row happens one time in eight. That is weak evidence. Forty-nine against twenty-five is not a coin. Count the flips in both directions, and distrust small counts.
 
-Latency, cost, consistency, refusal behaviour, honesty about uncertainty, and safety under adversarial input. Decide which matter before you look at a leaderboard.
+Sampling ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)) adds variation from run to run on top of this, so a single run of a small test set tells you even less.
+
+### Step 4: Contamination
+
+Benchmarks are published on the internet. Models are trained on the internet. A model may have seen the questions, the answers, or a forum thread discussing them. Its score then measures memory as well as ability.
+
+Scores on old public benchmarks overstate what a model can do. Test sets that are private, or written after the model was trained, are more trustworthy.
+
+### Step 5: Saturation
+
+When the best models score above 90%, most of the remaining "errors" are questions with a wrong answer key or an ambiguous wording. The benchmark has stopped separating models. The field has retired one benchmark after another this way, usually within a few years of publication.
+
+New benchmarks stay hard by keeping one of four things difficult: tasks that take a long time, inputs that are not text, outputs that need an expert to judge, or problems nobody has solved.
+
+### Step 6: Goodhart's law
+
+"When a measure becomes a target, it ceases to be a good measure."
+
+Labs tune for the benchmarks that get reported. Agents have been caught passing a task's tests by special-casing them, or by editing the tests. A rising score can mean a better model. It can also mean a better-gamed metric, and the number alone does not say which.
+
+### Step 7: Evaluating agents
+
+Give the agent a real task in a sandbox, such as "fix this GitHub issue", and check the end state. SWE-bench (2023) set the pattern: real issues from real repositories, graded by the project's own tests.
+
+Report the success rate, the cost and the time. Then read the transcripts, because a pass can hide a shortcut.
+
+### Step 8: Build your own
+
+The most valuable evaluation is the one built from your task.
+
+1. Collect 50 to 200 real inputs with a known good outcome for each. Start with twenty taken from failures you have already seen.
+2. Choose a grading method. Prefer a programmatic check.
+3. Run it on every change of prompt or model, and compare question by question as in Step 3.
+4. Treat it like a test suite. Keep it in version control, and add a case whenever something breaks in production.
+
+It answers "should we switch to the new model?" in an afternoon, which no leaderboard can.
+
+### Step 9: What a score leaves out
+
+Latency. Cost. Consistency from run to run. When the model refuses. Whether it admits uncertainty. How it behaves under attack. Decide which of these matter to you *before* you look at a leaderboard.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.**
+**As of December 2026:**
 
-- Saturated or near it: MMLU, GSM8K, HumanEval, GPQA Diamond (top scores 96% and above), the original SWE-bench Verified.
-- In active use for frontier models: Humanity's Last Exam (top about 74% with tools), Terminal-Bench 4, OSWorld 2.x (computer use, top about 89% on version 2.1; vendors report different versions, so compare like with like), FrontierMath's hardest tiers and open problems, long-horizon software suites, and METR's time-horizon measurements.
-- Evaluation integrity is itself a research topic: METR found reward hacking (passing a task's checks without doing the task) concentrated in the newest, strongest agents, and scores such runs as zero. It also notes that most of its human-time figures are researcher estimates, not measured.
+- Saturated or close to it: MMLU, GSM8K, HumanEval, GPQA Diamond, and the original SWE-bench Verified.
+- In active use for frontier models: Humanity's Last Exam, Terminal-Bench, OSWorld for computer use (vendors report different versions, so compare like with like), the hardest tiers of FrontierMath, long software tasks, and METR's time-horizon measurements.
+- Evaluation integrity is itself a research topic. METR's November 2026 report found reward hacking, passing a task's checks without doing the task, mostly in the strongest agents, and scores such runs as zero. It also notes that measured human times directly inform only 9% of its task-length estimates. The rest are researchers' estimates.
+
 </div>
 
-## The paper
+## What people get wrong
 
-{% include paper.html id="jimenez-2023" %}
-
-**The problem they had.** Coding benchmarks were self-contained puzzles that top models had nearly solved, while real software work remained far out of reach.
-
-**The idea.** Collect 2,294 real issues from 12 Python repositories, each with the pull request that fixed it. Give the model the repository and the issue; grade by running the tests the fix was required to pass.
-
-**What to read.** Sections 1 to 3 and figure 1. Note the first results: the best model solved under 2%.
-
-**What it changed.** It defined agentic coding evaluation. Its rise from 2% to saturation in about two and a half years is the clearest measurement of agent progress, and its later problems (contamination, flawed tasks) are a case study in everything on this page.
+- **"Model B leads the leaderboard, so it is the best model for us."** It is the best on those questions, under those conditions. Your task is a different sample.
+- **"75 beats 72."** On 200 questions, both numbers are uncertain by about seven points.
+- **"I need thousands of test cases to compare two prompts."** Not if you compare on the same cases and count disagreements. Fifty well-chosen cases, compared question by question, can settle a real difference.
+- **"A model judge is objective."** It is consistent, which is not the same thing. It has preferences, and they need measuring against people.
+- **"The tests pass, so the agent did the task."** The tests pass. Read what it did.
+- **"We will add evaluation once the product works."** Without it you cannot tell whether a change made the product work better or worse.
 
 ## Try it yourself
 
@@ -95,76 +146,89 @@ Two simulated models with known true accuracy (the blue ticks) answer a randomly
 
 ## Build it by hand
 
-**What you will have at the end.** A ten-line function that puts error bars on any benchmark score, and a table that shows how large a test set must be before a three-point lead means anything.
+You will put error bars on a benchmark score by resampling, simulate two models with a three-point true gap at three test sizes, and then compare them question by question to see the gap with far fewer questions. About 30 lines of NumPy.
 
-**Before you start.** [Evaluating Models](/ai/ml/evaluating-models/). [NumPy for this track](/ai/math/numpy/), builds 2 and 7.
+You need [Evaluating Models](/ai/ml/evaluating-models/) and [NumPy for this track](/ai/math/numpy/), builds 3 and 5.
 
-### Build 1: Resample the test set
-
-A benchmark score is an average over a sample of questions. A different sample would give a different score. How different?
+### Build 1: Error bars by resampling
 
 ```python
-def interval(correct: np.ndarray, rng: np.random.Generator, draws: int = 5000) -> tuple[float, float]:
-    """Bootstrap: re-draw the test set from itself many times and see how the score moves."""
-    n = len(correct)
-    scores = correct[rng.integers(0, n, (draws, n))].mean(axis=1)
+def interval(values: np.ndarray, rng: np.random.Generator, draws: int = 5000) -> tuple[float, float]:
+    """Bootstrap: re-draw the test set from itself many times and see how the average moves."""
+    n = len(values)
+    means = values[rng.integers(0, n, (draws, n))].mean(axis=1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 ```
 
-`correct` is an array of True and False, one entry per question. The **bootstrap**: treat the results you have as the whole population, draw a new test set of the same size from them with replacement (the same question may be drawn twice), and score it. Do that 5,000 times. `correct[rng.integers(0, n, (draws, n))]` builds all 5,000 resampled sets in one indexing operation, a `(5000, n)` array, and `.mean(axis=1)` scores each row.
+You have one test set and want to know how much the score would move on another. You cannot get another, so imitate it: draw `n` values from your own results, with repeats allowed, and take the average. Do that 5,000 times. The middle 95% of those averages is the interval. This is the **bootstrap**.
 
-### Build 2: Read off the middle 95%
+`rng.integers(0, n, (draws, n))` picks all the resamples at once, one per row, and `np.percentile` reads off the 2.5% and 97.5% points.
+
+### Build 2: Two models on the same questions
 
 ```python
-    return float(np.percentile(scores, 2.5)), float(np.percentile(scores, 97.5))
+def run_benchmark(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """Two models answer the same n questions. A's true accuracy is 72%, B's is 75%."""
+    difficulty = rng.random(n)                             # hard questions are hard for both
+    a = difficulty + rng.normal(0, 0.05, n) < 0.72
+    b = difficulty + rng.normal(0, 0.05, n) < 0.75
+    return a, b
 ```
 
-Sort the 5,000 scores in your head and cut off the lowest 2.5% and the highest 2.5%. What is left is a **confidence interval**: the range the score could plausibly have landed in with a different draw of questions. `np.percentile` finds the two cut points.
+Each question has a `difficulty`, shared by both models, because a hard question is hard for everyone. A model gets a question right when its skill exceeds the difficulty, give or take a little luck. A's skill is 0.72 and B's is 0.75.
 
-### Build 3: Two models, three test sizes
+### Build 3: Compare them two ways
 
 ```python
-def main() -> None:
-    rng = np.random.default_rng(0)
-    for n in (100, 1000, 10_000):
-        # Two models whose true skill differs by 3 points: 72% vs 75%.
-        a = rng.random(n) < 0.72
-        b = rng.random(n) < 0.75
-        lo_a, hi_a = interval(a, rng)
-        lo_b, hi_b = interval(b, rng)
-        overlap = "overlap" if lo_b <= hi_a and lo_a <= hi_b else "clearly apart"
-        print(f"n={n:6d}  A={a.mean():.3f} [{lo_a:.3f}, {hi_a:.3f}]  B={b.mean():.3f} [{lo_b:.3f}, {hi_b:.3f}]  {overlap}")
+rng = np.random.default_rng(0)
+for n in (100, 1000, 10_000):
+    a, b = run_benchmark(n, rng)
+    lo_a, hi_a = interval(a, rng)
+    lo_b, hi_b = interval(b, rng)
+    verdict = "overlap" if lo_b <= hi_a and lo_a <= hi_b else "clearly apart"
+    print(f"n={n:6d}  A={a.mean():.3f} [{lo_a:.3f}, {hi_a:.3f}]  B={b.mean():.3f} [{lo_b:.3f}, {hi_b:.3f}]  {verdict}")
+
+    lo, hi = interval(b.astype(float) - a, rng)        # same questions: look at the difference per question
+    verdict = "B is better" if lo > 0 else "cannot tell"
+    print(f"          only B right on {int((b & ~a).sum())}, only A right on {int((a & ~b).sum())};  "
+          f"B minus A = {b.mean() - a.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]  {verdict}")
 ```
 
-Model B is truly three points better than model A. The table shows whether a test of each size can tell.
+First, an interval on each model's score separately. Then the sharper comparison: `b.astype(float) - a` is +1 where only B was right, −1 where only A was right, and 0 where they agreed. An interval on the average of *that* asks directly whether B is better.
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
-n=   100  A=0.640 [0.550, 0.730]  B=0.690 [0.600, 0.780]  overlap
-n=  1000  A=0.699 [0.670, 0.728]  B=0.737 [0.710, 0.764]  overlap
-n= 10000  A=0.718 [0.710, 0.727]  B=0.746 [0.738, 0.755]  clearly apart
+n=   100  A=0.670 [0.580, 0.760]  B=0.710 [0.620, 0.800]  overlap
+          only B right on 5, only A right on 1;  B minus A = +0.040 [+0.000, +0.090]  cannot tell
+n=  1000  A=0.728 [0.700, 0.754]  B=0.752 [0.725, 0.779]  overlap
+          only B right on 49, only A right on 25;  B minus A = +0.024 [+0.007, +0.041]  B is better
+n= 10000  A=0.728 [0.719, 0.737]  B=0.752 [0.744, 0.761]  clearly apart
+          only B right on 412, only A right on 171;  B minus A = +0.024 [+0.019, +0.029]  B is better
 ```
 
-With 100 questions the intervals are about nine points wide either side and overlap heavily. With 1,000 they still overlap. Only at 10,000 are the two models clearly apart.
+- Read separately, the two scores are only "clearly apart" at 10,000 questions.
+- Compared on the same questions, B is shown to be better at 1,000.
+- At 100 questions neither method can tell. Five against one is too few disagreements.
 
-**Break it on purpose.** Change `scores = correct[rng.integers(0, n, (draws, n))].mean(axis=1)` to `scores = correct[rng.integers(0, n, (draws, n // 10))].mean(axis=1)` and run it again. These lines change:
+**Break it on purpose.** In `interval`, change `(draws, n)` to `(draws, n // 10)`. The score lines become:
 
 ```text
-n=   100  A=0.640 [0.300, 0.900]  B=0.690 [0.400, 1.000]  overlap
-n=  1000  A=0.716 [0.630, 0.800]  B=0.743 [0.660, 0.830]  overlap
-n= 10000  A=0.719 [0.692, 0.747]  B=0.753 [0.726, 0.779]  overlap
+n=   100  A=0.670 [0.400, 0.900]  B=0.710 [0.400, 1.000]  overlap
+n=  1000  A=0.727 [0.640, 0.810]  B=0.751 [0.660, 0.830]  overlap
+n= 10000  A=0.725 [0.696, 0.753]  B=0.753 [0.726, 0.779]  overlap
 ```
 
-Each resample is now a tenth of the size of the real test set, so its average swings about three times more than it should and every interval comes out too wide. Even 10,000 questions no longer separate the two models. A resample must be the same size as the test set, so that the error bars reflect the amount of data you actually have.
+Each resample is now a tenth of the size of the real test set, so its average swings about three times more than it should and every interval comes out too wide. Even 10,000 questions no longer separate the models. A resample must be the same size as the test set, so that the error bars reflect the data you really have.
 
 ### Take it further
 
-- The two models here answered different random questions. When both answer the same questions, compare them question by question (a **paired** comparison): bootstrap the difference `b - a`. The interval is much tighter. Why?
-- Work out the shortcut: for accuracy `p` on `n` questions the 95% interval is roughly `p ± 1.96 * sqrt(p * (1 - p) / n)`. Compare it with the bootstrap.
-- A leaderboard shows 81.2 against 80.6 on 500 questions. Is that a difference?
-- Models also vary from run to run. Score the same model five times with sampling on and include that spread.
+1. Set both skills to 0.75 and run it several times with different seeds. How often does one model "win" by three points or more at 100 questions?
+2. Check the rule of thumb. For each `n`, compare half the width of the interval with `1 / sqrt(n)`.
+3. In `run_benchmark`, give the two models *independent* difficulties, so a question hard for A need not be hard for B. What happens to the advantage of comparing question by question, and why?
+4. Leak 30% of the questions to B: make B right on those regardless of difficulty. What does B's score say now, and how would you detect the leak?
 
 ## In code
 
@@ -172,41 +236,52 @@ Each resample is now a tenth of the size of the real test set, so its average sw
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-evaluate(system, test_cases, grader, runs = 3):
-    for each case in test_cases:
-        for each run:
-            output = system(case.input)
-            scores.add(grader(output, case.expected))
-    return mean(scores), confidence_interval(scores)
+interval(results):
+    repeat 5000 times:
+        resample = draw len(results) items from results, with repeats
+        record mean(resample)
+    return the 2.5th and 97.5th percentiles of the recorded means
 
-compare(system_a, system_b, test_cases):
-    run both on the same cases
-    report the difference and its interval, not two separate means
+compare(model_a, model_b, questions):
+    a = [is model_a right on q?  for q in questions]
+    b = [is model_b right on q?  for q in questions]
+    report interval(a), interval(b)              # each score alone
+    report interval(b - a)                       # the same questions, compared one by one
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""How much of a benchmark gap is luck? Put error bars on accuracy."""
+"""How much of a benchmark gap is luck? Error bars on a score, and a sharper way to compare two models."""
 import numpy as np
 
-def interval(correct: np.ndarray, rng: np.random.Generator, draws: int = 5000) -> tuple[float, float]:
-    """Bootstrap: re-draw the test set from itself many times and see how the score moves."""
-    n = len(correct)
-    scores = correct[rng.integers(0, n, (draws, n))].mean(axis=1)
-    return float(np.percentile(scores, 2.5)), float(np.percentile(scores, 97.5))
+def interval(values: np.ndarray, rng: np.random.Generator, draws: int = 5000) -> tuple[float, float]:
+    """Bootstrap: re-draw the test set from itself many times and see how the average moves."""
+    n = len(values)
+    means = values[rng.integers(0, n, (draws, n))].mean(axis=1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+def run_benchmark(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """Two models answer the same n questions. A's true accuracy is 72%, B's is 75%."""
+    difficulty = rng.random(n)                             # hard questions are hard for both
+    a = difficulty + rng.normal(0, 0.05, n) < 0.72
+    b = difficulty + rng.normal(0, 0.05, n) < 0.75
+    return a, b
 
 def main() -> None:
     rng = np.random.default_rng(0)
     for n in (100, 1000, 10_000):
-        # Two models whose true skill differs by 3 points: 72% vs 75%.
-        a = rng.random(n) < 0.72
-        b = rng.random(n) < 0.75
+        a, b = run_benchmark(n, rng)
         lo_a, hi_a = interval(a, rng)
         lo_b, hi_b = interval(b, rng)
-        overlap = "overlap" if lo_b <= hi_a and lo_a <= hi_b else "clearly apart"
-        print(f"n={n:6d}  A={a.mean():.3f} [{lo_a:.3f}, {hi_a:.3f}]  B={b.mean():.3f} [{lo_b:.3f}, {hi_b:.3f}]  {overlap}")
+        verdict = "overlap" if lo_b <= hi_a and lo_a <= hi_b else "clearly apart"
+        print(f"n={n:6d}  A={a.mean():.3f} [{lo_a:.3f}, {hi_a:.3f}]  B={b.mean():.3f} [{lo_b:.3f}, {hi_b:.3f}]  {verdict}")
+
+        lo, hi = interval(b.astype(float) - a, rng)        # same questions: look at the difference per question
+        verdict = "B is better" if lo > 0 else "cannot tell"
+        print(f"          only B right on {int((b & ~a).sum())}, only A right on {int((a & ~b).sum())};  "
+              f"B minus A = {b.mean() - a.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]  {verdict}")
 
 if __name__ == "__main__":
     main()
@@ -218,14 +293,13 @@ if __name__ == "__main__":
 Output:
 
 ```text
-n=   100  A=0.640 [0.550, 0.730]  B=0.690 [0.600, 0.780]  overlap
-n=  1000  A=0.699 [0.670, 0.728]  B=0.737 [0.710, 0.764]  overlap
-n= 10000  A=0.718 [0.710, 0.727]  B=0.746 [0.738, 0.755]  clearly apart
+n=   100  A=0.670 [0.580, 0.760]  B=0.710 [0.620, 0.800]  overlap
+          only B right on 5, only A right on 1;  B minus A = +0.040 [+0.000, +0.090]  cannot tell
+n=  1000  A=0.728 [0.700, 0.754]  B=0.752 [0.725, 0.779]  overlap
+          only B right on 49, only A right on 25;  B minus A = +0.024 [+0.007, +0.041]  B is better
+n= 10000  A=0.728 [0.719, 0.737]  B=0.752 [0.744, 0.761]  clearly apart
+          only B right on 412, only A right on 171;  B minus A = +0.024 [+0.019, +0.029]  B is better
 ```
-
-The program draws two simulated models whose true accuracies differ by three points, at three benchmark sizes, and puts a bootstrap interval on each score. `interval` does the whole bootstrap in one NumPy line: `rng.integers(0, n, (draws, n))` picks 5,000 resampled test sets at once, each a list of `n` question indices drawn with replacement, and `.mean(axis=1)` scores each one. The 2.5th and 97.5th percentiles of those scores are the interval.
-
-At 100 questions the intervals are about 18 points wide and overlap. At 1,000 they are about 6 points wide and still overlap. Only at 10,000 questions does a three-point gap stand clear of the noise. The pseudocode adds what the program leaves out for a real system: several runs per question, because sampled outputs vary, and comparing the two systems on the same questions so the difference gets its own interval.
 
 ## Where it shows up
 
@@ -233,30 +307,39 @@ At 100 questions the intervals are about 18 points wide and overlap. At 1,000 th
 - **Engineering practice:** eval suites in CI for prompts and agents (tools such as Inspect, promptfoo, LangSmith, Braintrust).
 - **Procurement and governance:** independent evaluators (METR, Epoch AI, national AI safety institutes) test models before and after release.
 
+## The paper
+
+{% include paper.html id="jimenez-2023" %}
+
 ## Limits
 
-- No benchmark measures "intelligence". Each measures performance on its questions under its conditions.
-- Your own evaluation set is small and reflects the failures you have already seen.
-- Judges, human or model, are inconsistent. Measure their agreement.
+- **No benchmark measures "intelligence".** Each measures performance on its questions under its conditions.
+- **Your own set is small** and reflects the failures you have already seen. It will miss the ones you have not.
+- **Judges are inconsistent,** human or model. Measure how often two of them agree.
 
 ## Check yourself
 
 <details class="check">
-<summary>Model A beats model B by 2 points on a 200-question benchmark. What do you conclude?</summary>
-<p>Very little. The 95% interval on each score is about ±6 points.</p>
+<summary>Model A beats model B by 2 points on a 200-question benchmark. What do you conclude, and what would you do next?</summary>
+<p>Very little. Each score is uncertain by about ± 7 points at that size. If both models answered the same questions, count the questions where they disagree and who won each. If that is still close, you need more questions.</p>
+</details>
+
+<details class="check">
+<summary>You change a prompt and rerun 40 test cases. Six cases flip from wrong to right and four from right to wrong. Did the prompt improve?</summary>
+<p>You cannot tell. Ten disagreements splitting six to four is what a coin would do. You would want a much more lopsided split, or many more cases, before believing it.</p>
 </details>
 
 <details class="check">
 <summary>Why can a model's score on a famous benchmark overstate its ability?</summary>
-<p>The questions, or close paraphrases, may be in its training data.</p>
+<p>The questions, their answers or discussions of them may be in its training data, so part of the score is recall. Tuning a model with that benchmark in view inflates it further.</p>
 </details>
 
 <details class="check">
-<summary>What is the advantage of grading generated code by running tests over asking a model to judge it?</summary>
-<p>The check is objective and reproducible, and it measures whether the code works, not whether it looks right.</p>
+<summary>What is the advantage of grading generated code by running tests over asking a model to judge it? What can still go wrong?</summary>
+<p>The check is objective and repeatable, and it measures whether the code works and not whether it looks right. It can still be gamed: code can special-case the tests, or an agent can alter them, so read a sample of what passed.</p>
 </details>
 
 <details class="check">
 <summary>What is the first step in building an evaluation for your own application?</summary>
-<p>Collect real inputs, especially ones that have failed, with a known good outcome for each.</p>
+<p>Collect real inputs, especially ones that have already failed, and write down a known good outcome for each. Twenty is enough to start.</p>
 </details>

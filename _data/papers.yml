@@ -1430,7 +1430,16 @@ jimenez-2023:
   year: 2023
   venue: "ICLR, 2024 (arXiv 2023)"
   url: "https://arxiv.org/abs/2310.06770"
-  why: "Evaluate models on real bug reports from real repositories, judged by the project's own tests. The benchmark that moved evaluation from questions to tasks."
+  why: "SWE-bench. Real GitHub issues from real repositories, graded by the project's own tests. It defined how coding agents are evaluated."
+  tier: landmark
+  problem: |-
+    The coding benchmarks of the time were self-contained puzzles: write one function from a description. The best models had nearly solved them. Real software work looks nothing like that. It means reading a large unfamiliar codebase, finding the few places that matter, and making a change that does not break anything else. No benchmark measured it.
+  idea: |-
+    Mine the task from history. Take 12 popular Python repositories and collect 2,294 issues that were closed by a pull request which also added or changed tests. Each becomes a task: here is the repository as it was, and here is the issue text. Produce a patch. Grading needs no human judgement. Apply the patch and run the tests. The ones that failed before the real fix must now pass, and the ones that passed before must still pass.
+  impact: |-
+    The first results were humbling: the best model resolved 1.96% of the issues. That gap made SWE-bench the standard target for the next two years, and progress from 2% to near saturation is the clearest record of how fast coding agents improved. Its later history is just as instructive. Some tasks proved impossible or underspecified, which led to a human-verified subset, and because the issues are public, contamination became a concern. It is a case study in every problem on this page.
+  read: |-
+    Sections 1 to 3 and Figure 1. Section 2 explains how tasks were built and filtered, which is the part to imitate if you build your own evaluation. Then look at Section 5's analysis of results: models did worse as the amount of code they had to read grew, and their patches were shorter and touched fewer files than the real fixes.
   tracks: [ai]
 
 jozefowicz-2015:
