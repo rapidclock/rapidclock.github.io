@@ -26,7 +26,7 @@ akidau-2015:
   authors: "Akidau, Bradshaw, Chambers, Chernyak, Fernández-Moctezuma, Lax, McVeety, Mills, Perry, Schmidt, Whittle"
   year: 2015
   venue: "VLDB"
-  url: "https://doi.org/10.14778/2824032.2824076"
+  url: "https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf"
   why: "Separated event time from processing time and gave stream processing its vocabulary: windows, watermarks, triggers."
   tracks: [distributed-systems]
 
@@ -36,7 +36,7 @@ armbrust-2020:
   authors: "Armbrust, Das, Sun, Yavuz, Zhu, Murthy, Torres, and others"
   year: 2020
   venue: "VLDB"
-  url: "https://doi.org/10.14778/3415478.3415560"
+  url: "https://vldb.org/pvldb/vol13/p3411-armbrust.pdf"
   why: "Shows how a transaction log kept in the object store itself turns a pile of files into a table with ACID commits."
   tracks: [distributed-systems]
 
@@ -116,7 +116,7 @@ castro-1999:
   authors: "Castro, Liskov"
   year: 1999
   venue: "OSDI"
-  url: "https://pmg.csail.mit.edu/papers/osdi99.pdf"
+  url: "https://www.usenix.org/legacy/publications/library/proceedings/osdi99/full_papers/castro/castro_html/castro.html"
   why: "The first Byzantine agreement protocol fast enough to use, and the ancestor of today's proof-of-stake protocols."
   tracks: [distributed-systems]
 
@@ -256,7 +256,7 @@ fidge-1988:
   authors: "Colin Fidge"
   year: 1988
   venue: "Australian Computer Science Conference"
-  url: "https://fileadmin.cs.lth.se/cs/Personal/Amr_Ergawy/dist-algos-papers/4.pdf"
+  url: "https://ics.uci.edu/~cs230/reading/1.pdf"
   why: "One of the two independent inventions of vector clocks: timestamps that can tell 'before' from 'concurrent'."
   tracks: [distributed-systems]
 
@@ -536,7 +536,7 @@ liskov-2012:
   authors: "Liskov, Cowling"
   year: 2012
   venue: "MIT technical report"
-  url: "https://pmg.csail.mit.edu/papers/vr-revisited.pdf"
+  url: "https://dspace.mit.edu/handle/1721.1/71763"
   why: "A clean presentation of the leader-based replicated log that predates Paxos's publication and closely resembles Raft."
   tracks: [distributed-systems]
 

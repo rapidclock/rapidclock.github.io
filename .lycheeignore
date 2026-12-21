@@ -10,3 +10,6 @@ http://localhost
 ^https://doi\.org/10\.1109/
 ^https://dl\.acm\.org/
 ^https://ieeexplore\.ieee\.org/
+# LinkedIn answers automated checkers with 404 or 999 for pages that exist
+# (Jay Kreps' "The Log" essay is still served to browsers there).
+^https://engineering\.linkedin\.com/
