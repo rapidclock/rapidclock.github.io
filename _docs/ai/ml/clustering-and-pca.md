@@ -11,29 +11,85 @@ next:
 
 ## The problem
 
-You have a million customers, each described by fifty numbers, and nobody has labelled anything. Two questions come up at once: are there natural groups, and can fifty numbers be boiled down to two or three so a person can look at them?
+You have a million customers, each described by fifty numbers: age, visits per month, average basket, and so on. Nobody has labelled anything. There is no "right answer" column to predict.
+
+Two questions come up immediately, and neither is a prediction.
+
+**Are there natural groups?** Perhaps the customers fall into a handful of types, and each type should be treated differently. Nobody knows the types in advance. That is the point.
+
+**Can I look at it?** Fifty numbers per customer cannot be plotted. But perhaps most of the fifty move together, and two or three combined numbers would capture nearly everything, enough for a picture.
+
+Learning from data without labels is called unsupervised learning. This page builds the classic tool for each question. Both are a few lines of NumPy, and both ideas return throughout the track.
 
 ## Building the idea
 
 ### Step 1: K-means, the loop
 
-Decide on `k` groups. Place `k` centres somewhere. Then alternate two steps: assign every point to its nearest centre; move each centre to the average of the points assigned to it. Repeat until nothing changes. Each step can only lower the total distance from points to their centres, so it must stop.
+To group points you would like each group to have a centre, with every point belonging to its nearest centre. But that is circular. You cannot find the centres without knowing the groups, or the groups without the centres.
+
+**K-means** breaks the circle by guessing and then improving. Decide on a number of groups, `k`. Put `k` centres anywhere. Then repeat two steps:
+
+1. **Assign.** Give every point to its nearest centre.
+2. **Move.** Move each centre to the average of the points it was given.
+
+Watch it on six points on a line, 1, 2, 3, 10, 11, 12, with two centres badly placed at 1 and 2:
+
+| Round | Centres | Points nearest the first | Points nearest the second |
+| --- | --- | --- | --- |
+| 1 | 1 and 2 | 1 | 2, 3, 10, 11, 12 |
+| 2 | 1 and 7.6 | 1, 2, 3 | 10, 11, 12 |
+| 3 | 2 and 11 | 1, 2, 3 | 10, 11, 12 |
+
+After round 1 the second centre is dragged to 7.6, the average of its five points. That frees 2 and 3 to switch sides. One more move and nothing changes: the centres sit at 2 and 11, in the middle of the two obvious groups.
+
+Each of the two steps can only reduce the total distance from points to their centres, or leave it unchanged. A quantity that keeps falling and cannot go below zero must stop. So the loop always ends.
 
 ### Step 2: What it finds, and what it assumes
 
-It finds round, similarly sized blobs. It is sensitive to where the centres start (so run it several times, or use the k-means++ rule: spread the starting centres out). And you must choose `k`; a common approach is to plot total distance against `k` and look for the bend.
+K-means always returns `k` groups. Whether they mean anything is another matter, and three assumptions are built in.
+
+**It finds round blobs of similar size.** "Nearest centre" draws straight borders halfway between centres. Two interlocking crescents, or one tight group beside one sprawling group, will be cut in the wrong places.
+
+**The start matters.** The loop stops at *a* stable arrangement, not necessarily the best. Two centres that start in the same blob may stay there and split it between them. So run it several times from different starts and keep the best result, or spread the starting centres out (a rule called k-means++).
+
+**You must choose `k`.** The algorithm will give you seven groups as readily as three. A common guide: run it for several values of `k`, plot the total distance against `k`, and look for the bend where adding groups stops helping much.
 
 ### Step 3: PCA, the picture
 
-Take a cloud of points shaped like a rugby ball. Its longest axis is the direction along which the data varies most: the **first principal component**. The next longest, at right angles, is the second. Describing each point by its position along the first few axes keeps most of the information with far fewer numbers.
+Now the second question. Suppose a table has two columns: height in centimetres and height in inches. Two numbers per person, and plainly only one piece of information. Plotted, the points lie exactly on a line, and each person's position along that line says everything.
+
+Real data is a blurred version of that. Take height and weight. They rise together, so the cloud of points is a stretched ellipse. Its long axis is something like "overall size". Most of the variation between people is along it. The short axis, at right angles, is "heavy or light for their height", and much less happens there.
+
+**Principal component analysis**, PCA, finds those axes. The **first principal component** is the direction along which the data is most spread out. The second is the most spread-out direction at right angles to the first, and so on. Describe each point by its position along the first few and you keep most of what distinguishes one point from another, with far fewer numbers.
 
 ### Step 4: PCA, the method
 
-Centre the data, then ask linear algebra for the directions of greatest variance (the singular value decomposition does this in one call). It also tells you how much of the total variance each direction carries. In the program, ten-dimensional data that was secretly generated from two hidden factors has 99.9% of its variance in the first two directions.
+Two steps. First **centre** the data: subtract each column's average, so the cloud sits around zero. Then ask linear algebra for the directions of greatest spread. One function call, the singular value decomposition, returns them all, in order, with a measure of how much of the total spread, the **variance**, each one carries.
+
+The program builds data with ten columns that were secretly generated from only two hidden factors. PCA is told nothing about that:
+
+```text
+first two directions keep 99.9% of the spread
+```
+
+Ten columns, two real dimensions. PCA has found that the data lies on a flat two-dimensional sheet inside the ten-dimensional space, and you can now plot it, or hand the two numbers to another model, having lost almost nothing.
+
+Centring is not optional. Skip it and the first direction simply points from zero towards the middle of the cloud. It tells you where the data *is*, not how it *varies*.
 
 ### Step 5: Why this matters later
 
-"High-dimensional data often lives near a low-dimensional surface" is the idea behind embeddings ([Embeddings](/ai/neural-networks/embeddings/)), behind LoRA's low-rank updates ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)), and behind plotting what is inside a network ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
+Both tools rest on one observation: data with many columns usually has much less going on than the column count suggests. Points gather in groups, and they spread along a few directions.
+
+That idea carries a long way. Embeddings put 50,000 words into a few hundred dimensions ([Embeddings](/ai/neural-networks/embeddings/)). LoRA fine-tunes a model by changing it along only a few directions ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)). And when researchers want to see what a network is doing inside, PCA is usually the first thing they reach for ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
+
+## What people get wrong
+
+- **"K-means discovers how many groups there are."** You tell it. It will return exactly `k` groups from data that has none.
+- **"The clusters it finds are the real structure."** They are the best split into `k` round blobs. Whether that matches anything real is for you to check.
+- **"K-means gives the same answer every time."** It depends on the starting centres. Run it more than once.
+- **"The first principal component is the most important feature."** It is a *direction*, usually a blend of many features, and it is the one with the most spread. Most spread is not the same as most useful for your task.
+- **"PCA with 99% of the variance loses nothing that matters."** It loses 1% of the spread. If the thing you care about is rare and small, such as fraud, it may live in exactly that 1%.
+- **"Units do not matter."** Both methods work on distances. A column in grams will swamp a column in kilometres. Standardise first ([Preparing Data](/ai/ml/preparing-data/)).
 
 ## Try it yourself
 
@@ -236,15 +292,25 @@ k-means recovers the three centres the data was generated around, about (0, 0), 
 
 <details class="check">
 <summary>Why does k-means always stop?</summary>
-<p>Both steps can only reduce the total distance to centres, and there are finitely many ways to assign points.</p>
+<p>Both steps can only lower the total distance from points to their centres, or leave it the same. That total cannot fall for ever, so the loop reaches an arrangement where nothing changes.</p>
+</details>
+
+<details class="check">
+<summary>Points at 0, 1, 9 and 10, with centres starting at 0 and 1. Where do the centres end up?</summary>
+<p>First assignment: {0} and {1, 9, 10}. The second centre moves to 6.7. Now 1 is nearer the first centre, so the groups become {0, 1} and {9, 10}, and the centres settle at 0.5 and 9.5.</p>
 </details>
 
 <details class="check">
 <summary>PCA says the first two components hold 99.9% of the variance of ten-dimensional data. What does that tell you?</summary>
-<p>The data is essentially two-dimensional: eight of the ten coordinates are predictable from the other two.</p>
+<p>The data lies almost exactly on a flat two-dimensional surface inside the ten-dimensional space. Ten columns are carrying two numbers' worth of variation.</p>
 </details>
 
 <details class="check">
 <summary>Give a dataset shape where k-means fails.</summary>
-<p>Two interlocking crescents: the natural groups are not round, so nearest-centre assignment cuts across them.</p>
+<p>Two interlocking crescents, a ring around a blob, or one small tight group next to a large loose one. K-means draws straight borders between round groups of similar size.</p>
+</details>
+
+<details class="check">
+<summary>You run PCA without subtracting the column averages. What does the first direction show?</summary>
+<p>Roughly the direction from the origin to the centre of the data: where the cloud is, not how it varies.</p>
 </details>
