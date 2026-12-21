@@ -291,7 +291,20 @@ decandia-2007:
   year: 2007
   venue: "SOSP"
   url: "https://doi.org/10.1145/1294261.1294281"
-  why: "Combined consistent hashing, quorums, version vectors and gossip into one always-writable store. A whole family of databases followed."
+  why: "Dynamo, the key-value store behind Amazon's shopping cart. One system combining consistent hashing, quorums, vector clocks, gossip and hash trees, built so that a write is never refused."
+  tier: landmark
+  problem: |-
+    Amazon's rule for the shopping cart was that a customer must always be able to add an item, through disk failures, network partitions and the loss of a data center. A relational database with a leader could not promise that: when the leader was unreachable, writes stopped. Amazon also measured its services at the 99.9th percentile of latency, so the slowest one request in a thousand mattered, and a design that waited on any particular machine would miss the target.
+  idea: |-
+    Give up the single source of truth and make every piece of the system symmetric. The paper's contribution is the combination, and its Table 1 lists each problem beside its technique.
+
+    Keys are placed on a ring by **consistent hashing**, with each machine holding many points on the ring so load spreads evenly. Each key is stored on the next `N` machines. Reads and writes go to all `N` and succeed on `R` or `W` replies, typically 3, 2 and 2. If a proper replica is unreachable, another machine accepts the write and holds it with a hint, to be handed over later: a **sloppy quorum**, which keeps writes available and weakens the overlap.
+
+    Since any replica accepts writes, versions can diverge. Each value carries a **vector clock**. If one version descends from another, the older is dropped. If they are concurrent, both are kept and returned to the application, which merges them. For the cart the merge is a union, so an added item is never lost, and the paper admits that a deleted item can come back. Replicas compare **hash trees** in the background to find and repair differences, and a **gossip** protocol spreads membership.
+  impact: |-
+    The most influential industry paper of its decade. Cassandra, Riak and Voldemort are direct descendants, and "Dynamo-style" names a whole class of stores. It also made the argument, with a real business behind it, that availability can be worth more than consistency, and showed what the application then has to do.
+  read: |-
+    Section 2 for the requirements, which explain every later choice. Section 4 for the design, with Table 1 as a map of the field. Section 6 for what running it taught them, including which values of `N`, `R` and `W` were used and why.
   tracks: [distributed-systems]
 
 
@@ -416,7 +429,17 @@ gifford-1979:
   year: 1979
   venue: "SOSP"
   url: "https://doi.org/10.1145/800215.806583"
-  why: "The origin of read and write quorums: make every read set overlap every write set."
+  why: "The origin of quorums. Each copy of a file gets votes, and reads and writes must each collect enough votes that any read overlaps any write."
+  problem: |-
+    Keeping a file on several machines makes it available when one is down and raises the question of which copy is current. Schemes of the time either required writing to every copy, so that one failed machine blocked all writes, or designated a primary and stopped when it failed.
+  idea: |-
+    Assign each copy a number of **votes**. A read must gather copies holding at least `r` votes and a write at least `w`, with `r + w` greater than the total. Any read set then shares a copy with any write set. Each copy carries a version number, so the reader takes the highest version among those it gathered and is sure to have the latest.
+
+    The numbers are knobs. A small `r` with a large `w` makes reads cheap and writes fragile, and the reverse. Votes need not be equal: a reliable, well-connected machine can be given more. A copy with zero votes can never be needed for a quorum, so it can serve as a local cache.
+  impact: |-
+    `R + W > N` in every quorum-replicated store is this paper's condition with one vote per replica. The overlap argument is the same one underneath majorities in Paxos and Raft, and the freedom to choose unequal quorums returned decades later as flexible quorums.
+  read: |-
+    The first sections, which state the scheme and work through example vote assignments. The file system details around it are of their time.
   tracks: [distributed-systems]
 
 
@@ -502,7 +525,20 @@ herlihy-1990:
   year: 1990
   venue: "ACM Transactions on Programming Languages and Systems"
   url: "https://doi.org/10.1145/78969.78972"
-  why: "Defined what it means for a concurrent or replicated object to behave like a single copy."
+  why: "Defines linearizability: a concurrent object is correct if every operation appears to take effect at a single instant between its start and its end."
+  tier: landmark
+  problem: |-
+    When several processes use a shared queue or register at once, their operations overlap in time. What should the object be allowed to return? In 1990 there was no agreed answer. Each paper on concurrent data structures argued correctness in its own terms, and the conditions on offer either permitted results that surprised programmers or could not be checked one object at a time.
+  idea: |-
+    Record a **history**: for each operation, the moment it was invoked and the moment it responded. The history is **linearizable** if you can choose one point for each operation, somewhere within its interval, so that executing the operations in the order of those points, one at a time, gives the responses that were observed, according to the object's ordinary sequential specification.
+
+    Two consequences make this the definition to use. It respects **real time**: if one operation finishes before another starts, it comes first, so a completed write is visible to everything after it. And it is **local**: a system is linearizable exactly when each of its objects is, taken alone. You can prove a queue correct without knowing what else is in the program, and compose correct objects freely. The paper shows that neighbouring conditions, including serializability, lack this property.
+
+    Linearizability also never forces an operation to wait for another to finish, so it does not by itself cost concurrency.
+  impact: |-
+    It became the correctness condition for concurrent data structures and, a decade later, the meaning of "strong consistency" for distributed storage: the C in CAP is linearizability. Checkers that hunt for consistency bugs in real databases test recorded histories against this definition.
+  read: |-
+    Sections 1 and 2, which carry the idea through examples with a queue. The formal development afterwards can be skimmed on a first read. Try the paper's example histories by hand, placing the points yourself.
   tracks: [distributed-systems]
 
 
@@ -1079,7 +1115,17 @@ vanrenesse-2004:
   year: 2004
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/event/osdi04/tech/renesse.html"
-  why: "Arranges replicas in a line so that strong consistency comes from the shape of the system."
+  why: "Chain replication. Arranging replicas in a line, with writes entering at the head and reads served at the tail, gives strong consistency with very simple logic."
+  problem: |-
+    Large storage services of the early 2000s assumed a forced choice. Strong consistency required heavyweight protocols and cost throughput, so services aiming for scale and availability settled for weaker guarantees and pushed the consequences onto applications.
+  idea: |-
+    Constrain the shape. The replicas of an object form a **chain**. Every update goes to the **head**, which applies it and passes it to its successor, and so on to the **tail**. Only the tail replies to the client, and only the tail answers queries. An update has, by construction, reached every replica before anyone is told of it, and a query sees only updates that every replica has. That is linearizability, from an arrangement with no voting and no quorums.
+
+    Failures are handled case by case, and each case is small. If the head fails, its successor becomes head. If the tail fails, its predecessor becomes tail. If a middle node fails, its neighbours are joined, and the predecessor resends anything the successor had not received. A new node is added at the tail. Deciding who is in the chain is the job of a separate **master** service, which is itself replicated with a consensus protocol.
+  impact: |-
+    The split it draws, a simple and fast data path steered by a small consensus-backed control service, is how many storage systems are built. Variants of chain replication run in several large object and block stores. A later refinement lets every node in the chain serve reads.
+  read: |-
+    Sections 2 and 3: the protocol and its failure handling, which together are a few pages. Notice what the design gives up: a write passes through every node in turn, so latency grows with chain length, and one slow node slows everything.
   tracks: [distributed-systems]
 
 
@@ -1099,7 +1145,19 @@ vogels-2009:
   year: 2009
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/1435417.1435432"
-  why: "A practitioner's guide to weak consistency and the session guarantees that make it usable."
+  why: "Amazon's CTO explaining to working engineers what eventual consistency is, why very large systems choose it, and the vocabulary for the guarantees in between."
+  problem: |-
+    By 2009 large internet services had moved to storage that favoured availability over consistency, and "eventually consistent" was being used loosely, as praise or as an accusation. Developers building on such stores had no precise account of what they could and could not rely on.
+  idea: |-
+    Define the terms from the client's side. **Strong consistency**: after an update completes, every later access returns it. **Weak consistency**: no such promise. **Eventual consistency** is the weak form with one guarantee: if no new updates are made, eventually all accesses return the last one. The time before that is the inconsistency window.
+
+    Then the useful refinements, each a promise that can be layered on top. **Read your writes**: a process always sees its own updates. **Session consistency**: the same, within one session. **Monotonic reads**: a process never sees a value older than one it has already seen. **Causal consistency**: a process told about an update sees it.
+
+    The article connects these to configuration. With `N` replicas, `W` acknowledgements for a write and `R` for a read, `R + W > N` gives strong consistency and smaller values trade it for latency and availability.
+  impact: |-
+    It fixed the vocabulary that engineers and vendors still use for consistency levels, and it made the case that the choice is a business decision made per application, with the trade stated openly.
+  read: |-
+    The whole article. It is short and has no proofs. Read it for the definitions, and with one caution: it describes what a client observes in normal operation and says less about concurrent writers, which the quorums page takes up.
   tracks: [distributed-systems]
 
 

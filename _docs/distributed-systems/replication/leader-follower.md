@@ -62,6 +62,15 @@ Look closely at split brain. It happens because two machines each decided, on th
 
 **Chain replication** arranges the copies in a line. Writes enter at the head and pass down the chain. Reads are served by the tail, which only ever holds changes every node has seen. It gives strong consistency with simple logic, at the cost of write latency that grows with the chain.
 
+## What people get wrong
+
+- **"Ok" means the data is safe.** It means whatever the replication mode says it means. With asynchronous shipping, "ok" is a statement about one machine's disk.
+- **"Replication is a backup."** A replica faithfully copies everything, including the `DELETE` someone ran by mistake, within milliseconds. Backups protect against bad changes. Replicas protect against dead machines.
+- **"Read replicas are free capacity."** They move reads off the leader and hand the application stale data. Every read sent to a follower is a decision about how out of date an answer may be.
+- **"Synchronous replication is the safe setting."** Waiting for *all* followers makes every write depend on every machine, so the system is less available than a single server. Waiting for one, or for a majority, is the setting people actually run.
+- **"Failover is automatic, so it is solved."** Automatic failover acts on a timeout, and a timeout cannot tell dead from slow. Without agreement on who leads and a way to shut out the old leader, automation only makes split brain happen faster.
+- **"The new leader has everything the old one had."** It has everything the old one *shipped*. The difference is exactly the acknowledged writes that asynchronous replication loses.
+
 ## Try it yourself
 
 {% include viz.html type="replication" %}
@@ -205,18 +214,18 @@ asynchronous         new leader n2 has ['w1', 'w2', 'w3'], lost ['w4', 'w5']
 wait for 1 follower  new leader n2 has ['w1', 'w2', 'w3', 'w4', 'w5'], lost []
 ```
 
-## The paper
-
-{% include paper.html id="vanrenesse-2004" %}
-
-Leader and follower replication grew out of practice in the 1970s and has no single founding paper. This one is the clearest short paper in the family. It shows that by restricting the shape of replication to a chain, you can get strong consistency, high throughput and simple recovery together, where people had assumed you must give one up. The failure handling fits on a page: if the head dies, the next node becomes head. If the tail dies, its predecessor becomes tail. The chain's membership is managed by a separate small service, which itself needs consensus. That split, a simple data path plus a consensus-backed control path, is how many storage systems are still built.
-
 ## Where it shows up
 
 - **PostgreSQL** streams its write-ahead log to standbys, asynchronously by default and synchronously on request.
 - **MySQL**, **MongoDB** replica sets and **Redis** all use one writer with followers.
 - **Kafka** gives every partition a leader and a set of in-sync replicas. See [the log](/distributed-systems/scaling/the-log/).
 - **Chain replication** and its descendants run inside Microsoft Azure Storage and several other large stores.
+
+## The paper
+
+Leader and follower replication grew out of practice in the 1970s and has no single founding paper. This one is the clearest short paper in the family.
+
+{% include paper.html id="vanrenesse-2004" %}
 
 ## Limits
 
@@ -240,4 +249,14 @@ Leader and follower replication grew out of practice in the 1970s and has no sin
 <details class="check">
 <summary>Why does making the failure timeout shorter not solve split brain?</summary>
 <p>Split brain comes from the old leader being alive but unreachable, which no timeout can distinguish from dead. A shorter timeout makes that mistake more often. The fix is agreement on who leads, plus a way to reject the old leader's writes.</p>
+</details>
+
+<details class="check">
+<summary>A leader acknowledges 2,000 writes a second and ships them asynchronously. A follower is 150 ms behind when the leader's disk dies. Roughly how many acknowledged writes are lost on failover, and what setting would have made that zero?</summary>
+<p>About 2,000 × 0.15 = 300 writes that clients were told had succeeded. Waiting for one follower before acknowledging (semi-synchronous) would have made it zero, provided that follower is the one promoted, at the price of adding one network round trip to every write.</p>
+</details>
+
+<details class="check">
+<summary>A leader waits for all four of its followers before acknowledging. Each machine is up 99.9% of the time. Roughly how often can the system accept writes, compared with a single server?</summary>
+<p>All five machines must be up: 0.999 to the fifth power is about 0.995. That is roughly 44 hours of write unavailability a year against about 9 for one server. Fully synchronous replication made durability better and availability worse.</p>
 </details>
