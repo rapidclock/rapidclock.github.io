@@ -1,0 +1,12 @@
+0.50  Gift cards cannot be refunded or exchanged for cash.
+0.13  Refunds are issued within 14 days of a return request, to the original payment method.
+---
+Answer using only the sources below. Cite them like [1].
+
+[1] Gift cards cannot be refunded or exchanged for cash.
+[2] Refunds are issued within 14 days of a return request, to the original payment method.
+
+Question: How long do refunds take for gift cards?
+Answer:
+---
+hits for 'When do I get my money back?': []

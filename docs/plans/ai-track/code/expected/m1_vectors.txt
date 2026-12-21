@@ -1,0 +1,6 @@
+Mad Max       dot=0.75  cosine=0.96
+John Wick     dot=0.80  cosine=0.93
+Notting Hill  dot=0.21  cosine=0.22
+scores: [0.75 0.8  0.21]
+rotated: [0. 1.]
+shape: (2, 4)

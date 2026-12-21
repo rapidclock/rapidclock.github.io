@@ -1,0 +1,8 @@
+temperature 1.0  mat=0.60  sofa=0.22  floor=0.13  roof=0.03  moon=0.01  piano=0.00
+temperature 0.5  mat=0.84  sofa=0.11  floor=0.04  roof=0.00  moon=0.00  piano=0.00
+temperature 2.0  mat=0.40  sofa=0.24  floor=0.19  roof=0.09  moon=0.05  piano=0.03
+top-k, k=2       mat=0.73  sofa=0.27  floor=0.00  roof=0.00  moon=0.00  piano=0.00
+top-p, p=0.9     mat=0.63  sofa=0.23  floor=0.14  roof=0.00  moon=0.00  piano=0.00
+8 draws, greedy  mat mat mat mat mat mat mat mat
+8 draws, t=1.0   sofa mat mat mat sofa floor sofa sofa
+8 draws, t=2.0   sofa moon floor mat roof mat floor mat

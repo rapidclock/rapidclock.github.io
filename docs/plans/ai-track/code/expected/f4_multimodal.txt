@@ -1,0 +1,3 @@
+a 224x224 image becomes 196 tokens of 768 numbers each
+contrastive loss, untrained: 2.89
+contrastive loss, aligned:   0.00

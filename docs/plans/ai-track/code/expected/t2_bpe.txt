@@ -1,0 +1,4 @@
+merges: t+_ s+t_ e+st_ o+w l+ow w+est_ n+e ne+west_ low+_ w+i
+lowest  -> ['low', 'est_']
+newer   -> ['ne', 'w', 'e', 'r', '_']
+wide    -> ['wi', 'd', 'e', '_']

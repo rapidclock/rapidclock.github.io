@@ -1,0 +1,10 @@
+<|system|>
+You are a concise assistant.<|end|>
+<|user|>
+What is the capital of France?<|end|>
+<|assistant|>
+
+reward model's loss on one human comparison:
+  scores chosen=+2.0 rejected=-1.0 loss=0.049
+  scores chosen=+0.0 rejected=+0.0 loss=0.693
+  scores chosen=-1.0 rejected=+2.0 loss=3.049

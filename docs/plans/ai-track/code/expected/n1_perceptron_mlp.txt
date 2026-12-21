@@ -1,0 +1,5 @@
+AND w=[2. 1.] b=-2 mistakes=0
+OR  w=[1. 1.] b=+0 mistakes=0
+XOR w=[-1.  0.] b=+1 mistakes=2
+hidden: [[0, 0], [1, 0], [1, 0], [1, 1]]
+XOR with a hidden layer: [0, 1, 1, 0]

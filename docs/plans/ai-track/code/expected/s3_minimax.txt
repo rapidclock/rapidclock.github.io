@@ -1,0 +1,2 @@
+minimax    value=0 positions=549946
+alpha-beta value=0 positions=18297

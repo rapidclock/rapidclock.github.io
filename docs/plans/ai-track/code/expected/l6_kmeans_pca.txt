@@ -1,0 +1,4 @@
+centres found: [[0.0, -0.1], [2.0, 3.0], [4.0, 0.1]]
+cluster sizes: [50, 50, 50]
+variance explained by each direction: [0.682, 0.318, 0.0, 0.0]
+first two directions keep 99.9% of the spread

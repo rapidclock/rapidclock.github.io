@@ -1,0 +1,5 @@
+accuracy: 100%
+street width: 1.37
+points on or inside the street (support vectors): 3 of 40
+ring data, raw features:        69%
+ring data, plus x^2 + y^2:      100%

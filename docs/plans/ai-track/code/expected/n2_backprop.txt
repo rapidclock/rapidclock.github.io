@@ -1,0 +1,5 @@
+L=16.0 dL/da=-24.0 dL/db=16.0 dL/dc=8.0
+epoch   1 loss=4.3716
+epoch 100 loss=0.0555
+epoch 500 loss=0.0058
+predictions: [-0.96, 0.97, 0.96, -0.96]

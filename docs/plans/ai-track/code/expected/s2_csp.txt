@@ -1,0 +1,4 @@
+WA=red NT=green SA=blue Q=red NSW=green V=red T=red
+plain backtracking  tried  3066 values
++ forward checking  tried   156 values
++ MRV ordering      tried   120 values

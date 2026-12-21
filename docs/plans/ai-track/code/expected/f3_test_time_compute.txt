@@ -1,0 +1,6 @@
+attempts   p=0.60   p=0.75   p=0.45
+       1   0.600    0.750    0.450
+       5   0.683    0.896    0.407
+      15   0.787    0.983    0.346
+      41   0.903    1.000    0.259
+Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.

@@ -1,0 +1,4 @@
+slope of x^2 at 3: 6.000
+gradient at (0, 0): (-6.0, 4.0)
+by nudging:         (-6.0, 4.0)
+chain rule: -2.4034  nudge: -2.4034

@@ -1,0 +1,9 @@
+who 'bank' attends to:
+  the    0.03
+  bank   0.35
+  of     0.03
+  the    0.03
+  river  0.57
+bank before: [1.0, 0.5, 0.5, 0.0]
+bank after:  [0.91, 0.17, 0.74, 0.09] <- more water than money now
+with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]

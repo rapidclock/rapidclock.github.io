@@ -1,0 +1,7 @@
+bits  size vs float32  output error
+   8           25.0%        0.65%
+   4           12.5%       10.96%
+   3            9.4%       23.50%
+   2            6.2%       55.08%
+7B model: 28 GB at 32-bit, 14 GB at 16-bit, 3.5 GB at 4-bit
+70B model: 280 GB at 32-bit, 140 GB at 16-bit, 35.0 GB at 4-bit

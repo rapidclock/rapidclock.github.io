@@ -1,0 +1,5 @@
+epoch    1 train loss=0.646 val loss=0.660 val accuracy=0.52
+epoch  100 train loss=0.362 val loss=0.371 val accuracy=0.89
+epoch  300 train loss=0.176 val loss=0.193 val accuracy=0.93
+epoch 2000 train loss=0.031 val loss=0.253 val accuracy=0.90
+validation loss was lowest at epoch 362: stop there (early stopping)

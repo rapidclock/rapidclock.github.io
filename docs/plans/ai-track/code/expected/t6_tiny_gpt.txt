@@ -1,0 +1,7 @@
+vocabulary: 20 characters, parameters: 26,880
+loss at step 1 is close to ln(20) = 3.00: True
+loss after 600 steps is below 0.2: True
+the cat sleeps on the -> mat .
+the dog sleeps on the -> rug .
+the bird sleeps on the -> branch .
+the cow sleeps on the -> grass .

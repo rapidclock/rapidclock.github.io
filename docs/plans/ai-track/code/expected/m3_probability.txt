@@ -1,0 +1,8 @@
+sums to 1.0
+P(sick | positive) = 0.090
+expected roll: 3.5
+mat   p=0.60 sampled=0.60
+sofa  p=0.25 sampled=0.25
+moon  p=0.05 sampled=0.05
+dog   p=0.10 sampled=0.10
+product=0.00060  sum of logs=-7.419

@@ -1,0 +1,4 @@
+recovered direction matches the hidden one: cosine = 0.97
+reading the concept off one direction: 97% accurate
+before steering: -0.44   after adding 4x the direction: +3.56
+1000 random directions in 64 dimensions: mean overlap 0.10, never exactly 0

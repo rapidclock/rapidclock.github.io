@@ -1,0 +1,2 @@
+Dijkstra path=11 expanded=78
+A*       path=11 expanded=22

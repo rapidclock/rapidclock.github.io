@@ -1,0 +1,4 @@
+error before: 0.0355  after: 0.000000
+trainable numbers: 256 instead of 4096 (6.2%)
+at d=4096, rank 8: 65,536 instead of 16,777,216 (0.39%)
+merged matrix has the original shape: (64, 64)

@@ -1,0 +1,7 @@
+coin flip: 1.00 bits, 1-in-1000 event: 9.97 bits
+entropy of the truth:      1.157 bits
+cross-entropy, good model: 1.195 bits
+cross-entropy, bad model:  3.022 bits
+KL (extra bits), good:     0.039
+loss when right word had p=0.60: 0.511 nats
+loss when right word had p=0.05: 2.996 nats

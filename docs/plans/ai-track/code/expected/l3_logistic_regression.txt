@@ -1,0 +1,8 @@
+step     1 loss=0.693
+step   100 loss=0.416
+step 20000 loss=0.119
+w=[1.59 1.43] b=-14.66
+training accuracy: 100%
+study 2h, sleep 6h: P(pass)=0.05
+study 5h, sleep 6h: P(pass)=0.87
+study 8h, sleep 6h: P(pass)=1.00

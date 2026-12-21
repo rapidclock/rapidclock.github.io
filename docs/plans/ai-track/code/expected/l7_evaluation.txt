@@ -1,0 +1,4 @@
+flag nothing           accuracy=0.991 precision=0.00 recall=0.00 F1=0.00
+flag if score > 0.5    accuracy=0.910 precision=0.08 recall=0.89 F1=0.15
+flag if score > 0.65   accuracy=0.985 precision=0.32 recall=0.58 F1=0.41
+flag if score > 0.8    accuracy=0.993 precision=0.80 recall=0.22 F1=0.35

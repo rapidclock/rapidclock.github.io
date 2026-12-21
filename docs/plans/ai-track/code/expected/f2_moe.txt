@@ -1,0 +1,7 @@
+output shape: (1000, 16)
+expert parameters stored: 16,384; used per token: 4,096 (25%)
+share of traffic per expert: [0.13, 0.11, 0.1, 0.15, 0.13, 0.13, 0.12, 0.12]
+busiest expert gets 1.4x the traffic of the quietest
+Mixtral 8x7B       46.7B stored,  12.9B active (28%)
+DeepSeek-V3       671.0B stored,  37.0B active (6%)
+Qwen3-235B-A22B   235.0B stored,  22.0B active (9%)

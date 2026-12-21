@@ -1,0 +1,6 @@
+king   is closest to queen
+dog    is closest to cat
+man    is closest to woman
+prince is closest to princess
+king~queen 1.00   king~bread 0.17
+vocabulary: 25 words, each stored as 5 numbers

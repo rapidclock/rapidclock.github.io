@@ -1,0 +1,4 @@
+filter response (one row): [0.0, 3.0, 3.0, 0.0]
+after 2x2 max pooling: [[3.0, 3.0], [3.0, 3.0]]
+edge moved, response moved: [3.0, 3.0, 0.0, 0.0]
+fully connected: 9,633,792 weights; 3x3 convolution: 1,728 weights

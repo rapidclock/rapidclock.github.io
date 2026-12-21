@@ -1,0 +1,4 @@
+gradient descent: w=[1.426 0.734] b=1.660
+exact solution:   w=[1.426 0.734] b=1.660
+predicted rent for 70 m^2, 3 rooms: 1384 euros
+mean squared error: 0.0656
