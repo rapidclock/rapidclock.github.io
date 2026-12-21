@@ -1,0 +1,217 @@
+---
+title: Databases on Object Storage
+description: Why so many systems built since 2020 keep their data in S3 and run almost nothing else that holds state. Separating compute from storage, and how one conditional write stands in for a consensus cluster.
+kind: concept
+level: Advanced
+time: 15 min
+as_of: 2026-12
+prereqs:
+  - /distributed-systems/consensus/locks-and-leases/
+  - /distributed-systems/scaling/the-log/
+next:
+  - /distributed-systems/frontier/durable-execution/
+  - /distributed-systems/frontier/state-of-the-field/
+papers:
+  - verbitski-2017
+  - dageville-2016
+  - armbrust-2020
+---
+
+## The problem
+
+The classic distributed database is **shared-nothing**. Each node has its own disks, and the database software keeps three copies of everything, using the [replication](/distributed-systems/replication/leader-follower/) and [consensus](/distributed-systems/consensus/raft-in-production/) machinery from earlier stages. It works, and it has costs:
+
+- Compute and storage grow together. More data means more machines, even when CPUs sit idle.
+- Replacing a failed node means copying its data, which takes hours.
+- You operate a stateful cluster. Upgrades, rebalancing and disk failures are yours.
+
+Meanwhile every cloud already runs a storage service that keeps data safely across several data centers, has no capacity limit and costs little: **object storage**, such as Amazon S3. The question that reshaped data systems is why a database should replicate data itself when it can rent that.
+
+## Building the idea
+
+### Step 1: Separate compute from storage
+
+Put the data in a shared storage service. Make the database nodes **stateless**: they hold caches, not the only copy of anything.
+
+- Add compute for a heavy query and remove it afterwards.
+- A crashed node is replaced in seconds. There is nothing to copy.
+- Storage grows on its own, billed by the gigabyte.
+
+Snowflake built an analytical database this way from 2012. Amazon Aurora did the same for transactional workloads, with a storage service designed for the purpose. Aurora's summary of its design: **the log is the database**. The database node ships only its log records to storage, and the storage layer builds the data pages from them. Aurora's storage keeps six copies across three zones and uses a [quorum](/distributed-systems/replication/quorums/): four of six to write, three of six to read.
+
+### Step 2: Object storage has awkward manners
+
+- **Each request is slow.** Tens of milliseconds, against microseconds for a local disk.
+- **Each request costs money.** Millions of tiny writes are expensive.
+- **Objects cannot be edited.** You replace the whole object or nothing. There is no append.
+
+So systems on object storage all look alike in one respect. They **batch** many small writes into large immutable files, merge files in the background, and keep hot data in memory or on local disk as a cache.
+
+### Step 3: The missing piece was coordination
+
+Immutable files are easy to share. The difficulty is the metadata: the list of which files make up the current state. Two writers updating that list at once is the [lost update](/distributed-systems/foundations/concurrency-problems/) from the first stage.
+
+For years the answer was a separate coordination system beside the object store. Two changes to S3 removed the need:
+
+- **December 2020.** S3 became strongly consistent. A read after a write always sees the write.
+- **2024.** S3 added **conditional writes**: create this object only if it does not exist, and replace this object only if it is still the version I read.
+
+A conditional write is [compare-and-swap](/distributed-systems/foundations/concurrency-problems/) on an object. As the page on [consensus after Raft](/distributed-systems/consensus/after-raft/) explained, compare-and-swap is enough for any number of processes to agree. The object store runs the consensus protocol inside, and you borrow its result with one HTTP header. Google's and Microsoft's object stores offered similar preconditions earlier.
+
+### Step 4: The pattern
+
+Nearly every system in this family commits the same way:
+
+```text
+1. write new data as new immutable files       nobody can see them yet
+2. read the manifest (the list of live files) and its version
+3. build a new manifest that adds the new files
+4. replace the manifest only if its version is unchanged
+5. if that fails, someone else committed first: go back to step 2
+```
+
+Step 4 is the commit. Before it, the new files are invisible. After it, they are part of the database, for every reader, at once. This is **optimistic concurrency control**: assume no conflict, check at the end, retry if wrong.
+
+The same compare-and-swap gives leader election and [fencing](/distributed-systems/consensus/locks-and-leases/). A writer puts its epoch number in the manifest, and a deposed writer's next commit fails the version check.
+
+### Step 5: What is built this way
+
+- **Table formats.** Apache Iceberg and Delta Lake define a table as data files plus a metadata pointer that is swapped atomically. Any engine can read and write the same tables.
+- **Logs.** WarpStream, and Kafka's own "diskless topics" proposal accepted in March 2026, write record batches to object storage. Brokers hold no data, and a small coordinator assigns offsets. This removes the cost of replicating between zones, a large part of a Kafka bill.
+- **Storage engines.** SlateDB is a log-structured key-value store that lives entirely in object storage, meant to be embedded in other systems.
+- **Search.** turbopuffer and similar engines serve vector and text search from indexes in object storage, with caches in front.
+- **Transactional databases.** Neon runs PostgreSQL over a custom storage layer backed by object storage, with compute that scales to zero.
+
+### Step 6: The trade
+
+You gain elasticity, low cost and far less to operate. You pay in **latency**: a durable write waits for an object store request, typically tens to a few hundred milliseconds unless writes are grouped or a low-latency storage class is used. That is fine for logs, analytics and search. For a database that must commit in a millisecond, it is not, and those systems keep a fast replicated log in front of the object store.
+
+## Try it yourself
+
+{% include viz.html type="cas-manifest" %}
+
+Two writers and an object store holding data files and one manifest with a version number.
+
+1. With **conditional writes off**, have both writers read the manifest, then both commit. One writer's file is missing from the final manifest though it exists in the bucket.
+2. Turn **conditional writes on** and repeat. The second commit is refused, the writer re-reads and tries again, and both files end up listed.
+3. Start a reader in the middle of a commit. It sees the old manifest or the new one, never a mixture.
+4. Run the **zombie writer** scenario: a writer pauses, a new one takes over with a higher epoch, and the old one's commit fails.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+commit(new_file):
+    put new_file                                   invisible until listed
+    loop:
+        (manifest, etag) = get("manifest")
+        new_manifest = manifest + [new_file]
+        ok = put("manifest", new_manifest, if_match = etag)
+        if ok: return
+        otherwise someone else committed first: go round again
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class ObjectStore:
+    """A bucket. Every object has an etag that changes on each write."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, tuple[int, list[str]]] = {}  # key -> (etag, body)
+
+    def get(self, key: str) -> tuple[int, list[str]]:
+        return self.objects.get(key, (0, []))
+
+    def put(self, key: str, body: list[str], if_match: int | None = None) -> bool:
+        etag, _ = self.get(key)
+        if if_match is not None and if_match != etag:
+            return False  # 412 Precondition Failed: it changed since you read it
+        self.objects[key] = (etag + 1, body)
+        return True
+
+
+def commit(store: ObjectStore, new_file: str, conditional: bool, stale_read: tuple[int, list[str]] | None = None) -> int:
+    """Add a data file to the table. Returns the number of attempts."""
+    store.put(f"data/{new_file}", ["rows"])  # written, and not yet visible
+    attempts = 0
+    while True:
+        attempts += 1
+        etag, files = stale_read or store.get("manifest")
+        stale_read = None  # after a failed attempt, read again
+        if store.put("manifest", [*files, new_file], if_match=etag if conditional else None):
+            return attempts
+
+
+if __name__ == "__main__":
+    for conditional in (False, True):
+        store = ObjectStore()
+        store.put("manifest", ["file-0"])
+        snapshot = store.get("manifest")  # writers A and B both read the manifest now
+        tries_a = commit(store, "file-A", conditional, stale_read=snapshot)
+        tries_b = commit(store, "file-B", conditional, stale_read=snapshot)
+        mode = "conditional put" if conditional else "plain put"
+        print(f"{mode:16} A: {tries_a} attempt(s), B: {tries_b} attempt(s), manifest: {store.get('manifest')[1]}")
+```
+
+</div>
+</div>
+
+Output:
+
+```text
+plain put        A: 1 attempt(s), B: 1 attempt(s), manifest: ['file-0', 'file-B']
+conditional put  A: 1 attempt(s), B: 2 attempt(s), manifest: ['file-0', 'file-A', 'file-B']
+```
+
+With a plain put, writer B overwrites the manifest using what it read earlier, and `file-A` drops out of the table while still sitting in the bucket. With a conditional put, B's first attempt is refused, it reads the current manifest and its second attempt succeeds.
+
+## The papers
+
+{% include paper.html id="verbitski-2017" %}
+
+The Aurora paper explains how Amazon took a traditional relational database apart for the cloud. Its central observation is that in a replicated database, most network traffic is the same data written several times in different forms. Aurora ships only the redo log to a purpose-built storage service and lets that service produce everything else. Sections 2 and 3 give the quorum design and "the log is the database". It is the cleanest description of what separating compute from storage means for a transactional system.
+
+{% include paper.html id="dageville-2016" %}
+
+Snowflake's paper describes an analytical database designed for the cloud from the start: data as immutable files in object storage, stateless clusters of compute that can be created and destroyed in seconds, and a small metadata service that says which files make up each table. That three-part shape, storage, compute and metadata, is now the standard architecture for analytics.
+
+{% include paper.html id="armbrust-2020" %}
+
+Delta Lake shows how to get atomic, isolated transactions on a table whose data is ordinary files in an object store, with no database server in the write path. The transaction log is itself a sequence of objects, and committing means being the one writer who creates the next numbered log entry. Section 3 covers the protocol and how it adapted to object stores that, at the time, lacked an atomic "create if absent". Read it beside the code above and the pattern is plain.
+
+## Where it shows up
+
+- **Analytics.** Snowflake, BigQuery, Databricks and the open lakehouse stack of Iceberg or Delta tables read by Spark, Flink, Trino or DuckDB.
+- **Streaming.** WarpStream, Confluent's and Redpanda's object-storage tiers, and upstream Kafka's diskless topics.
+- **Operational databases.** Aurora, Neon and other "serverless" databases that scale compute to zero.
+- **Search and vectors.** Engines that keep indexes in object storage and bring them into cache on demand.
+- **Managed table services.** Cloud providers now offer table and vector storage as features of the object store itself.
+
+## Limits
+
+- **Latency.** A commit is at least one object store round trip. Low-latency systems still need a replicated log on fast disks in front.
+- **Request pricing.** Costs are per request as well as per gigabyte. Designs that issue many small reads or writes get expensive quickly, so batching matters.
+- **Garbage.** Files written by commits that lost the race, or made obsolete by merges, must be found and deleted without removing anything a slow reader still needs.
+- **Cold caches.** A fresh compute node has an empty cache and is slow until it warms. After a large failover that can become an [overload trigger](/distributed-systems/operations/overload/).
+- **One dependency.** Your availability is now at most that of the object store and its region.
+
+## Check yourself
+
+<details class="check">
+<summary>Two writers each add a file to a table by reading the manifest and writing it back with a plain put. Which earlier page's bug is this, and what is lost?</summary>
+<p>It is the lost update from the concurrency page: read, modify, write, with another writer in between. The second writer's manifest does not list the first writer's file, so that data is silently missing from the table.</p>
+</details>
+
+<details class="check">
+<summary>A writer has uploaded its data files and then crashes before swapping the manifest. What do readers see, and what is left behind?</summary>
+<p>Readers see the table exactly as it was. The commit never happened, because the manifest swap is the commit point. The uploaded files remain in the bucket as unreferenced garbage for a clean-up job to remove.</p>
+</details>
+
+<details class="check">
+<summary>Why can a system built this way run with no consensus cluster of its own?</summary>
+<p>The conditional write is a compare-and-swap, which is enough to decide a single winner among any number of writers. The object store implements that operation with its own internal replication and consensus, so the system above inherits the agreement without running the protocol.</p>
+</details>

@@ -1,0 +1,243 @@
+---
+title: "Raft: Replicating the Log Safely"
+description: The second half of Raft. How a leader copies its log to followers, repairs logs that have diverged, decides when an entry is committed, and why a newly elected leader can never lose committed data.
+kind: concept
+level: Advanced
+time: 18 min
+prereqs:
+  - /distributed-systems/consensus/raft-leader-election/
+next:
+  - /distributed-systems/consensus/raft-in-production/
+  - /distributed-systems/consensus/locks-and-leases/
+papers:
+  - ongaro-2014
+---
+
+## The problem
+
+You have [a leader](/distributed-systems/consensus/raft-leader-election/). Clients send it commands. Its job is to get every server to hold the same log, in the same order, so that every [state machine](/distributed-systems/consensus/replicated-log/) ends in the same state.
+
+Leaders crash at awkward moments, though. An old leader may have written entries that reached nobody. A follower may have missed a stretch. After several crashes the logs can look like this:
+
+```text
+index:      1  2  3  4  5
+leader:     1  1  2  3  3      (the number is the term of each entry)
+follower A: 1  1
+follower B: 1  1  2  2  2
+```
+
+Follower A is short. Follower B has entries from a leader that failed in term 2 before finishing. Raft must repair both without ever losing an entry that a client was told is safe.
+
+## Building the idea
+
+### Step 1: The normal path
+
+1. A client sends a command to the leader.
+2. The leader appends it to its own log as a new **entry**, labelled with the current term.
+3. The leader sends the entry to every follower in an **AppendEntries** message.
+4. When a majority of servers have the entry, it is **committed**. The leader applies it to its state machine and answers the client.
+5. Later AppendEntries messages tell followers how far the log is committed, and they apply up to that point.
+
+A committed entry is permanent. That is the promise everything else protects.
+
+### Step 2: The consistency check
+
+Each AppendEntries message says: "here are new entries, and they come right after the entry at index `i`, which has term `t`".
+
+The follower looks at its own log at index `i`.
+
+- It has an entry there with term `t`: accept the new entries.
+- It has nothing there, or an entry with a different term: **refuse**.
+
+This one check has a strong consequence. If two logs have an entry with the same index and the same term, then **the two logs are identical up to that point**. The paper calls it the Log Matching Property. Each accepted append extends a prefix that already matched, so by induction the whole prefix matches.
+
+### Step 3: Repairing a follower
+
+When a follower refuses, the leader steps back one entry and tries again, offering the entry before. It keeps stepping back until the follower accepts. That is the last point where the two logs agree.
+
+From there the leader sends everything after. The follower **deletes** its entries that conflict and takes the leader's.
+
+In the picture above, follower B's entries at indexes 4 and 5 are from term 2. They are removed and replaced with the leader's term-3 entries. Is that safe? Yes: those entries were never committed, or they would be in the leader's log. The next step is why.
+
+### Step 4: Only an up-to-date server may lead
+
+Here is the rule from the election page that was postponed. A server refuses its vote to a candidate whose log is **less up to date** than its own. Compare the last entries: the higher term wins, and if the terms are equal, the longer log wins.
+
+Why this is enough: a committed entry is on a majority. A candidate needs votes from a majority. The two majorities share at least one server. That server holds the committed entry and will refuse any candidate that lacks it. So **every elected leader already holds every committed entry**. The paper calls this Leader Completeness.
+
+This is the same guarantee as the "adopt the highest-ballot value" rule in [Paxos](/distributed-systems/consensus/paxos/). Paxos lets anyone win and then makes the winner learn what it missed. Raft stops anyone who missed something from winning. The effect is that in Raft, data only ever flows from leader to follower.
+
+### Step 5: The subtle rule about old terms
+
+An entry from an **earlier** term can sit on a majority and still be overwritten. The paper's Figure 8 shows a sequence of crashes in which it happens.
+
+Raft's answer: a leader never counts replicas to commit an entry from an earlier term. It only commits entries from **its own term** that way. Once one of its own entries is committed, everything before it is committed too, by the Log Matching Property.
+
+In practice a new leader appends an empty entry at the start of its term. Committing that one commits everything it inherited.
+
+### Step 6: The whole safety argument in four lines
+
+- At most one leader per term. (One vote per server per term.)
+- A leader never overwrites its own log. It only appends.
+- Same index and term means identical logs up to there. (The consistency check.)
+- A new leader holds all committed entries. (The voting restriction.)
+
+So once an entry is committed at some index, no server will ever apply a different entry at that index.
+
+## Try it yourself
+
+{% include viz.html type="raft" scenario="replication" %}
+
+Five servers, each showing its log as a row of cells coloured by term, with a marker at the commit index.
+
+1. Send a command. Watch the entry reach followers and turn teal once a majority has it.
+2. Crash two followers and send more commands. Entries still commit. Crash a third, and they stop.
+3. Load **Diverged logs**, the situation from the top of this page. Step through the repair and watch the leader walk back to the matching point.
+4. Load **Figure 8**. Follow the entry that reaches a majority and is still overwritten, then see how the current-term rule prevents the same thing from happening to a committed entry.
+5. Crash the leader and check that only servers with complete logs can win the election.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+follower, on AppendEntries(term, prev_index, prev_term, entries, leader_commit):
+    if term < my term: refuse
+    if my log has no entry at prev_index with term prev_term: refuse
+    for each new entry:
+        if I have a different entry at that index:
+            delete it and everything after it
+        append the entry if I don't have it
+    commit_index = min(leader_commit, index of my last new entry)
+    accept
+
+leader, for each follower:
+    send entries starting at next_index[follower]
+    on refuse:  next_index[follower] = next_index[follower] - 1, try again
+    on accept:  match_index[follower] = last index sent
+
+leader, to advance the commit index:
+    N = the highest index stored on a majority
+    if log[N].term == my term: commit_index = N
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+Entry = tuple[int, str]  # (term, command)
+
+
+def append_entries(log: list[Entry], prev_index: int, prev_term: int, entries: list[Entry]) -> bool:
+    """Follower side. Indexes are 1-based, as in the paper. Index 0 is 'before the log'."""
+    if prev_index > len(log):
+        return False  # a gap: I am missing entries before these
+    if prev_index > 0 and log[prev_index - 1][0] != prev_term:
+        return False  # same index, different term: our histories differ
+    for i, entry in enumerate(entries):
+        slot = prev_index + i  # position in the Python list
+        if slot < len(log) and log[slot][0] != entry[0]:
+            del log[slot:]  # conflict: drop this entry and all after it
+        if slot >= len(log):
+            log.append(entry)
+    return True
+
+
+def replicate(leader: list[Entry], follower: list[Entry]) -> int:
+    """Leader side: step next_index back until the follower accepts. Returns the tries."""
+    next_index = len(leader) + 1
+    tries = 0
+    while True:
+        tries += 1
+        prev = next_index - 1
+        prev_term = leader[prev - 1][0] if prev > 0 else 0
+        if append_entries(follower, prev, prev_term, leader[prev:]):
+            return tries
+        next_index -= 1
+
+
+def commit_index(match_index: list[int], log: list[Entry], current_term: int) -> int:
+    """The highest index on a majority, counted only if it is from the current term."""
+    on_majority = sorted(match_index, reverse=True)[len(match_index) // 2]
+    return on_majority if on_majority > 0 and log[on_majority - 1][0] == current_term else 0
+
+
+def terms(log: list[Entry]) -> str:
+    return " ".join(str(term) for term, _ in log)
+
+
+if __name__ == "__main__":
+    leader = [(1, "a"), (1, "b"), (2, "c"), (3, "d"), (3, "e")]
+    short = [(1, "a"), (1, "b")]
+    diverged = [(1, "a"), (1, "b"), (2, "c"), (2, "x"), (2, "y")]
+    print("leader terms:    ", terms(leader))
+    for name, follower in [("short", short), ("diverged", diverged)]:
+        before = terms(follower)
+        tries = replicate(leader, follower)
+        print(f"{name:9} {before:9} -> {terms(follower)}   in {tries} tries, matches leader: {follower == leader}")
+
+    # match_index: the highest entry known to be on each of the five servers
+    print("commit index, stored on [5, 4, 4, 2, 1]:", commit_index([5, 4, 4, 2, 1], leader, current_term=3))
+    print("commit index, stored on [5, 3, 3, 2, 1]:", commit_index([5, 3, 3, 2, 1], leader, current_term=3))
+```
+
+</div>
+</div>
+
+Output:
+
+```text
+leader terms:     1 1 2 3 3
+short     1 1       -> 1 1 2 3 3   in 4 tries, matches leader: True
+diverged  1 1 2 2 2 -> 1 1 2 3 3   in 3 tries, matches leader: True
+commit index, stored on [5, 4, 4, 2, 1]: 4
+commit index, stored on [5, 3, 3, 2, 1]: 0
+```
+
+In the last line, index 3 is on a majority, but it is an entry from term 2 and the leader is in term 3. The leader does not commit it by counting. It will be committed when a term-3 entry after it is.
+
+## The paper
+
+{% include paper.html id="ongaro-2014" %}
+
+Sections 5.3 and 5.4 of the Raft paper cover this page. Three figures are worth time:
+
+- **Figure 6** shows logs in normal operation and what "committed" means.
+- **Figure 7** shows six ways a follower's log can differ from a new leader's. Work out for each one what the repair does.
+- **Figure 8** is the hardest in the paper: the scenario that makes the current-term commit rule necessary. Trace it by hand once. It is the difference between knowing Raft and understanding it.
+
+Section 5.4.3 gives the safety argument as a proof by contradiction in about a page.
+
+## Where it shows up
+
+A write to **etcd** follows this page exactly. The leader appends the entry and syncs it to disk, sends AppendEntries, waits for a majority, advances its commit index, applies the change to its key-value store and answers the client. The same path runs inside CockroachDB, TiKV, Consul and Kafka's controller.
+
+## Limits
+
+- **Disk sync before reply, on every server.** A follower that acknowledges an entry before it is durably on disk can lose it in a power failure, and with it an entry the leader counted as committed. Independent testing has found exactly this bug in real systems more than once.
+- **Stepping back one entry at a time is slow.** A follower that is far behind needs many round trips. Implementations have the follower report where the conflict is, so the leader can jump back in one go.
+- **Leader and majority set the pace.** Every write waits for the leader's disk and for the fastest majority. One slow follower is harmless. A slow leader hurts everyone.
+- **Applying is separate from committing.** A server must never apply an entry before it is committed, and must apply entries strictly in order. Getting either wrong breaks the state machine quietly.
+
+## Check yourself
+
+<details class="check">
+<summary>A follower's log has terms [1, 1, 2]. It receives AppendEntries with prev_index = 3, prev_term = 3. What does it reply, and what does the leader do next?</summary>
+<p>It refuses: its entry at index 3 has term 2, not 3. The leader steps back and retries with prev_index = 2 and the term of its own entry there. If that matches, the follower deletes its index 3 and takes the leader's entries from 3 onward.</p>
+</details>
+
+<details class="check">
+<summary>Why is it safe for a leader to delete entries from a follower's log?</summary>
+<p>The leader holds every committed entry, because servers refuse to vote for a candidate with a less up-to-date log. Anything in a follower's log that conflicts with the leader's was therefore never committed, and no client was ever told it was safe.</p>
+</details>
+
+<details class="check">
+<summary>Two candidates have logs with terms [1, 1, 2] and [1, 1, 1, 1]. Which is more up to date, and why is length not the test?</summary>
+<p>The first, because its last entry has the higher term. A later term means it heard from a more recent leader. The longer log may be full of entries from an old leader that were never committed.</p>
+</details>
+
+<details class="check">
+<summary>A new leader in term 5 finds an entry from term 4 on three of five servers. May it tell the client that entry is committed?</summary>
+<p>Not yet. Raft never commits an entry from an earlier term by counting copies, because such an entry can still be overwritten (Figure 8). The leader appends and replicates an entry of term 5. When that is on a majority, the term-4 entry is committed along with it.</p>
+</details>

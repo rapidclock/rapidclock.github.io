@@ -1,0 +1,192 @@
+---
+title: Lamport Clocks and Happens-Before
+description: Order events across machines without any clock, using a counter and one rule. Covers the happens-before relation and the 1978 paper that started the field.
+kind: concept
+level: Intermediate
+time: 14 min
+prereqs:
+  - /distributed-systems/time/physical-clocks/
+next:
+  - /distributed-systems/time/vector-clocks/
+  - /distributed-systems/consensus/the-problem/
+papers:
+  - lamport-1978
+---
+
+## The problem
+
+Alice posts a question in a group chat. Bob answers it. Carol's phone shows Bob's answer above Alice's question, because the two messages took different routes and the answer arrived first.
+
+Sorting by wall-clock time would not fix this reliably, as the [last page](/distributed-systems/time/physical-clocks/) showed. But look at what Carol actually needs. She does not need to know *when* each message was sent. She needs **causes to come before their effects**. An answer can never come before its question.
+
+## Building the idea
+
+### Step 1: Define "before" without a clock
+
+Say that event `a` **happened before** event `b`, written `a → b`, in exactly three cases:
+
+1. Both happened on the same machine, and `a` came first there.
+2. `a` is the sending of a message and `b` is the receiving of that message.
+3. There is a chain: `a → c` and `c → b`.
+
+That is the whole definition. It captures "information from `a` could have reached `b`".
+
+### Step 2: Some events have no order
+
+If neither `a → b` nor `b → a`, the two events are **concurrent**. Neither could have influenced the other. Alice typing on her phone and Dave typing on his, with no message between them yet, are concurrent, whatever their wristwatches say.
+
+So happens-before is a **partial order**: some pairs are ordered, some are not. Lamport borrowed the picture from special relativity, where two events too far apart for light to connect have no agreed order either.
+
+### Step 3: A counter that respects the order
+
+Give every process a counter, starting at 0, and three rules:
+
+```text
+before any event of your own:   counter = counter + 1
+when you send a message:        attach your counter
+when you receive a message:     counter = max(counter, attached) + 1
+```
+
+The receive rule is the trick. If a message arrives stamped 7 and your counter says 3, you jump to 8. You have just learned that at least 7 things happened in the world before this moment.
+
+### Step 4: What the numbers promise
+
+If `a → b`, then `L(a) < L(b)`. Causes always get smaller numbers than their effects.
+
+The reverse does **not** hold. `L(a) < L(b)` does not mean `a` happened before `b`. They might be concurrent, with numbers that happen to differ. A Lamport timestamp can tell you an order that is consistent with causality. It cannot tell you whether two events were actually related.
+
+### Step 5: From partial order to total order
+
+Sort all events by `(counter, process id)`. Ties on the counter are broken by the id. Now every machine that sorts the same events gets the **same single list**, and that list never puts an effect before its cause.
+
+This is a big deal. If every machine processes the same commands in the same order, they all end in the same state, with no coordinator. Lamport's paper notes this almost in passing. It is the seed of [state machine replication](/distributed-systems/consensus/replicated-log/), which the consensus stage is built on.
+
+## Try it yourself
+
+{% include viz.html type="spacetime" mode="lamport" %}
+
+Three processes drawn as horizontal lines, with time running left to right and messages as diagonal arrows.
+
+1. Step through the default scenario and predict each counter before it appears.
+2. Find the receive where the counter jumps by more than one. Why?
+3. Click two events. The panel says whether one happened before the other or they are concurrent, and shows their Lamport numbers. Find a concurrent pair whose numbers differ.
+4. Switch on **Total order** to see the events numbered in `(counter, id)` order.
+
+## In code
+
+Alice sends a question to Bob and Carol. Bob replies to both. Carol's network delivers the reply first.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+on local event:
+    clock = clock + 1
+
+on send(message):
+    clock = clock + 1
+    send (message, clock)
+
+on receive(message, stamp):
+    clock = max(clock, stamp) + 1
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Process:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.clock = 0
+        self.inbox: list[tuple[int, str, str]] = []  # (stamp, sender, text)
+
+    def send(self, text: str) -> tuple[int, str, str]:
+        self.clock += 1
+        print(f"{self.name:5} clock {self.clock}: sends {text!r}")
+        return (self.clock, self.name, text)  # the stamp travels with the message
+
+    def receive(self, message: tuple[int, str, str]) -> None:
+        stamp, sender, text = message
+        self.clock = max(self.clock, stamp) + 1
+        self.inbox.append(message)
+        print(f"{self.name:5} clock {self.clock}: receives {text!r} (stamped {stamp})")
+
+
+if __name__ == "__main__":
+    alice, bob, carol = Process("Alice"), Process("Bob"), Process("Carol")
+
+    question = alice.send("Where is the meeting?")
+    bob.receive(question)
+    answer = bob.send("Room 4")
+
+    carol.receive(answer)  # the answer overtakes the question on the way to Carol
+    carol.receive(question)
+    alice.receive(answer)
+
+    print("Carol's screen, in arrival order:")
+    for stamp, sender, text in carol.inbox:
+        print(f"  {sender}: {text}")
+    print("Carol's screen, sorted by (stamp, sender):")
+    for stamp, sender, text in sorted(carol.inbox):
+        print(f"  {sender}: {text}")
+```
+
+</div>
+</div>
+
+Output:
+
+```text
+Alice clock 1: sends 'Where is the meeting?'
+Bob   clock 2: receives 'Where is the meeting?' (stamped 1)
+Bob   clock 3: sends 'Room 4'
+Carol clock 4: receives 'Room 4' (stamped 3)
+Carol clock 5: receives 'Where is the meeting?' (stamped 1)
+Alice clock 4: receives 'Room 4' (stamped 3)
+Carol's screen, in arrival order:
+  Bob: Room 4
+  Alice: Where is the meeting?
+Carol's screen, sorted by (stamp, sender):
+  Alice: Where is the meeting?
+  Bob: Room 4
+```
+
+Bob's answer is stamped 3 and Alice's question is stamped 1. The answer had to get a larger number, because Bob received the question before writing it.
+
+## The paper
+
+{% include paper.html id="lamport-1978" %}
+
+One of the most cited papers in computer science, and a readable one. It does three things in eight pages. It defines happens-before and argues that this, not wall-clock time, is the natural notion of order in a distributed system. It gives the counter algorithm above. And it uses the resulting total order to solve mutual exclusion without a central server, which is the first description of replicating a state machine. The second half, on physical clocks, is less often read. Start with the first five pages.
+
+## Where it shows up
+
+- **Terms and ballots.** The term number in [Raft](/distributed-systems/consensus/raft-leader-election/) and the ballot number in [Paxos](/distributed-systems/consensus/paxos/) are Lamport-style counters: carried on every message, and a node that sees a higher one adopts it.
+- **CRDT libraries.** Automerge and Yjs identify every edit by `(counter, replica id)`, the same pair used for the total order above.
+- **Database version numbers.** A monotonically increasing revision, such as etcd's, is a logical clock for one system.
+- **Hybrid clocks.** CockroachDB and MongoDB combine a Lamport-style counter with physical time. See [hybrid clocks](/distributed-systems/time/hybrid-clocks/).
+
+## Limits
+
+- **Smaller number does not mean earlier.** You cannot look at two Lamport timestamps and conclude one event caused, or even preceded, the other. To detect concurrency you need [vector clocks](/distributed-systems/time/vector-clocks/).
+- **The total order is arbitrary for concurrent events.** Breaking ties by process id is consistent, not fair. Process 1 always wins.
+- **The numbers mean nothing to people.** "Event 48121" cannot answer "what did the data look like at noon?".
+- **Counters must survive restarts.** A process that reboots and starts again from 0 will reuse timestamps. Persist the counter, or make the id include a restart count.
+
+## Check yourself
+
+<details class="check">
+<summary>Process P has clock 4 and receives a message stamped 9. What is its clock after the receive, and what has P learned?</summary>
+<p>max(4, 9) + 1 = 10. P has learned that the sender had already seen at least 9 events, so anything P does from now on must be numbered after them.</p>
+</details>
+
+<details class="check">
+<summary>Event a has Lamport time 3 and event b has Lamport time 8, on different machines. Can you conclude that a happened before b?</summary>
+<p>No. If a → b then L(a) < L(b), but not the other way round. The two could be concurrent, with no chain of messages linking them. All you know is that b did not happen before a.</p>
+</details>
+
+<details class="check">
+<summary>Why does sorting by (counter, process id) give every machine the same list?</summary>
+<p>The pair is unique for every event, because one process never reuses a counter value and ids differ between processes. A unique sort key has exactly one sorted order, so every machine sorting the same set of events gets the same result.</p>
+</details>
