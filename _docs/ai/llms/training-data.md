@@ -1,8 +1,8 @@
 ---
 title: "Data for Language Models"
-description: "A language model is trained on text, and most of the text you can collect should not be used. Build the funnel that turns raw web pages into training examples, then see how the much smaller sets for instruction tuning and preference training are put together."
+description: "Most of the text you can collect should not be used. Build the funnel that turns raw web pages into training examples, see why each stage exists by what goes wrong without it, and learn how near-copies are found among billions of pages without comparing any two."
 level: Intermediate
-time: 20 min
+time: 24 min
 prereqs:
   - /ai/ml/preparing-data/
   - /ai/transformers/tokenization/
@@ -18,53 +18,134 @@ papers:
 
 ## The problem
 
-[GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) said GPT-3 was trained on about 300 billion tokens of text. Nobody types that in. A crawl returns HTML full of menus, the same article on forty sites, error pages, spam, tables of symbols, and people's e-mail addresses. Train on that as it is and the model learns to produce menus and spam, memorises what it saw forty times, and can recite personal details. Which text goes in, and in what form, decides much of what the model becomes.
+[GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) said GPT-3 was trained on about 300 billion tokens. Nobody typed that. It came from crawling the web, and a crawl returns this:
+
+- HTML that is mostly menus, cookie banners and footers.
+- The same news article on forty sites.
+- Error pages, spam, and tables of symbols.
+- People's e-mail addresses and phone numbers.
+
+Train on that as it is and the model learns to write menus and spam. It memorises the article it saw forty times and can recite it. It can recite the phone numbers too.
+
+A model becomes what it reads. Which text goes in, and in what form, decides as much as the architecture does. This page builds the pipeline that decides.
 
 ## Building the idea
 
-### Step 1: Where the text comes from
+### Step 1: Choose the sources
 
-Public web crawls, digitised books, code repositories, reference works and licensed archives. GPT-3's mix, by share of training examples, was about 60% filtered web crawl, 22% a curated set of linked web pages, 16% books and 3% Wikipedia ({% include paper.html id="brown-2020" compact=true %}). The mix is a design decision: more code in, better at code.
+Public web crawls, digitised books, code repositories, reference works, licensed archives. The mix is a design decision with direct effects: more code in, better at code. GPT-3's mix, by share of training examples, was about 60% filtered web crawl, 22% a curated set of linked web pages, 16% books and 3% Wikipedia ({% include paper.html id="brown-2020" compact=true %}).
+
+Which sources may be used at all, given licences, opt-outs and a site's crawling rules, is settled here, before any processing.
 
 ### Step 2: Think of it as a funnel
 
-Documents go through a fixed sequence of stages and each stage removes some. The program runs twelve documents through and prints the count after each stage: 12 collected, 11 after exact copies are removed, 10 after near copies, 7 after quality filters, then 6 for training and 1 for validation. In real pipelines most of the raw crawl is discarded.
+Documents pass through a fixed sequence of stages and each stage removes some. The program runs twelve small documents through:
+
+```text
+collected:            12 documents
+after exact dedup:    11
+after near dedup:     10
+after quality filter: 7
+split by document:    6 train, 1 validation
+```
+
+Twelve in, six used for training. Real pipelines discard a larger share than that. Each stage below exists because of a specific thing that goes wrong without it.
 
 ### Step 3: Extract and normalise
 
-Strip the markup, map look-alike characters to one standard form, and collapse whitespace. Everything later depends on two copies of the same text coming out identical here.
+Strip the markup, map look-alike characters to one standard form, collapse runs of spaces.
+
+*Without it:* the model learns HTML tags as language, and every later stage misfires. Two copies of an article that differ by a line break look like two different documents.
 
 ### Step 4: Remove exact copies with a fingerprint
 
-A **hash** is a short, fixed-size fingerprint of a text: identical texts always get identical hashes. Keep a set of fingerprints and drop any document whose fingerprint has been seen. Removing repeats is called **deduplication**.
+A **hash** turns a text of any length into a short fixed-size fingerprint. Identical texts always get identical fingerprints, and different texts almost never do. Keep a set of the fingerprints seen so far and drop any document whose fingerprint is already in it. Removing repeats is **deduplication**.
+
+*Without it:* text seen many times is text memorised. And the model spends training time re-reading what it already knows.
 
 ### Step 5: Remove near copies
 
-A copy with one extra line has a different hash. Break each text into overlapping three-word runs called **shingles**, and measure two texts by the share of shingles they have in common, the **Jaccard similarity**. Comparing every pair is impossible at web scale, so each document's shingle set is compressed to a short signature whose agreement with another signature estimates the overlap. This is **MinHash** ({% include paper.html id="broder-1997" compact=true %}). In the program the true overlap of the near copy is 0.81 and the estimate from 64 numbers is 0.77. Why it matters: a model trained on de-duplicated text recites its training data about ten times less often ({% include paper.html id="lee-2021" compact=true %}), and repeated text wastes training time.
+The same article with "Share this page!" added at the end has a completely different fingerprint. Exact matching misses it, and the web is full of such near copies.
 
-### Step 6: Filter on quality
+So measure how *similar* two texts are. Break each into overlapping three-word runs called **shingles**. "tides are caused by the pull" gives "tides are caused", "are caused by", "caused by the", "by the pull". Then compare the two sets:
 
-Cheap rules first: too short, too repetitive, mostly not words. Real pipelines add a language detector, classifiers for harmful content, and often a small model that scores how much a document resembles good text. Every drop is logged with its reason, because the only way to tune a filter is to read what it removed.
+`similarity = shingles in both ÷ shingles in either`
 
-### Step 7: Remove personal data, and respect the source
+This is the **Jaccard similarity**. For the article and its near copy the program gets 0.81. Above a threshold, here 0.7, the second is dropped.
 
-Patterns and classifiers replace e-mail addresses, phone numbers and the like with placeholders before training, because a model can reproduce its training text. Which sources may be used at all (licences, opt-outs, a site's crawling rules) is settled before the funnel starts.
+*The catch:* this compares two texts. With a billion documents there are half a billion billion pairs.
 
-### Step 8: Split by document, and keep test sets out
+### Step 6: MinHash: similarity without comparing
 
-Whole documents go to training or validation, decided by the document's fingerprint so the split never changes. Published benchmark questions are searched for and removed. Test material that slips into training data is called **contamination**, and it makes a model look better than it is ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
+Here is a trick that looks like magic the first time.
 
-### Step 9: From documents to examples
+Give every possible shingle a random number. For one document, find the shingle with the *smallest* number and write that number down. Do the same for a second document. When do the two documents write down the same number?
 
-Train the tokenizer on the cleaned text ([Tokenization](/ai/transformers/tokenization/)), convert every document to token ids, and cut windows: a stretch of tokens as input and the same stretch shifted by one as target ([Build a GPT from Scratch](/ai/transformers/build-a-gpt/)).
+Pool the shingles of both documents and look at the one with the smallest number overall. If it is a shingle they share, both documents have it and both will pick it: same number. If it belongs to only one of them, the other must pick something else: different numbers. Every shingle in the pool is equally likely to be the smallest, so
 
-### Step 10: The small, expensive sets
+`chance they agree = shared shingles ÷ all shingles = the Jaccard similarity`
 
-Turning a base model into an assistant ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)) uses far less data of a different kind:
+One number per document, and the chance that two documents' numbers match *is* their similarity. Repeat with 64 different random numberings and each document has a signature of 64 numbers. The share of positions where two signatures agree estimates the similarity:
 
-- **Instruction data.** Conversations written out with the chat template. The loss is counted only on the assistant's replies, using a **loss mask**, so the model learns to answer the user and not to imitate them. In the program's example, 24 of 75 characters count.
-- **Preference data.** Records of a prompt, two answers, and which one a person preferred. They train the reward model of RLHF, or the model directly with DPO ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)).
-- **Where they come from.** Written and rated by trained people following detailed guidelines, or generated by a stronger model and then filtered, which is **synthetic data**. Tens of thousands of careful examples do the work here, against hundreds of billions of tokens for pre-training. Quality matters far more than quantity, and raters' disagreements are a signal to keep, not noise to average away.
+```text
+  overlap of the near copy: exact 0.81, estimated from 64-number signatures 0.77
+```
+
+This is **MinHash**. Each document is processed once, on its own. Documents with matching signature entries can be grouped by sorting, so near copies are found without ever comparing two full texts.
+
+### Step 7: Filter on quality
+
+Cheap rules first: too short, too repetitive, mostly not words. The program drops three documents this way and says why for each. Real pipelines add a language detector, classifiers for harmful content, and often a small model that scores how much a document looks like good text.
+
+*Without it:* the model's idea of "typical text" includes spam and error pages.
+
+Log every drop with its reason. The only way to tune a filter is to read what it removed, and every filter removes things it should not.
+
+### Step 8: Remove personal data
+
+Patterns and classifiers replace e-mail addresses, phone numbers and similar details with placeholders:
+
+```text
+  scrubbed: A café owner can write to <EMAIL> to book th...
+```
+
+*Without it:* a model can reproduce its training text word for word, including someone's address.
+
+### Step 9: Split by document, and keep test sets out
+
+Whole documents go to training or to validation, decided by the document's own fingerprint so that the assignment never changes between runs. Published benchmark questions are searched for and removed.
+
+*Without it:* pieces of one document land on both sides of the split, and the validation score measures memory. Test material that leaks into training is called **contamination**. It makes a model look better than it is ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
+
+### Step 10: From documents to examples
+
+Train the tokenizer on the cleaned text ([Tokenization](/ai/transformers/tokenization/)), convert every document to token ids, and cut windows: a stretch of tokens as input and the same stretch shifted by one as the target.
+
+```text
+  input : 'Bread rises because yeast eats s'
+  target: 'read rises because yeast eats su'
+```
+
+That is the whole of pre-training data.
+
+### Step 11: The small, expensive sets
+
+Turning a base model into an assistant ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)) uses far less data, of a different kind.
+
+- **Instruction data.** Conversations in the chat template. The loss is counted only on the assistant's replies, using a **loss mask**, so the model learns to answer the user and not to imitate one. In the program's example 24 of 75 characters count.
+- **Preference data.** A prompt, two answers, and which one a person preferred.
+- **Where they come from.** Trained people following detailed guidelines, or a stronger model whose output is then filtered, which is **synthetic data**.
+
+The scale is different by a factor of millions: tens of thousands of careful examples, against hundreds of billions of tokens. Here quality is everything. And when two raters disagree, that is information about the question, not noise to be averaged away.
+
+## What people get wrong
+
+- **"More data is always better."** More *good* data is. Forty copies of one article make the model worse than one copy, and a crawl is mostly things you do not want.
+- **"Data cleaning is the boring part before the real work."** It decides what the model knows, what it can recite, how it writes and whether its test scores mean anything.
+- **"Deduplication is just removing identical files."** Identical files are the easy 10%. The copies that matter differ by a banner, a date or a signature, and need similarity, not equality.
+- **"MinHash is an approximation, so it is unreliable."** Its error is known and shrinks with signature length. With 64 numbers the estimate was 0.77 against a true 0.81, which is plenty for a threshold decision.
+- **"A random split is a fair split."** Only if the things being split are independent. Windows from one document are not.
+- **"Filters are neutral."** A rule tuned on standard English prose drops dialects, poetry, code and other languages. Somebody's text is always in the rejected pile.
 
 ## Try it yourself
 
@@ -470,31 +551,42 @@ Read the output as the funnel. Twelve documents become eleven when the exact cop
 - **Fine-tuning at work.** Preparing a company's own examples for [Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/) is this page at small scale: de-duplicate, filter, split by source, mask the loss.
 - **Retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).** The documents a RAG system indexes need the same extraction and deduplication before they are chunked.
 
+## The papers
+
+{% include paper.html id="broder-1997" %}
+
+{% include paper.html id="lee-2021" %}
+
 ## Limits
 
-- Filters encode judgements. A quality rule tuned on standard English drops dialects and other languages; check what each rule removes.
-- Deduplication reduces memorisation and does not eliminate it.
-- Contamination cannot be ruled out for a model trained on the open web, only reduced, which is why new benchmarks keep being needed ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
-- Synthetic data inherits the mistakes and the style of the model that wrote it.
+- **Filters encode judgements.** A quality rule tuned on one kind of text removes other kinds. Read what each rule drops.
+- **Deduplication reduces memorisation.** It does not eliminate it.
+- **Contamination can be reduced, not ruled out,** for a model trained on the open web. That is why new benchmarks keep being needed ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
+- **Synthetic data inherits** the mistakes and the style of the model that wrote it.
 
 ## Check yourself
 
 <details class="check">
-<summary>Why normalise text before fingerprinting it?</summary>
-<p>Two copies that differ only in spacing or markup would get different fingerprints and both be kept.</p>
+<summary>Two copies of an article differ only in spacing. Which stage should make them identical, and what happens downstream if it does not?</summary>
+<p>Extraction and normalisation. If the copies still differ by a space, their fingerprints differ, exact deduplication keeps both, and the model sees the article twice. The near-copy stage may still catch it, which is one reason pipelines have both.</p>
 </details>
 
 <details class="check">
-<summary>What does MinHash buy over computing the Jaccard similarity directly?</summary>
-<p>Short signatures can be compared and grouped cheaply, so near copies can be found among billions of documents without comparing every pair in full.</p>
+<summary>Two documents share 30 shingles, and together they have 100 distinct shingles. With one random numbering, what is the chance their MinHash values agree, and why?</summary>
+<p>30%. The shingle with the smallest number among all 100 is equally likely to be any of them. The two documents pick the same shingle exactly when that smallest one is among the 30 they share.</p>
 </details>
 
 <details class="check">
-<summary>Why split by document and not by window?</summary>
-<p>Windows from one document overlap in content. If some go to training and some to validation, the validation loss measures memory.</p>
+<summary>What does MinHash buy over computing the Jaccard similarity of every pair directly?</summary>
+<p>Each document is reduced to a short signature on its own, in one pass. Documents with matching signature entries can then be grouped by sorting or bucketing, so near copies are found among billions of documents without comparing every pair of full texts.</p>
 </details>
 
 <details class="check">
-<summary>In a chat fine-tuning example, which part of the text is the loss counted on, and why?</summary>
-<p>Only the assistant's replies. The model should learn to answer, not to produce user messages.</p>
+<summary>You cut every document into windows, shuffle all the windows, and take 10% as validation. Your validation loss looks excellent. Why should you distrust it?</summary>
+<p>Windows from the same document share content and style, so validation windows have close relatives in training. The score partly measures memory of those documents. Split by whole document instead.</p>
+</details>
+
+<details class="check">
+<summary>In a chat fine-tuning example, which part of the text is the loss counted on, and what would the model learn if it were counted everywhere?</summary>
+<p>Only the assistant's replies. Counted everywhere, the model would also be trained to predict the user's messages, and would learn to write both sides of the conversation instead of answering.</p>
 </details>

@@ -904,7 +904,15 @@ broder-1997:
   year: 1997
   venue: "Compression and Complexity of Sequences"
   url: "https://doi.org/10.1109/SEQUEN.1997.666900"
-  why: "MinHash: estimating how much two documents overlap from short signatures."
+  why: "Introduced shingling and MinHash: measure how alike two documents are by the fragments they share, and estimate it from a short signature. Still how near-duplicates are found at web scale."
+  problem: |-
+    In the mid-1990s the AltaVista search engine indexed tens of millions of pages, and a large share were copies or near copies of one another: mirrors, reformatted versions, the same text with a different header. Results pages filled with duplicates. Comparing every pair of pages was out of the question.
+  idea: |-
+    Two steps. First, define similarity in a way that survives small edits: break each document into overlapping runs of words, called shingles, and define the **resemblance** of two documents as the number of shingles they share divided by the number either contains. Second, estimate that ratio cheaply. Apply a random ordering to all possible shingles and keep, for each document, only its smallest one. The probability that two documents keep the same shingle equals their resemblance. Keeping a few hundred such minima per document gives a small sketch, and sketches can be compared, sorted and clustered without the documents.
+  impact: |-
+    It made near-duplicate detection practical for the whole web, and the same idea, under the name MinHash, is used for clustering, plagiarism detection, genome comparison and the deduplication of language-model training data.
+  read: |-
+    Sections 1 to 3 are short and readable. Section 3 has the key fact and its one-line proof: the minimum under a random ordering is equally likely to be any element of the union. Compare it with Step 6 on this page. The paper also defines **containment**, for when one document sits inside another, which is worth knowing exists.
   tracks: [ai]
 
 brown-2020:
@@ -1535,7 +1543,15 @@ lee-2021:
   year: 2021
   venue: "ACL, 2022 (arXiv 2021)"
   url: "https://arxiv.org/abs/2107.06499"
-  why: "Removing near-duplicate training text cut verbatim recitation about tenfold."
+  why: "Measured how much duplicated text there is in standard training sets and showed that removing it makes a language model recite its training data about ten times less often."
+  problem: |-
+    Language models sometimes output long passages of their training data word for word, which is a privacy and copyright problem. Separately, benchmark scores were suspect because test examples might also appear in the training set. Both were suspected to come from duplication, and nobody had measured it.
+  idea: |-
+    Build two tools, one for finding exact repeated substrings across a whole dataset and one, based on MinHash, for finding near-duplicate documents, and run them on the datasets everybody uses. They found many near-duplicates, including more than 4% of the validation set of standard collections also appearing in the training set. They also found that over 1% of a trained model's unprompted output was copied verbatim from training data. Then they trained models on the deduplicated sets and compared.
+  impact: |-
+    Models trained on deduplicated data emitted memorised text about ten times less often, and reached the same or better accuracy in fewer training steps. Deduplication went from a tidy-up step to a requirement, for privacy, for honest evaluation and for efficiency at once.
+  read: |-
+    Section 1 and the results tables. The examples of near-duplicates the tools found are instructive: template pages that differ in one name, the same article with different footers. They are the cases exact matching can never catch.
   tracks: [ai]
 
 leviathan-2022:
