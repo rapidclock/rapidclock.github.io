@@ -1015,7 +1015,17 @@ frantar-2022:
   year: 2022
   venue: "ICLR, 2023 (arXiv 2022)"
   url: "https://arxiv.org/abs/2210.17323"
-  why: "Quantise a large model to 3 or 4 bits per weight after training, correcting the error layer by layer."
+  why: "Rounds a trained model to 3 or 4 bits per weight in a few hours, choosing each rounding so that later weights cancel its error. This is what made low-bit language models usable."
+  problem: |-
+    Rounding every weight to its nearest level worked at 8 bits and fell apart below that on large language models. Better methods existed, which adjust the remaining weights after each rounding to compensate, but their cost grew so fast with layer size that they could not be run on models with billions of weights.
+  idea: |-
+    Work one layer at a time, and ask for the rounded weights whose output on some sample inputs is closest to the original layer's output. Round one weight, then shift the weights not yet rounded to cancel the error, using a matrix that summarises which inputs move together. The paper's contribution is making this fast: round the columns in the same fixed order for every row, so that one such matrix serves the whole layer; apply the shifts in batches of 128 columns; and compute the matrix in a numerically stable form. Section 4 has the three steps and Algorithm 1.
+
+    The sample inputs were 128 passages of 2,048 tokens of ordinary web text. On a 175 billion parameter model, at 4 bits, plain rounding scored a perplexity of 10.54 and this method 8.37, against 8.34 for the original (lower is better). At 3 bits plain rounding collapsed to a perplexity in the thousands and this method scored 8.68.
+  impact: |-
+    The whole 175 billion parameter model was processed in about four GPU hours, with no training. That put large open models within reach of a single graphics card, and 4-bit files became the normal way to distribute them. Later methods choose what to protect differently, and the frame is the same: a small calibration set, one layer at a time, minimise the change in the layer's output.
+  read: |-
+    Section 3 sets up the problem and Section 4 is the method. The maths is linear algebra and is easier to follow after the `quantize_compensated` function on this page, which is the same procedure without the speed-ups. Table 5 has the headline comparison.
   tracks: [ai]
 
 gao-2026:
@@ -1024,7 +1034,15 @@ gao-2026:
   year: 2026
   venue: "arXiv"
   url: "https://arxiv.org/abs/2612.04985"
-  why: "Survey; pointer for readers who want the methods F5 names only in passing."
+  why: "A survey of quantisation for large language models: the map for the many methods this page names only in passing."
+  problem: |-
+    Quantisation for language models grew into hundreds of methods in four years, differing in what they round, how they choose the rounding and what hardware they target. Individual papers compare against a handful of others, so it is hard to see the field.
+  idea: |-
+    The survey sorts the methods along three questions. Representation: what is being quantised, and how it is encoded in few bits. Optimisation: how the rounding is chosen or learned, including what calibration data is used and what is minimised. System: how the low-bit model is made to run fast on real hardware. It then covers how quantised models are evaluated, where they are used, and what remains open.
+  impact: |-
+    A reference to consult, published in December 2026, so it reflects the state of the field as this page was written. It makes no new claim of its own.
+  read: |-
+    Do not read it through. Use its taxonomy to place a method you have met (GPTQ sits under optimisation, with a calibration set and a layer-output objective) and to find its neighbours.
   tracks: [ai]
 
 geiping-2025:
@@ -1136,7 +1154,18 @@ hinton-2015:
   year: 2015
   venue: "arXiv"
   url: "https://arxiv.org/abs/1503.02531"
-  why: "Train a small model to imitate a large one's full output distribution, not just its top answer."
+  why: "Train a small model on a large model's full output probabilities instead of on the labels. The small one learns far more than the labels could teach it."
+  tier: landmark
+  problem: |-
+    The most accurate models were large, or were several models averaged together, and too slow to serve to millions of users. Training a small model directly on the same data gave a clearly worse model, so accuracy and running cost seemed tied together.
+  idea: |-
+    A trained model's output holds much more than its top answer. The paper's example: an image of a BMW has a tiny chance of being called a garbage truck, and that tiny chance is still many times larger than the chance of being called a carrot. Those ratios describe how the classes resemble each other, and a label throws them away. So train the small model (the student) to match the large model's (the teacher's) whole distribution. Because the interesting probabilities are tiny, both models' outputs are flattened with a **temperature** above 1 during this training, which raises the small values to where they affect learning. The student is used at temperature 1 afterwards.
+
+    On handwritten digits (Section 3), a large network made 67 test errors, a smaller one trained on labels made 146, and the same smaller one trained on the large one's outputs made 74. With every example of the digit 3 removed from the student's training data, it still got 98.6% of test 3s right after one bias was adjusted.
+  impact: |-
+    It named distillation and made it routine. The small, fast model in most product families is trained this way at least in part, and so are the small reasoning models distilled from large ones. It is also the source of the word "temperature" for the knob on a model's output.
+  read: |-
+    Sections 1 and 2 are the idea and the method, in three pages. Section 3 is the digits experiment, including the one with no 3s, and is worth reading for the surprise. The later sections on speech recognition and on specialist models can be skipped.
   tracks: [ai]
 
 ho-2020:
@@ -1342,7 +1371,17 @@ leviathan-2022:
   year: 2022
   venue: "ICML, 2023 (arXiv 2022)"
   url: "https://arxiv.org/abs/2211.17192"
-  why: "A small model drafts several tokens, the large one checks them in a single pass. Same output, less waiting."
+  why: "A small model drafts several tokens, and the large one checks them all in a single pass. The output is provably the large model's own, and arrives two to three times faster."
+  problem: |-
+    A language model writes one token per pass, so twenty tokens take twenty passes of the full model, one after another. Yet much of any text is easy to predict, and a far smaller model would get those tokens right.
+  idea: |-
+    Let a small model write the next few tokens, then run the large model once over all of them, since a transformer scores every position in parallel. Keep each drafted token with probability `min(1, p/q)`, where `p` is the large model's probability for it and `q` the small model's. At the first rejection, draw a replacement from the positive part of `p − q`, rescaled, and discard the rest of the draft. Section 2.3 gives this rule as Algorithm 1, and the paper proves that tokens produced this way have exactly the large model's distribution.
+
+    Section 3 works out the pay-off. The chance of accepting a drafted token is the overlap between the two distributions, the sum of the smaller of `p` and `q` over all tokens. If that averages `α` and drafts are `γ` tokens long, each pass of the large model yields `(1 − α^(γ+1)) / (1 − α)` tokens on average.
+  impact: |-
+    A speed-up that needs no retraining and no change to either model, and cannot change the output. The paper reports two to three times on a large translation and summarisation model. Draft-then-verify is now a standard part of serving stacks, and the same accept-or-reject idea appears wherever a cheap guess can be checked by an expensive model.
+  read: |-
+    Section 2 is the method and is short. Algorithm 1 is the thing to study, with the worked five-token example on this page next to it. Section 3 is the analysis of how much time is saved, readable if you are comfortable with expected values.
   tracks: [ai]
 
 lewis-2020:
