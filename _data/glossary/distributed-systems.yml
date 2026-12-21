@@ -11,10 +11,21 @@
   also: ["actors", "actor model"]
   home: /distributed-systems/concurrency/message-passing/
   definition: "A unit with private state, a mailbox and a handler that processes one message at a time."
+- term: "asynchronous replication"
+  also: ["asynchronous"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The leader confirms the write to the client first and sends it to followers afterwards."
 - term: "atomic"
   also: ["atomically"]
   home: /distributed-systems/concurrency/atomics-and-cas/
   definition: "Indivisible. An atomic operation happens completely or not at all, and nothing can observe it half done."
+- term: "availability"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "The fraction of time a system is able to do its job."
+- term: "backoff"
+  also: ["exponential backoff"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "Waiting longer before each retry, usually doubling the wait every time."
 - term: "backpressure"
   home: /distributed-systems/concurrency/waiting-and-signalling/
   definition: "A slow receiver making the sender slow down, instead of letting unfinished work pile up."
@@ -24,6 +35,14 @@
 - term: "busy-waiting"
   home: /distributed-systems/concurrency/waiting-and-signalling/
   definition: "Checking a condition over and over in a tight loop, using a whole processor core while waiting."
+- term: "CAP theorem"
+  also: ["CAP"]
+  home: /distributed-systems/replication/cap-and-pacelc/
+  definition: "During a network partition a replicated system must choose: refuse some requests, or risk answering with out-of-date data."
+- term: "causal consistency"
+  also: ["causal"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Everyone sees an effect only after its cause. Unrelated updates may be seen in different orders."
 - term: "channel"
   also: ["channels"]
   home: /distributed-systems/concurrency/message-passing/
@@ -31,6 +50,17 @@
 - term: "check-then-act"
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "Testing a condition and then acting on it as two separate steps, so that the condition may have changed in between."
+- term: "clock drift"
+  also: ["drift", "drifts"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The rate at which a clock runs fast or slow."
+- term: "clock skew"
+  also: ["skew"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The difference between two clocks at the same instant."
+- term: "commit wait"
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "Waiting out the clock's uncertainty before reporting a transaction as committed, so that timestamp order matches real order."
 - term: "compare-and-swap"
   also: ["CAS"]
   home: /distributed-systems/concurrency/atomics-and-cas/
@@ -38,10 +68,23 @@
 - term: "concurrency"
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "Several tasks in progress over the same period, taking turns or truly at once."
+- term: "concurrent events"
+  also: ["concurrent"]
+  local: ["concurrent"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "Two events where neither could have influenced the other. Not the same as \"at the same time\"."
 - term: "condition variable"
   also: ["condition variables"]
   home: /distributed-systems/concurrency/waiting-and-signalling/
   definition: "An object a thread can sleep on until another thread signals that something has changed. Always used with a lock."
+- term: "consistency model"
+  also: ["consistency models"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "A precise statement of what a client may observe when it reads from a replicated system."
+- term: "CRDT"
+  also: ["CRDTs", "conflict-free replicated data type"]
+  home: /distributed-systems/replication/crdts/
+  definition: "A data type designed so that replicas can be updated independently and always merge to the same result."
 - term: "critical section"
   also: ["critical sections"]
   home: /distributed-systems/concurrency/locks-and-deadlock/
@@ -53,10 +96,39 @@
   also: ["data races"]
   home: /distributed-systems/concurrency/memory-visibility/
   definition: "Two threads touching the same variable at the same time, at least one of them writing, with nothing coordinating them."
+- term: "deadline"
+  also: ["deadlines"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "The moment after which a request's answer is no longer wanted, passed along so that nobody works on it past that point."
 - term: "deadlock"
   also: ["deadlocks"]
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "A group of threads each waiting for something another in the group holds, so that none can ever continue."
+- term: "distributed system"
+  also: ["distributed systems"]
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "Several computers that work together over a network and appear to their users as one system."
+- term: "end-to-end argument"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A guarantee can only be fully provided by the two ends of a conversation. Layers in between can help performance but cannot replace the check."
+- term: "epoch"
+  also: ["epochs"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "A number that goes up every time leadership changes, used to recognise and reject messages from an old leader."
+- term: "eventual consistency"
+  also: ["eventually consistent", "eventual"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "If writes stop, all replicas end up with the same value. Nothing is promised about what you read before then."
+- term: "exactly-once"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "The effect of each message happens once. Achieved by retrying until delivered and making the receiver ignore duplicates."
+- term: "failover"
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Promoting a follower to leader after the old leader fails."
+- term: "follower"
+  also: ["followers", "secondary"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "A replica that copies the leader's changes. Also called a secondary or a standby."
 - term: "garbage collector"
   also: ["garbage collection"]
   home: /distributed-systems/concurrency/atomics-and-cas/
@@ -69,20 +141,64 @@
   also: ["global interpreter lock"]
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "A lock inside the standard Python interpreter that lets only one thread run Python code at a time."
+- term: "happened before"
+  also: ["happened-before"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "Event A happened before event B if A could have influenced B: same node and earlier, or connected by a chain of messages."
 - term: "happens-before"
   also: ["happens before"]
   home: /distributed-systems/concurrency/memory-visibility/
   definition: "The ordering a memory model guarantees: if A happens before B, then B is certain to see A's effects."
+- term: "hinted handoff"
+  home: /distributed-systems/replication/quorums/
+  definition: "A stand-in node keeping a write for an unreachable replica and passing it on when that replica returns."
+- term: "hybrid logical clock"
+  also: ["HLC", "hybrid logical clocks"]
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "A timestamp that stays close to real time and still never runs backwards, by combining a physical clock with a logical counter."
+- term: "idempotency key"
+  also: ["idempotency keys"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A unique identifier a client attaches to a request so that the server can recognise a retry and not repeat the work."
+- term: "idempotent"
+  also: ["idempotence", "idempotency"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "Safe to do more than once: repeating the operation leaves the same result as doing it once."
 - term: "interleaving"
   also: ["interleavings"]
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "One particular order in which the steps of several threads are mixed together."
+- term: "jitter"
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A random amount added to a wait so that many clients do not all retry at the same instant."
+- term: "Lamport clock"
+  also: ["Lamport timestamp", "Lamport timestamps", "Lamport clocks"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "A single counter per node, increased on every event and carried on every message, so that a cause always has a smaller number than its effect."
+- term: "last write wins"
+  also: ["last-writer-wins", "LWW"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "Resolving a conflict by keeping the write with the latest timestamp and discarding the other."
+- term: "latency"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "How long one request takes, from sending it to receiving the reply."
+- term: "leader"
+  also: ["leaders", "primary"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The replica that accepts writes and tells the others what to apply. Also called the primary."
+- term: "linearizability"
+  also: ["linearizable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "The strongest single-object guarantee: the system behaves as if there were one copy and every operation took effect at one instant between its start and its end."
 - term: "livelock"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "Threads that keep reacting to each other and stay busy without making progress."
 - term: "liveness"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "A property of the form \"something good eventually happens\", such as \"every request eventually gets an answer\"."
+- term: "local-first"
+  home: /distributed-systems/replication/crdts/
+  definition: "Software that keeps the working copy of the data on the user's device and synchronises with others in the background."
 - term: "lock"
   also: ["locks", "mutex", "mutexes"]
   home: /distributed-systems/concurrency/locks-and-deadlock/
@@ -90,6 +206,15 @@
 - term: "lock-free"
   home: /distributed-systems/concurrency/atomics-and-cas/
   definition: "A guarantee that some thread always makes progress, even if others are paused at any point."
+- term: "log"
+  also: ["logs", "replication log"]
+  local: ["log", "logs"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "An ordered list of records that is only ever added to at the end. A replication log is the list of changes a leader sends to its followers."
+- term: "logical clock"
+  also: ["logical clocks"]
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "A counter that orders events without reading the time of day."
 - term: "lost update"
   also: ["lost updates"]
   home: /distributed-systems/concurrency/threads-and-races/
@@ -101,6 +226,9 @@
   also: ["mailboxes"]
   home: /distributed-systems/concurrency/message-passing/
   definition: "The queue in which messages for one actor wait to be handled."
+- term: "majority"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "More than half. Two majorities of the same group always overlap in at least one member."
 - term: "memory barrier"
   also: ["memory barriers", "fence"]
   home: /distributed-systems/concurrency/memory-visibility/
@@ -116,16 +244,40 @@
   also: ["monitors"]
   home: /distributed-systems/concurrency/waiting-and-signalling/
   definition: "A lock packaged together with the condition variables threads wait on."
+- term: "monotonic clock"
+  home: /distributed-systems/time/physical-clocks/
+  definition: "A clock that only moves forwards at a steady rate. Good for measuring durations, meaningless as a date."
 - term: "mutual exclusion"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "The guarantee that at most one thread is inside a critical section at any moment."
+- term: "node"
+  also: ["nodes"]
+  local: ["node", "nodes"]
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "One computer taking part in a distributed system. Also called a server or a machine."
+- term: "NTP"
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The Network Time Protocol, which computers use to set their clocks from more accurate ones over the network."
 - term: "optimistic concurrency"
   also: ["optimistic"]
   home: /distributed-systems/concurrency/atomics-and-cas/
   definition: "Do the work without locking, and check at the end that nobody interfered. Retry if they did."
+- term: "PACELC"
+  home: /distributed-systems/replication/cap-and-pacelc/
+  definition: "An extension of CAP: during a partition choose availability or consistency, and otherwise choose low latency or consistency."
 - term: "parallelism"
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "Several tasks running at the same instant on different processor cores."
+- term: "partial failure"
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "Some parts of a system have failed while others keep running, and the working parts cannot be sure which is which."
+- term: "partial order"
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "An ordering in which some pairs of items are not ordered relative to each other at all."
+- term: "partition"
+  also: ["network partition", "partitions"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "A network fault that splits the nodes into groups that cannot reach each other. (Also used for one piece of a split-up data set, see shard.)"
 - term: "pessimistic concurrency"
   also: ["pessimistic"]
   home: /distributed-systems/concurrency/atomics-and-cas/
@@ -134,10 +286,36 @@
   also: ["processes"]
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "A running program with its own private memory. Two processes cannot see each other's variables."
+- term: "quorum"
+  also: ["quorums"]
+  home: /distributed-systems/replication/quorums/
+  definition: "The minimum number of replicas that must take part in an operation, chosen so that any two quorums share at least one member."
 - term: "race condition"
   also: ["race conditions"]
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "A bug in which the result depends on the timing or order of events you do not control."
+- term: "read repair"
+  home: /distributed-systems/replication/quorums/
+  definition: "Fixing out-of-date replicas at the moment a read notices that they disagree."
+- term: "read-your-writes"
+  also: ["read your writes"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "After you write something, your own later reads always show it."
+- term: "replica"
+  also: ["replicas"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "One of the copies, or the machine holding it."
+- term: "replication"
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Keeping copies of the same data on several machines."
+- term: "replication lag"
+  also: ["lag"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "How far a follower is behind the leader."
+- term: "RPC"
+  also: ["remote procedure call", "remote procedure calls"]
+  home: /distributed-systems/foundations/retries-and-idempotency/
+  definition: "A function call that is carried out on another machine, with the arguments and the result sent as messages."
 - term: "safety"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "A property of the form \"nothing bad ever happens\", such as \"two threads are never in the critical section together\"."
@@ -159,9 +337,31 @@
   also: ["sequentially consistent"]
   home: /distributed-systems/concurrency/memory-visibility/
   definition: "The result is the same as if all operations had run one at a time in some single order that respects each thread's own order."
+- term: "serializability"
+  also: ["serializable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Transactions behave as if they had run one after another in some order, with no overlap."
+- term: "siblings"
+  home: /distributed-systems/time/vector-clocks/
+  definition: "Two or more concurrent versions of a value that a store keeps side by side until someone merges them."
+- term: "side effect"
+  also: ["side effects"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "A change a piece of code makes to the outside world, such as charging a card or sending an email."
+- term: "sloppy quorum"
+  home: /distributed-systems/replication/quorums/
+  definition: "Accepting a write on any reachable nodes when the proper ones are unreachable, to stay available at the cost of the overlap guarantee."
+- term: "split brain"
+  also: ["split-brain"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "Two nodes both believing they are the leader and both accepting writes."
 - term: "spurious wake-up"
   home: /distributed-systems/concurrency/waiting-and-signalling/
   definition: "A waiting thread waking although nobody signalled it. Allowed by most systems, which is one reason to recheck the condition."
+- term: "stale read"
+  also: ["stale reads"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "A read that returns an older value although a newer one has already been confirmed."
 - term: "starvation"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "One thread never getting its turn because others always get in first."
@@ -169,14 +369,47 @@
   also: ["store buffers"]
   home: /distributed-systems/concurrency/memory-visibility/
   definition: "A small private queue in each processor core where writes wait before reaching shared memory."
+- term: "strict serializability"
+  also: ["strictly serializable"]
+  home: /distributed-systems/replication/consistency-models/
+  definition: "Serializable, and the order also matches real time: a transaction that finished before another began comes first."
+- term: "strong eventual consistency"
+  home: /distributed-systems/replication/crdts/
+  definition: "Replicas that have received the same set of updates are in the same state, whatever order the updates arrived in."
 - term: "supervisor"
   also: ["supervisors"]
   home: /distributed-systems/concurrency/message-passing/
   definition: "An actor whose job is to notice when another actor has died and start a replacement."
+- term: "synchronous replication"
+  also: ["synchronous"]
+  home: /distributed-systems/replication/leader-follower/
+  definition: "The leader waits for a follower to confirm a write before telling the client it succeeded."
 - term: "thread"
   also: ["threads"]
   home: /distributed-systems/concurrency/threads-and-races/
   definition: "One sequence of steps running inside a program. Several threads in one program share the same memory."
+- term: "time-of-day clock"
+  also: ["wall clock", "wall-clock"]
+  home: /distributed-systems/time/physical-clocks/
+  definition: "The clock that tells the date and time. It can jump forwards or backwards when it is corrected."
+- term: "timeout"
+  also: ["timeouts"]
+  home: /distributed-systems/foundations/partial-failure/
+  definition: "Giving up waiting for a reply after a set time. A timeout says the reply did not arrive. It does not say what happened."
+- term: "tombstone"
+  also: ["tombstones"]
+  home: /distributed-systems/replication/crdts/
+  definition: "A marker recording that something was deleted, kept so that the deletion is not undone by an older copy."
+- term: "total order"
+  home: /distributed-systems/time/lamport-clocks/
+  definition: "An ordering in which every pair of items has a definite first and second."
+- term: "TrueTime"
+  home: /distributed-systems/time/hybrid-clocks/
+  definition: "Google's clock service, which returns an interval guaranteed to contain the true time instead of a single value."
+- term: "vector clock"
+  also: ["vector clocks", "version vector", "version vectors"]
+  home: /distributed-systems/time/vector-clocks/
+  definition: "One counter per node, kept as a list. Comparing two lists tells you whether one event came before the other or the two are concurrent."
 - term: "wait-free"
   home: /distributed-systems/concurrency/atomics-and-cas/
   definition: "A stronger guarantee that every thread finishes within a bounded number of its own steps."

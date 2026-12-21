@@ -1,6 +1,16 @@
 # Papers explained on the site, keyed author-year. Rendered by
 # _includes/paper.html and _includes/paper-list.html; see docs/authoring.md.
 
+abadi-2012:
+  title: "Consistency Tradeoffs in Modern Distributed Database System Design: CAP is Only Part of the Story"
+  authors: "Daniel Abadi"
+  year: 2012
+  venue: "IEEE Computer"
+  url: "https://doi.org/10.1109/MC.2012.33"
+  why: "Names the trade that CAP leaves out: even with no partition, you choose between latency and consistency."
+  tracks: [distributed-systems]
+
+
 adve-1996:
   title: "Shared Memory Consistency Models: A Tutorial"
   authors: "Adve, Gharachorloo"
@@ -21,6 +31,16 @@ armstrong-2003:
   tracks: [distributed-systems]
 
 
+birrell-1984:
+  title: "Implementing Remote Procedure Calls"
+  authors: "Birrell, Nelson"
+  year: 1984
+  venue: "ACM Transactions on Computer Systems"
+  url: "https://doi.org/10.1145/2080.357392"
+  why: "The design every RPC system since has copied, including an honest account of what a caller can know after a failure."
+  tracks: [distributed-systems]
+
+
 coffman-1971:
   title: "System Deadlocks"
   authors: "Coffman, Elphick, Shoshani"
@@ -31,6 +51,26 @@ coffman-1971:
   tracks: [distributed-systems]
 
 
+corbett-2012:
+  title: "Spanner: Google's Globally-Distributed Database"
+  authors: "Corbett, Dean, Epstein, Fikes, Frost, Furman, Ghemawat, and others"
+  year: 2012
+  venue: "OSDI"
+  url: "https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett"
+  why: "Brought back SQL transactions at global scale by exposing clock uncertainty and waiting it out."
+  tracks: [distributed-systems]
+
+
+decandia-2007:
+  title: "Dynamo: Amazon's Highly Available Key-value Store"
+  authors: "DeCandia, Hastorun, Jampani, Kakulapati, Lakshman, Pilchin, Sivasubramanian, Vosshall, Vogels"
+  year: 2007
+  venue: "SOSP"
+  url: "https://doi.org/10.1145/1294261.1294281"
+  why: "Combined consistent hashing, quorums, version vectors and gossip into one always-writable store. A whole family of databases followed."
+  tracks: [distributed-systems]
+
+
 dijkstra-1965:
   title: "Solution of a Problem in Concurrent Programming Control"
   authors: "Edsger Dijkstra"
@@ -38,6 +78,56 @@ dijkstra-1965:
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/365559.365617"
   why: "One page that stated the mutual exclusion problem and solved it. The field of concurrent programming starts here."
+  tracks: [distributed-systems]
+
+
+fidge-1988:
+  title: "Timestamps in Message-Passing Systems That Preserve the Partial Ordering"
+  authors: "Colin Fidge"
+  year: 1988
+  venue: "Australian Computer Science Conference"
+  url: "https://fileadmin.cs.lth.se/cs/Personal/Amr_Ergawy/dist-algos-papers/4.pdf"
+  why: "One of the two independent inventions of vector clocks: timestamps that can tell 'before' from 'concurrent'."
+  tracks: [distributed-systems]
+
+
+gifford-1979:
+  title: "Weighted Voting for Replicated Data"
+  authors: "David Gifford"
+  year: 1979
+  venue: "SOSP"
+  url: "https://doi.org/10.1145/800215.806583"
+  why: "The origin of read and write quorums: make every read set overlap every write set."
+  tracks: [distributed-systems]
+
+
+gilbert-2002:
+  title: "Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services"
+  authors: "Gilbert, Lynch"
+  year: 2002
+  venue: "ACM SIGACT News"
+  url: "https://doi.org/10.1145/564585.564601"
+  why: "Turned the CAP conjecture into a theorem with precise definitions and a short proof."
+  tracks: [distributed-systems]
+
+
+gray-1978:
+  title: "Notes on Data Base Operating Systems"
+  authors: "Jim Gray"
+  year: 1978
+  venue: "Operating Systems: An Advanced Course (Springer)"
+  url: "https://doi.org/10.1007/3-540-08755-9_9"
+  why: "Lecture notes that defined the transaction, described two-phase commit and posed the two generals problem."
+  tracks: [distributed-systems]
+
+
+herlihy-1990:
+  title: "Linearizability: A Correctness Condition for Concurrent Objects"
+  authors: "Herlihy, Wing"
+  year: 1990
+  venue: "ACM Transactions on Programming Languages and Systems"
+  url: "https://doi.org/10.1145/78969.78972"
+  why: "Defined what it means for a concurrent or replicated object to behave like a single copy."
   tracks: [distributed-systems]
 
 
@@ -58,6 +148,36 @@ hoare-1978:
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359576.359585"
   why: "Proposed building programs from processes that share nothing and interact only by sending and receiving. Go's channels follow it closely."
+  tracks: [distributed-systems]
+
+
+kleppmann-2019:
+  title: "Local-First Software: You Own Your Data, in spite of the Cloud"
+  authors: "Kleppmann, Wiggins, van Hardenberg, McGranaghan"
+  year: 2019
+  venue: "Onward!"
+  url: "https://doi.org/10.1145/3359591.3359737"
+  why: "The essay that gave local-first software its name and set out what CRDTs make possible for end users."
+  tracks: [distributed-systems]
+
+
+kulkarni-2014:
+  title: "Logical Physical Clocks and Consistent Snapshots in Globally Distributed Databases"
+  authors: "Kulkarni, Demirbas, Madappa, Avva, Leone"
+  year: 2014
+  venue: "OPODIS"
+  url: "https://doi.org/10.1007/978-3-319-14472-6_2"
+  why: "The hybrid logical clock: Lamport's guarantee, close to wall-clock time, in the space of one timestamp."
+  tracks: [distributed-systems]
+
+
+lamport-1978:
+  title: "Time, Clocks, and the Ordering of Events in a Distributed System"
+  authors: "Leslie Lamport"
+  year: 1978
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/359545.359563"
+  why: "Defined 'happened before' without a shared clock, and introduced logical clocks and the replicated state machine."
   tracks: [distributed-systems]
 
 
@@ -91,6 +211,16 @@ lu-2008:
   tracks: [distributed-systems]
 
 
+mattern-1989:
+  title: "Virtual Time and Global States of Distributed Systems"
+  authors: "Friedemann Mattern"
+  year: 1989
+  venue: "Workshop on Parallel and Distributed Algorithms"
+  url: "https://www.vs.inf.ethz.ch/publ/papers/VirtTimeGlobStates.pdf"
+  why: "The other independent invention of vector clocks, with the clearest explanation of why they capture causality exactly."
+  tracks: [distributed-systems]
+
+
 michael-1996:
   title: "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue Algorithms"
   authors: "Michael, Scott"
@@ -101,6 +231,26 @@ michael-1996:
   tracks: [distributed-systems]
 
 
+mills-1991:
+  title: "Internet Time Synchronization: The Network Time Protocol"
+  authors: "David Mills"
+  year: 1991
+  venue: "IEEE Transactions on Communications"
+  url: "https://doi.org/10.1109/26.103043"
+  why: "How NTP estimates a clock's offset over an unreliable network, and why its accuracy has a floor."
+  tracks: [distributed-systems]
+
+
+saltzer-1984:
+  title: "End-to-End Arguments in System Design"
+  authors: "Saltzer, Reed, Clark"
+  year: 1984
+  venue: "ACM Transactions on Computer Systems"
+  url: "https://doi.org/10.1145/357401.357402"
+  why: "Argues that only the two ends of a conversation can guarantee correctness, so lower layers should not try."
+  tracks: [distributed-systems]
+
+
 sewell-2010:
   title: "x86-TSO: A Rigorous and Usable Programmer's Model for x86 Multiprocessors"
   authors: "Sewell, Sarkar, Owens, Zappa Nardelli, Myreen"
@@ -108,5 +258,45 @@ sewell-2010:
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/1785414.1785443"
   why: "A small, precise model of what x86 processors really do with memory: every core has a store buffer, and that explains the surprises."
+  tracks: [distributed-systems]
+
+
+shapiro-2011:
+  title: "Conflict-free Replicated Data Types"
+  authors: "Shapiro, Preguiça, Baquero, Zawirski"
+  year: 2011
+  venue: "SSS"
+  url: "https://doi.org/10.1007/978-3-642-24550-3_29"
+  why: "Gave CRDTs their name and their theory: data types whose merges always converge."
+  tracks: [distributed-systems]
+
+
+vanrenesse-2004:
+  title: "Chain Replication for Supporting High Throughput and Availability"
+  authors: "van Renesse, Schneider"
+  year: 2004
+  venue: "OSDI"
+  url: "https://www.usenix.org/legacy/event/osdi04/tech/renesse.html"
+  why: "Arranges replicas in a line so that strong consistency comes from the shape of the system."
+  tracks: [distributed-systems]
+
+
+vogels-2009:
+  title: "Eventually Consistent"
+  authors: "Werner Vogels"
+  year: 2009
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/1435417.1435432"
+  why: "A practitioner's guide to weak consistency and the session guarantees that make it usable."
+  tracks: [distributed-systems]
+
+
+waldo-1994:
+  title: "A Note on Distributed Computing"
+  authors: "Waldo, Wyant, Wollrath, Kendall"
+  year: 1994
+  venue: "Sun Microsystems Laboratories technical report"
+  url: "https://doi.org/10.1007/3-540-62852-5_6"
+  why: "Explains why a remote call can never be made to look like a local one, and what goes wrong when you pretend."
   tracks: [distributed-systems]
 

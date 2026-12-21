@@ -99,6 +99,39 @@
       url: /distributed-systems/concurrency/atomics-and-cas/
     - title: Actors and Channels
       url: /distributed-systems/concurrency/message-passing/
+  - title: Foundations
+    url: /distributed-systems/foundations/
+    children:
+    - title: Why Distribute
+      url: /distributed-systems/foundations/why-distributed/
+    - title: Partial Failure
+      url: /distributed-systems/foundations/partial-failure/
+    - title: Retries and Idempotency
+      url: /distributed-systems/foundations/retries-and-idempotency/
+  - title: Time and Order
+    url: /distributed-systems/time/
+    children:
+    - title: Physical Clocks
+      url: /distributed-systems/time/physical-clocks/
+    - title: Lamport Clocks
+      url: /distributed-systems/time/lamport-clocks/
+    - title: Vector Clocks
+      url: /distributed-systems/time/vector-clocks/
+    - title: Hybrid Clocks and TrueTime
+      url: /distributed-systems/time/hybrid-clocks/
+  - title: Replication and Consistency
+    url: /distributed-systems/replication/
+    children:
+    - title: Leaders and Followers
+      url: /distributed-systems/replication/leader-follower/
+    - title: Consistency Models
+      url: /distributed-systems/replication/consistency-models/
+    - title: CAP and PACELC
+      url: /distributed-systems/replication/cap-and-pacelc/
+    - title: Quorums
+      url: /distributed-systems/replication/quorums/
+    - title: CRDTs
+      url: /distributed-systems/replication/crdts/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary

@@ -20,16 +20,36 @@ routes:
     pages:
       - /distributed-systems/concurrency/threads-and-races/
       - /distributed-systems/concurrency/locks-and-deadlock/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/time/physical-clocks/
+      - /distributed-systems/time/lamport-clocks/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/replication/cap-and-pacelc/
   - id: breadth
     title: "Breadth first"
     blurb: "All 41 pages, one layer of the graph at a time."
     pages:
       - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/foundations/why-distributed/
       - /distributed-systems/concurrency/locks-and-deadlock/
+      - /distributed-systems/foundations/partial-failure/
       - /distributed-systems/concurrency/waiting-and-signalling/
       - /distributed-systems/concurrency/memory-visibility/
       - /distributed-systems/concurrency/atomics-and-cas/
+      - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/time/physical-clocks/
       - /distributed-systems/concurrency/message-passing/
+      - /distributed-systems/time/lamport-clocks/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/time/vector-clocks/
+      - /distributed-systems/time/hybrid-clocks/
+      - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/replication/cap-and-pacelc/
+      - /distributed-systems/replication/quorums/
+      - /distributed-systems/replication/crdts/
   - id: arc
     title: "Concurrency to consensus to today"
     blurb: "22 pages, about 8 hours. Concurrency on one machine, then Paxos and Raft, then modern problems."
@@ -40,6 +60,11 @@ routes:
       - /distributed-systems/concurrency/memory-visibility/
       - /distributed-systems/concurrency/atomics-and-cas/
       - /distributed-systems/concurrency/message-passing/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
   - id: concurrency
     title: "Depth first: concurrency"
     blurb: "What goes wrong when two things happen at once, on one machine?"
@@ -54,14 +79,27 @@ routes:
     title: "Depth first: agreement"
     blurb: "How do machines agree? From a failed leader to Paxos, Raft and beyond."
     pages:
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
   - id: time
     title: "Depth first: time"
     blurb: "What does \"before\" mean without a shared clock?"
     pages:
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/time/physical-clocks/
+      - /distributed-systems/time/lamport-clocks/
+      - /distributed-systems/time/vector-clocks/
+      - /distributed-systems/time/hybrid-clocks/
+      - /distributed-systems/replication/crdts/
   - id: data
     title: "Depth first: data at scale"
     blurb: "Where does the data live, and how does it move?"
     pages:
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/quorums/
   - id: transactions
     title: "Depth first: transactions"
     blurb: "How do several changes become one?"
@@ -71,3 +109,4 @@ routes:
     title: "Depth first: keeping it running"
     blurb: "Why do working systems fall over, and how do we know they are correct?"
     pages:
+      - /distributed-systems/foundations/retries-and-idempotency/
