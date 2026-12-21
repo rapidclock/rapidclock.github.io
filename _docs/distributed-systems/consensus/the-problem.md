@@ -86,7 +86,7 @@ So real algorithms make a deliberate choice:
 - **Safety always.** Never two different decisions, no matter how badly the network behaves.
 - **Termination when the network cooperates.** If messages start arriving within some bound for long enough, a decision is reached.
 
-Real networks are [partially synchronous](/distributed-systems/foundations/partial-failure/): they misbehave for a while and then recover. Algorithms use timeouts and randomness to make progress during the good periods. FLP only promises that some unlucky schedule exists. Randomness makes hitting it forever vanishingly unlikely.
+Real networks are [partially synchronous](/distributed-systems/foundations/partial-failure/): they misbehave for a while and then recover. This middle ground is called **partial synchrony**. Algorithms use timeouts and randomness to make progress during the good periods. FLP only promises that some unlucky schedule exists. Randomness makes hitting it forever vanishingly unlikely.
 
 ### Step 7: Where this is going
 
@@ -95,6 +95,15 @@ Real networks are [partially synchronous](/distributed-systems/foundations/parti
 3. [Raft](/distributed-systems/consensus/raft-leader-election/) packages the same ideas to be easier to understand and build.
 
 You can read Raft without Paxos. Reading Paxos first shows where Raft's rules come from.
+
+## What people get wrong
+
+- **"Consensus means everyone agrees."** It means nobody *disagrees*: no two nodes ever decide differently. Nodes that are down or cut off may not have decided at all yet.
+- **"A majority vote is democracy: the most popular value wins."** The majority is not there to find the popular value. It is there so that any two decisions must share a witness, which makes contradiction impossible.
+- **"More nodes make it more reliable, so use an even bigger cluster."** Four nodes tolerate one failure, exactly as three do, and every decision now waits for three replies. Size buys fault tolerance in steps of two, and costs speed every time.
+- **"FLP means consensus cannot be done."** It means no algorithm can promise to *finish* under every possible timing. Real algorithms keep safety unconditionally and finish whenever the network behaves for a while.
+- **"If the algorithm is stuck, something is broken."** Stuck is the safe failure. An algorithm that cannot reach a majority is supposed to stop. The dangerous failure is two different decisions.
+- **"A timeout tells you the node is dead."** It tells you that you stopped waiting. Every consensus algorithm is designed around never having to know the difference.
 
 ## Try it yourself
 
@@ -249,22 +258,20 @@ first come first served, two hear red first: red
 first come first served, three-way split:    None
 ```
 
-## The papers
-
-{% include paper.html id="fischer-1985" %}
-
-The FLP paper is six pages and won the Dijkstra Prize as one of the most influential papers in distributed computing. The proof shows that from any undecided state, there is always some next step that keeps the system undecided. You do not need to follow every lemma. The introduction states the result and its meaning plainly, and the conclusion already points to the way out: the model is deliberately harsh, and real systems have timing assumptions and randomness the proof does not allow.
-
-{% include paper.html id="dwork-1988" %}
-
-The constructive answer to FLP. Dwork, Lynch and Stockmeyer define **partial synchrony**: message delays are bounded, but either the bound is unknown or it only starts to hold after some unknown time. They show consensus is solvable in that model. The paper also establishes the pattern every practical protocol follows: never violate safety, and guarantee progress only once the system has stabilized. Paxos and Raft both live in this model.
-
 ## Where it shows up
 
 - **Kubernetes** stores all cluster state in etcd, which uses Raft. If etcd loses its majority, the cluster's control plane, the part that manages everything else, stops accepting changes.
 - **Apache Kafka** has used a Raft-based controller quorum since version 4.0, replacing ZooKeeper.
 - **Distributed SQL databases** such as Spanner, CockroachDB and TiDB run one consensus group per slice of data.
 - **Coordination services** such as ZooKeeper and Consul exist to offer consensus to applications that should not build their own.
+
+## The papers
+
+One paper proves what cannot be done, and the other shows what can.
+
+{% include paper.html id="fischer-1985" %}
+
+{% include paper.html id="dwork-1988" %}
 
 ## Limits
 

@@ -127,7 +127,18 @@ chandra-2007:
   year: 2007
   venue: "PODC"
   url: "https://doi.org/10.1145/1281100.1281103"
-  why: "Google's account of everything the Paxos papers leave out when you build a real system: disks, snapshots, membership, testing."
+  why: "Google engineers on what it took to turn Paxos into a production system. The best account there is of the distance between an algorithm on paper and a service that stays up."
+  tier: landmark
+  problem: |-
+    Google's Chubby lock service needed a fault-tolerant replicated log, and the team chose Paxos. The algorithm fits on a page. They expected the work to be mostly implementation. It turned out that the published algorithm left out much of what a real system needs, and that each addition interacted with the others.
+  idea: |-
+    The paper is a catalogue of those gaps and how the team closed them. Disks corrupt data silently, so a replica must detect that its own log is damaged and rebuild from the others without breaking promises it made earlier. Reading from the log on every query is too slow, so the leader holds a **master lease**, a time-limited guarantee that nobody else leads, and serves reads locally. The log cannot grow for ever, so the application takes snapshots, and the consensus layer must coordinate with it. Replicas need to be replaced, software upgraded, and a leader that has been deposed must find out before it acts.
+
+    A large part of the paper is about testing: runs with injected failures, checked for safety during the chaos and for recovery afterwards.
+  impact: |-
+    It changed how the field talks about consensus. The paper's frankest observation is that, once every necessary extension was in, the system ran a protocol that as a whole had never been proved correct. That admission is a direct motivation for Raft, which set out to specify the complete system, and for the heavy use of model checking and fault injection in later systems.
+  read: |-
+    All of it. It is short and has no formal content. Section 4, the algorithmic challenges, and Section 5, software engineering, are the heart. Read it after you understand Multi-Paxos and before you trust any consensus library.
   tracks: [distributed-systems]
 
 
@@ -247,7 +258,18 @@ dwork-1988:
   year: 1988
   venue: "Journal of the ACM"
   url: "https://doi.org/10.1145/42282.42283"
-  why: "Found the realistic middle ground between a perfect network and a hopeless one. Every practical consensus protocol assumes it."
+  why: "The constructive answer to FLP. Defines partial synchrony, a realistic model between \"no timing guarantees at all\" and \"perfect clocks\", and shows that consensus can be solved in it."
+  tier: landmark
+  problem: |-
+    FLP ruled out guaranteed consensus when message delays are unbounded. The opposite assumption, a known fixed bound on every delay, makes consensus easy and is false of every real network: any bound you pick will eventually be exceeded, and a protocol whose *safety* depends on that bound will then make contradictory decisions. Practitioners needed a model that matched real networks, which misbehave for a while and then recover.
+  idea: |-
+    **Partial synchrony.** Two versions. Either a bound on message delay exists but nobody knows what it is, or a known bound holds only from some unknown moment onwards. The second is the more intuitive: the network is chaotic for an unknown period, then settles.
+
+    The paper then gives consensus protocols for this model, and the structure they share became the standard design. Proceed in numbered rounds, each with a coordinator. Before a value can be decided, a sufficient number of processes must **lock** it, and a lock can only be released by evidence from a later round. Safety never depends on timing: whatever the delays, two different values cannot both be decided. Progress depends on timing: once the network settles and timeouts have grown long enough, some round completes.
+  impact: |-
+    "Safe always, live when the network behaves" is the contract of Paxos, Raft, Viewstamped Replication and practical Byzantine protocols alike, and all of them have the round-and-coordinator shape sketched here. The paper also worked out how many faulty processes each kind of failure allows, including the `3f + 1` requirement for nodes that may lie. It won the Dijkstra Prize in 2007.
+  read: |-
+    Sections 1 and 2 for the models and the table of results. Then the basic round structure of the first protocol, enough to see locking at work. The paper covers four kinds of fault, and the crash-fault case is all you need for this stage.
   tracks: [distributed-systems]
 
 
@@ -267,7 +289,20 @@ fischer-1985:
   year: 1985
   venue: "Journal of the ACM"
   url: "https://doi.org/10.1145/3149.214121"
-  why: "Proved that no protocol can guarantee agreement in a fully asynchronous system if even one machine may crash."
+  why: "The FLP result. In a network with no bound on message delay, no deterministic algorithm can guarantee that a group of processes reaches agreement if even one of them might crash."
+  tier: landmark
+  problem: |-
+    By the early 1980s people were building protocols for getting distributed processes to agree, on whether to commit a transaction for instance, and every one of them could be made to hang under some unlucky combination of delays and crashes. It was not clear whether that was a shortcoming of the protocols or of the problem. Nobody had found an algorithm that always finished, and nobody had shown there could not be one.
+  idea: |-
+    Strip the problem to its bones, so that an impossibility is as strong as it can be. Processes agree on a single bit. At most one process may crash, and it just stops: no lying. Messages are never lost, only delayed, by any finite amount. Even here, the paper proves, every algorithm that is always safe has some execution that never decides.
+
+    The proof follows the system's state. Call a state **bivalent** if both outcomes are still possible from it. First, some starting state must be bivalent. Second, from any bivalent state, there is always a next step that leads to another bivalent state: an adversary controlling only the *order* of message delivery can find it, by delaying one particular message. So the adversary can keep the system undecided for ever, without ever crashing anything. The possibility of one crash is what forces the algorithm to tolerate the delay.
+
+    The root cause is the one this page keeps returning to: a process that has stopped is indistinguishable from one that is slow.
+  impact: |-
+    It ended the search for a perfect protocol and redirected the field towards asking which assumption to relax. Every practical consensus algorithm is shaped by the answer it gives: keep safety always, and rely on timeouts, randomness or a failure detector to finish. The paper won the Dijkstra Prize as one of the most influential in distributed computing. It is also widely misquoted as "consensus is impossible", which it does not say.
+  read: |-
+    The paper is six pages. The introduction states the result and what it means in plain words, and the conclusion already points to the ways out: the model is deliberately harsh, and real systems have timing assumptions and randomness that the proof does not allow. The two central lemmas are worth working through once, slowly, with a diagram. You do not need them to use the result.
   tracks: [distributed-systems]
 
 
@@ -558,7 +593,15 @@ liskov-2012:
   year: 2012
   venue: "MIT technical report"
   url: "https://www.cs.princeton.edu/courses/archive/fall19/cos418/papers/vr-revisited.pdf"
-  why: "A clean presentation of the leader-based replicated log that predates Paxos's publication and closely resembles Raft."
+  why: "Viewstamped Replication, presented cleanly. A replicated log with a leader, designed that way from the start, and a gentler way into the subject than the Paxos papers."
+  problem: |-
+    Viewstamped Replication was published in 1988, a year before Paxos was first written up, as part of a larger system for distributed transactions. The protocol was hard to separate from its surroundings, and for two decades it was far less read than it deserved.
+  idea: |-
+    This rewrite presents the protocol alone. One replica, the primary, orders client requests and sends them to the backups. A request is committed when a majority has it. If the primary seems to have failed, the replicas run a **view change**: they move to the next numbered view, a new primary collects the logs of a majority and adopts the most up to date, and normal operation resumes. Views play the part of Paxos's ballots and Raft's terms. The paper also covers recovering a crashed replica and changing the membership of the group.
+  impact: |-
+    It established that the leader-based replicated log, which Paxos reaches as an optimisation, can be taken as the starting point. Raft made the same choice, and reading the two side by side shows how close they are. The paper is often recommended as a first serious read on consensus.
+  read: |-
+    Sections 3 and 4: the overview, normal operation and the view change. They are compact and need no background beyond this page.
   tracks: [distributed-systems]
 
 
@@ -668,7 +711,18 @@ schneider-1990:
   year: 1990
   venue: "ACM Computing Surveys"
   url: "https://doi.org/10.1145/98163.98167"
-  why: "The standard statement of state machine replication: same commands, same order, same result."
+  why: "The standard tutorial on state machine replication: make any service fault tolerant by running copies of a deterministic program and feeding them the same requests in the same order."
+  tier: landmark
+  problem: |-
+    Fault-tolerant systems in the 1980s were built one at a time. Each replicated file system or database came with its own protocol and its own correctness argument, and there was no shared account of what they had in common. Lamport had sketched a general idea in 1978. It had not been turned into a method an engineer could apply.
+  idea: |-
+    Describe the service as a **state machine**: some state, and commands that change it and produce output, where the result depends only on the starting state and the sequence of commands. Then fault tolerance reduces to two requirements on the replicas. **Agreement**: every working replica receives every request. **Order**: every working replica processes the requests in the same order. Meet both and the replicas cannot diverge, whatever the service does.
+
+    The tutorial then goes through how to meet each requirement, how many replicas are needed for a given number and kind of faults, how clients should combine the replicas' answers, and how to bring a failed replica back or change the set of replicas.
+  impact: |-
+    It gave the field its vocabulary and its default architecture. "Replicated state machine" is how Paxos, Raft and Viewstamped Replication all describe what they are for, and the split between a consensus layer that orders commands and an application layer that applies them is in every system built on them.
+  read: |-
+    Sections 1 to 3 give the model and the two requirements, and are the part to read. The later sections on tolerating faulty clients and output devices matter less today. Notice how early the paper insists on determinism: it is the assumption that real systems most often break by accident.
   tracks: [distributed-systems]
 
 
