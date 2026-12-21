@@ -86,6 +86,15 @@ The same compare-and-swap gives leader election and [fencing](/distributed-syste
 
 You gain elasticity, low cost and far less to operate. You pay in **latency**: a durable write waits for an object store request, typically tens to a few hundred milliseconds unless writes are grouped or a low-latency storage class is used. That is fine for logs, analytics and search. For a database that must commit in a millisecond, it is not, and those systems keep a fast replicated log in front of the object store.
 
+## What people get wrong
+
+- **"Object storage is a slow disk."** A disk lets you change a block in place and costs nothing per operation. An object store replaces whole objects, charges per request and takes tens of milliseconds. Designs that treat it as a disk are slow and expensive. Designs that batch into large immutable files are neither.
+- **"Stateless compute means no state."** It means no state that cannot be rebuilt. The caches on those nodes are what make the system fast, and a fleet restarted cold can be too slow to serve.
+- **"The data files are the table."** The manifest is the table. A file that no manifest points to is not part of anything, however much data it holds, which is what makes the swap of one small object an atomic commit.
+- **"Conditional writes are a convenience."** They are the coordination mechanism. Without them, two writers silently overwrite each other's manifest and data disappears with no error.
+- **"Optimistic concurrency scales to any number of writers."** Every commit to one table races for the same manifest. With many writers most attempts fail and retry, so systems funnel commits through a single writer or batch them.
+- **"Separating compute and storage removes replication and consensus."** It moves them into the storage service, which runs both for you. What you have stopped doing is operating them.
+
 ## Try it yourself
 
 {% include viz.html type="cas-manifest" %}
@@ -259,20 +268,6 @@ conditional put  A: 1 attempt(s), B: 2 attempt(s), manifest: ['file-0', 'file-A'
 
 With a plain put, writer B overwrites the manifest using what it read earlier, and `file-A` drops out of the table while still sitting in the bucket. With a conditional put, B's first attempt is refused, it reads the current manifest and its second attempt succeeds.
 
-## The papers
-
-{% include paper.html id="verbitski-2017" %}
-
-The Aurora paper explains how Amazon took a traditional relational database apart for the cloud. Its central observation is that in a replicated database, most network traffic is the same data written several times in different forms. Aurora ships only the redo log, the record of changes a database writes before applying them, to a purpose-built storage service and lets that service produce everything else. Sections 2 and 3 give the quorum design and "the log is the database". It is the cleanest description of what separating compute from storage means for a transactional system.
-
-{% include paper.html id="dageville-2016" %}
-
-Snowflake's paper describes an analytical database designed for the cloud from the start: data as immutable files in object storage, stateless clusters of compute that can be created and destroyed in seconds, and a small metadata service that says which files make up each table. That three-part shape, storage, compute and metadata, is now the standard architecture for analytics.
-
-{% include paper.html id="armbrust-2020" %}
-
-Delta Lake shows how to get atomic, isolated transactions on a table whose data is ordinary files in an object store, with no database server in the write path. The transaction log is itself a sequence of objects, and committing means being the one writer who creates the next numbered log entry. Section 3 covers the protocol and how it adapted to object stores that, at the time, lacked an atomic "create if absent". Read it beside the code above and the pattern is plain.
-
 ## Where it shows up
 
 - **Analytics.** Snowflake, BigQuery, Databricks and the open lakehouse stack of Iceberg or Delta tables read by Spark, Flink, Trino or DuckDB.
@@ -280,6 +275,14 @@ Delta Lake shows how to get atomic, isolated transactions on a table whose data 
 - **Operational databases.** Aurora, Neon and other "serverless" databases that scale compute to zero.
 - **Search and vectors.** Engines that keep indexes in object storage and bring them into cache on demand.
 - **Managed table services.** Cloud providers now offer table and vector storage as features of the object store itself.
+
+## The papers
+
+{% include paper.html id="verbitski-2017" %}
+
+{% include paper.html id="dageville-2016" %}
+
+{% include paper.html id="armbrust-2020" %}
 
 ## Limits
 
@@ -304,4 +307,14 @@ Delta Lake shows how to get atomic, isolated transactions on a table whose data 
 <details class="check">
 <summary>Why can a system built this way run with no consensus cluster of its own?</summary>
 <p>The conditional write is a compare-and-swap, which is enough to decide a single winner among any number of writers. The object store implements that operation with its own internal replication and consensus, so the system above inherits the agreement without running the protocol.</p>
+</details>
+
+<details class="check">
+<summary>A service writes 2,000 small records a second. Compare storing each as its own object with batching one second of records per object, if each write request takes 50 ms and requests are billed individually.</summary>
+<p>One object per record is 2,000 billed requests a second, about 170 million a day, and each record still waits 50 ms. Batching is one request a second, 86,400 a day, two thousand times fewer. The cost is latency: a record may wait up to a second for its batch before it is durable. Every system on object storage makes some version of this trade.</p>
+</details>
+
+<details class="check">
+<summary>Aurora's storage keeps six copies across three zones, needing four to write and three to read. A whole zone fails, and then one more storage node. Can it still read? Can it still write?</summary>
+<p>A zone holds two copies, so after the zone failure four remain: writes and reads both continue. After one more node, three remain. Reads still have their quorum of three, so no data is lost and the missing copies can be rebuilt, and writes pause until a fourth copy is restored. The numbers were chosen for exactly this case.</p>
 </details>

@@ -60,7 +60,20 @@ armbrust-2020:
   year: 2020
   venue: "VLDB"
   url: "https://vldb.org/pvldb/vol13/p3411-armbrust.pdf"
-  why: "Shows how a transaction log kept in the object store itself turns a pile of files into a table with ACID commits."
+  why: "Delta Lake. Atomic, isolated transactions on a table whose data is ordinary files in an object store, with no database server in the write path."
+  tier: landmark
+  problem: |-
+    Organisations kept huge datasets as directories of files in object storage because it is cheap and any engine can read it. A directory of files is not a table. A job that failed halfway left partial data behind. Readers could see a write in progress. Changing or deleting rows meant rewriting files with nothing to make the swap atomic. Listing millions of files to plan a query was slow. The object stores themselves offered only weak guarantees.
+  idea: |-
+    Keep the data as immutable files and add a **transaction log** stored beside them in the same object store. The log is a sequence of numbered entries. Each entry records actions: these files were added, these were removed, the schema is now this. The current state of the table is what you get by replaying the log, and periodic checkpoint files summarise it so that readers need not replay from the start.
+
+    A transaction reads the log to find the current version, writes its new data files, which are invisible because nothing refers to them, and then tries to **create the next numbered log entry**. That creation must be atomic and must fail if the entry already exists. Whoever succeeds has committed. A loser reads the winner's entry, checks whether the two transactions actually conflict, and retries. This is optimistic concurrency control in which the only coordination is one put-if-absent on one small object. The paper explains how that primitive was obtained on each cloud, including on stores that at the time did not provide it natively.
+
+    From this follow atomic multi-file changes, snapshot isolation for readers, reading a table as of an earlier version, and fast planning from statistics kept in the log.
+  impact: |-
+    With Apache Iceberg, which takes a similar approach, Delta Lake defined the open table format: any engine that follows the protocol can read and write the same table safely. It is the clearest demonstration that one atomic conditional write is enough to build transactions, the pattern that the object stores' own conditional writes later made universal.
+  read: |-
+    Section 3 for the storage format and the access protocol, the heart of the paper. Read it beside this page's program and the pattern is plain. Section 2 motivates it with the specific ways plain file directories go wrong.
   tracks: [distributed-systems]
 
 
@@ -134,7 +147,19 @@ burckhardt-2021:
   year: 2021
   venue: "OOPSLA"
   url: "https://doi.org/10.1145/3485510"
-  why: "A precise account of how replaying a journal makes ordinary code survive crashes, and what the code must promise in return."
+  why: "Defines precisely what durable execution guarantees, using Azure Durable Functions: what an orchestration is, what replay promises, and why workflow code must be deterministic."
+  problem: |-
+    Serverless functions are stateless and short-lived. Real applications need long-running, stateful processes: call several services in order, wait for an event, retry, compensate. Developers were assembling those from functions, queues and database rows by hand, with subtle bugs around retries and partial failure. Workflow engines existed in industry, and their guarantees were described informally, in documentation, by example.
+  idea: |-
+    Give the programming model a precise semantics. The model has three kinds of function. **Activities** are ordinary stateless functions that do the work. **Orchestrations** are code that calls activities and other orchestrations, waits for results and for external events, and may run for a long time. **Entities** are small pieces of addressable state that process one operation at a time.
+
+    An orchestration's progress is persisted as a history of events: a task was scheduled, a task completed with this result. To continue an orchestration after any interruption, the runtime **replays** its code from the start against that history, supplying recorded results in place of re-running completed tasks. The paper states what this gives: the observable behaviour is as if the orchestration ran once, without failing, and each of its effects on other components is delivered at least once.
+
+    Determinism appears as a requirement of the model, with its reason. Replay reproduces the original execution only if the code, given the same history, makes the same sequence of requests. The paper also describes an implementation that partitions the state and persists each partition's progress as a log.
+  impact: |-
+    It is the reference for the semantics that the whole family of durable execution systems shares, and useful beyond its own product: when a guarantee of any workflow engine is unclear, the definitions here are the ones to test it against.
+  read: |-
+    Sections 2 and 3, which present the programming model through examples. The formal model that follows is for readers who want the guarantees stated exactly. Read it after using one such system, when you have questions that the documentation does not answer.
   tracks: [distributed-systems]
 
 
@@ -315,7 +340,23 @@ dageville-2016:
   year: 2016
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/2882903.2903741"
-  why: "The clearest early case for keeping all data in object storage and treating compute as disposable."
+  why: "The Snowflake paper. An analytical database designed for the cloud from the start: data as immutable files in object storage, elastic stateless compute, and a metadata service tying them together."
+  problem: |-
+    Data warehouses of the time were shared-nothing clusters. Every node held a share of the data on local disk, so storage and compute had to be bought and scaled together. Adding or removing nodes meant redistributing data. All workloads competed for the same machines, and the software assumed fixed hardware you owned, when the cloud offered storage and machines by the hour.
+  idea: |-
+    A **multi-cluster, shared-data** architecture in three layers that scale independently.
+
+    **Storage**: tables are stored in the cloud's object store as immutable files, each holding some thousands of rows in a compressed, column-oriented layout with a header of statistics. Since objects cannot be modified, a change writes new files, and old ones are retained.
+
+    **Compute**: **virtual warehouses** are clusters of stateless worker nodes that a customer creates, resizes and shuts down at will. Any number can run against the same data at once, so loading and reporting no longer contend. Workers keep recently used files on local disk purely as a cache.
+
+    **Services**: a shared layer handles access control, query optimisation and transactions, and holds the metadata: which files make up each table at each version, with minimum and maximum values per column so that queries can skip files that cannot match.
+
+    Immutable files plus versioned metadata give snapshot isolation almost for free, and let a query read a table as it was at an earlier time.
+  impact: |-
+    That three-part shape, storage, compute and metadata, is now the standard architecture for analytics. The open table formats, Iceberg and Delta Lake, are the same design with the metadata layer made a public specification.
+  read: |-
+    Sections 2 and 3: the argument against shared-nothing in the cloud, and the architecture. The discussion of pruning by per-file statistics is a good example of what immutability buys.
   tracks: [distributed-systems]
 
 
@@ -1356,7 +1397,20 @@ verbitski-2017:
   year: 2017
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/3035918.3056101"
-  why: "Took a relational database apart for the cloud: ship only the log, and let a storage service do the rest."
+  why: "Amazon Aurora. Takes a relational database apart for the cloud: database nodes send only their log to a purpose-built replicated storage service. \"The log is the database.\""
+  tier: landmark
+  problem: |-
+    Running a traditional database on cloud infrastructure, with network-attached storage and a standby in another zone, multiplies writes. Each change is written as a log record, a data page, a second copy of the page to guard against torn writes, and a replication stream, each of them mirrored again by the storage underneath. The network between compute and storage became the bottleneck. Recovery after a crash meant replaying the log before serving, which took minutes.
+  idea: |-
+    Divide the database at the log. The database instance keeps the query processor, transactions and cache. Durable storage becomes a separate multi-tenant service spread over three availability zones. The instance sends that service **only redo log records**. Storage nodes apply the records to build data pages themselves, in the background and on demand. Checkpoints, backups and crash recovery become continuous work of the storage tier, off the instance's path, so a restarted instance is ready almost at once.
+
+    Durability is by quorum. Each piece of the database volume is kept as **six copies, two in each of three zones**. A write needs four of six, and a read needs three. The reasoning is specific to the cloud: with whole-zone failures as a real event, the system should survive losing a zone and one more node without losing data, and losing a zone alone without losing the ability to write. Three copies cannot do both. Storage is divided into small segments so that a lost copy is repaired in seconds, which keeps the chance of a second overlapping failure low.
+
+    Because a single writer assigns the log sequence numbers, the database knows what has been durably stored without running a consensus round per commit.
+  impact: |-
+    Aurora established "separate compute from storage" for transactional databases. Read replicas share the same storage, and a failed instance is replaced without copying data. The cloud-native databases that followed, including those built on object storage, start from this division.
+  read: |-
+    Section 2 for the quorum design and the reasoning behind six copies, and Section 3 for "the log is the database", including the comparison of network traffic against the mirrored configuration. Section 4 explains how consistency is kept without distributed commit.
   tracks: [distributed-systems]
 
 
