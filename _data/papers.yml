@@ -970,7 +970,18 @@ dosovitskiy-2020:
   year: 2020
   venue: "ICLR, 2021 (arXiv 2020)"
   url: "https://arxiv.org/abs/2010.11929"
-  why: "The Vision Transformer. Cut an image into patches, treat them as tokens, and an ordinary transformer handles vision."
+  why: "Cut an image into patches, treat them as words, and feed them to an unmodified transformer. Given enough data it beats convolutional networks, which made one architecture serve language and vision."
+  tier: landmark
+  problem: |-
+    By 2020 the transformer had taken over language, but vision still belonged to convolutional networks. Attempts to bring attention to images either added it to a convolutional network or designed special attention patterns to cope with the number of pixels. The assumption behind all of them was that images need an architecture that knows about locality.
+  idea: |-
+    Change as little as possible. Split the image into 16×16 patches, flatten each, map it through one linear layer, add a learned position vector, and prepend one extra "class" token whose output is used for the prediction. Everything after that is the standard transformer encoder.
+
+    The important result is about data, not architecture. Trained on ImageNet's 1.3 million images, the model is a few points worse than a comparable ResNet, because it has to learn from scratch what convolution assumes. Pretrained on 14 million it draws level, and on 300 million it wins, reaching 88.55% on ImageNet at lower training cost than the best convolutional models.
+  impact: |-
+    Vision and language now shared one architecture, so an image could be turned into tokens and put in the same sequence as text. Every vision-language model and most image and video generators since are built on that. It is also the standard example that, with enough data, a general model that learns structure overtakes a specialised one that is given it.
+  read: |-
+    Section 3.1 and Figure 1 are the whole method and take ten minutes. Then read Section 4.3 and Figure 3 on how much pretraining data is needed, which is the paper's real finding. Figure 7 shows what the model learned: position vectors that rediscover the 2-D grid, and early layers that attend locally like a convolution.
   tracks: [ai]
 
 elhage-2022:
@@ -1184,7 +1195,18 @@ ho-2020:
   year: 2020
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2006.11239"
-  why: "Made diffusion practical: learn to remove a little noise, then generate by denoising from pure static. The basis of image generators."
+  why: "Showed that generating by repeatedly removing a little noise can match the best image generators of its day, with a training objective simple enough to fit in one line."
+  tier: landmark
+  problem: |-
+    In 2020 the best image generators were GANs, which produce sharp images but are hard to train and tend to ignore parts of the data. The idea of generating by reversing a gradual noising process dated from 2015 and trained stably, but nobody had made it produce images of competitive quality.
+  idea: |-
+    Fix a forward process that adds a small amount of Gaussian noise to an image 1,000 times, ending in pure static. Train one network to reverse a step. The paper's key choice is what the network is asked to predict: not the cleaner image, but the noise that was added. With that choice the training objective, derived from a long probabilistic argument, reduces to "pick a random noise level, add noise, and minimise the squared error between the true noise and the predicted noise".
+
+    Sampling starts from static and applies the network 1,000 times, removing a little predicted noise and adding a little fresh noise at each step. On CIFAR-10 the samples scored an FID of 3.17, better than most GANs then published.
+  impact: |-
+    It began the move from GANs to diffusion. Within two years the same recipe, run in a compressed image space and steered by a text encoder, produced DALL-E 2, Imagen and Stable Diffusion, and it now underlies most video and audio generation. Its one large weakness, a thousand network calls per image, set off the line of work on fast samplers and distillation that brought the count down to a handful.
+  read: |-
+    Algorithms 1 and 2 are training and sampling in six lines each. Read those first, beside `sample` on this page. Section 3.2 explains the choice to predict noise and Equation 14 is the simplified loss. Section 2 is the dense derivation and can be taken on trust at a first reading.
   tracks: [ai]
 
 hochreiter-1997:
@@ -1499,7 +1521,18 @@ radford-2021:
   year: 2021
   venue: "ICML"
   url: "https://arxiv.org/abs/2103.00020"
-  why: "CLIP. Train an image encoder and a text encoder so that matching pairs land close together. The bridge between pictures and words."
+  why: "Train an image encoder and a text encoder on 400 million web captions so that matching pairs land together. Any category you can describe can then be recognised with no further training."
+  tier: landmark
+  problem: |-
+    Vision models were trained to choose among a fixed list of labelled categories. They were accurate on their benchmark and brittle elsewhere, and adding a category meant collecting and labelling more data. Language models, by contrast, had improved by learning from raw text at web scale with no labelling at all. Could vision learn from raw text too?
+  idea: |-
+    Use the caption as the supervision. Earlier attempts trained a model to predict the caption word by word, which is hard and slow. CLIP asks an easier question: given a batch of images and a batch of captions, which goes with which? An image encoder and a text encoder each produce a vector, all pairwise similarities are computed, and a symmetric cross-entropy loss pushes the true pairs to be the most similar in their row and column. The batch holds 32,768 pairs, so each image has tens of thousands of wrong captions to be told apart from.
+
+    To classify, write each class as a sentence such as "a photo of a dog", encode the sentences, and choose the one nearest the image. Used this way, with no ImageNet training images, CLIP matches the accuracy of the original ResNet-50 on ImageNet, and it holds up far better than trained classifiers on sketches, renditions and other shifted versions of the test set.
+  impact: |-
+    It made language the interface to vision. CLIP's image encoder became the eyes of the first wave of vision-language models, its text encoder steered image generators including Stable Diffusion and DALL-E 2, and its embeddings are still a standard tool for image search and for filtering training data.
+  read: |-
+    Figure 1 is the method in one picture and Figure 3 is the training step in a few lines of NumPy-style pseudocode, which you can compare with `clip_step` on this page. Section 2.3 explains why they chose matching over caption prediction. Do not skip Section 6, an unusually frank list of what it cannot do: counting, fine-grained categories, and anything unlike its training data.
   tracks: [ai]
 
 rafailov-2023:

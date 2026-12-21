@@ -1,8 +1,8 @@
 ---
 title: "Multimodal Models"
-description: "The transformer does not care what its tokens stand for. Cut an image into patches, or audio into frames, and the same architecture reads them. See how images become tokens, how text and images learn a shared space, and how diffusion generates pictures."
+description: "A transformer does not care what its tokens stand for. See how an image becomes 196 tokens, train two encoders until a picture and its caption land in the same place, recognise something never seen in training, and generate an image by removing noise step by step."
 level: Advanced
-time: 20 min
+time: 26 min
 prereqs:
   - /ai/transformers/transformer-architecture/
   - /ai/neural-networks/convolutional-networks/
@@ -16,69 +16,119 @@ papers:
 
 ## The problem
 
-Language models read and write token sequences. The world also contains screenshots, diagrams, speech and video. Building a separate system for each and bolting them together loses information: transcribe speech and the tone of voice is gone; caption an image and the layout is gone.
+A language model reads and writes tokens. A great deal of what people want help with is not text: a screenshot of an error, a chart in a PDF, a voice on a phone call.
+
+The first answer was a pipeline. Convert everything to text, then hand the text to the model. It works until the thing that mattered was lost in conversion. A transcript of "great, thanks a lot" does not say whether the caller was pleased or furious. A caption of a screenshot does not say which button is greyed out.
+
+So let the model read the image itself. The obvious way fails on arithmetic. A small 224×224 colour image has 50,176 pixels. Make each pixel a token and attention must compare 50,176 tokens with each other: 2.5 billion scores per layer, for one thumbnail.
+
+Two questions, then. How does an image become a *short* sequence a transformer can read? And how do those tokens come to mean the same thing as words?
 
 ## Building the idea
 
-### Step 1: An image as a sequence
+### Step 1: An image as 196 tokens
 
-Cut a 224×224 image into 16×16 squares. That is 196 **patches**. Flatten each to a vector (768 numbers), apply one linear layer, add position information. You now have 196 token vectors, and an ordinary transformer can process them. This is the **Vision Transformer** (ViT, 2020). No convolutions ([Convolutional Networks](/ai/neural-networks/convolutional-networks/)), no built-in assumptions about locality: with enough data, attention learns them, and overtakes CNNs.
+Do not use pixels. Cut the image into 16×16 squares, called **patches**. A 224×224 image gives 14 × 14 = 196 of them. Each patch is 16 × 16 pixels × 3 colours = 768 numbers. One learned matrix maps those 768 numbers to the model's width, position information is added, and the result is 196 token vectors.
 
-### Step 2: Connecting images to words: CLIP
+From here on nothing is special. An ordinary transformer processes the 196 vectors as it would a sentence of 196 words. This is the **Vision Transformer**, or ViT.
 
-Take 400 million images with their captions from the web. Train an image encoder and a text encoder so that each image's vector is close to its own caption's vector and far from the other captions in the batch. The loss is cross-entropy over the similarity matrix ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)): the correct pairing sits on the diagonal. In the program the loss is 2.89 for an untrained encoder and 0.00 when pairs are aligned. The result is a shared embedding space ([Embeddings](/ai/neural-networks/embeddings/)) for images and text. You can then classify an image with no training: compare it with the text "a photo of a dog", "a photo of a cat", and pick the closest.
+Something was given up. A convolutional network ([Convolutional Networks](/ai/neural-networks/convolutional-networks/)) has two assumptions built in: nearby pixels belong together, and a cat is a cat wherever it appears. A ViT assumes neither and must learn both from data. The paper measured the price. Trained on 1.3 million images, ViT lost to convolutional networks. Trained on 300 million, it won. With enough data, learning the structure beats being told it.
 
-### Step 3: Giving a language model eyes
+### Step 2: A list of labels is a dead end
 
-Take a pretrained image encoder. Pass its patch vectors through a small projection so they have the same size as the language model's token embeddings. Insert them into the token sequence alongside the text. Train on image-and-text data. The language model now attends over image patches as if they were unusual words. Every "vision-language model" is some version of this.
+The ViT gives a vector for an image. The vector means nothing yet.
 
-### Step 4: Natively multimodal
+The traditional way to give it meaning was a classifier: collect a million photos, have people label each with one of 1,000 categories, train. The result recognises those 1,000 things and nothing else. Ask for "a red square" when the list said "square" and it has no answer. Every new category means new labelled data and new training.
 
-Current models go further and are trained from the start on interleaved text, images, audio and video, with every modality mapped to tokens. Audio is tokenised by a neural codec into a few dozen tokens per second. Output can be tokens of any type: the model can answer in speech, with prosody, without a separate text-to-speech stage, and respond while still listening.
+Meanwhile the web holds billions of images that already have text next to them. Nobody chose the categories and the text is messy, but it is free and it is language.
 
-### Step 5: Generating images: diffusion
+### Step 3: Learn to match pictures with captions
 
-A different idea. Take a training image and add a little random noise; repeat until nothing is left but static. Train a network to *undo one step*: given a noisy image and how noisy it is, predict the noise. To generate, start from pure static and apply the network repeatedly; an image emerges. Conditioning on a text embedding steers what emerges. Diffusion models produce the whole image at once and refine it, where a language model commits to one token at a time. The same principle generates video and audio, and has been applied to text ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)). Before diffusion, image generation was led by generative adversarial networks ([Generative Adversarial Networks](/ai/neural-networks/gans/)). Their adversarial loss is still used around diffusion models: to train the autoencoder that compresses images for them, and to distil a slow diffusion model into one that needs only a few steps.
+**CLIP** uses that text as the label. Build two encoders, one for images and one for text, that each produce a vector of the same size. Train them on one task: given a batch of images and the batch's captions, shuffled, say which caption belongs to which image.
 
-### Step 6: Two routes to pixels
+Mechanically: encode all the images, encode all the captions, and compute the similarity of every image with every caption. For 12 pairs that is a 12×12 table. The right answers are on the diagonal. Each row is a multiple-choice question, "which of these 12 captions is mine?", scored with cross-entropy ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)), and so is each column. Training by pulling matching pairs together and pushing the rest apart is called **contrastive learning**.
 
-Image generation today is done by diffusion models, by autoregressive models emitting image tokens inside a multimodal LLM, or by hybrids. The trend is towards one model that both understands and produces images, so it can edit precisely and keep text in images correct.
+The program does this with made-up data. Its "photos" are 24 numbers and its "captions" 16 numbers, in unrelated formats, as pixels and words are. After 300 steps:
 
-### Step 7: From video to worlds
+```text
+step   0: contrastive loss 5.40
+step 300: contrastive loss 0.02
+```
 
-A model that predicts the next frames of video given actions is a learned simulator, a **world model**. Interactive versions generate explorable environments in real time. Their use is training and evaluating robots and agents in imagination ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/) returns to this).
+The two encoders now place a photo and its caption at the same point of a shared space ([Embeddings](/ai/neural-networks/embeddings/)). Neither encoder was told what a colour or a shape is. The only signal was which caption goes with which photo.
 
-### Step 8: Why it matters to an engineer
+### Step 4: Why it can recognise what it never saw
 
-Screenshots are input, so agents can operate any user interface ([Tools and Agents](/ai/llms/tools-and-agents/)). PDFs, charts and whiteboards are readable as they are. Voice interfaces are one model, not a pipeline. And image and video inputs are large: an image is hundreds to thousands of tokens, video far more, with the cost that implies.
+The program's photos show one of four colours and one of four shapes, 16 combinations. Training used only 12. A red square never appeared, as a photo or as a caption.
 
-## The papers
+After training, show it a red square and ask which of all 16 captions is closest:
 
-{% include paper.html id="dosovitskiy-2020" %}
+```text
+new photos of the 12 trained combinations: 100% matched to the right caption of 16
+photos of the 4 combinations never trained:  100%
+a red square (never seen in training) is matched to: a red square
+```
 
-**The idea.** Apply a standard transformer directly to a sequence of image patches. With large-scale pretraining it matches or beats the best CNNs.
+It had seen red circles and red stars, so it learned where "red" points. It had seen green squares and blue squares, so it learned where "square" points. The caption "a red square" lands where those two meet, and so does the photo. **Language composes, and a space trained against language inherits that.**
 
-**What to read.** Section 3.1 and figure 1.
+That is **zero-shot classification**: to recognise a new category, write its description, encode it, and pick the description nearest the image. CLIP, trained on 400 million pairs, matched a standard ImageNet classifier this way without seeing one ImageNet training image.
 
-**What it changed.** One architecture for language and vision, which made multimodal models straightforward.
+The method depends completely on the pairs being right. Shuffle the captions within each batch and the program learns nothing: 3% on the trained combinations.
 
-{% include paper.html id="radford-2021" %}
+### Step 5: Giving a language model eyes
 
-**The problem they had.** Vision models learned a fixed list of labelled categories and transferred poorly.
+A language model already works on a sequence of vectors. Take an image encoder, pass its 196 patch vectors through a small trained layer so they are the size of the model's token embeddings, and place them in the sequence next to the text. Train on images with text. The model attends to patches as it does to words. Every **vision-language model** is a version of this.
 
-**The idea.** Learn from 400 million image-caption pairs by contrastive training of two encoders. Language becomes the label space, so any category you can describe can be recognised without new training.
+Current flagship models go further and are trained from the start on text, images, audio and video in one sequence. Audio is cut into short frames and each frame turned into tokens by a small network called a **codec**. Because the model can also *emit* audio tokens, it can answer in speech directly, with tone and timing, instead of handing text to a separate voice.
 
-**What to read.** Section 2 and figure 1; figure 3 is the whole method in seven lines of pseudocode.
+The cost is tokens. A 1024×1024 image at patch size 16 is 4,096 tokens, as many as several pages of text. A minute of video is far more. Sending a smaller image is often the cheapest optimisation available.
 
-**What it changed.** Zero-shot vision, the image encoders inside most vision-language models, and the text conditioning of image generators.
+### Step 6: Generating an image: why one guess is a blur
 
-{% include paper.html id="ho-2020" %}
+Now the other direction: text in, picture out. The obvious approach is a network that outputs all the pixels in one pass.
 
-**The idea.** Train a network to reverse a gradual noising process; sampling runs it step by step from noise.
+Here is what goes wrong. The program has three tiny 2×2 "training images": `[1, 0, 0, 1]`, `[0, 1, 1, 0]` and `[1, 1, 0, 0]`. Ask for the single best guess at an image, starting from nothing, and you get:
 
-**What to read.** Section 2, algorithms 1 and 2 (six lines each), and the samples.
+```text
+from noise, in one jump: [0.66 0.67 0.34 0.33]
+```
 
-**What it changed.** It began the diffusion era of image, video and audio generation (Stable Diffusion, DALL-E 2 onwards, Sora-class video).
+That is the average of the three. It is the best single answer, in the sense of being least wrong on average, and it is none of the images. For photographs, the average of every plausible "dog on a beach" is a brown-grey smear. Generation has many right answers, and a model forced to give one answer in one step gives their average.
+
+### Step 7: Diffusion: decide a little at a time
+
+**Diffusion** avoids the average by never deciding everything at once.
+
+Training: take a real image, add random noise to it, and train a network to say what the noise was. Do this at every noise level, from barely speckled to pure static.
+
+Generating: start from pure static. Ask the network for its guess, but move only a small way towards it, then add back a little fresh noise, and ask again. Early on the guess is the blurry average, and a small step towards it barely commits to anything. But the random noise tips the image slightly towards one possibility. The next guess is made from that tipped image, so it leans further the same way. Fifty small steps later the image has fallen all the way into one sharp answer:
+
+```text
+from noise, in 50 steps: [0. 1. 1. 0.]
+300 samples land on the three training images [ 91  98 111] times
+```
+
+Each run ends on a real image, not the average, and different starting noise gives different images in equal proportion.
+
+One honest caveat about the program. For three images the perfect noise-guesser can be written down exactly, so the program uses that formula where a real system trains a network. The formula can only ever return its three training images. A real network sees billions of images, cannot store them, and has to learn what images in general look like. That forced generalisation is where new pictures come from.
+
+To make the picture match a prompt, the network is also given the prompt's embedding at every step, from a text encoder like the one in Step 3.
+
+### Step 8: What an engineer should take from this
+
+- **Screenshots are input.** An agent can operate any interface a person can see ([Tools and Agents](/ai/llms/tools-and-agents/)), and PDFs, charts and whiteboards can be read as they are.
+- **Images are priced in tokens.** Resolution is a cost setting.
+- **Two ways to make pixels now coexist.** Diffusion models, and language models that emit image tokens one at a time. The second kind can edit an image precisely and spell text in it correctly, because the same model understands and draws.
+- **Video prediction is a simulator.** A model that predicts the next frames given an action is a **world model**, used to train robots and agents without the real world ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)).
+
+## What people get wrong
+
+- **"The model sees the image the way I do."** It sees a few hundred patch vectors. Text smaller than a patch, or the exact count of 23 similar objects, can simply fail to survive the cut.
+- **"Zero-shot means it was not trained."** CLIP was trained on 400 million pairs. Zero is the number of labelled examples of *your* categories that it needed.
+- **"A shared space means it understands the scene."** Contrastive training rewards getting the ingredients right. Such models are known to confuse "a red cube on a blue cube" with the reverse, because both captions contain the same parts.
+- **"A diffusion model stores its training images and pastes pieces together."** The network is thousands of times too small to hold them. It learns which way "less noisy" lies. The exception proves the rule: images duplicated many times in the training data can be memorised and reproduced.
+- **"Diffusion draws the picture from top to bottom."** Every step changes the whole image. Composition appears first, detail last.
+- **"Multimodal means several models glued together."** That was the pipeline this page began with. In current models one transformer reads one mixed sequence.
 
 ## Try it yourself
 
@@ -100,13 +150,11 @@ Three modes, one idea each. Patches cuts a 12×12 pixel image into squares and l
 
 ## Build it by hand
 
-**What you will have at the end.** The two ideas behind models that see: cutting an image into tokens, and the loss that pulls an image and its caption together.
+You will cut an image into tokens, train two encoders with CLIP's loss until photos and captions share a space, recognise a combination that training never showed, and generate images by removing noise. About 100 lines of NumPy.
 
-**Before you start.** [The Transformer](/ai/transformers/transformer-architecture/) and [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/). [NumPy for this track](/ai/math/numpy/), builds 4, 5 and 6.
+You need [The Transformer](/ai/transformers/transformer-architecture/) and [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), and [NumPy for this track](/ai/math/numpy/), builds 4, 5 and 6.
 
 ### Build 1: An image as a sequence of tokens
-
-A transformer takes a sequence of vectors. An image is a grid of pixels. The bridge is to cut the image into small squares.
 
 ```python
 def patchify(image: np.ndarray, size: int) -> np.ndarray:
@@ -116,80 +164,169 @@ def patchify(image: np.ndarray, size: int) -> np.ndarray:
     return grid.reshape(-1, size * size * c)
 ```
 
-Each square is a **patch**. The reshape groups the pixel grid into blocks of `size × size`, the transpose brings the two block axes together, and the final reshape flattens each block into one vector.
+The reshape splits the height and the width each into "which square" and "where inside it". The transpose brings the two "which square" axes to the front, and the last reshape flattens each square into one row.
 
-### Build 2: Count the tokens
+### Build 2: Score every image against every caption
+
+```python
+def unit(x: np.ndarray) -> np.ndarray:
+    """Scale every row to length 1."""
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+def clip_step(images, texts, w_img, w_txt, lr=0.5, temperature=0.1) -> float:
+    """One training step on a batch of matching pairs. Returns the contrastive loss before the step."""
+    u, v = images @ w_img, texts @ w_txt                  # two encoders, one shared space
+    a, b = unit(u), unit(v)
+    logits = a @ b.T / temperature                        # every image against every caption
+    n = len(a)
+
+    def softmax(z):
+        e = np.exp(z - z.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
+    p_row, p_col = softmax(logits), softmax(logits.T).T
+    loss = -(np.log(p_row.diagonal()).mean() + np.log(p_col.diagonal()).mean()) / 2
+```
+
+`w_img` and `w_txt` are the two encoders, each a single matrix here. They take inputs of different sizes and produce vectors of the same size. `unit` scales each to length 1, so a dot product measures direction only.
+
+`logits[i, j]` is how similar image `i` is to caption `j`. Dividing by a small `temperature` stretches the differences so the softmax is decisive. `p_row` answers "which caption for this image?" for every row, `p_col` answers "which image for this caption?" for every column, and the loss is the average surprise at the right answers, which sit on the diagonal.
+
+### Build 3: Learn from it
+
+```python
+    d = (p_row + p_col - 2 * np.eye(n)) / (2 * n * temperature)   # the right answer is the diagonal
+    ga, gb = d @ b, d.T @ a
+    gu = (ga - a * (a * ga).sum(axis=1, keepdims=True)) / np.linalg.norm(u, axis=1, keepdims=True)
+    gv = (gb - b * (b * gb).sum(axis=1, keepdims=True)) / np.linalg.norm(v, axis=1, keepdims=True)
+    w_img -= lr * images.T @ gu
+    w_txt -= lr * texts.T @ gv
+    return float(loss)
+```
+
+`d` is the familiar gradient of cross-entropy, "probabilities minus the right answer", for the rows and the columns together. The next three lines carry it back through the two things done on the way forward: the dot product, then the scaling to length 1. Scaling throws away a vector's length, so the part of the gradient that points along the vector is removed. The last lines update both encoders.
+
+### Build 4: Classify with captions
+
+```python
+def classify(image, captions, w_img, w_txt) -> int:
+    """Zero-shot: which caption is this image closest to?"""
+    return int((unit(captions @ w_txt) @ unit(image[None] @ w_img).T).argmax())
+```
+
+No classifier is trained. Encode the candidate captions, encode the image, return the nearest caption. `image[None]` turns one vector into a batch of one.
+
+### Build 5: Remove noise, one step at a time
+
+```python
+def denoise(x, t, alpha_bar, data):
+    """The best possible guess at the clean image, given a noisy one. Exact for a tiny dataset."""
+    d = ((x - np.sqrt(alpha_bar[t]) * data) ** 2).sum(axis=1) / (2 * (1 - alpha_bar[t]))
+    w = np.exp(d.min() - d)
+    return (w / w.sum()) @ data
+
+def sample(data, beta, rng):
+    """Start from pure noise. Repeatedly guess the clean image and step a little towards it."""
+    alpha_bar, steps = np.cumprod(1 - beta), len(beta)
+    x = rng.normal(0, 1, data.shape[1])
+    for t in range(steps - 1, -1, -1):
+        x0 = denoise(x, t, alpha_bar, data)
+        noise = (x - np.sqrt(alpha_bar[t]) * x0) / np.sqrt(1 - alpha_bar[t])
+        x = (x - beta[t] / np.sqrt(1 - alpha_bar[t]) * noise) / np.sqrt(1 - beta[t])
+        if t > 0:
+            x += np.sqrt(beta[t]) * rng.normal(0, 1, x.shape)
+    return x
+```
+
+`denoise` is the best possible guess at the clean image behind a noisy `x`: a weighted average of the training images, weighted by how likely each is to have produced `x` at this noise level. With heavy noise the weights are nearly equal and the guess is the average. With light noise one image dominates.
+
+`sample` is the generation loop of Step 7. `beta[t]` is how much noise step `t` added, and `alpha_bar[t]` how much of the original image is left by then. Each pass makes a guess `x0`, works out what noise that guess implies, removes a step's worth of it, and adds a little fresh noise.
+
+### Build 6: Run the experiments
 
 ```python
 rng = np.random.default_rng(0)
-image = rng.random((224, 224, 3))
-patches = patchify(image, 16)
+patches = patchify(rng.random((224, 224, 3)), 16)
 print(f"a 224x224 image becomes {patches.shape[0]} tokens of {patches.shape[1]} numbers each")
+
+colours, shapes = ["red", "green", "blue", "grey"], ["circle", "square", "star", "arrow"]
+pairs = [(c, s) for c in range(4) for s in range(4)]
+unseen = [(i, (i + 1) % 4) for i in range(4)]             # four combinations held back
+seen = [p for p in pairs if p not in unseen]
+img_colour, img_shape = rng.normal(0, 1, (4, 24)), rng.normal(0, 1, (4, 24))
+txt_colour, txt_shape = rng.normal(0, 1, (4, 16)), rng.normal(0, 1, (4, 16))
+
+def photo(c, s):
+    return img_colour[c] + img_shape[s] + rng.normal(0, 0.3, 24)
+
+captions = np.array([txt_colour[c] + txt_shape[s] for c, s in pairs])
+w_img, w_txt = rng.normal(0, 0.1, (24, 16)), rng.normal(0, 0.1, (16, 16))
+for step in range(301):
+    images = np.array([photo(c, s) for c, s in seen])
+    texts = np.array([captions[pairs.index(p)] for p in seen])
+    loss = clip_step(images, texts, w_img, w_txt)
+    if step in (0, 300):
+        print(f"step {step:3d}: contrastive loss {loss:.2f}")
+
+def accuracy(group):
+    hits = [classify(photo(c, s), captions, w_img, w_txt) == pairs.index((c, s))
+            for c, s in group for _ in range(100)]
+    return float(np.mean(hits))
+print(f"new photos of the 12 trained combinations: {accuracy(seen):.0%} matched to the right caption of 16")
+print(f"photos of the 4 combinations never trained:  {accuracy(unseen):.0%}")
+c, s = unseen[0]
+guess = pairs[classify(photo(c, s), captions, w_img, w_txt)]
+print(f"a {colours[c]} {shapes[s]} (never seen in training) is matched to: a {colours[guess[0]]} {shapes[guess[1]]}")
+
+data = np.array([[1.0, 0, 0, 1], [0, 1.0, 1, 0], [1.0, 1, 0, 0]])   # three 2x2 "images"
+beta = np.linspace(1e-4, 0.3, 50)                                   # how much noise each of 50 steps adds
+out = np.array([sample(data, beta, rng) for _ in range(300)])
+nearest = ((out[:, None] - data) ** 2).sum(axis=2).argmin(axis=1)
+print(f"from noise, in 50 steps: {np.round(out[0], 2) + 0}")
+print(f"300 samples land on the three training images {np.bincount(nearest, minlength=3)} times")
+one_jump = denoise(rng.normal(0, 1, 4), 49, np.cumprod(1 - beta), data)
+print(f"from noise, in one jump: {np.round(one_jump, 2)}")
 ```
 
-A 224 by 224 colour image cut into 16-pixel squares gives 14 × 14 = 196 patches, each holding 16 × 16 × 3 = 768 numbers. A learned matrix then maps each patch vector to the model's width, and from there an image is handled like a sentence of 196 tokens. That is the **Vision Transformer**.
-
-### Build 3: Match images to captions
-
-To connect vision with language, train an image encoder and a text encoder so that a picture and its caption produce similar vectors. Training by pulling matching pairs together and pushing mismatched pairs apart is called **contrastive learning**.
-
-```python
-def clip_loss(image_vecs: np.ndarray, text_vecs: np.ndarray, temperature: float = 0.1) -> float:
-    """Each image should be most similar to its own caption, and vice versa."""
-    a = image_vecs / np.linalg.norm(image_vecs, axis=1, keepdims=True)
-    b = text_vecs / np.linalg.norm(text_vecs, axis=1, keepdims=True)
-    logits = a @ b.T / temperature                           # every image against every caption
-    idx = np.arange(len(a))
-
-    def cross_entropy(z: np.ndarray) -> float:
-        z = z - z.max(axis=1, keepdims=True)
-        log_p = z - np.log(np.exp(z).sum(axis=1, keepdims=True))
-        return float(-log_p[idx, idx].mean())                # the right answer is on the diagonal
-    return (cross_entropy(logits) + cross_entropy(logits.T)) / 2
-```
-
-Scale every vector to length 1, then take all dot products: `logits[i, j]` says how similar image `i` is to caption `j`. The matching pairs are on the diagonal. Each row is treated as a classification problem, "which caption belongs to this image?", scored with cross-entropy, and each column as the reverse problem. Dividing by a small `temperature` sharpens the contrast between right and wrong pairs. This is the loss used by **CLIP**.
-
-### Build 4: Compare an untrained encoder with an aligned one
-
-```python
-concepts = rng.normal(0, 1, (4, 32))                     # 4 image-caption pairs
-images = concepts + rng.normal(0, 0.1, (4, 32))
-aligned_text = concepts + rng.normal(0, 0.1, (4, 32))    # an encoder that learned the pairing
-random_text = rng.normal(0, 1, (4, 32))                  # an untrained one
-print(f"contrastive loss, untrained: {clip_loss(images, random_text):.2f}")
-print(f"contrastive loss, aligned:   {clip_loss(images, aligned_text):.2f}")
-```
-
-Four made-up concepts stand in for four pictures. `images` and `aligned_text` are both noisy copies of the concepts, as two trained encoders would produce. `random_text` is unrelated, as an untrained text encoder would produce. The loss should tell the two situations apart.
+A photo is the sum of a colour pattern and a shape pattern plus noise. A caption is built the same way from different, unrelated patterns. `unseen` holds back four combinations from training entirely.
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
 a 224x224 image becomes 196 tokens of 768 numbers each
-contrastive loss, untrained: 2.89
-contrastive loss, aligned:   0.00
+step   0: contrastive loss 5.40
+step 300: contrastive loss 0.02
+new photos of the 12 trained combinations: 100% matched to the right caption of 16
+photos of the 4 combinations never trained:  100%
+a red square (never seen in training) is matched to: a red square
+from noise, in 50 steps: [0. 1. 1. 0.]
+300 samples land on the three training images [ 91  98 111] times
+from noise, in one jump: [0.66 0.67 0.34 0.33]
 ```
 
-196 tokens of 768 numbers for a 224×224 image with 16-pixel patches. The loss is high for unrelated encoders and near zero for aligned ones.
+- The loss falls from 5.40 to 0.02.
+- The four held-back combinations are matched as well as the trained ones.
+- Fifty denoising steps land on a training image. One jump gives the average of all three.
 
-**Break it on purpose.** Change `return float(-log_p[idx, idx].mean())` to `return float(-log_p[idx, idx[::-1]].mean())` and run it again. These lines change:
+**Break it on purpose.** Give the model wrong pairs. In `main`, just before `loss = clip_step(...)`, add `texts = texts[rng.permutation(12)]`. The middle lines become:
 
 ```text
-contrastive loss, untrained: 1.31
-contrastive loss, aligned:   9.03
+step   0: contrastive loss 3.97
+step 300: contrastive loss 2.55
+new photos of the 12 trained combinations: 3% matched to the right caption of 16
+photos of the 4 combinations never trained:  10%
+a red square (never seen in training) is matched to: a green circle
 ```
 
-The "correct" caption for each image is now read off the wrong diagonal, as if the batch's captions had been reversed. The aligned encoders score worse than random ones. A contrastive loss depends entirely on the pairing in the batch being right; shuffle one side by accident and the model learns nonsense.
+Nothing crashes and the loss still goes down a little. The model just learns nothing. The pairing is the only supervision there is, which is why cleaning web captions matters so much ("Getting the data ready" above).
 
 ### Take it further
 
-- Write the inverse of `patchify` and check that it rebuilds the image exactly.
-- Use the aligned vectors for **zero-shot classification**: given one image vector, pick the nearest of four caption vectors.
-- How many tokens does a 1024×1024 image need at patch size 16? At 14? That count is why image inputs are expensive.
-- Train two small linear encoders by gradient descent on `clip_loss` so that noisy copies of the same concept align. You will need the gradient of the loss with respect to both sets of vectors.
+1. How many tokens does a 1024×1024 image need at patch size 16? At 14? What does halving the image's width and height do to the bill?
+2. Hold back a whole colour instead of four combinations, so "red" never appears in training at all. Can any red shape be recognised? Why not?
+3. Change `beta` to 5 steps instead of 50 and look at where 300 samples land. Then try 500.
+4. Add a fourth training image to `data` that is close to one of the others. Do samples still split evenly?
 
 ## In code
 
@@ -201,18 +338,22 @@ image_to_tokens(image, patch_size):
     patches = cut image into patch_size × patch_size squares
     return [linear(flatten(p)) + position(p) for p in patches]
 
-clip_loss(images, captions):
+clip_step(images, captions):
     I = normalise(image_encoder(images))
     T = normalise(text_encoder(captions))
     similarity = I · transpose(T) / temperature
-    return cross_entropy(rows of similarity, diagonal)
+    loss = cross_entropy(rows of similarity, diagonal)
          + cross_entropy(columns of similarity, diagonal)
+    update both encoders to reduce loss
+
+zero_shot(image, descriptions):
+    return the description whose vector is nearest the image's
 
 diffusion_sample(text):
     x = pure noise
     for step from many down to 1:
         predicted_noise = network(x, step, embed(text))
-        x = x with a little of predicted_noise removed
+        x = x with a little of predicted_noise removed, plus a little fresh noise
     return x
 ```
 
@@ -220,7 +361,7 @@ diffusion_sample(text):
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Images as tokens (ViT patches) and matching images to text (CLIP's contrastive loss)."""
+"""Images as tokens, a shared space for images and text, and generating by removing noise."""
 import numpy as np
 
 def patchify(image: np.ndarray, size: int) -> np.ndarray:
@@ -229,31 +370,94 @@ def patchify(image: np.ndarray, size: int) -> np.ndarray:
     grid = image.reshape(h // size, size, w // size, size, c).transpose(0, 2, 1, 3, 4)
     return grid.reshape(-1, size * size * c)
 
-def clip_loss(image_vecs: np.ndarray, text_vecs: np.ndarray, temperature: float = 0.1) -> float:
-    """Each image should be most similar to its own caption, and vice versa."""
-    a = image_vecs / np.linalg.norm(image_vecs, axis=1, keepdims=True)
-    b = text_vecs / np.linalg.norm(text_vecs, axis=1, keepdims=True)
-    logits = a @ b.T / temperature                           # every image against every caption
-    idx = np.arange(len(a))
+def unit(x: np.ndarray) -> np.ndarray:
+    """Scale every row to length 1."""
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
 
-    def cross_entropy(z: np.ndarray) -> float:
-        z = z - z.max(axis=1, keepdims=True)
-        log_p = z - np.log(np.exp(z).sum(axis=1, keepdims=True))
-        return float(-log_p[idx, idx].mean())                # the right answer is on the diagonal
-    return (cross_entropy(logits) + cross_entropy(logits.T)) / 2
+def clip_step(images, texts, w_img, w_txt, lr=0.5, temperature=0.1) -> float:
+    """One training step on a batch of matching pairs. Returns the contrastive loss before the step."""
+    u, v = images @ w_img, texts @ w_txt                  # two encoders, one shared space
+    a, b = unit(u), unit(v)
+    logits = a @ b.T / temperature                        # every image against every caption
+    n = len(a)
+
+    def softmax(z):
+        e = np.exp(z - z.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
+    p_row, p_col = softmax(logits), softmax(logits.T).T
+    loss = -(np.log(p_row.diagonal()).mean() + np.log(p_col.diagonal()).mean()) / 2
+    d = (p_row + p_col - 2 * np.eye(n)) / (2 * n * temperature)   # the right answer is the diagonal
+    ga, gb = d @ b, d.T @ a
+    gu = (ga - a * (a * ga).sum(axis=1, keepdims=True)) / np.linalg.norm(u, axis=1, keepdims=True)
+    gv = (gb - b * (b * gb).sum(axis=1, keepdims=True)) / np.linalg.norm(v, axis=1, keepdims=True)
+    w_img -= lr * images.T @ gu
+    w_txt -= lr * texts.T @ gv
+    return float(loss)
+
+def classify(image, captions, w_img, w_txt) -> int:
+    """Zero-shot: which caption is this image closest to?"""
+    return int((unit(captions @ w_txt) @ unit(image[None] @ w_img).T).argmax())
+
+def denoise(x, t, alpha_bar, data):
+    """The best possible guess at the clean image, given a noisy one. Exact for a tiny dataset."""
+    d = ((x - np.sqrt(alpha_bar[t]) * data) ** 2).sum(axis=1) / (2 * (1 - alpha_bar[t]))
+    w = np.exp(d.min() - d)
+    return (w / w.sum()) @ data
+
+def sample(data, beta, rng):
+    """Start from pure noise. Repeatedly guess the clean image and step a little towards it."""
+    alpha_bar, steps = np.cumprod(1 - beta), len(beta)
+    x = rng.normal(0, 1, data.shape[1])
+    for t in range(steps - 1, -1, -1):
+        x0 = denoise(x, t, alpha_bar, data)
+        noise = (x - np.sqrt(alpha_bar[t]) * x0) / np.sqrt(1 - alpha_bar[t])
+        x = (x - beta[t] / np.sqrt(1 - alpha_bar[t]) * noise) / np.sqrt(1 - beta[t])
+        if t > 0:
+            x += np.sqrt(beta[t]) * rng.normal(0, 1, x.shape)
+    return x
 
 def main() -> None:
     rng = np.random.default_rng(0)
-    image = rng.random((224, 224, 3))
-    patches = patchify(image, 16)
+    patches = patchify(rng.random((224, 224, 3)), 16)
     print(f"a 224x224 image becomes {patches.shape[0]} tokens of {patches.shape[1]} numbers each")
 
-    concepts = rng.normal(0, 1, (4, 32))                     # 4 image-caption pairs
-    images = concepts + rng.normal(0, 0.1, (4, 32))
-    aligned_text = concepts + rng.normal(0, 0.1, (4, 32))    # an encoder that learned the pairing
-    random_text = rng.normal(0, 1, (4, 32))                  # an untrained one
-    print(f"contrastive loss, untrained: {clip_loss(images, random_text):.2f}")
-    print(f"contrastive loss, aligned:   {clip_loss(images, aligned_text):.2f}")
+    colours, shapes = ["red", "green", "blue", "grey"], ["circle", "square", "star", "arrow"]
+    pairs = [(c, s) for c in range(4) for s in range(4)]
+    unseen = [(i, (i + 1) % 4) for i in range(4)]             # four combinations held back
+    seen = [p for p in pairs if p not in unseen]
+    img_colour, img_shape = rng.normal(0, 1, (4, 24)), rng.normal(0, 1, (4, 24))
+    txt_colour, txt_shape = rng.normal(0, 1, (4, 16)), rng.normal(0, 1, (4, 16))
+
+    def photo(c, s):
+        return img_colour[c] + img_shape[s] + rng.normal(0, 0.3, 24)
+
+    captions = np.array([txt_colour[c] + txt_shape[s] for c, s in pairs])
+    w_img, w_txt = rng.normal(0, 0.1, (24, 16)), rng.normal(0, 0.1, (16, 16))
+    for step in range(301):
+        images = np.array([photo(c, s) for c, s in seen])
+        texts = np.array([captions[pairs.index(p)] for p in seen])
+        loss = clip_step(images, texts, w_img, w_txt)
+        if step in (0, 300):
+            print(f"step {step:3d}: contrastive loss {loss:.2f}")
+
+    def accuracy(group):
+        hits = [classify(photo(c, s), captions, w_img, w_txt) == pairs.index((c, s))
+                for c, s in group for _ in range(100)]
+        return float(np.mean(hits))
+    print(f"new photos of the 12 trained combinations: {accuracy(seen):.0%} matched to the right caption of 16")
+    print(f"photos of the 4 combinations never trained:  {accuracy(unseen):.0%}")
+    c, s = unseen[0]
+    guess = pairs[classify(photo(c, s), captions, w_img, w_txt)]
+    print(f"a {colours[c]} {shapes[s]} (never seen in training) is matched to: a {colours[guess[0]]} {shapes[guess[1]]}")
+
+    data = np.array([[1.0, 0, 0, 1], [0, 1.0, 1, 0], [1.0, 1, 0, 0]])   # three 2x2 "images"
+    beta = np.linspace(1e-4, 0.3, 50)                                   # how much noise each of 50 steps adds
+    out = np.array([sample(data, beta, rng) for _ in range(300)])
+    nearest = ((out[:, None] - data) ** 2).sum(axis=2).argmin(axis=1)
+    print(f"from noise, in 50 steps: {np.round(out[0], 2) + 0}")
+    print(f"300 samples land on the three training images {np.bincount(nearest, minlength=3)} times")
+    one_jump = denoise(rng.normal(0, 1, 4), 49, np.cumprod(1 - beta), data)
+    print(f"from noise, in one jump: {np.round(one_jump, 2)}")
 
 if __name__ == "__main__":
     main()
@@ -266,51 +470,66 @@ Output:
 
 ```text
 a 224x224 image becomes 196 tokens of 768 numbers each
-contrastive loss, untrained: 2.89
-contrastive loss, aligned:   0.00
+step   0: contrastive loss 5.40
+step 300: contrastive loss 0.02
+new photos of the 12 trained combinations: 100% matched to the right caption of 16
+photos of the 4 combinations never trained:  100%
+a red square (never seen in training) is matched to: a red square
+from noise, in 50 steps: [0. 1. 1. 0.]
+300 samples land on the three training images [ 91  98 111] times
+from noise, in one jump: [0.66 0.67 0.34 0.33]
 ```
-
-`patchify` does the whole cut with two reshapes. `image.reshape(h // size, size, w // size, size, c)` splits the height and the width each into (which square, where inside it); `.transpose(0, 2, 1, 3, 4)` brings the two "which square" axes to the front; the last `reshape` flattens each square into one row. A 224×224×3 image comes out as 196 rows of 768 numbers.
-
-`clip_loss` follows the pseudocode. Dividing each vector by its length (`np.linalg.norm`) makes the dot product a cosine similarity, `a @ b.T` compares every image with every caption at once, and dividing by the temperature sharpens the softmax. `cross_entropy` scores each row as a four-way choice whose right answer is on the diagonal; the loss averages the image-to-caption and caption-to-image directions. `main` checks the two extremes: captions unrelated to the images give 2.89, close to the 1.39 of guessing (ln 4) plus a penalty for being confidently wrong, and captions built from the same concepts as the images give almost zero.
 
 ## Where it shows up
 
 - **Assistants** that read screenshots, documents, charts and handwriting, and hold spoken conversations.
 - **Computer-use agents** ([Tools and Agents](/ai/llms/tools-and-agents/)).
-- **Search and moderation** with CLIP-style embeddings.
+- **Search and moderation** with CLIP-style embeddings: find images by description, with no labels.
 - **Image, video and audio generation.**
 - **Robotics:** vision-language-action models map camera input and an instruction to motor commands.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.** Flagship models accept text, images, audio and video, and real-time voice models are separate product lines at the major labs. Computer-use accuracy on the OSWorld benchmark is reported near 90% for the strongest model.
+**As of December 2026:** flagship models accept text, images, audio and video, and real-time voice is a standard product at the major labs. On OSWorld-Verified, a benchmark of real desktop tasks, the strongest models report about 85%, above the 72% its authors measured for people.
 </div>
+
+## The papers
+
+{% include paper.html id="dosovitskiy-2020" %}
+
+{% include paper.html id="radford-2021" %}
+
+{% include paper.html id="ho-2020" %}
 
 ## Limits
 
-- Fine spatial reasoning, counting and reading dense small text remain weaker than language ability.
-- Visual input is token-hungry and so costly; video especially.
-- Images and audio are another channel for prompt injection (text hidden in a picture).
-- Generated media raises provenance and consent problems that the technology does not solve.
+- **Fine detail.** Counting, exact spatial relations and dense small text remain weaker than the same model's language ability.
+- **Cost.** Visual input is token-hungry, video most of all.
+- **A new way in for attacks.** Text hidden in an image is read as text, so images carry prompt injection ([Tools and Agents](/ai/llms/tools-and-agents/)).
+- **Provenance and consent.** Generated media raises questions about what is real and whose likeness or work was used, which the technology does not answer.
 
 ## Check yourself
 
 <details class="check">
-<summary>How does a Vision Transformer turn an image into transformer input?</summary>
-<p>It cuts the image into fixed-size patches, flattens and linearly projects each, and adds position information.</p>
+<summary>Why does a Vision Transformer use patches and not pixels as tokens?</summary>
+<p>Attention compares every token with every other, so cost grows with the square of the count. A 224×224 image is 50,176 pixels but only 196 patches of 16×16, which is a sequence a transformer handles easily.</p>
 </details>
 
 <details class="check">
-<summary>In CLIP's training batch, what is the "label" for an image?</summary>
-<p>Its own caption, among all the captions in the batch.</p>
+<summary>CLIP is trained on a batch of 1,000 image-caption pairs. For one image, what is the question being asked and how many wrong answers does it have?</summary>
+<p>"Which of these 1,000 captions is mine?" There is one right answer, its own caption, and 999 wrong ones. A larger batch makes a harder question, which is why CLIP used batches in the tens of thousands.</p>
 </details>
 
 <details class="check">
-<summary>How can CLIP classify into categories it was never trained on?</summary>
-<p>Describe each category in text, embed the descriptions, and pick the one closest to the image's embedding.</p>
+<summary>The program recognised a red square without ever training on one. What did it need to have seen, and what would make this fail?</summary>
+<p>It needed red with other shapes and squares in other colours, so that both parts had a learned direction and the new combination landed where they meet. It fails if a part was never seen at all, or if the caption's meaning is not the sum of its parts, as with "a cube on top of a sphere" against the reverse.</p>
 </details>
 
 <details class="check">
-<summary>What does a diffusion model's network predict at each step?</summary>
-<p>The noise in the current image (equivalently, a slightly cleaner image).</p>
+<summary>A network trained to output a whole image in one step produces blurry results. Why, and how does diffusion avoid it?</summary>
+<p>Many different images fit the request, and the single output that is least wrong on average is their average, which is a blur. Diffusion takes many small steps with a little randomness, so the image drifts towards one of the possibilities and each later step sharpens that choice.</p>
+</details>
+
+<details class="check">
+<summary>Your product sends 4K screenshots to a vision model and the bill is high. What is the first thing to try?</summary>
+<p>Send smaller images, or crop to the region that matters. Tokens grow with the image's area, so halving width and height cuts the image's tokens to a quarter. Check that the text you need is still legible at the new size.</p>
 </details>
