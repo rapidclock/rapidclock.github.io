@@ -749,3 +749,833 @@ zhou-2021:
   url: "https://doi.org/10.1145/3448016.3457559"
   why: "A database built inside a deterministic simulator from its first day, and the case for testing that way."
   tracks: [distributed-systems]
+
+# ---- AI and LLMs track ----
+
+ameisen-2025:
+  title: "Circuit Tracing: Revealing Computational Graphs in Language Models"
+  authors: "Ameisen, Lindsey, Pearce, and others"
+  year: 2025
+  venue: "Transformer Circuits Thread"
+  url: "https://transformer-circuits.pub/2025/attribution-graphs/methods.html"
+  why: "Attribution graphs: trace which features caused which, step by step, for a single prompt."
+  tracks: [ai]
+
+arjovsky-2017:
+  title: "Wasserstein GAN"
+  authors: "Arjovsky, Chintala, Bottou"
+  year: 2017
+  venue: "ICML"
+  url: "https://arxiv.org/abs/1701.07875"
+  why: "Replaced the discriminator's yes-or-no judgement with an estimate of distance between distributions, giving the generator a usable gradient and a loss that tracks quality."
+  tracks: [ai]
+
+assran-2023:
+  title: "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture"
+  authors: "Assran, Duval, Misra, and others"
+  year: 2023
+  venue: "CVPR"
+  url: "https://arxiv.org/abs/2301.08243"
+  why: "I-JEPA, the first working JEPA."
+  tracks: [ai]
+
+bahdanau-2014:
+  title: "Neural Machine Translation by Jointly Learning to Align and Translate"
+  authors: "Bahdanau, Cho, Bengio"
+  year: 2014
+  venue: "ICLR, 2015 (arXiv 2014)"
+  url: "https://arxiv.org/abs/1409.0473"
+  why: "Let the decoder look back at every input word and choose what to focus on. The first attention mechanism."
+  tracks: [ai]
+
+bai-2022:
+  title: "Constitutional AI: Harmlessness from AI Feedback"
+  authors: "Bai, Kadavath, Kundu, and others"
+  year: 2022
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2212.08073"
+  why: "Replace much of the human feedback with a written set of principles the model uses to critique and revise itself."
+  tracks: [ai]
+
+barez-2026:
+  title: "Understanding AI from the Inside: The State of Mechanistic Interpretability for AI Safety"
+  authors: "Barez, Wu, Batra, and others"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2611.08438"
+  why: "Survey; the source for the \"open problems\" list."
+  tracks: [ai]
+
+bengio-2003:
+  title: "A Neural Probabilistic Language Model"
+  authors: "Bengio, Ducharme, Vincent, Jauvin"
+  year: 2003
+  venue: "Journal of Machine Learning Research"
+  url: "https://www.jmlr.org/papers/v3/bengio03a.html"
+  why: "The first neural language model: learn a vector for each word and predict the next word from the vectors of the previous few."
+  tracks: [ai]
+
+breiman-2001:
+  title: "Random Forests"
+  authors: "Breiman"
+  year: 2001
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1023/A:1010933404324"
+  why: "Many decorrelated trees, each trained on a random sample with random features, vote. Still a strong default for tables of data."
+  tracks: [ai]
+
+bricken-2023:
+  title: "Towards Monosemanticity: Decomposing Language Models With Dictionary Learning"
+  authors: "Bricken, Templeton, Batson, and others"
+  year: 2023
+  venue: "Transformer Circuits Thread"
+  url: "https://transformer-circuits.pub/2023/monosemantic-features/index.html"
+  why: "Sparse autoencoders on a one-layer model, the step before `templeton-2024`."
+  tracks: [ai]
+
+broder-1997:
+  title: "On the Resemblance and Containment of Documents"
+  authors: "Broder"
+  year: 1997
+  venue: "Compression and Complexity of Sequences"
+  url: "https://doi.org/10.1109/SEQUEN.1997.666900"
+  why: "MinHash: estimating how much two documents overlap from short signatures."
+  tracks: [ai]
+
+brown-2020:
+  title: "Language Models are Few-Shot Learners"
+  authors: "Brown, Mann, Ryder, and others"
+  year: 2020
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2005.14165"
+  why: "GPT-3. At 175 billion parameters, a few examples in the prompt are enough to teach a new task with no training at all."
+  tracks: [ai]
+
+cho-2014:
+  title: "Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation"
+  authors: "Cho, van Merriënboer, Gulcehre, and others"
+  year: 2014
+  venue: "EMNLP"
+  url: "https://arxiv.org/abs/1406.1078"
+  why: "Introduced the gated recurrent unit and the encoder-decoder arrangement for translation in one paper."
+  tracks: [ai]
+
+christiano-2017:
+  title: "Deep Reinforcement Learning from Human Preferences"
+  authors: "Christiano, Leike, Brown, and others"
+  year: 2017
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1706.03741"
+  why: "Where learning a reward model from human comparisons comes from."
+  tracks: [ai]
+
+cortes-1995:
+  title: "Support-Vector Networks"
+  authors: "Cortes, Vapnik"
+  year: 1995
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1007/BF00994018"
+  why: "The soft-margin support vector machine: find the widest street between two classes while tolerating a few points on the wrong side."
+  tracks: [ai]
+
+dao-2022:
+  title: "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+  authors: "Dao, Fu, Ermon, Rudra, Ré"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2205.14135"
+  why: "Computes exactly the same attention, arranged to suit GPU memory, several times faster. Long contexts became affordable."
+  tracks: [ai]
+
+deepseek-2024:
+  title: "DeepSeek-V3 Technical Report"
+  authors: "DeepSeek-AI"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2412.19437"
+  why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load without an extra loss term."
+  tracks: [ai]
+
+dehghani-2018:
+  title: "Universal Transformers"
+  authors: "Dehghani, Gouws, Vinyals, Uszkoreit, Kaiser"
+  year: 2018
+  venue: "ICLR, 2019 (arXiv 2018)"
+  url: "https://arxiv.org/abs/1807.03819"
+  why: "The first transformer that reuses one block in a loop."
+  tracks: [ai]
+
+devlin-2018:
+  title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+  authors: "Devlin, Chang, Lee, Toutanova"
+  year: 2018
+  venue: "NAACL, 2019 (arXiv 2018)"
+  url: "https://arxiv.org/abs/1810.04805"
+  why: "BERT. The other branch: read in both directions and fill in blanks. Dominated understanding tasks and still powers search and embeddings."
+  tracks: [ai]
+
+dhariwal-2021:
+  title: "Diffusion Models Beat GANs on Image Synthesis"
+  authors: "Dhariwal, Nichol"
+  year: 2021
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2105.05233"
+  why: "The paper that marked diffusion overtaking GANs on image quality and variety."
+  tracks: [ai]
+
+dosovitskiy-2020:
+  title: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+  authors: "Dosovitskiy, Beyer, Kolesnikov, and others"
+  year: 2020
+  venue: "ICLR, 2021 (arXiv 2020)"
+  url: "https://arxiv.org/abs/2010.11929"
+  why: "The Vision Transformer. Cut an image into patches, treat them as tokens, and an ordinary transformer handles vision."
+  tracks: [ai]
+
+elhage-2022:
+  title: "Toy Models of Superposition"
+  authors: "Elhage, Hume, Olsson, and others"
+  year: 2022
+  venue: "Transformer Circuits Thread"
+  url: "https://transformer-circuits.pub/2022/toy_model/index.html"
+  why: "Showed in tiny models how a network packs more features than it has neurons, which is why single neurons are hard to interpret."
+  tracks: [ai]
+
+elman-1990:
+  title: "Finding Structure in Time"
+  authors: "Elman"
+  year: 1990
+  venue: "Cognitive Science"
+  url: "https://doi.org/10.1207/s15516709cog1402_1"
+  why: "The simple recurrent network. Feed a network's hidden layer back to itself, train it to predict the next word, and word classes appear in its hidden state without being taught."
+  tracks: [ai]
+
+esser-2020:
+  title: "Taming Transformers for High-Resolution Image Synthesis"
+  authors: "Esser, Rombach, Ommer"
+  year: 2020
+  venue: "CVPR, 2021 (arXiv 2020)"
+  url: "https://arxiv.org/abs/2012.09841"
+  why: "VQGAN: an image autoencoder trained with an adversarial loss, the kind that later compressed images for latent diffusion."
+  tracks: [ai]
+
+fedus-2021:
+  title: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity"
+  authors: "Fedus, Zoph, Shazeer"
+  year: 2021
+  venue: "Journal of Machine Learning Research, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2101.03961"
+  why: "Simplified sparse experts to one expert per token and showed how to train it stably. The design modern mixture-of-experts models refine."
+  tracks: [ai]
+
+frantar-2022:
+  title: "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers"
+  authors: "Frantar, Ashkboos, Hoefler, Alistarh"
+  year: 2022
+  venue: "ICLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.17323"
+  why: "Quantise a large model to 3 or 4 bits per weight after training, correcting the error layer by layer."
+  tracks: [ai]
+
+gao-2026:
+  title: "A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier"
+  authors: "Gao, Zhang, Li, and others"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2612.04985"
+  why: "Survey; pointer for readers who want the methods F5 names only in passing."
+  tracks: [ai]
+
+geiping-2025:
+  title: "Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach"
+  authors: "Geiping, McLeish, Jain, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2502.05171"
+  why: "Loop one block of a transformer a variable number of times, so the model can think longer without writing more tokens."
+  tracks: [ai]
+
+gers-2000:
+  title: "Learning to Forget: Continual Prediction with LSTM"
+  authors: "Gers, Schmidhuber, Cummins"
+  year: 2000
+  venue: "Neural Computation"
+  url: "https://doi.org/10.1162/089976600300015015"
+  why: "Added the forget gate, which the 1997 LSTM did not have."
+  tracks: [ai]
+
+goodfellow-2014:
+  title: "Generative Adversarial Nets"
+  authors: "Goodfellow, Pouget-Abadie, Mirza, and others"
+  year: 2014
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1406.2661"
+  why: "Two networks trained against each other, one generating and one judging. The origin of GANs and of the adversarial loss."
+  tracks: [ai]
+
+greenblatt-2024:
+  title: "Alignment faking in large language models"
+  authors: "Greenblatt, Denison, Wright, and others"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2412.14093"
+  why: "A model that believed it was being retrained sometimes complied strategically to avoid being changed. A concrete case for why behaviour under observation is not the whole story."
+  tracks: [ai]
+
+greff-2015:
+  title: "LSTM: A Search Space Odyssey"
+  authors: "Greff, Srivastava, Koutník, Steunebrink, Schmidhuber"
+  year: 2015
+  venue: "IEEE Transactions on Neural Networks and Learning Systems, 2017 (arXiv 2015)"
+  url: "https://arxiv.org/abs/1503.04069"
+  why: "Tested eight LSTM variants: none beat the standard one, and the forget gate mattered most."
+  tracks: [ai]
+
+gu-2023:
+  title: "Mamba: Linear-Time Sequence Modeling with Selective State Spaces"
+  authors: "Gu, Dao"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2312.00752"
+  why: "A sequence model with a fixed-size state and cost linear in length. The strongest non-attention alternative so far."
+  tracks: [ai]
+
+guo-2025:
+  title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
+  authors: "Guo, Yang, Zhang, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2501.12948"
+  why: "Showed that reinforcement learning on checkable problems makes a model learn to reason at length before answering, and published how."
+  tracks: [ai]
+
+harris-2020:
+  title: "Array programming with NumPy"
+  authors: "Harris, Millman, van der Walt, and others"
+  year: 2020
+  venue: "Nature"
+  url: "https://doi.org/10.1038/s41586-020-2649-2"
+  why: "What NumPy is and how it came to sit under scientific Python."
+  tracks: [ai]
+
+hart-1968:
+  title: "A Formal Basis for the Heuristic Determination of Minimum Cost Paths"
+  authors: "Hart, Nilsson, Raphael"
+  year: 1968
+  venue: "IEEE Transactions on Systems Science and Cybernetics"
+  url: "https://doi.org/10.1109/TSSC.1968.300136"
+  why: "Introduced A\\* and proved that an optimistic estimate of remaining cost is enough to guarantee the shortest path."
+  tracks: [ai]
+
+he-2015:
+  title: "Deep Residual Learning for Image Recognition"
+  authors: "He, Zhang, Ren, Sun"
+  year: 2015
+  venue: "CVPR, 2016 (arXiv 2015)"
+  url: "https://arxiv.org/abs/1512.03385"
+  why: "Skip connections let gradients flow through hundreds of layers. Every transformer block uses them."
+  tracks: [ai]
+
+hinton-2015:
+  title: "Distilling the Knowledge in a Neural Network"
+  authors: "Hinton, Vinyals, Dean"
+  year: 2015
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/1503.02531"
+  why: "Train a small model to imitate a large one's full output distribution, not just its top answer."
+  tracks: [ai]
+
+ho-2020:
+  title: "Denoising Diffusion Probabilistic Models"
+  authors: "Ho, Jain, Abbeel"
+  year: 2020
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2006.11239"
+  why: "Made diffusion practical: learn to remove a little noise, then generate by denoising from pure static. The basis of image generators."
+  tracks: [ai]
+
+hochreiter-1997:
+  title: "Long Short-Term Memory"
+  authors: "Hochreiter, Schmidhuber"
+  year: 1997
+  venue: "Neural Computation"
+  url: "https://doi.org/10.1162/neco.1997.9.8.1735"
+  why: "Gave recurrent networks a gated memory cell so that gradients survive across long sequences."
+  tracks: [ai]
+
+hoffmann-2022:
+  title: "Training Compute-Optimal Large Language Models"
+  authors: "Hoffmann, Borgeaud, Mensch, and others"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2203.15556"
+  why: "The \"Chinchilla\" correction to the scaling laws: earlier models were too big for their data."
+  tracks: [ai]
+
+holtzman-2019:
+  title: "The Curious Case of Neural Text Degeneration"
+  authors: "Holtzman, Buys, Du, Forbes, Choi"
+  year: 2019
+  venue: "ICLR, 2020 (arXiv 2019)"
+  url: "https://arxiv.org/abs/1904.09751"
+  why: "Explained why always picking the likeliest word gives dull, looping text, and introduced nucleus (top-p) sampling."
+  tracks: [ai]
+
+hu-2021:
+  title: "LoRA: Low-Rank Adaptation of Large Language Models"
+  authors: "Hu, Shen, Wallis, and others"
+  year: 2021
+  venue: "ICLR, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2106.09685"
+  why: "Fine-tune a huge model by training two small matrices per layer instead of the layer itself. Made customisation cheap."
+  tracks: [ai]
+
+huang-2025:
+  title: "The GAN is dead; long live the GAN! A Modern GAN Baseline"
+  authors: "Huang, Gokaslan, Kuleshov, Tompkin"
+  year: 2025
+  venue: "NeurIPS, 2024 (arXiv 2025)"
+  url: "https://arxiv.org/abs/2501.05441"
+  why: "R3GAN: a simplified GAN with a better-behaved loss that compares favourably with diffusion models on standard benchmarks."
+  tracks: [ai]
+
+isola-2016:
+  title: "Image-to-Image Translation with Conditional Adversarial Networks"
+  authors: "Isola, Zhu, Zhou, Efros"
+  year: 2016
+  venue: "CVPR, 2017 (arXiv 2016)"
+  url: "https://arxiv.org/abs/1611.07004"
+  why: "pix2pix: a conditional GAN that turns one kind of image into another."
+  tracks: [ai]
+
+jacobs-1991:
+  title: "Adaptive Mixtures of Local Experts"
+  authors: "Jacobs, Jordan, Nowlan, Hinton"
+  year: 1991
+  venue: "Neural Computation"
+  url: "https://doi.org/10.1162/neco.1991.3.1.79"
+  why: "Proposed several small \"expert\" networks with a gate that learns which one to trust for each input. The ancestor of mixture-of-experts layers in today's largest models."
+  tracks: [ai]
+
+jimenez-2023:
+  title: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?"
+  authors: "Jimenez, Yang, Wettig, and others"
+  year: 2023
+  venue: "ICLR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2310.06770"
+  why: "Evaluate models on real bug reports from real repositories, judged by the project's own tests. The benchmark that moved evaluation from questions to tasks."
+  tracks: [ai]
+
+jozefowicz-2015:
+  title: "An Empirical Exploration of Recurrent Network Architectures"
+  authors: "Jozefowicz, Zaremba, Sutskever"
+  year: 2015
+  venue: "ICML"
+  url: "https://proceedings.mlr.press/v37/jozefowicz15.html"
+  why: "LSTM against GRU against thousands of searched variants; a forget-gate bias of 1 closes most of the gap."
+  tracks: [ai]
+
+kaplan-2020:
+  title: "Scaling Laws for Neural Language Models"
+  authors: "Kaplan, McCandlish, Henighan, and others"
+  year: 2020
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2001.08361"
+  why: "Measured that loss falls as a smooth power law in parameters, data and compute. It made building bigger models a plannable investment."
+  tracks: [ai]
+
+karras-2018:
+  title: "A Style-Based Generator Architecture for Generative Adversarial Networks"
+  authors: "Karras, Laine, Aila"
+  year: 2018
+  venue: "CVPR, 2019 (arXiv 2018)"
+  url: "https://arxiv.org/abs/1812.04948"
+  why: "StyleGAN. Photorealistic faces with controllable attributes; the high point of pure GAN image synthesis."
+  tracks: [ai]
+
+kingma-2014:
+  title: "Adam: A Method for Stochastic Optimization"
+  authors: "Kingma, Ba"
+  year: 2014
+  venue: "ICLR, 2015 (arXiv 2014)"
+  url: "https://arxiv.org/abs/1412.6980"
+  why: "The optimiser nearly every model in this track is trained with: gradient descent with momentum and a per-weight step size."
+  tracks: [ai]
+
+kong-2020:
+  title: "HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis"
+  authors: "Kong, Kim, Bae"
+  year: 2020
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2010.05646"
+  why: "The GAN vocoder used at the end of many text-to-speech systems."
+  tracks: [ai]
+
+krizhevsky-2012:
+  title: "ImageNet Classification with Deep Convolutional Neural Networks"
+  authors: "Krizhevsky, Sutskever, Hinton"
+  year: 2012
+  venue: "NeurIPS"
+  url: "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
+  why: "AlexNet. A deep convolutional network trained on GPUs nearly halved the ImageNet error rate, and the deep learning era began."
+  tracks: [ai]
+
+kuznedelev-2024:
+  title: "Does Diffusion Beat GAN in Image Super Resolution?"
+  authors: "Kuznedelev, Startsev, Shlenskii, Kastryulin"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2405.17261"
+  why: "At matched size and budget, a GAN upscaler performs comparably to or better than a diffusion one."
+  tracks: [ai]
+
+kwa-2025:
+  title: "Measuring AI Ability to Complete Long Tasks"
+  authors: "Kwa, West, Becker, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2503.14499"
+  why: "Defines the \"time horizon\" measure quoted in the dated boxes."
+  tracks: [ai]
+
+lecun-1998:
+  title: "Gradient-Based Learning Applied to Document Recognition"
+  authors: "LeCun, Bottou, Bengio, Haffner"
+  year: 1998
+  venue: "Proceedings of the IEEE"
+  url: "https://doi.org/10.1109/5.726791"
+  why: "LeNet. Convolutional networks reading handwritten digits, in production for cheque processing."
+  tracks: [ai]
+
+lecun-2022:
+  title: "A Path Towards Autonomous Machine Intelligence"
+  authors: "LeCun"
+  year: 2022
+  venue: "OpenReview position paper"
+  url: "https://openreview.net/forum?id=BZ5a1r-kVsf"
+  why: "The argument that predicting text is not enough, and a proposal (JEPA) for models that predict in a learned representation of the world. Placed here because the systems that test it date from 2023 on."
+  tracks: [ai]
+
+ledig-2016:
+  title: "Photo-Realistic Single Image Super-Resolution Using a Generative Adversarial Network"
+  authors: "Ledig, Theis, Huszár, and others"
+  year: 2016
+  venue: "CVPR, 2017 (arXiv 2016)"
+  url: "https://arxiv.org/abs/1609.04802"
+  why: "SRGAN: an adversarial loss makes upscaled images sharp instead of blurry."
+  tracks: [ai]
+
+lee-2021:
+  title: "Deduplicating Training Data Makes Language Models Better"
+  authors: "Lee, Ippolito, Nystrom, and others"
+  year: 2021
+  venue: "ACL, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2107.06499"
+  why: "Removing near-duplicate training text cut verbatim recitation about tenfold."
+  tracks: [ai]
+
+leviathan-2022:
+  title: "Fast Inference from Transformers via Speculative Decoding"
+  authors: "Leviathan, Kalman, Matias"
+  year: 2022
+  venue: "ICML, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2211.17192"
+  why: "A small model drafts several tokens, the large one checks them in a single pass. Same output, less waiting."
+  tracks: [ai]
+
+lewis-2020:
+  title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
+  authors: "Lewis, Perez, Piktus, and others"
+  year: 2020
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2005.11401"
+  why: "Named and formalised retrieval-augmented generation: fetch relevant documents, then generate with them in view."
+  tracks: [ai]
+
+li-2026:
+  title: "ROAD: Modern Adversarial Training for Simple One-Step Distillation at Scale"
+  authors: "Li, You, Huang"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2610.39539"
+  why: "One-step distillation of text-to-image models with a single adversarial objective; cited in N9's dated box."
+  tracks: [ai]
+
+mikolov-2013:
+  title: "Efficient Estimation of Word Representations in Vector Space"
+  authors: "Mikolov, Chen, Corrado, Dean"
+  year: 2013
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/1301.3781"
+  why: "word2vec. Cheap training of word vectors whose directions carry meaning, so that king minus man plus woman lands near queen."
+  tracks: [ai]
+
+minsky-1969:
+  title: "Perceptrons: An Introduction to Computational Geometry"
+  authors: "Minsky, Papert"
+  year: 1969
+  venue: "MIT Press, 1969 (book)"
+  url: "https://mitpress.mit.edu/9780262534772/perceptrons/"
+  why: "Proved a single-layer perceptron cannot learn XOR. Funding and interest in neural networks collapsed for over a decade."
+  tracks: [ai]
+
+nie-2025:
+  title: "Large Language Diffusion Models"
+  authors: "Nie, Zhu, You, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2502.09992"
+  why: "LLaDA. A language model that starts from fully masked text and fills it in over a few passes, competitive with same-size autoregressive models."
+  tracks: [ai]
+
+ouyang-2022:
+  title: "Training language models to follow instructions with human feedback"
+  authors: "Ouyang, Wu, Jiang, and others"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2203.02155"
+  why: "InstructGPT. Fine-tuning on demonstrations and then on human preferences turned a text predictor into something that follows instructions. The recipe behind ChatGPT."
+  tracks: [ai]
+
+pascanu-2012:
+  title: "On the difficulty of training recurrent neural networks"
+  authors: "Pascanu, Mikolov, Bengio"
+  year: 2012
+  venue: "ICML, 2013 (arXiv 2012)"
+  url: "https://arxiv.org/abs/1211.5063"
+  why: "Explained exactly when recurrent gradients vanish or explode and introduced gradient clipping, now used in training almost every sequence model."
+  tracks: [ai]
+
+peters-2018:
+  title: "Deep contextualized word representations"
+  authors: "Peters, Neumann, Iyyer, and others"
+  year: 2018
+  venue: "NAACL"
+  url: "https://arxiv.org/abs/1802.05365"
+  why: "ELMo: stacked bidirectional LSTMs pre-trained on plain text, the bridge from recurrent networks to BERT."
+  tracks: [ai]
+
+radford-2015:
+  title: "Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks"
+  authors: "Radford, Metz, Chintala"
+  year: 2015
+  venue: "ICLR, 2016 (arXiv 2015)"
+  url: "https://arxiv.org/abs/1511.06434"
+  why: "DCGAN. The architecture rules that made GANs trainable on images, and the first demonstration of meaningful directions in a generator's latent space."
+  tracks: [ai]
+
+radford-2018:
+  title: "Improving Language Understanding by Generative Pre-Training"
+  authors: "Radford, Narasimhan, Salimans, Sutskever"
+  year: 2018
+  venue: "OpenAI"
+  url: "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf"
+  why: "GPT-1. Pre-train a transformer to predict the next word on unlabelled text, then fine-tune it briefly for each task."
+  tracks: [ai]
+
+radford-2019:
+  title: "Language Models are Unsupervised Multitask Learners"
+  authors: "Radford, Wu, Child, and others"
+  year: 2019
+  venue: "OpenAI"
+  url: "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf"
+  why: "GPT-2. The same recipe ten times larger performs tasks it was never trained on, from a prompt alone."
+  tracks: [ai]
+
+radford-2021:
+  title: "Learning Transferable Visual Models From Natural Language Supervision"
+  authors: "Radford, Kim, Hallacy, and others"
+  year: 2021
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2103.00020"
+  why: "CLIP. Train an image encoder and a text encoder so that matching pairs land close together. The bridge between pictures and words."
+  tracks: [ai]
+
+rafailov-2023:
+  title: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model"
+  authors: "Rafailov, Sharma, Mitchell, and others"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2305.18290"
+  why: "Preference training without a separate reward model or reinforcement learning."
+  tracks: [ai]
+
+rosenblatt-1958:
+  title: "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain"
+  authors: "Rosenblatt"
+  year: 1958
+  venue: "Psychological Review"
+  url: "https://doi.org/10.1037/h0042519"
+  why: "The first learning machine: a single artificial neuron that adjusts its weights from its mistakes."
+  tracks: [ai]
+
+rumelhart-1986:
+  title: "Learning representations by back-propagating errors"
+  authors: "Rumelhart, Hinton, Williams"
+  year: 1986
+  venue: "Nature"
+  url: "https://doi.org/10.1038/323533a0"
+  why: "Showed that backpropagation lets hidden layers learn useful internal features. Four pages that restarted the field."
+  tracks: [ai]
+
+salimans-2016:
+  title: "Improved Techniques for Training GANs"
+  authors: "Salimans, Goodfellow, Zaremba, and others"
+  year: 2016
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1606.03498"
+  why: "Practical fixes for unstable training, including letting the discriminator compare samples within a batch."
+  tracks: [ai]
+
+sauer-2023:
+  title: "Adversarial Diffusion Distillation"
+  authors: "Sauer, Lorenz, Blattmann, Rombach"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2311.17042"
+  why: "Distils a diffusion model into a one-to-four-step generator using a discriminator plus a distillation loss."
+  tracks: [ai]
+
+saunshi-2025:
+  title: "Reasoning with Latent Thoughts: On the Power of Looped Transformers"
+  authors: "Saunshi, Dikkala, Li, and others"
+  year: 2025
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2502.17416"
+  why: "Evidence that depth through looping helps reasoning more than it helps recall."
+  tracks: [ai]
+
+schuster-1997:
+  title: "Bidirectional Recurrent Neural Networks"
+  authors: "Schuster, Paliwal"
+  year: 1997
+  venue: "IEEE Transactions on Signal Processing"
+  url: "https://doi.org/10.1109/78.650093"
+  why: "Two recurrent networks, one reading in each direction, joined at every position. The standard encoder wherever the whole input is available."
+  tracks: [ai]
+
+sennrich-2016:
+  title: "Neural Machine Translation of Rare Words with Subword Units"
+  authors: "Sennrich, Haddow, Birch"
+  year: 2016
+  venue: "ACL"
+  url: "https://arxiv.org/abs/1508.07909"
+  why: "Byte-pair encoding for text: build a vocabulary of word pieces by repeatedly merging the most frequent pair."
+  tracks: [ai]
+
+shannon-1948:
+  title: "A Mathematical Theory of Communication"
+  authors: "Shannon"
+  year: 1948
+  venue: "Bell System Technical Journal"
+  url: "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
+  why: "Defined information as surprise measured in bits, and introduced the idea of predicting the next letter from the previous ones. Cross-entropy loss and language modelling both start here."
+  tracks: [ai]
+
+shannon-1950:
+  title: "Programming a Computer for Playing Chess"
+  authors: "Shannon"
+  year: 1950
+  venue: "Philosophical Magazine"
+  url: "https://doi.org/10.1080/14786445008521796"
+  why: "Laid out minimax search with an evaluation function for chess, the template for game-playing programs for the next sixty years."
+  tracks: [ai]
+
+shazeer-2017:
+  title: "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer"
+  authors: "Shazeer, Mirhoseini, Maziarz, and others"
+  year: 2017
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/1701.06538"
+  why: "Made mixture of experts sparse: thousands of experts, only a few active per input, so capacity grows without the compute bill."
+  tracks: [ai]
+
+silver-2016:
+  title: "Mastering the game of Go with deep neural networks and tree search"
+  authors: "Silver, Huang, Maddison, and others"
+  year: 2016
+  venue: "Nature"
+  url: "https://doi.org/10.1038/nature16961"
+  why: "AlphaGo. Tree search guided by learned networks beat a world champion at Go: classic search and learning combined."
+  tracks: [ai]
+
+srivastava-2014:
+  title: "Dropout: A Simple Way to Prevent Neural Networks from Overfitting"
+  authors: "Srivastava, Hinton, Krizhevsky, and others"
+  year: 2014
+  venue: "Journal of Machine Learning Research"
+  url: "https://jmlr.org/papers/v15/srivastava14a.html"
+  why: "Randomly switching off neurons during training stops a network from memorising its training data."
+  tracks: [ai]
+
+su-2021:
+  title: "RoFormer: Enhanced Transformer with Rotary Position Embedding"
+  authors: "Su, Lu, Pan, and others"
+  year: 2021
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2104.09864"
+  why: "Rotary position embeddings: encode position by rotating vectors, so attention depends on how far apart two tokens are. The default in current models."
+  tracks: [ai]
+
+sutskever-2014:
+  title: "Sequence to Sequence Learning with Neural Networks"
+  authors: "Sutskever, Vinyals, Le"
+  year: 2014
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1409.3215"
+  why: "An encoder network squeezes a sentence into one vector, a decoder unrolls it into another language. Its bottleneck motivated attention."
+  tracks: [ai]
+
+sutton-2019:
+  title: "The Bitter Lesson"
+  authors: "Sutton"
+  year: 2019
+  venue: "Essay"
+  url: "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+  why: "General methods that use more compute beat hand-built knowledge. One page; read all of it."
+  tracks: [ai]
+
+templeton-2024:
+  title: "Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet"
+  authors: "Templeton, Conerly, Marcus, and others"
+  year: 2024
+  venue: "Transformer Circuits Thread"
+  url: "https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html"
+  why: "Sparse autoencoders pulled millions of readable features out of a production model, and turning a feature up changed the model's behaviour."
+  tracks: [ai]
+
+vaswani-2017:
+  title: "Attention Is All You Need"
+  authors: "Vaswani, Shazeer, Parmar, and others"
+  year: 2017
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1706.03762"
+  why: "Replaced recurrence with attention. Every large language model since is a variant of this architecture."
+  tracks: [ai]
+
+wang-2022:
+  title: "Self-Consistency Improves Chain of Thought Reasoning in Language Models"
+  authors: "Wang, Wei, Schuurmans, and others"
+  year: 2022
+  venue: "ICLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2203.11171"
+  why: "Sample several reasoning chains and take the majority answer. The simplest way to buy accuracy with compute."
+  tracks: [ai]
+
+wei-2022:
+  title: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
+  authors: "Wei, Wang, Schuurmans, and others"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2201.11903"
+  why: "Asking a model to write out its steps before answering makes it markedly better at multi-step problems."
+  tracks: [ai]
+
+yao-2022:
+  title: "ReAct: Synergizing Reasoning and Acting in Language Models"
+  authors: "Yao, Zhao, Yu, and others"
+  year: 2022
+  venue: "ICLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.03629"
+  why: "Interleave thinking, acting with a tool and observing the result. The loop inside every agent."
+  tracks: [ai]

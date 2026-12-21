@@ -193,18 +193,29 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str]) -> None:
             continue
         dedented = line[4:] if in_main and line.startswith("    ") else line
         prog.append((line.rstrip(), dedented.rstrip()))
-    for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
-        if MAIN_GUARD in frag:
-            errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
-        lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
+    def first_missing(lines: list[str]) -> str | None:
         i = 0
         for line in lines:
             while i < len(prog) and line not in prog[i]:
                 i += 1
             if i == len(prog):
-                errors.append(f"{rel}: Build fragment {n} line {line.strip()!r} is not in the complete program (or is out of order)")
-                break
+                return line
             i += 1
+        return None
+
+    for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
+        if MAIN_GUARD in frag:
+            errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
+        lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
+        # A fragment may also be shown with a fixed indentation removed, for
+        # code from inside a function such as main(): every line must then
+        # match at that same extra indentation.
+        missing = first_missing(lines)
+        for pad in ("    ", "        "):
+            if missing is not None and first_missing([pad + l for l in lines]) is None:
+                missing = None
+        if missing is not None:
+            errors.append(f"{rel}: Build fragment {n} line {missing.strip()!r} is not in the complete program (or is out of order)")
 
 
 def yaml_value(raw: str):
@@ -362,6 +373,9 @@ def check_papers(pages, errors: list[str]) -> None:
 
 
 def bold_phrases(text: str) -> set[str]:
+    # Code is not prose: `x ** 2` in a program must not pair with a later **.
+    text = re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
+    text = re.sub(r"`[^`\n]*`", "", text)
     return {re.sub(r"\s+", " ", b).strip().strip(".:,;").lower() for b in re.findall(r"\*\*([^*]+?)\*\*", text)}
 
 

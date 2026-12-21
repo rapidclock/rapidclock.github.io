@@ -197,6 +197,129 @@
     url: /distributed-systems/papers/
   - title: Glossary
     url: /distributed-systems/glossary/
+- title: AI and LLMs
+  url: /ai/
+  summary: "From the maths behind machine learning to how large language models work. Search and constraints, classical ML, neural networks, attention and transformers, a GPT you build yourself, and the state of the field in December 2026."
+  children:
+  - title: The Maths Toolkit
+    url: /ai/math/
+    children:
+    - title: NumPy for This Track
+      url: /ai/math/numpy/
+    - title: Vectors and Matrices
+      url: /ai/math/vectors-and-matrices/
+    - title: Derivatives and Gradients
+      url: /ai/math/derivatives-and-gradients/
+    - title: Probability
+      url: /ai/math/probability/
+    - title: Entropy and Cross-Entropy
+      url: /ai/math/entropy-and-cross-entropy/
+    - title: Gradient Descent
+      url: /ai/math/gradient-descent/
+  - title: "Classical AI: Search and Games"
+    url: /ai/search/
+    children:
+    - title: "A* Search"
+      url: /ai/search/a-star/
+    - title: Constraint Satisfaction
+      url: /ai/search/constraint-satisfaction/
+    - title: Game Trees
+      url: /ai/search/game-trees/
+  - title: Classical Machine Learning
+    url: /ai/ml/
+    children:
+    - title: Learning from Data
+      url: /ai/ml/learning-from-data/
+    - title: Linear Regression
+      url: /ai/ml/linear-regression/
+    - title: Preparing Data
+      url: /ai/ml/preparing-data/
+    - title: Logistic Regression
+      url: /ai/ml/logistic-regression/
+    - title: Support Vector Machines
+      url: /ai/ml/support-vector-machines/
+    - title: Trees and Forests
+      url: /ai/ml/trees-and-forests/
+    - title: Clustering and PCA
+      url: /ai/ml/clustering-and-pca/
+    - title: Evaluating Models
+      url: /ai/ml/evaluating-models/
+  - title: Neural Networks
+    url: /ai/neural-networks/
+    children:
+    - title: Perceptron to Network
+      url: /ai/neural-networks/perceptron-to-mlp/
+    - title: Backpropagation
+      url: /ai/neural-networks/backpropagation/
+    - title: Training in Practice
+      url: /ai/neural-networks/training-in-practice/
+    - title: Convolutional Networks
+      url: /ai/neural-networks/convolutional-networks/
+    - title: Embeddings
+      url: /ai/neural-networks/embeddings/
+    - title: Recurrent Networks
+      url: /ai/neural-networks/recurrent-networks/
+    - title: LSTM and GRU
+      url: /ai/neural-networks/lstm-and-gru/
+    - title: Sequence to Sequence
+      url: /ai/neural-networks/sequence-to-sequence/
+    - title: GANs
+      url: /ai/neural-networks/gans/
+  - title: Transformers
+    url: /ai/transformers/
+    children:
+    - title: Language Models
+      url: /ai/transformers/language-models/
+    - title: Tokenization
+      url: /ai/transformers/tokenization/
+    - title: Attention
+      url: /ai/transformers/attention/
+    - title: The Transformer
+      url: /ai/transformers/transformer-architecture/
+    - title: Sampling
+      url: /ai/transformers/sampling/
+    - title: Build a GPT
+      url: /ai/transformers/build-a-gpt/
+  - title: Large Language Models
+    url: /ai/llms/
+    children:
+    - title: GPT-1, 2 and 3
+      url: /ai/llms/gpt-1-2-3/
+    - title: Base Model to Assistant
+      url: /ai/llms/base-model-to-assistant/
+    - title: Data for Language Models
+      url: /ai/llms/training-data/
+    - title: Fine-Tuning and LoRA
+      url: /ai/llms/fine-tuning-and-lora/
+    - title: Retrieval (RAG)
+      url: /ai/llms/retrieval-augmented-generation/
+    - title: Tools and Agents
+      url: /ai/llms/tools-and-agents/
+    - title: Evaluating LLMs
+      url: /ai/llms/evaluating-llms/
+  - title: The Frontier, December 2026
+    url: /ai/frontier/
+    children:
+    - title: The Modern Stack
+      url: /ai/frontier/modern-transformer-stack/
+    - title: Mixture of Experts
+      url: /ai/frontier/mixture-of-experts/
+    - title: Reasoning Models
+      url: /ai/frontier/reasoning-models/
+    - title: Multimodal Models
+      url: /ai/frontier/multimodal-models/
+    - title: Efficient Inference
+      url: /ai/frontier/efficient-inference/
+    - title: Interpretability and Safety
+      url: /ai/frontier/interpretability-and-safety/
+    - title: Beyond the Transformer
+      url: /ai/frontier/beyond-the-transformer/
+    - title: The Field in 2026
+      url: /ai/frontier/state-of-the-field/
+  - title: Reading List
+    url: /ai/reading-list/
+  - title: Glossary
+    url: /ai/glossary/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

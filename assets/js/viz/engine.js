@@ -52,7 +52,7 @@ function svg(tag, attrs = {}) {
 /*            state, sub, note }                                       */
 /*   edge:  { k:"edge", id, x1, y1, x2, y2, state, arrow, label, bend } */
 /*   box:   { k:"box",  id, x, y, w, h, state, label }                 */
-/*   text:  { k:"text", id, x, y, text, state, anchor, size }          */
+/*   text:  { k:"text", id, x, y, text, state, anchor, size, rotate }  */
 /*   path:  { k:"path", id, points:[[x,y],...], closed, smooth, state, */
 /*            width, dashed, fill }                                   */
 /*   dot:   { k:"dot",  id, x, y, r, state, shape:"circle"|"cross"|   */
@@ -386,6 +386,9 @@ class SceneRenderer {
     } else {
       item.text.setAttribute("x", geo.x);
       item.text.setAttribute("y", geo.y);
+      // `rotate` (degrees) turns the text about its anchor point, for column labels.
+      if (p.rotate) item.text.setAttribute("transform", `rotate(${p.rotate} ${geo.x} ${geo.y})`);
+      else item.text.removeAttribute("transform");
     }
   }
 
@@ -712,6 +715,7 @@ class Player {
           const chosen = field.options.find((o) => String(o.value) === input.value);
           for (const [name, value] of Object.entries(chosen?.sets || {})) {
             if (this.inputs[name]) this.inputs[name].value = value;
+            this.rangeShow?.[name]?.();
           }
           if (!field.keep) this.reset();
           else {
@@ -725,9 +729,15 @@ class Player {
         // A slider. With live: true, moving it rebuilds the visual and shows
         // the last frame at once, for "drag and watch" explorables.
         input = el("input", { id, name: field.name, type: "range", min: field.min ?? 0, max: field.max ?? 10, step: field.step ?? 1, value: initial });
-        const out = el("output", { class: "viz-range-value", for: id, text: String(initial) });
+        // `format` turns the slider's value into the text shown beside it,
+        // e.g. a slider over powers of ten that shows 0.001.
+        const shown = (v) => (field.format ? field.format(Number(v)) : String(v));
+        const out = el("output", { class: "viz-range-value", for: id, text: shown(initial) });
+        // Kept so that a select's `sets` can refresh the number shown.
+        this.rangeShow = this.rangeShow || {};
+        this.rangeShow[field.name] = () => (out.textContent = shown(input.value));
         input.addEventListener("input", () => {
-          out.textContent = input.value;
+          out.textContent = shown(input.value);
           if (field.live) this.reset({ last: true });
         });
         input.addEventListener("change", () => {
@@ -768,7 +778,10 @@ class Player {
       if (field.type !== "select") continue;
       const chosen = field.options.find((o) => String(o.value) === this.inputs[field.name].value);
       for (const [name, value] of Object.entries(chosen?.sets || {})) {
-        if (this.inputs[name] && options.params[name] == null) this.inputs[name].value = value;
+        if (this.inputs[name] && options.params[name] == null) {
+          this.inputs[name].value = value;
+          this.rangeShow?.[name]?.();
+        }
       }
     }
 
@@ -943,8 +956,23 @@ class Player {
       return;
     }
     if (!frames || !frames.length) return;
+    // `frames.set = { field: value }` updates inputs to match what the action
+    // did (a click that picks a token also moves the "which token" slider),
+    // so the next rebuild keeps the choice.
+    for (const [name, value] of Object.entries(frames.set || {})) {
+      if (this.inputs[name]) this.inputs[name].value = value;
+      this.rangeShow?.[name]?.();
+    }
     this.setFrames(frames);
-    if (frames.length > 1) this.play();
+    // An action that redraws the same run (a display toggle) can return
+    // frames with `startAt` set: show that frame instead of replaying.
+    // `playFrom`: jump to that frame, then play on from there (an action that
+    // continues a paused run, such as approving a step).
+    if (Number.isInteger(frames.startAt)) this.go(frames.startAt, true);
+    else if (Number.isInteger(frames.playFrom)) {
+      this.go(frames.playFrom, true);
+      if (frames.playFrom < frames.length - 1) this.play();
+    } else if (frames.length > 1) this.play();
   }
 
   showError(err) {

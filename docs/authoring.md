@@ -440,6 +440,13 @@ export default {
   actions that work "from here" (drop the next message of a recorded run), and
   for clicks also `x`, `y` (viewBox units) and `target` (the id under the
   pointer). Every click must also be reachable from a button or a field.
+- An action that redraws the same run (a display toggle, say) can set
+  `frames.startAt = n` on the array it returns: the visual shows frame `n` instead
+  of playing from the start. It can also set `frames.set = { field: value }`
+  to move an input to match what it did (a click that picks a token also moves
+  the slider that picks tokens), so the next rebuild keeps the choice.
+  An action that continues a paused run (approving a step, say) sets
+  `frames.playFrom = n` instead: the visual jumps to frame `n` and plays on.
 - `code` must exist at module level for the pseudocode panel to appear. Keep
   lines under about 27 characters and avoid blank lines.
 
@@ -464,7 +471,7 @@ return { state, frames: rec.frames };
 | `node` | `id, x, y, shape: "circle" \| "rect", r` or `w, h`, `label, sub, subPos: "right", state` |
 | `edge` | `id, x1, y1, x2, y2, arrow, bend, dashed, label, state` |
 | `box` | `id, x, y, w, h, label` (drawn above the top-left corner), `variant: "outline"`, `state` |
-| `text` | `id, x, y, text, size, anchor: "start" \| "middle" \| "end", variant: "muted" \| "pointer" \| "title" \| "mono", state` |
+| `text` | `id, x, y, text, size, anchor: "start" \| "middle" \| "end", variant: "muted" \| "pointer" \| "title" \| "mono", state, rotate` (degrees, about the anchor point) |
 | `path` | `id, points: [[x, y], ...], closed, smooth, width, dashed, fill, arrow, state` |
 | `dot` | `id, x, y, r, shape: "circle" \| "cross" \| "square", state` |
 | `cell` | `id, x, y, w, h, value` (0 to 1, or -1 to 1 with `scale: "div"`), `label` (a heat-map cell) |
