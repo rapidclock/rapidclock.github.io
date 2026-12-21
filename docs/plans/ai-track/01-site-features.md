@@ -6,6 +6,19 @@ Where a feature is only needed by one track, it says so.
 
 Nothing below changes existing pages or their checks.
 
+The Distributed Systems plan (`docs/plans/distributed-systems/site-features.md`,
+on its own branch until both plans merge) adopts this file and adds six small
+extras. None conflicts with anything here, and this track uses two of them:
+
+- `kind: list` for a reading-list page, so strict validation skips it. Used
+  by `/ai/reading-list/`.
+- Routes are checked as "pages on a route appear in an order that respects
+  the prerequisites between them", not "every prerequisite is on the route".
+  The practitioner route in `00-learning-graph.md` relies on this reading.
+- Also defined there: an optional `papers:` list in front matter, the four
+  labelled paragraphs after a paper card being optional, and a `when` key on
+  visual actions.
+
 ## 1. Tracks and navigation
 
 - Add two top-level entries to `_data/navigation.yml`: "AI and LLMs" at

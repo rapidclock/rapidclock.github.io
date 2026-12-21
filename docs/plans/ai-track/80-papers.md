@@ -296,7 +296,8 @@ These are named in prose with a plain link, not through `papers.yml`:
 
 ## Reading list page
 
-`/ai/reading-list/` (kind `section`, linked from the track index and from F8)
+`/ai/reading-list/` (kind `list`, the same kind the Distributed Systems plan
+uses for its reading list; linked from the track index and from F8)
 renders `paper-list.html` for the track, grouped by the six headings above.
 Suggested introduction:
 
