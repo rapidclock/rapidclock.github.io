@@ -218,7 +218,22 @@ chang-2006:
   year: 2006
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/event/osdi06/tech/chang.html"
-  why: "Range partitioning at scale: sorted tablets that split and move on their own, with a lookup tree to find them."
+  why: "Bigtable. The range-partitioned, sorted storage design that most later wide-column and distributed SQL systems copied, down to the way data is laid out on disk."
+  tier: landmark
+  problem: |-
+    Google's products needed to store structured data at a scale no relational database of the time handled: the web crawl, satellite imagery, per-user data for hundreds of millions of people. Sizes ran to petabytes across thousands of machines, with machines failing daily. The applications mostly needed lookups and scans by key, not joins or multi-row transactions.
+  idea: |-
+    Offer one simple, very scalable abstraction: a **sorted map** from a row key, a column and a timestamp to a value. Rows are kept in key order, so reading a range of keys is efficient and users control locality by how they choose keys. The paper's example stores web pages under reversed host names, so that all pages of one site are neighbours.
+
+    The table is cut into **tablets**, contiguous row ranges of roughly 100 to 200 MB. A tablet that grows too large splits, and a master moves tablets between servers to balance load. Clients find a tablet by walking a three-level index whose root location is kept in Chubby, and then talk to the tablet server directly, so the master is not on the data path.
+
+    Inside a tablet server, a write goes to a commit log and into a sorted in-memory table. When that fills, it is written out as an immutable sorted file, and background compactions merge such files. A read merges the in-memory table with the files. This write path is the **log-structured merge** design.
+
+    Only single-row operations are atomic. That limit was chosen for scale.
+  impact: |-
+    HBase and Cassandra's storage engine follow it closely, and LevelDB and RocksDB are descendants of its tablet storage. Spanner, CockroachDB and TiKV kept the sorted, range-partitioned key space and added replication by consensus and transactions on top. "Design your row key around your queries" is advice every user of these systems still gets.
+  read: |-
+    Section 2 for the data model, Section 4 for the building blocks, and Section 5 for tablets: location, assignment and serving. Section 6 on refinements is a good list of what real storage engines need. Note the frank lessons at the end about failures the authors had not expected.
   tracks: [distributed-systems]
 
 
@@ -271,7 +286,19 @@ das-2002:
   year: 2002
   venue: "DSN"
   url: "https://doi.org/10.1109/DSN.2002.1028914"
-  why: "Failure detection whose cost per node stays constant as the cluster grows, by asking others to double-check before raising the alarm."
+  why: "SWIM. A membership protocol in which failure detection and the spreading of membership news both cost each node a constant amount, however large the cluster."
+  problem: |-
+    Group membership protocols of the time had every member send heartbeats to every other member, directly or through gossip of heartbeat tables. Network load grew with the square of the group size, and with it either the detection time or the rate of false alarms. Beyond a few dozen nodes the approach did not hold up.
+  idea: |-
+    Separate the two jobs. For **failure detection**, each node, once per period, pings one randomly chosen member. If no acknowledgement arrives, it asks a few other members to ping that target on its behalf. Only if none of them hears back is the target considered failed. The indirect ping keeps a problem on one network path from condemning a healthy node. Each node sends a constant number of messages per period, and the expected time to detect a failure does not depend on the group size.
+
+    For **dissemination**, membership changes are not broadcast. They ride along on the ping and acknowledgement messages already being sent, and spread through the group as an epidemic.
+
+    A refinement cuts false alarms further. A node that fails its probe is first marked **suspected**, and the suspicion is gossiped. If the node is alive it hears the rumour and refutes it by announcing a higher incarnation number. Only a suspicion that goes unrefuted for a timeout becomes a declared failure.
+  impact: |-
+    SWIM is the basis of the membership libraries inside several widely used service discovery and orchestration tools, with later refinements that make it more robust when the node doing the suspecting is itself the slow one.
+  read: |-
+    Sections 3 and 4 give the basic protocol and then the suspicion mechanism and piggybacking. The analysis of detection time and false positive rate is worth a look for how the guarantees are stated.
   tracks: [distributed-systems]
 
 
@@ -324,7 +351,20 @@ demers-1987:
   year: 1987
   venue: "PODC"
   url: "https://doi.org/10.1145/41840.41841"
-  why: "The origin of gossip: spread updates the way diseases spread, and borrow the mathematics of epidemics to predict how fast."
+  why: "The origin of gossip protocols. Shows how to keep many replicas of a database in sync by having each site exchange updates with randomly chosen peers, analysed with the mathematics of epidemics."
+  tier: landmark
+  problem: |-
+    Xerox ran a directory service replicated at several hundred sites across its worldwide network. An update at one site had to reach all the others. The existing methods were failing: mailing each update directly to every site missed sites that were down and overloaded the network, and the repair mechanism that compared databases was too expensive to run often.
+  idea: |-
+    Treat an update as an infection and let it spread. Three strategies are compared.
+
+    **Direct mail**: the originating site sends the update to everyone. Fast, and unreliable. **Anti-entropy**: each site regularly picks another at random and the two compare their entire contents and resolve differences. This always reaches everyone eventually and costs a great deal per exchange. **Rumour mongering**: a site with a new update is "infective" and pushes it to random peers, and loses interest once it keeps meeting peers who already know. This is cheap and fast, and leaves a small chance that some site never hears.
+
+    The paper works out how quickly each spreads, proportional to the logarithm of the number of sites, how many sites a rumour is likely to miss, and why pulling updates finishes the job faster than pushing them. The practical answer is to combine the two: rumours for speed, with occasional anti-entropy as a backstop. Deletions need care, since a deleted item can be reintroduced by a site that has not heard. The paper's answer is to spread a **death certificate** that is kept for a while.
+  impact: |-
+    Every gossip-based system since, including cluster membership in Dynamo-style databases, service discovery tools and peer-to-peer networks, uses these strategies and this analysis. The death certificate is the tombstone that distributed databases and CRDTs still depend on.
+  read: |-
+    Section 1 for the three strategies and the results on anti-entropy and rumour spreading. The treatment of deletion is short and worth reading closely. The final section on choosing peers by network distance can be skimmed.
   tracks: [distributed-systems]
 
 
@@ -687,7 +727,18 @@ karger-1997:
   year: 1997
   venue: "STOC"
   url: "https://doi.org/10.1145/258533.258660"
-  why: "Introduced consistent hashing: add or remove a server and only its share of the keys moves."
+  why: "Introduced consistent hashing: a way to assign keys to a changing set of servers so that adding or removing one moves only the keys it must."
+  tier: landmark
+  problem: |-
+    The web of the mid-1990s was collapsing under popular pages. Caches could absorb the load, if clients could work out which cache held which page. A central directory would be a bottleneck and a single point of failure. Ordinary hashing spreads pages over caches with no directory, and breaks completely when the set of caches changes, because almost every page then maps to a different cache. On the internet the set changes constantly, and different clients have different, partly out-of-date views of it.
+  idea: |-
+    A hash function that changes as little as possible when the set of buckets changes. The paper states what is wanted as properties. **Balance**: items spread evenly over buckets. **Monotonicity**: when a bucket is added, items move only to the new bucket, never between old ones. **Spread** and **load**: when clients disagree about which buckets exist, an item is still sent to few distinct buckets, and no bucket is given many more items than its share.
+
+    The construction maps both buckets and items to points on a circle and assigns each item to the nearest bucket point in one direction. Adding a bucket takes items only from its neighbour. To even out the shares, each bucket is placed at several points on the circle, which is the idea later known as virtual nodes.
+  impact: |-
+    Two of the authors went on to found Akamai, whose content delivery network was built on the idea. Ten years later the Dynamo paper used the ring to place replicas as well as to route keys, and it became the standard partitioning scheme for leaderless databases, caches and load balancers.
+  read: |-
+    The paper is theory-heavy. The practical idea fits in the introduction and in the definitions of the properties, with the ring construction in Section 4. Read those and skip the random trees, which solve a related problem that history did not take up.
   tracks: [distributed-systems]
 
 

@@ -67,6 +67,15 @@ To keep three copies of a key, walk clockwise from the key and take the first th
 - **Jump consistent hash.** A tiny function that maps a key to one of `N` buckets using no memory. Buckets can only be added or removed at the end, so it suits numbered shards more than named servers.
 - **Bounded loads.** Plain consistent hashing can still overload a server with a popular key. This variant caps each server at a little above the average and sends overflow to the next one. Load balancers such as HAProxy offer it.
 
+## What people get wrong
+
+- **"Consistent hashing balances load."** Its promise is about *movement*: a change disturbs only the keys it must. Balance comes from virtual nodes, and even then only on average and only across keys, not traffic.
+- **"The ring is the network."** The ring is a number line with its ends joined. Neighbours on it have nothing to do with racks, regions or network distance, which is why replica placement usually adds its own rule for those.
+- **"The hash here is the hash from my language's dictionary."** It must give the same value on every machine and in every run, for ever. Many built-in hashes are seeded per process, and changing hash function later moves every key.
+- **"When a server leaves, its keys are redistributed."** Its *ownership* is. The data was on the departed machine. The new owners start empty for those keys unless replicas already hold them or something copies them over.
+- **"One point per server is the scheme, and virtual nodes are a tweak."** With one point each, shares are wildly uneven and a failure dumps a whole server's load on one neighbour. In practice the scheme without many points per server is not usable.
+- **"Walking clockwise for three replicas gives three machines."** Three *points* may belong to one machine. The walk has to skip points whose server it has already taken.
+
 ## Try it yourself
 
 {% include viz.html type="hash-ring" %}
@@ -272,14 +281,6 @@ rendezvous hashing: adding E moves 20%
 
 With one point per server the shares are badly uneven. With 200 points they are much closer to a quarter each, and a fifth server takes about a fifth of the keys.
 
-## The paper
-
-{% include paper.html id="karger-1997" %}
-
-The paper that introduced consistent hashing, from a group at MIT working on a practical problem: how to spread web requests over a changing set of caches without one central directory and without reshuffling everything when a cache joins or leaves. The subtitle mentions "relieving hot spots on the World Wide Web". The ring is in section 4. The paper is theory-heavy. The practical idea fits in its introduction and the definitions of "balance", "load" and "spread".
-
-Two of the authors went on to found Akamai, whose content delivery network was built on the idea. Ten years later the [Dynamo paper](/distributed-systems/replication/quorums/) added virtual nodes and replication around the ring, and brought the technique into databases.
-
 ## Where it shows up
 
 - **Cassandra, ScyllaDB and Riak** place data on a token ring with virtual nodes.
@@ -287,6 +288,10 @@ Two of the authors went on to found Akamai, whose content delivery network was b
 - **Load balancers.** Google's Maglev, Envoy and HAProxy use consistent hashing to keep each connection, or each user, on the same backend as the backends change.
 - **Content delivery networks** map content to cache servers this way.
 - **Rendezvous hashing** is used where the server list is short, for example to pick which replica holds an object in some storage systems.
+
+## The paper
+
+{% include paper.html id="karger-1997" %}
 
 ## Limits
 
@@ -311,4 +316,14 @@ Two of the authors went on to found Akamai, whose content delivery network was b
 <details class="check">
 <summary>You need three replicas of each key. Walking clockwise you meet points owned by A, A, B, A, C. Which servers hold the key?</summary>
 <p>A, B and C. Repeated points for the same physical server are skipped, because three copies on one machine would all be lost together.</p>
+</details>
+
+<details class="check">
+<summary>A cache cluster of 20 servers loses one. Under hash % N, and under consistent hashing, roughly what share of keys now miss the cache, and why does that difference matter to the database behind it?</summary>
+<p>Under modulo, going from 20 to 19 remaps about 95% of keys, so nearly every request misses at once and falls through to the database. Under consistent hashing only the dead server's keys move, about 5%. The first is an outage caused by losing one cache. The second is a small rise in load.</p>
+</details>
+
+<details class="check">
+<summary>Four equal servers have one point each on the ring and the arcs happen to be 50%, 25%, 15% and 10% of the circle. What does virtual nodes with 200 points each change, and what does it leave alone?</summary>
+<p>Each server's share becomes the sum of 200 small arcs, and those sums cluster tightly around 25%. If a server fails, its 200 arcs fall to many different neighbours. It leaves alone the case where one key is very popular: that key still lives on one server.</p>
 </details>

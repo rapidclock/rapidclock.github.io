@@ -78,6 +78,15 @@ Operations inside one partition stay simple. Anything spanning partitions gets h
 
 **The choice of partition key is the most important decision in a scaled-out design.** Pick the key so that the operations you do most touch one partition.
 
+## What people get wrong
+
+- **"Sharding and replication are alternatives."** They answer different questions. Replication keeps copies of the same data for safety. Partitioning splits different data for capacity. Real systems do both: each partition is replicated.
+- **"Hashing spreads the load evenly."** It spreads *keys* evenly. If one key takes a tenth of the traffic, one partition takes a tenth of the traffic, whatever the hash.
+- **"More partitions can always be added later."** With `hash % N` adding one moves almost everything. Whether growing is cheap is decided on day one by the mapping you chose.
+- **"Pick the partition key from the data model."** Pick it from the queries. The right key is the one that lets your most frequent operation touch a single partition, and it is often not the primary key you would have chosen on one machine.
+- **"A query across partitions is just a slower query."** It is as slow as the slowest partition it asks, and it fails if any one of them fails. Ask 100 partitions that each answer slowly 1% of the time, and most queries hit a slow one.
+- **"The partition map is configuration."** It is replicated state that changes while requests are in flight. A client with an old map sends a write to a node that no longer owns the key, and that node must know to refuse.
+
 ## Try it yourself
 
 {% include viz.html type="partitioning" %}
@@ -249,14 +258,6 @@ add a 5th node, fixed slots: 20% of keys move
 
 A fifth node should take a fifth of the data. Fixed slots move about that much. Modulo moves four times as much.
 
-## The paper
-
-{% include paper.html id="chang-2006" %}
-
-Bigtable is the range-partitioned design most later systems copied. A table is one huge sorted map from row key to value. It is cut into **tablets**, contiguous ranges of rows of roughly 100 to 200 MB, which are split when they grow and moved between servers to balance load. A lookup walks a three-level index of tablet locations, and the root of that index is found through Chubby, the [lock service](/distributed-systems/consensus/locks-and-leases/).
-
-Read sections 2, 4 and 5 for the data model and tablets. Notice the advice the paper gives users: choose row keys so that data you read together sorts together. Their example stores web pages under reversed host names, `com.example.www`, so that pages of one site are neighbours. HBase, Cassandra's storage engine, Spanner, CockroachDB and TiKV all carry this design's fingerprints.
-
 ## Where it shows up
 
 - **Redis Cluster** uses 16,384 fixed hash slots.
@@ -264,6 +265,10 @@ Read sections 2, 4 and 5 for the data model and tablets. Notice the advice the p
 - **Cassandra** and **DynamoDB** hash the partition key. DynamoDB also splits partitions that run hot.
 - **Bigtable, HBase, Spanner, CockroachDB and TiKV** partition by key range and split automatically.
 - **Vitess** (for MySQL) and **Citus** (for PostgreSQL) add sharding on top of an existing single-node database.
+
+## The paper
+
+{% include paper.html id="chang-2006" %}
 
 ## Limits
 
@@ -288,4 +293,14 @@ Read sections 2, 4 and 5 for the data model and tablets. Notice the advice the p
 <details class="check">
 <summary>Users are partitioned by user id. The product needs "log in by email address". Why is that expensive, and what are the two usual answers?</summary>
 <p>The email does not tell you which partition the user is in, so a lookup would have to ask all of them. Either accept that scatter-and-gather cost, or keep a second table from email to user id, partitioned by email, and keep it updated together with the users table.</p>
+</details>
+
+<details class="check">
+<summary>A cluster uses 16,384 fixed slots on 4 machines and adds a fifth. How many slots does each machine own before and after, and how many slots move in total?</summary>
+<p>Before: 4,096 each. After: about 3,277 each. Each old machine hands about 819 slots to the new one, so about 3,277 slots move, a fifth of the data, and every one of them moves to the new machine. No key's slot number changed.</p>
+</details>
+
+<details class="check">
+<summary>A query must ask all 100 partitions and wait for every answer. Each partition answers within 10 ms 99% of the time and takes a second otherwise. How often does the whole query take a second?</summary>
+<p>It is fast only if all 100 are fast: 0.99 to the power 100 is about 0.37. So about 63% of queries take a second. Rare slowness in each part becomes the normal case for anything that fans out, which is the strongest reason to design keys so that common operations touch one partition.</p>
 </details>
