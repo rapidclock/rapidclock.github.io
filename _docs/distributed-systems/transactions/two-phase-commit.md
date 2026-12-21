@@ -83,6 +83,15 @@ The two get confused because both end with "everyone agrees".
 
 Atomic commit asks for unanimity because the participants hold different data. Shard 2 cannot vote on shard 1's behalf.
 
+## What people get wrong
+
+- **"Prepare is a status check."** A yes vote is the most expensive message in the protocol. The participant has given up its right to abort and must hold its locks until told the outcome, however long that takes.
+- **"The transaction commits when the participants commit."** It commits when the coordinator's decision reaches its disk. The participants committing is the news spreading.
+- **"A participant that hears nothing should time out and abort."** Before it has voted, yes. After voting yes, that is the one thing it must never do, because another participant may already have committed.
+- **"Two-phase commit is slow, and that is its problem."** Two round trips and a few disk writes are affordable. The problem is that a coordinator failure at the wrong moment leaves locks held with nobody able to release them.
+- **"Two-phase commit and consensus are the same thing."** Consensus needs a majority to agree on any value. Atomic commit needs every participant to say yes. Modern databases use both: consensus to make each party unable to forget, and two-phase commit across the parties.
+- **"Two-phase commit and two-phase locking are related."** Only by name. Two-phase locking is about [isolation](/distributed-systems/transactions/isolation/) on one database: take locks, then release them. Two-phase commit is about atomicity across several.
+
 ## Try it yourself
 
 {% include viz.html type="two-phase-commit" %}
@@ -299,22 +308,18 @@ coordinator crashes:   shard-1: prepared, shard-2: prepared  <- in doubt, holdin
 coordinator recovers:  shard-1: aborted, shard-2: aborted
 ```
 
-## The papers
-
-{% include paper.html id="gray-1978" %}
-
-The same lecture notes that gave us the [two generals](/distributed-systems/foundations/partial-failure/) are the standard reference for two-phase commit. Gray presents it as the practical response to the generals problem. You cannot make the two sides certain at the same instant. You can arrange things so that one side's durable decision is the truth and everyone else eventually learns it. The protocol is in section 5.8.3. The idea had been in use at IBM and elsewhere for a few years already.
-
-{% include paper.html id="gray-2006" %}
-
-Two Turing Award winners, Jim Gray and Leslie Lamport, tie the two halves of this track together. They point out that classic two-phase commit is the special case of a more general protocol in which the coordinator tolerates zero failures. Replace the coordinator's single disk write with a Paxos instance per participant, and you get **Paxos Commit**, which keeps working with `F` coordinator failures out of `2F + 1`. The paper is the clearest statement of how atomic commit and consensus relate, and of why modern databases layer one on the other.
-
 ## Where it shows up
 
 - **XA transactions.** A standard interface that lets one transaction span, for example, two databases and a message queue. Widely supported and widely avoided.
 - **PostgreSQL** exposes the participant's side as `PREPARE TRANSACTION` and `COMMIT PREPARED`.
 - **Spanner, CockroachDB, TiDB and YugabyteDB** run two-phase commit across shards, with every shard a consensus group.
 - **Apache Kafka** transactions use a transaction coordinator that follows the same two-phase shape.
+
+## The papers
+
+{% include paper.html id="gray-1978" %}
+
+{% include paper.html id="gray-2006" %}
 
 ## Limits
 
@@ -339,4 +344,14 @@ Two Turing Award winners, Jim Gray and Leslie Lamport, tie the two halves of thi
 <details class="check">
 <summary>Why is a majority enough for consensus but not for atomic commit?</summary>
 <p>In consensus the nodes hold copies of the same data, so any majority can speak for all. In atomic commit each participant holds different data and has its own reasons to refuse, such as a local constraint. Nobody else can vote for it, so every participant must say yes.</p>
+</details>
+
+<details class="check">
+<summary>A coordinator crashes after writing "commit" to its disk and before sending anything. Shard 1 and shard 2 have both voted yes. A customer reads Alice's balance on shard 1. What happens, and for how long?</summary>
+<p>The read waits, or fails, because shard 1 holds a lock on Alice's row for a transaction whose outcome it does not know. That lasts until the coordinator restarts, reads "commit" from its log and resends the decision. If the coordinator's disk is gone, it lasts until a human resolves the transaction by hand. This is the blocking problem.</p>
+</details>
+
+<details class="check">
+<summary>A transfer touches three shards. Each one independently has a 1% chance of voting no. Roughly how often does the transfer abort, and what does that say about transactions that span many participants?</summary>
+<p>It commits only if all three say yes: 0.99 × 0.99 × 0.99 is about 0.97, so about 3% abort. With 20 participants it would be about 18%. Unanimity makes every extra participant another way to fail, which is why systems work hard to keep transactions on as few shards as possible.</p>
 </details>

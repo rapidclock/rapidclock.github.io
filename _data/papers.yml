@@ -97,7 +97,20 @@ burrows-2006:
   year: 2006
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/event/osdi06/tech/burrows.html"
-  why: "Put consensus behind a lock service so that most engineers never have to run it themselves. Introduces sequencers, the fencing token."
+  why: "Chubby, Google's lock service. A small, highly available store built on Paxos that gave the rest of Google's systems leader election, naming and configuration, and an unusually frank account of how it was used."
+  tier: landmark
+  problem: |-
+    Google's large systems, the file system and Bigtable among them, each needed to elect a master and to let clients find it. Doing that correctly needs consensus. The choice was between giving every team a Paxos library to build into their own servers, or running consensus once, as a service, and letting everyone else ask it.
+  idea: |-
+    Offer a **lock service** with a file system interface. A Chubby cell is five replicas running Paxos, one of them the master. Clients see a tree of small files. Any file can be locked, and files can hold a little data, which is how an elected master advertises its address in the same step as winning.
+
+    The reasons for a service over a library are about people. Systems usually start as prototypes and gain high availability later, and a lock is easy to add to an existing program where restructuring it around a consensus library is not. Developers already understand locks. And a service lets a client with one or two replicas of its own still have a reliable election.
+
+    Locks are **coarse-grained**: held for hours or days, as with a master's leadership, never for the duration of one operation. Clients keep sessions alive with periodic messages and cache file data, with the master invalidating caches on change. Because a lock holder can be delayed, Chubby hands out **sequencers**, opaque strings naming the lock and its generation, which a server can check before acting on a request. These are fencing tokens.
+  impact: |-
+    Chubby is the direct ancestor of ZooKeeper, etcd and Consul, and of the pattern "run consensus in one small place and borrow it everywhere else". The paper's discussion of use is as valuable as the design: the service's most common use turned out to be as a name service, and developers consistently overestimated how available a lock service could be.
+  read: |-
+    Section 2 for the design and its rationale, which is the best part. Section 2.4 covers locks and sequencers. Then Section 4, on use, surprises and lessons learned. It is a paper about engineering judgement more than about algorithms.
   tracks: [distributed-systems]
 
 
@@ -365,7 +378,22 @@ gray-1978:
   year: 1978
   venue: "Operating Systems: An Advanced Course (Springer)"
   url: "https://doi.org/10.1007/3-540-08755-9_9"
-  why: "Lecture notes that defined the transaction, described two-phase commit and posed the two generals problem."
+  why: "Jim Gray's lecture notes on how a database system works inside. The standard source for two-phase commit and for the two generals problem, among much else."
+  tier: landmark
+  problem: |-
+    By the late 1970s IBM and others had built transaction processing systems that worked, and almost none of what they had learned was written down. Locking, logging, recovery after a crash and commitment across machines were craft knowledge held inside a few groups.
+  idea: |-
+    Write it all down, as a long set of course notes. Two parts matter for this track.
+
+    The first is a puzzle. Two generals on opposite hills must attack together and can communicate only by messengers who may be captured. Whatever protocol they use, the sender of the last message cannot know it arrived, so that message cannot be needed, and by repeating the argument no message can be. **No protocol gives both sides certainty** over an unreliable channel.
+
+    The second is the practical response, **two-phase commit**. Since nobody can make all parties certain at the same instant, appoint one of them coordinator and define its durable decision as the truth. Participants first promise that they are able to commit, recording that promise on disk. The coordinator then records the outcome, and from that moment the transaction is committed, whatever anyone else knows. The others learn the outcome eventually, and a participant that restarts in the prepared state asks.
+
+    The notes also set out write-ahead logging, lock modes and granularity, and recovery, in the form databases still use.
+  impact: |-
+    Much of the vocabulary of transactions comes from Gray and his colleagues: the properties later named ACID, the write-ahead log, degrees of isolation. Two-phase commit as described here is the protocol behind distributed transactions in every major database and in the XA standard. Gray received the Turing Award in 1998 for this body of work.
+  read: |-
+    These are long notes and most readers want two places. The two generals appear in the discussion of commit protocols, and the two-phase commit protocol is in Section 5.8.3. Read both together: the puzzle explains why the protocol has the shape it has.
   tracks: [distributed-systems]
 
 
@@ -375,7 +403,17 @@ gray-2006:
   year: 2006
   venue: "ACM Transactions on Database Systems"
   url: "https://doi.org/10.1145/1132863.1132867"
-  why: "Shows that two-phase commit is the zero-fault-tolerance case of a general protocol, and fixes it with Paxos."
+  why: "Gray and Lamport show that two-phase commit is the special case of a consensus-based commit protocol whose coordinator tolerates zero failures, and give the general version, Paxos Commit."
+  problem: |-
+    Two-phase commit blocks if its coordinator fails at the wrong moment. The textbook cure, three-phase commit, was complicated and its descriptions left out what happens when a failed coordinator is replaced. Meanwhile consensus algorithms solved exactly the problem of a decision surviving failures, and the two bodies of work had never been properly connected.
+  idea: |-
+    Look at what the coordinator's disk does in two-phase commit: it records one decision so that it cannot be forgotten. Replace it with consensus. In **Paxos Commit**, each participant's vote, prepared or aborted, is itself decided by a separate instance of Paxos, run on a shared group of `2F + 1` acceptors. The transaction commits exactly when every instance has chosen "prepared".
+
+    No single machine now holds the outcome. If the leader coordinating things fails, another takes over and finds every decision already recorded on a majority. The protocol keeps going with up to `F` acceptor failures. Set `F = 0`, so that there is one acceptor, and the messages are those of ordinary two-phase commit. In the failure-free case the general protocol needs no more message delays than the classic one, only more messages.
+  impact: |-
+    It is the clearest statement of how atomic commit and consensus relate, and it describes how distributed SQL databases are built: every party to a transaction is a consensus group, so "the coordinator died" stops being a case that blocks.
+  read: |-
+    Sections 1 to 4, which restate two-phase commit and derive Paxos Commit from it. It reads easily once you know both protocols. Section 6 has the comparison of costs.
   tracks: [distributed-systems]
 
 
@@ -498,7 +536,20 @@ hunt-2010:
   year: 2010
   venue: "USENIX ATC"
   url: "https://www.usenix.org/conference/usenix-atc-10/zookeeper-wait-free-coordination-internet-scale-systems"
-  why: "A small set of primitives from which locks, elections and membership can all be built by the client."
+  why: "ZooKeeper. A coordination service that offers no locks at all, only a few simple primitives from which clients build locks, elections, queues and membership themselves."
+  tier: landmark
+  problem: |-
+    Yahoo's systems needed the same things Google's did: leader election, configuration, group membership. Chubby had shown a lock service could provide them. A lock service fixes one primitive on the server, though, and blocking primitives let one slow or failed client hold up others. The authors wanted a service that exposed something more general, and that could serve a very high rate of reads.
+  idea: |-
+    A tree of small data nodes, called **znodes**, manipulated by a simple API in which no call blocks waiting for another client. Three features make it a coordination kernel. A node can be **ephemeral**: it disappears when the session of the client that created it ends, which turns "is this server alive?" into "does its node exist?". A node can be **sequential**: the service appends an ever-increasing number to its name. And a client can set a **watch** to be notified once when a node changes.
+
+    The paper shows the recipes. For a lock, each contender creates an ephemeral sequential node. The lowest number holds the lock, and each other contender watches only the node just ahead of it, so a release wakes exactly one waiter. Leader election, group membership and configuration are a few lines each.
+
+    Writes go through a leader and an atomic broadcast protocol, and are linearizable. Reads are answered by whichever server the client is connected to and may be stale, in exchange for read throughput that scales with the number of servers. Each client's own operations take effect in the order it sent them.
+  impact: |-
+    ZooKeeper became the standard coordination service of the open-source world: Hadoop, HBase and, for its first decade, Kafka were built on it. Its data model and the idea of client-side recipes carried over to etcd and Consul. Its read guarantee is also a much-cited lesson: "strongly consistent store" needs reading closely, operation by operation.
+  read: |-
+    Section 2, which gives the service, the API, the guarantees and the recipes. The lock and election recipes in Section 2.4 are the part to work through by hand. Section 4 on the implementation explains why reads are fast and when they are stale.
   tracks: [distributed-systems]
 
 

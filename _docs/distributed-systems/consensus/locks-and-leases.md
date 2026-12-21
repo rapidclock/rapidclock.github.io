@@ -77,6 +77,15 @@ A consensus-backed store with expiring keys, increasing version numbers and chan
 
 These are **coordination services**: Chubby inside Google, ZooKeeper, etcd and Consul everywhere else. They exist so that applications can borrow consensus without implementing it.
 
+## What people get wrong
+
+- **"I hold the lock" is a fact.** It is a belief about the past. The moment the lock service answered, the information started ageing, and a pause can make it arbitrarily old before you act on it.
+- **"A long enough lease fixes pauses."** It makes the bad case rarer and recovery slower. A 30-second lease means 30 seconds of nothing after every real crash, and a 31-second pause still breaks it.
+- **"Check the lease, then write."** The pause can fall between the check and the write. Only the resource being written can refuse a late write, which is what the fencing token lets it do.
+- **"Fencing lives in the lock service."** The lock service only issues the number. The check must be made by the storage, the database or the API being protected. If that resource cannot compare tokens, you do not have a correctness-grade lock.
+- **"A lock in a fast cache with a timeout is a distributed lock."** For efficiency, yes. For correctness it has no token the resource can check, and often no consensus behind it, so a failover can hand the same lock to two clients.
+- **"Locks are for mutual exclusion only."** The same lease-and-version machinery is how clusters elect leaders, publish configuration and track which servers are alive.
+
 ## Try it yourself
 
 {% include viz.html type="fencing" %}
@@ -264,18 +273,6 @@ with fencing:
   file now contains: 'report, complete'
 ```
 
-## The papers
-
-{% include paper.html id="burrows-2006" %}
-
-Chubby is Google's lock service, and this paper is unusually frank about design choices. The team offered a lock service where a consensus library would have done, because developers understand locks and tend to add high availability to a system after it is built. It provides coarse-grained locks held for hours, not milliseconds. It also describes "sequencers", which are fencing tokens under another name. The section on lessons learned, about how engineers misused the service, is as valuable as the design.
-
-{% include paper.html id="hunt-2010" %}
-
-ZooKeeper took a different approach from Chubby. It offers no locks. It offers a small set of primitives: a tree of small data nodes, nodes that vanish when their creator's session ends, nodes that get an increasing sequence number, and notifications when something changes. Locks, leader election, queues and group membership are then written as short "recipes" on the client side. The paper shows how. Its guarantees are also worth noting: writes are linearizable and reads may be stale, a trade made for read throughput.
-
-Martin Kleppmann's 2016 article "How to do distributed locking" is the standard explanation of fencing tokens and of why a lock built on Redis timeouts alone is not safe for correctness. It is the source of the diagram this page's visual is based on.
-
 ## Where it shows up
 
 - **Kubernetes** controllers elect a leader by holding a `Lease` object in etcd.
@@ -283,6 +280,14 @@ Martin Kleppmann's 2016 article "How to do distributed locking" is the standard 
 - **Apache Kafka** stamps controller requests with an epoch so that brokers ignore a deposed controller.
 - **HDFS** high availability uses ZooKeeper to choose the active NameNode and fences the old one before the new one starts.
 - **Object stores.** A conditional write, "replace this object only if it is unchanged", is fencing built into storage. See [databases on object storage](/distributed-systems/frontier/object-storage/).
+
+## The papers
+
+{% include paper.html id="burrows-2006" %}
+
+{% include paper.html id="hunt-2010" %}
+
+Martin Kleppmann's 2016 article "How to do distributed locking" is the standard explanation of fencing tokens and of why a lock built on Redis timeouts alone is not safe for correctness. It is the source of the diagram this page's visual is based on.
 
 ## Limits
 
@@ -307,4 +312,14 @@ Martin Kleppmann's 2016 article "How to do distributed locking" is the standard 
 <details class="check">
 <summary>You use a lease so that only one worker sends the daily summary email. Is fencing needed?</summary>
 <p>It would be needed for correctness, but an email server cannot check tokens. So this is an efficiency lock: occasionally two emails may go out. If that is unacceptable, make the send idempotent with a key such as the date, which the mail system, or a table of sent messages of your own, can use to drop the duplicate.</p>
+</details>
+
+<details class="check">
+<summary>A lease lasts 10 seconds and the holder renews every 3. The holder's process freezes for 12 seconds straight after a renewal. Walk through what the lock service, a second client and the storage each see, with fencing in place.</summary>
+<p>The lock service sees no renewal for 10 seconds and expires the lease. The second client takes it and receives the next token, say 8 where the first had 7, and writes with 8. The storage records 8 as the highest seen. At 12 seconds the first client wakes and writes with token 7. The storage rejects it. The first client learns from the rejection that it lost the lease.</p>
+</details>
+
+<details class="check">
+<summary>Why must fencing tokens only ever increase, even across restarts of the lock service?</summary>
+<p>The storage's whole test is "reject anything lower than the highest I have seen". If a restarted lock service began again at 1, every new and legitimate holder would be rejected, or, if the storage were also reset, an old holder with a high token would beat the new one. This is why tokens come from a consensus-backed counter, such as a log index or a version number.</p>
 </details>
