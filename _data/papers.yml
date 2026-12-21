@@ -798,7 +798,18 @@ arjovsky-2017:
   year: 2017
   venue: "ICML"
   url: "https://arxiv.org/abs/1701.07875"
-  why: "Replaced the discriminator's yes-or-no judgement with an estimate of distance between distributions, giving the generator a usable gradient and a loss that tracks quality."
+  why: "Wasserstein GAN. Replaced the discriminator's yes-or-no verdict with an estimate of how far apart the real and generated distributions are, which gives the generator a usable gradient and a loss that tracks quality."
+  tier: landmark
+  problem: |-
+    The original game has a flaw at its centre. When real and generated samples do not overlap, which is the normal state early in training, a good discriminator separates them perfectly. Its output is then flat around the fakes, and the generator receives almost no gradient. So training needed a delicate balance: a discriminator good enough to teach and not so good that it stopped. And the loss values told you nothing about how good the samples were.
+  idea: |-
+    Change what the second network estimates. Measure the gap between the two distributions by the **earth mover's distance**: picture each distribution as a pile of earth and ask how much must be moved, and how far, to turn one into the other. Unlike the measure implicit in the original GAN, this distance shrinks smoothly as the piles approach, even when they do not overlap at all.
+
+    In practice the discriminator loses its sigmoid and becomes a **critic** that outputs an unbounded score, constrained so the score cannot change too steeply between nearby points. The critic can and should be trained to near its best at every step, because a better critic now means a better gradient.
+  impact: |-
+    It gave GAN training a theory, a loss curve that actually falls as samples improve, and much greater tolerance of poor settings. The paper enforced the steepness constraint crudely, by clipping weights. A follow-up replaced that with a gradient penalty, and penalties of that family are standard in later GANs.
+  read: |-
+    Section 1, then Section 3, and Figure 2, which plots an ordinary discriminator and a critic for two separated distributions: one is flat where the fakes are, the other slopes all the way across. That figure is the argument. The proofs can be skipped.
   tracks: [ai]
 
 assran-2023:
@@ -1075,7 +1086,15 @@ dhariwal-2021:
   year: 2021
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2105.05233"
-  why: "The paper that marked diffusion overtaking GANs on image quality and variety."
+  why: "The paper that marked diffusion models overtaking GANs on image quality while covering more of the variety in the data."
+  problem: |-
+    Diffusion models trained stably and covered the data well, but their samples scored worse than the best GANs on standard benchmarks.
+  idea: |-
+    Improve the diffusion network's architecture through careful experiments, and add **classifier guidance**: during sampling, nudge each step in the direction that a classifier says makes the image look more like the wanted class. That trades some variety for fidelity, a dial GANs already had.
+  impact: |-
+    Diffusion matched or beat the best GANs on ImageNet at several resolutions, and research effort moved decisively. The large text-to-image systems of the next year were diffusion models.
+  read: |-
+    Sections 1 and 4, and the results tables.
   tracks: [ai]
 
 dosovitskiy-2020:
@@ -1144,7 +1163,15 @@ esser-2020:
   year: 2020
   venue: "CVPR, 2021 (arXiv 2020)"
   url: "https://arxiv.org/abs/2012.09841"
-  why: "VQGAN: an image autoencoder trained with an adversarial loss, the kind that later compressed images for latent diffusion."
+  why: "VQGAN. An image autoencoder trained with an adversarial loss, so that its compressed form decodes back to a sharp image. The kind of compressor latent diffusion models are built on."
+  problem: |-
+    Transformers model sequences well, but an image as a sequence of pixels is far too long.
+  idea: |-
+    First compress the image. A convolutional encoder turns it into a small grid of codes from a learned codebook, and a decoder turns the codes back into an image. Train the pair with a discriminator and a perceptual loss, so heavy compression still gives crisp reconstructions. Then train a transformer on the short code sequences.
+  impact: |-
+    Two-stage generation, a learned compressor followed by a generative model working in the compressed space, became the standard design for image and video generation. Latent diffusion uses an autoencoder of this kind.
+  read: |-
+    Sections 1 and 3.1, and the reconstruction comparisons.
   tracks: [ai]
 
 fedus-2021:
@@ -1242,7 +1269,18 @@ goodfellow-2014:
   year: 2014
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1406.2661"
-  why: "Two networks trained against each other, one generating and one judging. The origin of GANs and of the adversarial loss."
+  why: "The original GAN. Two networks trained against each other, one generating and one judging, and with them the idea of a learned loss for \"does this look real?\"."
+  tier: landmark
+  problem: |-
+    Generative models in 2014 were awkward. To train one you had to write down the probability the model assigns to each data point, and for expressive models that quantity could not be computed exactly. The workarounds were slow sampling chains or approximations, and the samples they produced tended to be blurry. Meanwhile backpropagation was producing excellent *classifiers*, and there was no obvious way to bring that success to generation.
+  idea: |-
+    Avoid computing probabilities at all. Set up a game between two networks. The generator turns random noise into a sample. The discriminator is an ordinary classifier trained to tell the generator's samples from real data. The generator is trained to make the discriminator wrong. Both are trained by backpropagation and nothing else, and the generator's gradient comes *through* the discriminator: for each fake, the direction in which it should change to look more real.
+
+    The paper proves that if both networks had unlimited capacity, the game would have a single resting point: the generator reproduces the data distribution exactly, and the discriminator, unable to tell, answers one half everywhere.
+  impact: |-
+    It started the most active line of generative modelling for the next six years, and within four of them GANs were producing photographs of people who do not exist. The model was eventually overtaken for general image generation. The idea was not: an adversarial loss is still how upscalers, speech vocoders, image compressors and fast distilled generators are made to produce sharp output.
+  read: |-
+    Sections 1 and 3, and Algorithm 1, which is the training loop of this page. Section 3 already contains the practical advice of Step 7: have the generator maximise `log D(fake)` because the original form gives too little gradient early on. Section 4's proof of the resting point is short and readable. The samples at the end are tiny and rough, which makes what followed more striking.
   tracks: [ai]
 
 greenblatt-2024:
@@ -1481,7 +1519,15 @@ huang-2025:
   year: 2025
   venue: "NeurIPS, 2024 (arXiv 2025)"
   url: "https://arxiv.org/abs/2501.05441"
-  why: "R3GAN: a simplified GAN with a better-behaved loss that compares favourably with diffusion models on standard benchmarks."
+  why: "R3GAN. Argues that GANs are not inherently hard to train: a better-behaved loss lets a simple, modern GAN compete with diffusion models on standard benchmarks."
+  problem: |-
+    GANs had a reputation for instability, and the strongest ones depended on a pile of special tricks. That made them hard to improve and easy to abandon.
+  idea: |-
+    Derive a regularised loss with convergence guarantees that addresses both dropped modes and failure to settle. With that in place, strip out the tricks and rebuild the network with current, standard components.
+  impact: |-
+    The simplified model outperforms StyleGAN2 on several image benchmarks and compares well with diffusion models, in one pass. It reopened the question of whether GANs were left behind for good reasons.
+  read: |-
+    The introduction and the section deriving the loss.
   tracks: [ai]
 
 isola-2016:
@@ -1490,7 +1536,15 @@ isola-2016:
   year: 2016
   venue: "CVPR, 2017 (arXiv 2016)"
   url: "https://arxiv.org/abs/1611.07004"
-  why: "pix2pix: a conditional GAN that turns one kind of image into another."
+  why: "pix2pix. One conditional GAN design that turns one kind of image into another: sketches to photos, maps to aerial views, day to night."
+  problem: |-
+    Each image-to-image task had its own purpose-built method and loss. A plain pixel-by-pixel loss works for all of them but gives blurry results, because when several outputs are plausible it settles on their average.
+  idea: |-
+    Train a conditional GAN. The generator sees the input image and produces the output. The discriminator sees input and output together and judges whether the pair is real. Combine its verdict with a pixel loss: the pixel loss keeps the output faithful to the input, and the discriminator keeps it sharp. The discriminator judges small patches, not the whole image.
+  impact: |-
+    It showed that one general recipe could replace many special-purpose ones, and it was widely used and extended. The pairing of a reconstruction loss with an adversarial loss became the standard pattern.
+  read: |-
+    Sections 1 and 3, and the first figure, which shows the range of tasks.
   tracks: [ai]
 
 jacobs-1991:
@@ -1568,7 +1622,18 @@ karras-2018:
   year: 2018
   venue: "CVPR, 2019 (arXiv 2018)"
   url: "https://arxiv.org/abs/1812.04948"
-  why: "StyleGAN. Photorealistic faces with controllable attributes; the high point of pure GAN image synthesis."
+  why: "StyleGAN. Photorealistic faces of people who do not exist, with separate control of coarse and fine features. The high point of pure GAN image synthesis."
+  tier: landmark
+  problem: |-
+    By 2018 GANs could produce sharp, high-resolution faces, but the generator was a black box. The random input vector affected everything at once, so there was no way to change the hair without changing the face, and the input space was tangled: nearby points could give unrelated images.
+  idea: |-
+    Redesign the generator so that the random input does not enter at the bottom. First pass it through a small network to produce a "style" vector. Start the image from a learned constant, and inject the style at *every* layer, where it rescales that layer's feature maps. Early, low-resolution layers set pose and face shape. Middle layers set features such as eyes and hairstyle. The last layers set colour and fine texture. Separate random noise is added at each layer for details like the exact placing of hairs.
+
+    Because each layer takes its own copy of the style, you can mix: coarse styles from one face, fine styles from another.
+  impact: |-
+    The images were good enough to be mistaken for photographs, and a website showing a new one on each visit was many people's first encounter with convincing synthetic media. The paper also released a dataset of 70,000 high-quality face photos that became a standard benchmark. Its successors remain a strong choice for a single kind of image, and the idea of steering a generator by modulating its layers was widely borrowed.
+  read: |-
+    Sections 1 and 2, with Figure 1 comparing a traditional generator with the style-based one. Then Figure 3, style mixing, which shows directly which layers control what. The sections on measuring disentanglement are for specialists.
   tracks: [ai]
 
 kingma-2014:
@@ -1597,7 +1662,15 @@ kong-2020:
   year: 2020
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2010.05646"
-  why: "The GAN vocoder used at the end of many text-to-speech systems."
+  why: "HiFi-GAN. A GAN vocoder that turns a spectrogram into a waveform much faster than real time, used at the end of many text-to-speech systems."
+  problem: |-
+    The best-sounding vocoders generated audio one sample at a time, tens of thousands of steps per second of speech, and were far too slow for live use. Faster ones sounded worse.
+  idea: |-
+    A convolutional generator that produces the whole waveform in one pass, trained against several discriminators. Some look at the audio at different time scales. Others look at samples spaced a fixed period apart, which catches the periodic structure that makes speech sound natural.
+  impact: |-
+    It reached quality close to recorded speech at speeds far above real time, on ordinary hardware, and became a default final stage for speech synthesis.
+  read: |-
+    Sections 1 and 2, with the architecture figure.
   tracks: [ai]
 
 krizhevsky-2012:
@@ -1624,7 +1697,15 @@ kuznedelev-2024:
   year: 2024
   venue: "arXiv"
   url: "https://arxiv.org/abs/2405.17261"
-  why: "At matched size and budget, a GAN upscaler performs comparably to or better than a diffusion one."
+  why: "A controlled comparison showing that a GAN upscaler, given the same model size and training budget, performs as well as or better than a diffusion one."
+  problem: |-
+    Diffusion-based upscalers were reported to beat GAN-based ones, but the diffusion models in those comparisons were larger and trained for longer. It was unclear whether the method or the budget was responsible.
+  idea: |-
+    Train both kinds with matched architecture, data and compute, and compare.
+  impact: |-
+    The GANs came out comparable or ahead, in a single step where diffusion needs many. A useful corrective to the assumption that the newer method is better everywhere.
+  read: |-
+    The abstract and the main results table.
   tracks: [ai]
 
 kwa-2025:
@@ -1687,7 +1768,15 @@ ledig-2016:
   year: 2016
   venue: "CVPR, 2017 (arXiv 2016)"
   url: "https://arxiv.org/abs/1609.04802"
-  why: "SRGAN: an adversarial loss makes upscaled images sharp instead of blurry."
+  why: "SRGAN. An adversarial loss makes upscaled images sharp where earlier methods gave blur."
+  problem: |-
+    Networks trained to enlarge images by minimising pixel error score well on that error and look soft. Many sharp images are consistent with one small image, and the average of them, which minimises the error, has no fine texture.
+  idea: |-
+    Add a discriminator trained to tell upscaled images from real high-resolution ones, and replace the pixel error with a comparison of features from a pretrained image network. The generator is pushed towards outputs that look like real photographs, with plausible texture, even where the exact pixels cannot be known.
+  impact: |-
+    It set the pattern for perceptual super-resolution, and GAN-trained upscalers remain in wide use for photos and video.
+  read: |-
+    Sections 1 and 2, and the figures comparing outputs.
   tracks: [ai]
 
 lee-2021:
@@ -1750,7 +1839,15 @@ li-2026:
   year: 2026
   venue: "arXiv"
   url: "https://arxiv.org/abs/2610.39539"
-  why: "One-step distillation of text-to-image models with a single adversarial objective; cited in N9's dated box."
+  why: "One-step distillation of large text-to-image models using a single adversarial objective."
+  problem: |-
+    Turning a diffusion model into a one-step generator usually needs elaborate training machinery, and purely adversarial distillation had struggled at the scale of modern text-to-image models.
+  idea: |-
+    Use one adversarial objective with a lightweight critic that works on features from a pretrained network, and stabilise it with three changes to the critic and its regularisation.
+  impact: |-
+    The authors report one-step results on two large text-to-image models that beat the multi-step teachers on a standard quality score, at a fraction of the usual training compute. These are the authors' own figures and the paper is recent.
+  read: |-
+    The abstract and the method overview.
   tracks: [ai]
 
 mikolov-2013:
@@ -1868,7 +1965,18 @@ radford-2015:
   year: 2015
   venue: "ICLR, 2016 (arXiv 2015)"
   url: "https://arxiv.org/abs/1511.06434"
-  why: "DCGAN. The architecture rules that made GANs trainable on images, and the first demonstration of meaningful directions in a generator's latent space."
+  why: "DCGAN. The architecture rules that made GANs train reliably on images, and the first demonstration that directions in a generator's input space carry meaning."
+  tier: landmark
+  problem: |-
+    The original GAN used small fully connected networks and worked on tiny images. Everyone wanted to use convolutional networks, the obvious tool for images, and attempts to do so were unstable: training diverged, or the generator collapsed to a single output.
+  idea: |-
+    A short list of design rules, found by extensive trial, that do train. Replace pooling with strided convolutions so the networks learn their own up- and down-sampling. Use batch normalisation in both networks. Remove fully connected hidden layers. Use ReLU in the generator and a leaky version in the discriminator. Train with Adam at a low learning rate and a momentum setting of 0.5, well below the usual default.
+
+    The paper then looks at what the generator learned. Moving smoothly through the input noise space gives smooth, sensible changes in the image. And arithmetic works: the vector for a smiling woman, minus a neutral woman, plus a neutral man, produces a smiling man.
+  impact: |-
+    It made GANs something anyone could train, and its rules were the starting point for nearly every image GAN that followed. The latent-arithmetic result is the image counterpart of word2vec's king and queen, and further evidence that learned representations organise concepts as directions.
+  read: |-
+    Section 3 lists the rules in half a page. Then go to the figures: the bedrooms, the walk through latent space, and the vector arithmetic on faces. The Adam momentum of 0.5 used by this page's program comes from Section 4.
   tracks: [ai]
 
 radford-2018:
@@ -1991,7 +2099,15 @@ salimans-2016:
   year: 2016
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1606.03498"
-  why: "Practical fixes for unstable training, including letting the discriminator compare samples within a batch."
+  why: "A set of practical fixes for unstable GAN training, among them letting the discriminator compare samples within a batch, and the Inception score for measuring image quality."
+  problem: |-
+    GAN training often failed to settle, and a frequent failure was collapse: the generator producing nearly the same sample every time. A discriminator that judges one sample at a time cannot notice, since each sample alone looks fine.
+  idea: |-
+    Several independent techniques. The best known is **minibatch discrimination**: give the discriminator features that describe how similar each sample is to the others in its batch, so a batch of near-identical fakes is easy to reject. Others soften the discriminator's targets or train the generator to match statistics of the discriminator's internal features.
+  impact: |-
+    The techniques became common practice, and the paper's proposed quality measure was the standard yardstick for image generators for several years.
+  read: |-
+    Section 3, which describes each technique in a paragraph or two.
   tracks: [ai]
 
 sauer-2023:
@@ -2000,7 +2116,15 @@ sauer-2023:
   year: 2023
   venue: "arXiv"
   url: "https://arxiv.org/abs/2311.17042"
-  why: "Distils a diffusion model into a one-to-four-step generator using a discriminator plus a distillation loss."
+  why: "Adversarial diffusion distillation. Turns a slow diffusion model into a generator that needs one to four steps, by training the fast student against a discriminator."
+  problem: |-
+    Diffusion models produce excellent images and need dozens of network passes to do it. Earlier ways of cutting the step count gave blurry or artefact-ridden results at one or two steps.
+  idea: |-
+    Train a student with two signals at once. A distillation loss keeps it consistent with the slow teacher model. An adversarial loss, from a discriminator, forces its few-step outputs to look like real images. The first supplies the knowledge, the second the sharpness.
+  impact: |-
+    Single-step text-to-image generation good enough for interactive, real-time use. It is the clearest example of where GAN ideas went: inside other models, as a loss.
+  read: |-
+    Sections 1 and 3, and the comparison figures.
   tracks: [ai]
 
 saunshi-2025:

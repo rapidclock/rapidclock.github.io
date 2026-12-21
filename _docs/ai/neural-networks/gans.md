@@ -92,45 +92,14 @@ Give both networks an extra input, such as a class label or a whole image, and t
 
 The lasting contribution is the **adversarial loss**: a learned judge of "does this look real?", added to whatever else a model is trained on. For general image generation from text, diffusion models ([Multimodal Models](/ai/frontier/multimodal-models/)) took over around 2021 ({% include paper.html id="dhariwal-2021" compact=true %}): they train stably, because each step is ordinary regression, and they cover the whole variety of the data. But a diffusion model needs many passes to make one image and a GAN's generator needs one. So GANs, and adversarial losses inside other models, remain wherever speed or sharpness decides.
 
-## The papers
+## What people get wrong
 
-{% include paper.html id="goodfellow-2014" %}
-
-**The problem they had.** Generative models of the time needed slow sampling procedures or approximations that blurred their output.
-
-**The idea.** Set a generator against a discriminator and train both with backpropagation alone. They show that if both had unlimited capacity the game would end with the generator reproducing the data distribution exactly and the discriminator answering one half everywhere.
-
-**What to read.** Sections 1 and 3 and Algorithm 1. Section 3 already recommends the non-saturating loss of step 7.
-
-**What it changed.** It started the most active line of generative modelling of the next six years, and gave the field the adversarial loss.
-
-{% include paper.html id="radford-2015" %}
-
-**The problem they had.** GANs with convolutional networks would not train reliably.
-
-**The idea.** A short list of architecture rules that do train, and the optimiser settings to go with them, including the low Adam momentum of 0.5 that this page's program uses.
-
-**What to read.** Section 3 (the rules) and the figures. The "vector arithmetic on faces" figure shows directions in the latent space carrying meaning, the image counterpart of [Embeddings](/ai/neural-networks/embeddings/)'s word arithmetic.
-
-**What it changed.** It made GANs something anyone could train, and its rules were the starting point for nearly every image GAN after it.
-
-{% include paper.html id="arjovsky-2017" %}
-
-**The problem they had.** With the original loss, a discriminator that is too good leaves the generator with no gradient, and the loss value says nothing about sample quality.
-
-**The idea.** Train a critic to estimate a distance between the two distributions (how much "earth" must be moved to turn one into the other). The generator's gradient stays informative and the loss tracks quality.
-
-**What to read.** Sections 1 and 3, and Figure 2. Skip the proofs.
-
-**What it changed.** It turned GAN training from folklore into something with a theory, and led to the gradient penalties used in later GANs.
-
-{% include paper.html id="karras-2018" %}
-
-**The idea.** Transform the latent vector first, then inject it at every layer of the generator as a "style", so coarse layers set pose and face shape and fine layers set hair and skin texture.
-
-**What to read.** Sections 1 and 2 and the figures.
-
-**What it changed.** Photorealistic 1024×1024 faces of people who do not exist, with controllable attributes. It is the high point of pure GAN image synthesis and the source of the public's first encounter with convincing synthetic faces.
+- **"The generator learns by looking at real data."** It never sees a real sample. Everything it knows arrives as a gradient through the discriminator.
+- **"A falling loss means the GAN is improving."** There are two losses pulling against each other, and success is a stalemate. Look at the samples.
+- **"The discriminator is the product."** It is scaffolding. After training it is usually thrown away and only the generator is kept.
+- **"A stronger discriminator makes a better generator."** A discriminator that is always certain gives a flat gradient, and the generator learns nothing. The two must stay roughly matched.
+- **"Good samples mean the model learned the data."** A collapsed generator can make flawless samples of one kind and none of the others. Quality and coverage are separate questions.
+- **"Diffusion made GANs obsolete."** For open-ended image generation, largely. Wherever one fast pass matters, a GAN or an adversarial loss inside another model is still the tool.
 
 ## Try it yourself
 
@@ -568,6 +537,18 @@ The second block is the same game with the discriminator handicapped. Coverage n
 <div class="callout callout-dated" markdown="1">
 **As of December 2026.** The widely used text-to-image and video generators are diffusion or autoregressive models; none of the leading ones is a pure GAN. GAN research continues on a smaller scale: a 2024 paper showed that a simplified, modernised GAN can be competitive with diffusion models on standard image benchmarks ({% include paper.html id="huang-2025" compact=true %}), and a 2026 paper reports distilling large text-to-image models into one-step generators with a single adversarial objective ({% include paper.html id="li-2026" compact=true %}; the authors' own results).
 </div>
+
+## The papers
+
+Four papers mark the main line. The others cited on this page have notes in the reading list.
+
+{% include paper.html id="goodfellow-2014" %}
+
+{% include paper.html id="radford-2015" %}
+
+{% include paper.html id="arjovsky-2017" %}
+
+{% include paper.html id="karras-2018" %}
 
 ## Limits
 
