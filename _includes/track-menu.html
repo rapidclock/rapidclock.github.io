@@ -1,0 +1,30 @@
+{%- comment -%}
+  The track switcher in the top bar: one entry per top-level item of
+  _data/navigation.yml (except Home), so a new track appears here as soon as
+  it is added to the navigation. The current track is the one whose URL is a
+  prefix of the page URL.
+{%- endcomment -%}
+{%- assign current_track = nil -%}
+{%- for item in site.data.navigation -%}
+{%- if item.url != '/' -%}
+{%- assign prefix = page.url | slice: 0, item.url.size -%}
+{%- if prefix == item.url -%}{%- assign current_track = item -%}{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+<div class="track-menu">
+  <button id="track-menu-btn" class="track-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="track-menu-list">
+    <span class="track-menu-kicker">Track</span>
+    <span class="track-menu-label">{% if current_track %}{{ current_track.title }}{% else %}All tracks{% endif %}</span>
+    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div id="track-menu-list" class="track-menu-list" hidden>
+    {%- for item in site.data.navigation -%}
+    {%- if item.url == '/' -%}{%- continue -%}{%- endif %}
+    <a class="track-menu-item" href="{{ item.url | relative_url }}"{% if current_track and current_track.url == item.url %} aria-current="true"{% endif %}>
+      <span class="track-menu-item-title">{{ item.title }}</span>
+      {%- if item.summary %}<span class="track-menu-item-desc">{{ item.summary }}</span>{% endif %}
+    </a>
+    {%- endfor %}
+    <a class="track-menu-item track-menu-home" href="{{ '/' | relative_url }}"><span class="track-menu-item-title">All tracks</span><span class="track-menu-item-desc">The home page: every track and where to start.</span></a>
+  </div>
+</div>
