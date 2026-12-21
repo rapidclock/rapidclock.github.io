@@ -373,11 +373,11 @@ def check_papers(pages, errors: list[str]) -> None:
         for field in ("title", "authors", "year", "url"):
             if not p.get(field):
                 errors.append(f"_data/papers.yml: '{pid}' has no {field}")
-        # The notes that explain a paper come as a set: all four or none.
-        notes = [f for f in PAPER_NOTES if f in p]
-        if notes and len(notes) < len(PAPER_NOTES):
-            missing = ", ".join(f for f in PAPER_NOTES if f not in p)
-            errors.append(f"_data/papers.yml: '{pid}' has some notes but not: {missing}")
+        # Every paper is explained: what was stuck, what it says, what it
+        # changed and how to read it.
+        missing = [f for f in PAPER_NOTES if not str(p.get(f) or "").strip()]
+        if missing:
+            errors.append(f"_data/papers.yml: '{pid}' has no notes for: {', '.join(missing)}")
         if p.get("tier") and p["tier"] != "landmark":
             errors.append(f"_data/papers.yml: '{pid}' has tier '{p['tier']}' (the only tier is landmark)")
 

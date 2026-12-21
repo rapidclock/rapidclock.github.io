@@ -375,11 +375,11 @@ lamport-2001:
 ```
 
 The four notes are Markdown. Write each paragraph on one line, with a blank
-line between paragraphs. They come as a set: the validator rejects an entry
-that has some and not others.
+line between paragraphs. Every paper has all four: the validator rejects an entry
+that is missing any of them.
 
-How much to write depends on the paper. A landmark paper gets 200 to 300
-words across the four notes. A minor one gets 80 to 120: a useful paragraph,
+How much to write depends on the paper. A landmark paper gets 250 to 350
+words across the four notes. A minor one gets 100 to 250: a useful paragraph or two,
 not a section. Rules for both:
 
 - **Explain it to someone who will not read it.** After the card, the reader

@@ -151,7 +151,7 @@ birrell-1984:
   impact: |-
     Every RPC system since, from the Unix RPC of the 1980s to today's, has stubs generated from an interface definition, a discovery mechanism and a wire protocol. The paper's statement of semantics is as lasting as its design: that "once or not at all, and you cannot tell which" is the gap that idempotency keys were invented to close.
   read: |-
-    Sections 1 to 3: the goals, the structure with stubs and runtime, and binding. Then the short passage on what happens when the server crashes or the network fails. Notice how much thought went into keeping the common case to two packets.
+    The opening sections: the goals, the structure with stubs and runtime, and binding. Then the short passage on what happens when the server crashes or the network fails. Notice how much thought went into keeping the common case to two packets.
   tracks: [distributed-systems]
 
 
@@ -242,7 +242,7 @@ cahill-2008:
   impact: |-
     It ended the trade between correctness and concurrency for a large class of systems. PostgreSQL adopted the technique as its serializable level in version 9.1, in 2011, and distributed SQL databases use relatives of it. The paper won the best paper award at SIGMOD 2008.
   read: |-
-    Sections 1 to 3: the background on snapshot isolation anomalies, the dangerous structure, and the algorithm. The evaluation shows the cost in throughput against plain snapshot isolation, which is the number to remember when deciding whether to turn serializable on.
+    The first half: the background on snapshot isolation anomalies, the dangerous structure, and the algorithm. The evaluation shows the cost in throughput against plain snapshot isolation, which is the number to remember when deciding whether to turn serializable on.
   tracks: [distributed-systems]
 
 
@@ -286,7 +286,7 @@ chandra-2007:
   impact: |-
     It changed how the field talks about consensus. The paper's frankest observation is that, once every necessary extension was in, the system ran a protocol that as a whole had never been proved correct. That admission is a direct motivation for Raft, which set out to specify the complete system, and for the heavy use of model checking and fault injection in later systems.
   read: |-
-    All of it. It is short and has no formal content. Section 4, the algorithmic challenges, and Section 5, software engineering, are the heart. Read it after you understand Multi-Paxos and before you trust any consensus library.
+    All of it. It is short and has no formal content. The sections on algorithmic challenges and on software engineering are the heart. Read it after you understand Multi-Paxos and before you trust any consensus library.
   tracks: [distributed-systems]
 
 
@@ -393,7 +393,7 @@ dageville-2016:
   idea: |-
     A **multi-cluster, shared-data** architecture in three layers that scale independently.
 
-    **Storage**: tables are stored in the cloud's object store as immutable files, each holding some thousands of rows in a compressed, column-oriented layout with a header of statistics. Since objects cannot be modified, a change writes new files, and old ones are retained.
+    **Storage**: tables are stored in the cloud's object store as immutable files, each holding a slice of the table's rows in a compressed, column-oriented layout with a header of statistics. Since objects cannot be modified, a change writes new files, and old ones are retained.
 
     **Compute**: **virtual warehouses** are clusters of stateless worker nodes that a customer creates, resizes and shuts down at will. Any number can run against the same data at once, so loading and reporting no longer contend. Workers keep recently used files on local disk purely as a cache.
 
@@ -403,7 +403,7 @@ dageville-2016:
   impact: |-
     That three-part shape, storage, compute and metadata, is now the standard architecture for analytics. The open table formats, Iceberg and Delta Lake, are the same design with the metadata layer made a public specification.
   read: |-
-    Sections 2 and 3: the argument against shared-nothing in the cloud, and the architecture. The discussion of pruning by per-file statistics is a good example of what immutability buys.
+    The early sections: the argument against shared-nothing in the cloud, and the architecture. The discussion of pruning by per-file statistics is a good example of what immutability buys.
   tracks: [distributed-systems]
 
 
@@ -513,7 +513,7 @@ demers-1987:
   impact: |-
     Every gossip-based system since, including cluster membership in Dynamo-style databases, service discovery tools and peer-to-peer networks, uses these strategies and this analysis. The death certificate is the tombstone that distributed databases and CRDTs still depend on.
   read: |-
-    Section 1 for the three strategies and the results on anti-entropy and rumour spreading. The treatment of deletion is short and worth reading closely. The final section on choosing peers by network distance can be skimmed.
+    The opening part, for the three strategies and the results on anti-entropy and rumour spreading. The treatment of deletion is short and worth reading closely. The final section on choosing peers by network distance can be skimmed.
   tracks: [distributed-systems]
 
 
@@ -557,7 +557,7 @@ dwork-1988:
   impact: |-
     "Safe always, live when the network behaves" is the contract of Paxos, Raft, Viewstamped Replication and practical Byzantine protocols alike, and all of them have the round-and-coordinator shape sketched here. The paper also worked out how many faulty processes each kind of failure allows, including the `3f + 1` requirement for nodes that may lie. It won the Dijkstra Prize in 2007.
   read: |-
-    Sections 1 and 2 for the models and the table of results. Then the basic round structure of the first protocol, enough to see locking at work. The paper covers four kinds of fault, and the crash-fault case is all you need for this stage.
+    The opening sections for the models and the table of results. Then the basic round structure of the first protocol, enough to see locking at work. The paper covers four kinds of fault, and the crash-fault case is all you need for this stage.
   tracks: [distributed-systems]
 
 
@@ -687,7 +687,7 @@ gilbert-2002:
   impact: |-
     It turned a slogan into a theorem and gave designers a precise question: when messages are lost, which requests will you refuse, or which stale answers will you give? It also showed how narrow the result is. It concerns one consistency model and one strict notion of availability, and says nothing about latency or about the time when the network is healthy.
   read: |-
-    Sections 2 and 3: the definitions and the proof for the asynchronous model, about two pages together. Reading them is the fastest cure for vague talk about CAP. Brewer's own retrospective, "CAP Twelve Years Later", is the best companion and explains why "two of three" was always misleading.
+    The definitions and the proof for the asynchronous model, about two pages together. Reading them is the fastest cure for vague talk about CAP. Brewer's own retrospective, "CAP Twelve Years Later", is the best companion and explains why "two of three" was always misleading.
   tracks: [distributed-systems]
 
 
@@ -732,7 +732,7 @@ gray-2006:
   impact: |-
     It is the clearest statement of how atomic commit and consensus relate, and it describes how distributed SQL databases are built: every party to a transaction is a consensus group, so "the coordinator died" stops being a case that blocks.
   read: |-
-    Sections 1 to 4, which restate two-phase commit and derive Paxos Commit from it. It reads easily once you know both protocols. Section 6 has the comparison of costs.
+    The first half, which restates two-phase commit and derives Paxos Commit from it. It reads easily once you know both protocols. The comparison of the two protocols' costs comes after.
   tracks: [distributed-systems]
 
 
@@ -753,7 +753,7 @@ helland-2007:
   impact: |-
     Patterns that are often presented as new, such as sagas across services, idempotent receivers, reservations in place of locks, and designing around a partition key, are all here, argued from experience. The paper is the usual citation for why microservice architectures avoid two-phase commit.
   read: |-
-    All of it. It is short and has no formulas. Read Section 2 on entities and Section 4 on messaging most carefully. The vocabulary is Helland's own and takes a page to settle into.
+    All of it. It is short and has no formulas. Read the sections on entities and on messaging between them most carefully. The vocabulary is Helland's own and takes a page to settle into.
   tracks: [distributed-systems]
 
 
@@ -863,7 +863,7 @@ howard-2016:
 
     So the requirement is only that every phase-1 quorum overlaps every phase-2 quorum. With counting quorums that is `Q1 + Q2 > N`. Phase 2 can then be made small, at the price of a large phase 1, and since phase 1 runs only when the leader changes, the steady state gets cheaper. The paper also notes that quorums need not be defined by counting at all, and gives a grid arrangement as an example.
   impact: |-
-    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was adopted in real systems and applies to Raft as much as to Paxos. It also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
+    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was taken up by later protocols and applies to Raft as much as to Paxos. It also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
   read: |-
     The whole paper is short and needs only Paxos as background. The key observation and its justification come early. The rest explores what the freedom can be used for.
   tracks: [distributed-systems]
@@ -1486,7 +1486,7 @@ shapiro-2011:
   impact: |-
     It created a field. The companion technical report catalogues designs for counters, sets, registers, graphs and sequences, and is where to look before inventing your own. CRDTs now run in distributed databases, in collaborative editors and in local-first applications.
   read: |-
-    Sections 2 and 3: the system model and the two styles with their convergence conditions. Work through the counter and set examples and check the three merge properties yourself. Then use the technical report as a reference.
+    The first half: the system model and the two styles with their convergence conditions. Work through the counter and set examples and check the three merge properties yourself. Then use the technical report as a reference.
   tracks: [distributed-systems]
 
 
@@ -1509,7 +1509,7 @@ taft-2020:
   impact: |-
     It documents the design that most open distributed SQL systems follow, and it is honest about the trade against Spanner: weaker clock assumptions, bought with occasional restarts and a dependence on a configured offset bound.
   read: |-
-    Sections 2 and 3: the architecture and the transaction model. The treatment of uncertainty intervals in Section 4 is the clearest explanation of what ordinary clocks cost. If you read one paper to understand how these databases work in practice, read this one.
+    The sections on the architecture and on the transaction model. The treatment of clocks and uncertainty intervals that follows is the clearest explanation of what ordinary clocks cost. If you read one paper to understand how these databases work in practice, read this one.
   tracks: [distributed-systems]
 
 
@@ -1529,7 +1529,7 @@ thomson-2012:
   impact: |-
     Calvin showed that the layered Spanner design is a choice. Its descendants include commercial systems built directly on it, and the broader idea, order first and execute deterministically, appears wherever a replicated log feeds state machines, from event-sourced services to some of the newest cloud databases.
   read: |-
-    Sections 1 to 3 for the argument and the architecture. Read it straight after Spanner, published the same year, and list what each design makes easy and what each makes impossible.
+    The opening sections, for the argument and the architecture. Read it straight after Spanner, published the same year, and list what each design makes easy and what each makes impossible.
   tracks: [distributed-systems]
 
 
@@ -1662,7 +1662,7 @@ zhou-2021:
   impact: |-
     FoundationDB's reputation for reliability, and the authors' attribution of it to simulation, started a movement. Newer databases are built simulator-first, and tools exist that provide deterministic simulation for software not written for it.
   read: |-
-    Section 2 for the architecture, then the section on simulation testing, which is the argument for building the simulator first. Read the lessons at the end as well.
+    The design section for the architecture, then the section on simulation testing, which is the argument for building the simulator first. Read the lessons at the end as well.
   tracks: [distributed-systems]
 
 # ---- AI and LLMs track ----
