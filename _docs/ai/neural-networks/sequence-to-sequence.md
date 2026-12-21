@@ -16,60 +16,77 @@ papers:
 
 ## The problem
 
-One recurrent cell reading left to right gives one memory per step. Real tasks ask for more. Labelling each word of a sentence needs the words on both sides. Translation needs an output of a different length from the input, in a different order. How are cells combined to do that, and what breaks?
+A gated cell reading left to right gives you one memory per step. Two everyday tasks need more than that.
+
+**Labelling.** Is "bank" in this sentence a noun or a verb? "I bank with them" and "the bank is closed" differ in the words that come *after*. A left-to-right reader has to decide before it has seen them.
+
+**Translating.** "The black cat" becomes "le chat noir". The output has its own length and its own word order. There is no step-by-step alignment where output word 2 comes from input word 2, so a network that emits one output per input cannot do it.
+
+How do you combine cells to handle both? And when you do, what breaks? The answer to the second question is the reason attention was invented.
 
 ## Building the idea
 
 ### Step 1: Stack layers
 
-Feed the sequence of hidden states from one recurrent layer into a second as its input sequence. In the program, six steps of 9 numbers become six steps of 16, then six steps of 16 again. Lower layers tend to track short-range detail and higher layers longer structure. Several layers on top of each other are called a **stacked** (or deep) RNN.
+A recurrent layer turns a sequence of inputs into a sequence of hidden states. That output is itself a sequence, so feed it to a second recurrent layer as *its* input.
+
+In the program, six steps of 9 numbers become six steps of 16, then six steps of 16 again. As with the layers of any deep network, the first tends to track local detail and later ones longer-range structure. Several layers on top of each other make a **stacked**, or deep, RNN.
 
 ### Step 2: Read in both directions
 
-At word 3, a left-to-right network knows nothing about word 4. When the whole input is available up front, run a second network right to left and join the two memories at each position. The result is a **bidirectional** RNN. The program shows the difference directly: change the input at position 4 and, with one direction, only the outputs at positions 4 and 5 move; with both, every position moves. A bidirectional network cannot generate text, because while generating there is no right-hand side to read yet.
+At word 3, a left-to-right network knows nothing about word 4. If the whole input is available before any answer is due, there is a simple fix: run a second network from right to left, and at each position join the two memories. Each position now has a summary of everything before it *and* everything after. This is a **bidirectional** RNN.
+
+The program shows the difference directly. Change the input at position 4 of a six-step sequence. With one direction, only the outputs at positions 4 and 5 change. With both, every position changes, because the backward network carries the news leftwards.
+
+One restriction follows at once. A bidirectional network cannot write text. While generating, the right-hand side does not exist yet.
 
 ### Step 3: Encoder and decoder
 
-To turn one sequence into another, use two networks. The **encoder** reads the source, and its final memory becomes the starting memory of the **decoder**, which writes the output one item at a time, feeding each output back in as its next input. This arrangement is **sequence to sequence** (seq2seq). In 2014 it matched the best hand-built translation systems.
+For translation, split the job between two networks.
+
+The **encoder** reads the source sentence and produces nothing along the way. Its final memory is a summary of the whole sentence. That summary becomes the starting memory of the **decoder**, which writes the output one item at a time, feeding each item it produces back in as its next input, until it emits an end marker.
+
+The two halves are free to have different lengths, different vocabularies and different word orders. This arrangement is **sequence to sequence**, or seq2seq. In 2014 a network of this kind, with no linguistic knowledge built in, matched translation systems that had taken a decade of engineering.
 
 ### Step 4: Train with a teacher
 
-During training the decoder's input at each step is the correct previous item, whatever the decoder itself just predicted. That is **teacher forcing**. It keeps early mistakes from derailing the rest of the sequence while the model is still poor. When the model is used there is no teacher, so each prediction is fed back in; taking the single likeliest item each time is **greedy decoding** ([Sampling: Choosing the Next Token](/ai/transformers/sampling/) covers the alternatives).
+A decoder's inputs are its own previous outputs. Early in training those outputs are rubbish. If word 1 is wrong, the decoder is asked to continue from a wrong start, and learns little from the attempt.
+
+So during training, cheat. At each step feed the decoder the *correct* previous item, whatever it actually predicted. This is **teacher forcing**. Every step gets a sensible input and a useful lesson.
+
+When the model is used there is no teacher, and each prediction really is fed back in. Taking the single likeliest item each time is **greedy decoding** ([Sampling: Choosing the Next Token](/ai/transformers/sampling/) covers the alternatives).
+
+The teacher's input must be shifted by one: to predict item 3, the decoder is shown items 1 and 2. Get the shift wrong and the decoder is shown the answer it is supposed to predict. The experiment below does exactly that.
 
 ### Step 5: Measure the bottleneck
 
-The program trains an encoder-decoder on the simplest possible translation, reproducing the source, and counts perfect copies:
+Look again at Step 3. *Everything* the decoder knows about the source passes through one vector of fixed size. A four-word sentence and a forty-word one get the same number of numbers.
+
+Does that matter? Measure it. The program trains an encoder-decoder on the easiest translation there is, copying the source exactly, and counts perfect copies:
 
 | Memory size | Length 4 | Length 8 | Length 12 |
 | --- | --- | --- | --- |
 | 8 numbers | 89% | 3% | 0% |
 | 32 numbers | 94% | 24% | 0% |
 
-Short sequences come through and long ones do not, and a larger memory only moves the cliff. The whole source, however long, has to fit through one fixed-size vector, and the decoder sees nothing else. This is the **bottleneck**.
+Short sequences get through. Long ones do not. Making the memory four times larger moves the cliff a little and does not remove it.
+
+This is the **bottleneck**, and it showed up in real translation exactly as it does here: quality fell as sentences got longer.
 
 ### Step 6: The question that leads to the next section
 
-What if the decoder could look back at every encoder state, and choose which ones matter for the item it is producing now? That is attention ([Attention](/ai/transformers/attention/)).
+The encoder computed a memory at *every* position of the source. The decoder is given only the last one, and the rest are thrown away.
 
-## The papers
+What if the decoder could look back at all of them, and at each step choose the ones that matter for the word it is writing now? Then nothing would need to be squeezed through a single vector. That idea is [Attention](/ai/transformers/attention/).
 
-{% include paper.html id="sutskever-2014" %}
+## What people get wrong
 
-**The idea.** One four-layer LSTM encodes the input into a vector, another decodes the output from it. No hand-built linguistic pipeline. A detail that helped: feeding the source sentence in reverse, which shortens the distance between matching words.
-
-**What to read.** Sections 1 to 3; it is eight pages.
-
-**What it changed.** It showed a single neural network could do translation end to end, and it exposed the fixed-vector bottleneck that attention then removed. The encoder-decoder arrangement itself appeared a few months earlier in {% include paper.html id="cho-2014" compact=true %}.
-
-{% include paper.html id="schuster-1997" %}
-
-**The problem they had.** In speech recognition, the sounds that follow help identify the sound being heard, and a one-way network cannot use them.
-
-**The idea.** Two networks, one per direction, with their states joined.
-
-**What to read.** Sections I and II.
-
-**What it changed.** Bidirectional LSTMs became the standard encoder for any task where the full input is known. The line continues to ELMo ({% include paper.html id="peters-2018" compact=true %}), which pre-trained stacked bidirectional LSTMs on plain text to get word vectors that depend on context, and from there to BERT ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)).
+- **"A bigger memory vector fixes the bottleneck."** It moves the cliff. Any fixed size is too small for a long enough input.
+- **"Bidirectional is simply better."** Only when the whole input exists before an answer is needed. It cannot generate, and it cannot work on a live stream.
+- **"The encoder translates and the decoder tidies up."** The encoder only summarises. All of the writing is the decoder's.
+- **"Teacher forcing is how the model runs."** It is a training aid. In use, the model continues from its own outputs, mistakes included.
+- **"A low training loss means the decoder works."** With the teacher's input off by one position the loss is nearly zero and the model is useless. Always test by decoding without the teacher.
+- **"Encoder and decoder are RNN ideas."** The words carried straight over to transformers. BERT is an encoder. GPT is a decoder.
 
 ## Try it yourself
 
@@ -526,6 +543,14 @@ The table is the bottleneck in numbers. With 8 numbers of memory, the trained mo
 - **Speech recognition and tagging.** Bidirectional LSTMs labelled sounds and words wherever the whole input was available before an answer was needed.
 - **The transformer's vocabulary.** "Encoder", "decoder", teacher forcing and greedy decoding all carry over unchanged to [The Transformer](/ai/transformers/transformer-architecture/) and [Sampling: Choosing the Next Token](/ai/transformers/sampling/). BERT is an encoder, GPT is a decoder.
 
+## The papers
+
+The encoder-decoder first appeared a few months before the first paper below, in {% include paper.html id="cho-2014" compact=true %}. The second paper's line of work led to ELMo ({% include paper.html id="peters-2018" compact=true %}) and from there to BERT.
+
+{% include paper.html id="sutskever-2014" %}
+
+{% include paper.html id="schuster-1997" %}
+
 ## Limits
 
 - One fixed-size vector between encoder and decoder limits what can be carried across, as measured above.
@@ -537,20 +562,25 @@ The table is the bottleneck in numbers. With 8 numbers of memory, the trained mo
 
 <details class="check">
 <summary>Why can a bidirectional RNN label words but not write a story?</summary>
-<p>Labelling has the whole sentence available. Writing has no right-hand context to read yet.</p>
+<p>Labelling has the whole sentence available, so a right-to-left pass has something to read. When writing, the words to the right have not been produced yet.</p>
 </details>
 
 <details class="check">
 <summary>In encoder-decoder translation, what limits quality on long inputs?</summary>
-<p>The entire source must be compressed into one fixed-size vector.</p>
+<p>The whole source must fit in one fixed-size vector, the encoder's final memory. The longer the input, the more is lost.</p>
 </details>
 
 <details class="check">
 <summary>What is teacher forcing, and what goes wrong if the decoder input is not shifted by one position?</summary>
-<p>The decoder is fed the correct previous item during training. Unshifted, it is fed the very item it must predict, so training looks perfect and the model is useless.</p>
+<p>Feeding the decoder the correct previous item during training, whatever it predicted. Without the shift it is fed the very item it must predict, learns to copy its input, and fails when no answer is supplied.</p>
 </details>
 
 <details class="check">
 <summary>Raising the memory from 8 to 32 numbers helped at length 8 and not at 12. What does that tell you?</summary>
-<p>A bigger vector moves the limit without removing it; the design needs a way to look back at the source.</p>
+<p>Capacity is the limit, and more capacity only postpones it. The design needs changing, not the size.</p>
+</details>
+
+<details class="check">
+<summary>The encoder computes a memory at every source position. How many of them does the decoder get to use, and what does that suggest?</summary>
+<p>One, the last. The others are discarded. Letting the decoder consult all of them, choosing what is relevant at each step, removes the bottleneck. That is attention.</p>
 </details>

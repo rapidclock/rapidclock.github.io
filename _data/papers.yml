@@ -1851,7 +1851,15 @@ peters-2018:
   year: 2018
   venue: "NAACL"
   url: "https://arxiv.org/abs/1802.05365"
-  why: "ELMo: stacked bidirectional LSTMs pre-trained on plain text, the bridge from recurrent networks to BERT."
+  why: "ELMo. Word vectors that change with the sentence, taken from a bidirectional LSTM language model trained on plain text. The step between word2vec and BERT."
+  problem: |-
+    Embeddings such as word2vec give each word one vector, whatever the sentence. "bank" by a river and "bank" for money get the same numbers.
+  idea: |-
+    Train a deep bidirectional LSTM as a language model on a large body of unlabelled text. Then, for any task, run the sentence through it and use its internal states as the word vectors, so each word's vector depends on the whole sentence around it.
+  impact: |-
+    Adding these vectors to existing systems improved the state of the art on six different language tasks at once. It was strong evidence that pre-training a language model on raw text and reusing it transfers widely, the idea BERT and GPT took to its conclusion within the year.
+  read: |-
+    Sections 1 and 3. The table of results across tasks is the argument.
   tracks: [ai]
 
 radford-2015:
@@ -2018,7 +2026,15 @@ schuster-1997:
   year: 1997
   venue: "IEEE Transactions on Signal Processing"
   url: "https://doi.org/10.1109/78.650093"
-  why: "Two recurrent networks, one reading in each direction, joined at every position. The standard encoder wherever the whole input is available."
+  why: "The bidirectional recurrent network: run one network forwards and one backwards over the input, so every position sees both its past and its future."
+  problem: |-
+    In speech recognition, the sounds that follow a sound help identify it. A recurrent network reading left to right cannot use them. The usual workaround was to delay the output by a few steps, which gives a short, fixed glimpse of the future and asks the network to hold everything in the meantime.
+  idea: |-
+    Split the hidden units into two groups. One group reads the sequence forwards, the other backwards, and the two are not connected to each other. The output at each position is computed from both. Each position then has a summary of the whole sequence on either side of it, and the whole arrangement trains with ordinary backpropagation through time.
+  impact: |-
+    Bidirectional LSTMs became the standard encoder for any task where the full input is available first: speech recognition, tagging words, reading the source sentence in translation. The idea that a word's representation should depend on context in both directions runs through ELMo to BERT.
+  read: |-
+    Sections I and II, which give the motivation and the architecture. The experiments on phoneme classification confirm the gain and need only a glance.
   tracks: [ai]
 
 sennrich-2016:
@@ -2145,7 +2161,18 @@ sutskever-2014:
   year: 2014
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1409.3215"
-  why: "An encoder network squeezes a sentence into one vector, a decoder unrolls it into another language. Its bottleneck motivated attention."
+  why: "Showed that two LSTMs, one reading and one writing, could translate between languages as well as systems built from years of linguistic engineering. It also exposed the fixed-vector bottleneck that attention was invented to remove."
+  tier: landmark
+  problem: |-
+    Deep networks in 2014 were excellent when the input and output had fixed sizes: an image in, a label out. Translation has neither. A sentence of any length must become a sentence of some other length, with the words rearranged. The working systems of the day were pipelines of separately built parts: word alignment, phrase tables, reordering rules, a language model.
+  idea: |-
+    Use one LSTM to read the source sentence, one word at a time, into a single vector of fixed size. Use a second LSTM, started from that vector, to write the translation word by word until it produces an end-of-sentence marker. Train the pair together on sentence pairs, with no other knowledge of either language. The networks were deep, four layers each.
+
+    One trick mattered a great deal: feed the source sentence in *reverse*. The first words of the source then sit right next to the first words of the translation, so the early links are short and easy to learn. It raised the translation score from 25.9 to 30.6.
+  impact: |-
+    On English to French the system scored 34.8 BLEU, a standard measure of translation quality, against 33.3 for a strong conventional baseline. A general-purpose network had matched a specialised pipeline, and within two years neural translation had replaced the old approach in production. The paper also made the weakness of its own design plain: a whole sentence must fit in one vector. The reversal trick is a workaround for exactly that, and attention is the cure.
+  read: |-
+    Sections 1 to 3. The paper is about nine pages. Section 3.3 on reversing the source is worth reading slowly, because the authors' explanation for why it helps is the first hint of what attention would do properly. The figure plotting sentence vectors, where sentences with the same meaning cluster together, is the paper's most memorable image.
   tracks: [ai]
 
 sutton-2019:
