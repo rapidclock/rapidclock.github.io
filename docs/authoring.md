@@ -443,6 +443,8 @@ export default {
   of playing from the start. It can also set `frames.set = { field: value }`
   to move an input to match what it did (a click that picks a token also moves
   the slider that picks tokens), so the next rebuild keeps the choice.
+  An action that continues a paused run (approving a step, say) sets
+  `frames.playFrom = n` instead: the visual jumps to frame `n` and plays on.
 - `code` must exist at module level for the pseudocode panel to appear. Keep
   lines under about 27 characters and avoid blank lines.
 

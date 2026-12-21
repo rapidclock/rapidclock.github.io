@@ -962,8 +962,13 @@ class Player {
     this.setFrames(frames);
     // An action that redraws the same run (a display toggle) can return
     // frames with `startAt` set: show that frame instead of replaying.
+    // `playFrom`: jump to that frame, then play on from there (an action that
+    // continues a paused run, such as approving a step).
     if (Number.isInteger(frames.startAt)) this.go(frames.startAt, true);
-    else if (frames.length > 1) this.play();
+    else if (Number.isInteger(frames.playFrom)) {
+      this.go(frames.playFrom, true);
+      if (frames.playFrom < frames.length - 1) this.play();
+    } else if (frames.length > 1) this.play();
   }
 
   showError(err) {

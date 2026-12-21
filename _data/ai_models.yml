@@ -1,0 +1,25 @@
+# Later models for the "Show later models" toggle on /ai/llms/gpt-1-2-3/
+# (assets/js/viz/scale-timeline.js). Add a model by adding an entry; the
+# visual needs no change. Only published figures: parameters, training
+# tokens and context length as the model's own paper reports them.
+# `active` is for mixture-of-experts models: parameters used per token.
+# Checked December 2026.
+- name: "Chinchilla"
+  year: 2022
+  params: 70000000000
+  tokens: 1400000000000
+  context: 2048
+  source: "https://arxiv.org/abs/2203.15556"
+- name: "Llama 3.1 405B"
+  year: 2024
+  params: 405000000000
+  tokens: 15600000000000
+  context: 131072
+  source: "https://arxiv.org/abs/2407.21783"
+- name: "DeepSeek-V3"
+  year: 2024
+  params: 671000000000
+  active: 37000000000
+  tokens: 14800000000000
+  context: 131072
+  source: "https://arxiv.org/abs/2412.19437"

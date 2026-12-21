@@ -64,20 +64,13 @@ Context windows of a million tokens tempt you to paste everything. It works for 
 
 ## Try it yourself
 
-TODO-TRY rag-pipeline
+{% include viz.html type="rag-pipeline" %}
 
-<!--SPEC
-Stage 760×420. Left: a 2D "embedding space" with about 20 dots, one per
-document chunk, clustered by topic (refunds, shipping, accounts, opening
-hours); positions are hand-placed in the module to be meaningful. Right: the
-prompt being assembled.
+Twenty chunks of a small help centre sit on a map where chunks about the same thing are close together; in a real system each would be a vector from an embedding model, and this hand-made map stands in for one. Each frame is one step: score the chunks against the question, take the top k, build the prompt, and answer from it. Keyword retrieval is the program's TF-IDF. The answers are written in advance for whatever was retrieved; no model is called.
 
-- Fields: question (select from six, including "When do I get my money back?"), retrieval method (Keyword, Embedding, Hybrid), `k` (`range` 1 to 5), chunk size (Small, Large).
-- Frames: (1) the question appears as a dot (amber) in the space, or, in keyword mode, its words are highlighted and matching chunks light up by word overlap; (2) lines to the `k` nearest chunks, labelled with scores; (3) the chosen chunks fly into the prompt panel as `[1]`, `[2]`; (4) the prompt is shown in full; (5) a fixed, pre-written answer appears with citations highlighted and linked back to the chunks.
-- Failure presets: "No shared words" (keyword mode retrieves nothing; the caption explains); "Answer split across two chunks" (small chunks retrieve half the answer); "Distractor" (a near-duplicate outdated policy is retrieved alongside the current one, `warn`).
-- Panel: retrieved passages relevant out of `k`; tokens in the prompt.
-
-Things to try: ask the money-back question in each retrieval mode; raise `k` until a distractor enters; switch chunk size on the split-answer preset. SPEC-->
+1. Ask "When do I get my money back?" with each retrieval method. Keyword search finds nothing, because no chunk uses the words "money" or "back"; embedding and hybrid retrieval find the refunds chunk by meaning.
+2. Ask whether the shop is open on Saturday, with keyword retrieval, and raise k from 2 to 4. An outdated policy enters the prompt and the answer has to report a contradiction. More context is not free.
+3. Ask the two-part returns question with small chunks and k = 2: the answer covers only half of it. Switch to large chunks: each retrieved passage now carries two sentences, and both halves arrive.
 
 ## Getting the data ready
 
@@ -326,13 +319,7 @@ Answer:
 hits for 'When do I get my money back?': []
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`g4_rag.py`: index five documents, retrieve for a question, print the
-assembled prompt, then show the vocabulary-mismatch failure (an empty hit
-list).
-INCODE-->
+The question shares "refunds" with the refunds document and "gift cards" with the gift-card document. "Gift" and "cards" are rarer in the collection than "refunds", so TF-IDF ranks the gift-card document first (0.50) and the refunds one second (0.13). The prompt is just those two passages, numbered so the answer can cite them, plus the question. The last line is the classic failure: "When do I get my money back?" shares no word with any document, so keyword retrieval returns nothing at all, even though the refunds document is exactly the answer.
 
 ## Where it shows up
 

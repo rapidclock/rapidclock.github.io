@@ -60,10 +60,8 @@ Latency, cost, consistency, refusal behaviour, honesty about uncertainty, and sa
 **As of December 2026.**
 
 - Saturated or near it: MMLU, GSM8K, HumanEval, GPQA Diamond (top scores 96% and above), the original SWE-bench Verified.
-- In active use for frontier models: Humanity's Last Exam (top about 74%), Terminal-Bench 4, OSWorld 2 (computer use, top about 89%), FrontierMath's hardest tiers and open problems, long-horizon software suites, and METR's time-horizon measurements.
+- In active use for frontier models: Humanity's Last Exam (top about 74% with tools), Terminal-Bench 4, OSWorld 2.x (computer use, top about 89% on version 2.1; vendors report different versions, so compare like with like), FrontierMath's hardest tiers and open problems, long-horizon software suites, and METR's time-horizon measurements.
 - Evaluation integrity is itself a research topic: METR found reward hacking (passing a task's checks without doing the task) concentrated in the newest, strongest agents, and scores such runs as zero. It also notes that most of its human-time figures are researcher estimates, not measured.
-
-See `90-research-notes-2026.md` for sources and confidence.
 
 <!-- /callout-dated -->
 
@@ -81,19 +79,13 @@ See `90-research-notes-2026.md` for sources and confidence.
 
 ## Try it yourself
 
-TODO-TRY eval-noise
+{% include viz.html type="eval-noise" %}
 
-<!--SPEC
-Stage 720×380. Two horizontal bars with error whiskers for models A and B,
-on an axis from 50% to 100%. Below: a strip of small squares, one per test
-question, coloured by whether each model got it right.
+Two simulated models with known true accuracy (the blue ticks) answer a randomly drawn benchmark. The bars are their scores on this draw, the whiskers are bootstrap 95% intervals computed as in the program below, and the dots are the scores on twenty fresh draws of the benchmark. "Re-sample the benchmark" draws a new test set.
 
-- Fields: number of questions (`range`, 20 to 5,000, log scale, live), true accuracy of A and B (two `range` sliders), "Re-sample the benchmark" action (seeded; redraws which questions each model gets right).
-- Panels: observed scores, 95% intervals, "A ahead in N of the last 20 resamples".
-- Second mode, "Contamination": a slider leaks a fraction of the test questions into model B's training; B's score rises while its true accuracy marker stays put.
-- Caption adapts: "With 100 questions, a 3-point true difference is invisible: B came out ahead in 7 of 20 resamples."
-
-Things to try: with true accuracies 72% and 75%, find the benchmark size at which A stops winning resamples; set both to 75% and see how often one "beats" the other by three points anyway. SPEC-->
+1. With true accuracies 72% and 75%, slide the number of questions up from 100. Find the size at which B wins all twenty draws.
+2. Set both true accuracies to 75%. Count how often one model still "beats" the other by three points or more at 100 questions.
+3. Switch to Contamination and leak 30% of the questions into B's training. B's score jumps while its true accuracy stays put; rescoring on the unleaked questions brings it back.
 
 ## Getting the data ready
 
@@ -233,12 +225,9 @@ n=  1000  A=0.699 [0.670, 0.728]  B=0.737 [0.710, 0.764]  overlap
 n= 10000  A=0.718 [0.710, 0.727]  B=0.746 [0.738, 0.755]  clearly apart
 ```
 
-TODO-INCODE
+The program draws two simulated models whose true accuracies differ by three points, at three benchmark sizes, and puts a bootstrap interval on each score. `interval` does the whole bootstrap in one NumPy line: `rng.integers(0, n, (draws, n))` picks 5,000 resampled test sets at once, each a list of `n` question indices drawn with replacement, and `.mean(axis=1)` scores each one. The 2.5th and 97.5th percentiles of those scores are the interval.
 
-<!--INCODE
-`g6_eval_noise.py`: bootstrap confidence intervals for two simulated models
-at three benchmark sizes.
-INCODE-->
+At 100 questions the intervals are about 18 points wide and overlap. At 1,000 they are about 6 points wide and still overlap. Only at 10,000 questions does a three-point gap stand clear of the noise. The pseudocode adds what the program leaves out for a real system: several runs per question, because sampled outputs vary, and comparing the two systems on the same questions so the difference gets its own interval.
 
 ## Where it shows up
 

@@ -63,20 +63,13 @@ Hosted fine-tuning APIs for large models use adapter methods like this under the
 
 ## Try it yourself
 
-TODO-TRY lora
+{% include viz.html type="lora" %}
 
-<!--SPEC
-Stage 720×400. Three matrices drawn as `cell` grids: `W` (16×16, muted,
-with a padlock label), the target change `ΔW` (what full fine-tuning would
-learn), and the product `B @ A` with `B` (16×r) and `A` (r×16) drawn beside
-it at their true proportions.
+Three 16 × 16 matrices, shaded teal for positive numbers and rose for negative. W is the frozen pretrained matrix. ΔW is the change the new task needs. B @ A is what LoRA learns: the product of a tall, thin B and a short, wide A, drawn at their true proportions. Press Train and watch B @ A grow towards ΔW while W never changes.
 
-- Fields: rank `r` (`range` 1 to 8, live), "true rank of the change" (1, 2, 4, full), "Train" plays gradient-descent frames (the `B @ A` grid converges toward `ΔW`).
-- Panels: trainable parameters (`2 × r × 16` against 256), remaining error, and the same count scaled to a real 4,096-wide matrix.
-- When the adapter's rank is below the true rank of the change, the error plateaus above zero and the caption says so.
-- "Merge" action: `W` and `B @ A` slide together into one grid of the original size.
-
-Things to try: set the true rank to 2 and find the smallest `r` that reaches zero error; set the true rank to "full" and see that no small `r` suffices; merge, and note the result has no extra parameters. SPEC-->
+1. Set the true rank of the change to 2 and find the smallest adapter rank r that gets the error to zero. Every rank from 2 upwards works; rank 1 stalls at 31%.
+2. Set the true rank to Full. No adapter rank up to 8 gets the error to zero: a change that touches every direction needs a full matrix. LoRA works in practice because the changes fine-tuning makes turn out to be low-rank.
+3. Train to zero error, then press Merge. W and B @ A become one matrix of the original shape: the adapter costs nothing when the model runs.
 
 ## Getting the data ready
 
@@ -245,13 +238,7 @@ at d=4096, rank 8: 65,536 instead of 16,777,216 (0.39%)
 merged matrix has the original shape: (64, 64)
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`g3_lora.py`. Point out the three properties visible in the output: the
-error falls to zero, only 6.2% of the numbers were trained, and the merged
-matrix has the original shape.
-INCODE-->
+The output shows the three properties that made LoRA the default way to fine-tune. The error falls to zero, because the change the task needs has rank 2 and so does the adapter. Only 256 of the 4,096 numbers were trained (6.2%), and at real scale, a 4,096-wide matrix with rank 8, the share falls to 0.39%. And the merged matrix has the original 64 × 64 shape, so the fine-tuned model is exactly as fast as the original.
 
 ## Where it shows up
 

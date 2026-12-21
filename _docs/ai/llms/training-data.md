@@ -68,16 +68,13 @@ Turning a base model into an assistant ([From Base Model to Assistant](/ai/llms/
 
 ## Try it yourself
 
-TODO-TRY data-funnel
+{% include viz.html type="data-funnel" %}
 
-<!--SPEC
-Stage 720×380, two modes.
+This runs the program's pipeline, ported to JavaScript, on the program's twelve documents. Each frame moves the cards one stage to the right; a card that is dropped stops in the column that dropped it, turns rose and says why. The counts above the columns are the program's: 12, 11, 10, 7, then 6 for training and 1 for validation. Near copies mode compares any two texts the way the near-duplicate step does.
 
-- **Funnel mode.** The program's twelve documents as cards on the left and the stages as columns. Each frame moves the cards one stage; a dropped card stops in its column, turns rose and shows its reason ("exact copy of 1", "repetitive"). A counter under each column gives the survivors: 12, 11, 10, 7, then 6 and 1.
-- **Near-copy mode.** Two short texts in editable fields. Shared shingles are highlighted in both, and the panel shows the exact Jaccard similarity and the MinHash estimate. Field: threshold (`range`, 0.3 to 0.95, live), with the verdict "kept" or "dropped as a near copy".
-- The module runs the program's functions ported to JavaScript.
-
-Things to try: in near-copy mode, add one sentence to a copy and watch the similarity; find how much must change before a copy survives at threshold 0.7; in funnel mode, decide for each dropped card whether you agree. SPEC-->
+1. In the pipeline, decide for each dropped card whether you agree. Would you have kept the "Share this page!" version and dropped the plain one instead?
+2. In near copies mode, add a sentence of your own to text B and watch the overlap fall. Find how much must change before the copy survives at threshold 0.7.
+3. Compare the exact overlap with the estimate from the 64-number signatures. The estimate is close but not exact; it can be computed for every page on the web without ever comparing two texts directly.
 
 ## Build it by hand
 
@@ -464,13 +461,7 @@ training text: 553 tokens, vocabulary 41, 17 windows of 32
 chat example: 75 characters, loss counted on 24 of them (the assistant's reply)
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`d2_text_data.py` uses only the standard library. It prints the funnel's
-counts with the reason for each quality drop, one scrubbed line, the number
-of training windows, and the masked chat example.
-INCODE-->
+Read the output as the funnel. Twelve documents become eleven when the exact copy goes (it differed only in markup and spacing), and ten when the near copy goes: it shares 81% of its 3-word fragments with the first, and the 64-number signatures estimate 77% without comparing the texts directly. Three more fail the quality rules, each for its own reason, and the e-mail address in the café document is replaced by a placeholder. The split is decided by each document's fingerprint, so it never changes between runs. Then the training text becomes 17 windows of 32 characters, each target the input shifted one character left. Finally, the chat example: the loss counts only the 24 characters of the assistant's reply, not the question.
 
 ## Where it shows up
 

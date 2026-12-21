@@ -91,18 +91,13 @@ At run time a model sees, in order of authority: what it was trained to do, the 
 
 ## Try it yourself
 
-TODO-TRY assistant-pipeline
+{% include viz.html type="assistant-pipeline" %}
 
-<!--SPEC
-Stage 760×420. A stepped diagram with a running example prompt ("Explain what
-a mutex is to a ten-year-old").
+Seven frames, one per stage of turning a text predictor into an assistant, all on one request. The answers are fixed text and no language model is called, but the reward model is real: a tiny one that scores answers by three features (right for the audience, flattery, length), starts out as if trained on many other people's comparisons, and learns from yours.
 
-- Frames: (1) base model: the prompt and three sampled continuations, two of which are useless (another question; a forum post), shown as cards with `warn` state; (2) chat template: the prompt is wrapped in role tokens, shown token by token; (3) instruction tuning: example conversations flow into the model; the three continuations are replaced by three on-task answers of varying quality; (4) comparison: two answers side by side, a person picks one; a small reward-model node updates, with the loss from the program shown; (5) reward model scores all three answers (bars); (6) optimisation: the distribution over answers shifts toward the high-scoring one; (7) the 2026 variant: a "principles" document and an automated grader replace the person in steps 4 and 5.
-- Fields: stage (select), and in step 4 the reader chooses the preferred answer and sees the reward scores respond.
-- All answers are fixed strings; no model is called.
-- Panel: which weights are being trained at this stage (base, assistant, reward model).
-
-Things to try: at the comparison step, prefer the longer, more flattering answer several times and watch what the reward model starts favouring (sycophancy in miniature). SPEC-->
+1. Step through the stages and read the panel: it says whose weights are being trained at each one. Only stages 3 and 6 change the assistant itself.
+2. At stage 4, press Prefer A a few times, then step forward to the scores and to how often the assistant gives each answer.
+3. Reset, then press Prefer B (the flattering answer) three or four times. Watch the reward model's weight on flattery climb until B scores highest, and the optimised assistant start answering like B. That is sycophancy in miniature: nobody asked for flattery, the preferences rewarded it.
 
 ## Getting the data ready
 
@@ -277,13 +272,7 @@ reward model's loss on one human comparison:
   scores chosen=-1.0 rejected=+2.0 loss=3.049
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`g2_chat_and_preferences.py`: `render()` turns a message list into the single
-string the model sees; `preference_loss()` is the reward model's loss for one
-comparison.
-INCODE-->
+The first block is what the model actually reads: one string, with each message wrapped in role markers and a final `<|assistant|>` that cues its turn. The three loss values show how the reward model is graded on one human comparison. Scoring the chosen answer 3 points above the rejected one costs almost nothing (0.049). Scoring them the same costs ln 2 = 0.693, the price of a coin flip. Scoring them the wrong way round by 3 points costs 3.049, and that large loss is what pushes the reward model to change.
 
 ## Where it shows up
 

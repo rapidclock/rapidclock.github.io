@@ -68,8 +68,6 @@ Agents fail differently from chat: errors compound over steps, and an agent can 
 - METR's "time horizon" ({% include paper.html id="kwa-2025" compact=true %}: the length of task, measured in human expert time, that an agent completes half the time) stood at roughly 40 hours for the strongest publicly tested models in its November 2026 report, up from about one hour in early 2025, doubling about every three and a half months. The confidence intervals on the newest models are very wide, and a 50% success rate is far from dependable.
 - Frontier models are routinely evaluated on computer-use benchmarks (OSWorld) and multi-hour software tasks, and vendors describe sessions that run for days with many sub-agents.
 
-See `90-research-notes-2026.md` for sources and confidence.
-
 <!-- /callout-dated -->
 
 ## The paper
@@ -86,19 +84,14 @@ See `90-research-notes-2026.md` for sources and confidence.
 
 ## Try it yourself
 
-TODO-TRY agent-loop
+{% include viz.html type="agent-loop" %}
 
-<!--SPEC
-Stage 760×440. Left: three lanes, Model, Your program, Tools, drawn as a
-sequence diagram that grows downward. Right: the message list (the context),
-with a bar showing how full the context window is.
+The left side is the loop as a sequence diagram: each arrow is one message passing between the model, your program and the tools. The right side is the message list, the only thing the model ever sees, with a bar for how full its context window is. The model is scripted, like `fake_model` in the program, so every run is the same.
 
-- Scenarios: "Compare two cities" (the program's example); "A tool fails" (the weather service returns an error; the model retries with a corrected argument); "Needs approval" (the model asks to send an email; the program pauses for a human, shown as a `warn` gate with Approve and Deny actions); "Injected instruction" (a fetched web page contains "ignore previous instructions..."; with the "Treat tool output as data" field off, the model follows it and tries to call `send_email`, which the permission check blocks; with it on, the model reports the suspicious content); "Long task" (after eight steps the context bar fills, old messages collapse into a summary card).
-- Frames: one per message. Model turns are amber, tool executions teal, blocked or suspicious content `warn`.
-- Fields: scenario, step limit (`range` 2 to 12), the injection defence toggle.
-- Panel: step count, tool calls made, context used.
-
-Things to try: set the step limit to 2 on the first scenario; deny the email; run the injection scenario both ways and identify which line of defence stopped the harm in each. SPEC-->
+1. Run "Compare two cities", then set the step limit to 2. The loop stops with a tool result in hand and no answer: the same output as the "Break it on purpose" change below.
+2. Choose "Needs approval" and press Deny when the program pauses. Nothing breaks; the refusal is one more message the model reads and works around.
+3. Run "Injected instruction" with "Treat tool output as data" off, then on. In each run, find the line of defence that stopped the email: the model itself, or the program's permission check.
+4. Run "Long task" and watch the context bar. After the second file is read the list is too long, and the program swaps the older messages for a summary.
 
 ## Getting the data ready
 
@@ -277,13 +270,13 @@ step 3: subtract({'a': 31, 'b': 18}) -> 13
 Cairo is 13 degrees warmer than Paris, where it is raining.
 ```
 
-TODO-INCODE
+`run_agent` is the whole agent, in eleven lines. Three details in it carry the ideas of this page.
 
-<!--INCODE
-`g5_agent_loop.py`: 15 lines of loop, a scripted model, two tools. The text
-should stress three details in the code: the step cap, that tools are run by
-the program and not the model, and that results go back as messages.
-INCODE-->
+- **The step cap.** `for step in range(1, max_steps + 1)` is a bounded loop, not `while True`. Each step costs a model call; a model that keeps asking for tools would otherwise run, and bill, forever.
+- **The program runs the tools.** `TOOLS[action["tool"]](**action["args"])` is ordinary Python in your process. The model only produced a dictionary naming a tool. Anything you want to check (is this tool allowed, are these arguments sane, does a person need to approve it) goes just before this line.
+- **Results go back as messages.** The request and the result are both appended to `messages`, and the next `fake_model(messages)` call reads them. The model has no other memory of what it did: delete those two `append` lines and it would ask for the Paris weather forever, until the step cap stopped it.
+
+`fake_model` decides by counting the `tool` messages so far, which is a crude stand-in for what a real model does by reading them. The pseudocode adds the two pieces a real agent needs and the program leaves out: a permission check before running a tool, and compaction when the message list gets too long.
 
 ## Where it shows up
 
