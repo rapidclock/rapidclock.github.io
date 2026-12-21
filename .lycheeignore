@@ -13,3 +13,6 @@ http://localhost
 # LinkedIn answers automated checkers with 404 or 999 for pages that exist
 # (Jay Kreps' "The Log" essay is still served to browsers there).
 ^https://engineering\.linkedin\.com/
+# The only open copy of Fidge (1988), which has no DOI, is on a Lund
+# University server that times out from CI runners.
+^https://fileadmin\.cs\.lth\.se/

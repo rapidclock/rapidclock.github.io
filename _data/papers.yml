@@ -256,7 +256,7 @@ fidge-1988:
   authors: "Colin Fidge"
   year: 1988
   venue: "Australian Computer Science Conference"
-  url: "https://ics.uci.edu/~cs230/reading/1.pdf"
+  url: "https://fileadmin.cs.lth.se/cs/Personal/Amr_Ergawy/dist-algos-papers/4.pdf"
   why: "One of the two independent inventions of vector clocks: timestamps that can tell 'before' from 'concurrent'."
   tracks: [distributed-systems]
 
@@ -536,7 +536,7 @@ liskov-2012:
   authors: "Liskov, Cowling"
   year: 2012
   venue: "MIT technical report"
-  url: "https://dspace.mit.edu/handle/1721.1/71763"
+  url: "https://www.cs.princeton.edu/courses/archive/fall19/cos418/papers/vr-revisited.pdf"
   why: "A clean presentation of the leader-based replicated log that predates Paxos's publication and closely resembles Raft."
   tracks: [distributed-systems]
 
