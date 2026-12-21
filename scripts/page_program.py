@@ -6,6 +6,7 @@ visual needs, so the visual and the code on the page cannot drift apart.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -25,10 +26,29 @@ def load(page: Path) -> dict:
     raise SystemExit(f"no complete program in {page}")
 
 
+def _close(a, b, rel: float = 2e-3, abs_tol: float = 2e-4) -> bool:
+    """Same JSON structure, same strings, numbers equal up to a small tolerance."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_close(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_close(x, y) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return abs(a - b) <= abs_tol + rel * max(abs(a), abs(b))
+    return a == b
+
+
 def write_or_check(out: Path, data: str, script: str) -> int:
-    """Write the file, or with --check fail if it differs from what the program produces now."""
+    """Write the file, or with --check fail if it differs from what the program produces now.
+
+    Programs that train a network can differ in the last bits between
+    machines (different BLAS builds), so JSON files are compared number by
+    number with a small tolerance rather than byte for byte.
+    """
     if "--check" in sys.argv:
-        if not out.exists() or out.read_text() != data:
+        same = out.exists() and out.read_text() == data
+        if not same and out.exists() and out.suffix == ".json":
+            same = _close(json.loads(out.read_text()), json.loads(data))
+        if not same:
             print(f"{out.relative_to(ROOT)} is out of date: run python3 {script}")
             return 1
         print(f"{out.relative_to(ROOT)} is up to date")

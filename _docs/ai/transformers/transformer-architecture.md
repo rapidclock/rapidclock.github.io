@@ -69,20 +69,13 @@ The original transformer had an **encoder** (unmasked attention: every token see
 
 ## Try it yourself
 
-TODO-TRY transformer-block
+{% include viz.html type="transformer-block" %}
 
-<!--SPEC
-Stage 760×440. An architecture diagram that is also a debugger. Five token
-lanes run bottom to top. Boxes for each operation span the lanes. A side
-panel shows the selected lane's vector as a strip of `cell`s at the current
-stage, and the tensor shape at each stage.
+This is a real forward pass through a tiny transformer: 16 numbers per token, two heads, two blocks, the same block as the program below. Five lanes, one per token, run from the bottom to the top; each frame moves up one step, and every cell drawn is a number the model computed (teal positive, rose negative). The panel on the right enlarges one lane. The weights are random rather than trained, so the final prediction is noise; what is real is the path every vector takes.
 
-- Frames (one per stage): token ids → embeddings (lookup rows light up) → add positions → layer norm → attention (arcs between lanes for the selected head, masked upper triangle) → add back into the lane (the "+" node flashes) → layer norm → MLP (each lane lights independently, no arcs) → add → repeat for block 2 (collapsed to a single step, "× N") → unembed → `bars` of the top five next-token probabilities for the last lane.
-- Runs the real forward pass of a tiny model in JavaScript (16-number vectors, 2 heads, 2 blocks, seeded random weights) so every cell shown is a real number.
-- Fields: sentence preset, head to display (1, 2), "Positions" on or off, "Swap the first two tokens" action, which lane to inspect.
-- Panel: shape at this stage, for example "5 tokens × 16 numbers"; parameter count of the highlighted component.
-
-Things to try: follow one lane and note that its vector is only ever added to; in the MLP step, see that lanes do not interact; turn positions off, swap two tokens and compare the final prediction. SPEC-->
+1. Follow one lane from bottom to top. At each "add" step its numbers change by addition, never by replacement: the lane is a running total, the residual stream.
+2. Stop at the MLP step. Every lane changes, but no arcs connect them: attention is the only place where tokens exchange information.
+3. Turn positions off and press Swap the first two tokens. After block 1 the last lane is exactly the same as before the swap. Turn positions back on and swap again: now the numbers change.
 
 ## Build it by hand
 
@@ -333,14 +326,7 @@ order ignored without positions: True | with positions: False
 parameters in this block: 3,072
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`t4_transformer_block.py`: a complete block in a 25-line class. Checks printed: shape in equals shape
-out; changing the last token leaves earlier outputs untouched (causality);
-order is ignored without positions and respected with them; 3,072 parameters
-for width 16.
-INCODE-->
+The four lines of output are four facts about the block. The shape going in is the shape coming out, 5 tokens by 16 numbers, which is what lets blocks stack. Changing the last token leaves every earlier position's output untouched, because the mask stops earlier tokens from looking ahead. Without positions, swapping the first two tokens does not change the last position's output; with positions it does. And the whole block has 3,072 parameters: 1,024 in the four attention matrices and 2,048 in the MLP, which is the usual one-third, two-thirds split.
 
 ## Where it shows up
 

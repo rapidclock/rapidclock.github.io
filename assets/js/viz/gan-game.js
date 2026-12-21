@@ -193,7 +193,7 @@ export default {
     const set = settings(params);
     if (id === "arrows") {
       const frames = buildFrames(state, set);
-      frames.at = Math.min(opts.frame ?? 0, frames.length - 1);
+      frames.startAt = Math.min(opts.frame ?? 0, frames.length - 1);
       return frames;
     }
     if (id === "more") {

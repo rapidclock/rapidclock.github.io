@@ -60,19 +60,13 @@ You can also zero out every token that would break a format, for example anythin
 
 ## Try it yourself
 
-TODO-TRY sampling
+{% include viz.html type="sampling" %}
 
-<!--SPEC
-Stage 680×380. A `bars` chart of the next-token distribution over about ten
-tokens, sorted. Faded bars show the original distribution, solid bars the
-adjusted one. Below: a strip of sampled tokens.
+The grey bars are the model's own probabilities for the next word; the teal bars are what is left after your settings, and only words under the bracket can be drawn. All three sliders act at once: temperature first, then top-k, then top-p. Press Draw 20 to sample twenty words and see how varied they are.
 
-- Fields, all live `range` sliders: temperature (0.1 to 2.5), top-k (1 to 10, or off), top-p (0.1 to 1.0). Preset distributions: "Confident" (one tall bar), "Unsure" (flat), "Long tail".
-- Excluded tokens are drawn `ghost`. A bracket marks the nucleus.
-- "Draw 20" action samples twenty tokens (seeded) and shows them as chips, so variety is visible at a glance.
-- Panel: tokens still eligible, probability of the top token, entropy in bits.
-
-Things to try: on "Unsure", compare top-k 3 with top-p 0.9; push temperature to 0.1 and draw 20; find settings where "piano" can be drawn at all. SPEC-->
+1. Choose Unsure and compare top-k 3 with top-p 0.9. Top-k keeps three words whatever the shape; top-p keeps however many it takes to reach 90%, which here is most of them.
+2. Push the temperature down to 0.1 and press Draw 20. Every draw is the favourite: very low temperature is greedy decoding.
+3. Find settings under which "piano" can be drawn at all. With the program's scores you need top-k and top-p off, and it still takes a high temperature before it turns up in twenty draws.
 
 ## Build it by hand
 
@@ -274,12 +268,7 @@ top-p, p=0.9     mat=0.63  sofa=0.23  floor=0.14  roof=0.00  moon=0.00  piano=0.
 8 draws, t=2.0   sofa moon floor mat roof mat floor mat
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`t5_sampling.py`: the five adjusted distributions, then eight draws each for
-greedy, `T = 1` and `T = 2`.
-INCODE-->
+The first three rows are the same six scores at three temperatures: at 0.5, "mat" goes from 60% to 84%; at 2.0 it falls to 40% and even "piano" gets 3%. Top-k with k = 2 keeps "mat" and "sofa" and rescales them to add up to 1. Top-p with p = 0.9 keeps three words, because "mat" and "sofa" together reach only 82% and adding "floor" crosses 90%. The draws show the effect in practice: greedy decoding repeats "mat" eight times, temperature 1 mixes the likely words, and temperature 2 reaches "moon" and "roof".
 
 ## Where it shows up
 

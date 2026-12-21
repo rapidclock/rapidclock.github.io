@@ -952,10 +952,17 @@ class Player {
       return;
     }
     if (!frames || !frames.length) return;
+    // `frames.set = { field: value }` updates inputs to match what the action
+    // did (a click that picks a token also moves the "which token" slider),
+    // so the next rebuild keeps the choice.
+    for (const [name, value] of Object.entries(frames.set || {})) {
+      if (this.inputs[name]) this.inputs[name].value = value;
+      this.rangeShow?.[name]?.();
+    }
     this.setFrames(frames);
     // An action that redraws the same run (a display toggle) can return
-    // frames with `at` set: show that frame instead of replaying.
-    if (Number.isInteger(frames.at)) this.go(frames.at, true);
+    // frames with `startAt` set: show that frame instead of replaying.
+    if (Number.isInteger(frames.startAt)) this.go(frames.startAt, true);
     else if (frames.length > 1) this.play();
   }
 

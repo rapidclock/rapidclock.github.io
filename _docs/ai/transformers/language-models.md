@@ -62,19 +62,13 @@ Replace the table with a network: embed each context word ([Embeddings](/ai/neur
 
 ## Try it yourself
 
-TODO-TRY bigram-model
+{% include viz.html type="bigram-model" %}
 
-<!--SPEC
-Stage 720×400. Left: the transition table as a grid of `cell`s (rows are the
-previous word, columns the next, shade is probability). Bottom: the generated
-text so far. Right: a `bars` chart of the current row.
+The table is the whole model: row "the", column "cat" holds the probability that "cat" comes next after "the", counted from the corpus. Press Generate to watch it write, one weighted die roll per word, or Score the sentence to see the probability it gives each word of a sentence you type. The panel shows the model's loss on its own corpus, the same 0.622 nats as the program below.
 
-- Fields: corpus (a short editable text; presets "Cats and dogs", "A nursery rhyme"), start word, seed.
-- Frames: highlight the last word's row (amber); show its bars; a marker lands on the sampled word (seeded); the word is appended. Caption: "After 'sat' the model has only ever seen 'on', so the choice is forced."
-- "Score a sentence" action: type a sentence; each word is annotated with the probability the model gave it and its surprise in bits; unseen pairs turn `warn` with probability 0.
-- Panel: loss and perplexity of the corpus under the model.
-
-Things to try: generate twenty words and find where the text stops making sense; score a sentence containing a pair the corpus never had; edit the corpus and watch the table change. SPEC-->
+1. Generate with a few different seeds and read the twelve words. Each pair makes sense; the sentence as a whole often does not, because the model only ever looks one word back.
+2. Score "the mat sat on the dog .". The corpus never has "mat" followed by "sat", so that word gets probability 0 and the whole sentence becomes impossible.
+3. Edit the corpus: add "the cat sat on the dog ." and press Generate. The row for "the" and the loss both change, because the table is nothing but counts.
 
 ## Getting the data ready
 
@@ -272,12 +266,7 @@ a model that guesses uniformly: loss=2.197, perplexity=9
 sample: the rug . the cat chased the dog sat on the rug .
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`t1_bigram_lm.py`. Output: the two distributions, loss 0.622 nats and perplexity 1.86 against 2.197 and 9 for a
-uniform guess, and one sampled sentence.
-INCODE-->
+After "the", the corpus has "cat" and "dog" four times each and "mat" and "rug" twice each, so the model's probabilities are a third, a third, a sixth and a sixth. After "sat" it has only ever seen "on", so that probability is 1.0. The loss of 0.622 nats is the average surprise per word on the corpus itself; its exponential, the perplexity of 1.86, says the model is about as uncertain as a choice between two words at each step, against nine for a model that guesses uniformly among the nine words. The sample shows the model's limit: every pair in "the cat chased the dog sat on the rug" appears in the corpus, but the sentence does not.
 
 ## Where it shows up
 

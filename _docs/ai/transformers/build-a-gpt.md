@@ -63,19 +63,14 @@ Change four numbers and nothing else: vocabulary 20 → 50,257, width 32 → 768
 
 ## Try it yourself
 
-TODO-TRY tiny-gpt
+{% include viz.html type="tiny-gpt" %}
 
-<!--SPEC
-Stage 760×440. Runs the trained model in the browser.
+This is the model the program below trains, running in your browser: its 26,880 trained parameters are exported from the program and fed through the same forward pass. Each frame writes one character. The chips are the text so far (violet: written by the model), the two shaded rows show where the last position looks in each layer, as a percentage of its attention, and the bars are the model's probabilities for the next character.
 
-- Weights are exported by `scripts/export_tiny_gpt.py`, which runs the page's program with a fixed seed and writes the 26,880 parameters, rounded to four significant digits, plus the character list to `assets/data/tiny-gpt.json` (about 200 KB, loaded when the visual scrolls into view). The module implements the forward pass in about 60 lines of JavaScript using `ml-common.js`.
-- Top: the prompt as character chips. Middle: an attention heat map for the last position, one row per layer (two rows), one `cell` per earlier character. Bottom: `bars` of the next-character probabilities (top six).
-- Fields: prompt (select: the four animals, or free text restricted to the 20 known characters), layer to show arcs for, decoding (Greedy, Sample with temperature slider).
-- Frames: one per generated character. Caption at the key step: "To choose the first letter after 'on the ', layer 2 puts 96% of its attention on the 'o' of 'dog'. The model predicts 'r'." (Numbers come from the exported model; these are the values from the reference run.)
-- "Break it" actions: "Hide the animal" masks the animal's characters from attention (set their scores to minus infinity) and the prediction falls back to the default, 'm' at about 80%, whichever animal was hidden. "Shuffle positions" removes the position table and the output becomes garbage.
-- Panel: probability of the chosen character; loss on this sentence.
-
-Things to try: step through "the bird sleeps on the " and watch where attention goes for each generated letter; hide the animal; type "the cow sleeps on the m" and see the model continue "at": it trusts the letter in front of it over the animal. SPEC-->
+1. Write "the bird sleeps on the " and step through each letter of "branch". At the first letter, layer 2 looks hard at "bird"; once the "b" is written, the letters in front of it are enough and attention spreads thinly over the sentence.
+2. Press Hide the animal. No position may look at the animal's letters, and every animal now sleeps on the "mat": with its only clue gone, the model falls back on its default.
+3. Choose Your own and type "the cow sleeps on the m". The model writes "at", not "grass": the letter right in front of it outweighs the animal.
+4. Press Remove the position table. Every character now looks the same wherever it is, and the output turns to nonsense within a few letters.
 
 ## Getting the data ready
 
@@ -625,26 +620,7 @@ the bird sleeps on the -> branch .
 the cow sleeps on the -> grass .
 ```
 
-TODO-INCODE
-
-<!--INCODE
-The full program, `t6_tiny_gpt.py`, in the Python tab; in the Pseudocode tab,
-the listing above. Present the program in four collapsible parts with a
-sentence each: autograd (about 130 lines), model (25), data and generation
-(20), training (35). It runs in about five seconds.
-
-Then a short fragment, not run, to show how little remains when a framework supplies autograd:
-
-```python
-# The same model in PyTorch (not run on this site): the 130 lines of
-# autograd disappear, the rest is nearly identical.
-class Block(nn.Module):
-    def forward(self, x):
-        x = x + self.attn(self.ln1(x))
-        return x + self.mlp(self.ln2(x))
-```
-
-Credit: the approach of building a GPT in a single small file follows Andrej Karpathy's minGPT, nanoGPT and micrograd; link them as the natural next step for readers who want to train on real text. INCODE-->
+The first line counts the model: 20 characters and 26,880 parameters. The loss checks are the two ends of training. At step 1 the loss is close to ln 20 = 3.00, the loss of a model that spreads its bets evenly over 20 characters, which is what small random weights do. After 600 steps it is below 0.2: most characters of these sentences are now near-certain. The last four lines are the real test. Each animal gets its own place, and the place depends on a word about fifteen characters back, which a model that only sees the previous character or two could never get right.
 
 ## Where it shows up
 

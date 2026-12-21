@@ -55,19 +55,13 @@ Costs and context limits are counted in tokens; in English a token is about thre
 
 ## Try it yourself
 
-TODO-TRY bpe
+{% include viz.html type="bpe" %}
 
-<!--SPEC
-Stage 720×380. Top: the corpus as a row of symbol chips per word, with word
-counts. Right: the merge list growing. Bottom: an input box for a word to
-encode.
+This runs the program's algorithm on the program's corpus. Each word is a row of symbol chips, and ×n is how often it occurs. Each merge takes two frames: first the most common adjacent pair lights up everywhere it occurs, with the top five candidates counted below; then it fuses into one new symbol and joins the merge list on the right. Encode a word replays the learned merges on a word you type.
 
-- **Train mode.** Each frame: every occurrence of the most frequent pair is highlighted amber with its count in a panel; next frame the pair fuses into one chip (violet, `new`) and is added to the merge list. A "pair counts" mini bar chart shows the top five candidates.
-- **Encode mode.** The typed word starts as characters; the merges replay in order, each fusing chips where it applies; the final chips are shown with their ids.
-- Fields: corpus preset (Low/lower/newest, A paragraph of English), number of merges (`range` 0 to 30, live), word to encode.
-- Panel: vocabulary size, tokens per word on average.
-
-Things to try: slide merges from 0 to 30 and watch tokens-per-word fall; encode a word that was in the corpus, one that shares a suffix, and nonsense; find the first merge that creates a whole word. SPEC-->
+1. Slide the number of merges from 0 to 30 and watch tokens per word fall from about 6 towards 1. The vocabulary grows by one with every merge: that is the trade a tokeniser makes, a bigger vocabulary for shorter sequences.
+2. Encode "lowest" (both pieces were learned from the corpus), "newer" (it shares only a beginning) and some nonsense such as "qzx". The nonsense has letters the corpus never contained; real tokenisers start from the 256 byte values so that this can never happen.
+3. Step through the merges and find the first one that creates a whole word. In the paragraph corpus, "the" becomes a single token early, because it is the most common word.
 
 ## Getting the data ready
 
@@ -266,12 +260,7 @@ newer   -> ['ne', 'w', 'e', 'r', '_']
 wide    -> ['wi', 'd', 'e', '_']
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`t2_bpe.py`: ten merges, then `lowest → ['low', 'est_']`, `newer →
-['ne', 'w', 'e', 'r', '_']`, `wide → ['wi', 'd', 'e', '_']`.
-INCODE-->
+The first merge, `t+_`, is the most common pair because "newest" and "widest" both end in "t" and together occur nine times. The next merges grow that ending into `est_`, so by merge 3 the suffix shared by "newest" and "widest" is one token. `low+_` makes "low" a whole word. Encoding then shows the payoff: "lowest" never appears in the corpus, yet it becomes just two known pieces, `low` and `est_`. "newer" and "wide" share less with the corpus, so they fall back to shorter pieces and single letters, but they can still be encoded.
 
 ## Where it shows up
 

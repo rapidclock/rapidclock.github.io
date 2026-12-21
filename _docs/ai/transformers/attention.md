@@ -74,20 +74,14 @@ Shuffle the input words and each word gets exactly the same output as before. At
 
 ## Try it yourself
 
-TODO-TRY attention
+{% include viz.html type="attention" %}
 
-<!--SPEC
-Stage 720×420. Tokens in a row along the top and again down the left side,
-with a matrix of `cell`s between them (row *i*, column *j* is how much token
-*i* attends to token *j*). Below: for the selected token, three small bar
-strips showing its vector before, the blend being built, and after.
+This is the program's attention function on hand-made word vectors, one step per frame. The matrix holds every word's attention weights: row i, column j is how much word i takes from word j. One word is followed in detail: its query, its scores against every key, the softmax weights (the arcs over the sentence) and the blended output on the right. Click any word to follow it instead.
 
-- Presets with hand-built 4-number vectors as in the program: "the bank of the river" and "the bank raised interest rates" (same "bank" vector, a different result). A third preset, "the animal did not cross the street because it was tired", demonstrates pronoun resolution with hand-set matrices.
-- Click a token to select it as the query. Frames: (1) show its query vector; (2) dot it with each key, bars of raw scores appear; (3) softmax turns scores into weights, the matrix row fills and arcs are drawn from the token to the others with thickness proportional to weight; (4) value vectors are scaled by weight and summed, the "after" strip fills.
-- Fields: causal mask (off, on: the upper triangle of the matrix greys out and weights renormalise), temperature of the softmax (`range`, to show sharp versus diffuse attention), "Shuffle word order" action (outputs travel with their words, demonstrating order-blindness).
-- Panel: the selected token's top two attended tokens and weights.
-
-Things to try: select "bank" in both sentences and compare the "after" strips; turn on the mask and select the last token, then the first; shuffle the words and confirm each token's output is unchanged. SPEC-->
+1. Follow "bank" in "the bank of the river", then in "the bank raised interest rates". The word starts with the same vector both times and comes out different, because what it blends in depends on its neighbours.
+2. Turn the causal mask on and follow the last word, then the first. The last word can see everything before it; the first can see only itself, so its output is its own value.
+3. Press Shuffle word order a few times with the mask off. Every word's output stays exactly the same: attention on its own has no idea of order.
+4. In the pronoun sentence, follow "it" and then drag the temperature down to 0.25 and up to 3. Low temperature makes "it" take almost everything from "animal"; high temperature spreads its attention over the whole sentence.
 
 ## Build it by hand
 
@@ -278,12 +272,7 @@ bank after:  [0.91, 0.17, 0.74, 0.09] <- more water than money now
 with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`t3_attention.py`. The `attention` function is four lines. Output: the weights for "bank", its vector before and
-after, and its weights with the causal mask (`[0.08, 0.92, 0, 0, 0]`).
-INCODE-->
+"bank" puts 57% of its attention on "river" and 35% on itself, because those are the only words with any "place" or "water" in their keys; the three filler words get 3% each. Its output is the weighted blend of every value vector, so its water component rises from 0.5 to 0.74 and its money component falls from 0.5 to 0.17. With the causal mask, "bank" may only look at "the" and itself, so it keeps 92% of itself and learns nothing about rivers yet.
 
 ## Where it shows up
 
