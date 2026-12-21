@@ -56,17 +56,13 @@ Relax the problem: drop a rule and solve the easier version exactly. Ignoring wa
 
 ## Try it yourself
 
-TODO-TRY grid-search
+{% include viz.html type="grid-search" %}
 
-<!--SPEC
-Stage 720×400. A 20×12 grid with a start (S), a goal (G) and walls.
+Pick a map and an algorithm, press Run, then Play. Rose cells are the frontier, labelled with their priority; teal cells have been expanded. Click a cell to add or remove a wall.
 
-- Fields: algorithm (BFS, Dijkstra, Greedy best-first, A\*), heuristic weight (`range` 0 to 3, step 0.5; 0 is Dijkstra, 1 is A\*), map preset (Open field, Wall with a gap, Cul-de-sac, Maze).
-- Clicking a cell toggles a wall; "Move start" and "Move goal" actions.
-- Frames: one per expansion. Frontier cells are amber with their `f` value, expanded cells teal, the cell being expanded outlined, the final path cobalt. Panels: cells expanded, path length.
-- Pseudocode panel highlights the current line.
-
-Things to try: run Dijkstra then A\* on "Open field" and compare the expanded counts; on "Cul-de-sac", watch Greedy charge into the dead end and return a longer path while A\* does not; push the weight to 3 and find a map where the path gets longer. SPEC-->
+1. On the open field, run Dijkstra, then A\*. Compare the number of cells each expands. The paths are the same length.
+2. On the cul-de-sac, run greedy best-first. Watch it charge into the dead end because it only looks at the distance still to go. Then run A\*.
+3. Push the heuristic weight to 3 and find a map where the path gets longer. That is the price of trusting the estimate too much.
 
 ## Build it by hand
 
@@ -294,14 +290,7 @@ Dijkstra path=11 expanded=78
 A*       path=11 expanded=22
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`s1_astar.py` runs both algorithms on one grid: same path length (11),
-Dijkstra expands 78 cells, A\* expands 22. The only difference in the code is
-one term in the priority. The tie-break (prefer the entry closer to the goal)
-is worth a sentence: on open grids many cells tie on `f`.
-INCODE-->
+Both searches find a path of 11 steps, so both are optimal. Dijkstra expands 78 cells to find it and A\* expands 22. The only difference in the code is one term in the priority: Dijkstra orders the frontier by `g`, the cost so far, and A\* by `g + h`. One more detail matters: when two entries tie on priority, the program prefers the one closer to the goal. On an open grid many cells tie, and without that tie-break A\* would explore all of the equally short paths instead of following one.
 
 ## Where it shows up
 

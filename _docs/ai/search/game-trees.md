@@ -62,17 +62,13 @@ Go has too many moves and no good hand-written evaluation. **Monte Carlo tree se
 
 ## Try it yourself
 
-TODO-TRY game-tree
+{% include viz.html type="game-tree" %}
 
-<!--SPEC
-Stage 720×400. A tree of depth 3 with branching factor 3 (27 leaves) with
-editable leaf values; MAX levels drawn as upward triangles, MIN as downward.
+A game tree two moves deep: MAX (upward triangles) moves, MIN (downward) replies, MAX moves again, and the leaves score the final positions from MAX's point of view. Press Run, then Play.
 
-- Fields: mode (Minimax, Alpha-beta), leaf values (text field or "Shuffle" with seeded RNG), move ordering (As given, Best first, Worst first).
-- Frames: depth-first; the node being evaluated is amber; a returned value is written into the node and it turns teal; in alpha-beta mode each node shows its `[alpha, beta]` window and pruned subtrees turn `ghost` with a caption: "MIN already has −2 here, and MAX has 3 elsewhere, so the remaining children cannot change the result."
-- Panels: leaves evaluated out of 27, root value.
-
-Things to try: compare leaves evaluated for the three move orderings (best first prunes the most, worst first prunes nothing); edit one pruned leaf to an extreme value and confirm the root value does not change. SPEC-->
+1. Run minimax, then alpha-beta, and compare the leaves evaluated. Both give the same root value.
+2. Try the three move orderings with alpha-beta. Best first prunes the most; worst first prunes nothing.
+3. Find a leaf that alpha-beta pruned, change it to 99 or -99 in the scores field, and run again. The root value does not change.
 
 ## Build it by hand
 
@@ -265,13 +261,7 @@ minimax    value=0 positions=549946
 alpha-beta value=0 positions=18297
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`s3_minimax.py` solves tic-tac-toe from the empty board both ways: value 0,
-549,946 positions against 18,297. One function; pruning is a flag and two
-lines.
-INCODE-->
+Both searches solve tic-tac-toe from the empty board and agree that it is a draw (value 0). Minimax visits 549,946 positions; alpha-beta visits 18,297, thirty times fewer, for the same answer. In the code, pruning is two extra parameters and two lines: keep `alpha` and `beta` up to date, and stop looping over moves once `alpha >= beta`.
 
 ## Where it shows up
 

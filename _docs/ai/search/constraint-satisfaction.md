@@ -41,16 +41,13 @@ Search plus inference. Guess when you must, deduce when you can, and order your 
 
 ## Try it yourself
 
-TODO-TRY csp
+{% include viz.html type="csp" %}
 
-<!--SPEC
-Stage 720×400, two scenarios.
+The map of Australia is drawn as a graph: each region is a node and each border an edge. The chips under a region are the colours still allowed for it. Press Run, then Play.
 
-- **Map colouring.** The seven-region map of Australia as a graph (nodes are regions, edges are borders). Under each node, three small colour chips show its remaining domain. Frames: choose a variable (amber outline), try a colour (node fills), strike chips in neighbours (chip fades, with forward checking on), detect an empty domain (`warn`), backtrack (colour removed).
-- **Queens.** A 6×6 or 8×8 board; attacked squares shaded as queens are placed; with forward checking on, each column shows its count of free squares.
-- Fields: scenario, strategy (Plain backtracking, + Forward checking, + MRV), size for queens. Panels: values tried, backtracks.
-
-Things to try: map colouring with two colours only (watch it prove there is no solution); 8 queens under each strategy and compare "values tried"; start the map at Tasmania (no neighbours) and see that the order of easy variables does not matter. SPEC-->
+1. Colour the map with two colours only and watch the search prove that it cannot be done.
+2. Place 8 queens with each strategy and compare the "values tried" panel.
+3. Start the map at Tasmania, which has no neighbours. Does it change the amount of work?
 
 ## Build it by hand
 
@@ -290,13 +287,7 @@ plain backtracking  tried  3066 values
 + MRV ordering      tried   120 values
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`s2_csp.py` is one generic solver, about 35 lines, used for both problems by
-passing a different `conflict` function. Output: a legal colouring, then
-3,066, 156 and 120 values tried for 12 queens under the three strategies.
-INCODE-->
+One generic solver, about 35 lines, solves both problems: only the `conflict` function changes. Map colouring finds a legal colouring at once. Twelve queens show what the two improvements buy: 3,066 values tried with plain backtracking, 156 with forward checking, and 120 when the solver also picks the most constrained column first. Forward checking does most of the work because it notices a dead end one step after causing it, not several levels later.
 
 ## Where it shows up
 
