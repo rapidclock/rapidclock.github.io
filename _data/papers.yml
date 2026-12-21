@@ -905,7 +905,17 @@ dao-2022:
   year: 2022
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2205.14135"
-  why: "Computes exactly the same attention, arranged to suit GPU memory, several times faster. Long contexts became affordable."
+  why: "Computes exactly the same attention several times faster, with memory that grows with the length of the input and not with its square. The reason long contexts need no approximation."
+  problem: |-
+    Attention builds a table with one score for every pair of tokens, so doubling the context quadruples the table. For long inputs the table would not fit in GPU memory. A stream of "efficient attention" papers answered by approximating it, comparing each token with only some others, and in practice they were often no faster and gave worse results.
+  idea: |-
+    The paper's observation is that the arithmetic was never the bottleneck. The time goes on moving the big table between the GPU's large, slower memory and its small, fast one. So never build the table. Cut queries, keys and values into blocks that fit in the fast memory, compute the scores for one block, fold them into a running result, and move on. The softmax needs a sum over a whole row of the table, which seems to require the whole row at once; the paper shows how to keep a running total and rescale as each block arrives, so the final numbers are identical to ordinary attention.
+
+    The reported results include a threefold speed-up training GPT-2 on sequences of 1,000 tokens, and the first transformer to do better than chance on Path-X, a test with sequences of 16,000 tokens that earlier models could not fit in memory.
+  impact: |-
+    It ended the search for approximate attention for most purposes. The method went into every major framework within a year, and exact attention over hundreds of thousands of tokens became routine. It is also a lesson that carries beyond attention: on modern hardware, count the memory traffic before the arithmetic.
+  read: |-
+    Section 1 explains why memory movement is the cost. Section 3.1 is the algorithm. It assumes you know how attention and softmax are computed, and nothing about GPUs beyond "there is a small fast memory and a large slow one".
   tracks: [ai]
 
 deepseek-2024:
@@ -1626,7 +1636,18 @@ su-2021:
   year: 2021
   venue: "arXiv"
   url: "https://arxiv.org/abs/2104.09864"
-  why: "Rotary position embeddings: encode position by rotating vectors, so attention depends on how far apart two tokens are. The default in current models."
+  why: "Encode position by rotating query and key vectors, so that an attention score depends only on how far apart two tokens are. The position method of nearly every current language model."
+  tier: landmark
+  problem: |-
+    A transformer has no built-in sense of order, so position has to be put in by hand. The original way added a vector for each absolute position, which stops at the longest length seen in training and makes the model learn distance indirectly. Schemes that encoded relative distance directly existed, but they added terms and parameters inside attention and were awkward to combine with faster attention variants.
+  idea: |-
+    Ask for a way to mark a query at position `m` and a key at position `n` so that their dot product depends only on `m − n`. In two dimensions the answer is a rotation: turn the query by an angle proportional to `m` and the key by one proportional to `n`, and the dot product sees only the difference. For a real vector, split it into pairs, treat each pair as a point on a plane, and rotate each pair at its own speed, using the same spread of frequencies as the original sine-wave positions.
+
+    Nothing is added to the token and nothing is learned. The rotation is applied to queries and keys inside every attention layer, and leaves a vector's length unchanged. The method is defined for any position, so there is no hard limit on length.
+  impact: |-
+    The paper itself is modest, tested on Chinese text classification and translation. The idea outgrew it: Llama, Qwen, DeepSeek, Mistral and most other open models use rotary positions, and work on extending context length now starts from them.
+  read: |-
+    Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of this page beside you. The later sections on properties and experiments can be skimmed.
   tracks: [ai]
 
 sutskever-2014:
