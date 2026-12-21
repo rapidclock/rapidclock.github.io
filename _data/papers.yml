@@ -41,6 +41,36 @@ birrell-1984:
   tracks: [distributed-systems]
 
 
+burrows-2006:
+  title: "The Chubby Lock Service for Loosely-Coupled Distributed Systems"
+  authors: "Mike Burrows"
+  year: 2006
+  venue: "OSDI"
+  url: "https://www.usenix.org/legacy/event/osdi06/tech/burrows.html"
+  why: "Put consensus behind a lock service so that most engineers never have to run it themselves. Introduces sequencers, the fencing token."
+  tracks: [distributed-systems]
+
+
+castro-1999:
+  title: "Practical Byzantine Fault Tolerance"
+  authors: "Castro, Liskov"
+  year: 1999
+  venue: "OSDI"
+  url: "https://pmg.csail.mit.edu/papers/osdi99.pdf"
+  why: "The first Byzantine agreement protocol fast enough to use, and the ancestor of today's proof-of-stake protocols."
+  tracks: [distributed-systems]
+
+
+chandra-2007:
+  title: "Paxos Made Live: An Engineering Perspective"
+  authors: "Chandra, Griesemer, Redstone"
+  year: 2007
+  venue: "PODC"
+  url: "https://doi.org/10.1145/1281100.1281103"
+  why: "Google's account of everything the Paxos papers leave out when you build a real system: disks, snapshots, membership, testing."
+  tracks: [distributed-systems]
+
+
 coffman-1971:
   title: "System Deadlocks"
   authors: "Coffman, Elphick, Shoshani"
@@ -81,6 +111,16 @@ dijkstra-1965:
   tracks: [distributed-systems]
 
 
+dwork-1988:
+  title: "Consensus in the Presence of Partial Synchrony"
+  authors: "Dwork, Lynch, Stockmeyer"
+  year: 1988
+  venue: "Journal of the ACM"
+  url: "https://doi.org/10.1145/42282.42283"
+  why: "Found the realistic middle ground between a perfect network and a hopeless one. Every practical consensus protocol assumes it."
+  tracks: [distributed-systems]
+
+
 fidge-1988:
   title: "Timestamps in Message-Passing Systems That Preserve the Partial Ordering"
   authors: "Colin Fidge"
@@ -88,6 +128,16 @@ fidge-1988:
   venue: "Australian Computer Science Conference"
   url: "https://fileadmin.cs.lth.se/cs/Personal/Amr_Ergawy/dist-algos-papers/4.pdf"
   why: "One of the two independent inventions of vector clocks: timestamps that can tell 'before' from 'concurrent'."
+  tracks: [distributed-systems]
+
+
+fischer-1985:
+  title: "Impossibility of Distributed Consensus with One Faulty Process"
+  authors: "Fischer, Lynch, Paterson"
+  year: 1985
+  venue: "Journal of the ACM"
+  url: "https://doi.org/10.1145/3149.214121"
+  why: "Proved that no protocol can guarantee agreement in a fully asynchronous system if even one machine may crash."
   tracks: [distributed-systems]
 
 
@@ -131,6 +181,16 @@ herlihy-1990:
   tracks: [distributed-systems]
 
 
+herlihy-1991:
+  title: "Wait-Free Synchronization"
+  authors: "Maurice Herlihy"
+  year: 1991
+  venue: "ACM Transactions on Programming Languages and Systems"
+  url: "https://doi.org/10.1145/114005.102808"
+  why: "Ranked shared objects by their power to solve consensus, and showed that compare-and-swap can do anything."
+  tracks: [distributed-systems]
+
+
 hoare-1974:
   title: "Monitors: An Operating System Structuring Concept"
   authors: "C. A. R. Hoare"
@@ -148,6 +208,36 @@ hoare-1978:
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359576.359585"
   why: "Proposed building programs from processes that share nothing and interact only by sending and receiving. Go's channels follow it closely."
+  tracks: [distributed-systems]
+
+
+howard-2016:
+  title: "Flexible Paxos: Quorum Intersection Revisited"
+  authors: "Howard, Malkhi, Spiegelman"
+  year: 2016
+  venue: "OPODIS"
+  url: "https://arxiv.org/abs/1608.06696"
+  why: "Noticed that only election quorums and commit quorums need to overlap, so commit quorums can be small."
+  tracks: [distributed-systems]
+
+
+howard-2020:
+  title: "Paxos vs Raft: Have we reached consensus on distributed consensus?"
+  authors: "Howard, Mortier"
+  year: 2020
+  venue: "PaPoC"
+  url: "https://doi.org/10.1145/3380787.3393681"
+  why: "Describes both algorithms in one vocabulary and finds that they differ mainly in how a leader is elected."
+  tracks: [distributed-systems]
+
+
+hunt-2010:
+  title: "ZooKeeper: Wait-free Coordination for Internet-scale Systems"
+  authors: "Hunt, Konar, Junqueira, Reed"
+  year: 2010
+  venue: "USENIX ATC"
+  url: "https://www.usenix.org/conference/usenix-atc-10/zookeeper-wait-free-coordination-internet-scale-systems"
+  why: "A small set of primitives from which locks, elections and membership can all be built by the client."
   tracks: [distributed-systems]
 
 
@@ -191,6 +281,36 @@ lamport-1979:
   tracks: [distributed-systems]
 
 
+lamport-1982:
+  title: "The Byzantine Generals Problem"
+  authors: "Lamport, Shostak, Pease"
+  year: 1982
+  venue: "ACM Transactions on Programming Languages and Systems"
+  url: "https://doi.org/10.1145/357172.357176"
+  why: "Proved that agreement with liars among you needs more than three times as many participants as liars."
+  tracks: [distributed-systems]
+
+
+lamport-1998:
+  title: "The Part-Time Parliament"
+  authors: "Leslie Lamport"
+  year: 1998
+  venue: "ACM Transactions on Computer Systems"
+  url: "https://doi.org/10.1145/279227.279229"
+  why: "The original Paxos paper, told as the story of a Greek parliament. Complete, and famously hard to get into."
+  tracks: [distributed-systems]
+
+
+lamport-2001:
+  title: "Paxos Made Simple"
+  authors: "Leslie Lamport"
+  year: 2001
+  venue: "ACM SIGACT News"
+  url: "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"
+  why: "Paxos again in eleven plain pages, derived from the safety requirement. The one to read."
+  tracks: [distributed-systems]
+
+
 lampson-1980:
   title: "Experience with Processes and Monitors in Mesa"
   authors: "Lampson, Redell"
@@ -198,6 +318,16 @@ lampson-1980:
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/358818.358824"
   why: "What happened when monitors were built into a real operating system. The source of the rule that a woken thread must check its condition again."
+  tracks: [distributed-systems]
+
+
+liskov-2012:
+  title: "Viewstamped Replication Revisited"
+  authors: "Liskov, Cowling"
+  year: 2012
+  venue: "MIT technical report"
+  url: "https://pmg.csail.mit.edu/papers/vr-revisited.pdf"
+  why: "A clean presentation of the leader-based replicated log that predates Paxos's publication and closely resembles Raft."
   tracks: [distributed-systems]
 
 
@@ -241,6 +371,46 @@ mills-1991:
   tracks: [distributed-systems]
 
 
+moraru-2013:
+  title: "There Is More Consensus in Egalitarian Parliaments"
+  authors: "Moraru, Andersen, Kaminsky"
+  year: 2013
+  venue: "SOSP"
+  url: "https://doi.org/10.1145/2517349.2517350"
+  why: "EPaxos: consensus with no leader, where any replica can commit commands that do not conflict."
+  tracks: [distributed-systems]
+
+
+nakamoto-2008:
+  title: "Bitcoin: A Peer-to-Peer Electronic Cash System"
+  authors: "Satoshi Nakamoto"
+  year: 2008
+  venue: "Self-published"
+  url: "https://bitcoin.org/bitcoin.pdf"
+  why: "Agreement among strangers who can create identities freely, by making votes cost electricity."
+  tracks: [distributed-systems]
+
+
+ongaro-2014:
+  title: "In Search of an Understandable Consensus Algorithm"
+  authors: "Ongaro, Ousterhout"
+  year: 2014
+  venue: "USENIX ATC"
+  url: "https://raft.github.io/raft.pdf"
+  why: "Raft: consensus designed to be understood, and the algorithm inside etcd, Consul, CockroachDB and Kafka's KRaft."
+  tracks: [distributed-systems]
+
+
+ongaro-thesis-2014:
+  title: "Consensus: Bridging Theory and Practice"
+  authors: "Diego Ongaro"
+  year: 2014
+  venue: "PhD dissertation, Stanford University"
+  url: "https://web.stanford.edu/~ouster/cgi-bin/papers/OngaroPhD.pdf"
+  why: "The long version of Raft, covering what production needs: membership changes, snapshots, linearizable reads, pre-vote."
+  tracks: [distributed-systems]
+
+
 saltzer-1984:
   title: "End-to-End Arguments in System Design"
   authors: "Saltzer, Reed, Clark"
@@ -248,6 +418,16 @@ saltzer-1984:
   venue: "ACM Transactions on Computer Systems"
   url: "https://doi.org/10.1145/357401.357402"
   why: "Argues that only the two ends of a conversation can guarantee correctness, so lower layers should not try."
+  tracks: [distributed-systems]
+
+
+schneider-1990:
+  title: "Implementing Fault-Tolerant Services Using the State Machine Approach: A Tutorial"
+  authors: "Fred Schneider"
+  year: 1990
+  venue: "ACM Computing Surveys"
+  url: "https://doi.org/10.1145/98163.98167"
+  why: "The standard statement of state machine replication: same commands, same order, same result."
   tracks: [distributed-systems]
 
 

@@ -132,6 +132,27 @@
       url: /distributed-systems/replication/quorums/
     - title: CRDTs
       url: /distributed-systems/replication/crdts/
+  - title: Consensus
+    url: /distributed-systems/consensus/
+    children:
+    - title: The Problem
+      url: /distributed-systems/consensus/the-problem/
+    - title: Paxos
+      url: /distributed-systems/consensus/paxos/
+    - title: The Replicated Log
+      url: /distributed-systems/consensus/replicated-log/
+    - title: 'Raft: Leader Election'
+      url: /distributed-systems/consensus/raft-leader-election/
+    - title: 'Raft: Log Replication'
+      url: /distributed-systems/consensus/raft-log-replication/
+    - title: Raft in Production
+      url: /distributed-systems/consensus/raft-in-production/
+    - title: Locks and Leases
+      url: /distributed-systems/consensus/locks-and-leases/
+    - title: Byzantine Faults
+      url: /distributed-systems/consensus/byzantine-faults/
+    - title: After Raft
+      url: /distributed-systems/consensus/after-raft/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary

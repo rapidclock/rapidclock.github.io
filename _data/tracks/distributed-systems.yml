@@ -28,6 +28,9 @@ routes:
       - /distributed-systems/replication/leader-follower/
       - /distributed-systems/replication/consistency-models/
       - /distributed-systems/replication/cap-and-pacelc/
+      - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/consensus/raft-leader-election/
+      - /distributed-systems/consensus/raft-log-replication/
   - id: breadth
     title: "Breadth first"
     blurb: "All 41 pages, one layer of the graph at a time."
@@ -49,7 +52,16 @@ routes:
       - /distributed-systems/replication/consistency-models/
       - /distributed-systems/replication/cap-and-pacelc/
       - /distributed-systems/replication/quorums/
+      - /distributed-systems/consensus/the-problem/
       - /distributed-systems/replication/crdts/
+      - /distributed-systems/consensus/paxos/
+      - /distributed-systems/consensus/raft-leader-election/
+      - /distributed-systems/consensus/locks-and-leases/
+      - /distributed-systems/consensus/byzantine-faults/
+      - /distributed-systems/consensus/replicated-log/
+      - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/consensus/after-raft/
   - id: arc
     title: "Concurrency to consensus to today"
     blurb: "22 pages, about 8 hours. Concurrency on one machine, then Paxos and Raft, then modern problems."
@@ -65,6 +77,12 @@ routes:
       - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/replication/leader-follower/
       - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/consensus/paxos/
+      - /distributed-systems/consensus/replicated-log/
+      - /distributed-systems/consensus/raft-leader-election/
+      - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/consensus/raft-in-production/
   - id: concurrency
     title: "Depth first: concurrency"
     blurb: "What goes wrong when two things happen at once, on one machine?"
@@ -84,6 +102,15 @@ routes:
       - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/replication/leader-follower/
       - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/consensus/paxos/
+      - /distributed-systems/consensus/replicated-log/
+      - /distributed-systems/consensus/raft-leader-election/
+      - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/consensus/locks-and-leases/
+      - /distributed-systems/consensus/after-raft/
+      - /distributed-systems/consensus/byzantine-faults/
   - id: time
     title: "Depth first: time"
     blurb: "What does \"before\" mean without a shared clock?"

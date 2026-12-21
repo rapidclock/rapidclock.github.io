@@ -22,8 +22,10 @@ jobs:
 
       - name: JavaScript syntax
         run: |
-          node --check assets/js/site.js
-          for f in assets/js/viz/*.js; do node --check "$f"; done
+          for f in assets/js/*.js assets/js/viz/*.js; do node --check "$f"; done
+
+      - name: Protocol safety checks (Raft and Paxos under random faults)
+        run: node scripts/check_protocols.mjs
 
   examples:
     runs-on: ubuntu-latest

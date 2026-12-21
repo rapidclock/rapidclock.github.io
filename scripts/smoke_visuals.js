@@ -78,16 +78,36 @@ function pagesWithVisuals() {
       const nSel = await selects.count();
       const defaults = [];
       for (let s = 0; s < nSel; s++) defaults.push(await selects.nth(s).inputValue());
+      // Fields with `when` may be hidden, so options are set directly.
+      const choose = (s, value) => selects.nth(s).evaluate((el, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event("change"));
+      }, value);
+      const shown = (s) => selects.nth(s).evaluate((el) => !el.closest("[hidden]"));
+      const visibleAtDefaults = [];
+      for (let s = 0; s < nSel; s++) visibleAtDefaults.push(await shown(s));
       await pressAll("defaults");
       for (let s = 0; s < nSel; s++) {
         const opts = await selects.nth(s).locator("option").evaluateAll((os) => os.map((o) => o.value));
         for (const o of opts) {
-          await selects.nth(s).selectOption(o);
+          await choose(s, o);
           await toEnd();
           await checkCaption(`option ${o}`);
           await pressAll(`option ${o}`);
+          // Selects this option reveals get their own options tried too.
+          for (let t = 0; t < nSel; t++) {
+            if (t === s || visibleAtDefaults[t] || !(await shown(t))) continue;
+            const inner = await selects.nth(t).locator("option").evaluateAll((os) => os.map((x) => x.value));
+            for (const io of inner) {
+              await choose(t, io);
+              await toEnd();
+              await checkCaption(`option ${o}, then ${io}`);
+              await pressAll(`option ${o}, then ${io}`);
+            }
+            await choose(t, defaults[t]);
+          }
         }
-        await selects.nth(s).selectOption(defaults[s]);
+        await choose(s, defaults[s]);
       }
       const ranges = viz.locator(".viz-inputs input[type=range]");
       for (let r = 0; r < (await ranges.count()); r++) {

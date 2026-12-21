@@ -688,6 +688,9 @@ class Player {
     // Inputs and actions
     this.inputs = {};
     const form = el("form", { class: "viz-inputs", onsubmit: (e) => e.preventDefault() });
+    // Fields, like actions, may carry `when: { field: value }` and are shown
+    // only while it holds (see updateActions).
+    this.fieldWraps = [];
     for (const field of mod.fields || []) {
       const id = `viz-${Math.random().toString(36).slice(2, 9)}`;
       const initial = options.params[field.name] ?? field.value ?? "";
@@ -723,7 +726,9 @@ class Player {
           if (!field.live && !field.keep) this.reset();
         });
         this.inputs[field.name] = input;
-        form.append(el("label", { class: "viz-field is-range", for: id }, [el("span", { text: field.label }), input, out]));
+        const wrap = el("label", { class: "viz-field is-range", for: id }, [el("span", { text: field.label }), input, out]);
+        this.fieldWraps.push({ field, wrap });
+        form.append(wrap);
         continue;
       } else {
         input = el("input", {
@@ -744,7 +749,9 @@ class Player {
         });
       }
       this.inputs[field.name] = input;
-      form.append(el("label", { class: `viz-field${field.type === "number" ? " is-short" : ""}`, for: id }, [el("span", { text: field.label }), input]));
+      const wrap = el("label", { class: `viz-field${field.type === "number" ? " is-short" : ""}`, for: id }, [el("span", { text: field.label }), input]);
+      this.fieldWraps.push({ field, wrap });
+      form.append(wrap);
     }
 
     // Apply `sets` for each select's starting option, unless the page gave
@@ -892,6 +899,9 @@ class Player {
       const ok = Object.entries(action.when || {}).every(([k, v]) => [].concat(v).map(String).includes(String(params[k])));
       btn.hidden = !ok;
     }
+    for (const { field, wrap } of this.fieldWraps || []) {
+      wrap.hidden = !Object.entries(field.when || {}).every(([k, v]) => [].concat(v).map(String).includes(String(params[k])));
+    }
   }
 
   reset({ last = false } = {}) {
@@ -915,7 +925,9 @@ class Player {
     this.pause();
     let frames;
     try {
-      frames = this.mod.act(id, this.state, this.params(), { ...this.options, ...(extra || {}) });
+      // `frame` is the index of the frame on screen, for actions that act
+      // "from here" (like dropping the next message of a recorded run).
+      frames = this.mod.act(id, this.state, this.params(), { ...this.options, frame: this.index ?? 0, ...(extra || {}) });
     } catch (err) {
       this.showError(err);
       return;
