@@ -134,21 +134,14 @@ The lasting contribution is the **adversarial loss**: a learned judge of "does t
 
 ## Try it yourself
 
-TODO-TRY gan-game
+{% include viz.html type="gan-game" %}
 
-<!--SPEC
-Stage 720×420. A square region of the plane. Real points are teal `dot`s,
-generated points amber `dot`s, and the background is a grid of `cell`s on
-the diverging scale showing the discriminator's verdict at each position
-(one colour for "real", the other for "fake", neutral at 0.5).
+This plays the game for real in your browser, with the same two networks, losses and optimiser as the program below. The amber points are what the generator makes from 300 fixed noise vectors; the teal points are real data. The background is the discriminator's verdict at each spot: teal where it says "real", rose where it says "generated". The bars on the right count where the generated points landed. Each frame is 25 rounds of training; press Keep training for more rounds.
 
-- **Play.** Each frame is 25 training rounds. The amber points move, and the background reshapes as the discriminator learns. The module trains the two small networks in JavaScript with the same code as the program, seeded.
-- **Fields.** Discriminator speed (`range`, 0.1× to 2×, default 1×); generator steps per round (1 to 5); data (eight clusters, two clusters, a ring); generator loss (`−log D`, `log(1 − D)`).
-- **Arrows mode.** A toggle draws, for twenty generated points, the direction the discriminator's gradient is pushing each one. This is step 4 made visible.
-- **Panel.** Clusters covered, share of points on a cluster, the discriminator's average verdict on real and on generated points.
-- **Captions** name what is happening: "The discriminator cannot tell real from generated: verdict 0.50 on both." "Every generated point is at cluster 5. This is mode collapse."
-
-Things to try: play the default and watch the background fade to neutral around the clusters; set discriminator speed to 0.3× and generator steps to 5 and watch the points chase round the circle; switch the loss to `log(1 − D)` and compare how long the first thousand rounds take to get anywhere; turn on arrows and find a point the discriminator is pushing towards a cluster that has no generated points yet. SPEC-->
+1. Play the default. The amber blob spreads, finds the clusters one by one, and the background fades towards neutral around them as the discriminator loses its ability to tell the two apart.
+2. Set discriminator speed to 0.3× and generator steps to 5, then press Keep training a few times. The generator outruns its critic: for long stretches all its points bunch together near a single cluster, then jump to another when the discriminator catches up. That is mode collapse.
+3. Switch the generator loss to log(1 − D). On this small problem the discriminator is rarely sure of itself, so the difference is small; watch the verdict on generated points, because the generator's learning signal under this loss is exactly that number. With images, where the discriminator wins early, it is close to 0 and learning stalls.
+4. Turn the arrows on and step through the first frames. Find a point being pushed towards a cluster that has no amber points yet: that push is the discriminator's gradient, the only thing the generator ever learns from.
 
 ## Getting the data ready
 
@@ -560,13 +553,9 @@ Output:
   discriminator says 0.01: learning signal 0.99 with -log D, 0.01 with log(1 - D)
 ```
 
-TODO-INCODE
+The first block is the fair game: by round 1,500 all eight clusters are covered, and by round 3,000, 86% of the generated points sit on a cluster. The favourite cluster holds only 15% of the points, close to the fair share of one in eight (12.5%), so no cluster is being favoured. The discriminator's final verdict is 0.50 on real points and 0.48 on generated ones: it has been reduced to guessing, which is what winning looks like for the generator.
 
-<!--INCODE
-`n9_gan.py` trains the fair game and prints coverage every 500 rounds and
-the discriminator's final verdict, then trains the handicapped game, then
-prints the gradient comparison of step 7. It runs in about three seconds.
-INCODE-->
+The second block is the same game with the discriminator handicapped. Coverage never gets past one cluster, and the favourite share is often 100%: the generator puts every point in one place, then moves them all when the discriminator catches up (cluster 5, then 7, 3, 2, 5, 4). The last block is step 7 as numbers: when the discriminator is sure a point is fake (verdict 0.01), `-log D` still gives a learning signal of 0.99 and `log(1 - D)` gives 0.01.
 
 ## Where it shows up
 

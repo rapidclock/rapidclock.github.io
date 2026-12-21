@@ -68,21 +68,13 @@ Forward pass to get the loss; backward pass to get every weight's slope; step ea
 
 ## Try it yourself
 
-TODO-TRY backprop-graph
+{% include viz.html type="backprop-graph" %}
 
-<!--SPEC
-Stage 720×380. A computation graph laid out left to right: input nodes
-(rectangles), operation nodes (circles labelled `×`, `+`, `²`, `tanh`), edges
-carrying two numbers each, the value above (forward) and the gradient below
-(backward).
+Each circle is one operation and each box an input. Press Play: the forward pass fills in values from left to right, then the backward pass carries gradients from right to left. Every edge shows its value above and its gradient below.
 
-- Scenarios: "A small expression" (`L = (a × b + c)²`), "One neuron" (`tanh(w1·x1 + w2·x2 + b)` with a squared-error loss), "A value used twice" (`L = a × a + a`).
-- Fields: the input values, editable.
-- Frames, forward: nodes light amber one at a time and values appear. Frames, backward: starting from the output, each node lights rose; the caption spells out the multiplication: "The add passes its gradient through unchanged, so `a × b` receives 8." Gradients appear under edges.
-- Final frames in "One neuron": apply one gradient-descent step and re-run the forward pass to show the loss dropped.
-- Panel: loss; in the last scenario, the two contributions to `a`'s gradient shown separately then summed.
-
-Things to try: predict each gradient before stepping; set `b = 0` in the first scenario and explain why `dL/da` becomes 0; in "A value used twice", check the answer against the formula `2a + 1`. SPEC-->
+1. Before each backward step, predict the gradient that will appear, then step and check.
+2. In "A small expression", set `b` to 0 and run again. Why does `a` get a gradient of exactly 0?
+3. In "A value used twice", check the final gradient of `a` against the formula `2a + 1`.
 
 ## Build it by hand
 
@@ -390,14 +382,9 @@ epoch 500 loss=0.0058
 predictions: [-0.96, 0.97, 0.96, -0.96]
 ```
 
-TODO-INCODE
+The first line is the expression from Build 4, and it matches the hand calculation: 16, −24, 16 and 8. The next lines train a two-input network on XOR using nothing but `Value`. The loss falls from 4.37 to 0.0058 and the predictions land near −1 and +1 in the XOR pattern (this network uses tanh, which outputs between −1 and 1, so −1 plays the role of 0).
 
-<!--INCODE
-`n2_backprop.py`: first the hand-checkable expression (16, −24, 16, 8), then
-XOR training. Mention the honest caveat in the text: with a different random
-start (seed 4) the same code gets stuck at a loss of 4.0 with one corner
-wrong. Initialisation matters, which is where the next page begins.
-INCODE-->
+One honest caveat: this run starts from a lucky draw. With `random.seed(4)` instead, the same code gets stuck at a loss of 4.0 with one corner wrong: it settles into an arrangement where the loss surface is nearly flat, so the gradient gives almost no direction to move in. How you initialise the weights matters, and that is where [Training in Practice](/ai/neural-networks/training-in-practice/) begins.
 
 ## Where it shows up
 

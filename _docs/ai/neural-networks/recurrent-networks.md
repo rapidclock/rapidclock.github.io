@@ -71,19 +71,13 @@ The last row of the program's table carries 90% of the old memory forward untouc
 
 ## Try it yourself
 
-TODO-TRY rnn-unroll
+{% include viz.html type="rnn-unroll" %}
 
-<!--SPEC
-Stage 720×380. A sentence along the bottom; above each character or word, a
-box for the hidden state at that step, drawn as a strip of `cell`s; arrows
-between consecutive states.
+This is the network the program below trains, with its learned weights. In Read mode it reads a sentence one character at a time: each column of small squares is part of its memory after that character, and the letter above is what it expects next. Blame mode runs the backward pass, and Memory mode measures how much the first step still matters later on.
 
-- **Read mode.** Frames step through the sentence: the current input is amber, its state is computed from the input and the previous state (two incoming arrows light up), and a `bars` chart shows the predicted next character.
-- **Blame mode.** After the forward pass, frames walk backward: an arrow from each prediction's error into its state, and an arrow from the later state. Caption at each step names the two sources of blame.
-- **Memory mode.** A bar under each step shows how much of step 1's influence remains (computed as in the program, log scale). Field: weights (Small, Careful, Carry 90%). Field: length (10 to 50). With Small the bars shrink to nothing in a dozen steps; with Carry 90% they persist.
-- Panel: influence of the first step at the last step.
-
-Things to try: in memory mode set length to 50 on Small and find the step where influence drops below one in a million; switch to Carry 90%; in blame mode, count how many multiplications separate the last error from the first state. SPEC-->
+1. In Read mode, step to the second "the " and look at what it expects next. How does it know whether "mat" or "rug" is coming?
+2. In Blame mode, count how many multiplications separate the last error from the first step's memory.
+3. In Memory mode, set the length to 50 on Small weights and find the step where step 1's influence drops below one in a million. Then switch to Carry 90%.
 
 ## Getting the data ready
 
@@ -442,13 +436,9 @@ gated: carry 90% forward               7.5e-01  3.9e-01  1.4e-01
 multiply by 0.9 fifty times: 0.0052; by 1.1: 117
 ```
 
-TODO-INCODE
+The network learns quickly: by epoch 10 it barely makes mistakes on this two-sentence world, and it completes both prompts correctly. "mat." after "cat" and "rug." after "dog" means its memory carried one fact, which animal, across 15 characters.
 
-<!--INCODE
-`n6_rnn.py` trains the character model, prints the two completions, then
-prints the size of the Jacobian (the table of sensitivities of one state to
-another) from step 1 to steps 10, 25 and 50 for three configurations.
-INCODE-->
+The table is the warning. It measures, for a fresh network, how much a nudge to the memory at step 1 still changes the memory at step 10, 25 and 50. With small weights the effect is 0.0002 after ten steps and 10⁻²⁵ after fifty: gone. With carefully scaled weights it lasts longer but still fades. Carrying 90% of the memory forward unchanged at each step keeps 14% after fifty steps. The last line is the whole problem in one sum: anything multiplied by itself fifty times either vanishes or explodes.
 
 ## Where it shows up
 

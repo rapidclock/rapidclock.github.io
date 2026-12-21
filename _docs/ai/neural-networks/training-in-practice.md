@@ -69,20 +69,14 @@ First make the network overfit a tiny batch (if it cannot memorise 8 examples, t
 
 ## Try it yourself
 
-TODO-TRY training-curves
+{% include viz.html type="training-curves" %}
 
-<!--SPEC
-Stage 720×400. Left: the two-spiral dataset with the network's decision
-regions drawn as a `cell` grid (probability shading) that updates through
-training. Right: training and validation loss curves growing as `path`s, with
-a marker at the best validation epoch.
+This trains a real network in your browser: two hidden layers, ReLU, Adam, mini-batches of 32, on a hundred points from two interleaved spirals. The left plot shades each spot by the network's current guess; the right plot is the training loss (amber) and the validation loss (rose), with a teal dot at the best validation epoch so far. Change any setting and press Play.
 
-- The module trains a small network (2-16-16-1, ReLU) in JavaScript with the seeded RNG and records a frame every few epochs. Keep it under a second.
-- Fields: learning rate (Too low 0.001, Good 0.03, Too high 1.0), hidden width (4, 16, 64), label noise (0%, 15%, 30%), weight decay (off, on), initialisation (Scaled, All zeros, Too large).
-- Captions describe what the curves say: "Validation loss has risen for 40 epochs while training loss keeps falling: the network is fitting the noisy labels."
-- Panel: epoch, training loss, validation loss, best epoch.
-
-Things to try: "All zeros" (nothing learns: explain why); learning rate "Too high" (loss jumps around or diverges); noise 30% with width 64 (clear overfitting), then turn on weight decay; width 4 (underfits: the boundary cannot curl enough). SPEC-->
+1. Choose All zeros. Nothing learns. Why not? (Hint: what is different between two hidden neurons that start with the same weights?)
+2. Choose the Too high learning rate. The loss jumps, then stalls near 0.7, the cost of guessing 50%.
+3. Set label noise to 30% and width to 64: validation loss turns upwards while training loss keeps falling. Now turn weight decay on and compare.
+4. Set width to 4. Training loss stays high: the boundary cannot curl enough.
 
 ## Getting the data ready
 
@@ -330,13 +324,9 @@ epoch 2000 train loss=0.031 val loss=0.253 val accuracy=0.90
 validation loss was lowest at epoch 362: stop there (early stopping)
 ```
 
-TODO-INCODE
+Read the four lines as the story of a training run. At epoch 1 the network is guessing. By epoch 300 both losses have fallen together and 93% of the validation points are right. By epoch 2000 the training loss is down to 0.031, but the validation loss has climbed back to 0.253 and accuracy has slipped to 90%: with 15% of the training labels wrong, the only way to keep lowering the training loss is to memorise those wrong labels. The last line is early stopping: keep the weights from epoch 362, where validation loss was lowest.
 
-<!--INCODE
-`n3_training.py`: a NumPy network with manual backward pass, mini-batches of
-32, He initialisation, 100 noisy training points, a clean validation set.
-Follow it with this non-running fragment so the reader sees the same loop in
-the tool they will actually use:
+In practice you would write the same loop with a library such as PyTorch, which does the backward pass for you. This fragment is not run on this site, but each line maps onto the program above:
 
 ```python
 # The same loop in PyTorch (not run on this site).
@@ -351,7 +341,6 @@ for x, y in loader:                      # mini-batches
     loss.backward()                      # backpropagation
     optimizer.step()                     # update
 ```
-INCODE-->
 
 ## Where it shows up
 

@@ -12,30 +12,18 @@ cannot drift apart. Writes assets/data/d1_listings.json.
 from __future__ import annotations
 
 import json
-import re
 import sys
-from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+from page_program import ROOT, load, write_or_check
+
 PAGE = ROOT / "_docs" / "ai" / "ml" / "preparing-data.md"
 OUT = ROOT / "assets" / "data" / "d1_listings.json"
-MAIN_GUARD = 'if __name__ == "__main__":'
-
-
-def program() -> dict:
-    text = PAGE.read_text()
-    for m in re.finditer(r'data-lang="python".*?```python\n(.*?)```', text, re.S):
-        if MAIN_GUARD in m.group(1):
-            ns: dict = {"__name__": "export"}
-            exec(compile(m.group(1), str(PAGE), "exec"), ns)
-            return ns
-    raise SystemExit(f"no complete program in {PAGE}")
 
 
 def build() -> str:
-    p = program()
+    p = load(PAGE)
     rng = np.random.default_rng(0)
     raw = p["collect"](200, rng)
     # Eight rows for the table: one of each fault, a duplicate pair, and ordinary rows.
@@ -59,16 +47,7 @@ def build() -> str:
 
 
 def main() -> int:
-    data = build()
-    if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text() != data:
-            print(f"{OUT.relative_to(ROOT)} is out of date: run python3 scripts/export_d1_listings.py")
-            return 1
-        print(f"{OUT.relative_to(ROOT)} is up to date")
-        return 0
-    OUT.write_text(data)
-    print(f"wrote {OUT.relative_to(ROOT)} ({len(data)} bytes)")
-    return 0
+    return write_or_check(OUT, build(), "scripts/export_d1_listings.py")
 
 
 if __name__ == "__main__":

@@ -73,16 +73,12 @@ What if the decoder could look back at every encoder state, and choose which one
 
 ## Try it yourself
 
-TODO-TRY seq2seq-bottleneck
+{% include viz.html type="seq2seq-bottleneck" %}
 
-<!--SPEC
-Stage 720×380, three stepped modes.
+Three ways to arrange recurrent networks. Stack shows one layer reading another. Both directions changes one input and marks every state that moves. Encoder-decoder shows a whole sequence being squeezed through one vector, with the copy accuracy of the models the program trains.
 
-- **Stack mode.** Two rows of state boxes above the input. Frames compute the bottom row left to right, then the top row from it.
-- **Both directions mode.** Two rows, one filled left to right and one right to left, joined at each position. Clicking an input (or choosing it in a field) changes it and highlights every output that moves, with a switch for one direction or both. The module runs a small seeded RNN in JavaScript so the highlights are computed, not drawn.
-- **Encoder-decoder mode.** Encoder states on the left funnel into one highlighted vector, drawn narrow; the decoder unrolls to the right from it. Fields: source length (2 to 12), memory size (8 or 32). A panel shows the share of sequences copied perfectly at that length and size, read from `assets/data/n8_copy.json`, which `scripts/export_n8_copy.py` produces by calling the page program's `train` and `translate` for every length. Caption on long inputs: "Twelve items, one vector. The decoder has no other view of the source."
-
-Things to try: in both-directions mode change the last input with one direction selected and see that nothing moves; in encoder-decoder mode find the length where copying falls below half for each memory size. SPEC-->
+1. In Both directions with One direction selected, change the last input: nothing before it moves. Then switch to Both directions.
+2. In Encoder-decoder, find the length where copying falls below half, for each memory size.
 
 ## Getting the data ready
 
@@ -520,14 +516,9 @@ memory   length 4   length 8   length 12
 source [3, 1, 4, 1, 5] -> output [3, 1, 4, 1, 5]
 ```
 
-TODO-INCODE
+The first line shows stacking at the level of shapes: six steps, one sequence, the input's nine numbers becoming sixteen in layer 1 and sixteen again in layer 2. The next two lines are the bidirectional test: change the symbol at position 4 (counting from 0) and, reading one way, only positions 4 and 5 move; reading both ways, every position moves.
 
-<!--INCODE
-`n8_seq2seq.py` reuses [LSTM and GRU](/ai/neural-networks/lstm-and-gru/)'s GRU cell. It prints the shapes through a
-two-layer stack, runs the change-one-position test in one and both
-directions, then trains two encoder-decoder models and tests them at three
-lengths. It takes about eight seconds.
-INCODE-->
+The table is the bottleneck in numbers. With 8 numbers of memory, the trained model copies 89% of four-symbol sequences perfectly, 3% of eight-symbol ones, and none of twelve. Four times the memory helps, to 94% and 24%, but at twelve symbols it still copies none. The last line is the model with 32 numbers getting a short sequence exactly right. However big the vector, a long enough input will not fit, and the next section's idea, attention, removes the need to squeeze everything into one vector.
 
 ## Where it shows up
 

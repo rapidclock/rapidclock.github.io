@@ -50,7 +50,7 @@ function svg(tag, attrs = {}) {
 /*            state, sub, note }                                       */
 /*   edge:  { k:"edge", id, x1, y1, x2, y2, state, arrow, label, bend } */
 /*   box:   { k:"box",  id, x, y, w, h, state, label }                 */
-/*   text:  { k:"text", id, x, y, text, state, anchor, size }          */
+/*   text:  { k:"text", id, x, y, text, state, anchor, size, rotate }  */
 /*   path:  { k:"path", id, points:[[x,y],...], closed, smooth, state, */
 /*            width, dashed, fill }                                   */
 /*   dot:   { k:"dot",  id, x, y, r, state, shape:"circle"|"cross"|   */
@@ -384,6 +384,9 @@ class SceneRenderer {
     } else {
       item.text.setAttribute("x", geo.x);
       item.text.setAttribute("y", geo.y);
+      // `rotate` (degrees) turns the text about its anchor point, for column labels.
+      if (p.rotate) item.text.setAttribute("transform", `rotate(${p.rotate} ${geo.x} ${geo.y})`);
+      else item.text.removeAttribute("transform");
     }
   }
 
@@ -950,7 +953,10 @@ class Player {
     }
     if (!frames || !frames.length) return;
     this.setFrames(frames);
-    if (frames.length > 1) this.play();
+    // An action that redraws the same run (a display toggle) can return
+    // frames with `at` set: show that frame instead of replaying.
+    if (Number.isInteger(frames.at)) this.go(frames.at, true);
+    else if (frames.length > 1) this.play();
   }
 
   showError(err) {

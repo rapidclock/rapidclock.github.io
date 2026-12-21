@@ -65,17 +65,13 @@ A network with one hidden layer and enough neurons can approximate any continuou
 
 ## Try it yourself
 
-TODO-TRY neuron-playground
+{% include viz.html type="neuron-playground" %}
 
-<!--SPEC
-Stage 680×380. Left: the unit square with four corner points labelled by a
-target function. Right: a diagram of the network with weights on the edges.
+The left square holds the four possible inputs; circles should output 1 and crosses 0. The shading shows what the network actually outputs at every spot: teal for 1, rose for 0. In One neuron mode the middle shows the neuron and the right its truth table.
 
-- **One neuron mode.** Sliders for `w1`, `w2`, `b` (live); the decision line is a `path`, the positive side shaded. Presets AND, OR, NAND, XOR. "Train" plays the perceptron rule: each frame shows one example, the error, and the line jumping. On XOR the line keeps jumping; a panel counts mistakes and never reaches zero, and after 30 steps the caption explains why.
-- **Hidden layer mode.** Two hidden neurons, each drawing its own line on the left (amber and rose). A second small plot shows the four points in hidden-layer coordinates, where the output neuron's single line (teal) separates them. Sliders for all nine parameters; a "Solve XOR" preset sets them to the program's values.
-- Panel: mistakes out of 4.
-
-Things to try: solve AND by hand with three sliders; convince yourself XOR cannot be done with one neuron; in hidden mode, move one hidden line and watch the points move in the right-hand plot. SPEC-->
+1. With the target on AND, find three slider values that get all four points right. Then try OR and NAND.
+2. Choose XOR and try by hand, then press Train. The line keeps jumping and never gets all four.
+3. Switch to Hidden layer and choose the Solve XOR weights. Now move one hidden line and watch the points move in the small plot on the right, where the output neuron needs only one straight line.
 
 ## Build it by hand
 
@@ -243,12 +239,7 @@ hidden: [[0, 0], [1, 0], [1, 0], [1, 1]]
 XOR with a hidden layer: [0, 1, 1, 0]
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`n1_perceptron_mlp.py`: AND and OR learned with zero mistakes, XOR stuck at
-two; then the hand-wired hidden layer producing `[0, 1, 1, 0]`.
-INCODE-->
+AND and OR are learned with no mistakes, each with its own line. XOR ends with two mistakes after 25 passes, and more passes would not help: the weights just keep cycling. The last two lines are the hand-wired network. The hidden layer turns the four inputs into `[0, 0]`, `[1, 0]`, `[1, 0]` and `[1, 1]`: "neither", "at least one" twice, and "both". In those coordinates the two XOR-true inputs sit on the same point, and one more neuron reading "at least one and not both" gives `[0, 1, 1, 0]`.
 
 ## Where it shows up
 

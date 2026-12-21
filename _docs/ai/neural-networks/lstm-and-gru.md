@@ -85,19 +85,13 @@ A hand-written backward pass that is slightly wrong often still trains, only wor
 
 ## Try it yourself
 
-TODO-TRY gated-cell
+{% include viz.html type="gated-cell" %}
 
-<!--SPEC
-Stage 720×400. The cell state runs left to right across the top as a
-conveyor belt of `cell` primitives, one box per time step. Below each step:
-three dials for forget, input and output, and the hidden state.
+"One LSTM step" works through a single step with small numbers. "Hold a value" puts the value 1 into the memory at step 1, then feeds in random noise. The top row is the memory at each step; the bars show how much of that first value is left, which is also how much gradient flows back to step 1.
 
-- **One step mode.** A single LSTM step with small numbers, in frames: the forget dial scales the old cell, the input dial scales the new content, they add, the output dial reveals part of the result. Each frame's caption is the arithmetic in words.
-- **Hold a value mode.** A value is written at step 1 and noise arrives afterwards. Fields: forget (0.5 to 1.0, `range`, live), input on noise steps (0 to 0.5, `range`, live), length (5 to 50). The belt shows how much of the first value is left at each step, and a second strip shows the gradient reaching step 1 (the product of the forget values). The visual computes `cell = f × cell + i × g` with the chosen dials; no trained weights are needed.
-- **Cell type switch.** Plain, GRU, LSTM. Plain replaces the belt with repeated `tanh(w × h)` and one `range` field for `w` (0.5 to 1.5), so the reader can watch the same value vanish or blow up.
-- Panel: value remaining at the last step; gradient reaching step 1.
-
-Things to try: set forget to 0.9 and length to 50 and read off what remains; find the forget value that keeps half the gradient over 30 steps; switch to Plain and look for a `w` that neither vanishes nor explodes over 50 steps. SPEC-->
+1. Set keep to 0.9 and steps to 50 and read off what remains.
+2. Find the keep value that still leaves half of the first value after 30 steps.
+3. Switch the cell to Plain and look for a `w` that neither vanishes nor explodes over 50 steps. How wide is the safe range?
 
 ## Getting the data ready
 
@@ -625,14 +619,7 @@ GRU       weights for 32 hidden units: 4704
 LSTM      weights for 32 hidden units: 6272
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`n7_lstm_gru.py` writes the three cells as interchangeable triples (make
-weights, step forward, step backward), checks each backward pass against a
-measured slope, then runs the memory task at 5 and 30 noise steps. It is the
-slowest program in the track at about twelve seconds.
-INCODE-->
+The first three lines are the proof the code is right: for each cell, the backward pass agrees with a slope measured by nudging each weight, to within about one part in a hundred million. Then the memory task: the network sees a symbol, then N steps of noise, and must report the symbol at the end. Over 5 steps all three cells solve it every time. Over 30 steps the plain RNN succeeds in only one run of three (13% accuracy is chance level for this task's eight symbols), while GRU and LSTM succeed every time. The last lines are the price: with 32 hidden units, the GRU has three times the plain cell's weights and the LSTM four times, because each gate is a small layer of its own.
 
 ## Where it shows up
 

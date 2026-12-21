@@ -75,17 +75,13 @@ Going deeper should help, yet networks past about 20 layers trained *worse*: gra
 
 ## Try it yourself
 
-TODO-TRY convolution
+{% include viz.html type="convolution" %}
 
-<!--SPEC
-Stage 720×380. Left: an 8×8 greyscale image as `cell`s. Middle: a 3×3 filter
-with its nine weights. Right: the 6×6 feature map filling in.
+The filter's nine weights slide over the image. At each position, every weight is multiplied by the pixel under it and the nine products are added; the total fills one cell of the feature map, teal for a positive response and rose for a negative one. Click image pixels to paint them, or type your own nine weights and press Enter.
 
-- Frames: an amber 3×3 window slides across the image; for each position the caption shows the dot product and the output cell fills (diverging colour ramp: positive, zero, negative).
-- Fields: image preset (Vertical edge, Horizontal edge, Diagonal, Small square, Noise) or click cells to paint; filter preset (Vertical edge, Horizontal edge, Blur, Sharpen) or edit the nine numbers; "Shift image one pixel" action; "Then max-pool 2×2" action adds a pooled 3×3 map.
-- Panel: weights in this layer versus a dense layer for the same input.
-
-Things to try: apply the vertical-edge filter to a horizontal edge (no response); shift the image and watch the feature map shift; paint a pattern and design a filter that finds it. SPEC-->
+1. Apply the Vertical edge filter to the Horizontal edge image. There is no response at all.
+2. Press Shift image one pixel and watch the feature map shift with it. Then press Then max-pool 2×2 before and after a shift.
+3. Paint a small pattern of your own and design nine weights that respond to it and to nothing else.
 
 ## Getting the data ready
 
@@ -264,12 +260,7 @@ edge moved, response moved: [3.0, 3.0, 0.0, 0.0]
 fully connected: 9,633,792 weights; 3x3 convolution: 1,728 weights
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`n4_cnn.py`: edge response `[0, 3, 3, 0]`; after shifting the edge one pixel,
-`[3, 3, 0, 0]`; 9,633,792 weights against 1,728.
-INCODE-->
+The vertical-edge filter responds with 3 exactly where the dark-to-light edge sits and 0 on the flat regions either side: it has found the edge. Max pooling keeps the 3s and halves each side of the map. Move the edge one pixel and the 3s move one place with it, because the same filter is applied at every position. The last line is the case for convolution: connecting a 224 × 224 colour image to just 64 neurons takes 9.6 million weights, while 64 filters of size 3 × 3 (across the three colour channels) take 1,728, and those weights work wherever the pattern appears.
 
 ## Where it shows up
 

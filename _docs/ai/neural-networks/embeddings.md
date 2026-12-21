@@ -62,20 +62,13 @@ Inside a network it is a matrix with one row per vocabulary item. "Embedding a t
 
 ## Try it yourself
 
-TODO-TRY embedding-space
+{% include viz.html type="embedding-space" %}
 
-<!--SPEC
-Stage 680×400. A 2D scatter of the 25 words from the program's corpus,
-positions from a PCA of the program's 5-number vectors (exported by
-`scripts/export_embeddings.py` into `assets/data/toy-embeddings.json`,
-together with the full vectors so similarities are exact).
+Each dot is one of the 25 words from the program's corpus, placed by a flat view of its five numbers. Similarities are computed from all five numbers, so trust them over distances on the map. Click a word to see its three nearest neighbours; the bars on the right are its five numbers.
 
-- Click a word (or pick from a select): its three nearest neighbours by cosine are highlighted and connected with lines labelled with the similarity; everything else is muted.
-- "Analogy" mode: pick A, B and C; an arrow is drawn from A to B, the same arrow is copied to start at C, and the word nearest its tip is marked. Presets: man → woman from king; king → prince from queen.
-- "One-hot" toggle: replaces the layout with every word equidistant on a circle, to make the starting problem visible.
-- Panel: the selected word's vector as five small bars.
-
-Things to try: find which words cluster and why (animals, people, royalty, actions); try an analogy that fails and say why (the corpus is tiny). SPEC-->
+1. Click around and name the groups that form: royalty, people, animals, actions. Why would "crown" sit near "king"?
+2. Switch to Analogy and try both presets. The second one "works" for a suspicious reason that the caption explains. Then build one of your own that fails and say why (look at which sentences in the corpus mention those words).
+3. Switch to One-hot to see the starting point: 25 words, all equally far apart.
 
 ## Getting the data ready
 
@@ -303,15 +296,9 @@ king~queen 1.00   king~bread 0.17
 vocabulary: 25 words, each stored as 5 numbers
 ```
 
-TODO-INCODE
+Every nearest neighbour is the word that plays the same part in the corpus: king and queen both rule, wear crowns and have children; dog and cat both chase, eat and sleep. Nobody told the program that kings and queens are related. It saw them in the same company and compressed that into five numbers. king~queen comes out at 1.00, as similar as two vectors can be, and king~bread at 0.17.
 
-<!--INCODE
-`n5_embeddings.py` builds the co-occurrence table, keeps pairs that co-occur
-more than chance (positive pointwise mutual information), compresses to five
-numbers and prints nearest neighbours. king~queen 1.00, king~bread 0.17. The
-text should be frank that a 22-sentence corpus is a toy and real embeddings need
-billions of words.
-INCODE-->
+Be clear about what this is: a toy. Twenty-two sentences that repeat the same patterns make the neighbours look perfect. Real embeddings are learned from billions of words, where the patterns are noisier but far richer, and they use hundreds of numbers per word rather than five.
 
 ## Where it shows up
 
