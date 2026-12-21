@@ -31,6 +31,9 @@ routes:
       - /distributed-systems/consensus/the-problem/
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/operations/overload/
+      - /distributed-systems/frontier/state-of-the-field/
   - id: breadth
     title: "Breadth first"
     blurb: "All 41 pages, one layer of the graph at a time."
@@ -39,29 +42,43 @@ routes:
       - /distributed-systems/foundations/why-distributed/
       - /distributed-systems/concurrency/locks-and-deadlock/
       - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/transactions/isolation/
       - /distributed-systems/concurrency/waiting-and-signalling/
       - /distributed-systems/concurrency/memory-visibility/
       - /distributed-systems/concurrency/atomics-and-cas/
       - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/time/physical-clocks/
+      - /distributed-systems/scaling/gossip/
+      - /distributed-systems/transactions/two-phase-commit/
       - /distributed-systems/concurrency/message-passing/
       - /distributed-systems/time/lamport-clocks/
       - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/transactions/sagas/
+      - /distributed-systems/operations/overload/
       - /distributed-systems/time/vector-clocks/
       - /distributed-systems/time/hybrid-clocks/
       - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/frontier/durable-execution/
       - /distributed-systems/replication/cap-and-pacelc/
       - /distributed-systems/replication/quorums/
       - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/scaling/consistent-hashing/
+      - /distributed-systems/scaling/the-log/
+      - /distributed-systems/operations/testing/
       - /distributed-systems/replication/crdts/
       - /distributed-systems/consensus/paxos/
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/locks-and-leases/
       - /distributed-systems/consensus/byzantine-faults/
+      - /distributed-systems/scaling/batch-and-stream/
       - /distributed-systems/consensus/replicated-log/
       - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/frontier/object-storage/
       - /distributed-systems/consensus/raft-in-production/
       - /distributed-systems/consensus/after-raft/
+      - /distributed-systems/transactions/distributed-sql/
+      - /distributed-systems/frontier/state-of-the-field/
   - id: arc
     title: "Concurrency to consensus to today"
     blurb: "22 pages, about 8 hours. Concurrency on one machine, then Paxos and Raft, then modern problems."
@@ -83,6 +100,11 @@ routes:
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/operations/overload/
+      - /distributed-systems/operations/testing/
+      - /distributed-systems/frontier/object-storage/
+      - /distributed-systems/frontier/durable-execution/
+      - /distributed-systems/frontier/state-of-the-field/
   - id: concurrency
     title: "Depth first: concurrency"
     blurb: "What goes wrong when two things happen at once, on one machine?"
@@ -127,13 +149,27 @@ routes:
     pages:
       - /distributed-systems/replication/leader-follower/
       - /distributed-systems/replication/quorums/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/scaling/consistent-hashing/
+      - /distributed-systems/scaling/gossip/
+      - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/batch-and-stream/
+      - /distributed-systems/frontier/object-storage/
   - id: transactions
     title: "Depth first: transactions"
     blurb: "How do several changes become one?"
     pages:
       - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/transactions/isolation/
+      - /distributed-systems/transactions/two-phase-commit/
+      - /distributed-systems/transactions/sagas/
+      - /distributed-systems/frontier/durable-execution/
+      - /distributed-systems/transactions/distributed-sql/
   - id: operations
     title: "Depth first: keeping it running"
     blurb: "Why do working systems fall over, and how do we know they are correct?"
     pages:
       - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/operations/overload/
+      - /distributed-systems/operations/testing/
+      - /distributed-systems/frontier/state-of-the-field/

@@ -4,6 +4,25 @@
 // No DOM access and no state of its own (see docs/authoring.md).
 import { rng } from "./engine.js";
 
+/**
+ * A small, real 32-bit hash for keys and servers: FNV-1a over the
+ * characters, then MurmurHash3's final mixing step, so that similar strings
+ * ("server-1#0", "server-1#1") land far apart.
+ */
+export function hash32(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
 /* ------------------------------------------------------------------ */

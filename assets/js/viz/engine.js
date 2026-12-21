@@ -702,7 +702,8 @@ class Player {
           field.options.map((o) => el("option", { value: o.value, text: o.label, selected: String(o.value) === String(initial) })),
         );
         // A select restarts the visual unless it is marked keep: true (a
-        // plain argument for the next action, like "from" or "to").
+        // plain argument for the next action, like "from" or "to"). A kept
+        // select may name an `action` to run when it changes.
         // An option may carry `sets: { field: value }` to fill in other
         // inputs with a sensible example for that choice.
         input.addEventListener("change", () => {
@@ -711,7 +712,12 @@ class Player {
             if (this.inputs[name]) this.inputs[name].value = value;
           }
           if (!field.keep) this.reset();
-          else this.updateActions();
+          else {
+            this.updateActions();
+            // A kept select with `action` runs that action, e.g. to redraw
+            // a panel without losing progress.
+            if (field.action) this.act(field.action);
+          }
         });
       } else if (field.type === "range") {
         // A slider. With live: true, moving it rebuilds the visual and shows

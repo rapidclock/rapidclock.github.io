@@ -153,6 +153,46 @@
       url: /distributed-systems/consensus/byzantine-faults/
     - title: After Raft
       url: /distributed-systems/consensus/after-raft/
+  - title: Scaling Out
+    url: /distributed-systems/scaling/
+    children:
+    - title: Partitioning
+      url: /distributed-systems/scaling/partitioning/
+    - title: Consistent Hashing
+      url: /distributed-systems/scaling/consistent-hashing/
+    - title: Gossip
+      url: /distributed-systems/scaling/gossip/
+    - title: The Log
+      url: /distributed-systems/scaling/the-log/
+    - title: Batch and Stream
+      url: /distributed-systems/scaling/batch-and-stream/
+  - title: Transactions
+    url: /distributed-systems/transactions/
+    children:
+    - title: Isolation Levels
+      url: /distributed-systems/transactions/isolation/
+    - title: Two-Phase Commit
+      url: /distributed-systems/transactions/two-phase-commit/
+    - title: Sagas and the Outbox
+      url: /distributed-systems/transactions/sagas/
+    - title: Distributed SQL
+      url: /distributed-systems/transactions/distributed-sql/
+  - title: Running Real Systems
+    url: /distributed-systems/operations/
+    children:
+    - title: Overload
+      url: /distributed-systems/operations/overload/
+    - title: Testing
+      url: /distributed-systems/operations/testing/
+  - title: The 2026 Frontier
+    url: /distributed-systems/frontier/
+    children:
+    - title: Object Storage
+      url: /distributed-systems/frontier/object-storage/
+    - title: Durable Execution
+      url: /distributed-systems/frontier/durable-execution/
+    - title: The Field in 2026
+      url: /distributed-systems/frontier/state-of-the-field/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary
