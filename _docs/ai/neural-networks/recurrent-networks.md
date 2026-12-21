@@ -15,59 +15,104 @@ papers:
 
 ## The problem
 
-A sentence has an order and no fixed length. A plain network takes a fixed-size input and has no notion of "earlier". To finish "the dog sat on the ..." with "rug" and "the cat sat on the ..." with "mat", something must remember an animal it read fifteen characters ago, across text that is identical in both sentences.
+Every network so far takes an input of fixed size and has no notion of order. A sentence has neither property: it can be any length, and "dog bites man" is not "man bites dog".
+
+You could cut the text into fixed windows and feed each one to an ordinary network. But then whatever falls outside the window does not exist. Consider two sentences:
+
+```text
+the cat sat on the mat.
+the dog sat on the rug.
+```
+
+To write the last word correctly, something must remember an animal it read fifteen characters ago, across a stretch of text that is *identical* in both sentences. A window of ten characters sees "sat on the " and cannot know.
+
+What is needed is a network that reads one item at a time and carries a memory forward. That is a recurrent network. It ruled language processing until 2017, and the precise way it fails is the reason transformers exist.
 
 ## Building the idea
 
 ### Step 1: A network with a memory
 
-Keep a vector, the **hidden state**: the network's memory of what it has read so far. At each step, combine the current input with the previous hidden state through one layer, producing the new hidden state: `h = tanh(W_x · x + W_h · h_previous)`. The same weights are used at every step. A network whose output loops back as its own input is called **recurrent**, and this one is a recurrent neural network (RNN).
+Keep a vector called the **hidden state**: the network's memory of everything it has read so far. At each step, combine the new input with the old memory to make the new memory:
+
+```text
+h = tanh(W_x · x + W_h · h_previous)
+```
+
+`x` is the current character's vector. `W_x` decides what to take from it. `W_h` decides what to keep from the old memory. `tanh` squashes the result to between −1 and 1 so it cannot grow without limit.
+
+The same two matrices are used at every step. That is why the network can read a sequence of any length. Because its output loops back in as its next input, it is called **recurrent**, and this is a recurrent neural network, an RNN.
 
 ### Step 2: Predict at every step
 
-A second matrix turns the hidden state into scores for the next character, and a softmax ([Logistic Regression](/ai/ml/logistic-regression/)) turns scores into probabilities. The loss is the average surprise at the true next character, the cross-entropy of [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/).
+A third matrix turns the hidden state into a score for every possible next character, and softmax turns the scores into probabilities ([Logistic Regression](/ai/ml/logistic-regression/)). The loss is the average surprise at the character that actually came next, the cross-entropy of [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/).
+
+So the hidden state has one job: hold whatever about the past helps predict the future.
 
 ### Step 3: Unroll it in your head
 
-Processing 24 characters is a 24-layer network that shares its weights across layers, with a new input arriving at each layer. Backpropagation ([Backpropagation](/ai/neural-networks/backpropagation/)) runs through all 24 steps in reverse. At each step the hidden state receives blame from two places: this step's prediction, and every later step. Running backpropagation over the steps of a sequence is called **backpropagation through time**. Because the weights are shared, their gradients add up over the steps.
+Reading 24 characters is the same computation as a 24-layer network in which every layer has the same weights and a new input arrives at each layer. Seen that way, training needs nothing new. Backpropagation ([Backpropagation](/ai/neural-networks/backpropagation/)) runs through the 24 steps in reverse. This is **backpropagation through time**.
+
+At each step the hidden state is blamed from two directions: for this step's own prediction, and, through the next hidden state, for every later prediction. That second route is how the network finds out that the animal matters fifteen steps on. Since the weights are shared, their gradients from all the steps add up.
 
 ### Step 4: It works on a short link
 
-The program trains on forty short sentences. The loss per character falls from 1.66 to 0.033, and the network completes "the cat sat on the " with "mat." and "the dog sat on the " with "rug.". It learned a connection across fifteen steps from gradients alone. The loss cannot reach zero: nothing predicts which animal starts the next sentence, and that coin flip costs `ln 2 / 24 = 0.029` per character.
+The program trains on forty short sentences.
+
+```text
+epoch  1 loss per character: 1.663
+epoch 60 loss per character: 0.033
+after 'the cat sat on the ' -> 'mat.'
+after 'the dog sat on the ' -> 'rug.'
+```
+
+It learned a connection across fifteen steps from gradients alone. Somewhere in its 32 numbers of memory it now stores "cat or dog" and holds it through "sat on the".
+
+The loss cannot reach zero. Nothing predicts which animal starts the next sentence, and that coin flip, once per 24 characters, costs `ln 2 / 24 = 0.029` per character. At 0.033 the network is close to the best possible.
 
 ### Step 5: The memory fades
 
-The gradient that connects step 50's error to step 1 passes through 49 multiplications by roughly the same factor. Slightly below 1 and it vanishes: `0.9⁵⁰ = 0.005`. Slightly above 1 and it explodes: `1.1⁵⁰ = 117`. The program measures it on a real RNN: with small weights, the influence of step 1 on step 50 is about 10⁻²⁴; even with carefully chosen weights, 10⁻⁹. This shrinking is the **vanishing gradient**. The network cannot learn long-range connections because no learning signal survives the trip. Fifteen steps is already at the edge: about one training run in three never learns the cat-and-dog link.
+Now stretch the gap. For an error at step 50 to teach step 1 anything, the blame must travel back through 49 steps, and each step multiplies it by roughly the same factor.
+
+Repeated multiplication is merciless. If the factor is 0.9, fifty steps leave `0.9⁵⁰ = 0.005`. If it is 1.1, they give `1.1⁵⁰ = 117`. Only a factor of exactly 1 survives, and a network has no reason to sit there.
+
+The program measures it on a real RNN: how much does step 1 still influence a later step?
+
+```text
+how much step 1 still matters at step:   10       25       50
+plain RNN, small weights               2.2e-04  5.1e-12  8.8e-25
+plain RNN, careful weights             8.2e-02  2.6e-05  5.0e-10
+```
+
+By step 50 the influence is a millionth of a millionth of a millionth of a millionth, or with the best possible starting weights, a billionth. This is the **vanishing gradient**. The network is not forgetful by choice. No learning signal survives the trip, so it never finds out that remembering would have helped.
+
+Even fifteen steps is near the edge. About one training run in three on this toy never learns the cat-and-dog link.
 
 ### Step 6: The opposite failure has a cheap fix
 
-When the factor is above 1 the gradient occasionally becomes enormous and one update wrecks the weights. Limiting the size of the gradient before each update is called **gradient clipping**. It cures explosions and does nothing for vanishing.
+When the factor is above 1, the gradient occasionally becomes enormous, and a single update throws the weights somewhere useless. The cure is blunt: if the gradient is larger than a threshold, scale it down before using it. This is **gradient clipping**.
+
+It stops explosions. It does nothing for vanishing, because you cannot scale up a signal that has already been lost in rounding.
 
 ### Step 7: A hint of the cure
 
-The last row of the program's table carries 90% of the old memory forward untouched at each step. Step 1's influence at step 50 is then 0.14 instead of 10⁻²⁴. The next page builds that idea properly.
+The program's table has a third row:
 
-## The papers
+```text
+gated: carry 90% forward               7.5e-01  3.9e-01  1.4e-01
+```
 
-{% include paper.html id="elman-1990" %}
+Here each step keeps 90% of the old memory exactly as it was and blends in 10% of new content. Step 1's influence at step 50 is 0.14, not 10⁻²⁴.
 
-**The problem they had.** Networks of the time needed fixed-size input, so time had to be faked by sliding a window over the sequence.
+The difference is the route. In a plain RNN the memory is rewritten at every step, passed through a matrix and a `tanh` each time. With a carry, most of it is simply copied, so the factor per step stays close to 1. The next page builds that idea properly, and you have already met its relative: the residual connection.
 
-**The idea.** Feed the hidden layer's previous values back in as extra input, so the network carries its own context. Trained only to predict the next word, the hidden states grouped words into nouns and verbs without being told about grammar.
+## What people get wrong
 
-**What to read.** The introduction and the word-prediction experiment.
-
-**What it changed.** It made "predict the next item, and structure appears in the hidden state" a research programme. Every language model in this track is a descendant of that sentence.
-
-{% include paper.html id="pascanu-2012" %}
-
-**The problem they had.** RNNs were known to be hard to train and the reasons were folklore.
-
-**The idea.** Work out exactly when gradients vanish or explode (it depends on the size of the recurrent matrix's largest stretch factor), and fix explosions by scaling the gradient down whenever its length exceeds a threshold.
-
-**What to read.** Sections 1 and 2 and the clipping algorithm; skip the dynamical-systems section.
-
-**What it changed.** Gradient clipping became standard in every sequence model, transformers included. The program clips each entry to ±5, the simplest variant; the paper's version rescales the whole gradient and keeps its direction.
+- **"An RNN remembers the whole sequence."** It keeps a fixed-size summary, and overwrites part of it at every step.
+- **"Vanishing gradients mean the network forgets."** They mean it cannot *learn* what to remember, because the signal that would teach it does not arrive.
+- **"Clipping fixes gradient problems."** It fixes explosions only.
+- **"A longer sequence just needs more training."** A gradient of 10⁻²⁴ is zero in practice. No amount of training recovers a signal that is not there.
+- **"RNNs are a dead end."** The loop "read one item, update a state, predict" is exactly how an LLM generates text. What changed is that the model can look back at everything, not at one summary vector.
+- **"The weights differ at each time step."** One set of weights, reused. That is what makes any length possible, and it is also why the same factor gets multiplied again and again.
 
 ## Try it yourself
 
@@ -446,6 +491,12 @@ The table is the warning. It measures, for a fresh network, how much a nudge to 
 - **Today:** small on-device models and streaming signals with tight latency and memory limits, where one cheap step per input matters. State-space models such as Mamba ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)) revive the "running state" idea with modern training.
 - **Conceptually:** an LLM generating token by token with a KV cache ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)) has the same outer loop. What changed is that it can look at everything so far instead of a single state.
 
+## The papers
+
+{% include paper.html id="elman-1990" %}
+
+{% include paper.html id="pascanu-2012" %}
+
 ## Limits
 
 - Sequential by construction: step 50 cannot start until step 49 is done, so there is no parallelism across time steps.
@@ -456,20 +507,30 @@ The table is the warning. It measures, for a fresh network, how much a nudge to 
 
 <details class="check">
 <summary>Why do gradients vanish in a plain RNN and not in a 3-layer network?</summary>
-<p>The gradient is multiplied by a similar factor once per time step; over 50 steps a factor slightly below 1 shrinks to nearly zero.</p>
+<p>Both multiply the gradient by a factor per layer. Three factors do little harm. An RNN over 50 steps multiplies by nearly the same factor 49 times, and anything other than exactly 1 shrinks or grows exponentially.</p>
+</details>
+
+<details class="check">
+<summary>The per-step factor is 0.8. How much of the signal is left after 20 steps?</summary>
+<p>0.8²⁰, about 0.01. One per cent of the blame arrives, and after 40 steps it is one hundredth of that.</p>
 </details>
 
 <details class="check">
 <summary>At each step of backpropagation through time, where does a hidden state's blame come from?</summary>
-<p>From that step's own prediction error and from all later steps, passed back through the recurrent matrix.</p>
+<p>From this step's prediction, and from the next hidden state, which carries the blame of every later step.</p>
 </details>
 
 <details class="check">
 <summary>What does gradient clipping fix, and what does it not?</summary>
-<p>It stops rare huge gradients from wrecking the weights. It cannot restore a gradient that has shrunk to nothing.</p>
+<p>It caps exploding gradients so one update cannot wreck the weights. It cannot restore a vanished gradient.</p>
 </details>
 
 <details class="check">
 <summary>Why can the loss on the cat-and-dog text never reach zero?</summary>
-<p>The first animal of each sentence is random, so no model can predict it.</p>
+<p>The animal that starts each sentence is random. That one unpredictable choice per 24 characters sets a floor of <code>ln 2 / 24 = 0.029</code>.</p>
+</details>
+
+<details class="check">
+<summary>Why does carrying 90% of the memory forward unchanged help so much?</summary>
+<p>The carried part is copied, not passed through a matrix and a squashing function, so the factor per step stays close to 1. In the program's measurement, 14% of step 1's influence survives to step 50, where the rewritten memory's has all but vanished.</p>
 </details>

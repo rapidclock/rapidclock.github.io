@@ -1116,7 +1116,18 @@ elman-1990:
   year: 1990
   venue: "Cognitive Science"
   url: "https://doi.org/10.1207/s15516709cog1402_1"
-  why: "The simple recurrent network. Feed a network's hidden layer back to itself, train it to predict the next word, and word classes appear in its hidden state without being taught."
+  why: "The simple recurrent network. Showed that a network trained only to predict the next word builds, in its hidden state, categories such as noun and verb that nobody taught it."
+  tier: landmark
+  problem: |-
+    Language unfolds in time, and the networks of the 1980s took a fixed-size input. The usual workaround was to turn time into space: lay a fixed number of consecutive items side by side and feed them in together. That imposes a rigid window, cannot handle sequences of varying length, and treats the same pattern at two positions as unrelated.
+  idea: |-
+    Give the network a memory in place of a window. At each step, copy the hidden layer's values into a set of "context units" and feed them back in alongside the next input. The hidden layer now sees the current item together with its own previous state, which in turn depended on the state before. Time is represented by its effect on processing.
+
+    Elman then trained such a network on sentences generated from a small grammar, with one task: predict the next word. It could not succeed word for word, since many words are possible at each point. But when he clustered the hidden states, they had organised themselves: nouns apart from verbs, animate things apart from inanimate, foods apart from breakables. The network had been told nothing about any of these.
+  impact: |-
+    It established the recurrent network as the standard model for sequences, a position it held until transformers. More lastingly, it made a research programme out of one observation: ask a network to predict the next item, and the structure of the domain appears in its internal state. Every language model on this track is a descendant of that sentence.
+  read: |-
+    The introduction, for the argument about representing time, and the section on discovering lexical classes from word order, with its tree diagram of clustered hidden states. That diagram is the paper's lasting image. The earlier experiments on XOR and letter sequences build up to it and can be skimmed.
   tracks: [ai]
 
 esser-2020:
@@ -1780,7 +1791,15 @@ pascanu-2012:
   year: 2012
   venue: "ICML, 2013 (arXiv 2012)"
   url: "https://arxiv.org/abs/1211.5063"
-  why: "Explained exactly when recurrent gradients vanish or explode and introduced gradient clipping, now used in training almost every sequence model."
+  why: "Pinned down exactly when gradients vanish or explode in recurrent networks, and made gradient clipping the standard fix for explosions."
+  problem: |-
+    Recurrent networks were known to be hard to train, and to fail in two opposite ways, since the early 1990s. But practice ran on folklore: tricks that sometimes worked, with no agreed account of why.
+  idea: |-
+    The gradient through time is a product of one matrix per step. The paper shows that its fate depends on the largest factor by which the recurrent weight matrix can stretch a vector. Below 1, the gradient must vanish over long spans. Above 1, it can explode. For explosions, which show up as cliffs in the loss, the authors propose a simple rule: when the gradient's length exceeds a threshold, scale the whole gradient down to that length, keeping its direction.
+  impact: |-
+    Gradient clipping became routine in every sequence model, transformers included. The program on this page clips each entry to ±5, the simplest variant. The paper's version rescales the whole vector. The vanishing half of the problem needed a change of architecture, which is the next page.
+  read: |-
+    Sections 1 and 2 for the analysis, then the clipping algorithm, which is a few lines. The section that views the network as a dynamical system can be skipped.
   tracks: [ai]
 
 peters-2018:
