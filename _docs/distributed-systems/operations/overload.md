@@ -94,6 +94,15 @@ On 19 and 20 October 2025, a failure in Amazon's Northern Virginia region disrup
 
 The trigger was a small race in a control system. The outage was the feedback loops that followed.
 
+## What people get wrong
+
+- **"The server is at 100% CPU, so it is working as hard as it can."** Utilisation measures effort. Goodput measures results. A collapsed server is at full effort producing nothing anyone is waiting for.
+- **"A bigger queue makes us more resilient."** A bigger queue is a longer wait. Once the wait exceeds the client's timeout, everything in the queue is already dead, and a larger queue only means more dead work to get through.
+- **"Retries make the system more reliable."** For an isolated failure, yes. When the cause of failure is load, each retry is more of the cause. The same mechanism that hides small faults turns a large one into a collapse.
+- **"Fix the trigger and the outage ends."** In a metastable failure the trigger is gone within minutes and the outage lasts hours. The thing to break is the feedback loop, usually by shedding load well below normal.
+- **"Autoscaling will absorb it."** New capacity arrives in minutes and arrives cold, with empty caches and no connections, into a system whose retry load is three times normal. It can help, and it can also be the next trigger.
+- **"Rejecting requests is a failure."** Rejecting some requests quickly is how the rest get served. The alternative is accepting them all and serving none.
+
 ## Try it yourself
 
 {% include viz.html type="retry-storm" %}
@@ -314,26 +323,20 @@ shedding + retry budget         80    100         100          80
 
 The spike ends at tick 15. With naive retries the service is still answering nothing at tick 59, under the same 80 requests per tick it handled easily before. With a bounded queue, dropped expired work and a retry budget, it serves at full capacity through the spike, clears the backlog and returns to normal.
 
-## The papers
-
-{% include paper.html id="bronson-2021" %}
-
-A five-page workshop paper that gave a name to something operators had seen for years. The authors, drawing on experience at Facebook, define the pattern: a trigger moves the system into a bad state, and a feedback loop holds it there after the trigger is removed. Their observation that changes how you think: the features that cause it are usually **optimisations and resilience mechanisms**, such as retries, caches and automatic failover to a standby, which work well in the healthy state and amplify trouble in the unhealthy one. The examples in section 2 are worth reading one by one.
-
-{% include paper.html id="huang-2022" %}
-
-The follow-up study. The authors collected 22 metastable failures from public incident reports at 11 organisations and classified their triggers and sustaining loops. Retry storms were the most common loop, behind more than half of the incidents. Many of the outages lasted hours, far longer than their triggers. The paper also shows a metastable failure reproduced in a small test system, which is a useful guide if you want to test your own.
-
-{% include paper.html id="dean-2013" %}
-
-Jeff Dean and Luiz Barroso on why large services are slow in the tail and what to do about it. The arithmetic of fan-out in step 7 is from this article. So are hedged requests and several related techniques, all of which accept that individual machines will sometimes be slow and build a fast whole out of unreliable parts. Eight readable pages that influenced the design of every large request-serving system since.
-
 ## Where it shows up
 
 - **Every large outage review.** Read public post-incident reports from Amazon, Google, Cloudflare and others with the trigger-and-loop model in mind, and most fit.
 - **Client libraries.** gRPC, the AWS SDKs and service meshes such as Envoy implement retry budgets, deadlines and circuit breaking so that applications don't have to.
 - **Load shedding in servers.** Mature services measure their own queue time and reject early when it grows.
 - **Cell-based architecture.** AWS and others publish detailed guidance on running many small isolated cells so that one bad one stays small.
+
+## The papers
+
+{% include paper.html id="bronson-2021" %}
+
+{% include paper.html id="huang-2022" %}
+
+{% include paper.html id="dean-2013" %}
 
 ## Limits
 
@@ -363,4 +366,14 @@ Jeff Dean and Luiz Barroso on why large services are slow in the tail and what t
 <details class="check">
 <summary>When a service is overloaded, why is rejecting a request immediately better than accepting it into a long queue?</summary>
 <p>A rejection costs almost nothing and tells the client the truth at once, so the client can back off or go elsewhere. A queued request consumes memory, waits past its timeout and is then processed for nobody, which takes capacity away from requests that could still succeed.</p>
+</details>
+
+<details class="check">
+<summary>A service's normal traffic is 1,000 requests a second and clients may retry twice. Compare the worst-case load during a total outage with and without a 10% retry budget.</summary>
+<p>Without a budget every request is tried three times: 3,000 a second, on a service that was already failing. With a budget, retries may add at most 10% of normal traffic: 1,100 a second. The budget changes the outcome from "load triples exactly when capacity is lowest" to "load barely moves".</p>
+</details>
+
+<details class="check">
+<summary>A queue holds 500 requests and the server completes 100 a second. Clients time out after 3 seconds. What share of the server's work is wasted, and what bound on the queue would prevent that?</summary>
+<p>A request joining now waits 5 seconds, so its client has gone before it is served. In steady state every completed request is abandoned work: goodput is zero. The queue must hold no more than what can be served within the timeout, here under 300 requests, and in practice much less, with anything beyond that rejected at once.</p>
 </details>

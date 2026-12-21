@@ -111,7 +111,20 @@ bronson-2021:
   year: 2021
   venue: "HotOS"
   url: "https://doi.org/10.1145/3458336.3465286"
-  why: "Named the outage that outlives its trigger, and showed that retries, caches and failover are what sustain it."
+  why: "Gave the name metastable failure to outages that continue long after their cause has gone, held in place by a feedback loop inside the system."
+  tier: landmark
+  problem: |-
+    Operators of large services kept seeing a kind of outage that the standard categories did not describe. Nothing was crashed and no bug was firing. Something had briefly gone wrong, been fixed, and the system stayed down for hours anyway, until it was restarted or most of its traffic was turned away. Each incident was written up as a one-off, under a different name, with no shared account that would help anyone anticipate the next.
+  idea: |-
+    Define the pattern. A system has a **stable** state, in which it recovers from disturbances on its own, and a **vulnerable** state, in which it works but only for lack of a push. A **trigger**, such as a load spike or a loss of capacity, pushes a vulnerable system into a **metastable** state: one that is bad and that sustains itself, because a **feedback loop** keeps it there after the trigger is removed.
+
+    The authors' examples include retries multiplying load on an overloaded service, a cache whose loss makes the database too slow to refill it, and slow error handling that makes failing requests more expensive than successful ones. Their sharpest point is where these loops come from. They are usually features added for efficiency or resilience, such as retries, caching and failover, which help in the stable state and amplify trouble in the metastable one. And a system runs in the vulnerable state by choice, because running with spare capacity costs money.
+
+    What matters in an incident is then the loop, and the trigger is almost incidental. Recovery means breaking the loop, typically by cutting load well below normal.
+  impact: |-
+    The vocabulary was adopted quickly, in incident reviews and in design discussions, and it changed what people look for: the question is no longer only "what could fail?" and also "what would keep us failed?".
+  read: |-
+    All five pages. The case studies in Section 2 are worth taking one at a time, asking for each what the trigger was and what the loop was.
   tracks: [distributed-systems]
 
 
@@ -355,7 +368,18 @@ dean-2013:
   year: 2013
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/2408776.2408794"
-  why: "Explains why rare slow responses dominate once a request fans out, and the techniques that tame them."
+  why: "The Tail at Scale. Explains why large services are dominated by their slowest responses, and gives the techniques for building a fast service out of components that are sometimes slow."
+  tier: landmark
+  problem: |-
+    A single server that answers in 10 ms on average will, once in a while, take a second: a garbage collection pause, a background job, a queue. For one server that is rare and tolerable. A large service answers each user request by calling tens or hundreds of servers, and waits for all of them. The rare slow response then becomes the usual experience.
+  idea: |-
+    First the arithmetic. If each server is slow on 1% of requests and a user request needs 100 of them, 63% of user requests wait for at least one slow server. Variability cannot be engineered out of every component, so the system as a whole must tolerate it, in the way fault-tolerant systems tolerate failures.
+
+    Then the techniques. **Hedged requests**: send the request to one replica, and if no answer arrives within, say, the 95th-percentile time, send it to another and use whichever replies first. The paper reports that in one large storage benchmark this cut the 99.9th-percentile latency from 1,800 ms to 74 ms for 2% more requests. **Tied requests**: send to two replicas at once, each told about the other, so that whichever starts first cancels its twin. Beyond single requests: split data into many more partitions than machines so that load can be shifted in small steps, temporarily stop sending work to a server that has become slow, and for large fan-out queries, return a good-enough answer without the slowest few shards.
+  impact: |-
+    It made tail latency, measured at the 99th percentile and beyond, the number that large services are designed and monitored around, and hedging is now built into storage clients and RPC libraries.
+  read: |-
+    All of it: eight pages with almost no notation. The opening sections on why variability exists and how fan-out amplifies it are the part to absorb.
   tracks: [distributed-systems]
 
 
@@ -744,7 +768,17 @@ huang-2022:
   year: 2022
   venue: "OSDI"
   url: "https://www.usenix.org/conference/osdi22/presentation/huang-lexiang"
-  why: "A study of real outages that confirms the metastable pattern and shows retry storms are its most common engine."
+  why: "A study of metastable failures in real incidents, with a classification of their triggers and sustaining loops and a reproduction in a test system."
+  problem: |-
+    The earlier paper had defined metastable failures from experience at one company. It was an open question how common they were elsewhere, what forms they took, and whether the idea was precise enough to reproduce and to test for.
+  idea: |-
+    Collect evidence. The authors gathered public incident reports and found 22 metastable failures at 11 organisations, then classified each by its trigger and by the effect that sustained it. Triggers were mostly load spikes and capacity losses, often several at once. Among sustaining effects, **retry storms** were the most common, behind more than half of the incidents. Others included caches that could not be refilled and failovers that overloaded their targets. Many of the outages lasted hours, far longer than their triggers.
+
+    The paper adds a model that makes the vulnerable state concrete: how close a system runs to capacity determines how small a trigger will tip it. It then reproduces metastable failures in small test systems, including one sustained by nothing more exotic than garbage collection getting slower as queues grow.
+  impact: |-
+    It showed that the pattern is general across companies and architectures, and that it can be reproduced deliberately, which is the first step towards testing for it.
+  read: |-
+    The incident table, read row by row, and the section reproducing a failure, which is a practical guide if you want to try this on a system of your own.
   tracks: [distributed-systems]
 
 
@@ -1124,7 +1158,20 @@ newcombe-2015:
   year: 2015
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/2699417"
-  why: "Working engineers explain how model checking found design bugs in production systems that testing could not."
+  why: "Engineers at Amazon Web Services on how they came to specify real systems in TLA+ and what it found. The article that made formal methods respectable in industry."
+  tier: landmark
+  problem: |-
+    The services under S3 and DynamoDB rely on intricate protocols for replication, membership and recovery. Their bugs are in the design: sequences of failures and messages too rare and too long for a reviewer to think of or a test to hit, and potentially fatal to customers' data. The standard tools, design review, code review and stress testing, were not finding them. Formal methods had a reputation in industry as slow, academic and unusable by ordinary engineers.
+  idea: |-
+    Try it on a real design and report honestly. Engineers wrote precise specifications of their protocols in **TLA+**, a language for describing a system as states and allowed steps, and ran a **model checker** that explores every reachable state of a small configuration and reports any path that violates a stated property.
+
+    It found serious bugs that every other method had missed. In DynamoDB's replication, the checker found a flaw that could lose data and whose shortest trigger was a sequence of 35 steps. It also gave engineers confidence to make aggressive optimisations, since a change could be checked against the specification before being built. Engineers at every level learned the language in a few weeks.
+
+    The article is equally clear about limits. A specification covers the design, not the code. It says nothing directly about performance, and nothing about the gradual degradations that cause many real outages.
+  impact: |-
+    Writing a TLA+ or similar specification before building a consensus or replication protocol is now common practice, and new protocols are routinely published with one.
+  read: |-
+    All of it. It is short and written for practitioners. The table of systems, with what was specified and what was found in each, is the evidence, and the section on what formal specification is not good for is as valuable as the rest.
   tracks: [distributed-systems]
 
 
@@ -1351,7 +1398,20 @@ yuan-2014:
   year: 2014
   venue: "OSDI"
   url: "https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan"
-  why: "Found that most catastrophic failures come from error-handling code that nobody tested."
+  why: "A study of 198 real failures in widely used distributed systems. Its finding: almost all catastrophic failures came from mishandling errors that the software had already detected."
+  tier: landmark
+  problem: |-
+    Distributed data systems were failing in production in ways that took whole clusters down or lost data, in spite of extensive testing and code review. The common belief was that such failures come from deep, rare interactions that only show up at scale. Nobody had examined a large sample to see whether that was true.
+  idea: |-
+    Read the evidence. The authors took 198 randomly sampled user-reported failures from Cassandra, HBase, HDFS, MapReduce and Redis and studied each one: what input triggered it, what went wrong in the code, and what it would have taken to catch.
+
+    The findings are specific. Almost all failures needed only a few input events in a particular order, and nearly all could be reproduced on **three nodes or fewer**. Of the **catastrophic** failures, those that took down a whole cluster or lost data, **92%** were the result of incorrect handling of errors that the software had explicitly detected. A third of those were trivial mistakes: a handler that only logs, a handler containing "TODO" or "FIXME", a handler that aborts everything on a minor exception. And **58%** of the catastrophic failures could have been prevented by simple testing of the error-handling code.
+
+    The authors built a static checker for the three trivial patterns and found over a hundred new bugs in the same and similar systems.
+  impact: |-
+    It moved attention to error paths, the code that normal tests never run, and it is the standard citation for fault injection and for testing every handler. It also showed that distributed bugs are a matter of ordering more than of scale, which is the premise of deterministic simulation.
+  read: |-
+    The whole paper is empirical and easy to read. The findings are numbered and summarised in a table at the start. The examples of real handlers, each with its consequence, are the memorable part.
   tracks: [distributed-systems]
 
 
@@ -1361,7 +1421,19 @@ zhou-2021:
   year: 2021
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/3448016.3457559"
-  why: "A database built inside a deterministic simulator from its first day, and the case for testing that way."
+  why: "The FoundationDB paper. A transactional key-value store with an unbundled architecture, and the best published account of building a database inside a deterministic simulator."
+  problem: |-
+    Distributed databases are extremely hard to make correct, because their bugs depend on rare combinations of failures and timing that conventional testing reaches only by luck and cannot replay. FoundationDB's authors also wanted a design in which the parts of a database that scale differently, transaction processing, logging and storage, could be scaled and recovered separately.
+  idea: |-
+    Two ideas, the second more widely copied than the first.
+
+    The architecture **decouples** the system into roles. A small set of processes hands out transaction versions and checks transactions for conflicts. A separate set of log servers makes committed transactions durable. Storage servers apply them and serve reads. Transactions are optimistic: they read a snapshot, and are checked at commit. When any part of the transaction system fails, the whole of it is quickly replaced with a new generation, which makes recovery one well-tested path instead of many.
+
+    The testing approach came first, before the database. Every process is written against abstract interfaces for network, disk and time, so that an entire cluster can run in **one single-threaded process** on simulated versions of all three. A seed determines the whole run. The simulator injects machine crashes, network partitions, disk faults and clock skew far more often than reality does, and the code is full of assertions that check invariants. Any failure can be replayed exactly from its seed.
+  impact: |-
+    FoundationDB's reputation for reliability, and the authors' attribution of it to simulation, started a movement. Newer databases are built simulator-first, and tools exist that provide deterministic simulation for software not written for it.
+  read: |-
+    Section 2 for the architecture, then the section on simulation testing, which is the argument for building the simulator first. Read the lessons at the end as well.
   tracks: [distributed-systems]
 
 # ---- AI and LLMs track ----
