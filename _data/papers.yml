@@ -824,7 +824,16 @@ bahdanau-2014:
   year: 2014
   venue: "ICLR, 2015 (arXiv 2014)"
   url: "https://arxiv.org/abs/1409.0473"
-  why: "Let the decoder look back at every input word and choose what to focus on. The first attention mechanism."
+  why: "Introduced attention. Let a translation model look back at every word of the source sentence and learn which ones matter for the word it is writing."
+  tier: landmark
+  problem: |-
+    Neural translation in 2014 used an encoder and a decoder. The encoder read the source sentence and compressed it into a single fixed-length vector, and the decoder wrote the translation from that vector alone. A vector of fixed size has to hold a five-word sentence and a fifty-word one equally, and it could not: translation quality fell steeply as sentences got longer.
+  idea: |-
+    Stop compressing. Keep the encoder's state for every source word. Each time the decoder is about to produce a word, it scores every source position for relevance to what it is doing now, turns the scores into weights that sum to 1, and takes the weighted average of the source states as its context. A small network computes the scores, and it is trained along with everything else, with no supervision about which words correspond. The model learns to align the two languages on its own.
+  impact: |-
+    The length problem went away: quality stayed level on long sentences where the earlier model collapsed. Within two years attention was in every serious translation system. Then, in 2017, "Attention Is All You Need" asked what would happen if the recurrent network around the attention were removed altogether, and the transformer was the answer. The scoring function changed, from a small network to a dot product, but the idea on this page, score, softmax, weighted average, is the one introduced here.
+  read: |-
+    Section 3.1 defines the mechanism in half a page. Then go straight to Figure 3, the alignment maps. Each shows a French sentence against its English source, with a bright cell wherever the model attended. You can see it follow the sentence word by word and then swap the order for "European Economic Area", which French writes the other way round. That figure is what convinced the field. Figure 2 shows quality against sentence length, with and without attention.
   tracks: [ai]
 
 bai-2022:
