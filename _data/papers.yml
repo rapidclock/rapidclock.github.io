@@ -807,7 +807,15 @@ assran-2023:
   year: 2023
   venue: "CVPR"
   url: "https://arxiv.org/abs/2301.08243"
-  why: "I-JEPA, the first working JEPA."
+  why: "I-JEPA, the first working joint-embedding predictive architecture: learn about images by predicting the representation of hidden regions."
+  problem: |-
+    Self-supervised vision had two camps. One trained models to give the same output for two distorted copies of an image, which needs hand-designed distortions that build in assumptions. The other masked parts of an image and reconstructed the pixels, which spends capacity on fine detail and learns less abstract features.
+  idea: |-
+    Hide several large blocks of an image. From the visible remainder, predict not the missing pixels but the *representations* that a second copy of the encoder gives to the hidden blocks. Because the target is abstract, the model is pushed towards the content of the image and away from texture. No hand-made distortions are used.
+  impact: |-
+    It showed that LeCun's proposal works in practice, learning strong image features with much less computation than pixel-reconstruction methods. V-JEPA and V-JEPA 2 extended the same recipe to video and to planning for robots.
+  read: |-
+    Section 3 and Figure 3 give the whole method. Then look at the figure where a decoder visualises what the predictor expects in a hidden block: it gets the object and its pose right and leaves the detail vague, which is the point.
   tracks: [ai]
 
 bahdanau-2014:
@@ -971,7 +979,15 @@ dehghani-2018:
   year: 2018
   venue: "ICLR, 2019 (arXiv 2018)"
   url: "https://arxiv.org/abs/1807.03819"
-  why: "The first transformer that reuses one block in a loop."
+  why: "The first transformer to reuse one block in a loop, with each position deciding for itself how many passes it needs."
+  problem: |-
+    The transformer of 2017 had a fixed number of layers, each with its own weights. It did badly on simple algorithmic tasks, such as copying a string longer than any seen in training, that a recurrent network handled easily. A fixed depth means a fixed number of steps, however long the input.
+  idea: |-
+    Share one block's weights across all layers, so that depth is a loop count and not an architectural constant. Then let the model choose the count: each position carries a small learned "am I done?" signal and stops refining once it passes a threshold, so hard positions get more passes than easy ones. The model is a recurrent network that recurs over depth instead of over time.
+  impact: |-
+    It improved on the standard transformer on algorithmic tasks, on the bAbI reasoning tests and modestly on translation. The idea then waited. Models grew by adding layers, not by looping them, until the 2025 work on recurrent depth and latent reasoning picked it up again at scale.
+  read: |-
+    Section 2 describes the model and the halting mechanism in three pages. Look at Figure 1, then at the visualisations of how many steps each word took on the bAbI tasks, which show it spending passes where the reasoning is.
   tracks: [ai]
 
 devlin-2018:
@@ -1111,7 +1127,15 @@ geiping-2025:
   year: 2025
   venue: "arXiv"
   url: "https://arxiv.org/abs/2502.05171"
-  why: "Loop one block of a transformer a variable number of times, so the model can think longer without writing more tokens."
+  why: "A looped language model trained at real scale: one block repeated a variable number of times, so the model can think longer without writing more tokens."
+  problem: |-
+    Reasoning models think by writing words, which forces every intermediate step through the narrow channel of text. Could a model do the extra thinking inside its hidden vectors, and could such a model be trained at the size of a real language model?
+  idea: |-
+    Split the network into three parts: a few layers that read the input, a core block that is run repeatedly, and a few layers that produce the output. During training the number of repetitions is drawn at random for each batch, so the model learns to give a usable answer after few passes and a better one after many. At run time you choose the count. The released model, called Huginn, has 3.5 billion parameters and was trained on 800 billion tokens.
+  impact: |-
+    It showed the approach trains stably at scale and that more passes at run time improve harder reasoning questions more than easy ones. It reopened looping as a practical design, and looped blocks began to appear in released models in 2026.
+  read: |-
+    Sections 1 to 3 give the motivation and the architecture. Then look at the figure that plots benchmark accuracy against the number of passes: easy tasks saturate after a few and harder ones keep improving. The later sections on stopping rules and on what the hidden state does across passes are optional.
   tracks: [ai]
 
 gers-2000:
@@ -1166,7 +1190,15 @@ gu-2023:
   year: 2023
   venue: "arXiv"
   url: "https://arxiv.org/abs/2312.00752"
-  why: "A sequence model with a fixed-size state and cost linear in length. The strongest non-attention alternative so far."
+  why: "Mamba. A sequence model with a fixed-size state and cost linear in length, and the strongest alternative to attention so far."
+  problem: |-
+    Attention's cost grows with the square of sequence length. Recurrent models have linear cost, but classic ones train slowly and forget. A newer family, structured state-space models, trained fast and handled long continuous signals such as audio, yet did poorly on text, where the model must treat tokens very differently depending on what they are.
+  idea: |-
+    Make the state update depend on the input. In earlier state-space models the rules for what to keep and what to overwrite were the same for every token. Mamba computes them from the current token, so the model can ignore a filler word and hold a name for thousands of steps. That selectivity is what language needed. A hardware-aware algorithm keeps training parallel and fast despite the change.
+  impact: |-
+    The paper reports a language model matching transformers of about twice its size, several times faster generation, and strong results on DNA and audio at lengths up to a million. It restarted serious work on non-attention architectures. The lasting result so far is hybrid designs, with a few attention layers among many cheaper ones.
+  read: |-
+    Section 1 for the argument, then Section 3.1, which motivates selection with two small tasks (selective copying and induction) that show exactly what a fixed update rule cannot do. Section 3.2 gives the mechanism. Skip the hardware details in Section 3.3 unless you intend to implement it.
   tracks: [ai]
 
 guo-2025:
@@ -1425,7 +1457,15 @@ lecun-2022:
   year: 2022
   venue: "OpenReview position paper"
   url: "https://openreview.net/forum?id=BZ5a1r-kVsf"
-  why: "The argument that predicting text is not enough, and a proposal (JEPA) for models that predict in a learned representation of the world. Placed here because the systems that test it date from 2023 on."
+  why: "The argument that predicting text is not enough, and the proposal, JEPA, for models that predict in a learned representation of the world."
+  problem: |-
+    Animals and people learn how the world works largely by watching, with very little trial and error. Systems trained to predict the next token or pixel learn a great deal, but they must model every detail, including detail that is unpredictable, and they have no built-in means to plan.
+  idea: |-
+    A position paper, not an experiment. It proposes an architecture for an autonomous agent built from modules: perception, a world model that predicts what will happen, a cost that says what is desirable, an actor that plans by searching for actions the world model predicts will be cheap, and memory. Its central technical proposal is the joint-embedding predictive architecture: predict the representation of what is missing, not the raw data, so the model can leave out what cannot be predicted. Stacking these gives predictions at several time scales.
+  impact: |-
+    It set a research agenda. I-JEPA for images and V-JEPA for video are direct tests of its central idea, and it remains the most cited statement of the case against relying on language models alone.
+  read: |-
+    Sections 2 and 4. Section 2 is the overall architecture, and Section 4 explains JEPA and why predicting in representation space avoids the problems of predicting pixels. Read it as an argument to weigh, by an author with a clear position.
   tracks: [ai]
 
 ledig-2016:
@@ -1507,7 +1547,15 @@ nie-2025:
   year: 2025
   venue: "arXiv"
   url: "https://arxiv.org/abs/2502.09992"
-  why: "LLaDA. A language model that starts from fully masked text and fills it in over a few passes, competitive with same-size autoregressive models."
+  why: "LLaDA. A language model that starts from fully masked text and fills it in over a few rounds, competitive with autoregressive models of the same size."
+  problem: |-
+    Is generating left to right, one token at a time, essential to what large language models can do, or only the first approach that worked at scale?
+  idea: |-
+    Train a transformer on text in which a random fraction of tokens, anywhere from almost none to almost all, has been replaced by a mask, and ask it to predict the hidden tokens. To generate, start with every position masked, predict them all, keep the confident predictions, re-mask the rest and repeat. Unlike BERT, which always masks a fixed small fraction, varying the fraction makes this a proper generative model. The paper trains an 8-billion-parameter model from scratch.
+  impact: |-
+    It reports results comparable to an autoregressive model of similar size on standard benchmarks, and better ones on tasks that need the text in reverse order, where left-to-right models are weak. It was the evidence that the commercial diffusion language models that followed were building on a sound basis.
+  read: |-
+    Sections 1 and 2, and the figure that shows training, fine-tuning and sampling side by side. The sampling procedure, including which predictions get re-masked, is where the practical trade-off between speed and coherence is decided.
   tracks: [ai]
 
 ouyang-2022:
@@ -1635,7 +1683,15 @@ saunshi-2025:
   year: 2025
   venue: "ICLR"
   url: "https://arxiv.org/abs/2502.17416"
-  why: "Evidence that depth through looping helps reasoning more than it helps recall."
+  why: "Evidence, with theory, that reasoning needs depth more than it needs parameters, so a small looped block can stand in for a much deeper model."
+  problem: |-
+    Bigger models reason better. Is that because they have more weights, or because they have more layers and so more sequential steps?
+  idea: |-
+    Take a block of `k` layers and loop it `L` times, and compare it with an ordinary model of `k × L` layers that has `L` times the parameters. On reasoning tasks such as addition and multi-step look-ups, the looped model comes close to the deep one and far ahead of a plain `k`-layer model. On ordinary language modelling, which rewards memorising, it falls behind. The paper also proves that a looped model can carry out the steps of written chain-of-thought reasoning internally.
+  impact: |-
+    It gives the clearest statement of what looping buys: computation without knowledge. That is the prediction to test any looped model against.
+  read: |-
+    Section 1 states the claims. The tables comparing "`k` layers looped `L` times" with "`k × L` layers" are the heart of the paper and can be read without the proofs.
   tracks: [ai]
 
 schuster-1997:

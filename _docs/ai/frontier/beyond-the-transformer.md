@@ -1,6 +1,6 @@
 ---
 title: "Beyond the Transformer"
-description: "The autoregressive transformer has been the answer for seven years. Five lines of research are trying to improve on it or replace it. For each: the idea, the evidence, and how seriously to take it."
+description: "Five lines of research are trying to improve on the transformer or replace it. For each: the limit it attacks, the idea in one picture, the trade-off its mechanism forces, and how far it has got."
 kind: survey
 as_of: 2026-12
 level: Advanced
@@ -22,105 +22,137 @@ papers:
 
 ## Why it matters
 
-Every limit listed on [The Transformer](/ai/transformers/transformer-architecture/), quadratic attention, fixed computation per token, one-token-at-a-time generation, no learning after deployment, is someone's research programme. Knowing the candidates lets you read the next "transformers are dead" headline with judgement. So far each alternative has ended up as a component added to the transformer, not a replacement for it.
+Every weakness of the transformer is somebody's research programme. Roughly once a quarter a headline says one of them has replaced it.
+
+You do not need to follow each paper. You need a way to place a new claim in seconds: which limit is it attacking, what does it give up in exchange, and has anyone shown it working at scale? This page gives you that for the five serious lines of attack. The pattern so far is consistent. The ideas that work get absorbed into the transformer as components. None has replaced it.
 
 ## The mental model
 
-Sort every proposal by which limit it attacks:
+Start from what the standard design does and ask what is fixed about it. Each fixed thing is a limit, and each limit has one line of attack.
 
-| Limit of the standard design | Line of attack |
-| --- | --- |
-| Fixed depth: a fixed amount of computation per token | Looped transformers, latent reasoning |
-| Attention cost grows with the square of length | State-space models, hybrids |
-| Tokens are generated one at a time, left to right | Diffusion language models |
-| Predicts surface tokens, not the state of the world | World models, JEPA |
-| Weights are frozen after training | Continual learning, memory |
+| What is fixed | Why it hurts | Line of attack |
+| --- | --- | --- |
+| Depth. Every token gets the same number of layers. | Easy and hard steps get the same amount of thought. | Looped transformers |
+| Looking back at everything. Attention re-reads the whole context. | Cost grows with the square of the length. | State-space models |
+| Left to right. One token at a time, never revised. | Slow, and an early mistake cannot be undone. | Diffusion language models |
+| The target. Predict the next token or pixel. | Effort goes on surface detail, not on how the world behaves. | World models, JEPA |
+| The weights. Frozen when training ends. | Nothing learned on the job is kept. | Continual learning |
 
-## Looping: more thought, same weights
+For each, the trade-off follows from the mechanism. If you understand the mechanism you can predict the weakness before reading the results.
 
-A **looped** (or recurrent-depth) transformer runs the same group of layers several times for each token, feeding the output back in as input. Depth becomes a run-time setting. The model can "think longer" inside its hidden vectors without writing reasoning tokens (compare [Reasoning Models](/ai/frontier/reasoning-models/)), and gets more computation from the same stored weights.
+## Looping: more thought from the same weights
 
-The idea dates from the Universal Transformer ({% include paper.html id="dehghani-2018" compact=true %}). Evidence: small research models (Huginn, 2025; Ouro, 2025) showed a looped model matching dense models two to three times its size on reasoning tasks, and {% include paper.html id="saunshi-2025" compact=true %} showed why: many reasoning problems need depth, not more stored parameters. In 2026 the idea reached released models: several open models loop a middle block two to four times, with reported gains on coding and reasoning benchmarks and none on factual recall, which is what the mechanism predicts: more passes add computation, not knowledge. Loop counts beyond what the model was trained with stop helping.
+A 24-layer transformer gives every token exactly 24 steps of computation. Completing "2 + 2 =" and choosing the next step of a proof get the same budget. [Reasoning Models](/ai/frontier/reasoning-models/) work round this by writing notes, which is slow and passes everything through words.
 
-Costs: latency rises with each pass; training is less stable; and reasoning done in hidden vectors cannot be read by people the way written reasoning can, which matters for oversight ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
+A **looped** transformer runs the same group of layers more than once, feeding its output back in as input. Think of a `for` loop in place of copy-pasted code. Depth becomes a setting you choose at run time, and the model gets more computation without storing more weights.
 
-## State-space models: a running summary in place of looking back
+The mechanism predicts exactly what it can and cannot help. More passes are more *computation*. They are not more *knowledge*, because knowledge lives in weights and there are no more of those. So expect gains on multi-step reasoning and none on recalling facts. That is what is measured: {% include paper.html id="saunshi-2025" compact=true %} found that a small block looped many times comes close to a model many times deeper on reasoning problems, while falling behind it on tasks that need memorisation.
 
-Attention re-reads the whole context for every token. A **state-space model** (Mamba, 2023) keeps a fixed-size state and updates it as each token arrives, with learned, input-dependent rules for what to keep and what to drop. It is the RNN idea ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)) rebuilt so that it trains in parallel and remembers selectively. Cost grows linearly with length and memory per token is constant.
+The costs also follow. Each pass takes time, so latency rises. And reasoning carried in hidden vectors cannot be read the way written reasoning can, which matters for oversight ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
 
-Evidence: competitive with transformers at small and medium scale, strong on very long sequences such as DNA and audio. Weaker at precise recall of something specific from far back, which attention does trivially. The practical outcome so far is **hybrids** that interleave a few attention layers with many cheaper ones. No frontier LLM is a pure state-space model.
+## State-space models: a running summary
+
+Attention is like answering every question with the whole book open, re-reading all of it each time. That gives perfect recall, and a cost that grows with the square of the book's length.
+
+A **state-space model** reads the book once, keeping notes on a single index card. Each new token updates the card: some things are written down, some erased. The card never grows. This is the recurrent network ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)) rebuilt with two fixes: it can be trained in parallel, and what it keeps or erases depends on the token it is reading, so it can skip filler and hold on to what matters.
+
+The trade-off is the index card. Cost grows only linearly with length and memory per step is constant, which is excellent for very long streams such as DNA, audio and sensor logs. But anything not on the card is gone. "What was the exact account number on page 3?" is trivial for attention, which looks back, and hard for a summary that did not know the number would matter.
+
+So the practical outcome is **hybrids**: many cheap state-space layers with a few attention layers for exact look-ups. No frontier language model is a pure state-space model.
 
 ## Diffusion language models: write everywhere at once
 
-Autoregressive models commit to one token at a time. A **diffusion language model** starts with every position masked and fills them in over a small number of rounds, most confident positions first, each round seeing the whole draft in both directions (the BERT objective from [GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/), turned into a generator; compare image diffusion, [Multimodal Models](/ai/frontier/multimodal-models/)).
+An autoregressive model is a typist who never uses backspace: one token after another, each final. A **diffusion language model** works like someone filling in a crossword. Every position starts blank. In each round the model looks at the whole draft, in both directions, and fills in the positions it is most confident about. A few rounds later the text is complete. It is the masked-word training of BERT ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)) turned into a generator, and a cousin of image diffusion ([Multimodal Models](/ai/frontier/multimodal-models/)).
 
-Evidence: LLaDA (2025) showed an 8-billion-parameter masked-diffusion model comparable to an autoregressive model of similar size. Commercial systems (Inception's Mercury line, Google's Gemini Diffusion, shown in 2025) report output speeds around ten times those of similar autoregressive models, and suit editing and infilling. Weaknesses: tokens produced in the same round are chosen nearly independently, which can hurt coherence; variable-length output is awkward; the KV cache does not carry over. The strongest general-purpose models remain autoregressive.
+The gain is speed. A round fills many positions, so a 256-token answer takes a handful of model passes instead of 256.
 
-## World models and JEPA: predict meaning, not pixels
+The weakness is just as mechanical. Positions filled in the *same* round are chosen without seeing each other. Suppose the text so far is "She flew to" followed by two blanks, and both "New York" and "Los Angeles" fit. Fill both blanks at once and you can get "New Angeles". Each word was a good guess and together they are wrong. More rounds fix it, and more rounds cost the speed you came for. Text of unknown length is also awkward, and the KV cache does not carry over between rounds ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
 
-Yann LeCun's argument: predicting the next token (or pixel) spends effort on unpredictable detail, and text alone does not teach how the physical world behaves. A **joint-embedding predictive architecture** (JEPA) predicts the *embedding* of a hidden part of the input from the visible part, never reconstructing raw data. Trained on video, such models learn representations useful for anticipating what happens next and for planning robot actions from modest amounts of interaction data. Generative **world models** take the other route: predict future frames given actions, producing interactive simulated environments.
+## World models and JEPA: predict what matters
 
-Evidence: I-JEPA ({% include paper.html id="assran-2023" compact=true %}) showed the approach works on images, and video versions give steady results in video understanding and robot manipulation (V-JEPA 2, 2025, and successors). These are complements to language models in practice: a perception and planning layer for embodied systems. Nothing here matches LLMs on language or reasoning tasks.
+Film a ball thrown past a tree. A model trained to predict the next frame must get every leaf right, and the leaves are unpredictable and irrelevant. What you care about is where the ball lands.
+
+That is Yann LeCun's argument against training on raw prediction, of pixels or of tokens. A **joint-embedding predictive architecture**, JEPA, hides part of the input and predicts the *embedding* of the hidden part, never the raw data. The model is free to drop detail it cannot predict and keep what it can: objects, motion, cause and effect. Trained on video, such models learn representations that help with anticipating what happens next and planning a robot's movements.
+
+Generative **world models** take the other route and do predict future frames, given an action, which yields a simulator you can step through.
+
+Both are best seen as a complement to language models: a perception and planning layer for systems that act in the physical world. Neither competes with language models on language or reasoning.
 
 ## Continual learning: the missing ability
 
-A deployed model's weights do not change. What it "learns" in a conversation is gone when the context is cleared. Today's workarounds are all outside the weights: long contexts, retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)), memory files an agent writes and re-reads ([Tools and Agents](/ai/llms/tools-and-agents/)). Updating weights from experience runs into **catastrophic forgetting** (new learning overwrites old), and into safety, privacy and audit problems. Research directions include small plug-in modules per user or task (LoRA-like, [Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)), training at test time on the context, and memory layers designed to be written sparsely. METR's 2026 agent evaluations note that agents learn much less from experience than people do. This is widely regarded as the largest gap between current systems and human-like competence, and no approach has yet won.
+Picture a new colleague with an excellent education and no memory of yesterday. Every morning they start again from their notes. That is a deployed language model. Its weights do not change, and what it worked out in one conversation is gone when the context is cleared.
+
+Everything used today is a form of note-taking outside the weights: long contexts, retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)), and memory files that an agent writes and re-reads ([Tools and Agents](/ai/llms/tools-and-agents/)).
+
+Why not simply keep training on what the model sees? Three reasons. New learning overwrites old, a failure called **catastrophic forgetting**. A model that changes with every user is hard to test, audit and keep safe. And one user's data would leak into answers for another. Research directions include small plug-in modules per user or task ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)), brief training on the context at the moment of use, and memory layers designed to be written to sparingly.
+
+This is widely seen as the largest gap between current systems and a competent person, and no approach has won.
 
 ## Where things stand
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.**
+**As of December 2026:**
 
-| Line | Status | Confidence |
-| --- | --- | --- |
-| Looped transformers | In released open models (2 to 4 passes over a block). Reported, not confirmed in detail, in at least one closed flagship. | Mechanism: high. Frontier use: reported. |
-| State-space models | Research and niche domains; hybrids in some long-context designs. | High. |
-| Diffusion language models | Commercial for speed-sensitive uses; behind on general capability. | High; speed figures are vendor claims. |
-| JEPA and world models | Active in video and robotics; complements, not replacements. | High. |
-| Continual learning | Open problem; products rely on context, retrieval and memory files. | High. |
+| Line | Status |
+| --- | --- |
+| Looped transformers | Research models since 2025. The first notable open-weight model built this way, Nanbeige 4.2 (mid-2026), runs a 22-layer stack twice, and its report found that further passes added little. A closed flagship is rumoured to loop. That is unconfirmed. |
+| State-space models | Research and niche domains with very long sequences. Hybrids in some long-context designs. |
+| Diffusion language models | Commercial where speed matters. Inception's Mercury 2 and Google's open DiffusionGemma (both June 2026) report about 1,000 tokens per second. Google recommends its ordinary Gemma for the best quality. The strongest general models remain autoregressive. |
+| JEPA and world models | Active in video and robotics. Complements, not replacements. |
+| Continual learning | Open problem. Products rely on context, retrieval and memory files. |
 
-The pattern to remember: ideas that work get absorbed as components (looped blocks inside a transformer, state-space layers beside attention, diffusion heads on a multimodal model). The autoregressive transformer is still the frame they are fitted into.
+Speed and benchmark figures here are the vendors' own.
 </div>
+
+The pattern to remember: a looped block inside a transformer, state-space layers beside attention, a diffusion decoder on a multimodal model. The autoregressive transformer is still the frame the new parts are fitted into.
 
 ## Try it yourself
 
 {% include viz.html type="generation-modes" %}
 
-The same twelve-word sentence produced three ways. The content is scripted to show the shape of each method; no model runs.
+The same twelve-word sentence produced three ways. The content is scripted to show the shape of each method. No model runs.
 
-1. Compare the pass counters of "One at a time" and "All at once, refined". The first grows with the length of the output; the second does not.
-2. In "All at once, refined", watch position 7: an early guess is revised once the words around it are known, which left-to-right generation cannot do.
+1. Compare the pass counters of "One at a time" and "All at once, refined". The first grows with the length of the output. The second does not.
+2. In "All at once, refined", watch position 7. An early guess is revised once the words around it are known, which left-to-right generation cannot do.
 3. In "Looping", move the passes slider from 1 to 5. The stored layers stay at 3 while the effective depth grows, and the guess sharpens.
 
 ## Papers
 
-- {% include paper.html id="gu-2023" compact=true %}, "Mamba: Linear-Time Sequence Modeling with Selective State Spaces". Read sections 1 and 3.
-- {% include paper.html id="geiping-2025" compact=true %}, "Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach". Read sections 1 to 3; the first looped model trained at language-model scale.
-- {% include paper.html id="nie-2025" compact=true %}, "Large Language Diffusion Models" (LLaDA). Read sections 1 and 2.
-- {% include paper.html id="lecun-2022" compact=true %}, "A Path Towards Autonomous Machine Intelligence". A position paper; read sections 2 and 4 for the argument against pure next-token prediction.
-
-The paper that first looped a transformer's layers:
+One paper for each line of attack, and the 2018 paper that first looped a transformer. Two more are cited above: the looped-reasoning result, and I-JEPA ({% include paper.html id="assran-2023" compact=true %}), the first working JEPA.
 
 {% include paper.html id="dehghani-2018" %}
+
+{% include paper.html id="geiping-2025" %}
+
+{% include paper.html id="gu-2023" %}
+
+{% include paper.html id="nie-2025" %}
+
+{% include paper.html id="lecun-2022" %}
 
 ## Check yourself
 
 <details class="check">
 <summary>A looped model improves on reasoning benchmarks and not on factual recall. Why is that the expected result?</summary>
-<p>Extra passes add computation over the same weights; facts are stored in weights, and there are no more of those.</p>
+<p>Extra passes add computation over the same weights. Facts are stored in weights, and looping adds none. So problems that need more steps benefit and questions that need more stored knowledge do not.</p>
 </details>
 
 <details class="check">
-<summary>What do state-space models give up compared with attention?</summary>
-<p>Direct access to any earlier token. Everything must pass through a fixed-size running state.</p>
+<summary>A state-space model reads a 500-page contract and is then asked for the exact figure in clause 14. Why is that harder for it than for a transformer?</summary>
+<p>It carries a fixed-size running state and cannot look back. Unless the figure was kept in the state when clause 14 was read, it is gone. Attention can go back to those tokens directly.</p>
 </details>
 
 <details class="check">
-<summary>Why can diffusion language models be faster?</summary>
-<p>They fill many positions per model pass, so the number of passes is small and does not grow with the length of the output.</p>
+<summary>A diffusion language model writes "New Angeles". What happened, and what is the cost of fixing it?</summary>
+<p>Two positions were filled in the same round, each a reasonable guess made without seeing the other. Filling fewer positions per round, or adding rounds that revise, fixes it, at the price of more model passes and so less of the speed advantage.</p>
 </details>
 
 <details class="check">
-<summary>What can a deployed LLM not do that a new employee does in their first month?</summary>
-<p>Retain what it learned on the job in a lasting form. Its weights do not update.</p>
+<summary>Why does JEPA predict an embedding and not pixels?</summary>
+<p>Predicting pixels forces the model to spend capacity on detail that is unpredictable and irrelevant, such as leaves moving. Predicting in embedding space lets it ignore that and keep what is predictable: objects and how they move.</p>
+</details>
+
+<details class="check">
+<summary>A headline says a new architecture "kills the transformer". What three questions do you ask?</summary>
+<p>Which fixed property of the transformer does it relax? What does its mechanism give up in exchange? And has it been shown at the scale and on the tasks where transformers lead, or only on small models or special domains?</p>
 </details>
