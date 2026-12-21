@@ -13,33 +13,106 @@ next:
 
 ## The problem
 
-A streaming service has to answer "which film is most like the ones this person enjoys?" Films are not numbers, and "like" is not an operation a computer has. Machine learning's first trick is to make both true: describe each thing as a list of numbers, so that "similar" becomes arithmetic.
+A streaming service has to answer a question several billion times a day: which film is most like the ones this person enjoys?
+
+A computer cannot answer it as asked. A film is not a number, and "like" is not an operation a processor has. You could write rules: if they watched one action film, suggest another. But "action" is a crude box. *Mad Max* and a slapstick spy comedy are both in it.
+
+Machine learning's first move solves both halves at once. Describe each thing as a list of numbers. Then "how similar are these two?" becomes arithmetic, and arithmetic is something a computer can do a billion times a second.
+
+Everything on this track rests on that move. Words, images, users and the internal state of a language model are all lists of numbers, compared and transformed by the three operations on this page.
 
 ## Building the idea
 
 ### Step 1: A vector is a thing described by numbers
 
-Score every film on three scales, action, romance and comedy, from 0 to 1. *Mad Max* is `[0.9, 0.1, 0.1]`. That list is a vector. With two numbers you can draw it as an arrow on paper; with three, an arrow in a room; with 768, you cannot draw it, but every rule stays the same. The count of numbers is the vector's **dimension**.
+Score every film on three scales from 0 to 1: how much action, how much romance, how much comedy.
+
+| Film | Action | Romance | Comedy |
+| --- | --- | --- | --- |
+| *Mad Max* | 0.9 | 0.1 | 0.1 |
+| *John Wick* | 1.0 | 0.1 | 0.0 |
+| *Notting Hill* | 0.0 | 0.9 | 0.7 |
+
+Each row is a **vector**: an ordered list of numbers. Describe a viewer the same way, by how much they enjoy each quality, and the viewer is a vector too. Say you are `[0.8, 0.0, 0.3]`: you love action, have no time for romance, and like a little comedy.
+
+With two numbers you can draw a vector as an arrow on paper. With three, as an arrow in a room. With 768, as a real language model uses, you cannot draw it at all, and every rule stays exactly the same. The count of numbers is the vector's **dimension**.
 
 ### Step 2: The dot product measures agreement
 
-Multiply the matching entries of two vectors and add the results. If you like action (0.8) and the film has action (0.9), that pair contributes a lot. If you ignore romance (0.0), the film's romance score contributes nothing. One number comes out: large when the two vectors point the same way, zero when they have nothing in common, negative when they oppose. A neuron, an attention score and a search over embeddings are all dot products.
+How well does a film suit you? Multiply your score for each quality by the film's score for it, and add up the results. For *Mad Max*:
+
+```text
+action    0.8 × 0.9 = 0.72
+romance   0.0 × 0.1 = 0.00
+comedy    0.3 × 0.1 = 0.03
+                      ----
+                      0.75
+```
+
+That sum is the **dot product**. Look at what each line does. You like action and the film has it, so the first line contributes a lot. You do not care about romance, so the film's romance score is multiplied by zero and counts for nothing. A term is large only when *both* numbers are large.
+
+For *Notting Hill* the same sum is 0.21: almost all of its strength is in a quality you score at zero.
+
+One number comes out. It is large when two vectors are strong in the same places, zero when they have nothing in common, and negative when one is strongly positive where the other is strongly negative. This one operation is a neuron, an attention score and a search over a million documents.
 
 ### Step 3: Cosine similarity ignores length
 
-A film scored `[1.0, 0.1, 0.0]` wins dot products partly because its numbers are bigger. Divide the dot product by both vectors' lengths and only direction remains: 1 means the same direction, 0 unrelated, −1 opposite. In the program, *Mad Max* has the smaller dot product but the higher cosine: it matches your taste's *shape* better.
+There is a flaw. *John Wick* scores 0.80 against your taste, beating *Mad Max*. But part of that is simply that its action score is a full 1.0. A film scored `[5, 5, 5]` would beat everything, without matching anyone's taste in particular. The dot product rewards size as well as agreement.
+
+To compare *direction* only, divide the dot product by the lengths of both vectors. What is left is the **cosine similarity**: 1 if they point exactly the same way, 0 if they have nothing in common, −1 if they are opposite.
+
+```text
+Mad Max       dot=0.75  cosine=0.96
+John Wick     dot=0.80  cosine=0.93
+Notting Hill  dot=0.21  cosine=0.22
+```
+
+The order of the top two flips. *John Wick* is the "bigger" film, all action. *Mad Max*, with its trace of comedy, has more nearly the *shape* of your taste.
+
+Neither measure is the right one. Use the dot product when size carries meaning, and cosine when only the mix does.
 
 ### Step 4: A matrix does many dot products at once
 
-A matrix is a stack of vectors. Stack the three films as rows: matrix times your taste vector gives three scores in one operation. That is the whole reason GPUs matter: a matrix product is millions of dot products done in parallel.
+Stack the three film vectors on top of each other and you have a grid of numbers, three rows by three columns: a **matrix**.
+
+Multiply that matrix by your taste vector and you get three numbers out: your dot product with each row.
+
+```text
+scores: [0.75 0.8  0.21]
+```
+
+The same three scores as before, from one operation. That is all a matrix-times-vector product is: one dot product per row.
+
+It is also the reason graphics processors matter so much to AI. A matrix product is thousands or millions of independent dot products, and a GPU does them all at the same time.
 
 ### Step 5: A matrix is also a machine that moves points
 
-Multiply every point in the plane by the same 2×2 matrix and the whole plane rotates, stretches or shears. A neural network layer is exactly this, followed by a bend (Step 3 of [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)). "Learning" means finding the matrix.
+There is a second way to see the same operation. A matrix takes a vector in and gives a vector out. So it is a function: it *moves* points.
+
+Multiply every point in the plane by the same 2 × 2 matrix and the whole plane rotates, or stretches, or slants, depending on the four numbers. Straight lines stay straight, and the centre stays where it is. The program rotates the point `[1, 0]` a quarter turn to `[0, 1]` with one such matrix.
+
+A neural network layer is exactly this: multiply by a matrix to move every point, then apply a bend ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)). "Learning" means finding the numbers in the matrix that move the points somewhere useful.
 
 ### Step 6: Shapes are the type system
 
-A `(rows, k)` matrix times a `(k, cols)` matrix gives `(rows, cols)`; the inner numbers must match. Most bugs in ML code are shape bugs. Read shapes aloud when you read code: "5 tokens by 16 numbers, times 16 by 16, gives 5 by 16."
+A matrix with 2 rows and 3 columns has **shape** `(2, 3)`. Shapes decide what can be multiplied:
+
+```text
+(rows, k) @ (k, cols)  ->  (rows, cols)
+```
+
+The two inner numbers must match, and they disappear. The reason is Step 4: each row of the first is dotted with each column of the second, and a dot product needs two lists of equal length.
+
+Most bugs in machine-learning code are shape bugs. Get into the habit of reading shapes aloud as you read code: "5 tokens by 16 numbers, times 16 by 16, gives 5 by 16." When the inner numbers do not match, you have found the bug before running anything.
+
+## What people get wrong
+
+- **"A vector is an arrow."** An arrow is one way to picture a vector with two or three numbers. A vector is the list, and most useful ones have hundreds of entries.
+- **"A bigger dot product means more similar."** It means more similar *or* simply bigger. If length should not count, use cosine.
+- **"Cosine similarity is the correct measure."** It deliberately throws length away. Sometimes length is the information: how strongly, how confident, how popular.
+- **"Matrix multiplication is a special, mysterious operation."** It is dot products, arranged in a grid.
+- **"A × B is the same as B × A."** Usually not, and often one of them is not even allowed. Rotating then stretching is different from stretching then rotating.
+- **"What works in two dimensions works in a thousand."** The rules carry over. Intuitions do not: in a thousand dimensions, almost any two random vectors are nearly at right angles.
 
 ## Try it yourself
 
@@ -251,21 +324,26 @@ shape: (2, 4)
 ## Check yourself
 
 <details class="check">
+<summary>Your taste is <code>[0.8, 0.0, 0.3]</code>. A film is <code>[0.5, 1.0, 1.0]</code>. What is the dot product, and which quality contributed nothing?</summary>
+<p><code>0.8 × 0.5 + 0.0 × 1.0 + 0.3 × 1.0 = 0.70</code>. Romance contributed nothing: the film is full of it, and you score it zero.</p>
+</details>
+
+<details class="check">
 <summary>Two vectors have a dot product of 0. What does that say about them?</summary>
-<p>They share nothing along any scale that matters to both: they are perpendicular. Knowing one tells you nothing about the other.</p>
+<p>They share nothing: wherever one is non-zero, the other is zero, or their agreements and disagreements cancel exactly. Drawn as arrows, they are at right angles.</p>
 </details>
 
 <details class="check">
 <summary>You double every number in a film's vector. What happens to its dot product with your taste, and to its cosine?</summary>
-<p>The dot product doubles; the cosine does not change, because direction is unchanged.</p>
+<p>The dot product doubles. The cosine does not change, because the direction is the same and cosine divides the length out.</p>
 </details>
 
 <details class="check">
 <summary>A layer has a weight matrix of shape (768, 3072). What goes in and what comes out?</summary>
-<p>With the row-vector convention used on this site (<code>x @ W</code>), a 768-number vector goes in and a 3072-number vector comes out.</p>
+<p>Used as <code>x @ W</code>, a vector of 768 numbers goes in and one of 3,072 comes out. The inner sizes, 768 and 768, must match.</p>
 </details>
 
 <details class="check">
 <summary>Why does squashing the plane onto a line lose information?</summary>
-<p>Many different points land on the same spot, so you cannot tell afterwards which one you started from.</p>
+<p>Many different points land on the same spot, so afterwards there is no way to tell where each came from. No matrix can undo it.</p>
 </details>
