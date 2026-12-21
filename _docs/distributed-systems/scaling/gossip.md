@@ -44,6 +44,8 @@ This is a **gossip** or **epidemic** protocol. The mathematics is the same as fo
 
 Usually a table with one row per node: its address, its status and a **version number** that the node itself increases. When two nodes compare tables, each keeps the row with the higher version. That merge does not care about order or repeats. It is a small [CRDT](/distributed-systems/replication/crdts/).
 
+Two styles of exchange are in use, usually together. Passing on only what is new, for as long as it is news, is **rumour mongering**: cheap, fast, and with a small chance of missing someone. Comparing whole tables with a random peer every so often is **anti-entropy**: more expensive, and certain to repair whatever the rumours missed.
+
 ### Step 5: SWIM, failure detection by gossip
 
 SWIM is the best known design that does both jobs.

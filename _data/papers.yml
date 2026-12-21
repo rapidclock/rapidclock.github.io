@@ -37,7 +37,20 @@ akidau-2015:
   year: 2015
   venue: "VLDB"
   url: "https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf"
-  why: "Separated event time from processing time and gave stream processing its vocabulary: windows, watermarks, triggers."
+  why: "The Dataflow model. Gave stream processing its vocabulary, event time, windows, watermarks and triggers, and argued that batch and streaming are one model."
+  tier: landmark
+  problem: |-
+    Data processing was split in two. Batch systems were correct, assumed their input was complete, and were slow. Streaming systems were fast and usually approximate, since they grouped data by the time it happened to arrive. Teams ran both and reconciled the answers. Neither handled well the reality of modern data: it never ends, and it arrives out of order and late.
+  idea: |-
+    Stop asking whether a system is "batch" or "streaming" and ask whether the data is **bounded** or **unbounded**. Then accept that for unbounded, out-of-order data you can never know that the input for some period is complete. Completeness becomes something the pipeline's author trades against latency and cost, explicitly.
+
+    The model organises any pipeline around four questions. **What** is being computed: sums, joins, models. **Where in event time** results are grouped: **windows**, which may be fixed, sliding or sessions that close after a gap in activity. **When in processing time** results are emitted: **triggers**, typically driven by a **watermark**, the system's estimate of how far event time has progressed. **How** refinements relate: when a late event changes a result already emitted, is the new result a replacement, an addition, or a retraction followed by a correction?
+
+    A batch job is then the special case with one window and one trigger at the end.
+  impact: |-
+    Apache Beam implements the model directly, and Flink, Spark and Kafka Streams adopted its concepts. It is the reason event time and watermarks are now standard terms, and the reason engineers expect a stream processor to be able to give correct answers, not just fast ones.
+  read: |-
+    Sections 1 and 2: the motivation and the model, with its worked example of the same data under different windows and triggers. The figures showing one dataset processed six ways are the heart of the paper and repay study.
   tracks: [distributed-systems]
 
 
@@ -208,7 +221,20 @@ chandy-1985:
   year: 1985
   venue: "ACM Transactions on Computer Systems"
   url: "https://doi.org/10.1145/214451.214456"
-  why: "How to record a consistent picture of a running system without stopping it. Stream processors checkpoint this way."
+  why: "The distributed snapshot algorithm. Records a consistent global state of a running distributed system without stopping it."
+  tier: landmark
+  problem: |-
+    Many questions about a distributed system are questions about its global state. Has the computation finished? Is it deadlocked? What should be saved so that it can restart after a crash? There is no shared clock and no instant at which every process can be photographed together. Recording each process whenever convenient gives nonsense: money that has left one account and not arrived in another, or has arrived twice.
+  idea: |-
+    A process can record its own state at any time. The difficulty is the messages in flight. The algorithm coordinates the recordings with special **marker** messages sent along the same channels as ordinary messages, which are assumed to deliver in order.
+
+    A process that starts a snapshot records its state and sends a marker on every outgoing channel. A process receiving a marker for the first time records its own state at once, records that channel as empty, and sends markers on all its outgoing channels. For each other incoming channel, it records the messages that arrive after it recorded its state and before that channel's marker turns up: those were in flight. When markers have arrived on all channels, the snapshot is complete.
+
+    The recorded state may never have existed at any single instant. The paper proves it is nonetheless **consistent**: it is a state the system could have passed through, reachable from where the system started and leading to where it ended up. That is exactly what is needed to restart from, or to detect any property that, once true, stays true.
+  impact: |-
+    It is the basis of checkpointing in distributed stream processors, where markers flow through the data channels as barriers and each operator saves its state as one passes. It also gave the field the idea of a consistent cut, which later work on vector clocks made precise.
+  read: |-
+    The paper is short and famously clear. Read the model, the algorithm and the example with tokens passing between two processes. Work the example by hand, with one message in flight, until the rule for recording channel state is obvious.
   tracks: [distributed-systems]
 
 
@@ -308,7 +334,18 @@ dean-2004:
   year: 2004
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/event/osdi04/tech/dean.html"
-  why: "Two functions and a runtime that re-runs whatever fails. It made large-scale data processing ordinary."
+  why: "MapReduce. A programming model of two functions that let ordinary programmers process enormous datasets on thousands of unreliable machines, with the system handling distribution and failure."
+  tier: landmark
+  problem: |-
+    Google had hundreds of computations over huge inputs: building the search index, counting, sorting, analysing logs. Each was conceptually simple. Each had to be spread over hundreds or thousands of machines to finish in reasonable time, and the code for splitting the input, scheduling, moving data and surviving machine failures swamped the actual logic and was rewritten for every job.
+  idea: |-
+    Notice that most of these computations have the same shape. Apply a function to every input record to produce intermediate key and value pairs. Group all values by key. Apply a second function to each group. The user writes the two functions, **map** and **reduce**. The library does everything else.
+
+    The restriction is what makes the rest possible. Because map and reduce are functions of their inputs with no side effects, any task can be run again and will produce the same output. So fault tolerance needs no checkpointing or rollback: a master watches the workers and, when one dies, **reruns its tasks** elsewhere. The same property handles slow machines. Near the end of a job the master starts **backup** copies of the tasks still running and takes whichever finishes first, which the paper shows cuts completion time substantially. The scheduler also tries to run each map task on a machine that already holds its input, so that most data is read from local disk.
+  impact: |-
+    The open-source implementation, Hadoop, shaped a decade of data engineering. The model itself has been superseded by engines that keep data in memory and chain many steps, and its lessons have not: restrict what programs may do so that the system can retry them, move computation to the data, and treat slow machines as a form of failure.
+  read: |-
+    The whole paper. It is one of the most readable in systems. Section 2 gives the model with examples, and Section 3 the execution, fault tolerance and backup tasks. The point to take away is the trade: a narrow interface in exchange for never thinking about distribution.
   tracks: [distributed-systems]
 
 
@@ -469,7 +506,20 @@ ghemawat-2003:
   year: 2003
   venue: "SOSP"
   url: "https://doi.org/10.1145/945445.945450"
-  why: "A file system designed on the assumption that machines fail constantly. The storage layer MapReduce stood on."
+  why: "The Google File System. A distributed file system designed from the assumption that, on thousands of cheap machines, something is always broken."
+  tier: landmark
+  problem: |-
+    Google needed to store hundreds of terabytes, in files of many gigabytes, on clusters of commodity machines where disk, memory, network and software faults were daily events. Existing distributed file systems treated failure as an exception and were designed around many small files, random writes and low latency. Google's workload was the reverse: huge files, written mostly by appending and read mostly in long sequential scans.
+  idea: |-
+    State the assumptions first and design only for them. Failure is the normal case. Files are huge. Appends dominate. Sustained throughput matters more than the latency of one operation.
+
+    Files are cut into large fixed-size **chunks** of 64 MB. Each chunk is stored on several chunkservers, three by default. A single **master** holds all the metadata: the file names, which chunks make up each file, and where the replicas of each chunk are. Clients ask the master where a chunk is and then read and write directly to chunkservers, so file data never flows through the master.
+
+    The master keeps its metadata in memory, logs changes to disk and to remote replicas, and learns chunk locations by asking chunkservers. It watches them with heartbeats, makes new copies when replicas are lost, and rebalances. Chunks are checksummed so that silent corruption is caught. The consistency guarantees are deliberately loose, and include an atomic "record append" under which several writers can add to one file and may see duplicates, which applications are expected to tolerate.
+  impact: |-
+    GFS and MapReduce together are the origin of the big-data stack: HDFS is a direct copy. The single master was the design's limit and Google later replaced it, and the chunk-and-replicate structure, the separation of metadata from data, and the habit of designing for constant failure are all still how large storage systems are built.
+  read: |-
+    Sections 1 and 2 for the assumptions and the architecture, which are worth reading as a way of thinking about design. Section 5 on fault tolerance. Note how much the application is asked to cope with, and ask whether you would accept that trade.
   tracks: [distributed-systems]
 
 
@@ -768,7 +818,19 @@ kreps-2011:
   year: 2011
   venue: "NetDB"
   url: "https://www.microsoft.com/en-us/research/wp-content/uploads/2017/09/Kafka.pdf"
-  why: "The original Kafka design: an append-only file per partition, and consumers that track their own position."
+  why: "The original Kafka paper. A messaging system rebuilt around one idea: a partitioned, append-only log that consumers read at their own pace."
+  problem: |-
+    LinkedIn generated enormous volumes of activity data, every page view, search and click, and many systems wanted it: search, recommendations, monitoring, the data warehouse. Existing message brokers were built for small volumes with delivery guarantees per message. They tracked the state of every message for every consumer, slowed badly when messages piled up unread, and kept little history. Log collection tools handled volume and fed only offline systems.
+  idea: |-
+    Make the broker almost stateless. A topic is divided into **partitions**, and each partition is simply a file, or a sequence of files, that producers append to. A message is identified by its **offset** in that file. The broker keeps no record of who has read what. Each consumer remembers its own offset and asks for "messages from here onward", so it can also go back and read again.
+
+    Everything else follows from simplicity. Appending to a file and reading it sequentially are the fastest things a disk does. The operating system's file cache does the caching. Messages are sent in batches, and data goes from file to network without passing through the application. Messages are kept for a fixed period, days, whether or not anyone has read them. Consumers form groups that divide a topic's partitions among their members, and ordering is promised within a partition only.
+
+    Delivery is at least once. The paper says plainly that applications needing more must deduplicate.
+  impact: |-
+    Kafka became the standard backbone for moving data between systems, and its protocol outlived its original implementation. The design choices in this short paper, offsets held by consumers and retention by time, are what made the log reusable for replay, for rebuilding derived systems and for stream processing. Replication between brokers came a year after the paper.
+  read: |-
+    Sections 3.1 and 3.2, the storage design and the coordination of consumers. They are the product. The performance comparison is dated and makes the point.
   tracks: [distributed-systems]
 
 
@@ -778,7 +840,20 @@ kreps-2013:
   year: 2013
   venue: "LinkedIn Engineering blog"
   url: "https://engineering.linkedin.com/distributed-systems/log-what-every-software-engineer-should-know-about-real-time-datas-unifying"
-  why: "Connects database logs, consensus and data pipelines into one idea. The best single essay on why logs matter."
+  why: "A long essay by one of Kafka's authors on why the log, an ordered and append-only record of changes, is the abstraction underneath databases, replication and data integration alike."
+  tier: landmark
+  problem: |-
+    Engineers met logs in separate places without connecting them: a database's write-ahead log, the replication stream between a leader and its followers, the replicated log of consensus, and the event pipelines between a company's systems. Meanwhile organisations were building a separate custom pipeline between every pair of systems that needed to share data, which grows with the square of the number of systems and is never all working at once.
+  idea: |-
+    One observation, taken a long way. If two deterministic processes start in the same state and receive the same inputs in the same order, they end in the same state. A log is how you give them the same inputs in the same order. So a log is what replication *is*, inside a database or across a company.
+
+    Applied to data integration: let every system that produces data publish its changes to a central log, and every system that needs data subscribe. Each system connects once, to the log, and reads at its own pace. A new consumer can be added without touching any producer, and can rebuild its state by replaying.
+
+    The essay also states the **duality of tables and streams**. A table is the result of applying a log of changes, and a log is the history of a table. Keeping the log lets you derive any number of tables, indexes and caches from it. Stream processing is then just computing new logs from old ones.
+  impact: |-
+    It changed how a generation of engineers thinks about data architecture: change data capture, event sourcing and the idea of a database "turned inside out" all lean on it. It is the usual first thing to read about Kafka, though it is about something more general.
+  read: |-
+    All four parts, in order. It is long, conversational and has no formal content. Part one, on what a log is and its role in distributed systems, connects directly to the consensus stage of this track.
   tracks: [distributed-systems]
 
 
