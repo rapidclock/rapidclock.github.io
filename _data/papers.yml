@@ -114,7 +114,18 @@ birrell-1984:
   year: 1984
   venue: "ACM Transactions on Computer Systems"
   url: "https://doi.org/10.1145/2080.357392"
-  why: "The design every RPC system since has copied, including an honest account of what a caller can know after a failure."
+  why: "The paper that made remote procedure call practical, and that was honest about what a remote call can and cannot promise."
+  tier: landmark
+  problem: |-
+    Programs on different machines communicated by hand-written message exchanges: design a packet format, send it, wait, parse the reply, handle the timeouts. Building anything distributed took experts and was error-prone. The idea of calling a procedure on another machine as if it were local had been discussed for years, and nobody had built a complete, efficient system and reported what it took.
+  idea: |-
+    Keep the programmer's model, a procedure call, and generate the machinery. For each remote interface a tool produces **stubs**. The client stub has the same signature as the real procedure: it packs the arguments into a message, hands it to a runtime that sends it and waits, and unpacks the result. The server stub does the reverse and calls the real procedure. The programmer writes neither.
+
+    Around that, the paper solves the rest. **Binding**: a server registers the interfaces it exports with a name service, and a client asks that service where to find one. A **transport protocol** built for calls, where the reply acknowledges the request, and a later call acknowledges the reply, so that a simple call costs two packets. And a careful statement of **semantics**. If a call returns, the procedure was executed exactly once. If it does not, the caller gets an exception, and the procedure was executed either once or not at all, and the caller is not told which.
+  impact: |-
+    Every RPC system since, from the Unix RPC of the 1980s to today's, has stubs generated from an interface definition, a discovery mechanism and a wire protocol. The paper's statement of semantics is as lasting as its design: that "once or not at all, and you cannot tell which" is the gap that idempotency keys were invented to close.
+  read: |-
+    Sections 1 to 3: the goals, the structure with stubs and runtime, and binding. Then the short passage on what happens when the server crashes or the network fails. Notice how much thought went into keeping the common case to two packets.
   tracks: [distributed-systems]
 
 
@@ -1268,7 +1279,20 @@ saltzer-1984:
   year: 1984
   venue: "ACM Transactions on Computer Systems"
   url: "https://doi.org/10.1145/357401.357402"
-  why: "Argues that only the two ends of a conversation can guarantee correctness, so lower layers should not try."
+  why: "The end-to-end argument: a function such as reliable delivery or exactly-once processing can only be completely provided by the applications at the two ends, so lower layers should not try to guarantee it."
+  tier: landmark
+  problem: |-
+    Designers of networks and layered systems faced a recurring decision: at which layer should a function go? Reliability, ordering, duplicate suppression and encryption could each be built into the network, into the transport, or into the application. The instinct was to put as much as possible low down, so that every application would get it for free.
+  idea: |-
+    Take one example and follow it through. A program must copy a file from one machine to another and be sure it arrived intact. Things can go wrong reading the file from disk, in the program's own buffers, in the network, and writing to the far disk. Suppose the network is made perfectly reliable. The transfer can still fail at any of the other points, so the application must still check, for instance by comparing a checksum of the stored file with the original, and retry if they differ. And once it does that check, it catches network errors too.
+
+    So the low-level guarantee was not sufficient, and with the end-to-end check in place it was not necessary. What reliability in a lower layer can offer is **performance**: fewer end-to-end retries. That is a reason to make lower layers reasonably reliable, and never a reason to rely on them for correctness.
+
+    The same argument is applied to acknowledgements, to suppressing duplicates, to encryption and to ordering. In each case only the endpoints know what "correct" means for the application: a message acknowledged by the network has reached a machine, which says nothing about whether the program acted on it.
+  impact: |-
+    It became the design principle of the internet, a simple network with the intelligence at the edges, and it applies at every level of a distributed system. It is the reason a message queue's delivery guarantee does not relieve your service of deduplicating, and the reason idempotency keys travel from the first client to the last database.
+  read: |-
+    All ten pages. The careful file transfer example in the opening sections is the whole argument, and the later examples show how far it reaches.
   tracks: [distributed-systems]
 
 
@@ -1442,7 +1466,20 @@ waldo-1994:
   year: 1994
   venue: "Sun Microsystems Laboratories technical report"
   url: "https://doi.org/10.1007/3-540-62852-5_6"
-  why: "Explains why a remote call can never be made to look like a local one, and what goes wrong when you pretend."
+  why: "Argues that a remote call can never be made to look like a local one, because latency, memory access, partial failure and concurrency are different in kind, and that interfaces must show the network."
+  tier: landmark
+  problem: |-
+    In the early 1990s the goal of distributed object systems was **transparency**. Write your program as objects calling each other's methods, and decide later, without changing the code, which objects live on which machines. The network was to be an implementation detail hidden behind the same interface as a local call. Several large systems were being built on this premise.
+  idea: |-
+    The premise is false, and it fails for reasons no implementation can remove. The paper names four differences between local and distributed computing.
+
+    **Latency**: a remote call is slower by several orders of magnitude, so a design that is fine locally is unusable remotely. **Memory access**: a pointer means nothing on another machine. Those two, the authors grant, might be papered over with enough effort. The other two cannot. **Partial failure**: locally, either everything works or the whole program is gone. Remotely, one component can fail while the rest carries on, and the caller often cannot tell whether a call that did not return was executed. **Concurrency**: a remote object is invoked by independent callers with no common scheduler to order them.
+
+    Hiding these leaves two choices, both bad. Treat every call as possibly remote, and local code carries failure handling it does not need. Treat every call as local, and the system is fragile in ways its programmers cannot see. The authors point to a network file system that presented remote files as local ones and whose failure behaviour applications could not handle. Their recommendation: accept that local and remote objects are different, and **make the difference visible in the interface**.
+  impact: |-
+    The argument won. The timeout parameter, the explicit error for an unreachable service, the retry policy and the idempotency key are all the network showing through the interface on purpose. The paper is the standard reply whenever a new framework promises to make distribution invisible.
+  read: |-
+    All of it. It is short, clearly argued and free of formalism. The sections on partial failure and on the file system example carry the weight.
   tracks: [distributed-systems]
 
 

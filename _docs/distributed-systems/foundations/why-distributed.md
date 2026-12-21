@@ -68,6 +68,15 @@ In the 1990s Peter Deutsch and colleagues at Sun listed the assumptions that new
 
 The first two cause most of the bugs. The next two pages take them apart.
 
+## What people get wrong
+
+- **"More machines, more reliable."** Only where they are copies. Where a request needs all of them, every machine added is another way for the request to fail.
+- **"Three nines per machine means three nines for the system."** A request through ten such machines in a row gets about two nines. Availability multiplies along a chain, and nobody sees it happen because each team's own dashboard still says 99.9%.
+- **"Redundant copies fail independently."** The arithmetic of "any one of three" assumes so. Copies that share a bug, a configuration push, a power feed or a dependency fail together, and that is how redundant systems actually go down.
+- **"Distribution is for scale."** Most systems that are distributed could fit on one machine. They are distributed so that a dead machine is not an outage, or so that the data is near its users.
+- **"A remote call is a function call that takes longer."** A function call cannot half-happen. A remote call can succeed, fail, or leave you not knowing which, and code that ignores the third outcome is wrong.
+- **"We will add fault tolerance later."** Partial failure is not a feature to add. It decides what your interfaces must look like: what is safe to retry, what carries a timeout, who holds the truth.
+
 ## Try it yourself
 
 {% include viz.html type="availability" %}
@@ -235,18 +244,16 @@ A majority of 4 is slightly worse than a majority of 3: four machines still tole
 **These numbers assume machines fail independently.** They don't. Machines share racks, power, software versions and deploys. One bad config push takes down every copy at once, which is how most large outages happen. Treat the formulas as the best case.
 </div>
 
-## The paper
-
-{% include paper.html id="waldo-1994" %}
-
-In the early 1990s the fashion was to make a remote call look exactly like a local one, so programmers would not have to care where an object lived. This short paper from Sun explains why that cannot work. A local call either happens or your whole program has crashed. A remote call can be slow by a factor of a million, can fail on its own, and can fail in a way where you don't know whether it happened. The paper's lasting advice: **make the network visible in your interfaces** instead of hiding it. Every timeout parameter and retry policy you have seen follows from it.
-
 ## Where it shows up
 
 - **Any web app.** A browser, a load balancer, two app servers, a database and a cache are already a distributed system with five kinds of partial failure.
 - **Databases with replicas.** PostgreSQL with a standby, MongoDB replica sets and MySQL with read replicas trade simplicity for availability and read scale.
 - **Large fleets.** Google described clusters of thousands of machines where several fail every day. At that size failure is normal operation, and the software has to treat it that way.
 - **Content delivery networks.** Cloudflare and Akamai put copies of content in hundreds of cities purely for latency.
+
+## The paper
+
+{% include paper.html id="waldo-1994" %}
 
 ## Limits
 
@@ -270,4 +277,9 @@ In the early 1990s the fashion was to make a remote call look exactly like a loc
 <details class="check">
 <summary>You add two more copies of a service and availability gets worse. What kind of failure would explain that?</summary>
 <p>A correlated one. If the copies share a bug, a config file or a dependency, they fail together, and the extra copies only add more moving parts. The independence assumption behind "need any of n" was false.</p>
+</details>
+
+<details class="check">
+<summary>A service keeps three copies and needs a majority. Each copy is up 99% of the time, independently. What is the availability, roughly, and how does it compare with one copy?</summary>
+<p>It is down when two or three copies are down at once. Two down: 3 × 0.01 × 0.01 × 0.99, about 0.0003. Three down: 0.000001. So it is down about 0.03% of the time: 99.97% available, against 99% for one copy. That is about two and a half hours a year in place of three and a half days, provided the failures really are independent.</p>
 </details>
