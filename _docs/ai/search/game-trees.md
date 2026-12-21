@@ -14,51 +14,88 @@ papers:
 
 ## The problem
 
-In a path search the world sits still. In a game, every move you make is answered by an opponent who wants you to lose. The best move is not the one that could lead to the best outcome; it is the one whose *worst* outcome, after the opponent's best reply, is best.
+In path search the world sits still while you plan. In a game it does not. Every move you make is answered by someone who wants you to lose.
+
+That changes what "best move" means. Suppose one move could lead to a brilliant win, if your opponent blunders, and to a loss if they reply sensibly. Another leads to a safe draw whatever they do. A planner that looks for the best *possible* outcome picks the first and loses to anyone competent.
+
+The best move is the one whose *worst* outcome, after the opponent's best reply, is best. This page turns that sentence into an algorithm, makes it thirty times faster without changing its answer, and then follows it to the program that beat the world's best Go players.
 
 ## Building the idea
 
 ### Step 1: The game tree
 
-The root is the current position. Its children are the positions after each of your moves, their children are the opponent's replies, and so on to positions where the game is over, which have a value: +1 you win, 0 draw, −1 you lose.
+Draw the game as a tree. The root is the position now. Its children are the positions after each of your possible moves. Their children are the positions after each of the opponent's replies. Keep going until the game is over.
+
+Finished positions get a value from your point of view: +1 if you won, 0 for a draw, −1 if you lost. Everything above them is still unknown.
 
 ### Step 2: Minimax
 
-Values flow up from the leaves. At your turn you take the **max** of the children, because you choose. At the opponent's turn take the **min**, because they choose. The value that arrives at the root is the result with best play on both sides. For tic-tac-toe it is 0: a draw.
+Fill in the unknown values from the bottom up, with one rule for each player.
+
+- Where it is **your** turn, the position is worth the **maximum** of its children. You will pick the best.
+- Where it is the **opponent's** turn, the position is worth the **minimum** of its children. They will pick what is worst for you.
+
+A small example. You have three moves, and the opponent has three replies to each. The numbers are what you end up with.
+
+| Your move | After each reply | The opponent picks | Worth to you |
+| --- | --- | --- | --- |
+| A | 3, 12, 8 | 3 | **3** |
+| B | 2, 4, 6 | 2 | 2 |
+| C | 14, 5, 2 | 2 | 2 |
+
+Move C contains the 14, the best outcome anywhere in the tree. It is still a bad move, because the opponent will not give you the 14. They will give you the 2. Move A is best: it guarantees 3.
+
+This is **minimax**. Applied to the whole of tic-tac-toe, the value that reaches the root is 0: with best play on both sides, a draw.
 
 ### Step 3: It is too big
 
-The full tic-tac-toe tree has 549,946 positions. Chess has roughly 10⁴⁰ legal positions. You cannot reach the leaves.
+The full tic-tac-toe tree has 549,946 positions, which a laptop handles in a blink. Chess has more than 10⁴⁰ possible positions. You will never reach the leaves. Two different ideas attack the size, and real game programs use both.
 
 ### Step 4: Alpha-beta pruning
 
-While searching, remember the best value you are already guaranteed (**alpha**) and the best the opponent is already guaranteed (**beta**). Suppose you have found a move worth 0. You start examining a second move and see one opponent reply that makes it −1. Stop: whatever the other replies are, the opponent would pick something at most −1, and you already have 0. Skipping the rest changes nothing about the answer. On tic-tac-toe this cuts 549,946 positions to 18,297, a factor of 30. With good move ordering alpha-beta searches twice as deep as minimax in the same time.
+The first idea: most of the tree does not need to be looked at.
+
+Go back to the table and evaluate it left to right. Move A is worth 3. Now start on move B. The first reply you examine gives 2.
+
+Stop there. The opponent can hold you to 2 or less if you play B, and you already have a move worth 3. Whatever the other two replies are, 4 and 6, or 400 and 600, B is worse than A. They cannot change your decision, so do not compute them.
+
+That is **alpha-beta pruning**. While searching, carry two numbers: the best result you are already sure of (**alpha**), and the best the opponent is already sure of (**beta**). Whenever a branch is shown to be worse than something already in hand, abandon it.
+
+Two things to notice. First, the answer is *identical* to minimax, always. Only work is saved:
+
+```text
+minimax    value=0 positions=549946
+alpha-beta value=0 positions=18297
+```
+
+Second, the order matters. Move C's replies were examined as 14, 5, 2, and nothing could be skipped until the 2 turned up last. Had the 2 come first, the other two would have been pruned. Examine the strongest moves first and alpha-beta cuts the most. With good ordering it can search about twice as deep as plain minimax in the same time, which in chess is the difference between a beginner and a master.
 
 ### Step 5: Stop early and estimate
 
-For chess, search to a fixed depth and score the leaf positions with an **evaluation function** (material, king safety and so on). Deep Blue beat Kasparov in 1997 with alpha-beta, a hand-tuned evaluation and special hardware.
+The second idea: do not search to the end. Search to a fixed depth, say eight moves ahead, and then *estimate* how good each position there is, with an **evaluation function**. For chess: count the pieces each side has, weigh up king safety, control of the centre, and so on.
+
+Minimax runs exactly as before, with estimates at the leaves in place of final results.
+
+This is how Deep Blue beat the world chess champion in 1997: alpha-beta, an evaluation function tuned by hand over years, and custom hardware to search enormously fast.
 
 ### Step 6: When you cannot evaluate, sample
 
-Go has too many moves and no good hand-written evaluation. **Monte Carlo tree search** (MCTS) estimates a position by playing many games from it and averaging the results, spending more playouts on the moves that look promising. AlphaGo (2016) replaced random playouts with two neural networks: one proposes likely moves, one estimates who is winning. Search supplies the foresight, learning supplies the judgement. That pairing is the bridge from this section to the rest of the track.
+Go broke that recipe. A Go position has about 250 legal moves where chess has about 35, so even alpha-beta drowns. Worse, nobody could write an evaluation function. Strong players judge a Go position by feel and cannot put the rules into words.
 
-## The papers
+**Monte Carlo tree search** estimates a position without one. Play the game out from that position many times, with quick, rough moves, and see what fraction you win. Spend more play-outs on the moves that are turning out well, and fewer on the ones that are not.
 
-{% include paper.html id="shannon-1950" %}
+AlphaGo, in 2016, replaced the rough parts with two neural networks. One looks at a position and proposes the few moves worth considering. The other looks at a position and estimates who is winning. The tree search explores, guided by both.
 
-**The idea.** Before any computer could do it, Shannon laid out the whole design: a game tree, minimax, a depth limit, and an evaluation function. He also estimated the tree's size, which is why 10¹²⁰ is called the Shannon number.
+*Search supplies foresight. Learning supplies judgement.* Neither is enough alone: search without judgement drowns in possibilities, and judgement without search makes tactical blunders. That pairing is the bridge from this section to everything that follows, and it returns in how today's reasoning models work ([Reasoning Models](/ai/frontier/reasoning-models/)).
 
-**What to read.** Sections 3 and 4. It reads like a design document.
+## What people get wrong
 
-{% include paper.html id="silver-2016" %}
-
-**The problem they had.** Go's branching factor (about 250) defeats alpha-beta, and nobody could write an evaluation function for it.
-
-**The idea.** Train a policy network to suggest moves and a value network to judge positions, first from human games and then from self-play, and use both to steer Monte Carlo tree search.
-
-**What to read.** The first three pages and figure 1.
-
-**What it changed.** It showed that learned intuition plus search beats either alone. AlphaZero (2017) dropped the human games; the same recipe now appears in reasoning models ([Reasoning Models](/ai/frontier/reasoning-models/)).
+- **"Pick the move that leads to the best outcome."** Pick the move with the best *guaranteed* outcome. The opponent chooses too.
+- **"Alpha-beta is an approximation."** It returns exactly the minimax value. It only skips branches that provably cannot change the answer.
+- **"Pruning saves a fixed fraction."** It depends entirely on the order moves are tried in. Best first prunes the most. Worst first prunes nothing.
+- **"Deeper search is always stronger."** Only as good as the evaluation at the leaves, and a disaster one move beyond the depth limit is invisible.
+- **"AlphaGo won by learning, not searching."** It used both. Its networks told the search where to look and how to judge what it found.
+- **"Minimax plays the best move against anyone."** It plays the best move against a *perfect* opponent. Against a weak one, a riskier move might win more often.
 
 ## Try it yourself
 
@@ -270,6 +307,12 @@ Both searches solve tic-tac-toe from the empty board and agree that it is a draw
 - **Reasoning in LLMs:** exploring several continuations and scoring them is tree search over text ([Reasoning Models](/ai/frontier/reasoning-models/)).
 - **Security and robust planning:** "assume the worst-case adversary" is minimax thinking.
 
+## The papers
+
+{% include paper.html id="shannon-1950" %}
+
+{% include paper.html id="silver-2016" %}
+
 ## Limits
 
 - Assumes two players, perfect information, and strictly opposed goals. Poker (hidden cards) and negotiation (shared gains) need other methods.
@@ -279,16 +322,26 @@ Both searches solve tic-tac-toe from the empty board and agree that it is a draw
 ## Check yourself
 
 <details class="check">
+<summary>You have two moves. After the first, the opponent's replies leave you 5 or 1. After the second, 3 or 2. Which do you play?</summary>
+<p>The second. The first is worth 1, because the opponent will choose the 1. The second is worth 2. The 5 is an outcome you will not be allowed to reach.</p>
+</details>
+
+<details class="check">
 <summary>Does alpha-beta ever return a different value from minimax?</summary>
-<p>No. It skips only branches that provably cannot change the value at the root.</p>
+<p>No. It skips only branches that cannot affect the result, so the value at the root is always the same.</p>
 </details>
 
 <details class="check">
 <summary>Why does trying the best move first help pruning?</summary>
-<p>It sets a strong alpha or beta early, so more of the later branches fail the test immediately.</p>
+<p>It sets a high bar straight away. Every later move then needs only one reply that falls below the bar to be abandoned.</p>
+</details>
+
+<details class="check">
+<summary>A chess program searching six moves deep happily wins a pawn, and loses its queen on move seven. What is this problem called, and why does it happen?</summary>
+<p>The horizon effect. The search stops at a fixed depth and trusts the evaluation there, so anything that happens just beyond that depth does not exist for it.</p>
 </details>
 
 <details class="check">
 <summary>What did AlphaGo add that Deep Blue did not have?</summary>
-<p>Learned evaluation and learned move suggestions, in place of hand-written rules and brute-force breadth.</p>
+<p>Learned judgement. Deep Blue's evaluation was written by hand. AlphaGo's networks learned, from games, which moves to consider and how to assess a position, which made search workable in a game where nobody could write those rules down.</p>
 </details>

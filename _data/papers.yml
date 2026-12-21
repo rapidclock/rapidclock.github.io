@@ -2242,7 +2242,18 @@ shannon-1950:
   year: 1950
   venue: "Philosophical Magazine"
   url: "https://doi.org/10.1080/14786445008521796"
-  why: "Laid out minimax search with an evaluation function for chess, the template for game-playing programs for the next sixty years."
+  why: "The design for a chess-playing computer, written before one could be built: search the tree of moves, assume the opponent replies well, stop at some depth and estimate. Game programs followed this plan for fifty years."
+  tier: landmark
+  problem: |-
+    In 1950 there were a handful of computers in the world and none had played a game. Shannon wanted to know whether a machine could do something that seemed to require thought. Chess was a good test: the rules are exact, the goal is clear, and playing well is hard without being hopeless. The difficulty was size. He estimated that a typical game allows around 10¹²⁰ possible continuations, so no machine would ever examine them all.
+  idea: |-
+    Since the game cannot be searched to the end, search a few moves ahead and then *judge* the resulting positions with a formula: so many points for each piece, adjustments for mobility, pawn structure and king safety. Pass those judgements back up the tree, taking the best at your own turns and the worst at the opponent's.
+
+    Shannon then set out two ways to spend a limited amount of computation. Look at every move to a fixed depth, which is simple and wasteful. Or look only at the plausible moves, and follow the forcing lines further, which is how people play and is much harder to program.
+  impact: |-
+    Almost every chess program for the next half-century was an elaboration of this paper, up to and including the machine that beat the world champion in 1997. The division between exhaustive and selective search framed decades of argument. And the estimate of the game's size, now called the Shannon number, is still quoted whenever someone needs to say why brute force is not an option.
+  read: |-
+    The whole paper is readable: it is a design proposal, with almost no mathematics. The sections on the evaluation function and on the two search strategies matter most. Read it noticing the date. There was no machine to run any of it on.
   tracks: [ai]
 
 shazeer-2017:
@@ -2271,7 +2282,18 @@ silver-2016:
   year: 2016
   venue: "Nature"
   url: "https://doi.org/10.1038/nature16961"
-  why: "AlphaGo. Tree search guided by learned networks beat a world champion at Go: classic search and learning combined."
+  why: "AlphaGo. Neural networks that learned to judge Go positions, combined with tree search, beat a professional player at a game long thought decades out of reach."
+  tier: landmark
+  problem: |-
+    After chess fell in 1997, Go became the great unsolved game. Its search tree is vastly larger, with about 250 legal moves in a typical position against chess's 35, and games about twice as long. Worse, there was no evaluation function. Strong players assess a position by intuition built over years, and nobody had managed to write that intuition down as rules. The best programs, using Monte Carlo tree search with random play-outs, played at a strong amateur level.
+  idea: |-
+    Learn the intuition. A **policy network** takes a board position and outputs a probability for each move. It was trained first on about 30 million positions from games between strong human players, to predict the expert's move, and then improved by playing against earlier versions of itself. A **value network** takes a position and outputs the probability of winning from it, trained on positions from those self-play games.
+
+    Then put both inside a tree search. The policy network narrows each position's 250 moves to the handful worth exploring. The value network judges positions without playing them out to the end. The search does the rest.
+  impact: |-
+    AlphaGo beat the European champion five games to none, the first time a program had beaten a professional on a full board with no handicap, and two months after publication it beat one of the world's strongest players four games to one. Its successors dropped the human games and learned from self-play alone. The larger lesson, that learned judgement plus search beats either alone, reaches well beyond games, into systems that discover algorithms and into the way language models are made to reason.
+  read: |-
+    The first three pages, and Figure 1, which lays out the training pipeline: human games, then self-play, then the value network. The description of how the search uses the two networks is the technical heart. The match results come at the end.
   tracks: [ai]
 
 srivastava-2014:
