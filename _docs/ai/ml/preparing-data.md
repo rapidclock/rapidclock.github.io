@@ -66,16 +66,13 @@ Not every model needs every step. This table is the map; each model's page has t
 
 ## Try it yourself
 
-TODO-TRY data-prep
+{% include viz.html type="data-prep" %}
 
-<!--SPEC
-Stage 720×400, two linked panels.
+The visual has two views of the same listings, taken from the program below. "The cleaning pipeline" steps eight sample rows through every stage. "What gradient descent sees" shows the loss for a model that predicts rent from size alone, `rent = w × size + b`, over its two dials, with the path gradient descent takes from `w = 0` and `b` = the average rent.
 
-- **Left: the table.** Eight sample rows of the listings, including one of each fault, drawn as a grid. Frames walk the pipeline: faults turn rose, duplicates collapse, the mistyped size becomes a gap, gaps fill with the median (amber, with the flag column appearing), the district column splits into three 0/1 columns, and the numeric columns rescale.
-- **Right: what gradient descent sees.** The loss surface for two weights (size and rooms) as contour `path`s, with the path gradient descent takes. Switch: raw or standardised. Field: step size (`range`, live). With raw features the contours are a long narrow valley and the path zigzags or flies off; standardised, they are near circles and the path goes straight in. The module runs the real descent on the 149 training rows, exported to `assets/data/d1_listings.json` by `scripts/export_d1_listings.py`.
-- Panel: typical error in euros on the test rows, for the current settings.
-
-Things to try: with raw features, find any step size that does not blow up and note the error after 500 steps; switch to standardised and try the same step size; step through the table and say which faults were dropped, which were repaired, and why they were treated differently. SPEC-->
+1. Step through the pipeline and say which faults were dropped, which were repaired, and why they were treated differently.
+2. Switch to "What gradient descent sees" with raw features. Find any step size that does not blow up, and note the error after 500 steps.
+3. Switch to standardised features and try step sizes again. The contours become circles, and a step a thousand times larger works.
 
 ## Build it by hand
 
@@ -395,13 +392,7 @@ unscaled features, step size 0.1: blows up
 unscaled features, step size 0.0001: off by 308 euros
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`d1_data_prep.py` fakes the scrape, damages it in four ways, cleans it,
-splits it, learns the recipe on the training rows and prints the four errors
-in the table above.
-INCODE-->
+Read the output from the top. Cleaning removed four rows: three duplicates and the row with a rent of −1. Thirteen sizes are missing: the twelve holes plus the 7,400 m² typo, which was turned into a hole rather than dropped. After `Prep`, the two numeric training columns have mean 0 and spread 1, as standardisation promises. Then the four errors: guessing the average is off by 335 euros, the prepared model by 81. The same model on raw numbers either blows up (step size 0.1) or, with a step small enough to be safe, has barely moved after 500 steps and is off by 308. Nothing about the model changed between those lines, only the table it was given.
 
 ## Where it shows up
 

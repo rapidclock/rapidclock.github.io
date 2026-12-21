@@ -2649,6 +2649,10 @@ pre:hover .copy-btn,
 }
 
 .v-path.is-filled path { fill: var(--v-path-soft); fill-opacity: 0.6; }
+.v-path.is-filled.is-active path { fill: var(--v-active-soft); }
+.v-path.is-filled.is-compare path { fill: var(--v-compare-soft); }
+.v-path.is-filled.is-done path { fill: var(--v-done-soft); }
+.v-path.is-filled.is-new path { fill: var(--v-new-soft); }
 .v-path.is-active path { stroke: var(--v-active); stroke-width: 3; }
 .v-path.is-compare path { stroke: var(--v-compare); stroke-width: 2.5; }
 .v-path.is-done path { stroke: var(--v-done); stroke-width: 2.5; }

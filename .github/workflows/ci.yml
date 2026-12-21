@@ -49,6 +49,8 @@ jobs:
           restore-keys: examples-cargo-
       - name: Compile and run every code example
         run: python3 scripts/check_examples.py
+      - name: Data exported for visuals matches the programs on the pages
+        run: python3 scripts/export_d1_listings.py --check
 
   jekyll-build:
     runs-on: ubuntu-latest

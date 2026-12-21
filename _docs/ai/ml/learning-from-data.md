@@ -52,19 +52,13 @@ Without labels, find structure: **unsupervised** learning ([Clustering and PCA](
 
 ## Try it yourself
 
-TODO-TRY fit-explorer
+{% include viz.html type="fit-explorer" %}
 
-<!--SPEC
-Stage 680×380. Left: a scatter of training points (`dot`, amber) and test
-points (hollow, muted) around a hidden sine curve, with the fitted polynomial
-drawn as a `path`. Right: two bars, training error and test error, and a small
-plot of both against degree with the current degree marked.
+Amber dots are the training points the model sees; hollow dots are test points it never sees. The dashed curve is the hidden rule the data came from, and the bold curve is the fitted polynomial. The small plot on the right shows training and test error for every degree, with the current degree marked.
 
-- Fields: degree (`range` 1 to 12, live), number of training points (`range` 8 to 100), noise (`range`), "New sample" action (seeded; redraws the points and refits).
-- Captions name the regime: "Degree 1 cannot follow the curve: both errors are high. This is underfitting."
-- Pressing "New sample" repeatedly at degree 9 shows the curve thrashing from sample to sample (high variance); at degree 1 it barely moves but is always wrong (high bias).
-
-Things to try: find the degree with the lowest test error; raise the number of training points to 100 and see degree 9 behave; set noise to zero and observe that high degree stops hurting. SPEC-->
+1. Slide the degree from 1 to 12 and find the degree with the lowest test error. Notice that training error keeps falling the whole way.
+2. At degree 9, press New sample a few times and watch the curve thrash. Then raise the number of training points to 100 and try again.
+3. Set the noise to zero. With nothing random to memorise, a high degree stops hurting.
 
 ## Build it by hand
 
@@ -204,11 +198,7 @@ degree  train error  test error
      9        0.007       4.021
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l1_learning.py` prints training and test error for degrees 1, 3 and 9.
-INCODE-->
+Degree 1 is too stiff: both errors are high, so it underfits. Degree 3 has the right shape and the lowest test error. Degree 9 has the lowest training error of the three and a test error sixty times worse than degree 3: with fifteen points and ten coefficients it has bent itself through the noise. Change the seed in `main()` and run again; the degree 9 test error jumps around while the other two barely move.
 
 ## Where it shows up
 

@@ -57,18 +57,13 @@ From about 1995 to 2012, SVMs with kernels were the best general-purpose classif
 
 ## Try it yourself
 
-TODO-TRY svm-margin
+{% include viz.html type="svm-margin" %}
 
-<!--SPEC
-Stage 680×380. A 2D plane with two classes; the boundary and both kerbs drawn
-as `path`s, the street shaded, support vectors ringed.
+The solid line is the boundary and the dashed lines are the kerbs; the blank band between them is the street. Ringed points are the support vectors. Click a point to delete it, or click empty space to add one.
 
-- Fields: `C` (`range`, log scale, live), kernel (Linear, Add radius feature, RBF), preset (Separable, Overlapping, Ring, Two moons).
-- Click adds or drags points. Dragging a non-support point does nothing to the boundary (the caption says so); dragging a support vector moves it.
-- "Add radius feature" mode shows a second small panel: points plotted by radius on one axis, with the threshold that separates them, so the lift is visible without 3D.
-- Panel: street width, number of support vectors, training accuracy.
-
-Things to try: move a far-away point and confirm nothing changes; lower `C` on "Overlapping" and watch the street widen; solve "Ring" with the radius feature. SPEC-->
+1. Delete a point far from the street and confirm that nothing changes. Then delete a ringed one.
+2. Choose Overlapping and lower `C`. Violations get cheaper, so the street widens and more points end up on or inside it.
+3. Choose Ring. A straight line fails at any `C`. Switch the kernel to Add radius feature, and the right panel shows the one added number that splits the classes. Then try RBF on Ring and on Two moons.
 
 ## Getting the data ready
 
@@ -249,12 +244,7 @@ ring data, raw features:        69%
 ring data, plus x^2 + y^2:      100%
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l4_svm.py`: a linear SVM in 10 lines of training loop; then the ring, raw
-(69%) and with one added feature (100%).
-INCODE-->
+Every point ends up on the right side, and the street is 1.37 wide. Only 3 of the 40 points touch or cross the kerbs. Those three are the support vectors, and deleting any of the other 37 would leave the line where it is. On the ring, the best straight line reaches 69%, little better than labelling everything "ring". Add the single column `x² + y²` and the same training loop reaches 100%: the model did not change, the features did.
 
 ## Where it shows up
 

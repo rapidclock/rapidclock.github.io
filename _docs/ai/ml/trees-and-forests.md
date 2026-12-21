@@ -57,17 +57,13 @@ Instead of independent trees, build them in sequence, each small tree trained to
 
 ## Try it yourself
 
-TODO-TRY tree-forest
+{% include viz.html type="tree-forest" %}
 
-<!--SPEC
-Stage 720×400. Left: 2D points in two classes. Right: the tree being grown.
+Circles and crosses are the two classes; the true boundary is a gentle wave, and "label noise" flips a share of the labels at random. In One tree mode, press Play to watch the first split being searched and the rest being added one at a time, with the tree itself drawn on the right. In Random forest mode, the right side shows five of the trees and the big plot is shaded by the vote of all of them.
 
-- **Tree mode.** Frames: candidate thresholds sweep across a feature (a vertical or horizontal line moving, with the impurity of each side in a panel), the best is kept (drawn as a `path`, region shaded by majority class), and the corresponding node appears in the tree diagram. A depth slider (1 to 8) shows the boundary going from blocky to jagged.
-- **Forest mode.** Five small thumbnails of individual trees' regions (each from a different bootstrap sample), then the main panel shows the averaged vote as a `cell` grid shaded by the fraction of trees voting for each class: smooth where trees agree, soft at the border.
-- Fields: mode, depth, number of trees (1 to 50), label noise, "New sample".
-- Panel: training accuracy, test accuracy.
-
-Things to try: raise depth and watch test accuracy peak then fall; in forest mode go from 1 to 50 trees and watch the boundary settle; press "New sample" in tree mode (boundary jumps) and in forest mode (barely moves). SPEC-->
+1. In One tree mode, raise the max depth from 1 to 8 and watch the test accuracy rise, peak, then fall as the tree starts boxing in single mislabelled points.
+2. Switch to Random forest and slide the number of trees from 1 to 50. The jagged edges of single trees average out into a smooth border.
+3. Press New sample a few times in each mode. A deep single tree changes shape every time; the forest barely moves.
 
 ## Getting the data ready
 
@@ -331,13 +327,7 @@ deep tree      train=1.00 test=0.71
 forest of 50   train=1.00 test=0.83
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l5_trees_forest.py` is a complete tree and forest in about 60 lines. Data:
-six features of which two matter, 10% label noise. Depth-2 tree 0.66 test,
-deep tree 0.71, forest of 50 trees 0.83.
-INCODE-->
+The depth-2 tree is too coarse: two thirds right on both sets. The deep tree scores 100% on its training rows and 71% on new ones, because with 10% of labels flipped at random it has grown leaves around noise. The forest of 50 deep trees also scores 100% on training, yet 83% on the test rows. Each tree overfits in its own way, and the vote cancels most of it out. Change the 50 in `range(50)` to 1, 5 and 200 and watch where the gain flattens.
 
 ## Where it shows up
 

@@ -134,3 +134,38 @@ export function contours(f, [x0, x1], [y0, y1], levels, n = 48) {
   }
   return out;
 }
+
+/** Solve A x = b by Gaussian elimination with partial pivoting. */
+export function solve(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    const piv = M[c][c] || 1e-12;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r][c] / piv;
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  return M.map((row, i) => row[n] / (row[i] || 1e-12));
+}
+
+/** Least-squares polynomial fit; returns coefficients c0 + c1 x + ... (lowest power first). */
+export function polyfit(xs, ys, degree, ridge = 1e-10) {
+  const d = degree + 1;
+  const A = Array.from({ length: d }, () => Array(d).fill(0));
+  const b = Array(d).fill(0);
+  xs.forEach((x, i) => {
+    const pw = Array.from({ length: d }, (_, k) => x ** k);
+    for (let r = 0; r < d; r++) {
+      b[r] += pw[r] * ys[i];
+      for (let c = 0; c < d; c++) A[r][c] += pw[r] * pw[c];
+    }
+  });
+  for (let r = 0; r < d; r++) A[r][r] += ridge;
+  return solve(A, b);
+}
+export const polyval = (c, x) => c.reduce((s, ck, k) => s + ck * x ** k, 0);

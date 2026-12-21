@@ -46,17 +46,13 @@ Adding a penalty on the size of the weights (**ridge** uses squared size, **lass
 
 ## Try it yourself
 
-TODO-TRY regression-line
+{% include viz.html type="regression-line" %}
 
-<!--SPEC
-Stage 680×380. A scatter plot of one feature against the target.
+Each red square has a side equal to how far the line misses that point, so the total red area is the sum of squared errors the model is trying to shrink. Drag the slope and intercept sliders, click the plot to add a point, or let gradient descent or the exact formula do the fitting.
 
-- Click to add a point; an action removes the last one; presets (Clean line, Noisy, One outlier, Curved).
-- The fitted line is a `path`. Each residual is drawn as a literal **square** whose side is the vertical miss, so "sum of squares" is visible as area.
-- Fields: slope and intercept sliders (live) so the reader can fit by hand and watch total area; "Fit by gradient descent" plays the steps, with a loss curve on the right; "Jump to exact fit" shows the closed-form answer.
-- Panel: mean squared error, slope, intercept.
-
-Things to try: fit by hand and compare with the exact answer; add one distant outlier and watch the line swing (squared error is sensitive to outliers); on "Curved", see that no line fits and the residuals show a pattern. SPEC-->
+1. Fit the line by hand until the red area stops shrinking, then press Jump to exact fit and compare.
+2. Choose One outlier and jump to the exact fit. One far-off point has a huge square, so the line tilts to shrink it. Squared error is very sensitive to outliers.
+3. Choose Curved. Even the best line leaves misses above it at both ends and below it in the middle. A pattern in the misses means the model is the wrong shape.
 
 ## Getting the data ready
 
@@ -211,12 +207,7 @@ predicted rent for 70 m^2, 3 rooms: 1384 euros
 mean squared error: 0.0656
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l2_linear_regression.py`: gradient descent and `numpy.linalg.lstsq` give the
-same weights; the prediction for a 70 m², 3-room flat is €1,384.
-INCODE-->
+Gradient descent and the exact solver land on the same weights, which is the point of the comparison: the loop is not approximating some other answer, it is walking to the bottom of the same bowl. Read the weights as prices. A size weight of 1.426 means each extra 10 m² adds about 143 euros a month, and a rooms weight of 0.734 means each extra room adds about 73. A mean squared error of 0.0656 is in hundreds of euros squared, so a typical miss is about √0.0656 ≈ 0.26 hundred, or 26 euros.
 
 ## Where it shows up
 

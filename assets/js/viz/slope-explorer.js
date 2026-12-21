@@ -51,7 +51,7 @@ function curveMode(params) {
 }
 
 function dialsMode(params, click) {
-  const P = plot({ x: 50, y: 20, w: 380, h: 270, xDomain: [-1, 7], yDomain: [-4, 2], xLabel: "w", yLabel: "b" });
+  const P = plot({ x: 50, y: 20, w: 380, h: 260, xDomain: [-1, 7], yDomain: [-4, 2], xLabel: "w", yLabel: "b" });
   const w = click ? click.w : num(params.w, 0, -1, 7);
   const b = click ? click.b : num(params.b, 0, -4, 2);
   const [gw, gb] = bowlGrad(w, b);

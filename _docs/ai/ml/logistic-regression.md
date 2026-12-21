@@ -48,20 +48,13 @@ Weighted sum, then a squashing function. [From Perceptron to Neural Network](/ai
 
 ## Try it yourself
 
-TODO-TRY logistic-boundary
+{% include viz.html type="logistic-boundary" %}
 
-<!--SPEC
-Stage 680×380. Left: a 2D plane with two classes of points (circles and
-crosses). The background is a grid of `cell` primitives shaded by predicted
-probability (diverging ramp), with the 0.5 line drawn as a `path`. Right: the
-sigmoid curve with every data point plotted at its `z`, so the reader sees
-points far from the boundary sitting on the flat parts of the S.
+Circles are "yes" and crosses are "no". The background is shaded by the probability the model gives to "yes" at that spot, and the blue line is where that probability is exactly 0.5. The right plot is the sigmoid, with every point placed at its own `z`. Drag the three sliders, press Train, or click the plane to add a point.
 
-- Fields: `w1`, `w2`, `b` sliders (live); "Train" plays gradient descent frames (boundary rotates and sharpens); presets (Separable, Overlapping, XOR-like).
-- Click adds a point of the selected class.
-- Panel: loss, accuracy.
-
-Things to try: scale all three parameters by 10 by hand (same line, sharper shading, lower loss on separable data: this is why weights grow without regularisation); try the XOR-like preset and see that no line works, which is the cliffhanger for [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/). SPEC-->
+1. On Separable, set the sliders by hand so the line splits the classes. Then multiply all three by 10. The line stays put, the shading sharpens, the points slide to the flat ends of the S, and the loss drops. This is why weights keep growing during training unless something penalises them.
+2. Press Train on Overlapping. Some points stay on the wrong side of every line, so the loss levels off above 0.
+3. Press Train on XOR-like. No straight line can put two opposite corners on the same side. That limit is where [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) begins.
 
 ## Getting the data ready
 
@@ -231,13 +224,7 @@ study 5h, sleep 6h: P(pass)=0.87
 study 8h, sleep 6h: P(pass)=1.00
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l3_logistic_regression.py` trains on ten students. Loss falls from 0.693
-(which is `ln 2`: the loss of always saying 50%) to 0.119; study 5 hours and
-sleep 6 gives P(pass) = 0.87.
-INCODE-->
+The first loss is 0.693, which is ln 2: with every weight at zero, the model says 50% for everyone, and −ln 0.5 = 0.693. By step 100 the boundary has found the gap, and by step 20,000 the loss is 0.119 with every student classified correctly. Read the weights as evidence: each hour of study adds 1.59 to the log-odds of passing and each hour of sleep adds 1.43, against a starting deficit of 14.66. Studying 5 hours and sleeping 6 gives `z = 1.59 × 5 + 1.43 × 6 − 14.66 ≈ 1.9`, and `sigmoid(1.9) ≈ 0.87`.
 
 ## Where it shows up
 

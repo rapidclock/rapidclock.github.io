@@ -45,19 +45,13 @@ Always report what the simplest possible approach scores (majority class, last w
 
 ## Try it yourself
 
-TODO-TRY threshold-explorer
+{% include viz.html type="threshold-explorer" %}
 
-<!--SPEC
-Stage 680×380. Top: two overlapping histograms of model scores, honest
-(muted) and fraud (rose), with a draggable vertical threshold (a `range`
-slider, live). Everything right of the line is "flagged". Bottom left: the
-confusion matrix as four `cell`s sized by count. Bottom right: the
-precision-recall curve with a dot at the current threshold.
+Ten thousand payments, each given a fraud score by some model. The grey hill shows how the honest payments are scored and the red hill how the fraud is scored; everything right of the amber line is flagged. Each hill is drawn to its own height, so check the counts: fraud may be far rarer than it looks. Below are the four outcomes, and on the right the precision-recall and ROC curves with the current threshold marked.
 
-- Fields: threshold, base rate (0.1% to 50%, log), separation between the two score distributions.
-- Panels: accuracy, precision, recall, F1.
-
-Things to try: find the threshold with the best [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/); drop the base rate from 10% to 0.1% and watch precision collapse while recall and the ROC curve do not move; make the two distributions identical and see every metric fall to chance. SPEC-->
+1. Slide the threshold and find the value with the best F1.
+2. Drop the share of fraud from 10% to 0.1%. Precision collapses, while recall and the ROC curve do not move at all. This is why ROC curves flatter models on rare events.
+3. Set the separation to 0. The model now knows nothing, and every metric falls to what guessing would give.
 
 ## Getting the data ready
 
@@ -208,12 +202,7 @@ flag if score > 0.65   accuracy=0.985 precision=0.32 recall=0.58 F1=0.41
 flag if score > 0.8    accuracy=0.993 precision=0.80 recall=0.22 F1=0.35
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l7_evaluation.py`: 10,000 payments at 1% fraud; the do-nothing model's 0.991
-accuracy, then precision, recall and [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) at three thresholds.
-INCODE-->
+The first line is the trap: a model that never flags anything is 99.1% accurate, because only 0.9% of these payments are fraud, and it catches none of them. The other three lines are the same model with three thresholds. At 0.5 it catches 89% of fraud, but only 8% of its flags are real, so investigators would wade through eleven false alarms per fraud. At 0.8 four flags in five are real, but it misses 78% of fraud. Neither end is right in general: the right threshold depends on what a missed fraud and a false alarm each cost. F1 is one way to balance them, and of these three thresholds 0.65 scores best on it.
 
 ## Where it shows up
 

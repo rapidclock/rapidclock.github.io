@@ -37,15 +37,13 @@ Centre the data, then ask linear algebra for the directions of greatest variance
 
 ## Try it yourself
 
-TODO-TRY kmeans-pca
+{% include viz.html type="kmeans-pca" %}
 
-<!--SPEC
-Stage 680×380, two modes.
+In k-means mode, crosses are the centres and each point takes the colour of the centre it belongs to; press Play to watch the assign and move steps alternate. In PCA mode, a line turns through the middle of the cloud while the plot on the right tracks how spread out the points are along it.
 
-- **k-means.** Points on a plane; centres as large crosses. Frames alternate "assign" (points take their centre's colour, lines flash to the centre) and "move" (centres glide). Fields: `k` (2 to 6), dataset (Three blobs, Unequal sizes, Two moons), "Re-seed centres". Panel: total distance, iteration. Two moons is the designed failure.
-- **PCA.** A tilted elliptical cloud. Frames: draw the mean; rotate a line through it while a panel shows the variance of the projections; settle on the maximum; drop perpendiculars from each point to the line; show the one-dimensional result below. Field: how elongated the cloud is. Panel: variance kept by one direction.
-
-Things to try: re-seed until k-means converges to a poor answer on "Three blobs"; set `k = 2` on three blobs; make the cloud round and note that PCA has nothing to find. SPEC-->
+1. On Three blobs, press Re-seed centres until k-means settles on a poor answer, with two centres sharing one blob. Then set `k` to 2 and see which blobs get merged.
+2. Try Two moons. Every run cuts each moon in half: k-means can only draw straight borders between round clusters.
+3. In PCA mode, slide "how elongated" down to 1. With a round cloud the variance curve goes flat: no direction is special and PCA has nothing to find.
 
 ## Getting the data ready
 
@@ -219,12 +217,7 @@ variance explained by each direction: [0.682, 0.318, 0.0, 0.0]
 first two directions keep 99.9% of the spread
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`l6_kmeans_pca.py`: three centres recovered at about (0, 0), (2, 3), (4, 0),
-with 50 points each; PCA variance ratios `[0.682, 0.318, 0.0, 0.0]`.
-INCODE-->
+k-means recovers the three centres the data was generated around, about (0, 0), (2, 3) and (4, 0), with exactly 50 points in each cluster. The PCA lines say that the four-column data really has two dimensions: the first direction carries 68.2% of the spread, the second 31.8%, and the last two nothing. Together the first two keep 99.9%, so you could store two numbers per row instead of four and lose almost nothing.
 
 ## Where it shows up
 

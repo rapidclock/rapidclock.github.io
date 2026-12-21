@@ -710,6 +710,7 @@ class Player {
           const chosen = field.options.find((o) => String(o.value) === input.value);
           for (const [name, value] of Object.entries(chosen?.sets || {})) {
             if (this.inputs[name]) this.inputs[name].value = value;
+            this.rangeShow?.[name]?.();
           }
           if (!field.keep) this.reset();
           else {
@@ -723,9 +724,15 @@ class Player {
         // A slider. With live: true, moving it rebuilds the visual and shows
         // the last frame at once, for "drag and watch" explorables.
         input = el("input", { id, name: field.name, type: "range", min: field.min ?? 0, max: field.max ?? 10, step: field.step ?? 1, value: initial });
-        const out = el("output", { class: "viz-range-value", for: id, text: String(initial) });
+        // `format` turns the slider's value into the text shown beside it,
+        // e.g. a slider over powers of ten that shows 0.001.
+        const shown = (v) => (field.format ? field.format(Number(v)) : String(v));
+        const out = el("output", { class: "viz-range-value", for: id, text: shown(initial) });
+        // Kept so that a select's `sets` can refresh the number shown.
+        this.rangeShow = this.rangeShow || {};
+        this.rangeShow[field.name] = () => (out.textContent = shown(input.value));
         input.addEventListener("input", () => {
-          out.textContent = input.value;
+          out.textContent = shown(input.value);
           if (field.live) this.reset({ last: true });
         });
         input.addEventListener("change", () => {
@@ -766,7 +773,10 @@ class Player {
       if (field.type !== "select") continue;
       const chosen = field.options.find((o) => String(o.value) === this.inputs[field.name].value);
       for (const [name, value] of Object.entries(chosen?.sets || {})) {
-        if (this.inputs[name] && options.params[name] == null) this.inputs[name].value = value;
+        if (this.inputs[name] && options.params[name] == null) {
+          this.inputs[name].value = value;
+          this.rangeShow?.[name]?.();
+        }
       }
     }
 
