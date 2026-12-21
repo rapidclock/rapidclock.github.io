@@ -7,6 +7,8 @@
 //
 // See docs/authoring.md ("Writing a visualization") for the full contract.
 
+import { zoomSvg } from "../zoom.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -856,6 +858,8 @@ class Player {
     ]);
 
     root.append(head, form.childNodes.length ? form : null, el("div", { class: "viz-body" }, [this.stage, side]), transport);
+    // Zoom and pan the stage (toolbar in its top-right corner); see zoom.js.
+    zoomSvg({ box: root, stage: this.stage, svg: this.svg, what: "visual" });
     root.addEventListener("keydown", (e) => {
       if (e.target.closest("input, select, textarea")) return;
       if (e.key === "ArrowRight") {

@@ -1,0 +1,20 @@
+{%- comment -%}
+  Previous and next page in reading order: the current track's entries in
+  _data/navigation.yml, depth first (a section page, then its children).
+  Sets pager_prev and pager_next to "url::title" strings, or to nil at either
+  end of the track. Pages outside every track get neither.
+{%- endcomment -%}
+{%- assign pager_prev = nil -%}
+{%- assign pager_next = nil -%}
+{%- for a in site.data.navigation -%}
+{%- if a.url == '/' -%}{%- continue -%}{%- endif -%}
+{%- capture pager_flat -%}{{ a.url }}::{{ a.title }}{% for b in a.children %}||{{ b.url }}::{{ b.title }}{% for c in b.children %}||{{ c.url }}::{{ c.title }}{% for d in c.children %}||{{ d.url }}::{{ d.title }}{% for e in d.children %}||{{ e.url }}::{{ e.title }}{% endfor %}{% endfor %}{% endfor %}{% endfor %}{%- endcapture -%}
+{%- assign pager_entries = pager_flat | split: "||" -%}
+{%- for en in pager_entries -%}
+{%- assign en_url = en | split: "::" | first -%}
+{%- if en_url == page.url -%}
+{%- if forloop.index0 > 0 -%}{%- assign pi = forloop.index0 | minus: 1 -%}{%- assign pager_prev = pager_entries[pi] -%}{%- endif -%}
+{%- if forloop.last == false -%}{%- assign pager_next = pager_entries[forloop.index] -%}{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}

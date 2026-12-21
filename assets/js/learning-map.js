@@ -4,6 +4,7 @@
 // Data comes from _includes/learning-map.html (built from the navigation,
 // each page's prereqs and _data/tracks/<track>.yml).
 import { visited } from "./track.js";
+import { zoomHtml } from "./zoom.js";
 
 const CARD_W = 168;
 const CARD_H = 52;
@@ -171,7 +172,11 @@ function build(root) {
 
   scroller.append(canvas);
   root.querySelector(".learning-map-fallback").hidden = true;
-  root.append(controls, legend, scroller);
+  const toolbar = h("div", { class: "learning-map-toolbar" });
+  toolbar.append(legend);
+  root.append(controls, toolbar, scroller);
+  // Zoom, pan and expand (see zoom.js). The zoom level is remembered per track.
+  zoomHtml({ box: root, scroller, canvas, width, height, toolbarHost: toolbar, storageKey: `cs_map_zoom_${data.id}` });
   root.classList.add("is-ready");
 }
 

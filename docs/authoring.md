@@ -11,7 +11,7 @@ build an interactive visual. Read it once end to end; after that, the
 | Path | What it holds |
 | --- | --- |
 | `_docs/` | Every content page, as Markdown. The folder path is the URL: `_docs/algorithms/graph/dijkstra.md` is served at `/algorithms/graph/dijkstra/`. |
-| `_data/navigation.yml` | The sidebar, section pages and learning order. Every page must appear here exactly once. |
+| `_data/navigation.yml` | The sidebar, section pages and learning order. Every page must appear here exactly once. Its top-level items are the tracks in the top bar's track menu, and its order (depth first) is the order of the Previous and Next links on every page. |
 | `_data/language_references.yml` | Official documentation links, keyed by page URL, rendered at the end of Languages pages. |
 | `_data/papers.yml` | Papers explained on the site, keyed `author-year`. See [Papers](#papers). |
 | `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
@@ -20,6 +20,8 @@ build an interactive visual. Read it once end to end; after that, the
 | `_includes/` | `viz.html` (embeds a visual), sidebar, breadcrumbs, topic links. |
 | `assets/css/site.css` | All styles, including the visual colour language. |
 | `assets/js/viz/` | `engine.js` (player and renderer) plus one module per visual type. |
+| `assets/js/zoom.js` | Zoom, pan and expand for every visual's stage and the learning map. Nothing to do per visual. |
+| `_plugins/` | `front_matter_next.rb`: copies a page's `next:` list to `next_pages`, because Jekyll's own `page.next` hides it. |
 | `templates/` | Starting points for each page type and for a visual module. |
 | `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`. |
 

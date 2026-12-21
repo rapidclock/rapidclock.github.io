@@ -1,0 +1,23 @@
+{%- comment -%}
+  Previous / next links. Usage, after including pager-data.html:
+    {% include pager.html place="top" %}     compact, beside the breadcrumbs
+    {% include pager.html place="bottom" %}  two cards at the end of the page
+{%- endcomment -%}
+{%- if pager_prev or pager_next -%}
+{%- if pager_prev -%}{%- assign pp = pager_prev | split: "::" -%}{%- endif -%}
+{%- if pager_next -%}{%- assign pn = pager_next | split: "::" -%}{%- endif -%}
+<nav class="pager pager-{{ include.place }}" aria-label="{% if include.place == 'top' %}Previous and next topic{% else %}Continue reading{% endif %}">
+  {%- if pager_prev %}
+  <a class="pager-link pager-prev" href="{{ pp[0] | relative_url }}" rel="prev" title="Previous: {{ pp[1] | escape }}">
+    <span class="pager-dir"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Previous</span>
+    <span class="pager-title">{{ pp[1] }}</span>
+  </a>
+  {%- else %}<span class="pager-link pager-empty" aria-hidden="true"></span>{%- endif %}
+  {%- if pager_next %}
+  <a class="pager-link pager-next" href="{{ pn[0] | relative_url }}" rel="next" title="Next: {{ pn[1] | escape }}">
+    <span class="pager-dir">Next<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="pager-title">{{ pn[1] }}</span>
+  </a>
+  {%- endif %}
+</nav>
+{%- endif -%}
