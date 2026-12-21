@@ -80,6 +80,29 @@
       url: /algorithms/string-based/kmp/
     - title: Rabin-Karp
       url: /algorithms/string-based/rabin-karp/
+- title: Distributed Systems
+  url: /distributed-systems/
+  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
+  children:
+  - title: Concurrency on One Machine
+    url: /distributed-systems/concurrency/
+    children:
+    - title: Threads and Races
+      url: /distributed-systems/concurrency/threads-and-races/
+    - title: Locks and Deadlock
+      url: /distributed-systems/concurrency/locks-and-deadlock/
+    - title: Waiting and Signalling
+      url: /distributed-systems/concurrency/waiting-and-signalling/
+    - title: Memory Models
+      url: /distributed-systems/concurrency/memory-visibility/
+    - title: Atomics and Compare-and-Swap
+      url: /distributed-systems/concurrency/atomics-and-cas/
+    - title: Actors and Channels
+      url: /distributed-systems/concurrency/message-passing/
+  - title: Reading List
+    url: /distributed-systems/papers/
+  - title: Glossary
+    url: /distributed-systems/glossary/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

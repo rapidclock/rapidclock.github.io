@@ -1,0 +1,182 @@
+# Glossary for the Distributed Systems track. Rendered by
+# _includes/glossary-list.html and shown in place by assets/js/glossary.js.
+# `local` forms are everyday words: they are matched only on pages in the
+# same section as the home page.
+
+- term: "ABA problem"
+  also: ["ABA"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A value changes from A to B and back to A, and a compare-and-swap wrongly concludes that nothing happened."
+- term: "actor"
+  also: ["actors", "actor model"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A unit with private state, a mailbox and a handler that processes one message at a time."
+- term: "atomic"
+  also: ["atomically"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Indivisible. An atomic operation happens completely or not at all, and nothing can observe it half done."
+- term: "backpressure"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A slow receiver making the sender slow down, instead of letting unfinished work pile up."
+- term: "bounded buffer"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A queue with a maximum size, shared between threads that add items and threads that remove them."
+- term: "busy-waiting"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "Checking a condition over and over in a tight loop, using a whole processor core while waiting."
+- term: "channel"
+  also: ["channels"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A queue that threads send values into and receive values from, used in place of shared variables."
+- term: "check-then-act"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Testing a condition and then acting on it as two separate steps, so that the condition may have changed in between."
+- term: "compare-and-swap"
+  also: ["CAS"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "One indivisible operation: \"set this to the new value, but only if it still holds the value I expect\". Reports whether it worked."
+- term: "concurrency"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Several tasks in progress over the same period, taking turns or truly at once."
+- term: "condition variable"
+  also: ["condition variables"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "An object a thread can sleep on until another thread signals that something has changed. Always used with a lock."
+- term: "critical section"
+  also: ["critical sections"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A stretch of code that must not be run by two threads at once."
+- term: "CSP"
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "Communicating sequential processes: the style of concurrency built on channels, from Hoare's 1978 paper."
+- term: "data race"
+  also: ["data races"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "Two threads touching the same variable at the same time, at least one of them writing, with nothing coordinating them."
+- term: "deadlock"
+  also: ["deadlocks"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A group of threads each waiting for something another in the group holds, so that none can ever continue."
+- term: "garbage collector"
+  also: ["garbage collection"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "The part of a language runtime that reclaims memory automatically once nothing refers to it."
+- term: "generator"
+  also: ["generators"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A Python function that can pause at a `yield` and be resumed later. This track uses generators as hand-controlled threads."
+- term: "GIL"
+  also: ["global interpreter lock"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A lock inside the standard Python interpreter that lets only one thread run Python code at a time."
+- term: "happens-before"
+  also: ["happens before"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "The ordering a memory model guarantees: if A happens before B, then B is certain to see A's effects."
+- term: "interleaving"
+  also: ["interleavings"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "One particular order in which the steps of several threads are mixed together."
+- term: "livelock"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "Threads that keep reacting to each other and stay busy without making progress."
+- term: "liveness"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A property of the form \"something good eventually happens\", such as \"every request eventually gets an answer\"."
+- term: "lock"
+  also: ["locks", "mutex", "mutexes"]
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "An object that one thread at a time can hold. Others who want it wait until it is released. Also called a mutex."
+- term: "lock-free"
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A guarantee that some thread always makes progress, even if others are paused at any point."
+- term: "lost update"
+  also: ["lost updates"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Two writers each read a value, change it and write it back, and one change silently overwrites the other."
+- term: "lost wake-up"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A signal sent just before the waiting thread falls asleep, so that nobody is left to wake it."
+- term: "mailbox"
+  also: ["mailboxes"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "The queue in which messages for one actor wait to be handled."
+- term: "memory barrier"
+  also: ["memory barriers", "fence"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "An instruction that makes a core's pending writes reach memory before it continues. Also called a fence."
+- term: "memory model"
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "A language's or processor's rules for when a value written by one thread becomes visible to another."
+- term: "message"
+  local: ["message"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "A piece of data sent from one thread, actor or machine to another."
+- term: "monitor"
+  also: ["monitors"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A lock packaged together with the condition variables threads wait on."
+- term: "mutual exclusion"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "The guarantee that at most one thread is inside a critical section at any moment."
+- term: "optimistic concurrency"
+  also: ["optimistic"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Do the work without locking, and check at the end that nobody interfered. Retry if they did."
+- term: "parallelism"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "Several tasks running at the same instant on different processor cores."
+- term: "pessimistic concurrency"
+  also: ["pessimistic"]
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "Lock first so that nobody can interfere, then do the work."
+- term: "process"
+  also: ["processes"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A running program with its own private memory. Two processes cannot see each other's variables."
+- term: "race condition"
+  also: ["race conditions"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "A bug in which the result depends on the timing or order of events you do not control."
+- term: "safety"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "A property of the form \"nothing bad ever happens\", such as \"two threads are never in the critical section together\"."
+- term: "schedule"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "In this track's programs, a list saying which thread takes each step. Replaying it reproduces a run exactly."
+- term: "scheduler"
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "The part of the operating system or runtime that decides which thread runs next, and for how long."
+- term: "seed"
+  also: ["seeds"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "The starting number given to a random number generator. The same seed always produces the same sequence, so a run can be repeated."
+- term: "semaphore"
+  also: ["semaphores"]
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A counter of permits. Taking one waits if none are left. Used to limit how many threads do something at once."
+- term: "sequential consistency"
+  also: ["sequentially consistent"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "The result is the same as if all operations had run one at a time in some single order that respects each thread's own order."
+- term: "spurious wake-up"
+  home: /distributed-systems/concurrency/waiting-and-signalling/
+  definition: "A waiting thread waking although nobody signalled it. Allowed by most systems, which is one reason to recheck the condition."
+- term: "starvation"
+  home: /distributed-systems/concurrency/locks-and-deadlock/
+  definition: "One thread never getting its turn because others always get in first."
+- term: "store buffer"
+  also: ["store buffers"]
+  home: /distributed-systems/concurrency/memory-visibility/
+  definition: "A small private queue in each processor core where writes wait before reaching shared memory."
+- term: "supervisor"
+  also: ["supervisors"]
+  home: /distributed-systems/concurrency/message-passing/
+  definition: "An actor whose job is to notice when another actor has died and start a replacement."
+- term: "thread"
+  also: ["threads"]
+  home: /distributed-systems/concurrency/threads-and-races/
+  definition: "One sequence of steps running inside a program. Several threads in one program share the same memory."
+- term: "wait-free"
+  home: /distributed-systems/concurrency/atomics-and-cas/
+  definition: "A stronger guarantee that every thread finishes within a bounded number of its own steps."

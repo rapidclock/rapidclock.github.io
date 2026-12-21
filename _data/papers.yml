@@ -1,0 +1,112 @@
+# Papers explained on the site, keyed author-year. Rendered by
+# _includes/paper.html and _includes/paper-list.html; see docs/authoring.md.
+
+adve-1996:
+  title: "Shared Memory Consistency Models: A Tutorial"
+  authors: "Adve, Gharachorloo"
+  year: 1996
+  venue: "IEEE Computer"
+  url: "https://doi.org/10.1109/2.546611"
+  why: "The clearest explanation of why processors and compilers reorder memory operations, and what each kind of reordering lets a program observe."
+  tracks: [distributed-systems]
+
+
+armstrong-2003:
+  title: "Making Reliable Distributed Systems in the Presence of Software Errors"
+  authors: "Joe Armstrong"
+  year: 2003
+  venue: "PhD thesis, Royal Institute of Technology, Stockholm"
+  url: "https://erlang.org/download/armstrong_thesis_2003.pdf"
+  why: "The thinking behind Erlang: processes that share nothing, messages only, let it crash, and supervisors that restart what fails."
+  tracks: [distributed-systems]
+
+
+coffman-1971:
+  title: "System Deadlocks"
+  authors: "Coffman, Elphick, Shoshani"
+  year: 1971
+  venue: "ACM Computing Surveys"
+  url: "https://doi.org/10.1145/356586.356588"
+  why: "Stated the four conditions that must all hold for a deadlock to happen. Every way of preventing one is still explained as breaking one of the four."
+  tracks: [distributed-systems]
+
+
+dijkstra-1965:
+  title: "Solution of a Problem in Concurrent Programming Control"
+  authors: "Edsger Dijkstra"
+  year: 1965
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/365559.365617"
+  why: "One page that stated the mutual exclusion problem and solved it. The field of concurrent programming starts here."
+  tracks: [distributed-systems]
+
+
+hoare-1974:
+  title: "Monitors: An Operating System Structuring Concept"
+  authors: "C. A. R. Hoare"
+  year: 1974
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/355620.361161"
+  why: "Packaged shared data, its lock and the conditions threads wait for into one unit. The origin of the condition variable."
+  tracks: [distributed-systems]
+
+
+hoare-1978:
+  title: "Communicating Sequential Processes"
+  authors: "C. A. R. Hoare"
+  year: 1978
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/359576.359585"
+  why: "Proposed building programs from processes that share nothing and interact only by sending and receiving. Go's channels follow it closely."
+  tracks: [distributed-systems]
+
+
+lamport-1979:
+  title: "How to Make a Multiprocessor Computer That Correctly Executes Multiprocess Programs"
+  authors: "Leslie Lamport"
+  year: 1979
+  venue: "IEEE Transactions on Computers"
+  url: "https://doi.org/10.1109/TC.1979.1675439"
+  why: "Two pages that defined sequential consistency: the result must match some one-at-a-time order of all the operations."
+  tracks: [distributed-systems]
+
+
+lampson-1980:
+  title: "Experience with Processes and Monitors in Mesa"
+  authors: "Lampson, Redell"
+  year: 1980
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/358818.358824"
+  why: "What happened when monitors were built into a real operating system. The source of the rule that a woken thread must check its condition again."
+  tracks: [distributed-systems]
+
+
+lu-2008:
+  title: "Learning from Mistakes: A Comprehensive Study on Real World Concurrency Bug Characteristics"
+  authors: "Lu, Park, Seo, Zhou"
+  year: 2008
+  venue: "ASPLOS"
+  url: "https://doi.org/10.1145/1346281.1346323"
+  why: "A study of 105 real concurrency bugs in four large programs. Most fell into two simple patterns, and most needed only two threads to trigger."
+  tracks: [distributed-systems]
+
+
+michael-1996:
+  title: "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue Algorithms"
+  authors: "Michael, Scott"
+  year: 1996
+  venue: "PODC"
+  url: "https://doi.org/10.1145/248052.248106"
+  why: "A queue that many threads can use with no lock, built from compare-and-swap. The design behind Java's ConcurrentLinkedQueue."
+  tracks: [distributed-systems]
+
+
+sewell-2010:
+  title: "x86-TSO: A Rigorous and Usable Programmer's Model for x86 Multiprocessors"
+  authors: "Sewell, Sarkar, Owens, Zappa Nardelli, Myreen"
+  year: 2010
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/1785414.1785443"
+  why: "A small, precise model of what x86 processors really do with memory: every core has a store buffer, and that explains the surprises."
+  tracks: [distributed-systems]
+
