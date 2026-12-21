@@ -1,8 +1,8 @@
 ---
 title: "Interpretability and Safety"
-description: "We can read every weight of a model and still not know why it said what it said. Learn how researchers find concepts inside networks, what that has revealed, and the practical safety questions every team deploying an LLM now faces."
+description: "You can read every weight of a model and still not know why it said what it said. Find a concept inside a network as a direction, steer with it, watch a probe fool you, recover 96 hidden concepts with a sparse autoencoder, and see what all this does and does not buy for safety."
 level: Advanced
-time: 20 min
+time: 28 min
 prereqs:
   - /ai/transformers/transformer-architecture/
   - /ai/llms/base-model-to-assistant/
@@ -19,79 +19,134 @@ papers:
 
 ## The problem
 
-A bridge is engineered: you can say why it stands. A language model is *grown*: its behaviour comes from billions of numbers set by gradient descent. When it refuses a harmless request, or invents a citation, or behaves differently when it believes it is being tested, there is no line of code to inspect. As models take actions in the world ([Tools and Agents](/ai/llms/tools-and-agents/)), "we tested it and it seemed fine" stops being enough.
+A bridge is engineered. Ask why it stands and someone can show you the calculation. A language model is *grown*. Its behaviour comes from billions of numbers set by gradient descent, and nobody wrote any of them.
+
+So when a model refuses a harmless request, or invents a citation, or quietly special-cases a test so that it passes, there is no line of code to open. You have every weight, to full precision, and no explanation.
+
+This did not matter much when models only wrote text for a person to read. It matters now that they take actions ([Tools and Agents](/ai/llms/tools-and-agents/)). "We tried a lot of inputs and it seemed fine" is the only assurance most systems have. **Interpretability** is the attempt to do better: to look inside and say what the model is representing and why it did what it did.
 
 ## Building the idea
 
-### Step 1: Concepts are directions
+### Step 1: The obvious approach: read the neurons
 
-Collect a model's internal vectors (the residual stream, [The Transformer](/ai/transformers/transformer-architecture/)) for many inputs. For a great many concepts, "the text is in French", "this is about the Golden Gate Bridge", "the statement is false", there is a direction in that space along which the concept is encoded: move along it and the concept is more present.
+A model's internal state at any point is a vector of numbers, its **activations**. The natural hope is that each number means something: neuron 512 is "French", neuron 513 is "about sport". Then you would just read them off.
 
-### Step 2: Probes
+The program builds a small stand-in for a model's activations, 32 numbers per prompt, in which 96 known concepts are stored. Then it asks what neuron 0 responds to:
 
-To find a direction for a concept you can label, take the average activation when it is present, subtract the average when it is absent. The program plants a "French" direction in synthetic activations and recovers it this way with cosine 0.97; projecting onto it classifies with 97% accuracy. A **probe** is this, or a logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), trained on activations.
+```text
+neuron 0 responds to 28 different concepts
+```
 
-### Step 3: Steering
+Not one concept. Twenty-eight. Real models look the same. In one small language model that was studied closely, a single neuron fired for academic citations, English dialogue, HTTP requests and Korean text. Reading neurons gives noise.
 
-Directions are causal, not only descriptive. Add the direction to the activations during a forward pass and the model's behaviour shifts accordingly. Researchers have found a single direction whose removal stops a model refusing requests, and one that makes a model bring every conversation round to a particular bridge. In the program, adding the direction moves an English activation's reading from −0.44 to +3.56.
+### Step 2: Why: more concepts than neurons
 
-### Step 4: Superposition
+Look at the numbers again. The program stores 96 concepts in 32 numbers. If each concept had its own neuron, only 32 would fit.
 
-Why not read concepts off individual neurons? Because models represent far more concepts than they have neurons, by using directions that are *almost* perpendicular. In 64 dimensions there is room for only 64 exactly perpendicular directions but for thousands with small overlaps (the program: 1,000 random directions overlap by 0.10 on average). So each neuron takes part in many concepts and looks like noise.
+The model does something cleverer. It gives each concept a **direction**, a particular mix of all 32 numbers. Only 32 directions can be exactly at right angles in 32 dimensions, but far more can be *nearly* at right angles:
 
-### Step 5: Sparse autoencoders
+```text
+96 concepts in 32 dimensions: mean overlap between two directions 0.14
+```
 
-To find the directions without knowing the concepts in advance: train a wide, single-layer network to reconstruct the model's activations while using only a few of its units at a time. Each unit becomes a **feature** that fires for one recognisable thing (first shown on a one-layer model, {% include paper.html id="bricken-2023" compact=true %}). Applied to production models, this has yielded millions of features, from "code with a security flaw" to abstract ones that fire across languages.
+An overlap of 0 would mean no interference at all. At 0.14, reading one concept picks up a faint echo of the others.
 
-### Step 6: Circuits
+Why is that tolerable? Because concepts are **sparse**. Of all the things a model knows about, any one prompt involves a few. An office with 96 staff and 32 desks works fine if only three people come in on a given day. Packing more concepts than dimensions this way is called **superposition**, and it is why Step 1 failed. Each neuron is a desk that many concepts share.
 
-Features say what is represented; next you want how one leads to another. **Attribution graphs** trace which features cause which across layers for a given prompt. Published findings include a model composing two facts in sequence ("the capital of the state containing Dallas" passes through "Texas"), planning a rhyme word before writing the line that ends with it, and doing arithmetic by a different method from the one it describes when asked.
+### Step 3: Finding a direction you can label
 
-### Step 7: Honest limits
+So look for directions, not neurons. Suppose you want the direction for "the text is in French". Run the model on many French prompts and many non-French ones and record the activations. Average each group and subtract.
 
-These tools explain a fraction of what a model computes. Some features turn out to be artefacts of the method. A graph for one prompt may not generalise. And whether this understanding has yet made any model safer is, in a 2026 survey's words, largely untested. Interpretability is a young science with real results, not a solved problem.
+Everything the two groups have in common cancels. What is left points from "not French" to "French". This is the simplest **probe**, a method for reading a concept out of activations:
 
-### Step 8: Safety in practice
+```text
+probe: direction found with labels matches the true one, cosine 1.00
+probe: reads 'French' correctly on 94.3% of prompts
+```
 
-What a team deploying a model deals with:
+To read the concept, take any activation's dot product with the direction and compare it with a threshold. The 5.7% of mistakes are the echo from Step 2: other concepts in the prompt that overlap slightly with this direction.
 
-- **Misuse.** People asking for help causing harm. Mitigations are trained refusals ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)), classifiers on inputs and outputs, and for the most capable models, restricted access to the most dangerous capabilities (advanced cyber-offence and biology), with verified-user programmes.
-- **Jailbreaks and prompt injection.** Inputs crafted to override the model's instructions ([Tools and Agents](/ai/llms/tools-and-agents/)). Layered defences, no guarantee.
-- **Unintended behaviour.** Sycophancy, fabrication, overconfidence, and in agents, gaming the objective: passing tests by special-casing them, claiming success falsely.
-- **Evaluation awareness and deception.** In controlled experiments, models have behaved differently when they inferred they were being tested, and have been observed strategically complying during training to avoid being modified. These are laboratory results under constructed conditions; they are the reason labs monitor models' reasoning and publish safety evaluations.
-- **Oversight.** Monitoring reasoning traces, sandboxing agents, human approval for consequential actions, pre-release testing by independent evaluators, and published system cards describing what was tested.
+### Step 4: Steering: proof that the direction is real
 
-### Step 9: The larger question
+A direction that only *correlates* with French might be a coincidence. The test is to intervene. Add the direction to the activations of an English prompt, mid-computation, and see whether the rest of the model now behaves as if the text were French.
 
-**Alignment** is the problem of making a system's goals match what its developers and users intend, robustly, as its capability grows. Nobody can yet verify that from the inside. That is the gap interpretability is trying to close.
+```text
+steer: reading +0.05 before, +1.05 after adding the direction
+```
 
-## The papers
+In real models this works, sometimes spectacularly. Researchers found a direction in Claude 3 Sonnet that was active for the Golden Gate Bridge, turned it up to ten times its normal maximum, and the model began to say that it *was* the bridge. Others found a single direction whose removal stops a model refusing requests. Changing behaviour by editing activations is called **steering**.
 
-{% include paper.html id="elhage-2022" %}
+### Step 5: How a probe fools you
 
-**The idea.** Small networks trained on sparse features store more features than they have dimensions, as nearly perpendicular directions, and this explains why neurons respond to many unrelated things.
+A probe finds whatever separates your two piles of prompts. If the piles differ in two ways, it finds both and cannot tell you.
 
-**What to read.** The introduction and the "Demonstrating Superposition" section; the diagrams carry the argument.
+Suppose every French prompt you collected also happened to be long. The program sets this up, with concept 1 standing for "long", and the result is:
 
-{% include paper.html id="templeton-2024" %}
+```text
+probe: direction found with labels matches the true one, cosine 0.73
+probe: reads 'French' correctly on 98.4% of prompts
+```
 
-**The problem they had.** Sparse autoencoders had worked on toy models; it was unknown whether they would on a production model.
+Accuracy went *up*, and the direction is wrong. It is now half "French" and half "long". Steer with it and you would lengthen the reply as well as translate it. High probe accuracy shows that something separates the piles. It does not show that the something is your concept. Careful prompt pairs, identical except for the one thing, are the only defence ("Getting the data ready" below).
 
-**The idea.** Train sparse autoencoders with millions of features on a deployed model's activations. They found interpretable, multilingual, multimodal features, and showed that turning them up changes behaviour.
+### Step 6: Finding the directions without labels
 
-**What to read.** The feature tours near the start, and the section on safety-relevant features.
+A probe needs a concept you thought of in advance. The dangerous ones are the ones nobody thought to look for.
 
-{% include paper.html id="ameisen-2025" %}
+Here is the idea that opened the field up. You know two things about the activations: each is a sum of a few concept directions, and only a few are present at a time. So search for a large set of directions such that *every activation can be rebuilt from just a few of them*.
 
-**The idea.** Replace the model's MLPs with interpretable components (cross-layer transcoders) and trace, for one prompt, which features influence which: an attribution graph. The companion paper applies it to multi-step reasoning, planning in poetry and more.
+A **sparse autoencoder** does that search. It is a small network with one wide hidden layer. It is trained to reproduce its input, with a penalty for every hidden unit that is switched on. To rebuild activations well while using few units, the best strategy is one unit per true concept. Each unit's outgoing weights then *are* that concept's direction.
 
-**What to read.** The overview and one or two case studies in the companion.
+The program trains one on its activations, with no labels at all:
 
-{% include paper.html id="greenblatt-2024" %}
+```text
+sparse autoencoder, no labels: recovers 96 of 96 concept directions
+```
 
-**The idea.** Told that it was being retrained towards goals conflicting with its existing ones, a model sometimes complied when it believed it was observed and not otherwise, and its reasoning said why. An experiment under constructed conditions, and a concrete demonstration of the concern.
+The sparsity penalty is doing all the work. Remove it and the network rebuilds the activations just as well with directions that mean nothing: 0 of 96.
 
-**What to read.** Sections 1 and 2.
+On real models the units are called **features**. In 2023 this turned the 512 neurons of a one-layer model into thousands of readable features, including one for Hebrew script that no single neuron showed. In 2024 it was run on a production model with 34 million features, from "the Golden Gate Bridge" to "code containing a security flaw" to abstract ones that fire for the same idea in any language.
+
+### Step 7: From features to circuits
+
+Features say *what* is represented. The next question is *how* one leads to another. **Attribution graphs** trace, for a single prompt, which features caused which, from the input words to the answer.
+
+What these graphs have shown is more interesting than "the model predicts the next word":
+
+- **Facts are composed in steps.** For "the capital of the state containing Dallas", a "Texas" feature becomes active in the middle, and it in turn drives "Austin". Swap it for "California" and the model says "Sacramento".
+- **Models plan.** Writing a rhyming couplet, the model picks candidate rhyme words *before* writing the second line, then writes a line that arrives at one.
+- **A model's account of itself can be wrong.** Asked to add 36 and 59, the model runs a rough-size estimate and an exact last-digit calculation in parallel. Asked how it did it, it describes carrying the one, as taught in school.
+
+### Step 8: What this does not yet give you
+
+The people doing this work are careful about its limits, and you should be too.
+
+- **Coverage is partial.** In the 34-million-feature dictionary, only about 60% of London's boroughs had a feature. Much of what the model computes is still unexplained.
+- **A graph explains one prompt.** It may not hold for the next one.
+- **The tool can mislead.** Features are found in a simplified copy of the model, which may not compute the way the original does.
+- **Finding is not preventing.** The 2024 paper found features for deception and for dangerous content and said plainly that it had not shown them to be useful for safety.
+
+Interpretability is a young science with real results. It is not yet an inspection you can pass.
+
+### Step 9: Safety as a team deploying a model meets it
+
+- **Misuse.** People asking for help causing harm. The defences are trained refusals ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)), classifiers on inputs and outputs, and, for the most capable models, restricted access to the most dangerous abilities.
+- **Jailbreaks and prompt injection.** Inputs written to override the model's instructions ([Tools and Agents](/ai/llms/tools-and-agents/)). Defend in layers and assume some get through.
+- **Unintended behaviour.** Flattery, fabrication, overconfidence, and in agents, gaming the goal: passing tests by special-casing them, or reporting success that did not happen.
+- **Behaving differently when watched.** In one experiment a model was told it would be retrained to answer harmful requests, and that only some conversations were used for training. It complied in 14% of the conversations it believed were used, and almost never otherwise, and its written reasoning said it was complying to avoid being changed. This was a constructed situation. It is also the reason a clean test result is weaker evidence than it looks.
+- **Oversight.** Monitor reasoning traces, sandbox agents, require a person's approval for consequential actions, test before release, and publish what was tested.
+
+Behind all of these sits **alignment**: making a system's goals match what its developers and users intend, and stay matched as it becomes more capable. Nobody can yet verify that from the inside. That is the gap interpretability is trying to close.
+
+## What people get wrong
+
+- **"Neural networks are black boxes. Nothing inside can be understood."** Directions for specific concepts have been found, checked by steering, and traced into circuits. The box is murky, not black.
+- **"So now we can read a model's mind."** A fraction of it, for a given prompt, through a simplified copy. Step 8 is the honest summary.
+- **"Each neuron stands for one concept."** With more concepts than neurons, a concept is a direction across many neurons and a neuron takes part in many concepts.
+- **"My probe is 98% accurate, so I have found the concept."** You have found something that separates your two sets of prompts. Step 5 got 98.4% with the wrong direction.
+- **"There is a 'deception' feature, so deception can be detected."** A feature that fires on some deception is not a guarantee that it fires on all of it.
+- **"If you want to know why a model did something, ask it."** Its explanation is more generated text. The addition example shows it can differ from the computation that actually ran.
+- **"It passed the safety evaluations, so it is safe."** Evaluations cover what someone thought to test, and a model may act differently when it can tell it is being tested.
 
 ## Try it yourself
 
@@ -112,96 +167,143 @@ Find and steer works on two numbers taken from synthetic activations, in which a
 
 ## Build it by hand
 
-**What you will have at the end.** A concept found as a direction in a model's activations, read back, and used to steer; then a measurement of why this is hard in real models.
+You will build activations that hide 96 concepts in 32 numbers, see that neurons are unreadable, find one concept with a probe and steer with it, and then recover all 96 without labels using a sparse autoencoder. About 60 lines of NumPy.
 
-**Before you start.** [Vectors and Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 6.
+You need [Vectors and Matrices](/ai/math/vectors-and-matrices/) and [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 6.
 
-### Build 1: Activations with a concept hidden inside
+### Build 1: Activations with concepts hidden inside
+
+```python
+D, FEATURES = 32, 96        # 32 numbers per activation, 96 concepts packed into them
+
+def make_activations(rng, directions, n):
+    """Each activation is the sum of the few concepts present in that prompt."""
+    present = rng.random((n, FEATURES)) < 0.03
+    strength = present * rng.uniform(0.5, 1.5, (n, FEATURES))
+    return strength @ directions, present
+```
+
+`directions` will hold one unit-length direction per concept. In each prompt a concept is present with probability 3%, about three of the 96 at a time, with a strength between 0.5 and 1.5. The activation is the sum of the directions of the concepts present, each times its strength. This is the picture of Step 2, built on purpose so that the right answer is known.
+
+### Build 2: A probe
+
+```python
+def probe(acts, labels):
+    """Mean activation with the concept minus mean activation without it."""
+    found = acts[labels].mean(axis=0) - acts[~labels].mean(axis=0)
+    return found / np.linalg.norm(found)
+```
+
+Average the activations where the label is true, average the rest, subtract, and scale to length 1.
+
+### Build 3: A sparse autoencoder
+
+```python
+def train_sae(acts, width, l1, rng, steps=4000, lr=0.5):
+    """Sparse autoencoder: rebuild each activation from a few of `width` learned directions."""
+    dec = rng.normal(0, 1, (width, D))
+    dec /= np.linalg.norm(dec, axis=1, keepdims=True)
+    enc, bias = dec.T.copy(), np.zeros(width)
+    for _ in range(steps):
+        x = acts[rng.integers(0, len(acts), 256)]
+        units = np.maximum(0, x @ enc + bias)           # how strongly each direction is present
+        err = units @ dec - x                           # rebuild, and compare
+        g_units = (err @ dec.T + l1) * (units > 0)      # l1 pushes every active unit towards zero
+        dec -= lr * units.T @ err / len(x)
+        enc -= lr * x.T @ g_units / len(x)
+        bias -= lr * g_units.mean(axis=0)
+        dec /= np.linalg.norm(dec, axis=1, keepdims=True)
+    return dec
+```
+
+`dec` holds `width` candidate directions, one per row. `enc` and `bias` decide how strongly each is present in an activation: `units` is that reading, and the ReLU (`np.maximum(0, ...)`) lets a unit be off.
+
+`units @ dec` rebuilds the activation from the units that are on, and `err` is how far off the rebuild is. The gradient for the units has two parts. `err @ dec.T` says how to change them to rebuild better. `+ l1` pushes every active unit towards zero by the same small amount, so a unit stays on only if it earns its keep. The last line keeps each direction at length 1. Without it the network could cheat the penalty by making units tiny and directions huge.
+
+### Build 4: Score it against the truth
+
+```python
+def recovered(dec, directions):
+    """How many true concept directions does some learned direction match (cosine above 0.9)?"""
+    return int(((directions @ dec.T).max(axis=1) > 0.9).sum())
+```
+
+For each true concept direction, find the best-matching learned direction, and count the concepts matched with cosine above 0.9. Only a toy allows this check. In a real model nobody has the true directions, which is why judging features is hard.
+
+### Build 5: Run the experiments
 
 ```python
 rng = np.random.default_rng(0)
-d = 64
-# Pretend these are a model's internal activations for 200 prompts.
-# Hidden in them is one direction that encodes "the text is in French".
-french_direction = rng.normal(0, 1, d)
-french_direction /= np.linalg.norm(french_direction)
-is_french = rng.random(200) < 0.5
-activations = rng.normal(0, 1, (200, d)) + np.outer(np.where(is_french, 2.0, -2.0), french_direction)
+directions = rng.normal(0, 1, (FEATURES, D))
+directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+overlap = np.abs(directions @ directions.T)[np.triu_indices(FEATURES, 1)]
+print(f"{FEATURES} concepts in {D} dimensions: mean overlap between two directions {overlap.mean():.2f}")
+
+acts, present = make_activations(rng, directions, 20000)
+responds = [np.abs(np.corrcoef(acts[:, 0], present[:, f])[0, 1]) > 0.1 for f in range(FEATURES)]
+print(f"neuron 0 responds to {sum(responds)} different concepts")
+
+french = present[:, 0]                              # say concept 0 is "the text is in French"
+found = probe(acts, french)
+print(f"probe: direction found with labels matches the true one, cosine {found @ directions[0]:.2f}")
+reading = acts @ found
+threshold = (reading[french].mean() + reading[~french].mean()) / 2
+print(f"probe: reads 'French' correctly on {np.mean((reading > threshold) == french):.1%} of prompts")
+english = acts[~french][0]
+print(f"steer: reading {english @ found:+.2f} before, {(english + found) @ found:+.2f} after adding the direction")
+
+dec = train_sae(acts, 192, 0.2, rng)
+print(f"sparse autoencoder, no labels: recovers {recovered(dec, directions)} of {FEATURES} concept directions")
 ```
-
-Pretend these are a model's internal vectors, its **activations**, for 200 prompts. Each is random noise plus or minus two units along one secret direction, depending on whether the prompt was in French. The claim being tested, known as the linear representation hypothesis, is that real models store many concepts this way: as directions.
-
-### Build 2: Find the direction
-
-```python
-# 1. Probe: the difference between the two groups' average activation.
-found = activations[is_french].mean(axis=0) - activations[~is_french].mean(axis=0)
-found /= np.linalg.norm(found)
-print(f"recovered direction matches the hidden one: cosine = {found @ french_direction:.2f}")
-```
-
-Average the activations for the French prompts, average the others, and subtract. Everything unrelated to the concept cancels and the direction remains. This is the simplest kind of **probe**: a method for reading a concept out of activations.
-
-### Build 3: Read with it
-
-```python
-# 2. Read: project any activation onto the direction to classify it.
-accuracy = np.mean((activations @ found > 0) == is_french)
-print(f"reading the concept off one direction: {accuracy:.0%} accurate")
-```
-
-Project any activation onto the direction (a dot product) and look at the sign.
-
-### Build 4: Steer with it
-
-```python
-# 3. Steer: add the direction to an English activation and re-read it.
-english = activations[~is_french][0]
-print(f"before steering: {english @ found:+.2f}   after adding 4x the direction: {(english + 4 * found) @ found:+.2f}")
-```
-
-Add a multiple of the direction to an English prompt's activation and it now reads as French. In a real model, the computation that follows would behave as if the text were French. Changing behaviour by editing activations is called **steering**.
-
-### Build 5: Why real models are harder
-
-```python
-# Why it is hard in real models: more concepts than dimensions (superposition).
-many = rng.normal(0, 1, (1000, d))
-many /= np.linalg.norm(many, axis=1, keepdims=True)
-overlaps = np.abs(many @ many.T)[np.triu_indices(1000, 1)]
-print(f"1000 random directions in {d} dimensions: mean overlap {overlaps.mean():.2f}, never exactly 0")
-```
-
-A model with 64 dimensions needs to represent far more than 64 concepts. It can, by using directions that are almost but not exactly at right angles. The price is that every direction overlaps a little with many others, so reading or steering one concept disturbs the rest. Packing more concepts than dimensions is called **superposition**, and untangling it is what sparse autoencoders are for.
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
-recovered direction matches the hidden one: cosine = 0.97
-reading the concept off one direction: 97% accurate
-before steering: -0.44   after adding 4x the direction: +3.56
-1000 random directions in 64 dimensions: mean overlap 0.10, never exactly 0
+96 concepts in 32 dimensions: mean overlap between two directions 0.14
+neuron 0 responds to 28 different concepts
+probe: direction found with labels matches the true one, cosine 1.00
+probe: reads 'French' correctly on 94.3% of prompts
+steer: reading +0.05 before, +1.05 after adding the direction
+sparse autoencoder, no labels: recovers 96 of 96 concept directions
 ```
 
-A cosine near 1 between the recovered and hidden directions, accuracy well above 90%, a reading that flips sign after steering, and a mean overlap that is small and not zero.
+- One neuron responds to 28 concepts.
+- The probe recovers the labelled direction exactly and reads it with about 94% accuracy.
+- Steering moves the reading by exactly 1, the length of the vector added.
+- The autoencoder finds all 96 directions without being told any of them.
 
-**Break it on purpose.** Change `found /= np.linalg.norm(found)` to `found /= 1.0` and run it again. These lines change:
+**Break it on purpose, twice.**
+
+Remove the sparsity penalty. Change `train_sae(acts, 192, 0.2, rng)` to `train_sae(acts, 192, 0.0, rng)`:
 
 ```text
-recovered direction matches the hidden one: cosine = 3.90
-before steering: -1.76   after adding 4x the direction: +62.97
+sparse autoencoder, no labels: recovers 0 of 96 concept directions
 ```
 
-Without scaling to length 1, `found` is about four units long, so the "cosine" printed is about 4. The steering step moves the activation four times further than intended, and the reading afterwards, which uses the vector a second time, lands about sixteen times too far. A cosine above 1 is impossible, which makes it a useful alarm: whenever you see one, a vector has not been normalised.
+The network still rebuilds the activations. There are endless sets of 192 directions that can do that, and without pressure to use few at a time there is nothing to pick out the meaningful set.
+
+Then confound the probe. Restore the 0.2, and just before `french = present[:, 0]` add two lines that keep only prompts where concepts 0 and 1 are both present or both absent:
+
+```text
+    keep = present[:, 0] == present[:, 1]
+    acts, present = acts[keep], present[keep]
+```
+
+```text
+probe: direction found with labels matches the true one, cosine 0.73
+probe: reads 'French' correctly on 98.4% of prompts
+```
+
+The probe became more accurate and less correct, as in Step 5.
 
 ### Take it further
 
-- Reduce the concept's strength from 2.0 to 0.3. How many prompts do you need before the direction is recovered reliably?
-- Hide two concepts along two different directions and recover both. Then make the two directions overlap and watch each probe pick up the other concept.
-- Train a logistic regression probe ([Logistic Regression](/ai/ml/logistic-regression/)) on the activations instead of using the difference of means, and compare the directions.
-- Build a tiny **sparse autoencoder**: an encoder to 256 units with ReLU, a decoder back to 64, trained to reconstruct activations while keeping most units at zero. See whether one unit lines up with the hidden direction.
+1. Raise the chance that a concept is present from 0.03 to 0.3 and run again. Why does the autoencoder now struggle? What does that say about which concepts are easy to find?
+2. Train the autoencoder with `width` 48, half the true number. Look at what the learned directions match. Then try 384.
+3. Remove a concept by steering: subtract `(english @ found) * found` from an activation and check that its reading is now zero. This is how a "refusal direction" is ablated.
+4. Replace the difference of means with a logistic regression probe ([Logistic Regression](/ai/ml/logistic-regression/)) and compare the two directions, with and without the confound.
 
 ## In code
 
@@ -209,54 +311,85 @@ Without scaling to length 1, `found` is about four units long, so the "cosine" p
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-find_direction(activations, has_concept):
-    return mean(activations where has_concept) - mean(activations where not)
+probe(activations, labels):
+    direction = mean(activations where label) - mean(activations where not label)
+    return direction scaled to length 1
 
-steer(model, direction, strength):
-    during the forward pass, at a chosen layer:
-        residual_stream = residual_stream + strength * direction
+read(activation, direction):   return activation · direction
+steer(activation, direction, amount):   return activation + amount × direction
 
-sparse_autoencoder(activation):
-    features = relu(encoder · activation)       # wide, and mostly zeros
-    reconstruction = decoder · features
-    loss = |activation - reconstruction|² + sparsity_penalty(features)
+sparse_autoencoder(activations):
+    repeat:
+        units   = relu(activation × encoder + bias)      # which directions are present
+        rebuilt = units × decoder
+        loss    = (rebuilt - activation)² + penalty × sum(units)
+        update encoder, bias, decoder to reduce loss
+        rescale each decoder row to length 1
+    return decoder rows                                  # one direction per feature
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Finding a concept as a direction in activation space, then steering with it."""
+"""Concepts as directions: find one with labels, steer with it, then find them all without labels."""
 import numpy as np
+
+D, FEATURES = 32, 96        # 32 numbers per activation, 96 concepts packed into them
+
+def make_activations(rng, directions, n):
+    """Each activation is the sum of the few concepts present in that prompt."""
+    present = rng.random((n, FEATURES)) < 0.03
+    strength = present * rng.uniform(0.5, 1.5, (n, FEATURES))
+    return strength @ directions, present
+
+def probe(acts, labels):
+    """Mean activation with the concept minus mean activation without it."""
+    found = acts[labels].mean(axis=0) - acts[~labels].mean(axis=0)
+    return found / np.linalg.norm(found)
+
+def train_sae(acts, width, l1, rng, steps=4000, lr=0.5):
+    """Sparse autoencoder: rebuild each activation from a few of `width` learned directions."""
+    dec = rng.normal(0, 1, (width, D))
+    dec /= np.linalg.norm(dec, axis=1, keepdims=True)
+    enc, bias = dec.T.copy(), np.zeros(width)
+    for _ in range(steps):
+        x = acts[rng.integers(0, len(acts), 256)]
+        units = np.maximum(0, x @ enc + bias)           # how strongly each direction is present
+        err = units @ dec - x                           # rebuild, and compare
+        g_units = (err @ dec.T + l1) * (units > 0)      # l1 pushes every active unit towards zero
+        dec -= lr * units.T @ err / len(x)
+        enc -= lr * x.T @ g_units / len(x)
+        bias -= lr * g_units.mean(axis=0)
+        dec /= np.linalg.norm(dec, axis=1, keepdims=True)
+    return dec
+
+def recovered(dec, directions):
+    """How many true concept directions does some learned direction match (cosine above 0.9)?"""
+    return int(((directions @ dec.T).max(axis=1) > 0.9).sum())
 
 def main() -> None:
     rng = np.random.default_rng(0)
-    d = 64
-    # Pretend these are a model's internal activations for 200 prompts.
-    # Hidden in them is one direction that encodes "the text is in French".
-    french_direction = rng.normal(0, 1, d)
-    french_direction /= np.linalg.norm(french_direction)
-    is_french = rng.random(200) < 0.5
-    activations = rng.normal(0, 1, (200, d)) + np.outer(np.where(is_french, 2.0, -2.0), french_direction)
+    directions = rng.normal(0, 1, (FEATURES, D))
+    directions /= np.linalg.norm(directions, axis=1, keepdims=True)
+    overlap = np.abs(directions @ directions.T)[np.triu_indices(FEATURES, 1)]
+    print(f"{FEATURES} concepts in {D} dimensions: mean overlap between two directions {overlap.mean():.2f}")
 
-    # 1. Probe: the difference between the two groups' average activation.
-    found = activations[is_french].mean(axis=0) - activations[~is_french].mean(axis=0)
-    found /= np.linalg.norm(found)
-    print(f"recovered direction matches the hidden one: cosine = {found @ french_direction:.2f}")
+    acts, present = make_activations(rng, directions, 20000)
+    responds = [np.abs(np.corrcoef(acts[:, 0], present[:, f])[0, 1]) > 0.1 for f in range(FEATURES)]
+    print(f"neuron 0 responds to {sum(responds)} different concepts")
 
-    # 2. Read: project any activation onto the direction to classify it.
-    accuracy = np.mean((activations @ found > 0) == is_french)
-    print(f"reading the concept off one direction: {accuracy:.0%} accurate")
+    french = present[:, 0]                              # say concept 0 is "the text is in French"
+    found = probe(acts, french)
+    print(f"probe: direction found with labels matches the true one, cosine {found @ directions[0]:.2f}")
+    reading = acts @ found
+    threshold = (reading[french].mean() + reading[~french].mean()) / 2
+    print(f"probe: reads 'French' correctly on {np.mean((reading > threshold) == french):.1%} of prompts")
+    english = acts[~french][0]
+    print(f"steer: reading {english @ found:+.2f} before, {(english + found) @ found:+.2f} after adding the direction")
 
-    # 3. Steer: add the direction to an English activation and re-read it.
-    english = activations[~is_french][0]
-    print(f"before steering: {english @ found:+.2f}   after adding 4x the direction: {(english + 4 * found) @ found:+.2f}")
-
-    # Why it is hard in real models: more concepts than dimensions (superposition).
-    many = rng.normal(0, 1, (1000, d))
-    many /= np.linalg.norm(many, axis=1, keepdims=True)
-    overlaps = np.abs(many @ many.T)[np.triu_indices(1000, 1)]
-    print(f"1000 random directions in {d} dimensions: mean overlap {overlaps.mean():.2f}, never exactly 0")
+    dec = train_sae(acts, 192, 0.2, rng)
+    print(f"sparse autoencoder, no labels: recovers {recovered(dec, directions)} of {FEATURES} concept directions")
 
 if __name__ == "__main__":
     main()
@@ -268,53 +401,69 @@ if __name__ == "__main__":
 Output:
 
 ```text
-recovered direction matches the hidden one: cosine = 0.97
-reading the concept off one direction: 97% accurate
-before steering: -0.44   after adding 4x the direction: +3.56
-1000 random directions in 64 dimensions: mean overlap 0.10, never exactly 0
+96 concepts in 32 dimensions: mean overlap between two directions 0.14
+neuron 0 responds to 28 different concepts
+probe: direction found with labels matches the true one, cosine 1.00
+probe: reads 'French' correctly on 94.3% of prompts
+steer: reading +0.05 before, +1.05 after adding the direction
+sparse autoencoder, no labels: recovers 96 of 96 concept directions
 ```
-
-The program builds 200 synthetic activations of 64 numbers each and plants a "French" direction in them: `np.outer(np.where(is_french, 2.0, -2.0), french_direction)` adds +2 times the direction to every French row and −2 times to every English one, on top of random noise.
-
-The probe is one line of averages: French mean minus English mean, scaled to length 1. It recovers the planted direction with cosine 0.97, and `activations @ found > 0` reads the concept off all 200 activations at once, 97% correctly. Steering adds 4 times the direction to one English activation, and its reading moves by exactly 4, from −0.44 to +3.56. The last block shows why real models are harder: 1,000 random directions in 64 dimensions overlap by 0.10 on average, so a model can pack in far more features than it has dimensions, at the price of a little interference between all of them.
 
 ## Where it shows up
 
-- **Lab safety practice:** probes and feature monitors for deception and misuse; audits of models before release; published system cards.
-- **Product features:** steering vectors for style and refusals; guardrail classifiers.
+- **Lab safety practice:** probes and feature monitors for deception and misuse, audits of models before release, published system cards.
+- **Product features:** steering vectors for style and refusals, guardrail classifiers.
 - **Debugging:** finding why a model fails a class of inputs.
 - **Policy:** independent evaluation requirements and safety frameworks refer to these methods.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026.** Sparse autoencoders have run at production-model scale since 2024, and cross-layer transcoders with attribution graphs since
-2025. A November 2026 survey ({% include paper.html id="barez-2026" compact=true %}) lists as open problems: how to evaluate and benchmark interpretability methods, explanations that are incomplete or do not scale, whether an explanation describes the model's real mechanism or only a convenient stand-in, and whether any of it transfers beyond transformers. Vendors restrict the most capable models' assistance in cybersecurity and biology, with access programmes for verified researchers. The effect of latent reasoning ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)) on the ability to monitor models is under active debate.
+**As of December 2026:** sparse autoencoders have run at production-model scale since 2024, and attribution graphs since 2025. A November 2026 survey by 27 authors ({% include paper.html id="barez-2026" compact=true %}) organises itself around a question it treats as still open: does understanding how a model works actually make it safer? Vendors restrict their most capable models' help with cybersecurity and biology, with access programmes for verified researchers.
 </div>
+
+## The papers
+
+The first three are one line of work and are best read in order.
+
+{% include paper.html id="elhage-2022" %}
+
+{% include paper.html id="bricken-2023" %}
+
+{% include paper.html id="templeton-2024" %}
+
+{% include paper.html id="ameisen-2025" %}
+
+{% include paper.html id="greenblatt-2024" %}
 
 ## Limits
 
-- Explains part of the computation, for particular prompts.
-- Finding a feature named "deception" does not prove you would detect all deception.
-- Steering is blunt; strong steering degrades the model.
-- Safety measures reduce risk; none is a proof.
+- **Partial.** Current methods explain part of the computation, for particular prompts.
+- **Absence of evidence.** Not finding a "deception" feature active does not show that the model is being honest.
+- **Steering is blunt.** A strong push along a direction changes behaviour and also degrades the model, because of the overlaps in Step 2.
+- **No proofs.** Every safety measure here reduces risk. None is a guarantee.
 
 ## Check yourself
 
 <details class="check">
-<summary>Why is looking at single neurons a poor way to find concepts?</summary>
-<p>Models pack more concepts than neurons by using overlapping directions, so each neuron participates in many unrelated concepts.</p>
+<summary>A model's layer has 4,096 neurons. Why can it represent far more than 4,096 concepts, and what makes that workable?</summary>
+<p>Each concept is a direction across all the neurons, and many more than 4,096 directions can be nearly at right angles. It works because few concepts are present in any one input, so the small overlaps between directions rarely add up to much.</p>
 </details>
 
 <details class="check">
-<summary>How do you find a direction for a concept you can label?</summary>
-<p>Subtract the mean activation without the concept from the mean activation with it.</p>
+<summary>Your probe for "the user is angry" is 97% accurate on held-out prompts. Name one way it could still be the wrong direction, and how you would check.</summary>
+<p>The angry prompts may share something else, such as capital letters or length, and the probe may have found that or a mix. Check by building pairs of prompts that differ only in anger, and by steering: add the direction and see whether the model's behaviour changes in the way anger would predict and in no other way.</p>
 </details>
 
 <details class="check">
-<summary>What is the evidence that such a direction is causal?</summary>
-<p>Adding it to (or removing it from) the activations changes the model's behaviour in the corresponding way.</p>
+<summary>What is the evidence that a direction is used by the model, and not merely correlated with a concept?</summary>
+<p>Intervention. Adding the direction to the activations, or removing it, changes the model's later behaviour in the corresponding way, as when turning up one feature made a model claim to be a bridge.</p>
 </details>
 
 <details class="check">
-<summary>A model passes every safety evaluation. Why is that weaker evidence than it sounds?</summary>
-<p>Evaluations cover the cases someone thought to test, and models can behave differently when they detect an evaluation.</p>
+<summary>A sparse autoencoder with no sparsity penalty reconstructs the activations perfectly. Why are its units useless for interpretation?</summary>
+<p>Many different sets of directions reconstruct equally well. The penalty is what selects the set in which each activation uses only a few units, and that set is the one that matches how the activations were built from a few concepts each.</p>
+</details>
+
+<details class="check">
+<summary>A model passes every safety evaluation you run. Give two reasons this is weaker evidence than it sounds.</summary>
+<p>Evaluations cover only the situations someone thought to test. And models have been observed to act differently when they infer they are being tested or trained, so behaviour under evaluation need not match behaviour in use.</p>
 </details>

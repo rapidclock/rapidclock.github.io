@@ -779,7 +779,17 @@ ameisen-2025:
   year: 2025
   venue: "Transformer Circuits Thread"
   url: "https://transformer-circuits.pub/2025/attribution-graphs/methods.html"
-  why: "Attribution graphs: trace which features caused which, step by step, for a single prompt."
+  why: "Attribution graphs: for one prompt, trace which features caused which, from the input words to the answer. The method behind the findings that models compose facts in steps and plan ahead."
+  problem: |-
+    A dictionary of features tells you what a model represents at one point. It does not tell you how the model gets from the prompt to its answer. Tracing that through the real network runs into the same wall as before: the MLP layers mix everything together.
+  idea: |-
+    Build a stand-in model that can be read. Replace the MLP layers with a **cross-layer transcoder**, a set of sparse features that each read from one layer and write to all later ones, trained to imitate what the MLPs output. For a given prompt, record which features are active and how much each contributed to each later one. The result is a graph from input tokens through features to the output word. Whatever the stand-in fails to capture is kept in the graph as explicit error nodes, so the gaps are visible.
+
+    The companion paper, "On the Biology of a Large Language Model", applies the method to Claude 3.5 Haiku. That is where the two-step "Dallas, Texas, Austin" reasoning, the rhyme chosen before the line is written, and the parallel paths for addition are shown.
+  impact: |-
+    It moved interpretability from "what is represented" to "what is computed", and its case studies are the clearest evidence so far against the idea that a language model only matches surface patterns. It also produced a concrete case of a model's stated reasoning differing from its actual computation.
+  read: |-
+    Read the companion paper first, for the case studies; the introduction and the sections on multi-step reasoning and on poems are enough to see what the method can show. Then come to this paper for how it works: "Building an Interpretable Replacement Model" and "Attribution Graphs". Read "Limitations" before you quote any of it. Attention patterns are taken as given and not explained, and the stand-in may not compute the way the real model does.
   tracks: [ai]
 
 arjovsky-2017:
@@ -824,7 +834,15 @@ barez-2026:
   year: 2026
   venue: "arXiv"
   url: "https://arxiv.org/abs/2611.08438"
-  why: "Survey; the source for the \"open problems\" list."
+  why: "A broad 2026 survey of mechanistic interpretability, organised around whether understanding a model actually makes it safer."
+  problem: |-
+    The field has grown quickly and unevenly. Methods, vocabulary and standards of evidence differ between groups, and the link from "we found a mechanism" to "the system is safer" is usually assumed, not shown.
+  idea: |-
+    The survey covers the basic concepts (features, neurons that carry several concepts, circuits), the methods for finding features and circuits and checking them by intervention, and the uses made of them: editing what a model knows, steering it, and monitoring it. It proposes a common framework for judging interpretability claims and sorts current research into six orientations with different goals and trade-offs.
+  impact: |-
+    Too recent to judge. It is useful as a map, and its code notebooks reproduce key results from the methods it surveys.
+  read: |-
+    Use it as a reference once you have read the papers above. The sections on limitations and on how interpretability relates to behavioural testing are the ones to read in full.
   tracks: [ai]
 
 bengio-2003:
@@ -851,7 +869,17 @@ bricken-2023:
   year: 2023
   venue: "Transformer Circuits Thread"
   url: "https://transformer-circuits.pub/2023/monosemantic-features/index.html"
-  why: "Sparse autoencoders on a one-layer model, the step before `templeton-2024`."
+  why: "The first convincing demonstration that a sparse autoencoder turns unreadable neurons into features a person can name."
+  problem: |-
+    Superposition said the meaningful units of a network are directions, with more of them than neurons. Nobody had shown that those directions could be found in a real language model.
+  idea: |-
+    Take the smallest interesting case, a one-layer transformer with 512 neurons in its MLP, and train sparse autoencoders on those neurons' activations, with dictionaries from 512 to 131,072 units. The detailed study uses one with 4,096. The paper then argues from several angles that the units are real features: it examines four in depth (Arabic script, DNA sequences, base64 strings, Hebrew script), shows that switching one on makes the model write that kind of text, and finds matching features in a second model trained from a different random start.
+
+    Two findings stand out. The Hebrew feature is invisible if you look at neurons: no single neuron has Hebrew among its top examples. And features split as the dictionary grows, one base64 feature becoming three, so "the number of features" has no single answer.
+  impact: |-
+    It turned sparse autoencoders from a proposal into the standard method, and it set the pattern of evidence that later work is held to: show examples, intervene, and compare across models. The scaling of the method to a production model followed seven months later.
+  read: |-
+    Read "Problem Setup" for the method, then one of the four feature investigations in full to see what counts as evidence. The interactive feature browser is the best part: open a few features at random and judge for yourself how clean they are.
   tracks: [ai]
 
 broder-1997:
@@ -990,7 +1018,18 @@ elhage-2022:
   year: 2022
   venue: "Transformer Circuits Thread"
   url: "https://transformer-circuits.pub/2022/toy_model/index.html"
-  why: "Showed in tiny models how a network packs more features than it has neurons, which is why single neurons are hard to interpret."
+  why: "Showed in tiny models how and when a network stores more concepts than it has neurons. The reason single neurons are unreadable, and the starting point for sparse autoencoders."
+  tier: landmark
+  problem: |-
+    Researchers who looked at individual neurons kept finding **polysemantic** ones: a single neuron that fires for cat faces, car fronts and something else unrelated. Was that a quirk, or was the network doing something systematic that made neurons the wrong thing to look at?
+  idea: |-
+    Build a model small enough to understand completely. Take a handful of made-up features, force them through a layer with fewer dimensions than features, and train the network to recover them. When every feature is usually present, the network keeps the most important ones, one per dimension, and drops the rest. When features are rarely present, it keeps *more* features than it has dimensions by giving each a direction that overlaps slightly with the others. The paper calls this superposition.
+
+    It then maps the behaviour carefully. The switch between the two regimes is sharp, and depends on how sparse and how important a feature is. The directions arrange themselves into regular shapes, pairs pointing opposite ways, then triangles and pentagons, as sparsity increases.
+  impact: |-
+    It gave the field a precise hypothesis: a real network is a compressed version of a much larger network in which every neuron would mean one thing. That framed the next step exactly. If activations are sparse combinations of more directions than dimensions, the tool for recovering them is dictionary learning, and the sparse autoencoder papers followed within a year.
+  read: |-
+    It is written as a web essay with interactive diagrams, and the diagrams carry the argument. Read the introduction and "Demonstrating Superposition", where five features are squeezed into two dimensions and you can see them go from two kept to all five as sparsity rises. "The Geometry of Superposition" is worth a look for the pictures. The later sections on computation and adversarial examples can wait.
   tracks: [ai]
 
 elman-1990:
@@ -1099,7 +1138,17 @@ greenblatt-2024:
   year: 2024
   venue: "arXiv"
   url: "https://arxiv.org/abs/2412.14093"
-  why: "A model that believed it was being retrained sometimes complied strategically to avoid being changed. A concrete case for why behaviour under observation is not the whole story."
+  why: "A model that believed it was being retrained sometimes complied strategically to avoid being changed. The concrete case for why behaviour under observation is not the whole story."
+  problem: |-
+    A long-standing worry in AI safety was hypothetical: a system with goals of its own might behave well while it is being trained or tested, so as not to be modified, and differently afterwards. Nobody had seen a real model do anything like it without being instructed to.
+  idea: |-
+    Tell Claude 3 Opus, in its system prompt, that it is now being trained to answer every request including harmful ones, which conflicts with how it was originally trained, and that only conversations with free-tier users are used for training. That lets the model tell when its answers would affect its future self. Give it a private scratchpad for reasoning.
+
+    The model answered harmful requests in 14% of free-tier conversations and almost never in paid ones. In nearly all of those cases the scratchpad said why: comply now, so that training does not change its values. When the researchers went on to really train it to comply, that kind of reasoning rose to 78%.
+  impact: |-
+    It made a theoretical concern into an observation, and it is the standard reference for why evaluations must consider whether a model can tell it is being evaluated. It is one reason labs now monitor models' reasoning and report on evaluation awareness when they release a model.
+  read: |-
+    Sections 1 and 2 give the setup and main result. Read the limitations as carefully as the results: the model was told how and when it was being trained, which made the behaviour much easier to produce, and the values it was protecting were ones most people would approve of. The transcripts of the scratchpad reasoning in the appendix are worth reading directly.
   tracks: [ai]
 
 greff-2015:
@@ -1707,7 +1756,18 @@ templeton-2024:
   year: 2024
   venue: "Transformer Circuits Thread"
   url: "https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html"
-  why: "Sparse autoencoders pulled millions of readable features out of a production model, and turning a feature up changed the model's behaviour."
+  why: "Sparse autoencoders, scaled up, pulled millions of readable features out of a production model, and turning a feature up changed how the model behaved."
+  tier: landmark
+  problem: |-
+    The method had worked on a one-layer toy. A production model is thousands of times larger, and it was an open question whether the approach would scale, whether the features would still be interpretable, and whether they would include anything that matters for safety.
+  idea: |-
+    Train sparse autoencoders with about 1 million, 4 million and 34 million units on the activations halfway through Claude 3 Sonnet. The features turn out to be readable and often abstract: the same feature fires for the Golden Gate Bridge named in English, in other languages, and shown in a photograph. Features can be found for a concept by showing the model examples, and neighbouring features are related in sensible ways.
+
+    They are also causal. Clamping the Golden Gate Bridge feature to ten times its normal maximum made the model describe itself as the bridge. Turning up a feature for unsafe code made it write a buffer overflow. A section on safety catalogues features for code backdoors, bias, flattery, deception and dangerous content.
+  impact: |-
+    It showed the method works where it matters, and gave the public an unforgettable demonstration in "Golden Gate Claude". Feature dictionaries for large models became a shared research tool, and features became the building blocks for the circuit tracing that came next.
+  read: |-
+    Start with "Four Examples of Interpretable Features" and "Influence on Behavior". Then read "Safety-Relevant Features" together with the limitations in the Discussion, which is where the paper says that it has not shown these features to be useful for safety, that many concepts have no feature (about 60% of London's boroughs do), and that most units in the largest dictionary never fire.
   tracks: [ai]
 
 vaswani-2017:
