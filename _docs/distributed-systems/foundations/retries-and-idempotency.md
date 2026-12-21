@@ -16,7 +16,7 @@ papers:
 
 ## The problem
 
-The `charge(card, $50)` call from the [previous page](/distributed-systems/foundations/partial-failure/) timed out. You have two choices and both look bad. Retry, and you may charge the customer twice. Don't retry, and you may ship nothing and charge nothing. You want a third choice: retry as often as you like, with the charge happening once.
+The `charge(card, $50)` call from the [previous page](/distributed-systems/foundations/partial-failure/) timed out. It was a **remote procedure call**, or **RPC**: a function that runs on another machine and is called as if it were local. You have two choices and both look bad. Retry, and you may charge the customer twice. Don't retry, and you may ship nothing and charge nothing. You want a third choice: retry as often as you like, with the charge happening once.
 
 ## Building the idea
 
