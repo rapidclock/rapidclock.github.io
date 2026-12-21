@@ -17,71 +17,112 @@ papers:
 
 ## The problem
 
-[Recurrent Networks](/ai/neural-networks/recurrent-networks/) ended with a measurement: in a plain RNN the influence of step 1 on step 50 is practically zero. The cause is in one line, `h = tanh(W_h · h + ...)`. Every step pushes the whole memory through a matrix and a squashing function, so nothing passes through untouched. We want a memory that can hold a value for as long as it is needed and change it only on purpose.
+[Recurrent Networks](/ai/neural-networks/recurrent-networks/) ended with a measurement: in a plain RNN, the influence of step 1 on step 50 is practically zero.
+
+The cause is in one line:
+
+```text
+h = tanh(W_h · h_previous + W_x · x)
+```
+
+At every step the *entire* memory goes through a matrix and a squashing function. Nothing passes through untouched. Imagine keeping a phone number in your head by reciting it to a stranger, who recites what they heard to the next stranger, fifty times over. No single retelling is bad. The number does not survive.
+
+What we want is a memory more like a notepad: a value written once stays exactly as written until something decides to change it. And the network must learn for itself when to write, when to erase and when to read.
 
 ## Building the idea
 
 ### Step 1: Carry memory forward by addition
 
-Keep a second vector, the **cell state**, and update it with `cell = keep × cell + write × new_content`. When `keep` is 1 and `write` is 0, the cell passes through a step unchanged, and so does the gradient going the other way. It is the same trick as the residual connection in [Convolutional Networks](/ai/neural-networks/convolutional-networks/): an additive path.
+Keep a second vector alongside the hidden state, the **cell state**, and update it like this:
+
+```text
+cell = keep × cell + write × new_content
+```
+
+Set `keep` to 1 and `write` to 0 and the cell comes through the step exactly unchanged. Do that for fifty steps and the value written at step 1 is still there, to the last digit.
+
+The same holds going backwards. The blame arriving at the cell is passed to the previous step multiplied by `keep` and by nothing else. No matrix, no squashing. It is the additive path of the residual connection in [Convolutional Networks](/ai/neural-networks/convolutional-networks/), laid along time.
 
 ### Step 2: Let the network decide, with gates
 
-`keep` and `write` should depend on what is being read. A **gate** is a small layer ending in a sigmoid, so each of its outputs is a number between 0 and 1, used as a dial that multiplies something else. The gates see the current input and the previous hidden state, and they are learned like any other weights.
+Fixed values of `keep` and `write` would be useless: a memory that never changes records nothing. They must depend on what is being read. A full stop might mean "wipe the subject of the sentence". A name might mean "write this down".
+
+A **gate** is a small layer ending in a sigmoid, so each of its outputs is a number between 0 and 1. It is used as a dial: multiply something by it to let through all, none or part. Each gate looks at the current input and the previous hidden state, and its weights are learned by backpropagation like any others.
+
+Notice that a gate has one dial *per number* in the memory. The network can keep some entries, erase others and overwrite a third group, all in the same step.
 
 ### Step 3: The LSTM
 
-The **long short-term memory** cell has three gates. The **forget gate** `f` scales the old cell (the `keep` above). The **input gate** `i` scales the new content `g`. The **output gate** `o` decides how much of the cell is revealed as the hidden state that the rest of the network sees:
+The **long short-term memory** cell, or LSTM, has three gates:
+
+- The **forget gate** `f` scales the old cell. It is the `keep` above.
+- The **input gate** `i` scales the new content `g`. It is the `write`.
+- The **output gate** `o` decides how much of the cell to reveal as the hidden state, which is what the rest of the network sees.
 
 ```text
 cell   = f × cell + i × g
 hidden = o × tanh(cell)
 ```
 
+One step with numbers. The cell holds 0.80. The input is noise, so the network has learned to set `f = 0.98` and `i = 0.02`, and the new content happens to be `g = 0.5`:
+
+```text
+cell = 0.98 × 0.80 + 0.02 × 0.5 = 0.794
+```
+
+Barely moved. After thirty such steps, 0.98³⁰ = 55% of the original value is still in the cell. A plain RNN has rewritten it thirty times.
+
+The output gate lets the cell hold something without acting on it. A fact can sit silently in the cell for many steps and be revealed only when it becomes relevant.
+
 ### Step 4: Why the gradient survives
 
-Going back one step, the blame on the cell is multiplied by `f` and by nothing else: no weight matrix, no tanh slope. If the network holds `f` near 1, blame crosses a hundred steps almost intact. The forget gate's bias is started positive so that remembering is the default and forgetting has to be learned.
+Go back one step and the blame on the cell is multiplied by `f`. That is the whole story: no weight matrix, no `tanh` slope. If the network keeps `f` near 1, blame crosses a hundred steps nearly intact, so the network *can learn* that something a hundred steps ago mattered.
+
+Two historical notes show how much rides on that gate. The original 1997 LSTM had no forget gate: its cell could only accumulate. The gate was added three years later ({% include paper.html id="gers-2000" compact=true %}). And a large comparison of LSTM variants found the forget gate to be one of the two parts the design cannot do without ({% include paper.html id="greff-2015" compact=true %}).
+
+A practical consequence: start the forget gate's bias at a positive value, so that `f` begins near 1. Remembering is then the default, and forgetting is what has to be learned.
 
 ### Step 5: The GRU, the same idea with fewer parts
 
-The **gated recurrent unit** has no separate cell. One gate, `keep`, does two jobs: what is not kept is overwritten, `h = keep × h + (1 − keep) × candidate`. A second gate, `reset`, decides how much of the old memory the candidate may look at. Two gates instead of three, three quarters of the LSTM's weights, and usually about the same accuracy.
+The **gated recurrent unit**, or GRU, drops the separate cell and makes one gate do two jobs:
+
+```text
+h = keep × h + (1 − keep) × candidate
+```
+
+Whatever is not kept is overwritten. There is no separate decision about writing. A second gate, `reset`, controls how much of the old memory the candidate is allowed to see.
+
+Two gates in place of three, and three quarters of the LSTM's weights. Which is better? Neither, consistently. A search over thousands of recurrent designs found nothing that reliably beat both, and found that starting the LSTM's forget bias at 1 closes most of the gap between them ({% include paper.html id="jozefowicz-2015" compact=true %}). The program starts it at 3, because its training run is very short.
 
 ### Step 6: Test it on a task that needs memory
 
-Show a network one of eight symbols, then N steps of noise, then ask which symbol came first. The program trains each cell three times from different random starts:
+Claims about memory should be tested on a task that needs it and nothing else. Show the network one of eight symbols. Follow it with N steps of noise. Then ask: which symbol came first?
+
+The program trains each kind of cell three times, from different random starts:
 
 | Noise steps | Plain RNN | GRU | LSTM |
 | --- | --- | --- | --- |
 | 5 | solved 3 of 3 | solved 3 of 3 | solved 3 of 3 |
 | 30 | solved 1 of 3 | solved 3 of 3 | solved 3 of 3 |
 
-At 30 steps the plain cell succeeds only with a lucky start. The price of the gates is size: for 32 hidden units the plain cell has 1,568 weights, the GRU 4,704 and the LSTM 6,272.
+Across five steps, anything works. Across thirty, the plain cell succeeds only when its random start happens to be lucky, and the gated cells succeed every time.
+
+The gates are not free. With 32 hidden units, the plain cell has 1,568 weights, the GRU 4,704 and the LSTM 6,272.
 
 ### Step 7: Prove the gradients before trusting the result
 
-A hand-written backward pass that is slightly wrong often still trains, only worse. The program compares each backward pass with a direct measurement (nudge a weight, see how the loss moves); the two agree to seven decimal places. This **gradient check** is the habit to take away from the page.
+This page's backward passes are written by hand, and a hand-written backward pass that is slightly wrong usually still trains. It just trains worse, and you blame the learning rate.
 
-## The papers
+So the program checks itself. For a handful of weights, it nudges the weight, measures how the loss actually moves, and compares that with what the backward pass claimed. They agree to seven decimal places. This is a **gradient check**, and it is the habit to take away from this page.
 
-{% include paper.html id="hochreiter-1997" %}
+## What people get wrong
 
-**The problem they had.** Hochreiter had shown in 1991 exactly why RNN gradients vanish. They needed an architecture where they do not.
-
-**The idea.** A memory cell with a self-connection of weight exactly 1 (the "constant error carousel"), protected by gates that learn when to write and read.
-
-**What to read.** Sections 1 and 4. The notation is heavy; a modern textbook diagram alongside helps.
-
-**What it changed.** For twenty years the LSTM was the sequence model: it ran machine translation, speech recognition and predictive keyboards. The original had no forget gate. That was added three years later ({% include paper.html id="gers-2000" compact=true %}) and turned out to be the most important part ({% include paper.html id="greff-2015" compact=true %}).
-
-{% include paper.html id="cho-2014" %}
-
-**The problem they had.** They wanted a recurrent unit for translation that was simpler to implement and compute than the LSTM.
-
-**The idea.** Merge the cell and the hidden state and use two gates. The same paper introduced the encoder-decoder arrangement that [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) builds.
-
-**What to read.** Section 2 (three pages).
-
-**What it changed.** The GRU became the default "small LSTM". Later comparisons found neither consistently better, and that starting the LSTM's forget bias at 1 closes most of the gap ({% include paper.html id="jozefowicz-2015" compact=true %}). The program starts it at 3 because its training run is very short.
+- **"An LSTM has a long memory."** It has the *ability to learn* one. Whether it keeps a value depends on gates it must learn to set.
+- **"Gates are switches."** They are dials between 0 and 1, one per number in the memory, and they are computed afresh at every step from the input.
+- **"The cell state and the hidden state are the same thing."** The cell is the notepad. The hidden state is the part of it the output gate chooses to show at this step.
+- **"The GRU is a weaker LSTM."** Fewer weights, and on most tasks the same accuracy. Neither wins consistently.
+- **"Gates solve long-range dependence."** They push the limit from tens of steps to hundreds. Everything must still fit in one fixed-size vector, read one step at a time.
+- **"If it trains, the gradients are right."** The experiment below plants one wrong sign. The network still learns something. Only the gradient check finds it.
 
 ## Try it yourself
 
@@ -628,6 +669,14 @@ The first three lines are the proof the code is right: for each cell, the backwa
 - **Time series today.** Sensor streams, demand forecasting and anomaly detection still use GRUs and LSTMs where data is small and steps are cheap.
 - **Inside the transformer, as an idea.** The residual stream of [The Transformer](/ai/transformers/transformer-architecture/) is the same additive path, applied across layers instead of across time.
 
+## The papers
+
+Two cards here. Three follow-up papers are cited in the steps above.
+
+{% include paper.html id="hochreiter-1997" %}
+
+{% include paper.html id="cho-2014" %}
+
 ## Limits
 
 - Still one step at a time: no parallelism across a sequence, so training on long text is slow.
@@ -639,20 +688,30 @@ The first three lines are the proof the code is right: for each cell, the backwa
 
 <details class="check">
 <summary>Which line of the LSTM lets a gradient survive many steps, and why?</summary>
-<p><code>cell = f × cell + i × g</code>. Going backward, the cell's blame is multiplied only by <code>f</code>, which the network can hold near 1.</p>
+<p><code>cell = f × cell + i × g</code>. Going back one step, the blame on the cell is multiplied only by <code>f</code>, with no weight matrix and no squashing. With <code>f</code> near 1 it barely shrinks.</p>
+</details>
+
+<details class="check">
+<summary>The forget gate sits at 0.99 for 100 steps. How much of a stored value remains?</summary>
+<p>0.99¹⁰⁰, about 37%. A gate at 0.9 would leave 0.003%. Long memory needs gates very close to 1.</p>
 </details>
 
 <details class="check">
 <summary>What is a gate?</summary>
-<p>A layer ending in a sigmoid whose outputs, between 0 and 1, multiply another value to let more or less of it through.</p>
+<p>A small layer ending in a sigmoid. Its outputs, between 0 and 1, multiply another vector entry by entry, letting each one through fully, partly or not at all.</p>
+</details>
+
+<details class="check">
+<summary>Why is the forget gate's bias started positive?</summary>
+<p>So the gate begins near 1 and the cell keeps what it holds by default. Otherwise early in training the memory leaks away before the network has had a chance to learn that it was useful.</p>
 </details>
 
 <details class="check">
 <summary>How does a GRU get by with one fewer gate?</summary>
-<p>It ties writing to forgetting: whatever fraction of the memory is not kept is replaced by new content.</p>
+<p>It ties writing to forgetting: <code>h = keep × h + (1 − keep) × candidate</code>. What is not kept is replaced. It also has no separate cell, so it needs no output gate.</p>
 </details>
 
 <details class="check">
 <summary>Your hand-written backward pass trains, but slowly. What do you run before touching the learning rate?</summary>
-<p>A gradient check: compare the computed gradient with a measured slope for a few weights.</p>
+<p>A gradient check: nudge individual weights, measure the change in the loss, and compare with the gradient your code computed.</p>
 </details>

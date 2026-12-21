@@ -959,7 +959,15 @@ cho-2014:
   year: 2014
   venue: "EMNLP"
   url: "https://arxiv.org/abs/1406.1078"
-  why: "Introduced the gated recurrent unit and the encoder-decoder arrangement for translation in one paper."
+  why: "Introduced the gated recurrent unit, a simpler alternative to the LSTM, and in the same paper the encoder-decoder arrangement for translation."
+  problem: |-
+    The authors wanted a network that could map a phrase in one language to a phrase in another, of a different length. That needs a recurrent unit able to remember across a phrase. The LSTM could, but it is intricate, with three gates and a separate memory cell.
+  idea: |-
+    Two things. First, the **encoder-decoder**: one recurrent network reads the source phrase into a single vector, and a second writes the target phrase from that vector. Second, a new hidden unit with two gates and no separate cell. An update gate decides how much of the old state to keep, and whatever is not kept is replaced. A reset gate decides how much of the old state is consulted when proposing the replacement. The unit was only later named the GRU.
+  impact: |-
+    The GRU became the standard lighter alternative to the LSTM, with about three quarters of the weights and, on most tasks, the same accuracy. The encoder-decoder had the larger effect: it is the subject of the next page, and its weakness led directly to attention.
+  read: |-
+    Section 2, three pages. Section 2.3 defines the new hidden unit in four equations.
   tracks: [ai]
 
 christiano-2017:
@@ -1217,7 +1225,15 @@ gers-2000:
   year: 2000
   venue: "Neural Computation"
   url: "https://doi.org/10.1162/089976600300015015"
-  why: "Added the forget gate, which the 1997 LSTM did not have."
+  why: "Added the forget gate to the LSTM, the part that turned out to matter most."
+  problem: |-
+    The original LSTM cell could only accumulate. On a long, unbroken stream of input, with no marker telling it where one sequence ends and the next begins, its cell values grew without limit and the network stopped working.
+  idea: |-
+    Give the cell a third gate that multiplies the old cell value by a number between 0 and 1 before anything new is added. The network can now learn to reset its own memory, fully or partly, when what it holds is no longer relevant.
+  impact: |-
+    The forget gate became part of every LSTM used since. What people now call "the LSTM" is this paper's version.
+  read: |-
+    The introduction and the section defining the forget gate. The equations are those of this page's Step 3.
   tracks: [ai]
 
 goodfellow-2014:
@@ -1254,7 +1270,15 @@ greff-2015:
   year: 2015
   venue: "IEEE Transactions on Neural Networks and Learning Systems, 2017 (arXiv 2015)"
   url: "https://arxiv.org/abs/1503.04069"
-  why: "Tested eight LSTM variants: none beat the standard one, and the forget gate mattered most."
+  why: "A controlled comparison of eight LSTM variants over thousands of training runs. The standard design held up, and the forget gate and output activation proved the most important parts."
+  problem: |-
+    By 2015 there were many LSTM variants in use and little evidence about which parts mattered. Each paper compared its own variant on its own task.
+  idea: |-
+    Remove or alter one component at a time, and for each variant tune the settings properly by random search, on three different tasks: speech, handwriting and music. The study ran about 5,400 experiments.
+  impact: |-
+    None of the variants beat the standard LSTM by a meaningful margin, which settled a good deal of debate. Removing the forget gate or the output activation hurt on every task. The paper is also a model of how to compare architectures fairly.
+  read: |-
+    The summary of findings in the conclusion, then the figure that shows performance for each variant on each task.
   tracks: [ai]
 
 gu-2023:
@@ -1380,7 +1404,18 @@ hochreiter-1997:
   year: 1997
   venue: "Neural Computation"
   url: "https://doi.org/10.1162/neco.1997.9.8.1735"
-  why: "Gave recurrent networks a gated memory cell so that gradients survive across long sequences."
+  why: "The LSTM: a recurrent cell whose memory is carried forward by addition and guarded by learned gates, so error signals survive hundreds of steps. For twenty years it was the standard model for sequences."
+  tier: landmark
+  problem: |-
+    Hochreiter's own 1991 analysis had shown why recurrent networks cannot learn long-range connections: the error signal flowing backwards is multiplied at every step, and either blows up or dies away exponentially. In practice, networks of the day could learn links across about ten steps. Anything that depended on an event further back was invisible to training.
+  idea: |-
+    Find the one case where the error neither grows nor shrinks, and build the network around it. A unit connected to itself with a weight of exactly 1, and nothing else in the loop, passes its value and its error signal forward and back unchanged, indefinitely. The paper calls this the **constant error carousel**.
+
+    Such a unit alone is useless, since every input would pile into it and every reader would be disturbed by it. So it is wrapped in two gates, each a small learned unit that multiplies. An input gate decides when new information may be written to the cell. An output gate decides when the cell's content may affect the rest of the network. The network learns from data what to store and when to use it.
+  impact: |-
+    The paper demonstrated learning across gaps of more than a thousand steps, where earlier methods failed past ten. With the forget gate added three years later, the LSTM went on to run speech recognition, handwriting recognition, machine translation and phone keyboards through the 2010s. Its central trick, an additive path that leaves the signal alone unless a layer chooses to change it, reappears as the residual connection in every transformer.
+  read: |-
+    Section 1 for the problem, Section 3 for why constant error flow needs a self-connection of exactly 1, and Section 4 for the cell. The notation is dated and the original design lacks the forget gate, so keep a modern diagram beside you. The experiments in Section 5 are artificial tasks designed to need long memory, the ancestors of the one on this page.
   tracks: [ai]
 
 hoffmann-2022:
@@ -1499,7 +1534,15 @@ jozefowicz-2015:
   year: 2015
   venue: "ICML"
   url: "https://proceedings.mlr.press/v37/jozefowicz15.html"
-  why: "LSTM against GRU against thousands of searched variants; a forget-gate bias of 1 closes most of the gap."
+  why: "An automated search over ten thousand recurrent designs found nothing that clearly beat the LSTM and GRU, and showed that one initial setting explains most of the difference between those two."
+  problem: |-
+    Was the LSTM's design optimal, or just the first that worked? And why did the GRU sometimes beat it?
+  idea: |-
+    Generate recurrent architectures by mutation, evaluate thousands of them, and compare the best with the LSTM and GRU on several tasks. Separately, test the LSTM with its forget gate bias started at 1 in place of 0.
+  impact: |-
+    The search found designs similar to the GRU and none dramatically better. Starting the forget bias at 1 closed most of the gap between LSTM and GRU. That one-line change became standard practice, and it is why this page's program starts the bias positive.
+  read: |-
+    The abstract and the discussion of the forget gate bias. The details of the search procedure are of historical interest only.
   tracks: [ai]
 
 kaplan-2020:
