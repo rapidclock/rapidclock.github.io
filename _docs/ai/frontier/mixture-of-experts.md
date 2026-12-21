@@ -295,7 +295,7 @@ def train(n_experts: int, top_k: int, hidden: int, balance: bool, seed: int = 0)
     return loss, by_kind                                             # share of each kind's tokens, per expert
 ```
 
-The data stands in for "different tokens need different processing". There are eight kinds of token. Each kind sits around its own centre, and its target is the token put through that kind's own matrix. One small MLP cannot fit eight different transformations at once. Eight experts could, if the router learns to tell the kinds apart. Nothing tells it which kind a token is.
+The data stands in for "different tokens need different processing". There are eight kinds of token. Each kind sits around its own centre, and its target is the token put through that kind's own matrix. One small MLP cannot fit eight different transformations at once. Eight experts could, if the router learns to tell the kinds apart. Nothing tells it which kind a token is. In the training loop, `np.sign` returns −1, 0 or +1 for each entry, so every expert's bias moves by the same small amount, down if it is busier than average and up if it is idler.
 
 The training loop takes 64 random tokens, runs forward, and passes back `y - target`, which is the gradient of the squared error. The two lines under `if balance` are the whole of bias adjustment: count the tokens each expert received in this batch, and move each bias 0.01 down if the expert was above the average and 0.01 up if below.
 

@@ -256,6 +256,8 @@ dec = train_sae(acts, 192, 0.2, rng)
 print(f"sparse autoencoder, no labels: recovers {recovered(dec, directions)} of {FEATURES} concept directions")
 ```
 
+`np.corrcoef(a, b)[0, 1]` is the correlation between two lists of numbers: +1 if they rise and fall together, 0 if they are unrelated. Here it asks, for each concept in turn, whether neuron 0's activity tracks that concept being present.
+
 ### Check it
 
 Run the complete program (it is under "In code"). It prints:

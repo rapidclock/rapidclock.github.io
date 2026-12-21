@@ -237,7 +237,7 @@ def sample(data, beta, rng):
     return x
 ```
 
-`denoise` is the best possible guess at the clean image behind a noisy `x`: a weighted average of the training images, weighted by how likely each is to have produced `x` at this noise level. With heavy noise the weights are nearly equal and the guess is the average. With light noise one image dominates.
+`denoise` is the best possible guess at the clean image behind a noisy `x`: a weighted average of the training images, weighted by how likely each is to have produced `x` at this noise level. With heavy noise the weights are nearly equal and the guess is the average. With light noise one image dominates. `np.cumprod` is a running product, the multiplying counterpart of `np.cumsum`: `alpha_bar[t]` is how much of the original image is left after `t` rounds of noising.
 
 `sample` is the generation loop of Step 7. `beta[t]` is how much noise step `t` added, and `alpha_bar[t]` how much of the original image is left by then. Each pass makes a guess `x0`, works out what noise that guess implies, removes a step's worth of it, and adds a little fresh noise.
 

@@ -195,7 +195,7 @@ def quantize_compensated(w: np.ndarray, bits: int, x: np.ndarray) -> np.ndarray:
     return w
 ```
 
-The first three lines choose the same levels as before. The difference is in the loop, which rounds one column of weights at a time and repairs as it goes.
+The first three lines choose the same levels as before. The difference is in the loop, which rounds one column of weights at a time and repairs as it goes. `np.linalg.inv` computes a matrix inverse, the matrix that undoes another. Here it turns "how the inputs move together" into "how much to adjust each other weight to cancel an error in this one".
 
 `overlap` is the calibration data's contribution. Entry `[j, k]` is large when inputs `j` and `k` tend to be large together, which is the "move together" of Step 3. The small amount added to its diagonal keeps the next line numerically safe. `inv` is its inverse, and you can read `inv[j, k]` as "how well can weight `k` stand in for weight `j` on inputs like these".
 

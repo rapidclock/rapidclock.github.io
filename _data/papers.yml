@@ -2291,7 +2291,7 @@ silver-2016:
 
     Then put both inside a tree search. The policy network narrows each position's 250 moves to the handful worth exploring. The value network judges positions without playing them out to the end. The search does the rest.
   impact: |-
-    AlphaGo beat the European champion five games to none, the first time a program had beaten a professional on a full board with no handicap, and two months after publication it beat one of the world's strongest players four games to one. Its successors dropped the human games and learned from self-play alone. The larger lesson, that learned judgement plus search beats either alone, reaches well beyond games, into systems that discover algorithms and into the way language models are made to reason.
+    AlphaGo beat the European champion five games to none, the first time a program had beaten a professional on a full board with no handicap, and weeks after publication it beat one of the world's strongest players four games to one. Its successors dropped the human games and learned from self-play alone. The larger lesson, that learned judgement plus search beats either alone, reaches well beyond games, into systems that discover algorithms and into the way language models are made to reason.
   read: |-
     The first three pages, and Figure 1, which lays out the training pipeline: human games, then self-play, then the value network. The description of how the search uses the two networks is the technical heart. The match results come at the end.
   tracks: [ai]
