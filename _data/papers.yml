@@ -833,7 +833,15 @@ bai-2022:
   year: 2022
   venue: "arXiv"
   url: "https://arxiv.org/abs/2212.08073"
-  why: "Replace much of the human feedback with a written set of principles the model uses to critique and revise itself."
+  why: "Constitutional AI. Train an assistant to follow a written set of principles, with the model itself producing the critiques and the preference labels."
+  problem: |-
+    RLHF depends on tens of thousands of human judgements. That is slow and costly, it exposes workers to disturbing material when the goal is to train refusals, and it leaves the model's values implicit in a pile of ratings that nobody can read.
+  idea: |-
+    Write the principles down, as a short list called a constitution, and use the model to apply them. In a first, supervised stage the model answers a difficult prompt, is asked to critique its answer against a principle, then to rewrite it, and is fine-tuned on the rewrites. In a second stage the model is shown two answers and asked which better satisfies a principle. Those choices train the preference model, in place of human rankings, and reinforcement learning proceeds as before.
+  impact: |-
+    The resulting model was both less harmful and less evasive than one trained with human feedback alone, without human labels for harmfulness. The larger change is that the target of training became a document that can be published, debated and revised. Using models to generate and grade training data for other models is now routine.
+  read: |-
+    Sections 1 and 3, with Figure 2 for the two stages. The appendix lists the actual principles used, which is worth a look to see how plain they are. Section 4.4 on models becoming overly cautious or preachy is a good illustration of side effects.
   tracks: [ai]
 
 barez-2026:
@@ -934,7 +942,15 @@ christiano-2017:
   year: 2017
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1706.03741"
-  why: "Where learning a reward model from human comparisons comes from."
+  why: "Showed that an agent can learn a task with no programmed reward, from a person choosing the better of two short clips of its behaviour. The origin of the reward model in RLHF."
+  problem: |-
+    Reinforcement learning needs a reward function, and for many things we want there is none to write down. You cannot easily code "do a backflip" or "drive politely". Having a person score every action is far too slow.
+  idea: |-
+    Learn the reward from comparisons. Show a person two one-to-two-second clips of the agent and ask which is better. Train a network to predict a reward such that the preferred clip gets the higher total. Train the agent on that learned reward with an ordinary reinforcement learning algorithm, and keep asking for comparisons on the clips the reward network is least sure about. Agent and reward model improve together.
+  impact: |-
+    With about an hour of a person's time and feedback on under 1% of the agent's experience, simulated robots learned behaviours that had no reward function at all, including a backflip. Five years later the same loop, with text in place of video clips, became the second and third stages of training an assistant.
+  read: |-
+    Sections 1 and 2. The method in Section 2.2 is three short paragraphs: fit a reward to preferences, optimise the policy, choose new queries. Notice the loss used to fit the reward. It is the same one in `preference_loss` on this page.
   tracks: [ai]
 
 cortes-1995:
@@ -1600,7 +1616,18 @@ ouyang-2022:
   year: 2022
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2203.02155"
-  why: "InstructGPT. Fine-tuning on demonstrations and then on human preferences turned a text predictor into something that follows instructions. The recipe behind ChatGPT."
+  why: "InstructGPT. The three-stage recipe, demonstrations, a reward model from human rankings, then reinforcement learning, that turned GPT-3 into an assistant. ChatGPT is this paper at scale."
+  tier: landmark
+  problem: |-
+    GPT-3 could do a great deal if prompted cleverly and often did not do what was plainly asked. It would continue the prompt instead of following it, make up facts, and produce toxic text. The training objective, predict the next word on the internet, simply was not "do what the user wants".
+  idea: |-
+    Align the model with a three-stage process. First, hire about 40 contractors to write the desired reply to around 13,000 prompts, and fine-tune GPT-3 on those. Second, have the contractors rank several model outputs for each of some 33,000 prompts, and train a reward model to predict which output a person would prefer. Third, use that reward model as the score in reinforcement learning (PPO), with a penalty that keeps the model close to the fine-tuned one.
+
+    The evaluation is by people's preferences on held-out prompts. Outputs from the 1.3-billion-parameter InstructGPT were preferred to those of the 175-billion-parameter GPT-3. At equal size, InstructGPT was preferred about 85% of the time.
+  impact: |-
+    This is the recipe behind ChatGPT, released nine months later, and the reason "language model" now means something you talk to. It also established that a small amount of well-chosen human data, tens of thousands of examples against hundreds of billions of pretraining tokens, can redirect a model's behaviour entirely.
+  read: |-
+    Figure 2 is the whole pipeline in one picture. Sections 3 and 4 give the method and the results. Then read Section 5.3, a frank account of what the model still got wrong, and Section 5.2, which asks the question every later paper has to answer: aligned to whom? The model reflects the preferences of the particular people who labelled the data and wrote their instructions.
   tracks: [ai]
 
 pascanu-2012:
@@ -1693,7 +1720,15 @@ rafailov-2023:
   year: 2023
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2305.18290"
-  why: "Preference training without a separate reward model or reinforcement learning."
+  why: "DPO. Learn from preference comparisons with a simple classification loss, with no separate reward model and no reinforcement learning."
+  problem: |-
+    RLHF works and is awkward. It needs a reward model, then a reinforcement learning loop that samples from the model as it trains, with many settings to tune and a tendency to be unstable.
+  idea: |-
+    The paper starts from a known fact: if you maximise a reward while penalising distance from a starting model, the best policy has a closed form, the starting policy reweighted by the exponential of the reward. Turn that around and the reward can be written in terms of the policy itself. Substitute that into the reward model's comparison loss and the reward model disappears. What is left is a loss on the language model alone: raise the probability of the chosen answer relative to the starting model more than you raise the rejected one.
+  impact: |-
+    Preference training became an ordinary fine-tuning job on a fixed dataset, and DPO and its variants became the default way to do it outside the largest labs.
+  read: |-
+    Section 4 is the derivation and fits on a page. The function `optimise` on this page is the closed form it starts from. Then look at Section 6 for how it compares with PPO.
   tracks: [ai]
 
 rosenblatt-1958:

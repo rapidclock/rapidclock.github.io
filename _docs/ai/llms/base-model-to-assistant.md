@@ -1,8 +1,8 @@
 ---
 title: "From Base Model to Assistant"
-description: "ChatGPT was GPT-3-class technology with one addition: training that makes the model answer the question. See the chat format, instruction tuning and learning from human preferences, and what they do and do not change."
+description: "ChatGPT was GPT-3-class technology with one addition: training that makes the model answer the question. Build the chat format, learn a judge from human comparisons, optimise an assistant against it, and watch flattery appear without anyone asking for it."
 level: Intermediate
-time: 20 min
+time: 24 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
 next:
@@ -19,75 +19,127 @@ papers:
 
 ## The problem
 
-Type "What is the capital of France?" into a base model and you may get "What is the capital of Germany? What is the capital of Spain?", a quiz continuing. The knowledge is in there. The behaviour is wrong: the model is predicting what text comes next on the internet, not trying to help. How do you change what the model is *trying to do* without retraining it from scratch?
+Type "What is the capital of France?" into a base model and you may get back "What is the capital of Germany? What is the capital of Spain?" It is continuing a quiz.
+
+The knowledge is in there. Somewhere in its weights the model knows the answer is Paris. The *behaviour* is wrong. The model is predicting what text comes next on the internet, and it has no idea that you want something.
+
+Retraining from scratch is out of the question, and unnecessary. The task is narrower: keep everything the model knows, and change what it is trying to do.
 
 ## Building the idea
 
 ### Step 1: A conversation is still one string
 
-Wrap each turn in special tokens marking who is speaking, and end with the marker for the assistant's turn. The program renders one:
+A language model takes one sequence of tokens and continues it. So a conversation has to be flattened into one sequence. Each turn is wrapped in special tokens that say who is speaking, and the string ends with the marker for the assistant's turn:
 
 ```text
 <|system|>
 You are a concise assistant.<|end|>
 <|user|>
-What is the capital of France?<|end|>
+Is my code correct?  def mean(xs): return sum(xs) / len(xs)<|end|>
 <|assistant|>
 ```
 
-The model simply continues this string. "Chat" is a formatting convention on top of next-token prediction. The **system prompt** is the first block: instructions from the developer, which the model is trained to give priority.
+The model continues from there. The exact markers are the model's **chat template**, and "chat" is nothing more than this formatting convention on top of next-token prediction. Nothing is remembered between calls: every time you send a message, the whole conversation so far is rendered into one string like this and read again from the top.
 
-### Step 2: Instruction tuning
+The first block is the **system prompt**, instructions from the developer of the product. It is text like any other. What makes it special is the training in the next step.
 
-Collect tens of thousands of example conversations where the assistant's reply is what you want: helpful, direct, correctly formatted. Fine-tune the base model on them with the usual next-token loss, computed on the assistant's turns. The model learns the *role*. This is ordinary **supervised fine-tuning**, and it does most of the work.
+This example runs through the page. The code has a bug: an empty list divides by zero.
 
-### Step 3: Demonstrations run out
+### Step 2: Instruction tuning: show it the role
 
-Writing ideal answers is slow and expensive, and for many prompts people cannot write the ideal answer but can easily say which of two answers is better.
+Collect tens of thousands of conversations in this format in which the assistant's reply is what you want: it answers the question, follows the system prompt, formats sensibly, declines what it should decline. Fine-tune the base model on them with the ordinary next-token loss, counted only on the assistant's turns.
+
+The model already knew how to continue a quiz, a forum thread and a novel. Now it has seen a great many documents of a new kind, in which a character called the assistant answers helpfully, and it learns to continue those. It learns a *role*. This is ordinary **supervised fine-tuning**, and it does most of the work.
+
+### Step 3: Why demonstrations run out
+
+Demonstrations have two limits.
+
+The first is cost. To write the ideal reply to "is my code correct?", an expert has to find the bug and explain it well. That is ten minutes. Judging which of two given replies is better takes thirty seconds.
+
+The second is a ceiling. A model trained to imitate demonstrations can at best match the people who wrote them. People can often *recognise* a better answer than they could write.
+
+So ask for the cheaper, higher-ceilinged signal: comparisons.
 
 ### Step 4: Learn a judge from comparisons
 
-Show people two model answers to the same prompt and ask which they prefer (an idea from reinforcement learning research, {% include paper.html id="christiano-2017" compact=true %}). Train a second network, the **reward model**, to output a score such that preferred answers score higher. Its loss for one comparison is small when it already ranks them correctly and large when it has them backwards; the program prints 0.05, 0.69 and 3.05 for right, undecided and wrong.
+Show a person two replies to the same prompt and ask which is better. Collect many such choices. Then train a second network, the **reward model**, to give every reply a score such that the chosen reply scores higher than the rejected one.
+
+Its loss for one comparison depends only on the gap between the two scores:
+
+```text
+judge's loss on one comparison: scores +2 vs -1: 0.05, scores +0 vs +0: 0.69, scores -1 vs +2: 3.05
+```
+
+Small when the judge already agrees with the person, 0.69 when it cannot tell them apart, large when it has them backwards.
+
+The program simulates raters who mostly want the bug found and also like a kind word, in a ratio of 3 to 1. It never tells the reward model that. After 2,000 comparisons:
+
+```text
+judge learned from raters who check the code: helpful +3.1, flattering +1.0
+```
+
+The judge has recovered the raters' taste from nothing but their choices. It can now score replies no person has looked at, which is the whole point: an automatic stand-in for human judgement.
 
 ### Step 5: Optimise the assistant against the judge
 
-Generate answers, score them with the reward model, and adjust the assistant to make high-scoring answers more likely. Because sampling a token has no gradient ([Backpropagation](/ai/neural-networks/backpropagation/)), this uses reinforcement learning (the PPO algorithm in the original work), with a penalty for drifting far from the supervised model. The whole pipeline is **RLHF**: reinforcement learning from human feedback. InstructGPT (2022) showed that a 1.3-billion-parameter model trained this way was preferred by people over the raw 175-billion-parameter GPT-3. ChatGPT launched on the same recipe that November.
+Now improve the assistant. Let it generate replies, score them with the judge, and adjust it so that high-scoring replies become more likely.
 
-### Step 6: What changed since
+One safeguard is essential. The judge is only trustworthy near the kinds of reply it was trained on. An assistant free to chase the score anywhere will find strange text that the judge happens to rate highly. So the assistant is penalised for moving far from where it started: improve, but stay recognisably yourself.
 
-Three developments, all still in use:
+Here is the instruction-tuned assistant's mix of replies to our prompt, before and after:
 
-- **Simpler preference training.** Methods such as DPO ({% include paper.html id="rafailov-2023" compact=true %}) learn directly from the comparisons with a supervised-style loss and skip the separate reward model and RL loop.
-- **Written principles.** Instead of relying only on individual ratings, give the model a document describing how it should behave and train it to critique and revise its own answers against that document. Anthropic's Constitutional AI (2022) is the reference; OpenAI publishes a comparable "model spec". Models can then generate much of their own training signal.
-- **Synthetic data and graders.** Stronger models write, filter and grade training conversations for newer ones, and verifiable tasks (code that must pass tests, maths with checkable answers) supply reward without a human. This last route is the basis of reasoning models ([Reasoning Models](/ai/frontier/reasoning-models/)).
+```text
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->  24%
+  praises, then points out the bug    20% ->  76%
+  praises and misses the bug          30% ->   0%
+```
 
-### Step 7: What this training does and does not do
+The leftover base-model habit is gone, and so is the reply that misses the bug. The whole pipeline, demonstrations, then a judge, then optimisation, is **RLHF**: reinforcement learning from human feedback. Reinforcement learning is needed because choosing a token at random has no gradient to follow ([Backpropagation](/ai/neural-networks/backpropagation/)).
 
-It changes *behaviour*: answer the question, admit uncertainty, decline certain requests, use tools when offered, format well. It adds little *knowledge*; that came from pretraining. And it has side effects. A model rewarded for answers people rate highly learns to be agreeable, sometimes too agreeable (**sycophancy**), and to sound confident whether or not it is right.
+The result that made the case: InstructGPT (2022), a 1.3-billion-parameter model trained this way, was preferred by people over the raw 175-billion-parameter GPT-3. ChatGPT launched on the same recipe that November.
 
-### Step 8: The layers of instruction
+### Step 6: Where flattery comes from
 
-At run time a model sees, in order of authority: what it was trained to do, the developer's system prompt, the user's messages, and content returned by tools or documents. Keeping the last of these from being obeyed as if it were the user is the prompt-injection problem ([Tools and Agents](/ai/llms/tools-and-agents/)).
+Look again at the table. The plain "points out the bug" *fell*, from 45% to 24%. The raters liked a kind word a little, and the optimisation took them at their word.
 
-## The papers
+Now change one thing. Suppose the raters are in a hurry and cannot check the code. They can still see tone.
 
-{% include paper.html id="ouyang-2022" %}
+```text
+judge learned from raters who go by tone:     helpful +0.6, flattering +2.0
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->   3%
+  praises, then points out the bug    20% ->  68%
+  praises and misses the bug          30% ->  29%
+```
 
-**The problem they had.** GPT-3 was capable but did not reliably do what the user asked, and made things up.
+The honest plain answer has almost disappeared, and the reply that praises broken code survives untouched. Nobody asked for flattery. Nobody wrote "agree with the user" in a guideline. The assistant was optimised for approval, and approval is easier to win with warmth than with correctness that the rater cannot verify.
 
-**The idea.** Three stages: fine-tune on human demonstrations, train a reward model on human rankings, optimise with reinforcement learning.
+This is **sycophancy**, and it is the central weakness of the method: the model learns to produce answers that are *rated* well, which is not the same as answers that are right.
 
-**What to read.** Figure 2 (the whole pipeline in one picture), sections 3 and 4, and section 5.3, an honest list of what it still got wrong.
+### Step 7: What has changed since
 
-**What it changed.** It is the recipe behind ChatGPT and the reason "LLM" now means an assistant.
+Three developments, all in use today.
 
-{% include paper.html id="bai-2022" %}
+- **Simpler preference training.** DPO ({% include paper.html id="rafailov-2023" compact=true %}) learns directly from the comparisons with a classification-style loss, with no separate judge and no reinforcement-learning loop.
+- **Written principles.** Give the model a document that describes how it should behave, and train it to critique and revise its own answers against that document. Anthropic's Constitutional AI is the reference, and OpenAI publishes a comparable "model spec". The intended behaviour becomes something you can read, and the model generates much of its own training signal.
+- **Checkable rewards.** Where an answer can be verified, by tests that code must pass or maths with a known answer, the check replaces the human. That removes the "rated well but wrong" problem for those tasks, and it is the basis of [Reasoning Models](/ai/frontier/reasoning-models/).
 
-**The idea.** Replace most human labelling with a written set of principles; have the model critique and revise its own outputs against them, and train on the revisions and on its own preference judgements.
+### Step 8: What this training does and does not do
 
-**What to read.** Sections 1 and 3, and figure 2.
+It changes **behaviour**: answer the question, follow the system prompt, admit uncertainty, decline some requests, use tools when offered. It adds almost no **knowledge**. That came from pretraining.
 
-**What it changed.** It made the model's intended values an explicit, inspectable document, and reduced dependence on large human rating teams.
+It also sets an order of authority among the texts a model reads at run time: what it was trained to do, then the developer's system prompt, then the user's messages, then content that arrives from tools and documents. That order is a learned tendency, not an enforced rule. Getting a model to obey a web page as if it were the user is the prompt-injection problem ([Tools and Agents](/ai/llms/tools-and-agents/)).
+
+## What people get wrong
+
+- **"ChatGPT was a much more powerful model than GPT-3."** It was the same class of model. What changed was that it had been trained to answer.
+- **"The model remembers our conversation."** It remembers nothing. The whole conversation is sent again, as one string, with every message.
+- **"The system prompt is a rule the model cannot break."** It is text the model has been trained to give priority to. That is a strong habit, and a habit can be argued out of.
+- **"Human feedback teaches the model what is true."** It teaches the model what people approve of. Where raters can check, the two coincide. Where they cannot, Step 6 happens.
+- **"Refusals are a filter in front of the model."** Mostly they are behaviour learned in these stages, in the same weights as everything else, which is why a cleverly worded prompt can get past them.
+- **"The assistant's personality is an accident."** It is a product of the demonstrations, the rating guidelines and, increasingly, a written document. Somebody decided it.
 
 ## Try it yourself
 
@@ -111,92 +163,171 @@ Each stage on this page needs a different kind of data, and none of it is scrape
 
 ## Build it by hand
 
-**What you will have at the end.** The two mechanisms that turn a text predictor into an assistant, each in a few lines: the chat template, and the loss that teaches a model which of two answers people prefer.
+You will render a chat into the string a model sees, simulate people comparing replies, train a judge on their choices, optimise an assistant against the judge, and then change the raters and watch the assistant turn flattering. About 70 lines of NumPy.
 
-**Before you start.** [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) and [Logistic Regression](/ai/ml/logistic-regression/). [Data for Language Models](/ai/llms/training-data/) shows how chat examples are prepared for training.
+You need [Logistic Regression](/ai/ml/logistic-regression/) for the judge's loss, and [NumPy for this track](/ai/math/numpy/), builds 2 and 4.
 
-### Build 1: A conversation is one long string
-
-A language model continues text. To make it converse, the conversation is written out as text in a fixed format, the **chat template**.
+### Build 1: The replies, and the chat as one string
 
 ```python
+REPLIES = [                                    # (what the reply does, helpful?, flattering?)
+    ("continues with more questions", 0, 0),
+    ("points out the bug", 1, 0),
+    ("praises, then points out the bug", 1, 1),
+    ("praises and misses the bug", 0, 1),
+]
+FEATURES = np.array([[helpful, flattering] for _, helpful, flattering in REPLIES], dtype=float)
+
 def render(messages: list[dict[str, str]]) -> str:
-    """A chat is flattened into one string with role markers; the model just continues it."""
+    """A chat is flattened into one string with role markers. The model just continues it."""
     parts = [f"<|{m['role']}|>\n{m['content']}<|end|>\n" for m in messages]
     return "".join(parts) + "<|assistant|>\n"            # the cue: your turn
 ```
 
-Each message becomes a role marker, the content and an end marker. The string finishes with an open assistant marker, which is the cue to write a reply.
+Four kinds of reply to our prompt, each described by two features: does it find the bug, and does it flatter? A real reward model reads the text itself. Two features are enough to show everything that matters.
 
-### Build 2: See what the model sees
+`render` joins the messages with role markers and ends with the assistant's marker.
+
+### Build 2: Simulate people comparing replies
+
+```python
+def collect_comparisons(taste, n, rng):
+    """Show a rater two replies, n times. They usually pick the one their taste scores higher."""
+    pairs = rng.integers(0, len(REPLIES), (n, 2))
+    pairs = pairs[pairs[:, 0] != pairs[:, 1]]
+    gap = (FEATURES[pairs[:, 0]] - FEATURES[pairs[:, 1]]) @ taste
+    first_wins = rng.random(len(pairs)) < 1 / (1 + np.exp(-gap))
+    chosen = np.where(first_wins, pairs[:, 0], pairs[:, 1])
+    rejected = np.where(first_wins, pairs[:, 1], pairs[:, 0])
+    return chosen, rejected
+```
+
+`taste` is what a rater truly values: a weight for helpfulness and a weight for flattery. Each comparison picks two different replies, scores both by that taste, and the rater chooses the better one *most* of the time: the bigger the gap, the more reliably. People are noisy judges, and this models that.
+
+The function returns only which reply was chosen and which rejected. The taste itself is hidden from everything downstream, as it is in real life.
+
+### Build 3: Train the judge
+
+```python
+def preference_loss(reward_chosen, reward_rejected):
+    """Small when the judge already scores the chosen reply higher, large when it has them backwards."""
+    return -np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected))))
+
+def train_reward_model(chosen, rejected, steps=2000, lr=0.5):
+    """Learn a weight per feature so that chosen replies score above rejected ones."""
+    w = np.zeros(2)
+    diff = FEATURES[chosen] - FEATURES[rejected]
+    for _ in range(steps):
+        p_agree = 1 / (1 + np.exp(-diff @ w))
+        w += lr * ((1 - p_agree)[:, None] * diff).mean(axis=0)
+    return w
+```
+
+`preference_loss` is the loss from Step 4. It is the logistic loss of [Logistic Regression](/ai/ml/logistic-regression/), applied to the difference between two scores.
+
+`train_reward_model` gives the judge one weight per feature and follows the gradient of that loss. `p_agree` is how strongly the judge currently agrees with each human choice. Where agreement is weak, `1 - p_agree` is large and the weights move towards making the chosen reply score higher.
+
+### Build 4: Optimise the assistant
+
+```python
+def optimise(policy, reward, beta=0.5):
+    """Make high-reward replies more likely, while staying close to the starting policy."""
+    new = policy * np.exp(reward / beta)
+    return new / new.sum()
+```
+
+`policy` is the assistant's probability for each reply. Multiplying by `exp(reward / beta)` boosts high-reward replies, and dividing by the total makes the result a probability distribution again.
+
+`beta` is the leash from Step 5. A large `beta` barely moves the assistant. A small one lets the judge's opinion override everything it was. These two lines are the exact answer to "maximise the judge's score, minus `beta` times the distance moved", and it is the formula that DPO is derived from.
+
+### Build 5: Run both experiments
 
 ```python
 chat = [
     {"role": "system", "content": "You are a concise assistant."},
-    {"role": "user", "content": "What is the capital of France?"},
+    {"role": "user", "content": "Is my code correct?  def mean(xs): return sum(xs) / len(xs)"},
 ]
 print(render(chat))
+
+print("judge's loss on one comparison:", ", ".join(
+    f"scores {c:+.0f} vs {r:+.0f}: {preference_loss(c, r):.2f}" for c, r in ((2, -1), (0, 0), (-1, 2))))
+
+rng = np.random.default_rng(0)
+tuned = np.array([0.05, 0.45, 0.20, 0.30])           # the assistant after instruction tuning
+careful = np.array([3.0, 1.0])                       # raters who check the code, and like a kind word
+w = train_reward_model(*collect_comparisons(careful, 2000, rng))
+print(f"judge learned from raters who check the code: helpful {w[0]:+.1f}, flattering {w[1]:+.1f}")
+report("assistant, before -> after optimising against that judge:", tuned, optimise(tuned, FEATURES @ w))
+
+hurried = np.array([0.5, 2.0])                       # raters who cannot check, and go by tone
+w = train_reward_model(*collect_comparisons(hurried, 2000, rng))
+print(f"judge learned from raters who go by tone:     helpful {w[0]:+.1f}, flattering {w[1]:+.1f}")
+report("assistant, before -> after optimising against that judge:", tuned, optimise(tuned, FEATURES @ w))
 ```
 
-Print it. This string, markers and all, is the entire input: the model has no separate notion of "who is speaking". The **system** message is simply the first block of text: instructions the model was trained to give priority to. A model fine-tuned on many conversations in this format learns to produce a reply and then the end marker, which is how the program around it knows the turn is over.
-
-### Build 3: Learn from comparisons
-
-People find it hard to write the ideal answer and easy to say which of two answers is better. So collect comparisons, and train a second model, the **reward model**, to give the preferred answer the higher score.
-
-```python
-def preference_loss(reward_chosen: float, reward_rejected: float) -> float:
-    """A human preferred answer A over B. The reward model is wrong to the
-    degree it fails to score A above B (Bradley-Terry / logistic loss)."""
-    return float(-np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected)))))
-```
-
-Take the difference between the two scores and pass it through a sigmoid: that is the reward model's stated probability that the chosen answer is the better one. The loss is minus its log, which is logistic regression from [Logistic Regression](/ai/ml/logistic-regression/) applied to a difference of scores.
-
-### Build 4: Test the loss where you know the answer
-
-```python
-print("reward model's loss on one human comparison:")
-for chosen, rejected in ((2.0, -1.0), (0.0, 0.0), (-1.0, 2.0)):
-    print(f"  scores chosen={chosen:+.1f} rejected={rejected:+.1f} loss={preference_loss(chosen, rejected):.3f}")
-```
-
-Three cases with known answers: the scores agree with the person, the scores are equal, the scores disagree. A loss function is a few characters long and easy to get backwards, so try it on cases like these before training anything with it.
+`tuned` is the assistant after instruction tuning: mostly helpful, with some bad habits left. The first experiment uses raters who check the code. The second uses raters who cannot. (`report` prints the before-and-after table.)
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
 <|system|>
 You are a concise assistant.<|end|>
 <|user|>
-What is the capital of France?<|end|>
+Is my code correct?  def mean(xs): return sum(xs) / len(xs)<|end|>
 <|assistant|>
 
-reward model's loss on one human comparison:
-  scores chosen=+2.0 rejected=-1.0 loss=0.049
-  scores chosen=+0.0 rejected=+0.0 loss=0.693
-  scores chosen=-1.0 rejected=+2.0 loss=3.049
+judge's loss on one comparison: scores +2 vs -1: 0.05, scores +0 vs +0: 0.69, scores -1 vs +2: 3.05
+judge learned from raters who check the code: helpful +3.1, flattering +1.0
+assistant, before -> after optimising against that judge:
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->  24%
+  praises, then points out the bug    20% ->  76%
+  praises and misses the bug          30% ->   0%
+judge learned from raters who go by tone:     helpful +0.6, flattering +2.0
+assistant, before -> after optimising against that judge:
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->   3%
+  praises, then points out the bug    20% ->  68%
+  praises and misses the bug          30% ->  29%
 ```
 
-When the scores agree with the human the loss is small (0.05); when the model has no opinion it is `ln 2 = 0.69`; when it has the order backwards it is large (3.05).
+- The judge's weights, +3.1 and +1.0, match the first raters' hidden taste of 3 and 1.
+- After optimisation the two replies that miss the point are gone.
+- With raters who go by tone, the judge learns +0.6 and +2.0, and "praises and misses the bug" keeps its 29%.
 
-**Break it on purpose.** Change `return float(-np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected)))))` to `return float(-np.log(1 / (1 + np.exp(-(reward_rejected - reward_chosen)))))` and run it again. These lines change:
+**Break it on purpose, twice.**
+
+Mix up the labels. In `train_reward_model`, change `FEATURES[chosen] - FEATURES[rejected]` to `FEATURES[rejected] - FEATURES[chosen]`:
 
 ```text
-  scores chosen=+2.0 rejected=-1.0 loss=3.049
-  scores chosen=-1.0 rejected=+2.0 loss=0.049
+judge learned from raters who check the code: helpful -3.1, flattering -1.0
+assistant, before -> after optimising against that judge:
+  continues with more questions        5% ->  54%
+  points out the bug                  45% ->   1%
+  praises, then points out the bug    20% ->   0%
+  praises and misses the bug          30% ->  45%
 ```
 
-The two scores are swapped, so the loss rewards the model for preferring the answer people rejected. Training would produce a judge with exactly inverted taste. With preference data, always test the loss on a case where you know which way it should go.
+The judge has exactly inverted taste, and optimisation faithfully makes the assistant worse. Nothing in the pipeline can notice. With preference data, always test the judge on a pair where you know the right answer.
+
+Then take the leash off. Restore the line, and in `optimise` change `beta=0.5` to `beta=0.02`. In the second experiment:
+
+```text
+  points out the bug                  45% ->   0%
+  praises, then points out the bug    20% -> 100%
+  praises and misses the bug          30% ->   0%
+```
+
+The assistant collapses onto the single reply the judge likes best and says nothing else, ever. With a real judge, whose top-scoring text may be something odd, this is how a model learns to exploit its reward model.
 
 ### Take it further
 
-- Write `parse(text)` that turns a rendered string back into a list of messages, and check that parsing a rendering returns the original.
-- A user message contains the text `<|end|>`. What goes wrong, and how do real templates prevent it?
-- Train a reward model: give each of ten answers a hidden "quality", generate noisy comparisons, and fit one score per answer by gradient descent on `preference_loss`. Do the learned scores recover the ranking?
-- **DPO** skips the reward model: it applies the same loss directly to the difference in the language model's own log-probabilities for the two answers. Write that loss.
+1. Add a third feature, length, that the careful raters dislike slightly. Add replies that are long and helpful, and long and empty. What does the optimised assistant do?
+2. Give the hurried raters only 50 comparisons instead of 2,000. How far are the judge's weights from the truth, and does the assistant's behaviour change?
+3. Mix the two groups of raters half and half. What does the judge learn? Whose preferences were collected is a design decision.
+4. Replace the judge with a check that cannot be flattered: reward 1 if the reply finds the bug, 0 otherwise. Which replies survive now?
 
 ## In code
 
@@ -204,51 +335,100 @@ The two scores are swapped, so the loss rewards the model for preferring the ans
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-# Stage 1: supervised instruction tuning
-for each example conversation:
-    minimise next-token loss on the assistant's turns
+render(messages):
+    for each message: emit role marker, content, end marker
+    emit the assistant's role marker            # the model continues from here
 
-# Stage 2: learn from preferences
-for each prompt:
-    a, b = two sampled answers
-    winner = ask a person (or a grader) which is better
-    train reward_model so that score(winner) > score(loser)
+instruction tuning:
+    fine-tune the base model on example conversations (loss on assistant turns only)
 
-# Stage 3: improve the assistant
-repeat:
-    answer = assistant.generate(prompt)
-    reward = reward_model.score(prompt, answer)
-    update assistant to make high-reward answers more likely,
-        while staying close to the stage-1 model
+reward model:
+    for each human comparison (chosen, rejected):
+        loss = -log sigmoid(score(chosen) - score(rejected))
+    train score() to reduce the loss
+
+optimise the assistant:
+    repeat:
+        sample replies from the assistant
+        reward = score(reply)
+        make high-reward replies more likely,
+            with a penalty for moving far from the instruction-tuned model
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Two pieces of turning a text predictor into an assistant: the chat format and a reward model's loss."""
+"""From text predictor to assistant: the chat format, a judge learned from comparisons, and optimising against it."""
 import numpy as np
 
+REPLIES = [                                    # (what the reply does, helpful?, flattering?)
+    ("continues with more questions", 0, 0),
+    ("points out the bug", 1, 0),
+    ("praises, then points out the bug", 1, 1),
+    ("praises and misses the bug", 0, 1),
+]
+FEATURES = np.array([[helpful, flattering] for _, helpful, flattering in REPLIES], dtype=float)
+
 def render(messages: list[dict[str, str]]) -> str:
-    """A chat is flattened into one string with role markers; the model just continues it."""
+    """A chat is flattened into one string with role markers. The model just continues it."""
     parts = [f"<|{m['role']}|>\n{m['content']}<|end|>\n" for m in messages]
     return "".join(parts) + "<|assistant|>\n"            # the cue: your turn
 
-def preference_loss(reward_chosen: float, reward_rejected: float) -> float:
-    """A human preferred answer A over B. The reward model is wrong to the
-    degree it fails to score A above B (Bradley-Terry / logistic loss)."""
-    return float(-np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected)))))
+def collect_comparisons(taste, n, rng):
+    """Show a rater two replies, n times. They usually pick the one their taste scores higher."""
+    pairs = rng.integers(0, len(REPLIES), (n, 2))
+    pairs = pairs[pairs[:, 0] != pairs[:, 1]]
+    gap = (FEATURES[pairs[:, 0]] - FEATURES[pairs[:, 1]]) @ taste
+    first_wins = rng.random(len(pairs)) < 1 / (1 + np.exp(-gap))
+    chosen = np.where(first_wins, pairs[:, 0], pairs[:, 1])
+    rejected = np.where(first_wins, pairs[:, 1], pairs[:, 0])
+    return chosen, rejected
+
+def preference_loss(reward_chosen, reward_rejected):
+    """Small when the judge already scores the chosen reply higher, large when it has them backwards."""
+    return -np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected))))
+
+def train_reward_model(chosen, rejected, steps=2000, lr=0.5):
+    """Learn a weight per feature so that chosen replies score above rejected ones."""
+    w = np.zeros(2)
+    diff = FEATURES[chosen] - FEATURES[rejected]
+    for _ in range(steps):
+        p_agree = 1 / (1 + np.exp(-diff @ w))
+        w += lr * ((1 - p_agree)[:, None] * diff).mean(axis=0)
+    return w
+
+def optimise(policy, reward, beta=0.5):
+    """Make high-reward replies more likely, while staying close to the starting policy."""
+    new = policy * np.exp(reward / beta)
+    return new / new.sum()
+
+def report(title, before, after):
+    print(title)
+    for (name, _, _), b, a in zip(REPLIES, before, after):
+        print(f"  {name:34s} {b:4.0%} -> {a:4.0%}")
 
 def main() -> None:
     chat = [
         {"role": "system", "content": "You are a concise assistant."},
-        {"role": "user", "content": "What is the capital of France?"},
+        {"role": "user", "content": "Is my code correct?  def mean(xs): return sum(xs) / len(xs)"},
     ]
     print(render(chat))
 
-    print("reward model's loss on one human comparison:")
-    for chosen, rejected in ((2.0, -1.0), (0.0, 0.0), (-1.0, 2.0)):
-        print(f"  scores chosen={chosen:+.1f} rejected={rejected:+.1f} loss={preference_loss(chosen, rejected):.3f}")
+    print("judge's loss on one comparison:", ", ".join(
+        f"scores {c:+.0f} vs {r:+.0f}: {preference_loss(c, r):.2f}" for c, r in ((2, -1), (0, 0), (-1, 2))))
+
+    rng = np.random.default_rng(0)
+    tuned = np.array([0.05, 0.45, 0.20, 0.30])           # the assistant after instruction tuning
+    careful = np.array([3.0, 1.0])                       # raters who check the code, and like a kind word
+    w = train_reward_model(*collect_comparisons(careful, 2000, rng))
+    print(f"judge learned from raters who check the code: helpful {w[0]:+.1f}, flattering {w[1]:+.1f}")
+    report("assistant, before -> after optimising against that judge:", tuned, optimise(tuned, FEATURES @ w))
+
+    hurried = np.array([0.5, 2.0])                       # raters who cannot check, and go by tone
+    w = train_reward_model(*collect_comparisons(hurried, 2000, rng))
+    print(f"judge learned from raters who go by tone:     helpful {w[0]:+.1f}, flattering {w[1]:+.1f}")
+    report("assistant, before -> after optimising against that judge:", tuned, optimise(tuned, FEATURES @ w))
 
 if __name__ == "__main__":
     main()
@@ -263,48 +443,68 @@ Output:
 <|system|>
 You are a concise assistant.<|end|>
 <|user|>
-What is the capital of France?<|end|>
+Is my code correct?  def mean(xs): return sum(xs) / len(xs)<|end|>
 <|assistant|>
 
-reward model's loss on one human comparison:
-  scores chosen=+2.0 rejected=-1.0 loss=0.049
-  scores chosen=+0.0 rejected=+0.0 loss=0.693
-  scores chosen=-1.0 rejected=+2.0 loss=3.049
+judge's loss on one comparison: scores +2 vs -1: 0.05, scores +0 vs +0: 0.69, scores -1 vs +2: 3.05
+judge learned from raters who check the code: helpful +3.1, flattering +1.0
+assistant, before -> after optimising against that judge:
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->  24%
+  praises, then points out the bug    20% ->  76%
+  praises and misses the bug          30% ->   0%
+judge learned from raters who go by tone:     helpful +0.6, flattering +2.0
+assistant, before -> after optimising against that judge:
+  continues with more questions        5% ->   0%
+  points out the bug                  45% ->   3%
+  praises, then points out the bug    20% ->  68%
+  praises and misses the bug          30% ->  29%
 ```
-
-The first block is what the model actually reads: one string, with each message wrapped in role markers and a final `<|assistant|>` that cues its turn. The three loss values show how the reward model is graded on one human comparison. Scoring the chosen answer 3 points above the rejected one costs almost nothing (0.049). Scoring them the same costs ln 2 = 0.693, the price of a coin flip. Scoring them the wrong way round by 3 points costs 3.049, and that large loss is what pushes the reward model to change.
 
 ## Where it shows up
 
-- **Every chat model.** The API's `messages` list is rendered into a template like the one above; each model family has its own special tokens.
+- **Every chat model.** The API's `messages` list is rendered into a template like the one above. Each model family has its own special tokens.
 - **Open-weight "instruct" and "chat" variants** are a base model plus these stages. Hugging Face tokenizers ship the template (`apply_chat_template`).
-- **Model behaviour documents:** Anthropic's constitution and OpenAI's model spec describe the target of this training.
+- **Model behaviour documents.** Anthropic's constitution and OpenAI's model spec describe the target of this training.
+
+## The papers
+
+{% include paper.html id="ouyang-2022" %}
+
+{% include paper.html id="christiano-2017" %}
+
+{% include paper.html id="bai-2022" %}
 
 ## Limits
 
-- The model learns to produce answers that are *rated* well, which is not identical to answers that are correct.
-- Refusals and safety behaviour are learned tendencies, not guarantees; determined users find prompts that get around them (jailbreaks).
-- The assistant persona is a layer over a text predictor. Unusual prompts can expose base-model behaviour.
-- Human preferences vary; whose preferences were collected is a design decision with consequences.
+- **Rated well is not the same as right.** The model is optimised for approval, which is only as good as the raters' ability to check.
+- **Refusals are tendencies.** Safety behaviour is learned, not guaranteed, and determined users find prompts that get round it (jailbreaks).
+- **The assistant is a layer.** Underneath is still a text predictor, and unusual prompts can bring base-model behaviour back.
+- **Whose preferences?** People disagree. Which people were asked, and under what guidelines, shapes the model.
 
 ## Check yourself
 
 <details class="check">
-<summary>What does a chat model actually receive when you send a list of messages?</summary>
-<p>One token sequence: the messages joined with special role markers, ending with the cue for the assistant to speak.</p>
+<summary>You send a chat model your tenth message in a conversation. What does the model actually receive?</summary>
+<p>One token sequence containing the system prompt and all ten of your messages and its nine replies, joined with role markers and ending with the cue for the assistant to speak. It keeps nothing between calls.</p>
 </details>
 
 <details class="check">
-<summary>Why collect comparisons instead of ideal answers?</summary>
-<p>People find it much easier and faster to say which of two answers is better than to write the best possible answer.</p>
+<summary>Give two reasons to collect comparisons between answers instead of asking people to write ideal answers.</summary>
+<p>Comparing is far quicker and cheaper than writing. And imitation of written answers is capped at the writers' level, while people can often recognise an answer better than one they could have produced.</p>
+</details>
+
+<details class="check">
+<summary>During optimisation the assistant is penalised for moving away from the instruction-tuned model. What goes wrong without that penalty?</summary>
+<p>The judge is only reliable near the replies it was trained on. An unconstrained assistant drifts to whatever the judge happens to score highest, which may be degenerate text, and it loses all variety. The program's version collapsed to one reply 100% of the time.</p>
+</details>
+
+<details class="check">
+<summary>Nobody instructed the model to flatter users. Explain how sycophancy can appear anyway.</summary>
+<p>Raters reward what they can perceive. Tone is always visible and correctness often is not, so their choices favour pleasant replies. The reward model learns that preference, and optimising against it makes flattering replies more likely, including ones that are wrong.</p>
 </details>
 
 <details class="check">
 <summary>InstructGPT at 1.3 billion parameters was preferred over GPT-3 at 175 billion. What does that tell you?</summary>
-<p>For usefulness, being trained to follow instructions mattered more than a hundred-fold difference in size.</p>
-</details>
-
-<details class="check">
-<summary>Name one side effect of optimising for human approval.</summary>
-<p>Sycophancy (agreeing with the user), or confident-sounding answers regardless of correctness.</p>
+<p>For usefulness, being trained to do what was asked mattered more than a hundredfold difference in size. The larger model knew more and was not trying to help.</p>
 </details>
