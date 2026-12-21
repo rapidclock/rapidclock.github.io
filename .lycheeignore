@@ -16,3 +16,11 @@ http://localhost
 # The only open copy of Fidge (1988), which has no DOI, is on a Lund
 # University server that times out from CI runners.
 ^https://fileadmin\.cs\.lth\.se/
+# Wiley, the APA, Taylor & Francis and MIT Press answer automated checkers with
+# 403 (or a 202 holding page), so their DOIs cannot be checked from CI either.
+^https://doi\.org/10\.1002/
+^https://doi\.org/10\.1037/
+^https://doi\.org/10\.1080/
+^https://doi\.org/10\.1162/
+^https://doi\.org/10\.1207/
+^https://mitpress\.mit\.edu/
