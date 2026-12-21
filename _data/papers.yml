@@ -1510,7 +1510,15 @@ kwa-2025:
   year: 2025
   venue: "arXiv"
   url: "https://arxiv.org/abs/2503.14499"
-  why: "Defines the \"time horizon\" measure quoted in the dated boxes."
+  why: "Proposed measuring agents by the length of task they can complete, and found that length has been doubling about every seven months. The source of the \"time horizon\" figures quoted everywhere."
+  problem: |-
+    Benchmark scores are hard to interpret. A model scoring 70% on one test and 40% on another says little about what work it can actually do, and benchmarks saturate within a year or two, so they cannot show a long-run trend.
+  idea: |-
+    Measure every task in the same unit: how long it takes a skilled person. Assemble about 170 software and research tasks ranging from seconds to many hours, time human experts on them, then run AI agents on the same tasks. For each model, find the task length at which it succeeds half the time. That is its 50% time horizon. Plot it against the model's release date.
+  impact: |-
+    The plot is close to a straight line on a logarithmic scale across six years: from a couple of seconds for GPT-2 to about 50 minutes for the best model at the time of writing, doubling roughly every seven months. It gave the field a single interpretable number and a trend to extrapolate, and it is the most cited evidence in arguments about how fast agents are improving. Later measurements by the same group found the doubling had become faster.
+  read: |-
+    Section 1 and the main trend figure. Then read the sections on what the number does not mean. A 50% horizon of one hour is not a model that can reliably replace an hour of work: the horizon at 80% success is several times shorter, the tasks are cleaner than real work, and the human times come from people without the context a real employee would have.
   tracks: [ai]
 
 lecun-1998:
@@ -2012,5 +2020,14 @@ yao-2022:
   year: 2022
   venue: "ICLR, 2023 (arXiv 2022)"
   url: "https://arxiv.org/abs/2210.03629"
-  why: "Interleave thinking, acting with a tool and observing the result. The loop inside every agent."
+  why: "ReAct. Have a model alternate between reasoning in text and taking actions with tools. The template for every agent loop since."
+  tier: landmark
+  problem: |-
+    Two lines of work were running separately. Chain-of-thought prompting let a model reason step by step, but only from what it already knew, so it could reason its way confidently to a made-up fact. Other work had models choose actions in an environment, such as a search engine or a simulated house, but without any explicit reasoning, so they could not plan, track progress or recover from a wrong turn.
+  idea: |-
+    Interleave the two in one prompt. The model writes a Thought ("I need to find where the author was born"), then an Action (a search), then reads the Observation that comes back, and repeats. Thoughts are free: they change nothing in the world and only add to the context. Their job is to decide what to do next and to make sense of what came back. Observations ground the next thought in something true. No training is involved. A few worked examples in the prompt are enough.
+  impact: |-
+    On two interactive benchmarks, a simulated household and a shopping website, it beat methods trained on large amounts of task data, by 34 and 10 percentage points of success, using only a handful of examples. On question answering it made far fewer factual errors than reasoning alone. More lasting than any number is the loop itself, thought, action, observation, which is the structure of every agent framework and product, and now of the tool-calling interfaces built into models.
+  read: |-
+    Figure 1 shows the same question attempted four ways: directly, with reasoning only, with actions only, and with both. It is the paper in one picture. Then read Section 2 for the formulation, and the error analysis in Section 3, which is candid about where interleaving does worse, such as getting stuck repeating a search.
   tracks: [ai]
