@@ -102,6 +102,15 @@ Other fixes attack other conditions. Acquire all the locks you need in one step,
 
 Dijkstra's first paper on this already separated the two demands a solution must meet. Nothing bad ever happens: two threads are never inside together. And something good eventually happens: a thread that wants in gets in. These are now called **safety** and **liveness**. A lock gives safety. Deadlock, livelock and starvation are all failures of liveness. You will meet this pair again on nearly every page of this track.
 
+## What people get wrong
+
+- **"A lock protects this code."** It protects *data*, and only if every access to that data, reads included, takes the same lock. One method that skips it "because it only reads" reopens the race.
+- **"Add more locks to be safer."** Each lock added is another one that can be taken in the wrong order. Safety comes from a rule about which lock guards what and in which order locks are taken, and fewer locks make that rule easier to keep.
+- **"Deadlock means the program crashed."** A deadlocked program is alive, uses no processor time and reports no error. From outside it looks idle, which is why it is usually found by a user and not by a monitor.
+- **"Deadlock is bad luck with timing."** It needs four specific conditions at once. Remove any one by design, usually with a global lock order, and no timing can produce it.
+- **"A timeout on the lock fixes deadlock."** It converts deadlock into a retry. If both threads time out and retry in step, they collide again for ever: livelock. The retry needs a random delay.
+- **"Locks only matter for writes to memory."** Holding a lock while calling the network or the disk makes every other thread wait on that device too. The longest thing done under a lock sets the speed of everything that needs it.
+
 ## Try it yourself
 
 {% include viz.html type="race" mode="mutex" %}
@@ -319,22 +328,18 @@ three threads in a cycle:       {'finished': 228, 'deadlock': 6}
 
 With opposite orders, 2 of the 6 possible schedules deadlock. With one order, none can. Three threads waiting in a ring deadlock in only 6 schedules out of 234, about one run in forty, which is the kind of bug that passes every test and then stops a production system.
 
-## The papers
-
-{% include paper.html id="dijkstra-1965" %}
-
-One page long. Dijkstra states the mutual exclusion problem precisely for the first time: several processes, each with a critical section, and at most one may be inside at any moment. He gives a solution for any number of processes using only ordinary reads and writes of shared variables, and sets the two demands that every later algorithm is judged by: no two inside at once, and no process kept out for ever by the others' indecision. The solution itself is of historical interest now that hardware provides test-and-set. The problem statement is the lasting part.
-
-{% include paper.html id="coffman-1971" %}
-
-A survey that organised what was then known about deadlock, and the source of the four conditions in Step 5. Its lasting contribution is the way of thinking: deadlock is not a mysterious hang but a state with exactly four necessary ingredients, so every remedy can be classified by which ingredient it removes. The paper sorts remedies into prevention (make one condition impossible by design, as lock ordering does), avoidance (check before granting each request), and detection and recovery (let it happen, find the cycle, break it). Databases use the third: they detect a cycle among waiting transactions and abort one.
-
 ## Where it shows up
 
 - **Every language's standard library.** `threading.Lock` in Python, `sync.Mutex` in Go, `std::sync::Mutex` in Rust, `synchronized` in Java. The [Languages track](/languages/general/detailed-concurrency/) shows each in use.
 - **Databases.** Row locks are locks with the same rules. A database that reports "deadlock detected, transaction aborted" has found a cycle and broken it by choosing a victim.
 - **Operating system kernels.** The Linux kernel has a tool, lockdep, that records the order in which locks are taken during testing and reports any pair ever taken in both orders, without the deadlock needing to happen.
 - **Distributed locks.** A lock held by another machine has every problem here and several more. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) takes it up.
+
+## The papers
+
+{% include paper.html id="dijkstra-1965" %}
+
+{% include paper.html id="coffman-1971" %}
 
 ## Limits
 

@@ -28,6 +28,19 @@ adve-1996:
   venue: "IEEE Computer"
   url: "https://doi.org/10.1109/2.546611"
   why: "The clearest explanation of why processors and compilers reorder memory operations, and what each kind of reordering lets a program observe."
+  tier: landmark
+  problem: |-
+    By the mid-1990s every major processor family had its own relaxed memory model, described in its own terms in its own manual, usually for hardware designers. Programmers writing concurrent code, and people building compilers and languages, had no single account of what the models had in common or what they could rely on.
+  idea: |-
+    Start from the model everyone assumes, sequential consistency, and show concretely how ordinary optimisations break it. A **write buffer**, which lets a processor continue before its write reaches memory, allows two processors each to write one variable and then read the other and both see the old values. Overlapping writes and reads that do not wait for each other produce further surprises. Each is shown with a program of a few lines.
+
+    Then organise the relaxed models by which ordering they give up. Some allow a read to pass an earlier write to a different location. Some also allow two writes to be reordered. Some allow any two operations on different locations to be reordered. For each family the tutorial says what a programmer can observe and which mechanism the processor provides to restore order where it matters.
+
+    The practical conclusion is a contract: if a program synchronises every access to shared data properly, it behaves as if the machine were sequentially consistent, whatever the hardware does underneath.
+  impact: |-
+    It is the standard introduction to memory models, and the contract it describes, that programs without data races get sequential consistency, is the one the Java and C++ language standards later adopted.
+  read: |-
+    Sections 1 to 4: sequential consistency, how hardware optimisations violate it, and the first relaxed models. The store-buffer example is the paper's own.
   tracks: [distributed-systems]
 
 
@@ -83,7 +96,20 @@ armstrong-2003:
   year: 2003
   venue: "PhD thesis, Royal Institute of Technology, Stockholm"
   url: "https://erlang.org/download/armstrong_thesis_2003.pdf"
-  why: "The thinking behind Erlang: processes that share nothing, messages only, let it crash, and supervisors that restart what fails."
+  why: "Joe Armstrong's thesis on Erlang: how to build systems that keep running although the software in them contains errors."
+  tier: landmark
+  problem: |-
+    Ericsson built telephone exchanges, which are expected to run for years without stopping, through hardware faults and software upgrades, and through the software's own bugs. The usual approach to reliability is to try to remove every error before shipping. For systems of millions of lines, that had never worked. Errors remained, and in conventional designs one error in one component could corrupt shared state and take everything down.
+  idea: |-
+    Start from the opposite assumption. The software **will** contain errors, so reliability has to come from how the system is structured. The thesis derives the structure in steps.
+
+    A fault must not spread, so components must be **isolated**: lightweight processes that share no memory and can affect each other only by sending messages. A process that meets a situation it cannot handle should not try to repair itself, since its state can no longer be trusted. It should **fail at once**, and visibly. Other processes must be able to **detect** that failure, so processes can be linked, and a linked process is told when its partner dies. Recovery is then done by a different process from the one that failed: a **supervisor**, whose only job is to start its children, watch them and restart them from a known good state. Supervisors are arranged in a tree, so that a failure which a restart does not cure is passed upwards.
+
+    Application code is written for the normal case, and error recovery is kept in one place. The thesis describes the library of standard patterns built on this, and reports on a commercial telephone switch of over a million lines of Erlang built with it.
+  impact: |-
+    "Let it crash" and supervision trees are Erlang's lasting contributions, and the actor frameworks of other languages copied both. The reasoning carries over to distributed systems unchanged: isolate, detect by observing from outside, and recover by restarting from known state. That is how a cluster manager treats a container.
+  read: |-
+    It is long and very readable. Chapters 2 and 4 carry the argument: the requirements and the architecture that follows from them, and the programming techniques. The case study is worth skimming for the numbers.
   tracks: [distributed-systems]
 
 
@@ -318,7 +344,17 @@ coffman-1971:
   year: 1971
   venue: "ACM Computing Surveys"
   url: "https://doi.org/10.1145/356586.356588"
-  why: "Stated the four conditions that must all hold for a deadlock to happen. Every way of preventing one is still explained as breaking one of the four."
+  why: "The survey that organised what was known about deadlock and gave the four necessary conditions by which every remedy is still classified."
+  problem: |-
+    Operating systems of the 1960s shared resources among many jobs, and now and then a set of jobs would stop for ever, each holding something another needed. Papers had described particular deadlocks and particular fixes, in the terms of particular systems. There was no common framework for saying what deadlock is or for comparing remedies.
+  idea: |-
+    Deadlock can arise only when four conditions hold together. **Mutual exclusion**: a resource is held by one task at a time. **Hold and wait**: a task keeps what it holds while it waits for more. **No preemption**: a resource cannot be taken from its holder. **Circular wait**: there is a cycle of tasks, each waiting for a resource held by the next.
+
+    Since all four are necessary, removing any one is sufficient, and that sorts the remedies into three families. **Prevention** designs one condition out of the system, for example by requiring all resources to be requested at once or in a fixed order. **Avoidance** keeps all four possible and examines each request as it is made, granting it only if some order of completion remains for everyone. **Detection and recovery** lets deadlocks happen, finds the cycle in a graph of who waits for whom, and breaks it by aborting or rolling back a task.
+  impact: |-
+    Every textbook treatment of deadlock is this paper's. Lock ordering in concurrent programs is prevention by removing circular wait. Databases use detection: they find a cycle among waiting transactions and abort one. The same analysis applies unchanged to locks held across machines.
+  read: |-
+    The first sections, which state the conditions and the three families. The detailed algorithms for avoidance are of less use today than the classification.
   tracks: [distributed-systems]
 
 
@@ -487,7 +523,20 @@ dijkstra-1965:
   year: 1965
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/365559.365617"
-  why: "One page that stated the mutual exclusion problem and solved it. The field of concurrent programming starts here."
+  why: "The first precise statement of the mutual exclusion problem, with a solution, in one page."
+  tier: landmark
+  problem: |-
+    Computers were beginning to run several processes that shared memory. Programmers knew informally that two processes should not update the same data at once. There was no exact statement of what was required, and so no way to judge whether a proposed scheme worked. An earlier solution, by Dekker, handled two processes. Nothing handled more.
+  idea: |-
+    State the problem so that it can be solved or shown unsolved. There are N processes, each of which repeatedly enters a **critical section**. At most one may be inside at any moment. No assumption may be made about the processes' relative speeds. A process that stops outside its critical section must not block the others. And the processes must not be able to defer to each other for ever: if some of them want to enter, one of them eventually must.
+
+    Dijkstra then gives an algorithm for any N, using only ordinary reads and writes of shared variables, each of which is assumed indivisible, and proves the requirements hold.
+
+    The two kinds of requirement are the lasting part. "Never two inside together" is a statement that something bad never happens. "Someone eventually gets in" is a statement that something good eventually happens. Every concurrent and distributed algorithm since is specified as a pair of this kind, now called safety and liveness.
+  impact: |-
+    It founded the study of concurrent algorithms. The algorithm itself is of historical interest, since hardware now supplies indivisible instructions that make locks simple. The problem statement, and the habit of demanding both properties and proving them, are permanent.
+  read: |-
+    It is a single page, and dense. Read the problem statement carefully and the algorithm once, to see how much care it takes without an atomic test-and-set. Notice that it does not prevent one particular process from being overtaken indefinitely. Fairness came later.
   tracks: [distributed-systems]
 
 
@@ -760,7 +809,20 @@ hoare-1974:
   year: 1974
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/355620.361161"
-  why: "Packaged shared data, its lock and the conditions threads wait for into one unit. The origin of the condition variable."
+  why: "Introduced the monitor: shared data, the lock that guards it and the conditions threads wait for, packaged as one unit."
+  tier: landmark
+  problem: |-
+    Concurrent programs were built from semaphores, which are simple and easy to misuse. Nothing ties a semaphore to the data it is meant to protect. A programmer can forget to acquire it, release it twice, or use one semaphore for both exclusion and waiting, and the errors show up only as rare failures. Operating system code written this way was very hard to get right.
+  idea: |-
+    Borrow the idea of a class. A **monitor** is a collection of data together with the procedures that operate on it, with the rule that only one process may be executing inside the monitor at a time. The exclusion is automatic and tied to the data, so the compiler can ensure the data is never touched from outside.
+
+    For waiting, the monitor has **condition variables**. A process that cannot proceed, say because a buffer is empty, calls `wait` on a condition, which suspends it and releases the monitor so that others can enter. A process that makes the condition true calls `signal`, which resumes one waiter.
+
+    Hoare specifies that the signalled process runs **immediately**, with the signaller stepping aside. The condition is therefore guaranteed still to hold when the waiter resumes, and the waiter does not need to check again. The paper gives proof rules for reasoning about monitors and a series of examples, beginning with the bounded buffer.
+  impact: |-
+    Monitors are the model behind synchronized methods in Java, lock and condition pairs in every threading library, and Python's `with lock:`. The immediate hand-over on signal proved costly to implement and did not survive, as the next paper explains. The structure did.
+  read: |-
+    The first sections: the concept, the bounded buffer, and the definition of wait and signal. Compare the buffer with this page's Step 4 and find the one difference, the `if`.
   tracks: [distributed-systems]
 
 
@@ -770,7 +832,20 @@ hoare-1978:
   year: 1978
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359576.359585"
-  why: "Proposed building programs from processes that share nothing and interact only by sending and receiving. Go's channels follow it closely."
+  why: "Communicating Sequential Processes. Proposes that programs be built from processes that share nothing and interact only by sending and receiving messages."
+  tier: landmark
+  problem: |-
+    Languages of the 1970s offered assignment, conditionals and loops, and treated concurrency and input and output as extras provided by libraries, each with its own conventions: semaphores, monitors, coroutines, procedure calls between tasks. Shared variables guarded by these mechanisms were hard to reason about. Hoare asked whether one simple primitive could take their place.
+  idea: |-
+    Make **communication** the primitive. A program is a set of sequential processes running in parallel with **no shared variables**. One process outputs a value to another, and the other inputs it. The two actions are a single event: whichever is ready first waits for its partner, and then both proceed. There is no buffer between them unless the programmer writes a process to act as one.
+
+    To let a process wait for several possible communications at once, the paper combines input with **guarded commands**: a list of alternatives, each guarded by a condition and an input, of which one that is ready is chosen.
+
+    With these few constructs, the paper writes out the standard problems of the day, among them the bounded buffer, a semaphore, the dining philosophers and a prime sieve, each as a short network of processes.
+  impact: |-
+    Go's channels and `select`, and similar features in other languages, follow this paper closely, and the mathematical theory that Hoare later built on it is used to verify concurrent designs. The advice "do not communicate by sharing memory; share memory by communicating" is a summary of it. This is the same Hoare who wrote the monitors paper four years earlier. He had worked on both sides of the question.
+  read: |-
+    The first three sections: the concepts, the notation and the examples. The notation is of its time and takes a few minutes. Read the bounded buffer and the dining philosophers and compare them with the lock-based versions on the earlier pages.
   tracks: [distributed-systems]
 
 
@@ -994,7 +1069,20 @@ lamport-1979:
   year: 1979
   venue: "IEEE Transactions on Computers"
   url: "https://doi.org/10.1109/TC.1979.1675439"
-  why: "Two pages that defined sequential consistency: the result must match some one-at-a-time order of all the operations."
+  why: "Two pages that define sequential consistency: what a multiprocessor must do for programs to behave as programmers expect."
+  tier: landmark
+  problem: |-
+    Processor designers were making individual processors faster with techniques that complete operations out of order, as long as a single program could not tell. Lamport's warning was that this is not enough once processors share memory. Each processor can be correct, taken alone, while the machine as a whole produces results that no programmer would consider possible.
+  idea: |-
+    A definition of correct. A multiprocessor is **sequentially consistent** if the result of any execution is the same as if the operations of all the processors had been executed in some single sequence, with each processor's operations appearing in that sequence in the order its program specifies.
+
+    This is the model programmers carry in their heads: the threads' steps are shuffled together like cards, each thread's own steps staying in order. The paper shows a mutual exclusion protocol in two lines per process that works under this definition, and fails if each processor merely looks correct in isolation, because both can read before either write has taken effect.
+
+    It then gives two requirements that are sufficient to achieve the property: each processor issues its memory requests in program order, and all requests to one memory location are served in a single queue in arrival order.
+  impact: |-
+    Processors since have deliberately not met the condition, for speed, which is why memory models, fences and the rules about synchronisation exist. The definition outlived its context. Sequential consistency is one of the standard consistency models for replicated storage, one step below linearizability, and the example in this paper is the usual test for whether a system provides it.
+  read: |-
+    Both pages. The definition is one sentence, and the two-process example is the same one that opens this page.
   tracks: [distributed-systems]
 
 
@@ -1070,7 +1158,20 @@ lampson-1980:
   year: 1980
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/358818.358824"
-  why: "What happened when monitors were built into a real operating system. The source of the rule that a woken thread must check its condition again."
+  why: "What happened when monitors were built into a real language and used for a real operating system. The source of the rule \"always wait in a loop\"."
+  tier: landmark
+  problem: |-
+    Hoare's monitors were an elegant idea that had been tried only in small systems. At Xerox, the Mesa language and the Pilot operating system were to use them for everything, in tens of thousands of lines of code. Many questions the original paper left open now needed answers. What happens when a process inside a monitor calls another monitor? How are processes created? What exactly does signalling mean when processes have priorities?
+  idea: |-
+    The paper reports the answers they arrived at. The best known concerns signalling. Hoare's rule, that the signalled process runs at once, forces an extra process switch on every signal and constrains the scheduler. Mesa changed the meaning: `notify` is a **hint**. The waiting process becomes ready to run, re-enters the monitor at some later time like any other process, and must **recheck its condition**, because another process may have got in first. Waiting is therefore always written as a loop.
+
+    The weaker meaning brought benefits. A waiter can be woken by a timeout, or by a `broadcast` that wakes every waiter when it is not known which of them can proceed, and the program remains correct, since each rechecks.
+
+    The paper also describes problems found only by building: deadlocks through nested monitor calls, and **priority inversion**, where a high-priority process waits for a monitor held by a low-priority one that cannot get processor time.
+  impact: |-
+    Mesa semantics are the semantics of condition variables in every system in use: POSIX threads, Java, Python, Go. The paper is also a model of a kind of writing the field depends on. Here is an elegant idea, and here is what we had to change to make it work.
+  read: |-
+    The section on monitors, and within it the discussion of wait and notify, which is where the loop comes from. The passages on what went wrong in practice are as instructive as the design.
   tracks: [distributed-systems]
 
 
@@ -1098,7 +1199,20 @@ lu-2008:
   year: 2008
   venue: "ASPLOS"
   url: "https://doi.org/10.1145/1346281.1346323"
-  why: "A study of 105 real concurrency bugs in four large programs. Most fell into two simple patterns, and most needed only two threads to trigger."
+  why: "A study of 105 real concurrency bugs in large open-source programs. Shows that most fall into a few simple patterns, and that real bugs look like textbook ones."
+  tier: landmark
+  problem: |-
+    Research on finding concurrency bugs was guided by assumptions about what such bugs look like, chiefly that they are data races and that the cure is to add a lock. Nobody had examined a large sample of bugs from real software to check. If the assumptions were wrong, tools were looking in the wrong places.
+  idea: |-
+    Read the bugs. The authors took 105 concurrency bugs, chosen at random from the bug databases of MySQL, Apache, Mozilla and OpenOffice, and studied each with its discussion and its fix: 74 that were not deadlocks and 31 that were.
+
+    The findings were specific enough to act on. Almost all of the non-deadlock bugs, about 97%, were one of two patterns. An **atomicity violation**: a group of accesses that the programmer intended as one unit was interleaved with another thread, as in the lost update. Or an **order violation**: the programmer assumed that one thing always happens before another, such as initialisation before use, and nothing enforced it. Order violations were about a third, and were not the kind of bug that data race detectors of the time looked for.
+
+    Almost all of the bugs, 96%, could be triggered with **two threads**. Most, 92%, could be triggered by forcing an order on at most **four memory accesses**. A third of the non-deadlock bugs involved more than one variable. And adding or changing a lock was the fix in only about a quarter of the non-deadlock cases. Most were fixed in other ways, and a number of first attempts at a fix were themselves wrong.
+  impact: |-
+    It redirected testing and detection research towards atomicity and order violations and justified tools that explore the orderings of a few accesses between two threads, since that is where the bugs are. For a programmer it carries a practical message: the small examples are the real thing, and the difficulty is finding the one bad interleaving among the many.
+  read: |-
+    The summary of findings near the start, then the examples of each pattern, which are short excerpts from real code. The sections on how bugs were fixed are sobering and worth the time.
   tracks: [distributed-systems]
 
 
@@ -1131,7 +1245,19 @@ michael-1996:
   year: 1996
   venue: "PODC"
   url: "https://doi.org/10.1145/248052.248106"
-  why: "A queue that many threads can use with no lock, built from compare-and-swap. The design behind Java's ConcurrentLinkedQueue."
+  why: "The Michael and Scott queue: a first-in, first-out queue that many threads can use at once with no lock, built from compare-and-swap. The standard lock-free queue."
+  problem: |-
+    A queue shared between threads is among the most used concurrent structures. Protecting it with a lock is simple, and a thread that is paused while holding the lock stalls every other user. Lock-free queues had been published, and several were later found to be incorrect, or needed unusual hardware, or performed poorly.
+  idea: |-
+    Represent the queue as a linked list with a head pointer, a tail pointer and a permanent dummy node at the front, so that the list is never empty and the two ends rarely interfere.
+
+    Adding an item takes two changes: link the new node after the last one, then move the tail pointer to it. They cannot be done in one instruction, so between them the tail pointer lags by one node. The algorithm makes that state harmless. Any thread, adding or removing, that sees the tail lagging **advances it itself** before continuing. This is called helping. No thread ever waits for another to finish, so a paused thread blocks nobody.
+
+    Every pointer is stored with a counter that is incremented on each change, and compare-and-swap checks both, which defeats the ABA problem. The paper also gives a simpler queue with two locks, one for each end, for machines without a suitable compare-and-swap.
+  impact: |-
+    It is the algorithm behind the standard concurrent queue of the Java library and many others, and the usual first example of helping, the technique by which lock-free algorithms tolerate a thread stopped halfway through an operation.
+  read: |-
+    The pseudocode fits on one page and is the paper. Trace an add and a remove by hand, then trace an add that is interrupted between its two steps, with another thread arriving in the gap.
   tracks: [distributed-systems]
 
 
@@ -1323,7 +1449,19 @@ sewell-2010:
   year: 2010
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/1785414.1785443"
-  why: "A small, precise model of what x86 processors really do with memory: every core has a store buffer, and that explains the surprises."
+  why: "A precise model of what x86 processors actually do with memory, tested against real hardware. It comes down to one mechanism: a store buffer for each core."
+  problem: |-
+    Programmers of concurrent code on x86 had to rely on the vendors' manuals, which described memory ordering in informal prose. The descriptions were ambiguous, changed between revisions, and at times permitted behaviour that broke working software or forbade behaviour that real processors exhibited. Nobody could say for certain what a given short program might do.
+  idea: |-
+    Write a model that is both exact and simple enough to keep in your head, and check it. In the **x86-TSO** model, each hardware thread has a first-in, first-out **store buffer**. A write goes into the buffer. A read first looks in its own thread's buffer for the newest write to that address, and otherwise reads shared memory. Buffered writes are moved to memory one at a time, in order, at unpredictable moments. Certain instructions, including locked ones, wait for the buffer to empty first.
+
+    Everything a program can observe follows from that. A thread always sees its own writes. Another thread may not see them yet. All threads agree on the order in which writes reach memory.
+
+    The authors stated the model formally and tested it with a large collection of small programs, run many times on real Intel and AMD processors, comparing what was observed with what the model permits.
+  impact: |-
+    x86-TSO is how x86 concurrency is taught, and the model that verified compilers and concurrent algorithms are checked against. It showed that a commercial processor's behaviour could be pinned down rigorously, and the same methods were then applied to the weaker models of ARM and POWER.
+  read: |-
+    The introduction and the description of the abstract machine, with its examples. It is written to be usable by programmers. This page's program is a small version of the model.
   tracks: [distributed-systems]
 
 

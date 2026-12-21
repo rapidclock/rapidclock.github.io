@@ -115,6 +115,15 @@ The rest of this track is about that world. Every tool from this stage returns i
 **In Python.** Message passing is how Python has long worked around its global lock. `multiprocessing` runs separate processes that share no memory and talk through queues and pipes. `asyncio` runs many tasks on one thread, switching only at an `await`, which is the same idea as the `yield` in this stage's hand-made scheduler. With `asyncio` two tasks can never be in the middle of the same statement at once, but anything that spans an `await` can still be interleaved, so every bug in Step 6 is still possible. For more on the tools themselves, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
 </div>
 
+## What people get wrong
+
+- **"No shared memory means no race conditions."** It means no *data* races. An answer that is out of date by the time you act on it is still a race, and "ask for the balance, then withdraw" has one however the messages are sent.
+- **"Actors cannot deadlock."** Two actors that each wait for the other's reply before reading their mailbox are deadlocked exactly as two threads with two locks are.
+- **"A mailbox can absorb any amount of work."** An unbounded mailbox is an unbounded queue, with the same failure: a slow actor accumulates messages until memory runs out. Bounded channels push back, and unbounded mailboxes need another form of flow control.
+- **"Message passing is slower than locks, so use locks."** Copying a message costs something. So does every thread queueing on one lock. The useful question is which design you can still reason about when it has grown.
+- **"Catch every error and carry on."** A process in an unknown state does more damage than a dead one. Letting it die and having a supervisor restart it from a known state is simpler and, in practice, more reliable.
+- **"Actors on one machine are already a distributed system."** One step short. On one machine a sent message always arrives, in order, and everything fails together. Take those three guarantees away and you have the rest of this track.
+
 ## Try it yourself
 
 {% include viz.html type="actors" %}
@@ -354,16 +363,6 @@ deposit 50 and withdraw 50 from two senders: withdrawal refused in 497 of 1000 s
 
 A hundred deposits give 100 in every schedule, with no lock in the program. The second line is the race that remains: about half the time the withdrawal arrives before the money does.
 
-## The papers
-
-{% include paper.html id="hoare-1978" %}
-
-Hoare proposed that input and output between processes should be a basic building block of programming, as fundamental as assignment or a loop. A program is a set of sequential processes with no shared variables. They interact only by one sending and another receiving, and both wait until the other is ready. He showed that the classic problems of the time, including the bounded buffer and the dining philosophers, come out short and clear in this style. Go's channels and `select` statement follow it closely, forty years later. Notice that this is the same Hoare who wrote the monitors paper four years earlier: he had worked on both sides of the shared-memory question.
-
-{% include paper.html id="armstrong-2003" %}
-
-Joe Armstrong's thesis explains the thinking behind Erlang, built at Ericsson for telephone exchanges that were not allowed to stop. Its starting point is that software will always contain errors, so a reliable system must keep working when part of it fails. From that he derives the rules: processes share nothing, so one cannot corrupt another; they communicate only by messages; a process that hits an error should die at once; and other processes, arranged in a tree of supervisors, detect the death and restart it. He reports on a production switch of over a million lines of Erlang built this way. The thesis is long but very readable, and chapters 2 and 4 carry the argument.
-
 ## Where it shows up
 
 - **Erlang and Elixir systems,** including WhatsApp's servers and the RabbitMQ message broker.
@@ -372,6 +371,12 @@ Joe Armstrong's thesis explains the thinking behind Erlang, built at Ericsson fo
 - **Redis** handles commands on a single thread, one after another, which is why its operations need no locks.
 - **Microservices.** Services that own their data and talk through requests or a message queue are actors at a larger size, with all of Step 6's problems.
 - **The replicated state machine** at the centre of [Paxos and Raft](/distributed-systems/consensus/replicated-log/) is one owner applying one message at a time.
+
+## The papers
+
+{% include paper.html id="hoare-1978" %}
+
+{% include paper.html id="armstrong-2003" %}
 
 ## Limits
 

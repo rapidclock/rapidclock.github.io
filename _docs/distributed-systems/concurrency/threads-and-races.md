@@ -99,6 +99,15 @@ Take any one away and the race is gone. The rest of this stage is three ways of 
 **Python and the GIL.** The standard Python interpreter has a global interpreter lock (GIL) that lets only one thread run Python code at a time. That does not make `counter += 1` safe in principle: the statement is several interpreter instructions, and the interpreter can switch threads between instructions. In practice, since Python 3.10 the interpreter only switches at certain points, so a simple loop of increments almost never shows the bug. It is hidden, not fixed. The free-threaded build of Python, experimental in 3.13 and officially supported as an option since 3.14, has no GIL and runs threads truly in parallel, and there the same loop loses updates readily. The programs on these pages act as their own scheduler, so that every interleaving can be produced on demand in any Python.
 </div>
 
+## What people get wrong
+
+- **"One line of code is one step."** `counter = counter + 1` is a read, an add and a write, and the scheduler may stop a thread between any two of them. What counts as a step is decided by the machine, never by how the source is laid out.
+- **"It passed ten thousand runs, so it is correct."** Those runs sampled the interleavings your machine's scheduler happens to produce. The bad ones are rare there and still exist. Testing shows a race is present. It cannot show one is absent.
+- **"Races need multiple cores."** One core switching between two threads is enough. The bug is in the order of steps, and a single core can produce every order.
+- **"Python has the GIL, so my threads are safe."** The GIL makes each interpreter instruction indivisible. Your statement is several instructions, and a check followed by an action is several statements.
+- **"Each access is protected, so the code is safe."** Check-then-act is two safe accesses with a gap between them. The unit that must be indivisible is the decision together with what it decides.
+- **"Sharing is the problem."** Sharing *changing* data without coordination is. Ten threads reading the same immutable object need nothing at all, which is why so much of this track turns state into data that is never modified.
+
 ## Try it yourself
 
 {% include viz.html type="race" %}
@@ -292,12 +301,6 @@ Output:
 
 Chosen evenly, 9 schedules in 10 are wrong. A real scheduler picks the two good ones nearly every time, which is what makes the bug so hard to catch.
 
-## The paper
-
-{% include paper.html id="lu-2008" %}
-
-Most writing about concurrency bugs is theory. This paper is fieldwork. The authors read through 105 concurrency bugs that had been found and fixed in four large open-source programs, including MySQL and the Apache web server, and asked what they had in common. Three of their findings are worth carrying with you. Almost all of the bugs that were not deadlocks (threads stuck waiting for each other, the subject of the next page) fell into just two patterns: a group of steps that was meant to be indivisible and was not (the lost update above), or two steps that were assumed to happen in a certain order and did not. Nearly all of the bugs needed only two threads to trigger. And most could be triggered by forcing a specific order on a handful of memory accesses. In other words, real concurrency bugs look like the small examples on this page. The trouble is finding the one bad interleaving among millions.
-
 ## Where it shows up
 
 - **Lost updates in web apps.** Two requests read a row, change it in memory and write it back. The page on [isolation levels](/distributed-systems/transactions/isolation/) is about this bug inside a database.
@@ -305,6 +308,12 @@ Most writing about concurrency bugs is theory. This paper is fieldwork. The auth
 - **Counters and caches.** Hit counters, connection pools and "load it if it is not cached yet" code are where most first races are found.
 - **Retries arriving together.** On the [retries page](/distributed-systems/foundations/retries-and-idempotency/), two copies of one request race to insert the same key.
 - **Distributed systems.** Replace "thread" with "server" and "scheduler" with "network", and every page after this stage is about interleavings you do not control.
+
+## The paper
+
+Most writing about concurrency bugs is theory. This paper is fieldwork.
+
+{% include paper.html id="lu-2008" %}
 
 ## Limits
 
@@ -332,4 +341,9 @@ Most writing about concurrency bugs is theory. This paper is fieldwork. The auth
 <details class="check">
 <summary>A program has ten threads that all read the same configuration object and never change it. Is there a race?</summary>
 <p>No. A race needs shared data that at least one thread changes. Data that is only read is safe to share without any coordination.</p>
+</details>
+
+<details class="check">
+<summary>Three threads each run the three-step increment once. How many interleavings are there, and what is the smallest possible final value?</summary>
+<p>Nine steps, three per thread: 9! / (3! × 3! × 3!) = 1,680 interleavings. The smallest final value is 1: all three read 0 before any of them writes, and each then writes 1. From 20 orderings to 1,680 for one extra thread is why reasoning by listing cases stops working almost at once.</p>
 </details>

@@ -111,6 +111,15 @@ A bounded buffer of size N can be built from two semaphores, one counting free s
 
 In practice you rarely write this by hand. Every language ships a thread-safe bounded queue that contains exactly this logic: `queue.Queue(maxsize=...)` in Python, a buffered channel in Go, `ArrayBlockingQueue` in Java. The reason to build it once is to understand what a blocking `get()` is doing, why `maxsize` matters, and what has gone wrong when a program hangs with every thread waiting.
 
+## What people get wrong
+
+- **"A notify hands the item to the waiter."** It only makes the waiter runnable. Before it gets the lock back, another thread may take the item, so the waiter must look again.
+- **"`if` is fine, since there is only one consumer."** Today. The second consumer arrives in a later change, far from this code, and many systems may also wake a waiter for no reason. Waiting in a `while` loop costs nothing and is always right.
+- **"Sleeping a little and checking again is good enough."** It trades wasted work against delay and gets neither right. A condition variable wakes the thread at the moment something changed and costs nothing while nothing has.
+- **"Notify is remembered until someone waits."** A notify with nobody waiting is lost. That is why the condition lives in shared state checked under the lock, and the notify is only a prompt to check it.
+- **"An unbounded queue is the safe default, because nothing is ever refused."** It hides overload until memory runs out, and by then every request in it is hours old. A bound is how a slow consumer tells a fast producer to slow down.
+- **"A semaphore is just a lock that counts."** A lock has an owner, and only the owner may release it. A semaphore's permits can be released by any thread, which makes it right for limiting concurrency and for signalling, and easy to misuse as a mutex.
+
 ## Try it yourself
 
 {% include viz.html type="bounded-buffer" %}
@@ -387,16 +396,6 @@ first failing seed with 'if': 6
 
 With `if`, about 7% of random schedules end with a consumer taking from an empty buffer. With `while`, none do. The failing seed can be replayed as often as needed, which a real threading bug never allows.
 
-## The papers
-
-{% include paper.html id="hoare-1974" %}
-
-Hoare's paper introduced the monitor as a way to structure concurrent programs: put the shared data, the lock that guards it and the conditions threads wait for into one unit, so that the compiler can make sure the data is never touched without the lock. It includes the bounded buffer as its first example, almost exactly as in Step 4. In Hoare's version, a notify hands the lock directly to the woken thread, which runs at once, so the condition is guaranteed to still hold and an `if` is enough. That guarantee turned out to be expensive to implement, which is where the next paper comes in.
-
-{% include paper.html id="lampson-1980" %}
-
-Lampson and Redell built monitors into Mesa, a language used for a real operating system at Xerox, and reported what they had to change. Their main change is the one every system uses today: notify is only a hint. The woken thread joins the queue for the lock like anyone else, and must recheck its condition when it finally runs. This is the origin of "always wait in a loop". The paper is a good example of a kind of writing this field depends on: here is an elegant idea, here is what happened when we built it. It also describes priority inversion, years before the Mars Pathfinder made it famous.
-
 ## Where it shows up
 
 - **Thread-safe queues** in every language are bounded buffers with this logic inside.
@@ -404,6 +403,12 @@ Lampson and Redell built monitors into Mesa, a language used for a real operatin
 - **Connection pools and rate limits** are semaphores: a fixed number of permits, and callers wait for one.
 - **Go channels** are a bounded buffer offered as a language feature, which the [next page](/distributed-systems/concurrency/message-passing/) builds on.
 - **Backpressure in distributed systems.** TCP's flow control, bounded queues in front of services and Kafka consumers that fall behind are the same idea across machines. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
+
+## The papers
+
+{% include paper.html id="hoare-1974" %}
+
+{% include paper.html id="lampson-1980" %}
 
 ## Limits
 
