@@ -1,8 +1,8 @@
 ---
 title: "Fine-Tuning and LoRA"
-description: "When prompting is not enough, you can change the weights. Full fine-tuning is expensive and heavy; LoRA gets most of the benefit by training a tiny add-on. Learn how it works and when to reach for it."
+description: "When prompting is not enough, you can change the weights. See why full fine-tuning is heavy, what it means for a change to be low-rank, and how LoRA trains 0.4% of the numbers for the same result. Build it, and find where it stops working."
 level: Intermediate
-time: 15 min
+time: 20 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
 next:
@@ -13,53 +13,106 @@ papers:
 
 ## The problem
 
-You need a model that writes in your company's support style, or classifies your internal ticket types, or speaks a dialect it handles poorly. Prompting gets you part of the way. Full fine-tuning updates every weight: for a 70-billion-parameter model that means 140 GB of gradients and optimiser state on top of the model, and a separate 140 GB copy of the model for every customer or task.
+You need a model that writes in your company's support style, or sorts tickets into your internal categories, or handles a dialect it is poor at. A better prompt gets you part of the way and then stops.
+
+The direct fix is **fine-tuning**: keep training the model on your examples. For a 70-billion-parameter model, count what that takes.
+
+- **Memory.** The weights alone are 140 GB. Training needs a gradient for every weight, and the optimiser keeps more numbers per weight on top. Several times 140 GB.
+- **Storage.** The result is a new 140 GB model. One per customer, or per task.
+- **Risk.** Every weight moved, so anything the model could do may have been disturbed.
+
+All that, to teach a model a tone of voice. The change you want is small. The machinery for making it is not.
 
 ## Building the idea
 
 ### Step 1: Decide whether to change weights at all
 
-Try in this order: a better prompt with examples; retrieval ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)) if the gap is *knowledge*; fine-tuning if the gap is *behaviour, style or a narrow skill* and you have at least a few hundred good examples. Fine-tuning is a poor way to add facts and a good way to change habits.
+Try things in this order, and stop at the first that works.
 
-### Step 2: Full fine-tuning
+1. **A better prompt**, with instructions and a few examples.
+2. **Retrieval** ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)), if what is missing is *knowledge*: your product catalogue, last week's policy.
+3. **Fine-tuning**, if what is missing is *behaviour*: a style, a format, a narrow skill, and you have at least a few hundred good examples.
 
-Continue training on your data with a small learning rate ([Training in Practice](/ai/neural-networks/training-in-practice/)). It works, it is costly, and it risks **catastrophic forgetting**: the model improves on your task and degrades elsewhere.
+The rule of thumb: fine-tuning is a poor way to add facts and a good way to change habits. Facts change, and you cannot easily remove one from weights. Habits are exactly what training shapes.
 
-### Step 3: The observation behind LoRA
+### Step 2: Full fine-tuning, and what it costs
 
-When a large model is fine-tuned, the *change* to each weight matrix turns out to be simple: it can be approximated well by a matrix of very low **rank** ([Clustering and PCA](/ai/ml/clustering-and-pca/)), meaning it is the product of a tall thin matrix and a short wide one.
+Full fine-tuning continues training on your data with a small learning rate ([Training in Practice](/ai/neural-networks/training-in-practice/)). It works. It costs the memory and storage counted above, and it risks **catastrophic forgetting**: the model improves on your task and gets worse at things your examples never mentioned, because nothing held those weights in place.
+
+### Step 3: What does the change look like?
+
+Here is the question that leads to a better method. After full fine-tuning, subtract the old weights from the new. What is left is the *change*. Does it have any structure?
+
+First, a way to describe structure. The simplest possible change to a layer is a single rule: "when the input looks like *this*, push the output *that way*". One input pattern, one output direction. Written as a matrix, that is a column times a row, and it is said to have **rank** 1. A change made of two such rules has rank 2, and so on. A full 4,096×4,096 matrix can hold 4,096 independent rules.
+
+The program fine-tunes a small layer on a new task and then measures how strongly its change acts along each independent direction:
+
+```text
+full fine-tuning: error 0.0000; strength of its change along the top 4 directions: [1.22 0.86 0.   0.  ]
+```
+
+Two directions, then nothing. All 4,096 weights were free to move, and what they did amounts to two rules.
+
+The program's task was built to need exactly two. The surprise in the LoRA paper is that real fine-tuning behaves the same way: the changes it makes to a large model's matrices are close to very low rank, often well under 10. It makes sense once said. The pretrained model already has the features. A new style or task mostly needs a few of them re-routed, not everything relearned.
 
 ### Step 4: Train only the change, in factored form
 
-Freeze the original matrix `W`. Beside it, add `B @ A`, where `A` has `r` rows and `B` has `r` columns, with `r` small (4 to 64). The layer computes `x @ (W + B @ A)`. Train only `A` and `B`. Start `B` at zero so the model is unchanged at step zero.
+If the change is going to be a few rules, store and train it as a few rules.
+
+Freeze the original matrix `W`. Beside it, add two thin matrices: `A` with `r` rows, the input patterns to look for, and `B` with `r` columns, the output directions to push. Their product `B @ A` is a full-size matrix of rank at most `r`. The layer now computes with `W + B @ A`, and only `A` and `B` are trained.
+
+Start `B` at zero. Then `B @ A` is zero and the model begins exactly as the pretrained one. `A` starts small and random. (Start both at zero and nothing ever moves. The build shows why.)
+
+This is **LoRA**, low-rank adaptation. On the same task as before:
+
+```text
+LoRA, rank 2:     error 0.0000
+```
+
+The same result as full fine-tuning, with `W` untouched.
 
 ### Step 5: Count
 
-For one 4,096×4,096 matrix at rank 8: 65,536 trainable numbers in place of 16.8 million, 0.39%. In the program's small example, a rank-2 adapter of 256 numbers brings the error from 0.0355 to zero on a task that needed a low-rank change, with the 4,096 original weights untouched.
+```text
+trained numbers: full 4096, LoRA 256 (6.2%)
+one 4096 x 4096 matrix at rank 8: 65,536 instead of 16,777,216 (0.39%)
+```
+
+The saving grows with the size of the matrix, because a thin matrix grows with the width and a full one with its square. At real scale it is a factor of hundreds per matrix, and adapters are usually put on only some matrices. The LoRA paper adapted GPT-3 with 10,000 times fewer trained parameters.
 
 ### Step 6: What you get
 
-Training needs a fraction of the memory. The result is a small file (megabytes) you can store per customer and swap at run time over one shared base model. And after training you can **merge**: compute `W + B @ A` once and the model has its original shape and speed.
+- **Cheap training.** Gradients and optimiser state are needed only for `A` and `B`.
+- **A small file.** The adapter is megabytes, not 140 GB. Store one per customer and keep a single copy of the base model in memory, swapping adapters per request.
+- **No cost at run time.** After training, compute `W + B @ A` once and store it in place of `W`. This is **merging**. The model has its original shape and speed.
+- **Less forgetting.** The base weights never moved, and the change is confined to a few directions.
 
-### Step 7: QLoRA and friends
+### Step 7: Where it stops working
 
-Load the frozen base in 4-bit precision ([Efficient Inference](/ai/frontier/efficient-inference/)) and train LoRA adapters on top; a model that needed a data-centre GPU can be adapted on a single consumer card. Variants (DoRA, rank-stabilised LoRA) adjust details; the idea is unchanged.
+The rank is a hard limit on what the adapter can express. Give the same task a rank-1 adapter:
 
-### Step 8: At the frontier
+```text
+LoRA, rank 1:     error 0.0117
+```
 
-Hosted fine-tuning APIs for large models use adapter methods like this under the hood. The largest providers also offer reinforcement fine-tuning, where you supply a grader instead of examples ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/), [Reasoning Models](/ai/frontier/reasoning-models/)).
+It learns one of the two rules and stalls. And if the task needs a change that is not low-rank at all, a small adapter barely helps: with a full-rank change in the program, rank 2 moves the error from 0.0159 only to 0.0140.
 
-## The paper
+In practice that is the difference between teaching a habit and teaching a subject. A tone, a format or a classification scheme is a few rules. A new language or a new field of knowledge is not.
 
-{% include paper.html id="hu-2021" %}
+### Step 8: In practice
 
-**The problem they had.** Fine-tuning GPT-3-sized models per task was impractical to train and to deploy.
+**QLoRA** loads the frozen base in 4-bit precision ([Efficient Inference](/ai/frontier/efficient-inference/)) and trains LoRA adapters on top, so a model that needed a data-centre GPU can be adapted on one consumer card. Variants such as DoRA adjust details. The idea is unchanged.
 
-**The idea.** Hypothesise that the weight update has low "intrinsic rank", and parameterise it as a product of two small matrices. On GPT-3 it matched full fine-tuning with 10,000 times fewer trainable parameters and no added inference latency.
+Hosted fine-tuning services for large models use adapter methods like this underneath. Some also offer reinforcement fine-tuning, where you supply a grader in place of examples ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)).
 
-**What to read.** Sections 1 and 4.1, and figure 1. Section 7 investigates what rank is needed (often 1 to 8 is enough).
+## What people get wrong
 
-**What it changed.** It made customising large models affordable, and it is the reason model hubs host hundreds of thousands of adapters.
+- **"Fine-tune the model on our documents so it knows them."** That is a knowledge gap. Use retrieval. Fine-tuning on documents gives a model that sounds like your documents and still gets their facts wrong.
+- **"LoRA is an approximation, so it is a worse fine-tune."** When the needed change is low-rank it is the *same* fine-tune, as the program shows. It is worse only when the rank is too small for the task.
+- **"A higher rank is always better."** A higher rank can express more, costs more, and overfits a small dataset more easily. Start low and raise it only if training plateaus.
+- **"An adapter slows the model down."** Merged, it adds nothing. Unmerged, it adds a small extra multiplication, which is the price of swapping adapters per request.
+- **"An adapter can be moved to a newer base model."** It is a correction to one specific set of weights. On any other weights it is noise.
+- **"Fine-tuning is the first thing to try."** It is the third. A prompt costs nothing and can be changed in a minute.
 
 ## Try it yourself
 
@@ -81,92 +134,126 @@ Three 16 × 16 matrices, shaded teal for positive numbers and rose for negative.
 
 ## Build it by hand
 
-**What you will have at the end.** A frozen weight matrix adapted to a new task by training 256 numbers instead of 4,096, with gradients worked out by hand.
+You will fine-tune a layer the full way and look at the change it made, then get the same result by training two thin matrices beside the frozen layer, count what was trained, and merge. About 50 lines of NumPy.
 
-**Before you start.** [Training in Practice](/ai/neural-networks/training-in-practice/). [NumPy for this track](/ai/math/numpy/), build 6.
+You need [Linear Regression](/ai/ml/linear-regression/) for the gradient of a squared error, and [NumPy for this track](/ai/math/numpy/), builds 3 and 4.
 
-### Build 1: A pretrained layer and a new task
+### Build 1: Measure how far a layer is from the task
+
+```python
+D = 64                                                   # the layer maps 64 numbers to 64 numbers
+
+def test_error(W, W_target, rng):
+    """How far is this layer from the behaviour the task needs, on inputs it has not seen?"""
+    X = rng.normal(0, 1, (2000, D))
+```
+
+The layer is a 64×64 matrix `W`. The task is another matrix `W_target`. The error is how differently they treat fresh random inputs.
+
+### Build 2: Full fine-tuning
+
+```python
+def full_finetune(W, X, Y, steps=3000, lr=0.02):
+    """Ordinary fine-tuning: every one of the D x D weights is trained."""
+    W = W.copy()
+    for _ in range(steps):
+        error = X @ W.T - Y
+        W -= lr * 2 * error.T @ X / len(X)
+    return W
+```
+
+Gradient descent on every entry of `W`. `error.T @ X` is the gradient of the squared error with respect to the whole matrix, 4,096 numbers.
+
+### Build 3: LoRA
+
+```python
+def lora_finetune(W, X, Y, rank, rng, steps=3000, lr=0.02):
+    """LoRA: W stays frozen. Only the thin matrices A and B are trained."""
+    A = rng.normal(0, 0.01, (rank, D))                   # small random start
+    B = np.zeros((D, rank))                              # zero: the model is unchanged at step 0
+    for _ in range(steps):
+        error = X @ (W + B @ A).T - Y                    # W is used and never updated
+        grad_delta = 2 * error.T @ X / len(X)            # gradient for a full D x D change...
+        grad_B, grad_A = grad_delta @ A.T, B.T @ grad_delta   # ...routed into the two thin matrices
+        B -= lr * grad_B
+        A -= lr * grad_A
+    return A, B
+```
+
+Compare the loop with Build 2. The forward pass uses `W + B @ A` where Build 2 used `W`. `grad_delta` is the *same* gradient as before, the one a full update would use. The next line routes it into the thin matrices by the chain rule: `B`'s gradient is `grad_delta @ A.T` and `A`'s is `B.T @ grad_delta`.
+
+That line also shows why both cannot start at zero. `B`'s gradient is multiplied by `A`, and `A`'s by `B`. If both are zero, both gradients are zero for ever.
+
+### Build 4: Run the experiment
 
 ```python
 rng = np.random.default_rng(0)
-d, rank = 64, 2
-W = rng.normal(0, 1, (d, d)) / np.sqrt(d)            # pretrained weights: frozen
-shift = rng.normal(0, 1, (d, 2)) @ rng.normal(0, 1, (2, d)) / d
-W_target = W + shift                                 # the behaviour the new task needs
+W = rng.normal(0, 1, (D, D)) / np.sqrt(D)            # the pretrained layer
+change = rng.normal(0, 1, (D, 2)) @ rng.normal(0, 1, (2, D)) / D
+W_target = W + change                                # what the new task needs: a rank-2 change
+print(f"before any training, error on the new task: {test_error(W, W_target, rng):.4f}")
 
-X = rng.normal(0, 1, (512, d))
+X = rng.normal(0, 1, (512, D))                       # 512 examples of the new task
 Y = X @ W_target.T
-```
 
-`W` stands for one weight matrix of a trained model. The new task needs slightly different behaviour, `W_target`, and the difference between them is built from two thin matrices, so it has **rank** 2: every row of the change is a mixture of just two patterns. That is the bet LoRA makes about real fine-tuning: the change a task needs is simple even when the model is large. `X` and `Y` are example inputs and the outputs the task wants.
+full = full_finetune(W, X, Y)
+sizes = np.linalg.svd(full - W, compute_uv=False)    # how many directions did the change use?
+print(f"full fine-tuning: error {test_error(full, W_target, rng):.4f}; "
+      f"strength of its change along the top 4 directions: {np.round(sizes[:4], 2)}")
 
-### Build 2: Two thin matrices beside the frozen one
-
-```python
-A = rng.normal(0, 0.01, (rank, d))                   # trainable, small random start
-B = np.zeros((d, rank))                              # trainable, starts at zero: no change at first
-before = np.mean((X @ W.T - Y) ** 2)
-```
-
-Leave `W` alone. Add a correction `B @ A`, where `A` is `(rank, d)` and `B` is `(d, rank)`. `B` starts at zero, so at first the correction is zero and the model behaves exactly as before.
-
-### Build 3: Train only the correction
-
-```python
-for _ in range(2000):
-    error = X @ (W + B @ A).T - Y                    # W is used but never updated
-    grad_delta = 2 * error.T @ X / len(X)            # gradient for the full d x d update...
-    grad_B, grad_A = grad_delta @ A.T, B.T @ grad_delta   # ...routed into the two thin matrices
-    B -= 0.02 * grad_B
-    A -= 0.02 * grad_A
-after = np.mean((X @ (W + B @ A).T - Y) ** 2)
-```
-
-The layer's output uses `W + B @ A`, and only `A` and `B` are updated. `grad_delta` is the gradient the full matrix would have received; the chain rule routes it into the two factors: `B` gets it times `A` transposed, `A` gets `B` transposed times it.
-
-### Build 4: Count what was trained
-
-```python
-full, lora = d * d, rank * d * 2
-print(f"error before: {before:.4f}  after: {after:.6f}")
-print(f"trainable numbers: {lora} instead of {full} ({lora / full:.1%})")
-
-# Real scale: one 4096 x 4096 attention matrix, rank 8.
-print(f"at d=4096, rank 8: {2 * 8 * 4096:,} instead of {4096 * 4096:,} ({2 * 8 * 4096 / 4096 ** 2:.2%})")
-merged = W + B @ A                                   # after training, fold it in: zero extra cost
+rank = 2
+A, B = lora_finetune(W, X, Y, rank, rng)
+print(f"LoRA, rank {rank}:     error {test_error(W + B @ A, W_target, rng):.4f}")
+print(f"trained numbers: full {D * D}, LoRA {2 * rank * D} ({2 * rank * D / D ** 2:.1%})")
+print(f"one 4096 x 4096 matrix at rank 8: {2 * 8 * 4096:,} instead of {4096 * 4096:,} ({2 * 8 * 4096 / 4096 ** 2:.2%})")
+merged = W + B @ A                                   # fold the adapter in: no extra cost at run time
 print("merged matrix has the original shape:", merged.shape)
 ```
 
-After training, `B @ A` can be added into `W` once, so the adapted model runs at exactly the original speed. This technique is **LoRA** (low-rank adaptation).
+`change` is built as a 64×2 matrix times a 2×64 matrix, so it has rank 2 by construction. `np.linalg.svd(..., compute_uv=False)` returns the strength of a matrix along each of its independent directions, largest first. The last lines count the trained numbers and merge.
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
-error before: 0.0355  after: 0.000000
-trainable numbers: 256 instead of 4096 (6.2%)
-at d=4096, rank 8: 65,536 instead of 16,777,216 (0.39%)
+before any training, error on the new task: 0.0348
+full fine-tuning: error 0.0000; strength of its change along the top 4 directions: [1.22 0.86 0.   0.  ]
+LoRA, rank 2:     error 0.0000
+trained numbers: full 4096, LoRA 256 (6.2%)
+one 4096 x 4096 matrix at rank 8: 65,536 instead of 16,777,216 (0.39%)
 merged matrix has the original shape: (64, 64)
 ```
 
-The error should fall from about 0.035 to almost zero with 6% of the parameters trained.
+- Full fine-tuning reaches zero error, and its change has two non-zero strengths.
+- LoRA at rank 2 reaches zero error with 256 trained numbers.
+- The merged matrix is 64×64, the shape of the original.
 
-**Break it on purpose.** Change `d, rank = 64, 2` to `d, rank = 64, 1` and run it again. These lines change:
+**Break it on purpose, twice.**
+
+Give it too little rank. Change `rank = 2` to `rank = 1`:
 
 ```text
-error before: 0.0355  after: 0.011432
-trainable numbers: 128 instead of 4096 (3.1%)
+LoRA, rank 1:     error 0.0117
+trained numbers: full 4096, LoRA 128 (3.1%)
 ```
 
-The task's change has rank 2 and the adapter now has rank 1, so it can capture only one of the two patterns. The error falls and then stops well above zero. If a LoRA fine-tune plateaus, the rank may be too small for the task.
+The error falls from 0.0348 and stops. The adapter has room for one rule and the task needs two. A LoRA fine-tune that plateaus early may simply have too small a rank.
+
+Then start both matrices at zero. Restore the rank, and in `lora_finetune` change `A = rng.normal(0, 0.01, (rank, D))` to `A = np.zeros((rank, D))`:
+
+```text
+LoRA, rank 2:     error 0.0358
+```
+
+Nothing was learned. The error is where it started, give or take the random test inputs. Each matrix's gradient is multiplied by the other, so two zeros stay zero.
 
 ### Take it further
 
-- Initialise `B` randomly instead of at zero. The model's behaviour changes before any training has happened. Why is that a problem for fine-tuning?
-- Make the task's change full rank and plot the final error against adapter rank 1, 2, 4, 8, 16.
-- Train two adapters for two different tasks on the same `W` and switch between them at run time.
-- Compare with full fine-tuning: update `W` directly with `grad_delta` and count how many numbers changed.
+1. Make the task's change full-rank: replace the `change` line with `change = rng.normal(0, 1, (D, D)) / D`. What do the four strengths look like now, and how far does a rank-2 adapter get? Rank 16?
+2. Train two adapters for two different tasks on the same `W`. Check that you can switch between tasks by swapping 256 numbers.
+3. Swap the initialisation: `A` zero and `B` small random. Does it still train? Why is the model still unchanged at step 0?
+4. After training, compare `B @ A` with `change` entry by entry. Then compare `A` and `B` with the two factors `change` was built from. Why do the products match when the factors do not?
 
 ## In code
 
@@ -175,14 +262,19 @@ The task's change has rank 2 and the adapter now has rank 1, so it can capture o
 
 ```text
 lora_layer(x):
-    return x · (W + B · A)        # W frozen; A and B are trainable; B starts at 0
+    return x × (W + B × A)        # W frozen; A is r × d, B is d × r
 
-fine_tune_with_lora(model, data, rank):
-    freeze every weight of model
-    for each attention matrix W in model:
-        attach A (rank × d_in) and B (d_out × rank)
-    train only the A and B matrices on data
-    optionally: W = W + B · A for each layer, then discard A and B
+setup:
+    A = small random numbers
+    B = zeros                     # so B × A = 0 and the model starts unchanged
+
+train:
+    for each batch:
+        compute the loss using W + B × A
+        update A and B only
+
+merge (after training):
+    W = W + B × A                 # original shape, original speed
 ```
 
 </div>
@@ -192,34 +284,54 @@ fine_tune_with_lora(model, data, rank):
 """LoRA: adapt a frozen weight matrix by training two thin matrices beside it."""
 import numpy as np
 
+D = 64                                                   # the layer maps 64 numbers to 64 numbers
+
+def test_error(W, W_target, rng):
+    """How far is this layer from the behaviour the task needs, on inputs it has not seen?"""
+    X = rng.normal(0, 1, (2000, D))
+    return float(np.mean((X @ W.T - X @ W_target.T) ** 2))
+
+def full_finetune(W, X, Y, steps=3000, lr=0.02):
+    """Ordinary fine-tuning: every one of the D x D weights is trained."""
+    W = W.copy()
+    for _ in range(steps):
+        error = X @ W.T - Y
+        W -= lr * 2 * error.T @ X / len(X)
+    return W
+
+def lora_finetune(W, X, Y, rank, rng, steps=3000, lr=0.02):
+    """LoRA: W stays frozen. Only the thin matrices A and B are trained."""
+    A = rng.normal(0, 0.01, (rank, D))                   # small random start
+    B = np.zeros((D, rank))                              # zero: the model is unchanged at step 0
+    for _ in range(steps):
+        error = X @ (W + B @ A).T - Y                    # W is used and never updated
+        grad_delta = 2 * error.T @ X / len(X)            # gradient for a full D x D change...
+        grad_B, grad_A = grad_delta @ A.T, B.T @ grad_delta   # ...routed into the two thin matrices
+        B -= lr * grad_B
+        A -= lr * grad_A
+    return A, B
+
 def main() -> None:
     rng = np.random.default_rng(0)
-    d, rank = 64, 2
-    W = rng.normal(0, 1, (d, d)) / np.sqrt(d)            # pretrained weights: frozen
-    shift = rng.normal(0, 1, (d, 2)) @ rng.normal(0, 1, (2, d)) / d
-    W_target = W + shift                                 # the behaviour the new task needs
+    W = rng.normal(0, 1, (D, D)) / np.sqrt(D)            # the pretrained layer
+    change = rng.normal(0, 1, (D, 2)) @ rng.normal(0, 1, (2, D)) / D
+    W_target = W + change                                # what the new task needs: a rank-2 change
+    print(f"before any training, error on the new task: {test_error(W, W_target, rng):.4f}")
 
-    X = rng.normal(0, 1, (512, d))
+    X = rng.normal(0, 1, (512, D))                       # 512 examples of the new task
     Y = X @ W_target.T
 
-    A = rng.normal(0, 0.01, (rank, d))                   # trainable, small random start
-    B = np.zeros((d, rank))                              # trainable, starts at zero: no change at first
-    before = np.mean((X @ W.T - Y) ** 2)
-    for _ in range(2000):
-        error = X @ (W + B @ A).T - Y                    # W is used but never updated
-        grad_delta = 2 * error.T @ X / len(X)            # gradient for the full d x d update...
-        grad_B, grad_A = grad_delta @ A.T, B.T @ grad_delta   # ...routed into the two thin matrices
-        B -= 0.02 * grad_B
-        A -= 0.02 * grad_A
-    after = np.mean((X @ (W + B @ A).T - Y) ** 2)
+    full = full_finetune(W, X, Y)
+    sizes = np.linalg.svd(full - W, compute_uv=False)    # how many directions did the change use?
+    print(f"full fine-tuning: error {test_error(full, W_target, rng):.4f}; "
+          f"strength of its change along the top 4 directions: {np.round(sizes[:4], 2)}")
 
-    full, lora = d * d, rank * d * 2
-    print(f"error before: {before:.4f}  after: {after:.6f}")
-    print(f"trainable numbers: {lora} instead of {full} ({lora / full:.1%})")
-
-    # Real scale: one 4096 x 4096 attention matrix, rank 8.
-    print(f"at d=4096, rank 8: {2 * 8 * 4096:,} instead of {4096 * 4096:,} ({2 * 8 * 4096 / 4096 ** 2:.2%})")
-    merged = W + B @ A                                   # after training, fold it in: zero extra cost
+    rank = 2
+    A, B = lora_finetune(W, X, Y, rank, rng)
+    print(f"LoRA, rank {rank}:     error {test_error(W + B @ A, W_target, rng):.4f}")
+    print(f"trained numbers: full {D * D}, LoRA {2 * rank * D} ({2 * rank * D / D ** 2:.1%})")
+    print(f"one 4096 x 4096 matrix at rank 8: {2 * 8 * 4096:,} instead of {4096 * 4096:,} ({2 * 8 * 4096 / 4096 ** 2:.2%})")
+    merged = W + B @ A                                   # fold the adapter in: no extra cost at run time
     print("merged matrix has the original shape:", merged.shape)
 
 if __name__ == "__main__":
@@ -232,13 +344,13 @@ if __name__ == "__main__":
 Output:
 
 ```text
-error before: 0.0355  after: 0.000000
-trainable numbers: 256 instead of 4096 (6.2%)
-at d=4096, rank 8: 65,536 instead of 16,777,216 (0.39%)
+before any training, error on the new task: 0.0348
+full fine-tuning: error 0.0000; strength of its change along the top 4 directions: [1.22 0.86 0.   0.  ]
+LoRA, rank 2:     error 0.0000
+trained numbers: full 4096, LoRA 256 (6.2%)
+one 4096 x 4096 matrix at rank 8: 65,536 instead of 16,777,216 (0.39%)
 merged matrix has the original shape: (64, 64)
 ```
-
-The output shows the three properties that made LoRA the default way to fine-tune. The error falls to zero, because the change the task needs has rank 2 and so does the adapter. Only 256 of the 4,096 numbers were trained (6.2%), and at real scale, a 4,096-wide matrix with rank 8, the share falls to 0.39%. And the merged matrix has the original 64 × 64 shape, so the fine-tuned model is exactly as fast as the original.
 
 ## Where it shows up
 
@@ -247,31 +359,40 @@ The output shows the three properties that made LoRA the default way to fine-tun
 - **Multi-tenant serving:** one base model in memory, a different adapter per request.
 - **On-device personalisation**, where only an adapter is trained and stored.
 
+## The paper
+
+{% include paper.html id="hu-2021" %}
+
 ## Limits
 
-- If the needed change is not low-rank (a new language, a new modality), a small adapter underfits.
-- Still needs good training data, and can still overfit or forget.
-- Does not add reliable factual knowledge; use retrieval for that.
-- An adapter is tied to the exact base model it was trained on.
+- **Rank is a ceiling.** If the needed change is not low-rank, as with a new language or a new kind of input, a small adapter underfits.
+- **Data still matters.** An adapter can overfit a few hundred examples, and it learns their mistakes.
+- **Not for facts.** It does not add reliable knowledge. Use retrieval.
+- **Tied to its base.** An adapter works only with the exact model it was trained on.
 
 ## Check yourself
 
 <details class="check">
-<summary>Why does LoRA initialise B to zero?</summary>
-<p>So that <code>B @ A</code> is zero and the model starts exactly as the pretrained model; training then moves it gradually.</p>
+<summary>What does it mean to say a change to a weight matrix has rank 2?</summary>
+<p>The change can be written as two "when the input has this pattern, push the output that way" rules added together: a two-column matrix times a two-row matrix. It affects the layer's output along only two independent directions.</p>
+</details>
+
+<details class="check">
+<summary>Why does LoRA start B at zero, and why not start A at zero as well?</summary>
+<p>With B at zero, B @ A is zero, so the model begins exactly as the pretrained model. If A were zero too, both gradients would be zero, since each is multiplied by the other matrix, and training could never start.</p>
 </details>
 
 <details class="check">
 <summary>After merging, how much slower is a LoRA-adapted model at inference?</summary>
-<p>Not at all. <code>W + B @ A</code> is a single matrix of the original size.</p>
+<p>Not at all. <code>W + B @ A</code> is computed once and stored as a single matrix of the original size.</p>
 </details>
 
 <details class="check">
-<summary>Your model does not know your product catalogue. Fine-tune or retrieve?</summary>
-<p>Retrieve. That is a knowledge gap, and facts change; fine-tuning is for behaviour.</p>
+<summary>Your model does not know your product catalogue, which changes weekly. Fine-tune or retrieve?</summary>
+<p>Retrieve. It is a knowledge gap and the facts change. Fine-tuning is for behaviour, and facts baked into weights go stale and cannot easily be removed.</p>
 </details>
 
 <details class="check">
-<summary>What does "rank 8" limit?</summary>
-<p>The adapter can only change the layer's output along 8 independent directions.</p>
+<summary>A rank-4 LoRA fine-tune improves quickly and then plateaus well short of what full fine-tuning achieves. Name the likely cause and one thing to try.</summary>
+<p>The task needs a change with more independent directions than four. Raise the rank, or put adapters on more of the model's matrices, and see whether the plateau moves.</p>
 </details>
