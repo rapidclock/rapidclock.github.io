@@ -90,6 +90,15 @@ The price is the wait: about the width of the interval on every read-write trans
 
 To order two events you can either talk (exchange messages, as in logical clocks) or wait (out-sit the clock error, as in TrueTime). Hybrid systems do a bit of each.
 
+## What people get wrong
+
+- **"A hybrid clock is a more accurate clock."** It is exactly as accurate as the physical clocks under it. What it adds is that timestamps never contradict the messages that were actually exchanged.
+- **"HLC orders any two events correctly."** Only events connected by messages. Two events on nodes that have not talked are ordered by their physical clocks, with all the error that implies.
+- **"TrueTime means Google's clocks are perfect."** It means they are honest. The API's whole point is to say how wrong the clock might be, and the database waits out exactly that much.
+- **"Commit wait slows every operation."** It delays read-write transactions by about the width of the interval. Reads at a timestamp do not wait at all, and that is the bulk of most workloads.
+- **"If the clock bound is ever violated, things just get a little slower."** Slowness is what happens when the bound is wide. If the *true* error exceeds the bound the system assumes, the guarantee itself fails and a read can miss a committed write. That is why these systems monitor clock offset and stop a node that drifts.
+- **"Talking or waiting is a property of the clock."** It is a property of the problem. To know that one event came after another, information must have had time to get there. A message carries it, or enough waiting stands in for it.
+
 ## Try it yourself
 
 {% include viz.html type="truetime" %}
@@ -293,22 +302,20 @@ true 300: slow node, much later (250, 0)   (physical time has caught up)
 
 The slow node's own clock read 55 when the message arrived. A plain physical timestamp would have placed the receive 95 ms before the send. The hybrid clock keeps it after.
 
-## The papers
-
-{% include paper.html id="kulkarni-2014" %}
-
-A short paper with one idea, stated and proved cleanly. The authors wanted Spanner-style snapshot reads without Spanner's hardware. Their clock keeps Lamport's guarantee, stays within the NTP error of real time, and needs no more space than a timestamp. Section 3 walks through two simpler designs that fail before arriving at the final rules, which is the best way to understand why each branch of the algorithm exists.
-
-{% include paper.html id="corbett-2012" %}
-
-The Spanner paper is long, and the TrueTime part is section 3 and section 4.1. Read those two for the interval API and commit wait. The rest of the paper, covering how data is split and replicated, is the subject of the [distributed SQL page](/distributed-systems/transactions/distributed-sql/). The line that summarizes the design philosophy: when the uncertainty is large, Spanner slows down to wait it out.
-
 ## Where it shows up
 
 - **CockroachDB and YugabyteDB** use hybrid logical clocks with a configured maximum clock offset, and restart reads that fall inside the uncertainty window.
 - **MongoDB** orders operations across a cluster with a hybrid "cluster time".
 - **Google Spanner** uses TrueTime and commit wait.
 - **Amazon Aurora DSQL**, generally available since 2025, orders transactions using timestamps from Amazon's precision time service, which reports an error bound in the same spirit as TrueTime.
+
+## The papers
+
+{% include paper.html id="kulkarni-2014" %}
+
+For Spanner, the TrueTime part is Sections 3 and 4.1. The rest of the paper is the subject of the [distributed SQL page](/distributed-systems/transactions/distributed-sql/).
+
+{% include paper.html id="corbett-2012" %}
 
 ## Limits
 
@@ -332,4 +339,14 @@ The Spanner paper is long, and the TrueTime part is section 3 and section 4.1. R
 <details class="check">
 <summary>Why does commit wait make timestamp order match real-time order without any messages between transactions?</summary>
 <p>A transaction is not reported as finished until true time is definitely past its timestamp. Any transaction that starts afterwards reads a clock interval that lies entirely after that timestamp, so it must pick a larger one.</p>
+</details>
+
+<details class="check">
+<summary>A database assumes clocks are within 250 ms of each other. A read at timestamp 1,000 finds a value stamped 1,100 and another stamped 1,400. What does it do with each?</summary>
+<p>The value at 1,100 is within 250 ms of the read's timestamp, so it might have been written before the read began by a node with a fast clock. The read cannot tell, so it restarts at a timestamp above 1,100 and will then see it. The value at 1,400 is beyond the uncertainty window. It was certainly written after the read began and is ignored.</p>
+</details>
+
+<details class="check">
+<summary>Spanner's interval is a few milliseconds wide. A competitor with ordinary clocks must assume 250 ms. Why can the competitor not simply use commit wait as well?</summary>
+<p>It could, and every read-write transaction would then pause for about 250 ms. Commit wait costs the width of the uncertainty on each commit, which is affordable at a few milliseconds and not at a quarter of a second. So systems on ordinary clocks pay in occasional read restarts instead, and accept that a pair of unrelated transactions may be ordered against real time.</p>
 </details>

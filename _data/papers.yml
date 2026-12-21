@@ -342,7 +342,17 @@ fidge-1988:
   year: 1988
   venue: "Australian Computer Science Conference"
   url: "https://fileadmin.cs.lth.se/cs/Personal/Amr_Ergawy/dist-algos-papers/4.pdf"
-  why: "One of the two independent inventions of vector clocks: timestamps that can tell 'before' from 'concurrent'."
+  why: "One of the two papers that introduced vector clocks: timestamps that can tell whether two events are causally related or concurrent."
+  problem: |-
+    Lamport's clocks give an order consistent with causality and throw information away doing it. Given two timestamps, you cannot tell whether one event could have influenced the other or whether they were independent. For debugging a distributed program, where the question is often "could this message have caused that failure?", the difference is the whole point.
+  idea: |-
+    Replace the single counter with an array holding one counter per process. A process increments its own entry on each event and sends the whole array with every message. A receiver takes the larger value in each position. An event's array then records exactly how much of each process's history came before it.
+
+    Comparison becomes exact. One event happened before another precisely when its array is less than or equal in every position, and strictly less in at least one. If each array is larger somewhere, the events are concurrent. The partial order is preserved in full where Lamport's clock flattened it.
+  impact: |-
+    Vector clocks, in the form of version vectors attached to data, became the standard way for replicated stores to tell an update from a conflict. Fidge and Mattern arrived at the idea independently within months of each other, and the two papers are always cited together.
+  read: |-
+    This is the shorter and more direct of the pair. Read it for the rules and the comparison test, then read Mattern for the interpretation.
   tracks: [distributed-systems]
 
 
@@ -658,7 +668,17 @@ kulkarni-2014:
   year: 2014
   venue: "OPODIS"
   url: "https://doi.org/10.1007/978-3-319-14472-6_2"
-  why: "The hybrid logical clock: Lamport's guarantee, close to wall-clock time, in the space of one timestamp."
+  why: "Hybrid logical clocks. A timestamp that stays close to wall-clock time and still never orders an effect before its cause, in the space of an ordinary timestamp."
+  problem: |-
+    Spanner had shown how useful it is to read a whole distributed database "as of" one timestamp, and had done it with clock hardware few others have. Physical timestamps from ordinary synchronized clocks are meaningful and can violate causality: a message can arrive at a node whose clock is behind the sender's. Logical clocks keep causality and drift arbitrarily far from real time, so "as of 12:00:05" means nothing to them. Vector clocks are too large to attach to every row.
+  idea: |-
+    Keep two components. The first, `l`, is the largest physical clock value the node has heard of, from its own clock or from any message. The second, `c`, is a counter used only to order events that share the same `l`. When the node's own clock moves past `l`, `l` follows it and `c` resets to zero. When a message arrives carrying a larger `l`, the node adopts it and uses `c` to stay ahead, as a Lamport clock would.
+
+    Two properties are proved. Timestamps respect happened-before. And `l` never exceeds true time by more than the clock synchronization error, with `c` staying small, so the pair fits in 64 bits and can be compared with, and substituted for, a physical timestamp.
+  impact: |-
+    Hybrid logical clocks are the timestamp of the distributed SQL systems that run without special clocks, and of several document and key-value stores. The paper is also clear about what they do not provide: with no message between two nodes, the clock cannot order their events better than their physical clocks can, which is why those databases add uncertainty windows.
+  read: |-
+    Section 3, which tries two simpler designs and shows each failing before arriving at the final rules. That is the fastest way to see why each branch of the algorithm exists. The paper is short.
   tracks: [distributed-systems]
 
 
@@ -668,7 +688,22 @@ lamport-1978:
   year: 1978
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359545.359563"
-  why: "Defined 'happened before' without a shared clock, and introduced logical clocks and the replicated state machine."
+  why: "Defines \"happened before\" for distributed systems, gives the logical clock that respects it, and shows that a total order of events lets machines stay consistent with no coordinator. The founding paper of the field."
+  tier: landmark
+  problem: |-
+    People reasoned about distributed programs as if there were one global time and every event had a place on it. There is not. Machines have different clocks, messages take unknown time, and for two events on different machines the question of which came first can have no answer that any observer could check. Algorithms designed around a single timeline had bugs that came from exactly this.
+  idea: |-
+    Start again from what can be observed. Event `a` **happened before** `b` if they are on the same process in that order, or `a` is the sending of a message that `b` receives, or there is a chain of such steps. Everything else is concurrent. This is a partial order, and the paper argues that it is the only order a distributed system really has.
+
+    Then a clock that respects it. Each process keeps a counter, increments it for each event, sends it with every message, and on receipt moves its own counter past the one received. If `a` happened before `b`, `a` gets the smaller number. Breaking ties by process id turns the numbers into a **total order** that every process computes identically.
+
+    The third step is the one with the longest reach. Given a total order that everyone agrees on, every process can run the same deterministic state machine over the same sequence of requests and reach the same state. The paper shows it with mutual exclusion, granting a resource in request order with no central server.
+
+    The last part returns to physical clocks and bounds how closely they must be synchronized so that the system's order does not contradict what people outside it observe.
+  impact: |-
+    Happened-before is the basic vocabulary of distributed systems, and vector clocks, causal consistency and conflict detection are all refinements of it. The state machine idea became the standard way to build fault-tolerant services and the purpose of Paxos and Raft. The paper is among the most cited in computer science and received the first Dijkstra Prize, in 2000.
+  read: |-
+    The first five pages: the partial order, the clocks and the total order. They are short and exact, with space-time diagrams worth copying out. Then the mutual exclusion example, read as a first sketch of state machine replication. Notice that it stops if any single process fails. Fixing that took the field another twenty years.
   tracks: [distributed-systems]
 
 
@@ -792,7 +827,20 @@ mattern-1989:
   year: 1989
   venue: "Workshop on Parallel and Distributed Algorithms"
   url: "https://www.vs.inf.ethz.ch/publ/papers/VirtTimeGlobStates.pdf"
-  why: "The other independent invention of vector clocks, with the clearest explanation of why they capture causality exactly."
+  why: "The other founding paper on vector clocks, and the more illuminating: it presents the vector as each process's knowledge of every other's progress, and ties it to consistent global snapshots."
+  tier: landmark
+  problem: |-
+    The same gap in Lamport's clocks that Fidge addressed, approached from a different question. To check a property of a whole distributed computation, such as "has it terminated?" or "is there a deadlock?", you need a snapshot of every process's state that could have existed at one moment. With no global clock, it was unclear even how to say which combinations of local states count as one moment.
+  idea: |-
+    Think of a computation as a diagram of process timelines and message arrows. A **consistent cut** is a line across all the timelines that no message crosses backwards: nothing is received before the cut that was sent after it. Consistent cuts are the possible "nows" of a distributed system, and there are many of them.
+
+    **Vector time** falls out of this picture. An event's vector lists, for each process, how many of that process's events lie in its causal past. Mattern reads it as knowledge: entry `j` of my vector is the latest time at process `j` that I can know about. The rules for updating and comparing vectors follow, and the structure of vector time is shown to match the structure of causality exactly, which a single number cannot do.
+
+    The paper also makes the case that a vector of one entry per process is the natural size for this job. That it is also the necessary size, that nothing smaller can capture causality exactly, was proved shortly afterwards by Charron-Bost.
+  impact: |-
+    With Fidge's paper, this is the origin of vector clocks and version vectors. The cut-based view of global state is the foundation for distributed snapshots and checkpointing. The size result is why vector clocks become costly with many writers, and why practical systems count per server and prune.
+  read: |-
+    The first half, on cuts and on vector time, with its diagrams. It is an unusually well written paper and rewards being read in order.
   tracks: [distributed-systems]
 
 
