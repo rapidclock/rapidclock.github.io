@@ -876,7 +876,16 @@ bengio-2003:
   year: 2003
   venue: "Journal of Machine Learning Research"
   url: "https://www.jmlr.org/papers/v3/bengio03a.html"
-  why: "The first neural language model: learn a vector for each word and predict the next word from the vectors of the previous few."
+  why: "The first neural language model. Learn a vector for every word and a network that predicts the next word from those vectors. Recognisably the ancestor of GPT."
+  tier: landmark
+  problem: |-
+    Language models in 2003 were tables of counts: how often each word followed each short context. They suffered from what the paper calls the curse of dimensionality. With a vocabulary of tens of thousands of words, the number of possible contexts is astronomically larger than any training text, so most contexts met in use were never seen, and elaborate smoothing schemes were needed to assign them any probability at all. Worse, a table treats every word as unrelated to every other.
+  idea: |-
+    Represent each word by a learned vector of a few dozen numbers, and predict the next word with a neural network that takes the vectors of the previous few words as input and outputs a probability for every word in the vocabulary. The vectors and the network are trained together, by gradient descent, to make the training text more likely. Because the network is a smooth function of the vectors, words that occur in similar contexts are pushed towards similar vectors, and a sentence never seen before gets a sensible probability if it is made of words similar to those in sentences that were seen. The paper's own example: having seen "the cat is walking in the bedroom", the model can generalise to "a dog was running in a room".
+  impact: |-
+    It beat the best count-based models of the day by 10 to 20% in perplexity, at the cost of weeks of training on dozens of CPUs. That cost kept it a research result for a decade. But it introduced the two ideas everything since is built on: learned word embeddings, and a network trained to predict the next word. The models that followed changed how much context the network can use, and how large it is. They did not change the plan.
+  read: |-
+    Sections 1 and 2. Section 1.1 states the central idea in a paragraph: fight the curse of dimensionality with distributed representations. Figure 1 is the architecture, and it is worth a careful look, because the same three parts are in every language model today: a table of embeddings at the bottom, a network in the middle, a softmax over the vocabulary at the top.
   tracks: [ai]
 
 breiman-2001:
@@ -1870,7 +1879,18 @@ shannon-1948:
   year: 1948
   venue: "Bell System Technical Journal"
   url: "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x"
-  why: "Defined information as surprise measured in bits, and introduced the idea of predicting the next letter from the previous ones. Cross-entropy loss and language modelling both start here."
+  why: "Founded information theory: defined the bit, entropy as the measure of information, and the limits of compression and communication. Its third section generates English from word statistics, by hand, seventy years before GPT."
+  tier: landmark
+  problem: |-
+    Engineers building telephone and telegraph systems had no general theory of what they were transmitting. How much information is in a message? How far can it be compressed? How fast can it be sent over a noisy line without errors? Each system was designed by rule of thumb.
+  idea: |-
+    Treat a message as one selection from a set of possibilities, and measure information by how surprising the selection is. A source that emits symbols with given probabilities has an **entropy**, the average surprise per symbol, measured in bits. Shannon proved that this number is the limit of compression: no code can use fewer bits per symbol on average, and codes exist that come arbitrarily close. A second theorem shows that every noisy channel has a capacity, and that below it communication can be made essentially error-free.
+
+    To make "a source of English" concrete, Section 3 builds a series of approximations. Choose letters at random. Then choose each letter according to how often it follows the previous one. Then words by their frequency, then each word according to the word before it. The output goes from noise to something eerily like English. That last step is exactly the bigram model on this page.
+  impact: |-
+    It created a field in a single paper, and digital communication, data compression and error-correcting codes all rest on it. For this track, it supplies the loss function. Cross-entropy, the quantity every language model is trained to reduce, is Shannon's measure applied to a model's predictions, and the link he drew between predicting text and compressing it is why a better language model is, literally, a better compressor.
+  read: |-
+    The introduction and Sections 1 to 3 are readable without the later mathematics. Section 3, "The Series of Approximations to English", takes ten minutes and is a delight. Then read Section 6 for the definition of entropy and the three properties that force its formula.
   tracks: [ai]
 
 shannon-1950:

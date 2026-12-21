@@ -2,7 +2,7 @@
 title: "Language Models"
 description: "A language model does one thing: given some text, it says how likely each possible next piece is. Build the simplest one by counting, score it, generate from it, and see exactly what it lacks."
 level: Beginner
-time: 15 min
+time: 18 min
 prereqs:
   - /ai/math/probability/
   - /ai/math/entropy-and-cross-entropy/
@@ -16,49 +16,100 @@ papers:
 
 ## The problem
 
-Your phone's keyboard suggests the next word. A translation system must choose between "I saw her duck" and "I saw her dock". A chatbot writes an essay. All three need the same capability: judging which continuations of a text are plausible. What is the simplest program that has it?
+Your phone suggests the next word as you type. A speech recogniser must decide between "I saw her duck" and "I saw her dock". A chatbot writes an essay.
+
+These look like three different abilities. They are one: judging which continuations of a piece of text are plausible. The keyboard shows the most plausible next word. The recogniser picks the more plausible sentence. The chatbot keeps choosing plausible next words until it has an essay.
+
+So what is the *simplest* program that can judge how plausible a continuation is? Building it shows exactly what a language model is, and exactly what the rest of this section has to improve.
 
 ## Building the idea
 
 ### Step 1: The definition
 
-A **language model** takes a sequence of tokens and returns a probability distribution ([Probability](/ai/math/probability/)) over what comes next. That is the whole interface. GPT-2, GPT-6 and the model on this page differ in how good the distribution is, not in what kind of thing they are.
+A **language model** takes a sequence of tokens and returns a probability for every possible next token ([Probability](/ai/math/probability/)). After "the cat sat on the", it might give "mat" 30%, "rug" 20%, "roof" 5%, "of" almost nothing.
+
+That is the entire interface. The model on this page and the largest model in the world are the same kind of object. They differ in how good the probabilities are.
 
 ### Step 2: The training data labels itself
 
-Take any text. Every position gives a training example for free: the words so far are the input, the word that actually came next is the label. No human annotation. This is **self-supervised** learning, and it is why language models can be trained on a large part of the internet.
+Where do examples of "text, and what comes next" come from? From any text at all. Take "the cat sat on the mat". It contains five examples for free:
+
+| Input | Correct next word |
+| --- | --- |
+| the | cat |
+| the cat | sat |
+| the cat sat | on |
+| the cat sat on | the |
+| the cat sat on the | mat |
+
+Nobody had to label anything. The text is its own answer key. This is **self-supervised** learning, and it is why a language model can be trained on a large part of everything ever written.
 
 ### Step 3: The simplest model: count pairs
 
-For every word, count which words follow it in the training text, and turn the counts into probabilities. In the program's tiny corpus, after "the" comes "cat" or "dog" a third of the time each, "mat" or "rug" a sixth each. After "sat" comes "on", always. This is a **bigram** model: it looks at one previous word.
+Here is the least clever thing that could work. For every word, count which words follow it in the training text, and turn the counts into probabilities.
 
-### Step 4: Generate by sampling, repeatedly
+The program's training text is six short sentences about a cat and a dog. "the" appears twelve times. It is followed by "cat" four times, "dog" four times, "mat" twice and "rug" twice:
 
-Start with a word. Look up its distribution, sample the next word ([Probability](/ai/math/probability/)), append it, repeat. The program produces "the rug . the cat chased the dog sat on the rug ." Every adjacent pair is plausible; the whole is not. Generating one token at a time, each conditioned on what came before, is called **autoregressive** generation, and every LLM does exactly this.
+```text
+P(next | 'the'): {'cat': 0.33, 'dog': 0.33, 'mat': 0.17, 'rug': 0.17}
+P(next | 'sat'): {'on': 1.0}
+```
 
-### Step 5: Score it with cross-entropy
+After "sat" comes "on", every time. This is a **bigram** model. It looks at exactly one previous word. Training took one pass and no arithmetic harder than division.
 
-Run the model over held-out text and average `−log(probability it gave the word that actually came next)`: the loss from [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/). Its exponent is **perplexity**: roughly, how many words the model is torn between at each step. The bigram model scores 1.86 on its tiny corpus; guessing uniformly over nine words scores 9. Lower is better.
+### Step 4: Generate by sampling, again and again
 
-### Step 6: Why counting fails
+To write with it: start with a word, look up its distribution, pick the next word at random according to those probabilities, append it, and repeat from the new word.
 
-Look at more context (three words, five) and the table explodes: with 50,000 words there are 10¹⁴ possible three-word contexts, almost none of which appear in any corpus. And the table cannot generalise: having seen "the cat sat" tells it nothing about "the kitten sat", because to a table those are unrelated keys.
+```text
+sample: the rug . the cat chased the dog sat on the rug .
+```
+
+Read it closely. Every *pair* of neighbouring words is sensible: "the cat", "cat chased", "chased the", "the dog", "dog sat". The whole is not: "the cat chased the dog sat on the rug" is two sentences that collided. The model cannot notice, because by the time it reaches "dog" it has forgotten there was a "chased".
+
+Producing one token at a time, each chosen in light of what came before, is **autoregressive** generation. Every LLM writes this way. The only difference is how much of "what came before" it can use.
+
+### Step 5: Score it
+
+How good is a language model? Show it text and see how surprised it is by what actually comes next.
+
+For each word, take the probability the model gave it and compute `−log(probability)` ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)). After "sat" the model gave "on" probability 1, so its surprise is `−log 1 = 0`. After "the" it gave "cat" one third, so its surprise is `−log(1/3) = 1.10`. Average over the whole text and you have the **loss**:
+
+```text
+loss=0.622 nats, perplexity=1.86 (like choosing between ~2 words each step)
+a model that guesses uniformly: loss=2.197, perplexity=9
+```
+
+**Perplexity** is *e* raised to the loss, and it has a plain meaning: the number of words the model is effectively torn between at each step. Guessing among nine words with no idea gives 9. The bigram model is down to about 2. Lower is better, and 1 would be a model that is never surprised.
+
+Every language model, of any size, is trained to push this one number down.
+
+### Step 6: Why counting cannot go further
+
+One word of memory is obviously too little. So look at two previous words, or five. Two things go wrong, and they are the two reasons neural networks took over.
+
+**The table explodes.** With a vocabulary of 50,000 words there are 2.5 billion possible two-word contexts and 10¹⁴ three-word ones. No text is long enough to see more than a sliver of them. Most contexts the model meets in use were never in training, and it has nothing to say.
+
+**The table cannot generalise.** Suppose it has seen "the cat sat" a thousand times and "the kitten sat" never. To a table those are unrelated keys. Everything learned about one tells it nothing about the other. A person sees at once that they should behave alike.
 
 ### Step 7: The neural fix
 
-Replace the table with a network: embed each context word ([Embeddings](/ai/neural-networks/embeddings/)), feed the embeddings to a network, output a distribution over the vocabulary with softmax ([Logistic Regression](/ai/ml/logistic-regression/)), train with cross-entropy by backpropagation. Similar words have similar embeddings, so what is learned for "cat" transfers to "kitten". Bengio's 2003 model did this with a fixed window of a few words. The rest of this section is about one question: how to let that network use *all* the previous words well.
+Replace the table with a function that *computes* the probabilities.
 
-## The paper
+Give each word a learned vector, its embedding ([Embeddings](/ai/neural-networks/embeddings/)). Feed the vectors of the context words to a neural network. Have it output a score for every word in the vocabulary, turn the scores into probabilities with softmax ([Logistic Regression](/ai/ml/logistic-regression/)), and train the whole thing to lower the loss of Step 5.
 
-{% include paper.html id="bengio-2003" %}
+Both problems ease at once. There is no table to explode, only a fixed set of weights. And words that are used alike end up with similar vectors, so "kitten" inherits most of what was learned about "cat" without ever having been seen in that sentence.
 
-**The problem they had.** Count-based models hit "the curse of dimensionality": almost every long context is new.
+Bengio's 2003 model did exactly this, with a window of a few previous words. One question remained, and it took fourteen years to answer well: how do you let the network use *all* the previous words, not a fixed few? Recurrent networks were one answer. Attention, three pages on, is the one that won.
 
-**The idea.** Learn a vector for each word and a network that predicts the next word from the vectors of the previous few, both at once. Words used alike get similar vectors, so the model generalises to contexts it has never seen.
+## What people get wrong
 
-**What to read.** Sections 1 and 2; figure 1 is the architecture, and it is recognisably the ancestor of GPT: embeddings in, softmax over the vocabulary out.
-
-**What it changed.** It introduced learned word embeddings and the neural language model. Everything since is scaling and better architecture. Also link {% include paper.html id="shannon-1948" compact=true %} ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)): section 3 of that paper generates English from letter and word n-gram statistics, by hand, seventy years before GPT.
+- **"A language model stores sentences and retrieves them."** It stores a way of computing probabilities. The bigram model above wrote a sentence that appears nowhere in its training text.
+- **"Predicting the next word is a toy problem."** It is easy to do badly and has no ceiling. Doing it well requires whatever the text is about: grammar, facts, reasoning.
+- **"Bigger models are a different kind of thing."** Same interface, same training signal, same generation loop. Better probabilities.
+- **"The model outputs a word."** It outputs a probability for every word. Choosing one is a separate step with its own settings ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)).
+- **"Low perplexity means the text it writes is true."** Perplexity measures how well the model predicts text like its training text. Fluent and false is entirely possible.
+- **"It needs labelled data."** The next word is the label. That is the whole trick.
 
 ## Try it yourself
 
@@ -274,6 +325,12 @@ After "the", the corpus has "cat" and "dog" four times each and "mat" and "rug" 
 - **n-gram models** still run in keyboards, spelling correction and speech recognition where memory and latency are tight (KenLM).
 - **Compression:** a language model plus arithmetic coding is a text compressor, and the best text compressors today are LLMs.
 
+## The papers
+
+{% include paper.html id="bengio-2003" %}
+
+{% include paper.html id="shannon-1948" %}
+
 ## Limits
 
 - A fixed, short context cannot capture agreement or reference across a sentence, let alone a document.
@@ -284,20 +341,25 @@ After "the", the corpus has "cat" and "dog" four times each and "mat" and "rug" 
 
 <details class="check">
 <summary>What does a language model output?</summary>
-<p>A probability for every token in the vocabulary, given the tokens so far.</p>
+<p>A probability for every token in the vocabulary, given the tokens so far. Not a word: a distribution over words.</p>
 </details>
 
 <details class="check">
-<summary>Why is no labelling needed to train one?</summary>
-<p>The next token in the text is the label.</p>
+<summary>How many training examples does the sentence "the dog chased the cat" contain, and who labelled them?</summary>
+<p>Four: each word after the first is the correct answer for the words before it. Nobody labelled them. The text supplies its own answers.</p>
 </details>
 
 <details class="check">
-<summary>A model has perplexity 20 on some text. What does that mean informally?</summary>
-<p>On average it is about as uncertain as if choosing uniformly among 20 tokens at each step.</p>
+<summary>A model gives the word that actually came next a probability of 1/20, at every step. What is its perplexity, and what does that mean?</summary>
+<p>20. On average the model is as uncertain as if it were choosing evenly among 20 words at each step.</p>
 </details>
 
 <details class="check">
-<summary>Why can a bigram model produce "the dog sat on the rug . the cat chased the dog sat on"?</summary>
-<p>Each pair of adjacent words is likely; it has no memory of anything before the previous word.</p>
+<summary>Why can a bigram model produce "the cat chased the dog sat on the rug"?</summary>
+<p>Every pair of adjacent words is likely. The model remembers only the previous word, so at "dog" it has no idea a verb has already been used.</p>
+</details>
+
+<details class="check">
+<summary>A count-based model has seen "the cat sat" often and "the kitten sat" never. What probability does it give "sat" after "the kitten", and why does a neural model do better?</summary>
+<p>Zero, or whatever small value smoothing assigns, because the context is a key it has no entry for. A neural model represents "kitten" by a vector close to "cat", so what it learned about one largely carries over to the other.</p>
 </details>
