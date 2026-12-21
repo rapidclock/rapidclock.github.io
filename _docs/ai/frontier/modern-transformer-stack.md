@@ -260,11 +260,9 @@ The check in `main` is the defining property: the query at 5 with the key at 3 s
 - A model trained on contexts up to some length degrades beyond it, whatever the position scheme.
 - Cost per request still grows with context length.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.** Context windows of about one million tokens are standard on flagship models (stated on vendor pages for Gemini 4 Neon; reported for others). Cached input is typically priced at 2% to 10% of fresh input.
-
-<!-- /callout-dated -->
+</div>
 
 ## Check yourself
 

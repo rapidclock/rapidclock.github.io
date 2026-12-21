@@ -565,11 +565,9 @@ The second block is the same game with the discriminator handicapped. Coverage n
 - **Inside diffusion systems, twice.** The autoencoder that compresses images into the small grid a latent diffusion model works on is trained with an adversarial loss to keep its reconstructions sharp ({% include paper.html id="esser-2020" compact=true %}). And a slow diffusion model can be distilled into a one-to-four-step generator by training the fast student against a discriminator ({% include paper.html id="sauer-2023" compact=true %}).
 - **Synthetic faces and data.** StyleGAN-family models for faces, and GANs for generating training data where real data is scarce or private.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.** The widely used text-to-image and video generators are diffusion or autoregressive models; none of the leading ones is a pure GAN. GAN research continues on a smaller scale: a 2024 paper showed that a simplified, modernised GAN can be competitive with diffusion models on standard image benchmarks ({% include paper.html id="huang-2025" compact=true %}), and a 2026 paper reports distilling large text-to-image models into one-step generators with a single adversarial objective ({% include paper.html id="li-2026" compact=true %}; the authors' own results).
-
-<!-- /callout-dated -->
+</div>
 
 ## Limits
 

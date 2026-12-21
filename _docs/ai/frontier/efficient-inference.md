@@ -253,11 +253,9 @@ bits  size vs float32  output error
 - **Every vendor's small tier** is a distilled model.
 - **Provider serving stacks** use speculative decoding, batching and prefix caches.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.** 4-bit weights are the routine deployment choice for open models; research pushes to 2 to 3 bits with learned codebooks. Ternary (1.58-bit) models exist at a few billion parameters. Flagship API prices range from about 3 to 10 dollars per million input tokens, with fast small tiers well under 1 dollar.
-
-<!-- /callout-dated -->
+</div>
 
 ## Limits
 

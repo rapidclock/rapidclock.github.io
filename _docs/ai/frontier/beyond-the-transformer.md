@@ -68,8 +68,7 @@ A deployed model's weights do not change. What it "learns" in a conversation is 
 
 ## Where things stand
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
 | Line | Status | Confidence |
@@ -81,8 +80,7 @@ A deployed model's weights do not change. What it "learns" in a conversation is 
 | Continual learning | Open problem; products rely on context, retrieval and memory files. | High. |
 
 The pattern to remember: ideas that work get absorbed as components (looped blocks inside a transformer, state-space layers beside attention, diffusion heads on a multimodal model). The autoregressive transformer is still the frame they are fitted into.
-
-<!-- /callout-dated -->
+</div>
 
 ## Try it yourself
 

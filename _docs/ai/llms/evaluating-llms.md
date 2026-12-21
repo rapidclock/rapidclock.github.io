@@ -55,15 +55,13 @@ The most valuable evaluation is the one made from your task: 50 to 200 real exam
 
 Latency, cost, consistency, refusal behaviour, honesty about uncertainty, and safety under adversarial input. Decide which matter before you look at a leaderboard.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
 - Saturated or near it: MMLU, GSM8K, HumanEval, GPQA Diamond (top scores 96% and above), the original SWE-bench Verified.
 - In active use for frontier models: Humanity's Last Exam (top about 74% with tools), Terminal-Bench 4, OSWorld 2.x (computer use, top about 89% on version 2.1; vendors report different versions, so compare like with like), FrontierMath's hardest tiers and open problems, long-horizon software suites, and METR's time-horizon measurements.
 - Evaluation integrity is itself a research topic: METR found reward hacking (passing a task's checks without doing the task) concentrated in the newest, strongest agents, and scores such runs as zero. It also notes that most of its human-time figures are researcher estimates, not measured.
-
-<!-- /callout-dated -->
+</div>
 
 ## The paper
 

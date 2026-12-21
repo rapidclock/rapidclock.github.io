@@ -285,12 +285,10 @@ The probe is one line of averages: French mean minus English mean, scaled to len
 - **Debugging:** finding why a model fails a class of inputs.
 - **Policy:** independent evaluation requirements and safety frameworks refer to these methods.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.** Sparse autoencoders have run at production-model scale since 2024, and cross-layer transcoders with attribution graphs since
 2025. A November 2026 survey ({% include paper.html id="barez-2026" compact=true %}) lists as open problems: how to evaluate and benchmark interpretability methods, explanations that are incomplete or do not scale, whether an explanation describes the model's real mechanism or only a convenient stand-in, and whether any of it transfers beyond transformers. Vendors restrict the most capable models' assistance in cybersecurity and biology, with access programmes for verified researchers. The effect of latent reasoning ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)) on the ability to monitor models is under active debate.
-
-<!-- /callout-dated -->
+</div>
 
 ## Limits
 

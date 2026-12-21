@@ -282,11 +282,9 @@ contrastive loss, aligned:   0.00
 - **Image, video and audio generation.**
 - **Robotics:** vision-language-action models map camera input and an instruction to motor commands.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.** Flagship models accept text, images, audio and video, and real-time voice models are separate product lines at the major labs. Computer-use accuracy on the OSWorld benchmark is reported near 90% for the strongest model.
-
-<!-- /callout-dated -->
+</div>
 
 ## Limits
 

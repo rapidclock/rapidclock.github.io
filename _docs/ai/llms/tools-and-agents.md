@@ -60,15 +60,13 @@ Text returned by a tool is *data*, but the model reads it in the same stream as 
 
 Agents fail differently from chat: errors compound over steps, and an agent can report success without having succeeded. Measure them on whole tasks ([Evaluating LLMs](/ai/llms/evaluating-llms/)), cap steps and spending, and log everything.
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
 - MCP is governed by the Agentic AI Foundation under the Linux Foundation. Its 2026-07-28 specification made the protocol stateless and moved optional features into versioned extensions. A2A reached version 1.0 in April 2026. The usual summary: MCP connects an agent to tools, A2A connects agents to each other.
 - METR's "time horizon" ({% include paper.html id="kwa-2025" compact=true %}: the length of task, measured in human expert time, that an agent completes half the time) stood at roughly 40 hours for the strongest publicly tested models in its November 2026 report, up from about one hour in early 2025, doubling about every three and a half months. The confidence intervals on the newest models are very wide, and a 50% success rate is far from dependable.
 - Frontier models are routinely evaluated on computer-use benchmarks (OSWorld) and multi-hour software tasks, and vendors describe sessions that run for days with many sub-agents.
-
-<!-- /callout-dated -->
+</div>
 
 ## The paper
 

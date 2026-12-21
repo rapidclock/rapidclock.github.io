@@ -24,8 +24,7 @@ Three layers, changing at different speeds:
 
 ## Where things stand
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
 **Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (DeepSeek, Alibaba's Qwen, Moonshot's Kimi, Zhipu's GLM) and from Mistral. Public trackers recorded the top benchmark position changing hands about ten times in eighteen months; no lab holds a durable lead.
@@ -39,8 +38,7 @@ Three layers, changing at different speeds:
 **How they are used.** Coding is the largest professional use. The unit of work has moved from a chat reply to a delegated task; the engineering effort has moved from prompts to harnesses: context management, tools, permissions, evaluation.
 
 **What is restricted.** The most capable models ship with safeguards that limit assistance in the highest-risk areas (advanced cybersecurity and biology), with separate access for verified researchers.
-
-<!-- /callout-dated -->
+</div>
 
 ## What is settled and what is not
 
