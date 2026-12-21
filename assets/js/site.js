@@ -37,21 +37,89 @@
     if (active) active.scrollIntoView({ block: "center" });
 
     if (toggle) {
+      // Wide screens: the button shows or hides the sidebar, remembered in
+      // localStorage (head.html applies it before first paint). Narrow
+      // screens: it opens the sidebar as a drawer over the page.
+      const narrow = window.matchMedia("(max-width: 880px)");
+      const root = document.documentElement;
+      const sync = () => {
+        const shown = narrow.matches ? document.body.classList.contains("nav-open") : !root.classList.contains("nav-collapsed");
+        toggle.setAttribute("aria-expanded", String(shown));
+        const label = narrow.matches ? (shown ? "Close the topic list" : "Open the topic list") : shown ? "Hide the topic list" : "Show the topic list";
+        toggle.setAttribute("aria-label", label);
+        toggle.title = label;
+      };
       const close = () => {
         document.body.classList.remove("nav-open");
-        toggle.setAttribute("aria-expanded", "false");
+        sync();
       };
       toggle.addEventListener("click", () => {
-        const open = document.body.classList.toggle("nav-open");
-        toggle.setAttribute("aria-expanded", String(open));
+        if (narrow.matches) {
+          document.body.classList.toggle("nav-open");
+        } else {
+          const collapsed = root.classList.toggle("nav-collapsed");
+          localStorage.setItem("cs_nav_collapsed", collapsed ? "1" : "0");
+        }
+        sync();
+      });
+      narrow.addEventListener?.("change", () => {
+        document.body.classList.remove("nav-open");
+        sync();
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") close();
+        if (e.key === "Escape" && document.body.classList.contains("nav-open")) close();
       });
       document.addEventListener("click", (e) => {
         if (document.body.classList.contains("nav-open") && !sidebar.contains(e.target) && !toggle.contains(e.target)) close();
       });
+      sync();
     }
+  }
+
+  /* Track switcher ------------------------------------------------- */
+  function setupTrackMenu() {
+    const btn = document.getElementById("track-menu-btn");
+    const list = document.getElementById("track-menu-list");
+    if (!btn || !list) return;
+    const items = () => Array.from(list.querySelectorAll("a"));
+    const open = (focusItem) => {
+      list.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+      if (focusItem) (list.querySelector('[aria-current="true"]') || items()[0])?.focus();
+    };
+    const close = (refocus) => {
+      if (list.hidden) return;
+      list.hidden = true;
+      btn.setAttribute("aria-expanded", "false");
+      if (refocus) btn.focus();
+    };
+    btn.addEventListener("click", () => (list.hidden ? open(false) : close(false)));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        open(true);
+      }
+    });
+    list.addEventListener("keydown", (e) => {
+      const all = items();
+      const i = all.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const d = e.key === "ArrowDown" ? 1 : -1;
+        all[(i + d + all.length) % all.length].focus();
+      } else if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        all[e.key === "Home" ? 0 : all.length - 1].focus();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close(true);
+      } else if (e.key === "Tab") {
+        close(false);
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!btn.contains(e.target) && !list.contains(e.target)) close(false);
+    });
   }
 
   /* Code tabs ------------------------------------------------------ */
@@ -407,6 +475,7 @@
 
   setupTheme();
   setupNav();
+  setupTrackMenu();
   setupCodeTabs();
   setupCopy();
   setupToc();
