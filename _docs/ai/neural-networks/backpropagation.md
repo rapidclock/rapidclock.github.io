@@ -18,53 +18,106 @@ papers:
 
 ## The problem
 
-A network has a million weights and one loss. Gradient descent needs the slope of the loss with respect to each weight. Estimating each by nudging costs one full run of the network per weight: a million runs per step. You need all million slopes for roughly the price of one run.
+The last page ended with a gap. A hidden layer makes hard problems solvable, but only if you can find its weights, and for XOR we set them by hand.
+
+Gradient descent would find them, if it had the slope of the loss with respect to every weight ([Gradient Descent](/ai/math/gradient-descent/)). The obvious way to get one slope: nudge that weight a little, run the network again, and see how much the loss moved.
+
+Now count. A small modern network has a million weights. One slope costs one run of the network. One step of gradient descent needs all million slopes, so a million runs. Training takes tens of thousands of steps. At a millisecond per run, that is over a quarter of an hour per step, and more than a year for a training run. For a model with a billion weights, forget it.
+
+What is needed is every slope, for roughly the cost of *one* run. That algorithm exists. It is called backpropagation, and without it there is no deep learning.
 
 ## Building the idea
 
 ### Step 1: A network is a pipeline of tiny operations
 
-Break any computation into additions, multiplications and simple functions. Draw each as a node, with arrows from inputs to outputs. This is a **computation graph**. Example: `L = (a × b + c)²` is a multiply, an add, a square.
+However large, a network's computation breaks down into additions, multiplications and a few simple functions. Draw each operation as a node, with arrows from its inputs to its output. This is a **computation graph**.
 
-### Step 2: Forward pass
+One small example will carry the whole page:
 
-Push numbers left to right. With `a = 2, b = −3, c = 10`: `a × b = −6`, plus `c` is 4, squared is 16.
+```text
+L = (a × b + c)²
+```
 
-### Step 3: Every operation knows its local slope
+Three operations in a row: a multiply, an add, a square. Think of `a`, `b`, `c` as weights and `L` as the loss.
 
-For an add, nudging either input nudges the output equally: slope 1 each. For a multiply `a × b`, nudging `a` moves the output by `b`, and nudging `b` moves it by `a`. For a square of `u`, the slope is `2u`. These are small facts about single operations, nothing about the network.
+### Step 2: The forward pass
 
-### Step 4: Backward pass
+Push numbers through from left to right. With `a = 2`, `b = −3`, `c = 10`:
 
-Start at the output: the slope of `L` with respect to itself is 1. Walk the graph right to left. At each node, multiply the slope arriving from the right by the node's local slope and hand the result to each input. That is the chain rule from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/), applied one gear at a time. Result: `dL/dc = 8`, `dL/da = −24`, `dL/db = 16`. Each number says how `L` moves per unit of that input.
+| Operation | Result |
+| --- | --- |
+| `p = a × b` | −6 |
+| `s = p + c` | 4 |
+| `L = s²` | 16 |
+
+Keep the intermediate values `p` and `s`. The backward pass will need them.
+
+### Step 3: Each operation knows one small fact
+
+Take each operation alone and ask: if I nudge an input, how much does *my output* move?
+
+- **Add.** Nudge either input by a little and the sum moves by the same amount. Slope 1 for each input.
+- **Multiply.** In `a × b`, nudging `a` moves the product by `b` times as much. So the slope for `a` is `b`, and the slope for `b` is `a`. Each input's slope is the *other* one's value.
+- **Square.** For `s²` the slope is `2s`.
+
+These are local facts. Each one is about a single operation and knows nothing of the network around it.
+
+### Step 4: The backward pass
+
+Now the question we actually care about: if I nudge an input, how much does *the loss* move? Answer it from the end backwards.
+
+| Value | Its effect on `L` | Because |
+| --- | --- | --- |
+| `L` | 1 | `L` moves one for one with itself |
+| `s` | 2 × 4 = **8** | square: local slope `2s`, times the 1 arriving |
+| `p` | 1 × 8 = **8** | add: local slope 1, times the 8 arriving |
+| `c` | 1 × 8 = **8** | add: the other input, same |
+| `a` | −3 × 8 = **−24** | multiply: local slope is `b`, times the 8 arriving |
+| `b` | 2 × 8 = **16** | multiply: local slope is `a`, times the 8 arriving |
+
+The rule at every node is the same: take the slope arriving from the right, multiply by your local slope, hand the result to each input. That is the chain rule from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/). Slopes along a chain multiply.
+
+Check one by nudging. Raise `a` from 2 to 2.001. Then `p = −6.003`, `s = 3.997`, `L = 15.976`. The loss fell by 0.024 for a nudge of 0.001: a slope of −24.
+
+It is negative because `b` is negative. Raising `a` lowers the product, which lowers the sum, which lowers the loss.
 
 ### Step 5: When a value is used twice, add
 
-If a number feeds two different operations, it receives a slope from each and they sum. That is the only other rule.
+There is exactly one more rule. If a number feeds two different operations, it affects the loss along two routes. It receives a slope back along each, and the total is their sum.
+
+In a real network this happens constantly: one neuron's output feeds every neuron in the next layer.
 
 ### Step 6: Why it is fast
 
-One backward sweep visits each node once and reuses the slopes already computed downstream. The cost is about the same as the forward pass, whether the network has ten weights or ten billion.
+Look again at the table. To get the slope for `a` we did not start from scratch. We reused the 8 already computed for `p`. So did `b`. Every value's slope is computed once and then shared by everything upstream of it.
 
-### Step 7: The engine
+One backward sweep visits each operation once and does about as much arithmetic there as the forward pass did. So all the slopes together cost about the same as running the network once, whether it has ten weights or ten billion. That is the million-fold saving the problem asked for.
 
-Make each number an object that remembers which numbers produced it and how to pass a slope back to them. Build the computation with ordinary arithmetic; call `backward()` on the result. The program's `Value` class does this in 60 lines, and PyTorch's autograd is the same idea with arrays in place of single numbers.
+### Step 7: An engine that does it for you
+
+Nobody works out those tables by hand. Make each number an object that remembers two things: which numbers it was computed from, and how to pass a slope back to them. Then write the computation with ordinary arithmetic, and call `backward()` on the final result. The objects walk the graph in reverse on their own.
+
+The program's `Value` class does this in about 60 lines. PyTorch's autograd is the same idea, with whole arrays in place of single numbers.
 
 ### Step 8: Learning
 
-Forward pass to get the loss; backward pass to get every weight's slope; step each weight against its slope ([Gradient Descent](/ai/math/gradient-descent/)); repeat. The program trains a 2-4-1 network on XOR this way: the loss falls from 4.4 to 0.006 in 500 passes, with no weights set by hand.
+Put it together and you have the training loop used for every network on this track:
 
-## The paper
+1. Forward pass: compute the loss.
+2. Backward pass: get every weight's slope.
+3. Step each weight a little against its slope.
+4. Repeat.
 
-{% include paper.html id="rumelhart-1986" %}
+The program trains a network with two inputs, four hidden neurons and one output on XOR this way. The loss falls from 4.4 to 0.006 in 500 passes. No weight was set by hand. The hidden layer that the last page had to design, the network now finds for itself.
 
-**The problem they had.** Everyone knew hidden layers were needed (previous page) and nobody had a practical, convincing way to train them.
+## What people get wrong
 
-**The idea.** Apply the chain rule backwards through the layers to get each hidden weight's share of the blame. They then showed the hidden units discovering useful features on their own, for example learning family relationships from examples.
-
-**What to read.** All of it: four pages in *Nature*, clear and short.
-
-**What it changed.** It ended the first neural-network winter. The method had been derived earlier (Linnainmaa 1970, Werbos 1974); this paper made the field believe it. Every network on this track is trained with it.
+- **"Backpropagation is the learning algorithm."** It computes slopes. Gradient descent, or one of its variants, uses them to learn.
+- **"It is an approximation."** It is exact, to the precision of the arithmetic. Nudging is the approximation.
+- **"It sends the error backwards."** It sends *sensitivities* backwards: how much the loss would change per unit change in each value.
+- **"You need calculus to use it."** You need the slope of each basic operation, once. The engine does the rest, which is why you can write `loss.backward()` and never differentiate anything.
+- **"A zero gradient means the weight is perfect."** It means that nudging the weight changes nothing right now. In the example, set `b = 0` and `a` gets a gradient of exactly zero, however wrong it is.
+- **"The brain learns this way."** Nothing like it has been found there. It is engineering.
 
 ## Try it yourself
 
@@ -391,6 +444,10 @@ One honest caveat: this run starts from a lucky draw. With `random.seed(4)` inst
 - **Every deep-learning framework.** `loss.backward()` in PyTorch is this algorithm.
 - **Beyond neural networks:** differentiable physics simulators, rendering, and probabilistic programming all use reverse-mode automatic differentiation.
 
+## The paper
+
+{% include paper.html id="rumelhart-1986" %}
+
 ## Limits
 
 - Needs every operation to have a slope. Sampling a token or calling a tool does not, which is why reinforcement learning uses other estimators.
@@ -402,20 +459,30 @@ One honest caveat: this run starts from a lucky draw. With `random.seed(4)` inst
 
 <details class="check">
 <summary>In <code>L = (a × b + c)²</code> with <code>a = 2, b = −3, c = 10</code>, why is <code>dL/da</code> negative?</summary>
-<p>Raising <code>a</code> makes <code>a × b</code> more negative (because <code>b</code> is negative), which lowers the sum and so lowers its square.</p>
+<p>Raising <code>a</code> multiplies a negative <code>b</code>, so the product falls. The sum falls with it, from 4 towards 0, and so does its square. The numbers: local slope −3, times the 8 arriving from downstream, is −24.</p>
+</details>
+
+<details class="check">
+<summary>With the same numbers, what is <code>dL/dc</code> if <code>c</code> is changed to 6?</summary>
+<p>Then <code>s = −6 + 6 = 0</code>, and the slope of the square is <code>2s = 0</code>. Everything upstream gets zero. At the bottom of the bowl, no nudge changes the loss to first order.</p>
 </details>
 
 <details class="check">
 <summary>A weight's value feeds three different neurons. How is its gradient computed?</summary>
-<p>Each of the three paths sends back a gradient; they are added.</p>
+<p>Each of the three sends back a slope, and the weight's gradient is their sum: its effect on the loss is the total over every route.</p>
 </details>
 
 <details class="check">
 <summary>Why does the backward pass cost about as much as the forward pass?</summary>
-<p>It visits each operation once and does a constant amount of work there.</p>
+<p>It visits each operation once, does a constant amount of arithmetic there, and reuses the slopes already computed downstream.</p>
 </details>
 
 <details class="check">
 <summary>Why must gradients be reset to zero before each backward pass?</summary>
-<p>They accumulate by addition; without a reset, this step's slopes would be mixed with the previous step's.</p>
+<p>Because slopes are <em>added</em> into each value, to handle values used more than once. Without a reset, the slopes from the previous step would still be there and each step would use a running total.</p>
+</details>
+
+<details class="check">
+<summary>Why does training a network need the forward pass's intermediate values kept in memory?</summary>
+<p>The local slopes depend on them: a multiply needs its inputs' values, a square needs its input. So memory use grows with the size of the computation.</p>
 </details>

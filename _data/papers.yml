@@ -1672,7 +1672,16 @@ minsky-1969:
   year: 1969
   venue: "MIT Press, 1969 (book)"
   url: "https://mitpress.mit.edu/9780262534772/perceptrons/"
-  why: "Proved a single-layer perceptron cannot learn XOR. Funding and interest in neural networks collapsed for over a decade."
+  why: "A rigorous account of what a single-layer perceptron cannot compute, however long it trains. It was read as a verdict on neural networks and helped freeze the field for fifteen years."
+  tier: landmark
+  problem: |-
+    A decade after Rosenblatt, claims for perceptrons had run well ahead of understanding. There were demonstrations of things they could learn and no theory of what they could not. Minsky and Papert set out to supply one, treating the perceptron as a mathematical object to be analysed, not a model of the brain to be admired.
+  idea: |-
+    Ask, for a given question about an image, how much of the image a single unit must be able to see at once. They proved that some simple-sounding questions cannot be answered by combining many units that each see only a small patch. Parity (is the number of lit points odd?) is one: XOR is its two-point case. Connectedness (is the figure all in one piece?) is another. For such questions the required "view" grows with the size of the image, so no single-layer machine of fixed design scales.
+  impact: |-
+    The book was taken to show that neural networks were a dead end, and funding and interest moved to symbolic AI. The reading was harsher than the mathematics. The authors knew that networks with hidden layers are not bound by these limits. What they doubted was that anyone would find a way to train them. That method, backpropagation, became widely known in 1986, and it is the next page.
+  read: |-
+    This is a mathematics book and few people need to read it now. The introduction, and the 1988 expanded edition's epilogue in which the authors answer their critics, give the argument and the history. What is worth keeping is the habit of mind: before asking whether a model has learned something, ask whether it can represent it at all.
   tracks: [ai]
 
 nie-2025:
@@ -1819,7 +1828,18 @@ rosenblatt-1958:
   year: 1958
   venue: "Psychological Review"
   url: "https://doi.org/10.1037/h0042519"
-  why: "The first learning machine: a single artificial neuron that adjusts its weights from its mistakes."
+  why: "The perceptron: the first machine that learned to classify from examples by adjusting its own connection weights. The unit it introduced is still the building block of every neural network."
+  tier: landmark
+  problem: |-
+    In the 1950s a computer did what its program said, step by step. Brains plainly do not work that way: they learn from experience, tolerate damage and recognise patterns nobody has described to them in rules. Rosenblatt, a psychologist, wanted a concrete, testable model of how a network of simple nerve-like units could come to recognise things, with the knowledge held in the strengths of connections and nowhere else.
+  idea: |-
+    Connect a grid of sensors through a layer of units, wired at random, to a response unit that computes a weighted sum and fires if it passes a threshold. Then let experience set the weights: when the response is wrong, strengthen or weaken the connections that were active. Nothing is programmed. What the machine "knows" after training is spread across its weights, and it can classify inputs it was never shown.
+
+    Rosenblatt then built one. The Mark I Perceptron was a room-sized machine with a camera of 400 photocells and weights stored in motor-driven potentiometers, and it learned to tell simple shapes apart.
+  impact: |-
+    It founded the field, and it founded the field's relationship with publicity: a 1958 newspaper report described it as the embryo of a computer that would walk, talk, see, write and be conscious of its existence. The weighted-sum-and-threshold unit and the idea of learning by correcting weights after errors both survive. The guarantee that the rule converges whenever a separating line exists was proved a few years later.
+  read: |-
+    The introduction and the summary at the end. The body is written in the vocabulary of 1950s psychology and probability, not of machine learning, and is hard going. Read it for the ambition, and to notice how much of the modern picture, distributed memory, learning from examples, generalisation, is already there.
   tracks: [ai]
 
 rumelhart-1986:
@@ -1828,7 +1848,18 @@ rumelhart-1986:
   year: 1986
   venue: "Nature"
   url: "https://doi.org/10.1038/323533a0"
-  why: "Showed that backpropagation lets hidden layers learn useful internal features. Four pages that restarted the field."
+  why: "Showed that a network with hidden layers can be trained by passing error signals backwards through it, and that the hidden units then invent useful features on their own. It ended the first neural-network winter."
+  tier: landmark
+  problem: |-
+    By the 1980s everyone accepted that useful networks needed hidden units, and nobody had a convincing way to train them. The perceptron rule adjusts a unit by comparing its output with the right answer. A hidden unit has no right answer: nobody can say what it *should* have output. This is the **credit assignment problem**: when the final answer is wrong, how much of the blame belongs to each connection deep inside?
+  idea: |-
+    Use smooth units, so that every output changes gradually as any weight changes, and apply the chain rule from the output backwards. The error at the output tells you how each output unit's input should change. That, passed back through the weights, tells you how each hidden unit should change, and so on down. Every weight in the network gets its share of the blame in one backward sweep, and each is then moved a little in the direction that reduces the error.
+
+    The paper's lasting contribution is what it showed next. Trained on facts about two family trees ("Colin has-aunt Jennifer"), the hidden units, unprompted, came to encode things like a person's generation and which branch of the family they belong to. The network had constructed its own description of the domain, and nobody had told it those features existed.
+  impact: |-
+    It made the field believe that hidden layers could be trained and that the features they learn are meaningful. The mathematics was not new: reverse-mode differentiation was published by Linnainmaa in 1970 and proposed for networks by Werbos in 1974. This paper supplied the demonstration, and the title's phrase, learning representations, named the agenda for everything since. Every network on this track is trained with it.
+  read: |-
+    All of it. It is four pages in *Nature*, short and clear. The equations are the backward pass of this page in different notation. Spend the most time on the family-tree experiment and its figure of hidden-unit weights, because that is the moment "the network learns its own features" stopped being a hope.
   tracks: [ai]
 
 salimans-2016:
