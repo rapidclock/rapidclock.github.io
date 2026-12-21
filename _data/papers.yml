@@ -1399,7 +1399,18 @@ hart-1968:
   year: 1968
   venue: "IEEE Transactions on Systems Science and Cybernetics"
   url: "https://doi.org/10.1109/TSSC.1968.300136"
-  why: "Introduced A\\* and proved that an optimistic estimate of remaining cost is enough to guarantee the shortest path."
+  why: "The A* algorithm, with the proof that an estimate which never overshoots keeps the answer optimal. The standard pathfinding algorithm in games, robotics and navigation ever since."
+  tier: landmark
+  problem: |-
+    A team at the Stanford Research Institute was building Shakey, the first mobile robot that planned its own actions, and it had to find routes around obstacles on the computers of the 1960s. Two approaches existed and neither would do. Mathematical methods such as Dijkstra's were guaranteed to find the shortest path and examined far too much. Heuristic methods used knowledge of the problem to search in a sensible direction and came with no guarantee at all.
+  idea: |-
+    Combine them. Rank each candidate state by the cost of reaching it plus an estimate of the cost from there to the goal, and always expand the best-ranked one. The paper's contribution is to say exactly what the estimate must satisfy. If it never exceeds the true remaining cost, the first path found to the goal is a cheapest path. And under a slightly stronger condition, that the estimate is also consistent from one state to the next, no algorithm given the same estimate can be sure of the answer while examining fewer states.
+
+    So the heuristic does not trade away correctness for speed. It supplies speed, and correctness is kept.
+  impact: |-
+    A* became the textbook example of informed search and the working method for route planning in video games, robots and navigation systems. It also set a pattern for the field: put the domain knowledge in a heuristic, keep the search procedure general, and prove what the combination guarantees. Finding good heuristics automatically became a research area of its own.
+  read: |-
+    Sections I and II. The paper is six pages and the proof of optimality is readable with nothing more than careful attention. Notice how little of it is about robots: the authors saw at once that they had a general result about searching graphs.
   tracks: [ai]
 
 he-2015:
