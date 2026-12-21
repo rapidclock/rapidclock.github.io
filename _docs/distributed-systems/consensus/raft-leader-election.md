@@ -3,7 +3,7 @@ title: "Raft: Electing a Leader"
 description: The first half of Raft, the consensus algorithm designed to be understood. Terms, heartbeats, randomized timeouts and the voting rules that allow at most one leader at a time.
 kind: concept
 level: Intermediate
-time: 22 min
+time: 24 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:
@@ -53,6 +53,8 @@ A leader sends a **heartbeat** to every follower several times a second. Each fo
 
 If the countdown reaches zero, the follower concludes there is no working leader and starts an election.
 
+The numbers have to sit in the right order. A heartbeat reaches every follower in something like 1 to 20 ms. The timeout must be several times longer than that, or ordinary network jitter will look like a dead leader. And it must be far shorter than the time between real failures, which is weeks or months, or the cluster will spend too long leaderless after each one. The paper's suggestion of 150 to 300 ms sits comfortably between the two.
+
 ### Step 4: Running for election
 
 The follower:
@@ -80,6 +82,32 @@ This is how Raft lives with [FLP](/distributed-systems/consensus/the-problem/): 
 Each server votes at most once per term. Winning needs a majority. Two candidates would need two majorities, and [any two majorities share a server](/distributed-systems/consensus/the-problem/), which would have had to vote twice.
 
 Two leaders can exist at the same moment in **different** terms. A leader cut off by a partition does not know a new one was elected. But it cannot reach a majority, so it cannot commit anything, and the first message it sees from the newer term makes it step down.
+
+### Step 8: One run, start to finish
+
+Five servers with timeouts of 5, 3, 7, 4 and 6 ticks. This is the run the program below produces.
+
+```text
+tick 3     n2 has the shortest timeout and runs out of patience first.
+           It starts term 1. All five vote for it. Leader.
+tick 4, 5  n2 sends heartbeats. Every countdown resets.
+tick 6     n2 crashes. Silence.
+tick 8     n4 has the next shortest timeout. It starts term 2 and gets
+           4 votes of 5 (n2 is down). Leader.
+tick 12    n2 restarts, still believing it leads term 1. Its first
+           heartbeat meets a server in term 2. It steps down.
+```
+
+Notice what did the work. Nobody decided that n2 was dead, and nobody told n2 it had been replaced. Silence triggered the election, a majority settled it, and a term number corrected the one server with an out-of-date view.
+
+## What people get wrong
+
+- **"Raft guarantees one leader at a time."** It guarantees one leader per *term*. Two servers can both believe they lead at the same moment, in different terms. Only the one in the newer term can get anything committed.
+- **"The election picks the best server."** It picks the first up-to-date server whose timer fires. Speed, load and location play no part unless you add them.
+- **"A higher term means a more legitimate leader."** A higher term means a more recent *attempt*. A server that has been cut off can run its term up to 50 without ever winning anything. Terms order events. They do not confer authority.
+- **"Randomised timeouts make split votes impossible."** They make them short. A tie can still happen, and the cure is simply another round with fresh timeouts.
+- **"A crashed server forgets everything, so restarting it is harmless."** Its term and its vote are on disk for exactly this reason. A server that forgot its vote could vote twice in one term.
+- **"A candidate needs a majority of the servers that are up."** A majority of *all* servers, dead ones included. Otherwise each side of a partition would count itself as the whole cluster.
 
 ## Try it yourself
 
@@ -345,16 +373,6 @@ tick 12: n2 (term 1) sees term 2 and steps down
 final: n1 follower t2, n2 follower t2, n3 follower t2, n4 leader t2, n5 follower t2
 ```
 
-## The paper
-
-{% include paper.html id="ongaro-2014" %}
-
-The Raft paper won the best paper award at USENIX ATC 2014 and is now the usual first paper for anyone learning consensus. Two things make it unusual. First, understandability is treated as a design goal with evidence: the authors taught Raft and Paxos to students and tested them, and the students did better on Raft. Second, **Figure 2 is a complete specification on one page**: every piece of state, every message and every rule. Engineers implement Raft with that figure open beside them.
-
-Read sections 1 to 5. Section 5.2 is leader election, and the rest of section 5 is the next page. Ongaro's PhD thesis expands every section and is the reference for anything the paper treats briefly.
-
-The site [raft.github.io](https://raft.github.io/) has an interactive visualization by the authors and a list of implementations in dozens of languages.
-
 ## Where it shows up
 
 - **etcd**, the store behind every Kubernetes cluster, is a Raft implementation.
@@ -362,6 +380,14 @@ The site [raft.github.io](https://raft.github.io/) has an interactive visualizat
 - **Apache Kafka** replaced ZooKeeper with KRaft, a Raft-based controller quorum. From version 4.0 in 2025 it is the only mode.
 - **CockroachDB**, **TiKV** and **YugabyteDB** run thousands of Raft groups, one per range of data.
 - **RabbitMQ** quorum queues, **ScyllaDB**'s cluster metadata and **Redpanda** all use Raft.
+
+## The paper
+
+Section 5.2 is leader election. The rest of section 5 is the next page.
+
+{% include paper.html id="ongaro-2014" %}
+
+The site [raft.github.io](https://raft.github.io/) has an interactive visualization by the authors and a list of implementations in dozens of languages.
 
 ## Limits
 
@@ -385,4 +411,19 @@ The site [raft.github.io](https://raft.github.io/) has an interactive visualizat
 <details class="check">
 <summary>In a five-server cluster, two candidates each receive two votes (counting their own) and the fifth server is down. What happens next?</summary>
 <p>Neither has the three votes needed. Both wait out a new random election timeout. Whichever times out first starts a new term and asks for votes again. With different timeouts, one will usually win cleanly.</p>
+</details>
+
+<details class="check">
+<summary>A server is cut off alone for a minute. Its election timeout is about 200 ms. Roughly what is its term when the link comes back, and has it ever been leader?</summary>
+<p>It times out and starts a new election about five times a second, so its term has risen by roughly 300. It has never been leader: each time it had one vote, its own. When it reconnects, that high term will force the real leader to step down, which is the disruption that pre-vote, on a later page, exists to prevent.</p>
+</details>
+
+<details class="check">
+<summary>Heartbeats take about 10 ms to reach followers. Someone sets the election timeout to 15 ms to make failover fast. What goes wrong?</summary>
+<p>Any heartbeat delayed by a few milliseconds looks like a dead leader. Followers start elections against a healthy leader, terms climb, and the cluster spends its time electing instead of working. The timeout must be several times the heartbeat's travel time, which is why the paper suggests 150 to 300 ms.</p>
+</details>
+
+<details class="check">
+<summary>Six servers, split three and three by a partition. Can either side elect a leader? What does that say about even cluster sizes?</summary>
+<p>No. A majority of six is four, and each side has three. A five-server cluster split three and two would still have a working side. The sixth server raised the majority without raising the number of failures survived, so it bought nothing.</p>
 </details>

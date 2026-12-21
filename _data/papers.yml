@@ -432,7 +432,17 @@ howard-2020:
   year: 2020
   venue: "PaPoC"
   url: "https://doi.org/10.1145/3380787.3393681"
-  why: "Describes both algorithms in one vocabulary and finds that they differ mainly in how a leader is elected."
+  why: "Describes Paxos in Raft's vocabulary and compares the two line by line. They turn out to be much closer than their reputations suggest."
+  problem: |-
+    By 2020 engineers treated Paxos and Raft as rival camps: Paxos the difficult original, Raft the understandable replacement. Yet the two had never been set side by side in the same terms. Each was described in its own vocabulary and its own style, which made it hard to say what the real differences were.
+  idea: |-
+    Rewrite a simplified Multi-Paxos using Raft's terminology and message layout, so that the two can be compared rule by rule. Most of the rules match. The difference that remains is in leader election. Raft lets a server win only if its log is already up to date, so a new leader never needs to be sent entries. Paxos lets any server win, and the winner then learns what it missed from the promises it collects, which means log entries travel during the election.
+
+    The authors' conclusion is that Raft's approach to election is the more efficient of the two for that reason, and that much of Raft's well-known understandability comes from how its paper presents the algorithm more than from the algorithm itself.
+  impact: |-
+    It is the standard reference for the claim that Raft and Multi-Paxos are two presentations of one design. That matters in practice: a technique invented for one, such as leases or flexible quorums, usually carries over to the other.
+  read: |-
+    Read it after you know both algorithms. The side-by-side tables of the two protocols are the core. It is short, and a good check on whether you understood either one.
   tracks: [distributed-systems]
 
 
@@ -681,7 +691,20 @@ ongaro-2014:
   year: 2014
   venue: "USENIX ATC"
   url: "https://raft.github.io/raft.pdf"
-  why: "Raft: consensus designed to be understood, and the algorithm inside etcd, Consul, CockroachDB and Kafka's KRaft."
+  why: "The Raft paper. A consensus algorithm designed so that people can understand it, specified completely enough to implement from one page."
+  tier: landmark
+  problem: |-
+    Paxos had been the standard for consensus since the 1990s, and it was failing its users in two ways. People found it very hard to understand, including people who had to build it. And what it specifies is agreement on a single value: turning that into a replicated log, with a leader, membership changes and recovery, was left to each team, and each team did it differently. The Chubby authors had said so in print. Systems were being built on protocols that their builders could not fully explain.
+  idea: |-
+    Make understandability the first design goal and let it decide between alternatives. Two techniques follow. **Decompose** the problem into parts that can be learned separately: electing a leader, replicating the log, and the safety rules that tie them together. **Reduce the state space**: remove cases where the algorithm could be in many different conditions. Logs are not allowed to have holes. Entries flow only from the leader to followers. A server that is behind cannot win an election.
+
+    The result is a strong-leader protocol. Time is cut into numbered **terms**, each with at most one leader, elected by majority vote with randomised timeouts to break ties. The leader appends client commands to its log and sends them to followers. A consistency check on each message guarantees that logs which agree at one position agree everywhere before it. An entry is committed once a majority stores it, with one subtle exception for entries from earlier terms. A restriction on voting ensures every new leader already holds every committed entry.
+
+    The paper states five properties (election safety, leader append-only, log matching, leader completeness, state machine safety) and argues each from the rules.
+  impact: |-
+    Raft became the default. etcd, and through it Kubernetes, is built on Raft, as are Consul, CockroachDB, TiKV and Kafka's KRaft controller, and there are implementations in every common language. The paper also changed what the field asks of an algorithm. It reports a study in which 43 students at Stanford and Berkeley were taught both algorithms and tested: 33 scored higher on the Raft quiz, with means of 25.7 against 20.8 out of 60. Treating comprehension as something to measure was new. It won the best paper award at USENIX ATC 2014.
+  read: |-
+    Sections 1 to 5, with **Figure 2** open beside you. That figure is the whole algorithm on one page: every piece of state, every message, every rule. Engineers implement Raft from it. Section 5.2 is elections. Sections 5.3 and 5.4 are replication and safety, and three figures there deserve time: Figure 6 for what committed means, Figure 7 for six ways a follower's log can differ from the leader's, and **Figure 8** for why a leader may not commit old-term entries by counting copies. Trace Figure 8 by hand once. Section 5.4.3 gives the safety argument in about a page.
   tracks: [distributed-systems]
 
 
@@ -691,7 +714,20 @@ ongaro-thesis-2014:
   year: 2014
   venue: "PhD dissertation, Stanford University"
   url: "https://web.stanford.edu/~ouster/cgi-bin/papers/OngaroPhD.pdf"
-  why: "The long version of Raft, covering what production needs: membership changes, snapshots, linearizable reads, pre-vote."
+  why: "Diego Ongaro's PhD thesis: the Raft paper with everything put back in. Membership changes, log compaction, client interaction and the details an implementer needs."
+  tier: landmark
+  problem: |-
+    The Raft paper had a page limit. It specifies elections and replication completely and then treats membership changes, snapshots and clients in a few paragraphs each. Those are the parts of a production system where most of the remaining difficulty lives, and they are where the Paxos literature had left implementers alone.
+  idea: |-
+    Give each of them the treatment the core algorithm got: a full design, the alternatives considered, and the reasons for the choice.
+
+    Membership changes get a simpler method than the paper's: add or remove **one server at a time**, because two configurations that differ by one server always have overlapping majorities. New servers catch up before they count. Log compaction is laid out as a set of options, from whole-state snapshots to incremental schemes, with their costs. Client interaction covers what linearizability requires of the system as a whole: request ids so that retried commands apply once, and reads that are proved current by a round of heartbeats or by a lease. A later chapter adds **pre-vote**, so that a server returning from isolation cannot depose a healthy leader.
+
+    The thesis also contains the formal specification, a proof of safety for the core algorithm, and an evaluation of how timeout choices affect election time.
+  impact: |-
+    This is the document production implementations follow. The single-server membership change, learners, ReadIndex and pre-vote in systems such as etcd all trace to it. A footnote on how hard the subject is: in 2015 Ongaro reported a bug in the thesis's own single-server change. Two changes started by different leaders in quick succession could yield two majorities with no server in common. The fix is one rule: a new leader commits an entry from its own term before starting a membership change.
+  read: |-
+    By chapter, as you need it. Chapter 4 for membership changes, 5 for log compaction, 6 for clients and reads, and 9 for elections and pre-vote. It is clearly written and each chapter stands alone. If you implement or operate Raft, keep it open.
   tracks: [distributed-systems]
 
 
