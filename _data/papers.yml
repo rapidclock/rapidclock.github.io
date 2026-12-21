@@ -1512,7 +1512,18 @@ kingma-2014:
   year: 2014
   venue: "ICLR, 2015 (arXiv 2014)"
   url: "https://arxiv.org/abs/1412.6980"
-  why: "The optimiser nearly every model in this track is trained with: gradient descent with momentum and a per-weight step size."
+  why: "Adam: an optimiser that gives every weight its own step size, adjusted as training goes. It works with little tuning, and a variant of it trains essentially every large language model."
+  tier: landmark
+  problem: |-
+    Plain gradient descent uses one learning rate for every weight. In a deep network that is a poor fit: some weights see large gradients on every step, others see small or rare ones, and a rate that suits one group makes another diverge or crawl. Earlier methods fixed part of this. Momentum smoothed the direction. AdaGrad and RMSProp scaled the step for each weight. Each had its own failure, and all needed careful tuning.
+  idea: |-
+    Keep two running averages for every weight. The first is the average of its recent gradients: which way has this weight been pushed lately? That is momentum, and it smooths out noise from mini-batches. The second is the average of its recent *squared* gradients: how large do its gradients tend to be? Then step each weight by the first average divided by the square root of the second.
+
+    The effect is that the step is about the same size for every weight, whether its raw gradients are huge or tiny, and it shrinks when the gradients for that weight disagree from batch to batch. A small correction keeps the averages honest during the first steps, when they have seen little data.
+  impact: |-
+    Adam became the default optimiser for deep learning within a couple of years, because its standard settings work across a very wide range of problems. Its 2017 variant AdamW, which applies weight decay separately from the gradient step, is what trains transformers. The paper is among the most cited in all of science.
+  read: |-
+    Algorithm 1 on the second page is the whole method in a dozen lines, with the recommended default settings beside it. Section 2 explains each line. Skip the convergence analysis in Section 4, whose proof was later found to have a flaw that rarely matters in practice.
   tracks: [ai]
 
 kong-2020:
@@ -1988,7 +1999,20 @@ srivastava-2014:
   year: 2014
   venue: "Journal of Machine Learning Research"
   url: "https://jmlr.org/papers/v15/srivastava14a.html"
-  why: "Randomly switching off neurons during training stops a network from memorising its training data."
+  why: "Dropout: switch off a random half of the neurons on every training step. A one-line change that sharply reduces memorising in large networks."
+  tier: landmark
+  problem: |-
+    A network with enough weights can memorise its training set, noise included. The best-known cure was to train many different networks and average their predictions, since their individual mistakes tend to cancel. That works well and costs many times the compute, at training and at every use.
+  idea: |-
+    Train a different network on every step, and make them share weights. For each training example, remove each neuron with some probability, commonly one half for hidden layers, along with its connections. What is left is a thinned network, and there are exponentially many possible ones. Each gets trained for a single step.
+
+    At test time, use the whole network, with the outputs scaled to match what the next layer saw on average during training. This one pass approximates averaging the predictions of all the thinned networks.
+
+    The paper's explanation of why it helps: neurons can no longer **co-adapt**. A neuron cannot rely on a particular partner to fix its mistakes, because that partner may be missing. Each has to become useful by itself, in many different company.
+  impact: |-
+    Dropout was a key ingredient of the networks that won image recognition contests from 2012, and it became a standard layer in every framework. It matters less in the largest models today, which are trained on so much data that they barely revisit an example, but it remains routine in fine-tuning and anywhere data is scarce.
+  read: |-
+    Sections 1 and 2, then Section 4. Figure 1 shows a network before and after thinning and is the entire idea in a picture. The figure comparing the features learned with and without dropout makes "co-adaptation" visible.
   tracks: [ai]
 
 su-2021:
