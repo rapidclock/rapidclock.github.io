@@ -905,7 +905,18 @@ brown-2020:
   year: 2020
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2005.14165"
-  why: "GPT-3. At 175 billion parameters, a few examples in the prompt are enough to teach a new task with no training at all."
+  why: "GPT-3. At 175 billion parameters, a language model learns a new task from a few examples in its prompt. The start of prompting, and of language models as a product."
+  tier: landmark
+  problem: |-
+    Fine-tuning needs thousands of labelled examples per task and produces a separate model for each. People learn a new language task from an instruction and two or three examples. GPT-2 had hinted that a language model could do the same, but too weakly to be useful.
+  idea: |-
+    Make the model about a hundred times larger than GPT-2 and measure, carefully and across dozens of tasks, what it can do with no weight updates. The paper defines the settings that became standard vocabulary: zero-shot (an instruction only), one-shot (one example) and few-shot (as many as fit in the context, typically 10 to 100). Performance climbs with the number of examples and with model size, and larger models make better use of the examples.
+
+    On some tasks few-shot GPT-3 matched or beat systems fine-tuned on full datasets. On others, including ones that need comparing two sentences, it stayed clearly behind, and the paper says so.
+  impact: |-
+    One model behind an API could now be pointed at a task by writing text, with no machine-learning expertise. That created prompt engineering, the business of selling access to a foundation model, and the expectation that the next model would simply be larger.
+  read: |-
+    Sections 1 and 2; Figure 2.1 shows zero-, one- and few-shot prompts side by side. Browse Section 3 for the range of tasks, then read Section 5 on limitations, which is candid about repetition, incoherence over long passages and poor sample efficiency in training. Section 6 on broader impacts is a good record of what worried people in 2020.
   tracks: [ai]
 
 cho-2014:
@@ -996,7 +1007,16 @@ devlin-2018:
   year: 2018
   venue: "NAACL, 2019 (arXiv 2018)"
   url: "https://arxiv.org/abs/1810.04805"
-  why: "BERT. The other branch: read in both directions and fill in blanks. Dominated understanding tasks and still powers search and embeddings."
+  why: "BERT. Train an encoder to fill in masked words using context on both sides. It dominated language understanding for years and its descendants still run search and embeddings."
+  tier: landmark
+  problem: |-
+    A model that reads left to right, as GPT does, represents each word using only the words before it. For understanding a sentence that is a handicap, because meaning often depends on what comes after. But you cannot simply let a next-word predictor see the right-hand side: it would see the answer.
+  idea: |-
+    Change the exercise. Hide 15% of the tokens at random and train the model to recover them from everything else in the sentence, left and right. With no next word to protect, no causal mask is needed and every layer can use the full context. A second exercise asks whether one sentence follows another, to teach relationships between sentences. Fine-tuning then adds one output layer per task, as in GPT-1.
+  impact: |-
+    BERT set the best result on eleven language-understanding benchmarks at once, by wide margins, and within a year a BERT variant was behind most applied language systems, including web search. Its lasting weakness is that it cannot generate text. As prompting made generation the general interface, the GPT line overtook it, but the embedding and reranking models used in retrieval today are still built this way.
+  read: |-
+    Section 3.1 and Figure 1. Compare the masked-word objective with next-token prediction and ask what each allows the model to see. The detail of how masked positions are handled, sometimes replaced by a random word and sometimes left alone, is in Section 3.1 and is worth understanding: it exists because the mask token never appears in real use.
   tracks: [ai]
 
 dhariwal-2021:
@@ -1305,7 +1325,15 @@ hoffmann-2022:
   year: 2022
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2203.15556"
-  why: "The \"Chinchilla\" correction to the scaling laws: earlier models were too big for their data."
+  why: "The \"Chinchilla\" paper. For a fixed compute budget, model size and training text should grow together. The large models of the time were too big for their data."
+  problem: |-
+    Following the 2020 scaling laws, labs had been spending extra compute mostly on parameters, training very large models on a roughly fixed amount of text. Was that the best use of the budget?
+  idea: |-
+    Train over 400 models of different sizes on different amounts of data, and for each compute budget find the best combination. The answer is that parameters and training tokens should be scaled in equal proportion: double one, double the other. In practice that is about 20 tokens of text per parameter. To prove the point, the authors trained Chinchilla, with 70 billion parameters and 1.4 trillion tokens, for the same compute as the 280-billion-parameter Gopher. The smaller model won across the board.
+  impact: |-
+    It changed how models are sized. Training sets grew from hundreds of billions of tokens to trillions, and "how much data" became as important a number as "how many parameters". Smaller models trained on more text are also cheaper to run, which is where much of the later gain in cost came from.
+  read: |-
+    Section 1 and Figure 1 give the result. Table 3 lists the recommended model size and data for each compute budget, which makes the rule concrete.
   tracks: [ai]
 
 holtzman-2019:
@@ -1385,7 +1413,15 @@ kaplan-2020:
   year: 2020
   venue: "arXiv"
   url: "https://arxiv.org/abs/2001.08361"
-  why: "Measured that loss falls as a smooth power law in parameters, data and compute. It made building bigger models a plannable investment."
+  why: "Showed that a language model's loss falls as a smooth power law in parameters, data and compute, so the gain from a larger model can be predicted before it is built."
+  problem: |-
+    Everyone believed larger models did better. Nobody could say by how much, whether the gains were about to stop, or how to divide a budget between a bigger model, more data and longer training.
+  idea: |-
+    Train a great many transformers, varying size over six orders of magnitude and varying data and training time, and plot the test loss. On logarithmic axes the points fall on straight lines. Loss depends on the number of parameters to the power −0.076, with similar laws for dataset size and for compute. The shape of the network, deep and narrow against shallow and wide, hardly matters once the parameter count is fixed.
+  impact: |-
+    It turned scaling from a belief into a forecast, and gave labs and their investors a way to estimate what the next tenfold increase in spending would buy. GPT-3 was built in that confidence. Its advice on how to split a budget, favouring model size over data, was corrected two years later by the Chinchilla paper.
+  read: |-
+    Section 1.1 summarises every finding in a page, and Figure 1 shows the three power laws. That is enough for most purposes. Section 6 on the optimal allocation of compute is the part that was later revised, and is interesting to read with that in mind.
   tracks: [ai]
 
 karras-2018:
@@ -1600,7 +1636,18 @@ radford-2018:
   year: 2018
   venue: "OpenAI"
   url: "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf"
-  why: "GPT-1. Pre-train a transformer to predict the next word on unlabelled text, then fine-tune it briefly for each task."
+  why: "GPT-1. Pretrain a transformer on unlabelled text by predicting the next word, then fine-tune it briefly for each task. The recipe every later language model follows."
+  tier: landmark
+  problem: |-
+    Each language task needed its own architecture and its own labelled dataset, and labelled data was scarce. Unlabelled text was plentiful, and earlier work had used it to learn vectors for single words, but those captured little beyond word-level meaning. Nobody had a general way to transfer knowledge of whole sentences and paragraphs.
+  idea: |-
+    Two stages. First train a 12-layer transformer decoder on the BooksCorpus, about 7,000 unpublished books, to predict the next token. Then, for each task, add one small output layer and continue training the whole model on that task's labelled data.
+
+    The practical trick is how tasks are fed in. Instead of a new architecture per task, each task is rewritten as one token sequence. For "does sentence A imply sentence B?", the two sentences are joined with a separator token and the model reads them as a single text. The same network handles classification, similarity, entailment and multiple choice.
+  impact: |-
+    It beat task-specific models on 9 of 12 benchmarks, which showed that general ability learned from raw text was worth more than architecture designed for the task. The paper was overshadowed within months by BERT. In hindsight it set the line that led to GPT-2, GPT-3 and every current assistant: a decoder, trained on next-token prediction, made larger.
+  read: |-
+    Section 3 is the method in two pages, and Figure 1 shows how each kind of task is turned into a sequence. Section 5 has an early hint of what came next: the pretrained model does some tasks passably with no fine-tuning at all, and gets better at them the longer it is pretrained.
   tracks: [ai]
 
 radford-2019:
@@ -1609,7 +1656,15 @@ radford-2019:
   year: 2019
   venue: "OpenAI"
   url: "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf"
-  why: "GPT-2. The same recipe ten times larger performs tasks it was never trained on, from a prompt alone."
+  why: "GPT-2. A large enough language model does tasks it was never trained for, when the task is written as text to continue."
+  problem: |-
+    Pretrain-then-fine-tune still needed a labelled dataset and a training run for every task. The resulting systems were narrow specialists, brittle outside the data they were tuned on.
+  idea: |-
+    Skip the fine-tuning. Train a much larger model, 1.5 billion parameters, on a much larger and more varied collection, 8 million web pages, and test it on tasks with no task-specific training at all. The task is conveyed by the text. To summarise, append "TL;DR:" to an article. To translate, show the pattern "English sentence = French sentence" and leave the last one open.
+  impact: |-
+    The zero-shot results were mostly well below fine-tuned systems, and that was not the point. They improved steadily with model size, with no sign of levelling off, which was the argument for building GPT-3. The quality of its generated text also started the public debate about misuse, and OpenAI's staged release of the weights over nine months was the first of its kind.
+  read: |-
+    Sections 1 and 2 make the argument that a language model is already a multitask learner. Then read the sample texts in the appendix, which are what caught everyone's attention. Figure 1, performance against model size on four tasks, is the result that mattered most.
   tracks: [ai]
 
 radford-2021:
@@ -1803,7 +1858,15 @@ sutton-2019:
   year: 2019
   venue: "Essay"
   url: "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
-  why: "General methods that use more compute beat hand-built knowledge. One page; read all of it."
+  why: "A one-page essay on the pattern behind 70 years of AI: general methods that scale with computation beat methods built on human knowledge of the problem."
+  problem: |-
+    Researchers keep trying to make systems better by building in what people know about a domain: chess strategy, the structure of speech, the features that matter in an image. It helps at first. Why does it keep losing in the end?
+  idea: |-
+    Sutton argues from history. In chess, in Go, in speech recognition and in computer vision, the approach that won was the one that used search and learning to exploit growing computing power, and the hand-built knowledge became an obstacle. The lesson is bitter because it means the researcher's own insight into the problem matters less than a method that keeps improving as machines get faster.
+  impact: |-
+    It became the standard justification for betting on scale, and the progression from GPT-1 to GPT-3 is its most quoted example. It is also a useful test to apply to any new idea: does this get better with more compute, or does it stand in the way?
+  read: |-
+    All of it. It takes five minutes. Then ask where it might be wrong, since the essay is an argument from history and not a proof.
   tracks: [ai]
 
 templeton-2024:
