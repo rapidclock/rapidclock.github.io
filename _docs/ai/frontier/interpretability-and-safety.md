@@ -95,15 +95,13 @@ What a team deploying a model deals with:
 
 ## Try it yourself
 
-TODO-TRY feature-directions
+{% include viz.html type="feature-directions" %}
 
-<!--SPEC
-Stage 720×400, two modes.
+Find and steer works on two numbers taken from synthetic activations, in which a "French" direction is hidden, as in the program. Superposition draws feature directions in a plane: there is room for only two at right angles, so any more must overlap. Each feature is read by projecting the activation onto its direction and passing the result through a ReLU, as in the small models where superposition was first studied.
 
-- **Find and steer.** A 2D scatter of activations in two classes (English, French) that overlap along most directions and separate along one. Frames: mark the two class means; draw the difference vector (the direction, a `path` arrow); project every point onto it (a 1D strip below, with a threshold). Then a "Steer" slider (live) pushes one selected point along the direction until its projected reading crosses the threshold and its label flips. Fields: class separation, noise. Panels: probe accuracy, selected point's reading.
-- **Superposition.** Five feature directions drawn as arrows in a 2D plane (they cannot all be perpendicular). Toggle features on and off; the resulting activation vector is their sum; a `bars` chart shows each feature's read-out by projection. With one feature active, the read-out is clean apart from small ghosts on its neighbours; with three active, the interference is visible. Field: number of features squeezed in (2 to 8). Panel: worst-case interference.
-
-Things to try: reduce the class separation until the probe fails; steer a point and watch its neighbours not move; in superposition mode, find the number of features at which two-at-once becomes unreadable. SPEC-->
+1. Lower the class separation until the probe's accuracy drops towards 50%. With nothing to separate, the "direction" found is noise.
+2. Drag "Steer the amber point" until its reading crosses the threshold. Only that point moves.
+3. In Superposition, with five features, switch on feature 1 alone, then 1 and 3. Then raise the number of features and find where two at once become unreadable.
 
 ## Getting the data ready
 
@@ -276,12 +274,9 @@ before steering: -0.44   after adding 4x the direction: +3.56
 1000 random directions in 64 dimensions: mean overlap 0.10, never exactly 0
 ```
 
-TODO-INCODE
+The program builds 200 synthetic activations of 64 numbers each and plants a "French" direction in them: `np.outer(np.where(is_french, 2.0, -2.0), french_direction)` adds +2 times the direction to every French row and −2 times to every English one, on top of random noise.
 
-<!--INCODE
-`f6_probe_and_steer.py`: recover a planted direction, read it, steer with
-it, and measure overlap among 1,000 random directions in 64 dimensions.
-INCODE-->
+The probe is one line of averages: French mean minus English mean, scaled to length 1. It recovers the planted direction with cosine 0.97, and `activations @ found > 0` reads the concept off all 200 activations at once, 97% correctly. Steering adds 4 times the direction to one English activation, and its reading moves by exactly 4, from −0.44 to +3.56. The last block shows why real models are harder: 1,000 random directions in 64 dimensions overlap by 0.10 on average, so a model can pack in far more features than it has dimensions, at the price of a little interference between all of them.
 
 ## Where it shows up
 

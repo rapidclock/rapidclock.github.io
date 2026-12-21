@@ -72,15 +72,12 @@ A million-token window lets a model read a codebase or several books in one call
 
 ## Try it yourself
 
-TODO-TRY kv-cache
+{% include viz.html type="kv-cache" %}
 
-<!--SPEC
-Stage 720×400, two modes.
+In KV cache mode each row is one generation step and each cell one comparison of a query with a key; the counts match the program's. In Rotary positions mode a query and a key are drawn as arrows, each turned by its position; the score is their dot product.
 
-- **KV cache.** A triangular grid: row *t* is generation step *t*, and each cell is one query-key comparison. Field: cache off or on. Frames step through token generation. With the cache off, each step recomputes its whole triangle (rose) and a counter climbs quadratically. With it on, old cells are teal ("stored") and only the new row is computed (amber). Panels: comparisons so far, cache size in entries. Field: sequence length (`range` 4 to 24). A "Shared prefix" toggle marks the first rows as a cached prompt shared by two requests.
-- **Rotary positions.** Two arrows (a query and a key) on a circle. Sliders set the two positions. Each arrow is rotated by its position times a frequency. A panel shows their dot product. Moving both sliders by the same amount turns both arrows together and the dot product does not change.
-
-Things to try: compare the counters at length 24 with the cache on and off; slide both positions together, then one alone. SPEC-->
+1. Generate 24 tokens with the cache off, then on, and compare the counters. Then turn on the shared prompt prefix: the first rows are loaded, not computed, which is what prompt caching sells.
+2. In Rotary positions, press "Shift both by 1" a few times. Both arrows turn together and the score does not move. Then move one slider alone.
 
 ## Build it by hand
 
@@ -247,12 +244,9 @@ generate  100 tokens: 338,350 comparisons without a cache, 5,050 with (67x fewer
 generate 1000 tokens: 333,833,500 comparisons without a cache, 500,500 with (667x fewer)
 ```
 
-TODO-INCODE
+`rope` is the whole of rotary positions. `freq` gives each pair of numbers its own speed, fast for the first pair and slow for the last, like the hands of a clock, so both short and long distances leave a mark. The two `out[...]` lines are the formula for turning a 2D point by an angle, applied to every pair at once: `x[0::2]` is every even-numbered entry, `x[1::2]` every odd one.
 
-<!--INCODE
-`f1_modern_stack.py`: the RoPE identity check, then comparison counts for
-100 and 1,000 tokens (67 times and 667 times fewer with a cache).
-INCODE-->
+The check in `main` is the defining property: the query at 5 with the key at 3 scores exactly what the query at 105 with the key at 103 scores, because only the gap of two survives the dot product. `attention_dot_products` counts the work of generating one token at a time. Without a cache step `t` reruns `t` queries against `t` keys; with one it runs a single new query against `t` stored keys. Summed over 1,000 steps that is 333,833,500 comparisons against 500,500.
 
 ## Where it shows up
 

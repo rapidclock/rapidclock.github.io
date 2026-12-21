@@ -12,7 +12,7 @@ prereqs:
 
 ## Why it matters
 
-After forty pages of mechanism, the reader needs orientation: what is true of the field today, which of the things they learned are settled, and where to look next.
+After forty pages of mechanism, you need orientation: what is true of the field today, which of the things they learned are settled, and where to look next.
 
 ## The mental model
 
@@ -26,11 +26,13 @@ Three layers, changing at different speeds:
 
 <!-- callout-dated -->
 
-**As of December 2026.** Sources and confidence are in `90-research-notes-2026.md`; re-verify before publishing.
+**As of December 2026.**
 
 **Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (DeepSeek, Alibaba's Qwen, Moonshot's Kimi, Zhipu's GLM) and from Mistral. Public trackers recorded the top benchmark position changing hands about ten times in eighteen months; no lab holds a durable lead.
 
 **Tiers.** Every family ships a large, a mid and a small fast model, at prices spanning more than a factor of ten. Open-weight models trail the closed frontier by months on most public benchmarks, not years.
+
+{% include viz.html type="time-horizon" %}
 
 **What they do.** Text, image, audio and video input; a million tokens of context; selectable reasoning effort; tool use and computer use as standard. The headline capability is autonomy: on METR's measurements, the strongest agents complete, half the time, software tasks that take a human expert around 40 hours, with that horizon doubling roughly every three to four months and with very wide error bars. Vendors describe multi-day sessions coordinating many sub-agents.
 
@@ -80,7 +82,9 @@ A short, opinionated list. Each item is a next step for one branch of the graph.
 
 ## The papers, as a timeline
 
-Render `{% include paper-timeline.html track="ai" %}`: every paper cited on the track from 1948 to 2025 on one line, grouped by era (foundations, classical ML, deep learning, transformers, LLMs, frontier), each linking to the page that explains it. Follow with a link to the full reading list page (`/ai/reading-list/`, built with `paper-list.html`).
+Every paper cited on this track, oldest first. The [reading list](/ai/reading-list/) has each one with a line on why it matters and the page that explains it.
+
+{% include paper-timeline.html track="ai" %}
 
 ## Check yourself
 

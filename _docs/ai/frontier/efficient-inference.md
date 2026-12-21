@@ -75,19 +75,13 @@ Models of 1 to 30 billion parameters, quantized, now run on phones and laptops: 
 
 ## Try it yourself
 
-TODO-TRY quantization
+{% include viz.html type="quantization" %}
 
-<!--SPEC
-Stage 720×400. Top: a histogram of one layer's weights (bell-shaped), with
-vertical ticks for the allowed levels. Middle: a number line where a sample
-of weights (dots) snap to their nearest tick when quantization is applied
-(tweened). Bottom: panels.
+The top is a histogram of all 4,096 weights of a random 64×64 layer. The amber lines are the values a weight may take at the chosen number of bits, and the dots are some of one row's weights, which snap to the nearest line. The error is measured as in the program: run 160 sample inputs through the layer before and after rounding and compare the outputs. "Draft and verify" shows speculative decoding.
 
-- Fields: bits (`range` 1 to 8, live), method (Naive rounding, Per-row ranges, Calibrated), model size for the memory panel (7B, 70B, 700B).
-- Panels: memory at this precision, output error of the layer (computed on a real random layer in the module, as in the program), number of levels.
-- A small second view, "Draft and verify": a row of ten tokens proposed by a draft model; the large model checks them in one pass; accepted tokens turn teal up to the first mismatch (rose), which is replaced. Field: draft accuracy (`range`). Panel: tokens gained per large-model pass.
-
-Things to try: step bits from 8 down to 2 and watch the error; switch to "Calibrated" at 4 bits; raise the draft model's accuracy and see the speed-up. SPEC-->
+1. With one range per row, step the bits from 8 down to 1 and watch the error. The program's figures (0.65% at 8 bits, 11% at 4) come from the same method.
+2. Switch to one range for the whole matrix: the few large weights stretch the range and waste levels. Then try "Per row, calibrated" at 2 or 3 bits: clipping a handful of extreme weights buys finer steps for the rest.
+3. In Draft and verify, raise the draft model's accuracy and count tokens per large-model pass.
 
 ## Getting the data ready
 
@@ -248,13 +242,9 @@ bits  size vs float32  output error
 70B model: 280 GB at 32-bit, 140 GB at 16-bit, 35.0 GB at 4-bit
 ```
 
-TODO-INCODE
+`quantize` works row by row. For each row it finds the smallest and largest weight, divides that range into `2 ** bits - 1` equal steps, and rounds every weight to a whole number of steps: `codes` is what would be stored, small integers of `bits` bits each. The last line maps the codes back to real numbers, so the rest of the program can measure the damage.
 
-<!--INCODE
-`f5_quantization.py`: naive rounding at four bit widths, and memory for 7B
-and 70B models. The text must say plainly that this is the naive method and
-that calibrated methods do much better at 4 bits.
-INCODE-->
+`main` measures the damage where it matters, on the layer's output rather than on the weights: the same 1,000 inputs go through the exact and the rounded matrix, and the error is the size of the difference relative to the size of the output. Each bit removed roughly doubles the error; below 4 bits it climbs fast. The last two lines are the memory arithmetic: bytes per weight times the number of weights.
 
 ## Where it shows up
 

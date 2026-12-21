@@ -80,15 +80,13 @@ Not reliably. Studies find chains that omit the factor that actually decided the
 
 ## Try it yourself
 
-TODO-TRY test-time-compute
+{% include viz.html type="test-time-compute" %}
 
-<!--SPEC
-Stage 760×420, two modes.
+Vote mode samples `n` independent attempts at a question, each right with probability `p`, and takes the majority. The curve on the right is the program's `majority_correct` for the current `p`; the dot is the current `n`, and the dashed line is cost, which grows in step with `n`. Effort mode answers one puzzle at three effort levels. The transcripts are written by hand to show the typical shape of a reasoning model's thinking, not produced by a model.
 
-- **Vote.** A tree: the question at the root, `n` sampled reasoning chains as branches, each ending in an answer chip (correct teal, incorrect rose, seeded draws with per-chain accuracy `p`). The chips fall into a tally and the majority is declared. Fields: `p` (`range` 0.3 to 0.9, live), `n` (`range` 1 to 41, odd, live). A side plot shows accuracy against `n` for the current `p` (from the program's formula) with a dot at the current `n`, and a cost line rising linearly.
-- **Effort.** One worked problem (a short word problem) shown at three effort levels with fixed, pre-written transcripts: low (answers at once, wrongly), medium (a few steps, correct), high (steps, a check, a correction, correct). The thinking tokens appear as chips with a running count; panels show tokens, relative cost and relative latency.
-
-Things to try: set `p` to 0.45 and raise `n`; find how many samples take `p = 0.6` above 90%; compare the cost of low and high effort for the same final answer. SPEC-->
+1. Set `p` to 45% and raise `n`. The curve falls: voting amplifies whatever edge one attempt has, including a negative one.
+2. At `p` = 60%, find the smallest `n` that takes the vote above 90%.
+3. In Effort mode, compare low, medium and high. Medium and high reach the same answer; count what the extra check cost.
 
 ## Getting the data ready
 
@@ -224,12 +222,7 @@ attempts   p=0.60   p=0.75   p=0.45
 Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`f3_test_time_compute.py`: the majority-vote table for three per-attempt
-accuracies.
-INCODE-->
+`majority_correct` is the binomial distribution added up: `comb(n, k) * p ** k * (1 - p) ** (n - k)` is the chance that exactly `k` of `n` independent attempts are right, and the sum runs over every `k` that is more than half of `n`. `main` prints it for three values of `p`. At 60% and 75% the chance climbs towards certainty as attempts are added, each one buying less than the last. At 45% it falls. The formula assumes the attempts are independent; real attempts share mistakes, so treat the table as the best case.
 
 ## Where it shows up
 

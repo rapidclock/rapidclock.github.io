@@ -82,16 +82,13 @@ Screenshots are input, so agents can operate any user interface ([Tools and Agen
 
 ## Try it yourself
 
-TODO-TRY patches-and-clip
+{% include viz.html type="patches-and-clip" %}
 
-<!--SPEC
-Stage 760×420, three modes.
+Three modes, one idea each. Patches cuts a 12×12 pixel image into squares and lines them up as tokens. Contrastive trains two tiny encoders, one for images and one for captions, with CLIP's loss: each cell of the matrix is how strongly a row's image picks a column's caption, and the circle on the right shows the shared space (its first two of three numbers). Denoise is an illustration of how diffusion runs backwards from noise; it blends noise away on a fixed schedule and is not a trained model.
 
-- **Patches.** A 12×12 pixel-art image (select: cat, house, digit). Frames draw grid lines cutting it into 3×3 patches, lift the 16 patches out and lay them in a row as tokens, each with a position number. Field: patch size (2, 3, 4, 6); panel: number of tokens. Caption relates it to the real figure: 224 / 16 squared is 196.
-- **Contrastive.** Four small images down the side, four captions along the top, a 4×4 similarity matrix of `cell`s. "Train" plays frames in which the diagonal brightens and off-diagonal cells darken, with the loss falling (values computed by a real small optimisation on 2D embeddings, also drawn as points pairing up in a side plot). Then "Classify a new image": a fifth image is compared against the four captions and the best match lights up.
-- **Denoise.** An 8×8 image. A slider (live) moves from pure noise to the clean image through about ten steps, illustrating the reverse process. This mode is a labelled illustration (interpolation with seeded noise), not a trained model; the caption says so.
-
-Things to try: change patch size and count tokens; shuffle the captions before training and note the model learns whatever pairing it is given; drag the denoise slider and find the step where the subject becomes recognisable. SPEC-->
+1. In Patches, change the patch size and count the tokens. Halving the patch size quadruples the sequence, and attention's cost grows with its square.
+2. In Contrastive, train with the correct pairs and press "Classify a new image": a cat the encoders never saw is matched to "a cat". Then shuffle the captions and train again. The encoders learn the wrong pairing just as happily.
+3. In Denoise, drag the slider from 0 and find the step where the face becomes recognisable.
 
 ## Getting the data ready
 
@@ -273,12 +270,9 @@ contrastive loss, untrained: 2.89
 contrastive loss, aligned:   0.00
 ```
 
-TODO-INCODE
+`patchify` does the whole cut with two reshapes. `image.reshape(h // size, size, w // size, size, c)` splits the height and the width each into (which square, where inside it); `.transpose(0, 2, 1, 3, 4)` brings the two "which square" axes to the front; the last `reshape` flattens each square into one row. A 224×224×3 image comes out as 196 rows of 768 numbers.
 
-<!--INCODE
-`f4_multimodal.py`: `patchify` (196 tokens of 768 numbers) and `clip_loss`
-on aligned and random pairs.
-INCODE-->
+`clip_loss` follows the pseudocode. Dividing each vector by its length (`np.linalg.norm`) makes the dot product a cosine similarity, `a @ b.T` compares every image with every caption at once, and dividing by the temperature sharpens the softmax. `cross_entropy` scores each row as a four-way choice whose right answer is on the diagonal; the loss averages the image-to-caption and caption-to-image directions. `main` checks the two extremes: captions unrelated to the images give 2.89, close to the 1.39 of guessing (ln 4) plus a penalty for being confidently wrong, and captions built from the same concepts as the images give almost zero.
 
 ## Where it shows up
 

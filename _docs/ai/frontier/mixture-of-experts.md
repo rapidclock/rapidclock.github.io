@@ -80,19 +80,13 @@ All experts must sit in memory, since any token may need any of them. Across man
 
 ## Try it yourself
 
-TODO-TRY moe-router
+{% include viz.html type="moe-router" %}
 
-<!--SPEC
-Stage 760×420. Left: a queue of tokens (short words from a mixed sentence of
-prose, code and numbers). Centre: the router. Right: `N` expert boxes in a
-grid, each with a load bar underneath.
+Sixty tokens from a mixed sentence of prose, code and numbers pass through one mixture-of-experts layer. The first two are shown step by step: router scores, the top k kept, the chosen experts run and mixed. Then the run speeds up and the bars under the experts count their traffic. With balancing off, the module simulates the feedback of training: an expert that wins a token gets better at it, so the router favours it more.
 
-- Frames: a token moves to the router; `bars` of its `N` scores appear; the top `k` are highlighted; lines are drawn to those experts, which light amber while the rest stay muted; their outputs merge and the token moves on. Load bars accumulate.
-- Fields: number of experts (4, 8, 16, 64), top-k (`range` 1 to 8), balancing (None, Bias adjustment), shared expert (off, on).
-- With balancing "None", the module simulates the rich-get-richer feedback (seeded): over 60 tokens two experts take most of the traffic and others turn `ghost`. With "Bias adjustment" the bars even out.
-- Panels: total expert parameters, active per token, the ratio, busiest against quietest expert.
-
-Things to try: hold top-k at 2 and raise experts from 8 to 64, watching the active ratio fall while per-token cost stays fixed; turn balancing off; turn on the shared expert and see every token pass through it. SPEC-->
+1. Hold top k at 2 and raise the number of experts from 8 to 64. The share of parameters used per token falls from 25% to 3%, while the work per token stays the same.
+2. Turn balancing off and watch two or three experts take most of the traffic while others starve. Turn bias adjustment back on and the bars even out.
+3. Turn on the shared expert: every token passes through it, on top of its routed experts.
 
 ## Build it by hand
 
@@ -287,12 +281,9 @@ DeepSeek-V3       671.0B stored,  37.0B active (6%)
 Qwen3-235B-A22B   235.0B stored,  22.0B active (9%)
 ```
 
-TODO-INCODE
+`MoELayer` holds a router and eight experts, each a small MLP stored as one slice of the `up` and `down` arrays. For every token, `token @ self.router` gives eight scores, `np.argsort(-scores)[:self.top_k]` keeps the indices of the two highest, and the softmax over just those two gives their weights. The inner loop runs only the chosen experts; the other six are never touched for that token, which is the whole saving.
 
-<!--INCODE
-`f2_moe.py`: a 20-line MoE layer; stored against active parameters; the
-traffic share per expert; and three published shapes.
-INCODE-->
+`main` counts what that buys: 16,384 expert parameters stored, 4,096 used per token. `np.bincount` over the chosen indices measures the traffic: with an untrained router it is already uneven, 1.4 times more for the busiest expert than the quietest. The last lines print the same total-against-active split for three published models.
 
 ## Where it shows up
 

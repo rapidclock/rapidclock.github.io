@@ -86,17 +86,13 @@ The pattern to remember: ideas that work get absorbed as components (looped bloc
 
 ## Try it yourself
 
-TODO-TRY generation-modes
+{% include viz.html type="generation-modes" %}
 
-<!--SPEC
-Stage 760×400. Three modes showing the same 12-token sentence being
-produced.
+The same twelve-word sentence produced three ways. The content is scripted to show the shape of each method; no model runs.
 
-- **One at a time.** Tokens appear left to right, one per frame; a counter shows 12 model passes.
-- **All at once, refined.** All 12 positions start masked. In each of four rounds, the positions with the highest (pre-scripted) confidence are filled, shown `new`; one early choice is revised in a later round, shown `warn` then `done`. Counter: 4 passes.
-- **Looping.** A single token position with a block of three layers drawn once and a loop arrow. Field: passes (1 to 5). Each pass refines a small `bars` distribution over the next token from flat to peaked (scripted values). Counter: stored layers 3, effective depth 3 × passes.
-
-All content is scripted for illustration and labelled as such; no model runs. SPEC-->
+1. Compare the pass counters of "One at a time" and "All at once, refined". The first grows with the length of the output; the second does not.
+2. In "All at once, refined", watch position 7: an early guess is revised once the words around it are known, which left-to-right generation cannot do.
+3. In "Looping", move the passes slider from 1 to 5. The stored layers stay at 3 while the effective depth grows, and the guess sharpens.
 
 ## Papers
 
@@ -105,7 +101,7 @@ All content is scripted for illustration and labelled as such; no model runs. SP
 - {% include paper.html id="nie-2025" compact=true %}, "Large Language Diffusion Models" (LLaDA). Read sections 1 and 2.
 - {% include paper.html id="lecun-2022" compact=true %}, "A Path Towards Autonomous Machine Intelligence". A position paper; read sections 2 and 4 for the argument against pure next-token prediction.
 
-Supporting references, cited in one line each (see `80-papers.md`):
+The paper that first looped a transformer's layers:
 
 {% include paper.html id="dehghani-2018" %}
 
