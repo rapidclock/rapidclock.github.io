@@ -1987,6 +1987,20 @@ pre:hover .copy-btn,
   font-size: 0.82rem;
 }
 
+.track .track-more {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}
+
+.track .track-more a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.track .track-more a:hover {
+  text-decoration: underline;
+}
+
 .color-key {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

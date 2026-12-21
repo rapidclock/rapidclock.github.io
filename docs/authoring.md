@@ -1,7 +1,7 @@
 # Authoring guide
 
 This is the guide for adding or changing content on the CS Cookbook. It covers
-where things live, the four kinds of page and what each must contain, how to
+where things live, the kinds of page and what each must contain, how to
 write so a reader actually learns, how code examples are checked, and how to
 build an interactive visual. Read it once end to end; after that, the
 [checklist](#checklist-for-a-new-page) at the bottom is usually enough.
@@ -13,21 +13,26 @@ build an interactive visual. Read it once end to end; after that, the
 | `_docs/` | Every content page, as Markdown. The folder path is the URL: `_docs/algorithms/graph/dijkstra.md` is served at `/algorithms/graph/dijkstra/`. |
 | `_data/navigation.yml` | The sidebar, section pages and learning order. Every page must appear here exactly once. |
 | `_data/language_references.yml` | Official documentation links, keyed by page URL, rendered at the end of Languages pages. |
+| `_data/papers.yml` | Papers explained on the site, keyed `author-year`. See [Papers](#papers). |
+| `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
+| `_data/tracks/<track>.yml` | A track's learning map: its columns and suggested routes. See [The learning map](#the-learning-map). |
 | `_layouts/` | `doc` (normal pages), `section` (index pages that list their children), `home`, `default`. |
 | `_includes/` | `viz.html` (embeds a visual), sidebar, breadcrumbs, topic links. |
 | `assets/css/site.css` | All styles, including the visual colour language. |
 | `assets/js/viz/` | `engine.js` (player and renderer) plus one module per visual type. |
 | `templates/` | Starting points for each page type and for a visual module. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
 
 ## Page types
 
-Every content page is one of four types. The type decides which sections
+Every content page has a kind. The kind decides which sections
 `scripts/validate_content.py` requires, in order. Extra sections are welcome
-between them.
+between them. The folder implies the kind (Data Structures and Algorithms are
+topic pages, Languages are guides or libraries, Distributed Systems and AI are
+concept pages); `kind:` in front matter overrides it.
 
 ### Topic pages (Data Structures and Algorithms)
 
@@ -62,6 +67,86 @@ yourself**. The complete example is one realistic program, not a list of
 snippets, and it runs without external services (start a local server, use
 SQLite in memory, use a mock transport).
 
+### Concept pages (Distributed Systems, AI)
+
+Template: [`templates/concept.md`](../templates/concept.md). For subjects
+that are ideas rather than data structures. Required, in order:
+
+1. **The problem**: what goes wrong without the idea, as a concrete situation.
+2. **Building the idea**: small steps (`### Step 1: ...`), each term in bold
+   and explained where it is first used.
+3. **Try it yourself**: an interactive visual (required) and a numbered list
+   of things to try, naming the exact buttons.
+4. **Getting the data ready** (optional, AI track): where the data comes from
+   and how it is cleaned. If present it comes before "Build it by hand".
+5. **Build it by hand**: see below.
+6. **In code**: `pseudocode` and `python` tabs. The Python tab holds the
+   complete program the walkthrough built.
+7. **Where it shows up** (any heading starting "Where"): real systems.
+8. **Limits** (or **Drawbacks**, **What goes wrong**).
+9. **Check yourself**.
+
+Papers the page explains go between "Where it shows up" and "Limits", each as
+a [paper callout](#papers).
+
+#### Build it by hand
+
+The reader should finish able to write the program alone. The section builds
+the page's complete Python program one piece at a time:
+
+```markdown
+## Build it by hand
+
+One paragraph: what you will build and how long it is.
+
+### Build 1: The data
+(a fragment of the program, then what each part does and why)
+
+### Build 2: ...
+### Build 3: ...
+
+### Check it
+- The output to expect, and what each line shows.
+- **Break it on purpose:** change one thing, say what happens. (Run it for real.)
+
+### Take it further
+1. Extensions, each a sentence or two.
+```
+
+The validator holds it to these rules: at least three `### Build n:` steps,
+both `### Check it` and `### Take it further`, and every Python fragment's
+lines appear in the complete program in the same order (the body of
+`if __name__ == "__main__":` is compared without its indentation). A fragment
+must not contain the main guard itself, or `check_examples.py` would run it as
+a program. So write the program first, then cut it into fragments.
+
+Before writing a protocol visual, write the protocol as plain functions with a
+seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,
+and `scripts/check_protocols.mjs` fuzzes them in CI under random crashes,
+partitions and message loss, checking the safety properties (one leader per
+term, committed entries never disagree, at most one value chosen).
+
+### Survey pages
+
+Template: [`templates/survey.md`](../templates/survey.md). For "where things
+stand" pages that report a moving field. Required: **Why it matters**, **The
+mental model**, **Where things stand**, **Check yourself**, plus `as_of:` in
+front matter. Mark each perishable fact with a dated callout:
+
+```markdown
+<div class="callout callout-dated" markdown="1">
+**As of December 2026:** Kafka runs without ZooKeeper since 4.0.
+</div>
+```
+
+The page shows "Checked <month year>" under its title. The validator warns
+when `as_of` is more than a year old.
+
+### List pages (`kind: list`)
+
+Reading lists, glossaries and the learning map page. Only their links are
+checked.
+
 ### Section pages (`index.md`)
 
 Template: [`templates/section.md`](../templates/section.md). Front matter with
@@ -86,6 +171,10 @@ requires:                           # third-party packages used by the examples
   rust: [serde+derive, tokio+full]  # crate, plus features
   go: [github.com/gin-gonic/gin]    # module paths
 permalink: /languages/frameworks/go/gin/   # only for index.md, or to keep an old URL
+kind: concept                       # only to override the kind the folder implies
+papers: [lamport-1978]              # ids of the paper callouts on the page, same set
+as_of: 2026-12                      # when the dated facts were last checked (survey pages must have it)
+math: true                          # load KaTeX: $$x^2$$ inline, $$ on its own lines for display
 ---
 ```
 
@@ -225,6 +314,61 @@ served from the domain root, so root-relative links work. Official
 documentation links for Languages pages go in
 `_data/language_references.yml`, not in the page.
 
+## Papers
+
+Papers live once in `_data/papers.yml`, keyed by first author's surname and
+year (`lamport-1978`, `ongaro-2014`; add a letter for a second paper in the
+same year):
+
+```yaml
+lamport-1978:
+  title: "Time, Clocks, and the Ordering of Events in a Distributed System"
+  authors: "Leslie Lamport"
+  year: 1978
+  venue: "Communications of the ACM"
+  url: "https://..."            # the open version if there is one
+  why: "One sentence: why a reader should care."
+  tracks: [distributed-systems]
+```
+
+A page shows a paper with `{% include paper.html id="lamport-1978" %}`
+followed by a paragraph that explains it to a human: what problem it solved,
+the one idea to take away, and what to read in it. List the same ids in the
+page's `papers:` front matter; the validator checks the two match and that
+every id exists. `paper-list.html` and `paper-timeline.html` build a track's
+reading list from the data.
+
+## The glossary
+
+Each track that has one keeps it in `_data/glossary/<track>.yml`:
+
+```yaml
+- term: "quorum"
+  also: ["quorums"]            # other forms to match
+  local: ["majority"]          # everyday words, matched only in the home page's section
+  auto: false                  # optional: never matched automatically
+  home: /distributed-systems/replication/quorums/
+  definition: "One sentence a newcomer understands."
+```
+
+Rules: the `home` page defines the term in **bold** where it first explains
+it, and the definition reads on its own. On every other page of the track,
+`assets/js/glossary.js` underlines the term's first appearance and shows the
+definition with a link home. For an everyday word that is only sometimes the
+technical term, set `auto: false` and mark the technical uses by hand with
+`{% include term.html t="key" %}`. Run
+`validate_content.py --glossary-hints` to list bold phrases that might deserve
+an entry.
+
+## The learning map
+
+`_data/tracks/<track>.yml` lists the track's columns (its stages, by folder
+name) and its suggested routes, each a list of page URLs or `all`. The map
+page (`{% include learning-map.html track="..." %}`)
+draws every page in its column with lines from its `prereqs`, and remembers
+which pages the reader has visited. The validator checks that every route
+page exists and that `prereqs` never point forward in the reading order.
+
 ## Writing a visualization
 
 A visual is a module in `assets/js/viz/<type>.js`. A page embeds it with:
@@ -261,9 +405,19 @@ export default {
     { name: "mode", label: "Mode", type: "select", value: "min",
       options: [{ value: "min", label: "Min-heap", sets: { values: "1, 2" } }],
       keep: false },                    // keep: true = don't restart on change
+    { name: "speed", label: "Speed", type: "range", min: 1, max: 9, value: 3,
+      keep: true },                     // live: true = rebuild while dragging
+    { name: "level", label: "Level", type: "select", value: "a", options: [...],
+      keep: true, action: "redraw",     // a kept select may run an action on change
+      when: { mode: "min" } },          // only shown while mode is "min"
   ],
-  actions: [{ id: "insert", label: "Insert", primary: true }],
+  actions: [
+    { id: "insert", label: "Insert", primary: true },
+    { id: "crash", label: "Crash", when: { mode: "max" } },  // `when` works here too
+  ],
   runLabel: "Build",                    // label of the button that calls setup
+  layout: "wide",                       // narration under the stage, not beside it
+  clickable: true,                      // stage clicks call act("click", ...)
 
   setup(params, options) {              // build the initial frames
     return { state, frames, code };     // code: optional key into `code`
@@ -277,7 +431,13 @@ export default {
 - `setup` runs on load, on the run button, and when a select without `keep`
   changes. Throw `inputError("Plain message")` for bad input; it's shown as
   the caption instead of a stack trace.
-- `act` is optional; without `actions`, there's just the run button.
+- `act` is optional; without `actions`, there's just the run button. An
+  action with id `run` or `reset` calls `setup` instead, and suppresses the
+  automatic run button.
+- `act` receives `options.frame`, the index of the frame on screen, for
+  actions that work "from here" (drop the next message of a recorded run), and
+  for clicks also `x`, `y` (viewBox units) and `target` (the id under the
+  pointer). Every click must also be reachable from a button or a field.
 - `code` must exist at module level for the pseudocode panel to appear. Keep
   lines under about 27 characters and avoid blank lines.
 
@@ -303,11 +463,27 @@ return { state, frames: rec.frames };
 | `edge` | `id, x1, y1, x2, y2, arrow, bend, dashed, label, state` |
 | `box` | `id, x, y, w, h, label` (drawn above the top-left corner), `variant: "outline"`, `state` |
 | `text` | `id, x, y, text, size, anchor: "start" \| "middle" \| "end", variant: "muted" \| "pointer" \| "title" \| "mono", state` |
+| `path` | `id, points: [[x, y], ...], closed, smooth, width, dashed, fill, arrow, state` |
+| `dot` | `id, x, y, r, shape: "circle" \| "cross" \| "square", state` |
+| `cell` | `id, x, y, w, h, value` (0 to 1, or -1 to 1 with `scale: "div"`), `label` (a heat-map cell) |
+
+Any primitive takes `opacity`. Boxes also take `hatched: true` (waits and
+pauses) and `dashed: true`.
 
 Helpers exported by `engine.js`: `cellRow` (a row of array cells with
 indexes), `pointer` (a labelled arrow above or below a cell),
 `layoutBinaryTree`, `heapPosition`, `trimLine` (shorten an edge so it stops at
-node borders), `parseNumbers`.
+node borders), `parseNumbers`, `rng(seed)` (a seeded generator with `uniform`,
+`int`, `chance`, `normal`, `choice`, `shuffle`: never use `Math.random`, so a
+visual replays identically), `plot` (axes and scales, returns
+`{ prims, sx, sy }`) and `bars` (a bar chart).
+
+`dist.js` holds helpers for distributed systems visuals: `machine` (a node
+that can be down, cut off or show a timer), `message` (a message in flight),
+`lanes` and `span` (a time-lane diagram), `partition`, `logRow`, `kvTable`,
+`ring`, `hash32` (a well-mixed string hash) and `Sim`, a seeded discrete-event
+simulator with nodes, timers, crashes, restarts and partitions.
+`raft-core.js` is a complete Raft cluster that several visuals share.
 
 ### States and colours
 
@@ -341,8 +517,14 @@ bundle exec jekyll serve                       # terminal 1
 node scripts/smoke_visuals.js /data-structures/trees/heaps/   # terminal 2
 ```
 
-The smoke test presses every action, plays every trace to the end, and fails on
+The smoke test presses every action, plays every trace to the end, tries every
+option of every select (including those revealed by `when`), and fails on
 console errors or error captions. It needs Playwright (`npm i -g playwright`).
+An `inputError` caption is fine; a real exception is a failure.
+
+To check a module's narration quickly without a browser, import it in Node
+with `window` and `document` stubbed, call `setup` and `act`, and print the
+captions.
 
 ## Checks to run before pushing
 
@@ -352,6 +534,7 @@ python3 scripts/check_examples.py _docs/...       # compile and run the page's p
 npx markdownlint-cli2 "_docs/**/*.md"             # Markdown style
 bundle exec jekyll build                          # the site builds
 node scripts/smoke_visuals.js /path/              # if the page has a visual
+node scripts/check_protocols.mjs                  # if you changed raft-core.js or paxos.js
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the
@@ -365,7 +548,9 @@ built site.
    `prereqs`, `next`, and `requires` if examples use packages.
 3. Add the page to `_data/navigation.yml` under its section, in learning order.
 4. Write the sections in order. For DS&A pages, don't skip where it's used,
-   when to use it, drawbacks, and what to use instead.
+   when to use it, drawbacks, and what to use instead. For concept pages,
+   write the complete program first, then the "Build it by hand" walkthrough
+   from it, and add new terms to the track's glossary.
 5. Write complete programs for every example and check their output with
    `check_examples.py --show`.
 6. For topic pages, add or reuse a visual (see above) and include it under
