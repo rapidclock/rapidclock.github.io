@@ -1590,7 +1590,16 @@ lewis-2020:
   year: 2020
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/2005.11401"
-  why: "Named and formalised retrieval-augmented generation: fetch relevant documents, then generate with them in view."
+  why: "Named retrieval-augmented generation: pair a text generator with a search over a document index, so answers come from documents that can be inspected, cited and updated."
+  tier: landmark
+  problem: |-
+    A pretrained language model stores what it knows in its weights. That knowledge cannot be looked at, cannot be corrected or updated without retraining, and comes with no source. On questions that need precise facts, such models were behind systems that looked the answer up, and they stated wrong facts fluently.
+  idea: |-
+    Combine two memories. One is the usual kind, a pretrained generator (BART). The other is explicit: an index of 21 million Wikipedia passages, each stored as a vector, with a neural retriever that maps a question to the nearest passages. For each question the retriever fetches the top few passages and the generator writes the answer with those passages in front of it. The paper's distinctive step is training the two together, end to end, so the retriever learns to fetch what actually helps the generator. No labels saying which passage is the right one are needed.
+  impact: |-
+    It set records on open-domain question answering and produced text that was more specific and more often factually right than the generator alone. It also showed the knowledge could be updated by swapping the index, with no retraining: given an older and a newer snapshot of Wikipedia, the model answered questions about world leaders correctly for each period. The name stuck, and the pattern became the standard way to put a language model to work on private or changing data. Current systems rarely train the two parts together. They connect an off-the-shelf retriever and a language model through the prompt.
+  read: |-
+    Sections 1 and 2 with Figure 1. Section 2 describes two variants, one that uses the same passage for the whole answer and one that can draw on different passages for different words, which is worth understanding. Then read Section 4.5 on swapping the index, the experiment that best shows why this architecture matters.
   tracks: [ai]
 
 li-2026:
