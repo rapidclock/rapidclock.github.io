@@ -11,49 +11,101 @@ papers:
 
 ## The problem
 
-Two clusters of points can be separated by many different lines. Logistic regression picks one that depends on every point. Which line would you trust most on new data? Intuitively, the one that stays as far as possible from both classes, so a slightly unusual new point still lands on the right side.
+Two clusters of points, clearly apart. Draw a line that separates them.
+
+There are infinitely many such lines. Some pass within a hair of one cluster. Some sit comfortably in the middle. All of them get every training point right, so the training data cannot tell them apart.
+
+New data can. A line that skims past a cluster will misclassify the first new point that lands a little outside it. A line through the middle of the gap has room for error on both sides.
+
+Logistic regression does not ask this question. Its line depends on every point, including those far from the boundary that were never in doubt. The support vector machine starts from the question directly: of all the lines that work, which one leaves the most room?
 
 ## Building the idea
 
 ### Step 1: The street
 
-Imagine the boundary as the centre line of a street, and widen the street until its kerbs touch the nearest points of each class. The SVM chooses the line with the **widest street** (the maximum **margin**).
+Picture the boundary as the centre line of a street. Widen the street, equally on both sides, until its kerbs touch the nearest point of each class.
+
+Different lines allow streets of different widths. The **support vector machine**, or SVM, chooses the line with the widest one. The width is called the **margin**.
 
 ### Step 2: Only the kerb points matter
 
-The points touching the kerbs are the **support vectors**. Delete any other point and the answer is unchanged. In the program, 3 of 40 points define the boundary; the street is 1.37 wide, which is the gap between the two closest opposing points.
+The points touching the kerbs are the **support vectors**. They alone hold the street where it is. Take any other point, well behind its kerb, and move it or delete it: the widest street is unchanged.
 
-### Step 3: Hinge loss says it as an optimisation
+In the program, 40 points define the problem and 3 define the answer:
 
-Label the classes +1 and −1. A point is fine if it is on the right side *and* outside the street: `y × (w · x + b) ≥ 1`. Otherwise it pays in proportion to how far inside it is: `max(0, 1 − y × (w · x + b))`. Add a penalty on the size of `w`: since the street's width is `2 / |w|`, small weights mean a wide street. Minimise both by gradient descent.
+```text
+street width: 1.37
+points on or inside the street (support vectors): 3 of 40
+```
+
+This is a different attitude to data. Most models average over everything. An SVM is decided entirely by its hardest cases.
+
+### Step 3: Say it as a loss
+
+To find the street by gradient descent, it has to be written as something to minimise.
+
+Label the classes +1 and −1, and let the model compute a score, `w · x + b`, as before. Put the kerbs where the score is exactly +1 and −1. Then a point is "fine" when it is on the correct side *and* behind its kerb:
+
+```text
+y × (w · x + b) ≥ 1
+```
+
+A point that falls short pays in proportion to how far short: `max(0, 1 − y × (w · x + b))`. This is the **hinge loss**. It is exactly zero for every point behind its kerb, which is why those points have no influence. Compare logistic regression, where even a comfortably correct point still pulls a little.
+
+Now the width. The score climbs from −1 to +1 across the street. If the weights are large, the score changes quickly as you move, and that climb happens over a short distance: a narrow street. Small weights mean a slow climb and a wide street. Precisely, the width is `2 / |w|`.
+
+So minimise two things together: the hinge loss, and the size of `w`. The first keeps points out of the street. The second makes the street wide.
 
 ### Step 4: Soft margins
 
-Real data overlaps. A setting, usually called `C`, controls how much you care about violations versus width. Large `C`: narrow street, few violations, risk of overfitting. Small `C`: wide street, tolerant of a few points on the wrong side.
+Real data overlaps. If one stray point sits among the other class, no street exists at all, and insisting on one gives no answer.
+
+So allow violations, at a price. A setting, usually called `C`, is that price. With a large `C`, violations are expensive: the street narrows and bends to accommodate nearly every point, including the strays. With a small `C` they are cheap: the street stays wide and simply tolerates a few points inside it or on the wrong side.
+
+`C` is the SVM's dial between overfitting and underfitting.
 
 ### Step 5: When no line works, add a dimension
 
-A ring of points around a blob cannot be split by a line: 69% accuracy. Add one feature, the squared distance from the centre, `x² + y²`. In three dimensions the ring sits high and the blob low, and a flat plane separates them: 100%. Straight in the new space, a circle in the old.
+Now a harder dataset: a blob of one class, surrounded by a ring of the other. No straight line separates a ring from its centre:
+
+```text
+ring data, raw features:        69%
+```
+
+Add one feature: each point's squared distance from the centre, `x² + y²`. Think of it as height. The blob, near the centre, sits low. The ring sits high. Between them you can slide a flat sheet:
+
+```text
+ring data, plus x^2 + y^2:      100%
+```
+
+The boundary is flat in the new three-dimensional space. Seen from above, in the original two dimensions, it is a circle. A linear method has drawn a curve, because the *features* were curved.
 
 ### Step 6: The kernel trick
 
-The SVM's maths only ever uses dot products between pairs of points. A **kernel** is a function that returns the dot product two points *would* have in some richer feature space, without building that space. The RBF kernel corresponds to infinitely many features and costs one exponential per pair. You get curved boundaries at the price of comparing each new point against the support vectors.
+That worked because we guessed the right feature. In general you would want to add many: all the squares, all the products of pairs, perhaps all the cubes. The feature list explodes.
+
+Here is the escape. When you work through the SVM's mathematics, the data only ever appears in one form: the dot product of one point with another. So you never need the long feature lists themselves. You only need to know what their dot product *would be*.
+
+And that can be far cheaper. Take two points, (1, 2) and (3, 1). Their ordinary dot product is 5. Square it: 25. That 25 is exactly the dot product the two points would have after expanding each into the three features `(x², √2·xy, y²)`: here `(1, 2.83, 4)` and `(9, 4.24, 1)`, giving `9 + 12 + 4 = 25`. One multiplication and a square stood in for building the features.
+
+A function like this, which returns the dot product in a richer space without going there, is a **kernel**. The popular RBF kernel corresponds to *infinitely* many features and costs one exponential per pair of points. This is the **kernel trick**: curved boundaries of almost any shape, with the machinery of a straight line.
+
+The price is paid at prediction time. Each new point must be compared against the support vectors.
 
 ### Step 7: Where it stands now
 
-From about 1995 to 2012, SVMs with kernels were the best general-purpose classifiers. Deep networks, which learn their features instead of having a kernel chosen for them, took over on images, text and audio. SVMs remain strong on small and medium datasets with clean features, and the ideas, margins, kernels, similarity as dot product, run through everything later.
+From about 1995 to 2012, SVMs with kernels were the best general-purpose classifiers there were. Then deep networks, which *learn* their features where an SVM has a kernel chosen for it, took over on images, text and audio.
 
-## The paper
+SVMs remain a strong choice for small and medium datasets with well-made features. And the ideas outlived the method. Margins, hinge-like losses and "similarity is a dot product" appear all over modern machine learning, including in the way CLIP matches images to captions ([Multimodal Models](/ai/frontier/multimodal-models/)).
 
-{% include paper.html id="cortes-1995" %}
+## What people get wrong
 
-**The problem they had.** The maximum-margin idea existed but demanded perfectly separable data, which real data never is.
-
-**The idea.** Allow violations, charged by a penalty (the soft margin), and combine that with kernels so the boundary can curve.
-
-**What to read.** Sections 1 to 3; the handwritten-digit experiments at the end show it matching the neural networks of the day.
-
-**What it changed.** It made SVMs practical and they dominated applied ML for fifteen years.
+- **"The SVM uses all the data to place the line."** Only the support vectors. Every other point could vanish and the answer would not change.
+- **"A wider margin fits the training data better."** Every separating line fits the training data perfectly. The margin is about the data you have not seen.
+- **"The kernel trick transforms the data."** It never does. It computes what the dot product would be after a transformation, and that is all the algorithm needs.
+- **"Large `C` is the safe setting."** Large `C` chases every stray point and overfits. Small `C` is the cautious one.
+- **"Labels are labels."** The hinge loss assumes +1 and −1. Feed it 0 and 1 and half the data silently stops counting, as the experiment below shows.
+- **"SVMs are obsolete."** On a few thousand rows with good features, they are still hard to beat, and quick.
 
 ## Try it yourself
 
@@ -252,6 +304,10 @@ Every point ends up on the right side, and the street is 1.37 wide. Only 3 of th
 - **Historically:** handwritten digit recognition, face detection, text categorisation.
 - **Conceptually today:** contrastive learning (CLIP, [Multimodal Models](/ai/frontier/multimodal-models/)) trains with margin-like objectives, and similarity search is kernel thinking.
 
+## The paper
+
+{% include paper.html id="cortes-1995" %}
+
 ## Limits
 
 - Kernel SVMs compare each pair of training points: training cost grows roughly with the square of the dataset size. Past a few hundred thousand examples they are impractical.
@@ -262,15 +318,25 @@ Every point ends up on the right side, and the street is 1.37 wide. Only 3 of th
 
 <details class="check">
 <summary>You delete a training point that is far from the boundary. What happens to the SVM?</summary>
-<p>Nothing. Only support vectors determine the boundary.</p>
+<p>Nothing. Its hinge loss was zero, so it exerted no pull. Only the support vectors determine the street.</p>
 </details>
 
 <details class="check">
 <summary>Why does a small <code>|w|</code> mean a wide street?</summary>
-<p>The kerbs are where <code>w · x + b = ±1</code>; the distance between them is <code>2 / |w|</code>.</p>
+<p>The kerbs are where the score equals +1 and −1. With small weights the score changes slowly as you move, so it takes more distance to climb from −1 to +1. The width is <code>2 / |w|</code>.</p>
+</details>
+
+<details class="check">
+<summary>A point of class +1 has a score of 0.3. Is it correctly classified? What is its hinge loss?</summary>
+<p>Correctly classified, since the score is positive, but it is inside the street. Its loss is <code>max(0, 1 − 0.3) = 0.7</code>, and it is a support vector.</p>
 </details>
 
 <details class="check">
 <summary>What does the kernel trick avoid?</summary>
-<p>Computing the coordinates in the high-dimensional feature space. It computes only the dot products there.</p>
+<p>Building the long, possibly infinite, list of new features for every point. The kernel returns the dot product those features would have, directly from the original points.</p>
+</details>
+
+<details class="check">
+<summary>Your SVM gets 100% on training data and does poorly on test data. Which way do you move <code>C</code>?</summary>
+<p>Down. A smaller <code>C</code> makes violations cheaper, so the street widens and stops bending around individual points.</p>
 </details>

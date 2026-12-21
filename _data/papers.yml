@@ -1017,7 +1017,20 @@ cortes-1995:
   year: 1995
   venue: "Machine Learning"
   url: "https://doi.org/10.1007/BF00994018"
-  why: "The soft-margin support vector machine: find the widest street between two classes while tolerating a few points on the wrong side."
+  why: "The modern support vector machine: the widest-margin boundary, made to tolerate overlapping classes, and combined with kernels so the boundary can curve. The best general-purpose classifier for the next fifteen years."
+  tier: landmark
+  problem: |-
+    The idea of separating two classes with the widest possible margin was already known, and came with attractive guarantees about performance on new data. But it required the classes to be perfectly separable. Real data never is: one mislabelled or unusual point and the method had no solution at all.
+  idea: |-
+    Two ingredients. First, the **soft margin**: let points fall inside the margin or on the wrong side, and charge a penalty for each in proportion to how far it strays. The method then finds the best compromise between a wide margin and few violations, and always has an answer.
+
+    Second, map the inputs into a space with very many dimensions, where a flat boundary can do the work of a curved one in the original space. That would be hopeless if the space had to be built. It does not, because the optimisation only ever uses dot products between pairs of points, and a kernel function can supply those directly.
+
+    The authors called the result a support-vector *network*, placing it deliberately beside the neural networks of the day.
+  impact: |-
+    On recognising handwritten digits, the standard test of the time, it matched carefully engineered neural networks with far less design effort. SVMs came with clear theory, a training problem with a single best answer, and few settings to tune, and they dominated applied machine learning until deep learning's rise around 2012. The concepts of margin and kernel remain basic vocabulary.
+  read: |-
+    Sections 1 to 3 build up from the separable case to the soft margin. Section 4 introduces the dot-product idea that later took the name kernel trick. The digit-recognition experiments at the end are worth a look, to see the method arriving as a serious rival to neural networks.
   tracks: [ai]
 
 dao-2022:
