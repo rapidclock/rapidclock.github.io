@@ -905,7 +905,20 @@ breiman-2001:
   year: 2001
   venue: "Machine Learning"
   url: "https://doi.org/10.1023/A:1010933404324"
-  why: "Many decorrelated trees, each trained on a random sample with random features, vote. Still a strong default for tables of data."
+  why: "Random forests: grow many decision trees, each on a random sample of rows and choosing among a random subset of features at every split, and let them vote. Accurate with default settings, and still a first choice for tabular data."
+  tier: landmark
+  problem: |-
+    A single decision tree is easy to read and easy to grow, and it is neither accurate nor stable: a small change in the data can produce a completely different tree. Breiman had already shown, with bagging, that averaging trees grown on resampled data helps a great deal. But bagged trees are too alike. They are grown from nearly the same data by the same greedy procedure, so they tend to make the same mistakes, and averaging cannot remove an error that every member shares.
+  idea: |-
+    Inject randomness twice. Each tree gets its own bootstrap sample of the rows, as in bagging. And at each split, the tree may choose only among a small random subset of the features. The second step is what matters: it stops a few strong features from dictating the shape of every tree.
+
+    The paper gives the reason in two quantities. The forest's error is bounded by a ratio involving the **strength** of the individual trees and the **correlation** between them. You want strong trees that disagree. Restricting the features lowers strength slightly and lowers correlation a lot, and the ratio improves.
+
+    Two bonuses come free. Each tree can be tested on the rows left out of its own sample, which gives an honest error estimate with no separate test set. And shuffling one feature's values and watching accuracy drop tells you how much the forest relies on it.
+  impact: |-
+    A method that works well out of the box, needs no feature scaling, does not overfit as trees are added, and reports which features mattered. It became a default for tabular problems across science and industry, and feature importance from forests remains a standard way of asking what drives a prediction. The paper is among the most cited in statistics.
+  read: |-
+    Sections 1 to 4: the definition, the bound in terms of strength and correlation, and the experiments with random feature selection. Then Section 10, on measuring the importance of variables, which is the part practitioners use daily. Breiman writes plainly, and the paper needs little mathematics beyond its one main inequality.
   tracks: [ai]
 
 bricken-2023:

@@ -11,49 +11,92 @@ papers:
 
 ## The problem
 
-A bank wants a rule for approving loans that a human can read: "income over 40k? then: existing debt under 10k? then approve". Writing that flowchart by hand is guesswork. Can the data write it?
+A bank wants a rule for approving loans that a loan officer can read and a regulator can question: "Income over 40,000? Then: existing debt under 10,000? Then approve."
+
+That is a flowchart. Writing one by hand is guesswork: which question first, and where exactly should the cut-offs be? The bank has records of ten thousand past loans and how each turned out. Can the data write the flowchart?
+
+It can, and the method is simple enough to do on paper. The flowchart it writes has a serious flaw. The fix for that flaw is one of the most useful ideas in machine learning: many flawed models, made to disagree, beat one careful one.
 
 ## Building the idea
 
 ### Step 1: A tree is nested if-statements
 
-Each internal node asks one question about one feature ("income ≤ 40,000?"). Each leaf gives a prediction. To classify, start at the root and follow the answers down.
+A **decision tree** is a flowchart of yes-or-no questions. Each internal node asks one question about one feature: "income ≤ 40,000?" Each end point, called a **leaf**, gives a prediction. To classify a new applicant, start at the top and follow the answers down.
+
+There is no arithmetic on the features at all, only comparisons. That is why a tree does not care about units or scaling, and why anyone can read one.
 
 ### Step 2: Choose the question that best sorts the labels
 
-Try every feature and every threshold. A good split sends mostly one class left and mostly the other right. Measure the mix in a group with **Gini impurity**: the chance that two examples drawn from the group have different labels. A pure group scores 0; a 50/50 group scores 0.5. Pick the split with the lowest weighted impurity of its two sides. (Entropy from [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/) works equally well.)
+Which question goes first? The one that separates the classes best. To say that precisely you need a measure of how *mixed* a group is.
+
+**Gini impurity** is the chance that two examples drawn at random from a group have different labels. A group that is all one class scores 0. A 50/50 group scores 0.5, the worst possible for two classes.
+
+Take ten past applicants: 6 repaid and 4 defaulted. Impurity: `1 − (0.6² + 0.4²) = 0.48`. Now compare two candidate questions.
+
+| Question | Left group | Right group | Weighted impurity |
+| --- | --- | --- | --- |
+| Income ≤ 40,000? | 1 repaid, 3 defaulted (0.375) | 5 repaid, 1 defaulted (0.278) | 0.4 × 0.375 + 0.6 × 0.278 = **0.32** |
+| Age ≤ 35? | 3 repaid, 2 defaulted (0.48) | 3 repaid, 2 defaulted (0.48) | **0.48** |
+
+The income question leaves two groups that are each much purer than the original. The age question leaves two groups exactly as mixed as before: it told us nothing. Income wins.
+
+The algorithm simply tries every feature and every possible threshold, and keeps the question with the lowest weighted impurity.
 
 ### Step 3: Recurse
 
-Apply the same procedure to each side, and again, until the groups are pure or a depth limit is reached. The algorithm is greedy: it takes the best question now and never revisits it.
+Now do the same thing inside each of the two groups. Then inside each of *their* groups. Stop when a group is pure, or when a depth limit is reached.
+
+The procedure is **greedy**: it takes the best question available now and never goes back to reconsider it. That makes it fast, and it means the tree is not guaranteed to be the best possible one.
 
 ### Step 4: Deep trees memorise
 
-With no depth limit, the tree keeps splitting until every training example has its own leaf: 100% on training, 71% on test in the program. Trees are also unstable: change a few training rows and the top split, and so the whole tree, can change.
+Let the tree grow without limit and it keeps asking questions until every training example sits in a leaf with only its own kind. That is a perfect score on the training data, by construction, including on every mislabelled or freakish example. The program's data has such noise:
+
+```text
+depth-2 tree   train=0.67 test=0.66
+deep tree      train=1.00 test=0.71
+```
+
+The shallow tree is too simple. The deep one is perfect in training and 71% on new data. It has drawn a little box around each odd point.
+
+Trees have a second weakness: they are *unstable*. Change a handful of training rows and the first question may change, and with it everything below. Two trees grown on nearly the same data can look nothing alike.
 
 ### Step 5: Turn instability into strength
 
-Train many deep trees, each on a **bootstrap sample** (draw as many rows as you have, with replacement, so each tree sees a slightly different dataset). Each overfits in its own way. Average their votes and the individual errors, which point in different directions, cancel. This is **bagging**.
+Here is the turn. If trees are unstable, then small changes to the data give you *different* trees, each wrong in its own way. And errors that differ can cancel.
+
+Picture 51 people who are each right 70% of the time, voting. If their mistakes are independent, the majority is right 99.9% of the time. The crowd is far better than any member, as long as they do not all make the same mistake.
+
+So grow many deep trees, each on a slightly different dataset. For each tree, draw as many rows as you have *with replacement*: some rows appear twice, some not at all. This is a **bootstrap sample**. Let the trees vote. The method is called **bagging**.
 
 ### Step 6: Decorrelate the trees
 
-If one feature is very strong, every tree splits on it first and they all make the same mistakes. So at each split, let the tree consider only a random subset of features. The trees become more different, and the average improves. Bagging plus random feature subsets is a **random forest**: 83% on the same test set where one deep tree scored 71%.
+Bagging alone falls short of the picture above, because the trees are not independent. If one feature is very strong, every tree asks about it first, and they all go on to make similar mistakes. Fifty copies of the same opinion are worth one.
+
+So force them apart. At each split, let the tree choose only among a small random subset of the features. Some trees will be denied the strong feature at the top and must find another way in. Each tree gets a little worse. The forest gets better, because its members now disagree in useful ways.
+
+Bagging plus random feature subsets is a **random forest**:
+
+```text
+forest of 50   train=1.00 test=0.83
+```
+
+From 71% to 83% on the same test set. It is not the 99.9% of the idealised vote, because the trees still share a good deal. The gap between the two is exactly how correlated they are.
 
 ### Step 7: The other way to combine trees: boosting
 
-Instead of independent trees, build them in sequence, each small tree trained to fix the errors of the ensemble so far. **Gradient boosting** (XGBoost, LightGBM, CatBoost) is usually a little more accurate than a forest and needs more tuning. On tables of business data it remains, in 2026, the method to beat.
+A forest's trees are grown independently and averaged. **Boosting** grows them one after another. Each new tree is small, and is trained specifically on what the trees so far still get wrong. The final prediction is the sum of all of them.
 
-## The paper
+**Gradient boosting**, in libraries such as XGBoost, LightGBM and CatBoost, is usually a little more accurate than a forest and needs more careful tuning. On tables of business data, the rows-and-columns kind, it is still the standard to beat in 2026.
 
-{% include paper.html id="breiman-2001" %}
+## What people get wrong
 
-**The problem he had.** Single trees are interpretable but inaccurate and unstable; bagging helped but the trees were too alike.
-
-**The idea.** Inject randomness twice, in the rows and in the features, and average. Accuracy rises as trees become individually strong and mutually uncorrelated.
-
-**What to read.** Sections 1 to 4; section 10 on measuring feature importance is the part practitioners use daily.
-
-**What it changed.** A method that works well with default settings, needs no feature scaling, and reports which features mattered. Still a first choice for tabular data.
+- **"A deeper tree is a better tree."** A deeper tree fits the training data better. Past a point it is fitting noise.
+- **"A forest works because each tree is good."** It works because the trees are *different*. Remove the randomness and accuracy falls, as the experiment below shows.
+- **"More trees will overfit."** Adding trees to a forest only steadies the average. The individual trees overfit, and the vote washes it out. (Boosting is different: too many rounds there can overfit.)
+- **"Restricting the features at each split throws information away."** Each tree loses a little. The forest gains more from their disagreement.
+- **"A forest is interpretable, like a tree."** One tree can be read. Five hundred cannot. You get importance scores, not a flowchart.
+- **"Neural networks have replaced this."** For images, audio and text, yes. For tables, boosted trees are still the standard to beat.
 
 ## Try it yourself
 
@@ -336,6 +379,10 @@ The depth-2 tree is too coarse: two thirds right on both sets. The deep tree sco
 - **Feature importance and SHAP values** from trees are a main route to explaining models to regulators.
 - **Microsoft Kinect's** body-part recognition used random forests.
 
+## The paper
+
+{% include paper.html id="breiman-2001" %}
+
 ## Limits
 
 - Trees cannot extrapolate: outside the range of the training data they predict the nearest leaf's value.
@@ -346,16 +393,26 @@ The depth-2 tree is too coarse: two thirds right on both sets. The deep tree sco
 ## Check yourself
 
 <details class="check">
+<summary>A group has 8 examples of one class and 2 of the other. What is its Gini impurity?</summary>
+<p><code>1 − (0.8² + 0.2²) = 0.32</code>. Purer than a 50/50 group at 0.5, not as pure as a single-class group at 0.</p>
+</details>
+
+<details class="check">
+<summary>Why does a tree with no depth limit score 100% on its training data?</summary>
+<p>It keeps splitting until every leaf holds one class, so every training example ends up in a leaf that agrees with it, mislabelled ones included.</p>
+</details>
+
+<details class="check">
 <summary>Why does averaging many overfitted trees not give an overfitted model?</summary>
-<p>Each tree's errors come from the quirks of its own sample, so they differ between trees and largely cancel in the vote; what the trees agree on is the real pattern.</p>
+<p>Each tree overfits to the quirks of its own sample, and those quirks differ from tree to tree. In the vote the idiosyncratic errors cancel and what the trees agree on, the real pattern, remains.</p>
 </details>
 
 <details class="check">
 <summary>What is the purpose of considering only some features at each split?</summary>
-<p>To make the trees less alike, so their errors are less correlated and averaging helps more.</p>
+<p>To make the trees different from one another. Otherwise a strong feature dominates every tree, they make the same mistakes, and averaging gains little.</p>
 </details>
 
 <details class="check">
 <summary>Bagging and boosting both build many trees. What is the difference?</summary>
-<p>Bagging builds them independently and averages. Boosting builds them in sequence, each correcting the errors left by the previous ones.</p>
+<p>Bagging grows deep trees independently on resampled data and averages them. Boosting grows small trees in sequence, each one correcting the errors left by those before it.</p>
 </details>
