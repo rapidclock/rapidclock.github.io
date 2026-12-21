@@ -1,4 +1,5 @@
 <header class="topbar">
+  <div class="topbar-start">
   {%- unless page.layout == 'home' %}
   <button id="nav-toggle" class="icon-btn nav-toggle-btn" type="button" aria-label="Show or hide the topic list" title="Show or hide the topic list" aria-controls="sidebar" aria-expanded="true">
     <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="nav-toggle-pane" d="M7.5 3.5v13" stroke="currentColor" stroke-width="1.6"/><path class="nav-toggle-lines" d="M4.6 7h1.2M4.6 9.6h1.2M4.6 12.2h1.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -9,6 +10,7 @@
     <span class="brand-name">CS Cookbook</span>
   </a>
   {% include track-menu.html %}
+  </div>
   <button id="search-open" class="search-trigger" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13.2 13.2 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     <span class="search-trigger-text">Search topics</span>
