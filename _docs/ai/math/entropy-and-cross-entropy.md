@@ -56,18 +56,13 @@ The "true distribution" for a training example is 100% on the correct label. Cro
 
 ## Try it yourself
 
-TODO-TRY entropy-bars
+{% include viz.html type="entropy-bars" %}
 
-<!--SPEC
-Stage 640×340. Two rows of bars over the same four outcomes: "truth" (teal)
-and "prediction" (amber), each with `range` sliders that renormalise. Under
-each outcome, a thin bar shows that outcome's surprise under the prediction.
-Panels: entropy of the truth, cross-entropy, and the gap (KL), drawn as a
-stacked bar so the reader sees "cross-entropy = entropy + gap".
+The top row is the truth: how often each kind of weather really happens, 70/20/10 as above. The middle row is a forecaster's prediction. The bottom row is how surprised the forecaster is by each outcome, in bits. The stacked bar splits cross-entropy into the entropy of the truth and the gap caused by predicting wrongly.
 
-A "One-hot truth" toggle sets the truth to 100% on one outcome; the panel then shows the training loss and a small plot of `−log(p)` with a dot at the current `p`.
-
-Things to try: make prediction equal truth (gap goes to 0, cross-entropy does not); put 1% on the true outcome and watch the loss explode; flatten the truth to 25/25/25/25 and see entropy reach its maximum of 2 bits. SPEC-->
+1. Move the prediction sliders until the prediction matches the truth. The gap goes to 0. Does cross-entropy?
+2. Flatten the truth to a third each. Entropy reaches its maximum for three outcomes, about 1.58 bits: nothing is more unpredictable than a fair three-way choice.
+3. Switch the truth to **One-hot (training)**, which is what a training example looks like. Put 1% on the right answer and watch the loss explode.
 
 ## Build it by hand
 
@@ -248,12 +243,7 @@ loss when right word had p=0.60: 0.511 nats
 loss when right word had p=0.05: 2.996 nats
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`m4_entropy.py` prints the numbers quoted above. Note the last two lines: the
-loss at `p = 0.60` is 0.511 and at `p = 0.05` is 2.996.
-INCODE-->
+A fair coin flip carries 1 bit of surprise; a one-in-a-thousand event carries almost 10. The weather's own entropy is 1.157 bits. A decent forecaster's cross-entropy is only 0.039 bits above that, while a confident, wrong one pays 3.022 bits. The last two lines are the training loss in natural-log units (nats): 0.511 when the right word had probability 0.6, and 2.996 when it had 0.05. Being confidently wrong is what the loss punishes most.
 
 ## Where it shows up
 

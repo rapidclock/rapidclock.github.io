@@ -29,9 +29,9 @@ Multiply the matching entries of two vectors and add the results. If you like ac
 
 A film scored `[1.0, 0.1, 0.0]` wins dot products partly because its numbers are bigger. Divide the dot product by both vectors' lengths and only direction remains: 1 means the same direction, 0 unrelated, −1 opposite. In the program, *Mad Max* has the smaller dot product but the higher cosine: it matches your taste's *shape* better.
 
-### Step 4: A matrix is a stack of vectors, and multiplying by it does many dot products at once
+### Step 4: A matrix does many dot products at once
 
-Stack the three films as rows. Matrix times your taste vector gives three scores in one operation. That is the whole reason GPUs matter: a matrix product is millions of dot products done in parallel.
+A matrix is a stack of vectors. Stack the three films as rows: matrix times your taste vector gives three scores in one operation. That is the whole reason GPUs matter: a matrix product is millions of dot products done in parallel.
 
 ### Step 5: A matrix is also a machine that moves points
 
@@ -43,17 +43,14 @@ A `(rows, k)` matrix times a `(k, cols)` matrix gives `(rows, cols)`; the inner 
 
 ## Try it yourself
 
-TODO-TRY vector-playground
+{% include viz.html type="vector-playground" %}
 
-<!--SPEC
-Stage 640×360. Left: a 2D plane with axes, two arrows `a` (amber) and `b`
-(rose) from the origin. Right: a panel with `a · b`, `|a|`, `|b|`, cosine, and
-the angle.
+Drag the sliders to move the two arrows. The panel shows the dot product, the cosine and the angle as you drag.
 
-- Fields: `ax, ay, bx, by` as `range` sliders (−3 to 3, step 0.1, live), and a `mode` select: "Dot product" or "Matrix as a machine".
-- Dot-product mode: as sliders move, draw the projection of `b` onto `a` as a dashed line and a shaded bar whose length is the dot product. Caption states the sign in words: "b points mostly along a, so the dot product is positive (4.2)."
-- Matrix mode: a 2×2 matrix with four sliders and presets (Rotate 90°, Stretch x, Shear, Flip, Squash to a line). A faint grid of dots and a unit square are drawn; pressing Play tweens every dot from `p` to `M p`. The squash preset shows information being lost (the square becomes a line), which sets up "dimension reduction" later.
-- Things to try: make the dot product exactly 0 (perpendicular); double `b` and watch the dot product double while cosine stays put; find a matrix that undoes the shear. SPEC-->
+1. Make the dot product exactly 0. What is the angle between the arrows?
+2. Double the length of `b` (double both of its numbers). The dot product doubles. What happens to the cosine?
+3. Switch to **Matrix as a machine** and press Play with the Shear preset. Then find the matrix that undoes the shear.
+4. Try **Squash to a line**. Afterwards, could you tell which dot started where?
 
 ## Build it by hand
 
@@ -236,14 +233,7 @@ rotated: [0. 1.]
 shape: (2, 4)
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`m1_vectors.py` prints dot and cosine for three films, the same scores from
-one matrix product, a 90° rotation of `[1, 0]`, and the shape of a `(2, 3)` by
-`(3, 4)` product. Point out in the text: the matrix line `M @ you` replaces
-the loop, and `@` is Python's matrix-multiply operator.
-INCODE-->
+*John Wick* wins on the dot product, 0.80 to 0.75, because its numbers are bigger. *Mad Max* wins on cosine, 0.96 to 0.93, because its shape, mostly action with a little comedy, is closer to yours. The `scores` line is the same three dot products from a single matrix product, `M @ you`, with no loop. `@` is Python's matrix-multiply operator. Rotating `[1, 0]` by 90° gives `[0, 1]`, and a `(2, 3)` by `(3, 4)` product has shape `(2, 4)`: the inner 3s match and disappear.
 
 ## Where it shows up
 

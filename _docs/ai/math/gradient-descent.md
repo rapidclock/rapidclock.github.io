@@ -46,20 +46,13 @@ Not "found the best possible answer". The loss surface of a neural network has m
 
 ## Try it yourself
 
-TODO-TRY gradient-descent
+{% include viz.html type="gradient-descent" %}
 
-<!--SPEC
-Stage 680×380. Left: a contour plot (`plot` + `path` contours) of a chosen
-landscape with the path of steps drawn as a polyline and the current point
-amber. Right: loss-versus-step curve.
+The left plot is a contour map of the loss over two dials, `w` and `b`; the right plot is the loss after each step, on a log scale so that both tiny and huge losses fit. Press Run, then Play. Click the map to start somewhere else.
 
-- Fields: landscape (Bowl, Ravine, Two valleys), learning rate (`range`, log-scaled 0.001 to 1.2), optimiser (Plain, Momentum, Adam), start point (click on the contour plot, or two sliders).
-- Frames: one per step, caption explains the step: "Slope along b is steep (−12), so this step jumps across the valley."
-- Presets as buttons: "Too small", "About right", "Too large".
-- Ravine + Plain shows zig-zag; switching to Momentum straightens it. Two valleys shows that the start point decides which minimum you reach.
-- Panels: step count, loss, learning rate.
-
-Things to try: find the largest learning rate that still converges on the bowl; on the ravine, compare steps-to-converge for Plain and Momentum; start on the ridge between the two valleys and move the start by a hair. SPEC-->
+1. On the bowl, try the three presets. Then find the largest learning rate that still converges.
+2. Switch to the ravine with the Plain optimiser and watch it zig-zag across the steep direction while crawling along the shallow one. Switch to Momentum and compare.
+3. On two valleys, the start sits on the ridge between them. Move the start a hair left or right. Which valley you end in depends on where you started.
 
 ## Build it by hand
 
@@ -193,12 +186,7 @@ lr=0.4   w=    3.000 b=   -1.000 loss=      0.0000
 lr=0.55  w=    3.000 b=  -96.396 loss=  18200.8763
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`m5_gradient_descent.py` runs 25 steps at four learning rates. The 0.55 row is
-the one to discuss: `w` is exactly 3.000 and `b` is −96.4.
-INCODE-->
+Twenty-five steps from `(0, 0)` at four learning rates. At 0.01 the point has barely moved. At 0.1 and 0.4 it reaches the bottom, `w = 3`, `b = -1`. The 0.55 row is the interesting one: `w` is exactly 3.000, yet `b` is at -96 and the loss is 18,200. The bowl is twice as steep along `b`, so a step size that is fine for `w` overshoots further along `b` every time. Change the learning rate in the program and find the point where `b` starts to blow up.
 
 ## Where it shows up
 

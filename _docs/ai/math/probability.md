@@ -22,8 +22,7 @@ One number per possible outcome. That is all. A classifier outputs one over clas
 
 ### Step 2: Conditional probability means "given what I already know"
 
-`P(mat
-| the cat sat on the)` is read "probability of mat, given the words so far". Change the given and the whole distribution changes. A language model is a function from context to distribution, nothing more.
+`P(mat | the cat sat on the)` is read "probability of mat, given the words so far". Change the given and the whole distribution changes. A language model is a function from context to distribution, nothing more.
 
 ### Step 3: Bayes' rule turns evidence into an updated belief
 
@@ -43,15 +42,14 @@ A sentence's probability is the product of its words' probabilities, and product
 
 ## Try it yourself
 
-TODO-TRY probability-sampler
+{% include viz.html type="probability-sampler" %}
 
-<!--SPEC
-Stage 640×340, two modes.
+**Sampling** shows a model's guess for the next word in "the cat sat on the ...", and a histogram that fills as you draw from it. **Bayes' rule** shows 1,000 people, a condition, and a test for it.
 
-- **Sampling.** Top: bars for four words with editable probabilities (four `range` sliders that renormalise to sum to 1). Bottom: an empty histogram. "Draw 1", "Draw 10", "Draw 1000" actions drop tokens into the histogram (seeded RNG); with few draws the histogram is ragged, with many it matches the bars. Panel: draws so far, largest gap between target and observed.
-- **Bayes.** A 50×20 grid of 1,000 dots, one person each. Sliders: how common the condition is, hit rate, false-alarm rate. Frames: colour the ill (rose), then mark everyone who tests positive (amber ring), then fade everyone else. The caption counts: "10 positives are ill, 50 positives are healthy: a positive test means a 17% chance."
-
-Things to try: set one word's probability to 0 and confirm it is never drawn; make the condition common (30%) and watch the same test become trustworthy. SPEC-->
+1. Press Draw 10 a few times. The histogram is ragged. Then press Draw 1000 and watch it settle onto the distribution.
+2. Set one word's probability to 0 and confirm it is never drawn.
+3. In Bayes mode, step through with the default settings: a rare condition and a good test. What does a positive result mean?
+4. Make the condition common (30%) and step through again. The same test is now trustworthy. Why?
 
 ## Build it by hand
 
@@ -240,13 +238,7 @@ dog   p=0.10 sampled=0.10
 product=0.00060  sum of logs=-7.419
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`m3_probability.py`: the distribution sums to 1; Bayes gives 0.090; a die
-averages 3.5; 10,000 seeded draws match the target to two decimals; a product
-of four probabilities equals the exponent of the sum of their logs.
-INCODE-->
+The distribution adds up to 1. Bayes' rule turns a test that is right 90% of the time into a 9% chance of being ill, because the condition is rare. A fair die averages 3.5. Ten thousand seeded draws land within a percentage point of the target probabilities. And the last line is why models work with logarithms: multiplying four probabilities gives 0.0006, a number heading for zero, while adding their logs gives a comfortable -7.4 that carries the same information.
 
 ## Where it shows up
 

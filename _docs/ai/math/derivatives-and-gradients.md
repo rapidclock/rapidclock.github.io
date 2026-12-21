@@ -38,16 +38,14 @@ Software differentiates for you. What you need is the picture: every number in a
 
 ## Try it yourself
 
-TODO-TRY slope-explorer
+{% include viz.html type="slope-explorer" %}
 
-<!--SPEC
-Stage 640×360, three modes.
+**Curve** mode draws a function, a point on it, its tangent (green) and a nudge estimate of the slope (dashed). **Two dials** is a contour map of the bowl from the program below: each ring joins points with the same loss. **Pipeline** runs the chain rule through two boxes.
 
-- **Curve.** Plot of `f(x)` (select: `x²`, `sin x`, a bumpy curve). A `range` slider moves a point along it; the tangent line is drawn through the point and a panel shows the slope. A second slider, "nudge size", shrinks a secant triangle (rise over run) toward the tangent so the reader sees the nudge estimate converge.
-- **Two dials.** A contour map of the bowl from the program (`plot` helper plus `path` contours). Click anywhere (or use two sliders): an arrow shows the gradient (uphill, rose) and its opposite (downhill, teal). Panel shows both partial slopes.
-- **Pipeline.** Three boxes `x → [×3 + 1] → [sin] → y` with the value on each wire. Stepping forward fills values left to right; stepping on fills slopes right to left, each labelled with its local slope and the running product.
-
-Things to try: find where the slope is zero on each curve; on the contour map, notice the arrow is always perpendicular to the contour line; in the pipeline, change `x` and predict the final slope before stepping. SPEC-->
+1. On each curve, find a point where the slope is zero. What is special about those points?
+2. Shrink the nudge size and watch the dashed line close in on the tangent.
+3. On the contour map, click a few points. The arrow always crosses the contour line at a right angle. Why must it?
+4. In the pipeline, change `x` and predict the final slope before you step backward.
 
 ## Build it by hand
 
@@ -215,13 +213,7 @@ by nudging:         (-6.0, 4.0)
 chain rule: -2.4034  nudge: -2.4034
 ```
 
-TODO-INCODE
-
-<!--INCODE
-`m2_gradients.py` checks three facts by nudging: the slope of `x²` at 3 is 6,
-the gradient of the bowl at `(0, 0)` is `(−6, 4)`, and the chain rule matches
-a direct nudge to four decimal places.
-INCODE-->
+Each line checks a fact from above by nudging. The slope of `x²` at 3 is 6. The gradient of the bowl at `(0, 0)` is `(-6, 4)`, worked out by hand and confirmed by nudging each input alone. And the chain-rule answer for `sin(3x + 1)` at 0.5 matches a direct nudge to four decimal places. When you write a gradient by hand later in the track, this nudge test is how you will know it is right.
 
 ## Where it shows up
 

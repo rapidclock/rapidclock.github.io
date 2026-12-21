@@ -17,7 +17,7 @@ A model is millions of numbers, and training one means doing the same arithmetic
 
 ## Building the idea
 
-The steps follow the nine builds of the walkthrough, one idea each. The walkthrough has the code; the page text between the code blocks is below.
+Nine ideas, one per step. Each has a matching build further down where you type the code.
 
 ### Step 1: An array is a grid with a shape
 
@@ -25,7 +25,7 @@ An **array** is a grid of numbers of one type in one block of memory. Its shape 
 
 ### Step 2: Indexing reaches inside
 
-One entry per axis inside the square brackets. `:` means everything along that axis, `a:b` is a **slice**, and a True/False array used as an index, a **mask**, keeps the True positions. Warning with a demonstration: a slice is a **view**, a window onto the same memory, so writing through it changes the original.
+One entry per axis inside the square brackets. `:` means everything along that axis, `a:b` is a **slice**, and a True/False array used as an index, a **mask**, keeps the True positions. One trap: a slice is a **view**, a window onto the same memory, so writing through it changes the original. Build 2 shows it happening.
 
 ### Step 3: Arithmetic applies to every entry
 
@@ -33,7 +33,7 @@ One entry per axis inside the square brackets. `:` means everything along that a
 
 ### Step 4: Broadcasting
 
-When two shapes differ, NumPy stretches the smaller array, without copying it, until they match. That is **broadcasting**. The rule: line the two shapes up from the right; each pair of sizes must be equal, or one of them must be 1 or missing. `(2, 3) + (3,)` works; `(2, 3) - (2,)` does not, which is why reductions take `keepdims=True`. Show softmax as the worked example: one broadcast subtraction and one broadcast division.
+When two shapes differ, NumPy stretches the smaller array, without copying it, until they match. That is **broadcasting**. The rule: line the two shapes up from the right; each pair of sizes must be equal, or one of them must be 1 or missing. `(2, 3) + (3,)` works; `(2, 3) - (2,)` does not, which is why reductions take `keepdims=True`. Softmax, which turns a row of scores into probabilities, is the classic example: one broadcast subtraction and one broadcast division, with no loop.
 
 ### Step 5: The same numbers in a different shape
 
@@ -41,7 +41,7 @@ When two shapes differ, NumPy stretches the smaller array, without copying it, u
 
 ### Step 6: The dot product and `@`
 
-Multiply matching entries and add them up. The shape rule for `@` is `(rows, k) @ (k, cols) → (rows, cols)`. [Vectors and Matrices](/ai/math/vectors-and-matrices/) explains what the operation means; here the reader only learns to predict the shape.
+Multiply matching entries and add them up. The shape rule for `@` is `(rows, k) @ (k, cols) → (rows, cols)`. [Vectors and Matrices](/ai/math/vectors-and-matrices/) explains what the operation means; here you only need to predict the shape.
 
 ### Step 7: Randomness you can repeat
 
@@ -49,100 +49,22 @@ All random numbers come from one **seeded generator**, `np.random.default_rng(0)
 
 ### Step 8: Sorting, ranking and counting
 
-`argsort` returns positions, not values. With `cumsum` and `searchsorted` it implements "the smallest set of words covering 80% of the probability" on the sampling page.
+`argsort` returns positions, not values. With `cumsum` (a running total) and `searchsorted` (where a value would slot into a sorted list) it implements "the smallest set of words covering 80% of the probability" on the [sampling page](/ai/transformers/sampling/).
 
 ### Step 9: Why arrays and not loops
 
 Replacing a Python loop with an array expression is called **vectorising**. The two give the same numbers; the array version runs in compiled code.
 
-## Every NumPy feature the track uses
-
-The page ends with this reference table, and each row links to the official documentation. "Build" is the build of this page's walkthrough that teaches the feature. "Used on" comes from a scan of the 45 programs in `code/`.
-
-| Feature | In one line | Build | Used on | Official docs |
-| --- | --- | --- | --- | --- |
-| `np.array` | Make an array from nested lists. | 1 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Probability](/ai/math/probability/), [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Clustering and PCA](/ai/ml/clustering-and-pca/) and 6 more | <https://numpy.org/doc/stable/reference/generated/numpy.array.html> |
-| `.shape`, `.ndim`, `.size`, `.dtype` | Ask an array for its grid size, number of axes, item count and number type. | 1 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Preparing Data](/ai/ml/preparing-data/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Convolutional Networks](/ai/neural-networks/convolutional-networks/), [Embeddings](/ai/neural-networks/embeddings/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) and 7 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.shape.html> |
-| `np.zeros`, `np.ones`, `np.full` | Arrays filled with 0, 1 or a value you choose. | 1 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Probability](/ai/math/probability/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Evaluating Models](/ai/ml/evaluating-models/), [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) and 10 more | <https://numpy.org/doc/stable/reference/generated/numpy.zeros.html> |
-| `np.arange`, `np.linspace` | Counting numbers; evenly spaced points between two ends. | 1 | [Probability](/ai/math/probability/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) and 2 more | <https://numpy.org/doc/stable/reference/generated/numpy.arange.html> |
-| `np.eye` | The identity matrix: ones on the diagonal, zeros elsewhere. | 1 | [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Attention](/ai/transformers/attention/) | <https://numpy.org/doc/stable/reference/generated/numpy.eye.html> |
-| `.tolist()`, `.astype(type)` | Convert to plain Python lists; convert to another number type. | 1 | [Preparing Data](/ai/ml/preparing-data/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/), [Convolutional Networks](/ai/neural-networks/convolutional-networks/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Attention](/ai/transformers/attention/), [Mixture of Experts](/ai/frontier/mixture-of-experts/), [Efficient Inference](/ai/frontier/efficient-inference/) | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.astype.html> |
-| `a[i]`, `a[i, j]`, `a[:, j]`, `a[a:b]`, `a[::2]`, `a[-1]` | Indexing and slicing: one entry per axis inside the brackets. | 2 | every NumPy program | <https://numpy.org/doc/stable/user/basics.indexing.html> |
-| `a[mask]` | Keep the entries where a True/False array is True. | 2 | [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/user/basics.indexing.html#boolean-array-indexing> |
-| `a[rows, cols]` with lists or arrays | Pick specific positions, for example one item from each row. | 2 | [Preparing Data](/ai/ml/preparing-data/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Sampling: Choosing the Next Token](/ai/transformers/sampling/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Evaluating LLMs](/ai/llms/evaluating-llms/), [Multimodal Models](/ai/frontier/multimodal-models/) | <https://numpy.org/doc/stable/user/basics.indexing.html#integer-array-indexing> |
-| `.copy()` | An independent copy. A slice is a view onto the same memory. | 2 | [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) | <https://numpy.org/doc/stable/user/basics.copies.html> |
-| `+ - * / **` between arrays | Arithmetic applied to every entry at once (elementwise). | 3 | every NumPy program | <https://numpy.org/doc/stable/user/absolute_beginners.html#basic-array-operations> |
-| `np.exp`, `np.tanh` (and `np.log`, `np.sqrt`, `np.sin`, `np.cos`, `np.abs`, `np.log2`) | Ordinary maths functions applied to every entry. | 3 | [Probability](/ai/math/probability/), [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), [Learning from Data](/ai/ml/learning-from-data/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Training in Practice](/ai/neural-networks/training-in-practice/) and 15 more | <https://numpy.org/doc/stable/reference/routines.math.html> |
-| `np.maximum(a, b)` | The larger of two values, entry by entry. `np.maximum(0, x)` is ReLU. | 3 | [Training in Practice](/ai/neural-networks/training-in-practice/), [Embeddings](/ai/neural-networks/embeddings/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Mixture of Experts](/ai/frontier/mixture-of-experts/) | <https://numpy.org/doc/stable/reference/generated/numpy.maximum.html> |
-| `np.where(cond, a, b)` | An if-else applied to every entry. | 3 | [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Evaluating Models](/ai/ml/evaluating-models/), [Training in Practice](/ai/neural-networks/training-in-practice/), [Attention](/ai/transformers/attention/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/reference/generated/numpy.where.html> |
-| `np.clip(x, low, high)` | Limit every entry to a range. | 3 | [Training in Practice](/ai/neural-networks/training-in-practice/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) | <https://numpy.org/doc/stable/reference/generated/numpy.clip.html> |
-| `np.round` | Round every entry, for printing. | 3 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Attention](/ai/transformers/attention/), [Mixture of Experts](/ai/frontier/mixture-of-experts/), [Efficient Inference](/ai/frontier/efficient-inference/) | <https://numpy.org/doc/stable/reference/generated/numpy.round.html> |
-| `.sum()`, `.mean()`, `.max()`, `.min()`, `.std()` with `axis=` | Reductions: squash an axis into one number per row or column. | 3 | [Probability](/ai/math/probability/), [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), [Learning from Data](/ai/ml/learning-from-data/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/) and 20 more | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
-| `keepdims=True` | Keep the squashed axis as size 1 so the result still lines up with the original. | 3 | [Embeddings](/ai/neural-networks/embeddings/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Attention](/ai/transformers/attention/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Multimodal Models](/ai/frontier/multimodal-models/), [Efficient Inference](/ai/frontier/efficient-inference/), [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
-| `.argmax()`, `.argmin()` | The position of the largest or smallest entry. | 3 | [Clustering and PCA](/ai/ml/clustering-and-pca/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Sampling: Choosing the Next Token](/ai/transformers/sampling/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) | <https://numpy.org/doc/stable/reference/generated/numpy.argmax.html> |
-| Broadcasting | How arrays of different shapes combine: line shapes up from the right; sizes must match or be 1. | 4 | every NumPy program | <https://numpy.org/doc/stable/user/basics.broadcasting.html> |
-| `a[:, None]`, `a[None, :]` | Insert an axis of size 1 so two arrays broadcast into a table. | 4 | [Support Vector Machines](/ai/ml/support-vector-machines/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Training in Practice](/ai/neural-networks/training-in-practice/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [The Transformer](/ai/transformers/transformer-architecture/) | <https://numpy.org/doc/stable/user/basics.indexing.html#dimensional-indexing-tools> |
-| `.reshape`, `.ravel()` | Re-read the same numbers in a new grid; flatten to one row. | 5 | [Convolutional Networks](/ai/neural-networks/convolutional-networks/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Mixture of Experts](/ai/frontier/mixture-of-experts/), [Multimodal Models](/ai/frontier/multimodal-models/) | <https://numpy.org/doc/stable/reference/generated/numpy.reshape.html> |
-| `.T`, `.transpose`, `np.swapaxes` | Swap rows and columns; reorder axes. | 5 | [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Training in Practice](/ai/neural-networks/training-in-practice/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) and 8 more | <https://numpy.org/doc/stable/reference/generated/numpy.transpose.html> |
-| `np.stack`, `np.vstack`, `np.hstack`, `np.column_stack` | Join arrays along a new axis, on top of each other, side by side, or as columns. | 5 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Training in Practice](/ai/neural-networks/training-in-practice/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) and 2 more | <https://numpy.org/doc/stable/reference/generated/numpy.stack.html> |
-| `a @ b` | Dot product and matrix product; on arrays with more axes, a product for every leading index. | 6 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Probability](/ai/math/probability/), [Linear Regression](/ai/ml/linear-regression/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) and 15 more | <https://numpy.org/doc/stable/reference/generated/numpy.matmul.html> |
-| `np.outer` | Every entry of one vector times every entry of another, as a table. | 6 | [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/reference/generated/numpy.outer.html> |
-| `np.linalg.norm` | The length of a vector. | 6 | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Embeddings](/ai/neural-networks/embeddings/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Multimodal Models](/ai/frontier/multimodal-models/), [Efficient Inference](/ai/frontier/efficient-inference/), [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.norm.html> |
-| `np.linalg.svd` | Split a matrix into its strongest directions, strongest first. | 6 | [Clustering and PCA](/ai/ml/clustering-and-pca/), [Embeddings](/ai/neural-networks/embeddings/) | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html> |
-| `np.allclose` | Are two arrays equal up to rounding error? | 6 | [The Transformer](/ai/transformers/transformer-architecture/), [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) | <https://numpy.org/doc/stable/reference/generated/numpy.allclose.html> |
-| `np.random.default_rng(seed)` | A random generator that gives the same numbers on every run. | 7 | [Probability](/ai/math/probability/), [Learning from Data](/ai/ml/learning-from-data/), [Preparing Data](/ai/ml/preparing-data/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Evaluating Models](/ai/ml/evaluating-models/), [Training in Practice](/ai/neural-networks/training-in-practice/) and 14 more | <https://numpy.org/doc/stable/reference/random/generator.html> |
-| `rng.normal`, `rng.uniform`, `rng.random` | Draw from a bell curve; evenly between two limits; evenly between 0 and 1. | 7 | [Learning from Data](/ai/ml/learning-from-data/), [Preparing Data](/ai/ml/preparing-data/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Evaluating Models](/ai/ml/evaluating-models/), [Training in Practice](/ai/neural-networks/training-in-practice/), [Recurrent Networks](/ai/neural-networks/recurrent-networks/) and 12 more | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.normal.html> |
-| `rng.integers` | Draw whole numbers. | 7 | [Preparing Data](/ai/ml/preparing-data/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Training in Practice](/ai/neural-networks/training-in-practice/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Evaluating LLMs](/ai/llms/evaluating-llms/) | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.integers.html> |
-| `rng.choice(n, p=...)` | Pick positions with given probabilities. This is sampling. | 7 | [Probability](/ai/math/probability/), [Preparing Data](/ai/ml/preparing-data/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Sampling: Choosing the Next Token](/ai/transformers/sampling/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.choice.html> |
-| `rng.permutation` | A shuffled order. | 7 | [Preparing Data](/ai/ml/preparing-data/), [Training in Practice](/ai/neural-networks/training-in-practice/) | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.permutation.html> |
-| `np.argsort` | The positions that would sort an array. | 8 | [Clustering and PCA](/ai/ml/clustering-and-pca/), [Sampling: Choosing the Next Token](/ai/transformers/sampling/), [Mixture of Experts](/ai/frontier/mixture-of-experts/) | <https://numpy.org/doc/stable/reference/generated/numpy.argsort.html> |
-| `np.cumsum` | A running total. | 8 | [Sampling: Choosing the Next Token](/ai/transformers/sampling/) | <https://numpy.org/doc/stable/reference/generated/numpy.cumsum.html> |
-| `np.searchsorted` | Where a value would slot into a sorted array. | 8 | [Sampling: Choosing the Next Token](/ai/transformers/sampling/) | <https://numpy.org/doc/stable/reference/generated/numpy.searchsorted.html> |
-| `np.bincount`, `np.unique` | Count how often each whole number occurs; list the distinct values. | 8 | [Probability](/ai/math/probability/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Mixture of Experts](/ai/frontier/mixture-of-experts/) | <https://numpy.org/doc/stable/reference/generated/numpy.bincount.html> |
-
-Seventeen more features appear on only a few pages. They are not part of the nine builds. Each is explained in a sentence on the page that uses it (in that page's "Build it by hand" section) and listed here so the primer is complete.
-
-| Feature | In one line | Used on | Official docs |
-| --- | --- | --- | --- |
-| `np.zeros_like`, `np.ones_like`, `np.empty_like` | A new array with the same shape as an existing one. | [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [LSTM and GRU](/ai/neural-networks/lstm-and-gru/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Sampling: Choosing the Next Token](/ai/transformers/sampling/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/), [Mixture of Experts](/ai/frontier/mixture-of-experts/) | <https://numpy.org/doc/stable/reference/generated/numpy.zeros_like.html> |
-| `np.concatenate` | Join arrays end to end along an existing axis (the general form of `vstack` and `hstack`). | [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) | <https://numpy.org/doc/stable/reference/generated/numpy.concatenate.html> |
-| `np.diag` | Build a matrix from a diagonal, or read the diagonal of a matrix. | [Recurrent Networks](/ai/neural-networks/recurrent-networks/), [Attention](/ai/transformers/attention/) | <https://numpy.org/doc/stable/reference/generated/numpy.diag.html> |
-| `np.tri` | A triangle of ones: the causal mask that hides future tokens. | [Attention](/ai/transformers/attention/), [The Transformer](/ai/transformers/transformer-architecture/), [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) | <https://numpy.org/doc/stable/reference/generated/numpy.tri.html> |
-| `np.triu_indices` | The positions above the diagonal, for "every pair once". | [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) | <https://numpy.org/doc/stable/reference/generated/numpy.triu_indices.html> |
-| `np.inf`, `np.pi` | Infinity and pi as constants. | [Support Vector Machines](/ai/ml/support-vector-machines/), [Training in Practice](/ai/neural-networks/training-in-practice/), [Generative Adversarial Networks](/ai/neural-networks/gans/), [Attention](/ai/transformers/attention/), [The Transformer](/ai/transformers/transformer-architecture/) | <https://numpy.org/doc/stable/reference/constants.html> |
-| `np.isfinite`, `np.isclose` | Entry by entry: is it a real number (not infinity or missing)? Are two values equal up to rounding? | [Preparing Data](/ai/ml/preparing-data/), [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) | <https://numpy.org/doc/stable/reference/generated/numpy.isfinite.html> |
-| `np.flatnonzero` | The positions where a condition holds. | [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) | <https://numpy.org/doc/stable/reference/generated/numpy.flatnonzero.html> |
-| `np.median`, `np.percentile` | The middle value; the value below which a given share of the data falls. | [Preparing Data](/ai/ml/preparing-data/), [Evaluating LLMs](/ai/llms/evaluating-llms/) | <https://numpy.org/doc/stable/reference/generated/numpy.percentile.html> |
-| `.prod()`, `.all()` | Multiply all entries together; are all entries True? | [Probability](/ai/math/probability/), [Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/) | <https://numpy.org/doc/stable/reference/generated/numpy.prod.html> |
-| `np.linalg.lstsq` | Solve a least-squares fit directly. | [Linear Regression](/ai/ml/linear-regression/) | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html> |
-| `np.linalg.qr` | Turn a random matrix into one whose columns are at right angles. | [Recurrent Networks](/ai/neural-networks/recurrent-networks/) | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.qr.html> |
-| `np.polyfit`, `np.polyval` | Fit a polynomial to points; evaluate it. | [Learning from Data](/ai/ml/learning-from-data/) | <https://numpy.org/doc/stable/reference/generated/numpy.polyfit.html> |
-| `np.add.at(a, positions, values)` | Add into chosen positions, counting repeated positions every time. | [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) | <https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html> |
-| `np.errstate` | Silence overflow warnings in a block that is meant to blow up. | [Preparing Data](/ai/ml/preparing-data/) | <https://numpy.org/doc/stable/reference/generated/numpy.errstate.html> |
-| `np.float32`, `np.float64`, `np.asarray` | Number types with 32 or 64 bits; convert to an array without copying if it already is one. | [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), [Efficient Inference](/ai/frontier/efficient-inference/) | <https://numpy.org/doc/stable/user/basics.types.html> |
-| `np.ndarray`, `np.random.Generator` in type hints | The types of an array and of a generator, used only to annotate function signatures. | [Vectors and Matrices](/ai/math/vectors-and-matrices/), [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/), [Learning from Data](/ai/ml/learning-from-data/), [Preparing Data](/ai/ml/preparing-data/), [Logistic Regression](/ai/ml/logistic-regression/), [Support Vector Machines](/ai/ml/support-vector-machines/), [Decision Trees and Random Forests](/ai/ml/trees-and-forests/), [Clustering and PCA](/ai/ml/clustering-and-pca/) and 17 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html> |
-
-Three official guides are worth reading in full after this page: [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html), [Indexing on ndarrays](https://numpy.org/doc/stable/user/basics.indexing.html) and [Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html).
-
-Notes for the implementer:
-
-- The two tables hold 54 distinct links. I opened twelve of them while writing this plan, at least one of each kind (a function page, an array attribute, a generator method, a user guide and its section anchors, the constants page), and all resolved to the NumPy 2.5 manual. The rest follow the same URL patterns and were not opened. The site's link checker (lychee) runs on the built page; fix any link it reports.
-- Add a validator rule: every `np.` name used in a program under `ai/` must appear in this page's table. `scripts/numpy_features.py` (to write) scans the programs the way the planning scan did and fails on a name the table lacks, so the primer cannot fall behind the track.
-- The NumPy paper ({% include paper.html id="harris-2020" compact=true %}) gets one sentence under "Where it shows up", not a card.
-
 ## Try it yourself
 
-TODO-TRY shape-explorer
+{% include viz.html type="shape-explorer" %}
 
-<!--SPEC
-Stage 720×360, two modes. Arrays are drawn as grids of `cell` primitives with
-their shape written above.
+In **Broadcast** mode, pick two shapes and press Run to watch NumPy line them up from the right, stretch the sizes of 1 and add. In **Reduce** mode, collapse one axis of a grid.
 
-- **Broadcast mode.** Two fields choose the shapes of `a` and `b` from short lists (`(2, 3)`, `(3,)`, `(2, 1)`, `(1, 3)`, `(2,)`, `()`). Frames line the two shapes up from the right, compare each pair of sizes, stretch the 1s (the copied cells fade in), and show `a + b` with real numbers. When the shapes do not fit, the offending pair turns rose and the caption gives NumPy's actual error text and the fix.
-- **Reduce mode.** A `(3, 4)` grid. Fields: operation (sum, mean, max, argmax), axis (0, 1, none), keepdims (on, off). Frames sweep along the chosen axis, collapsing it, and show the result's shape.
-- Panel: the two input shapes and the output shape.
-
-Things to try: add `(2, 3)` and `(2,)` and read the error; fix it by choosing `(2, 1)`; subtract each row's mean from a grid using reduce mode with keepdims on, then turn keepdims off and predict what breaks. SPEC-->
+1. Add `(2, 3)` and `(2,)` and read the error. Then fix it by choosing `(2, 1)` for `b`.
+2. Add `(2, 1)` and `(1, 3)`. Neither shape is the result's shape. Predict the result's shape before you run it.
+3. In Reduce mode, take the mean along `axis=1` with keepdims on: the result `(3, 1)` can be subtracted from the grid to centre each row. Turn keepdims off and predict what breaks.
+4. Find the one reduction whose result is a position rather than a value.
 
 ## Build it by hand
 
@@ -366,7 +288,7 @@ Without `keepdims` the row means have shape `(2,)`. Lined up from the right agai
 <div class="code-tabs">
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
-The Pseudocode tab on this page shows what one array expression means as plain loops, so the reader can see what NumPy is doing for them.
+What one array expression does for you, written out as loops:
 
 ```text
 softmax of each row of m, with loops:
@@ -516,12 +438,76 @@ count of each label: [1 1 3] | distinct values: [0 1 2]
 loop and array versions agree: True
 ```
 
-TODO-INCODE
+The program has one function per build, and each prints a labelled block. Cover the output with your hand and predict each line before you read it: the shapes especially. The last block computes the same thousand dot products with a loop and with one array expression and confirms they agree. Time the two yourself with `time.perf_counter()`: on a laptop the array version is hundreds of times faster.
 
-<!--INCODE
-`m0_numpy.py` has one function per build and prints one labelled block for
-each. The reader is asked to cover the output and predict each line.
-INCODE-->
+## Every NumPy feature the track uses
+
+Every NumPy feature used anywhere in the track, with a link to the official documentation. "Build" is the build on this page that teaches it. "Used on" lists the pages whose programs use it.
+
+| Feature | In one line | Build | Used on | Official docs |
+| --- | --- | --- | --- | --- |
+| `np.array` | Make an array from nested lists. | 1 | Vectors and Matrices, Probability, Entropy and Cross-Entropy, Linear Regression, Preparing Data, Logistic Regression, Support Vector Machines, Clustering and PCA and 6 more | <https://numpy.org/doc/stable/reference/generated/numpy.array.html> |
+| `.shape`, `.ndim`, `.size`, `.dtype` | Ask an array for its grid size, number of axes, item count and number type. | 1 | Vectors and Matrices, Preparing Data, Support Vector Machines, Trees and Forests, Convolutional Networks, Embeddings, Recurrent Networks, LSTM and GRU and 7 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.shape.html> |
+| `np.zeros`, `np.ones`, `np.full` | Arrays filled with 0, 1 or a value you choose. | 1 | Vectors and Matrices, Probability, Linear Regression, Preparing Data, Logistic Regression, Support Vector Machines, Evaluating Models, Perceptron to Network and 10 more | <https://numpy.org/doc/stable/reference/generated/numpy.zeros.html> |
+| `np.arange`, `np.linspace` | Counting numbers; evenly spaced points between two ends. | 1 | Probability, Support Vector Machines, Trees and Forests, LSTM and GRU, Sequence to Sequence, GANs, The Transformer, Build a GPT and 2 more | <https://numpy.org/doc/stable/reference/generated/numpy.arange.html> |
+| `np.eye` | The identity matrix: ones on the diagonal, zeros elsewhere. | 1 | Recurrent Networks, LSTM and GRU, Sequence to Sequence, Attention | <https://numpy.org/doc/stable/reference/generated/numpy.eye.html> |
+| `.tolist()`, `.astype(type)` | Convert to plain Python lists; convert to another number type. | 1 | Preparing Data, Trees and Forests, Clustering and PCA, Perceptron to Network, Convolutional Networks, Sequence to Sequence, Attention, Mixture of Experts, Efficient Inference | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.astype.html> |
+| `a[i]`, `a[i, j]`, `a[:, j]`, `a[a:b]`, `a[::2]`, `a[-1]` | Indexing and slicing: one entry per axis inside the brackets. | 2 | every NumPy program | <https://numpy.org/doc/stable/user/basics.indexing.html> |
+| `a[mask]` | Keep the entries where a True/False array is True. | 2 | Entropy and Cross-Entropy, Trees and Forests, Clustering and PCA, Interpretability and Safety | <https://numpy.org/doc/stable/user/basics.indexing.html#boolean-array-indexing> |
+| `a[rows, cols]` with lists or arrays | Pick specific positions, for example one item from each row. | 2 | Preparing Data, Clustering and PCA, LSTM and GRU, Sequence to Sequence, GANs, Sampling, Build a GPT, Evaluating LLMs, Multimodal Models | <https://numpy.org/doc/stable/user/basics.indexing.html#integer-array-indexing> |
+| `.copy()` | An independent copy. A slice is a view onto the same memory. | 2 | Recurrent Networks, LSTM and GRU, Sequence to Sequence, The Transformer, Build a GPT | <https://numpy.org/doc/stable/user/basics.copies.html> |
+| `+ - * / **` between arrays | Arithmetic applied to every entry at once (elementwise). | 3 | every NumPy program | <https://numpy.org/doc/stable/user/absolute_beginners.html#basic-array-operations> |
+| `np.exp`, `np.tanh` (and `np.log`, `np.sqrt`, `np.sin`, `np.cos`, `np.abs`, `np.log2`) | Ordinary maths functions applied to every entry. | 3 | Probability, Entropy and Cross-Entropy, Learning from Data, Preparing Data, Logistic Regression, Support Vector Machines, Trees and Forests, Training in Practice and 15 more | <https://numpy.org/doc/stable/reference/routines.math.html> |
+| `np.maximum(a, b)` | The larger of two values, entry by entry. `np.maximum(0, x)` is ReLU. | 3 | Training in Practice, Embeddings, GANs, The Transformer, Build a GPT, Mixture of Experts | <https://numpy.org/doc/stable/reference/generated/numpy.maximum.html> |
+| `np.where(cond, a, b)` | An if-else applied to every entry. | 3 | Trees and Forests, Evaluating Models, Training in Practice, Attention, The Transformer, Build a GPT, Interpretability and Safety | <https://numpy.org/doc/stable/reference/generated/numpy.where.html> |
+| `np.clip(x, low, high)` | Limit every entry to a range. | 3 | Training in Practice, Recurrent Networks, LSTM and GRU, Sequence to Sequence | <https://numpy.org/doc/stable/reference/generated/numpy.clip.html> |
+| `np.round` | Round every entry, for printing. | 3 | Vectors and Matrices, Linear Regression, Preparing Data, Logistic Regression, Clustering and PCA, Attention, Mixture of Experts, Efficient Inference | <https://numpy.org/doc/stable/reference/generated/numpy.round.html> |
+| `.sum()`, `.mean()`, `.max()`, `.min()`, `.std()` with `axis=` | Reductions: squash an axis into one number per row or column. | 3 | Probability, Entropy and Cross-Entropy, Learning from Data, Linear Regression, Preparing Data, Logistic Regression, Support Vector Machines, Trees and Forests and 20 more | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
+| `keepdims=True` | Keep the squashed axis as size 1 so the result still lines up with the original. | 3 | Embeddings, LSTM and GRU, Sequence to Sequence, Attention, The Transformer, Build a GPT, Multimodal Models, Efficient Inference, Interpretability and Safety | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
+| `.argmax()`, `.argmin()` | The position of the largest or smallest entry. | 3 | Clustering and PCA, Recurrent Networks, LSTM and GRU, Sequence to Sequence, GANs, Sampling, Build a GPT | <https://numpy.org/doc/stable/reference/generated/numpy.argmax.html> |
+| Broadcasting | How arrays of different shapes combine: line shapes up from the right; sizes must match or be 1. | 4 | every NumPy program | <https://numpy.org/doc/stable/user/basics.broadcasting.html> |
+| `a[:, None]`, `a[None, :]` | Insert an axis of size 1 so two arrays broadcast into a table. | 4 | Support Vector Machines, Clustering and PCA, Training in Practice, GANs, The Transformer | <https://numpy.org/doc/stable/user/basics.indexing.html#dimensional-indexing-tools> |
+| `.reshape`, `.ravel()` | Re-read the same numbers in a new grid; flatten to one row. | 5 | Convolutional Networks, The Transformer, Build a GPT, Mixture of Experts, Multimodal Models | <https://numpy.org/doc/stable/reference/generated/numpy.reshape.html> |
+| `.T`, `.transpose`, `np.swapaxes` | Swap rows and columns; reorder axes. | 5 | Linear Regression, Preparing Data, Logistic Regression, Clustering and PCA, Training in Practice, Recurrent Networks, LSTM and GRU, Sequence to Sequence and 8 more | <https://numpy.org/doc/stable/reference/generated/numpy.transpose.html> |
+| `np.stack`, `np.vstack`, `np.hstack`, `np.column_stack` | Join arrays along a new axis, on top of each other, side by side, or as columns. | 5 | Vectors and Matrices, Linear Regression, Preparing Data, Support Vector Machines, Clustering and PCA, Training in Practice, LSTM and GRU, Sequence to Sequence and 2 more | <https://numpy.org/doc/stable/reference/generated/numpy.stack.html> |
+| `a @ b` | Dot product and matrix product; on arrays with more axes, a product for every leading index. | 6 | Vectors and Matrices, Probability, Linear Regression, Preparing Data, Logistic Regression, Support Vector Machines, Clustering and PCA, Perceptron to Network and 15 more | <https://numpy.org/doc/stable/reference/generated/numpy.matmul.html> |
+| `np.outer` | Every entry of one vector times every entry of another, as a table. | 6 | Recurrent Networks, Interpretability and Safety | <https://numpy.org/doc/stable/reference/generated/numpy.outer.html> |
+| `np.linalg.norm` | The length of a vector. | 6 | Vectors and Matrices, Support Vector Machines, Clustering and PCA, Embeddings, Recurrent Networks, GANs, Multimodal Models, Efficient Inference, Interpretability and Safety | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.norm.html> |
+| `np.linalg.svd` | Split a matrix into its strongest directions, strongest first. | 6 | Clustering and PCA, Embeddings | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html> |
+| `np.allclose` | Are two arrays equal up to rounding error? | 6 | The Transformer, The Modern Stack | <https://numpy.org/doc/stable/reference/generated/numpy.allclose.html> |
+| `np.random.default_rng(seed)` | A random generator that gives the same numbers on every run. | 7 | Probability, Learning from Data, Preparing Data, Support Vector Machines, Trees and Forests, Clustering and PCA, Evaluating Models, Training in Practice and 14 more | <https://numpy.org/doc/stable/reference/random/generator.html> |
+| `rng.normal`, `rng.uniform`, `rng.random` | Draw from a bell curve; evenly between two limits; evenly between 0 and 1. | 7 | Learning from Data, Preparing Data, Support Vector Machines, Trees and Forests, Clustering and PCA, Evaluating Models, Training in Practice, Recurrent Networks and 12 more | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.normal.html> |
+| `rng.integers` | Draw whole numbers. | 7 | Preparing Data, Trees and Forests, Training in Practice, LSTM and GRU, Sequence to Sequence, GANs, Build a GPT, Evaluating LLMs | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.integers.html> |
+| `rng.choice(n, p=...)` | Pick positions with given probabilities. This is sampling. | 7 | Probability, Preparing Data, Trees and Forests, Clustering and PCA, Sampling, Build a GPT | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.choice.html> |
+| `rng.permutation` | A shuffled order. | 7 | Preparing Data, Training in Practice | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.permutation.html> |
+| `np.argsort` | The positions that would sort an array. | 8 | Clustering and PCA, Sampling, Mixture of Experts | <https://numpy.org/doc/stable/reference/generated/numpy.argsort.html> |
+| `np.cumsum` | A running total. | 8 | Sampling | <https://numpy.org/doc/stable/reference/generated/numpy.cumsum.html> |
+| `np.searchsorted` | Where a value would slot into a sorted array. | 8 | Sampling | <https://numpy.org/doc/stable/reference/generated/numpy.searchsorted.html> |
+| `np.bincount`, `np.unique` | Count how often each whole number occurs; list the distinct values. | 8 | Probability, Trees and Forests, Clustering and PCA, GANs, Mixture of Experts | <https://numpy.org/doc/stable/reference/generated/numpy.bincount.html> |
+
+Seventeen more features appear on only a few pages. They are not part of the nine builds. Each is explained in a sentence on the page that uses it (in that page's "Build it by hand" section) and listed here so the primer is complete.
+
+| Feature | In one line | Used on | Official docs |
+| --- | --- | --- | --- |
+| `np.zeros_like`, `np.ones_like`, `np.empty_like` | A new array with the same shape as an existing one. | Recurrent Networks, LSTM and GRU, Sequence to Sequence, GANs, Sampling, Build a GPT, The Modern Stack, Mixture of Experts | <https://numpy.org/doc/stable/reference/generated/numpy.zeros_like.html> |
+| `np.concatenate` | Join arrays end to end along an existing axis (the general form of `vstack` and `hstack`). | Sequence to Sequence | <https://numpy.org/doc/stable/reference/generated/numpy.concatenate.html> |
+| `np.diag` | Build a matrix from a diagonal, or read the diagonal of a matrix. | Recurrent Networks, Attention | <https://numpy.org/doc/stable/reference/generated/numpy.diag.html> |
+| `np.tri` | A triangle of ones: the causal mask that hides future tokens. | Attention, The Transformer, Build a GPT | <https://numpy.org/doc/stable/reference/generated/numpy.tri.html> |
+| `np.triu_indices` | The positions above the diagonal, for "every pair once". | Interpretability and Safety | <https://numpy.org/doc/stable/reference/generated/numpy.triu_indices.html> |
+| `np.inf`, `np.pi` | Infinity and pi as constants. | Support Vector Machines, Training in Practice, GANs, Attention, The Transformer | <https://numpy.org/doc/stable/reference/constants.html> |
+| `np.isfinite`, `np.isclose` | Entry by entry: is it a real number (not infinity or missing)? Are two values equal up to rounding? | Preparing Data, The Modern Stack | <https://numpy.org/doc/stable/reference/generated/numpy.isfinite.html> |
+| `np.flatnonzero` | The positions where a condition holds. | Sequence to Sequence | <https://numpy.org/doc/stable/reference/generated/numpy.flatnonzero.html> |
+| `np.median`, `np.percentile` | The middle value; the value below which a given share of the data falls. | Preparing Data, Evaluating LLMs | <https://numpy.org/doc/stable/reference/generated/numpy.percentile.html> |
+| `.prod()`, `.all()` | Multiply all entries together; are all entries True? | Probability, Sequence to Sequence | <https://numpy.org/doc/stable/reference/generated/numpy.prod.html> |
+| `np.linalg.lstsq` | Solve a least-squares fit directly. | Linear Regression | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html> |
+| `np.linalg.qr` | Turn a random matrix into one whose columns are at right angles. | Recurrent Networks | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.qr.html> |
+| `np.polyfit`, `np.polyval` | Fit a polynomial to points; evaluate it. | Learning from Data | <https://numpy.org/doc/stable/reference/generated/numpy.polyfit.html> |
+| `np.add.at(a, positions, values)` | Add into chosen positions, counting repeated positions every time. | Build a GPT | <https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html> |
+| `np.errstate` | Silence overflow warnings in a block that is meant to blow up. | Preparing Data | <https://numpy.org/doc/stable/reference/generated/numpy.errstate.html> |
+| `np.float32`, `np.float64`, `np.asarray` | Number types with 32 or 64 bits; convert to an array without copying if it already is one. | Build a GPT, Efficient Inference | <https://numpy.org/doc/stable/user/basics.types.html> |
+| `np.ndarray`, `np.random.Generator` in type hints | The types of an array and of a generator, used only to annotate function signatures. | Vectors and Matrices, Entropy and Cross-Entropy, Learning from Data, Preparing Data, Logistic Regression, Support Vector Machines, Trees and Forests, Clustering and PCA and 17 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html> |
+
+Three official guides are worth reading in full after this page: [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html), [Indexing on ndarrays](https://numpy.org/doc/stable/user/basics.indexing.html) and [Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html).
 
 ## Where it shows up
 
@@ -531,7 +517,7 @@ INCODE-->
 
 ## Limits
 
-- NumPy runs on one CPU and does not compute gradients. Training real models needs a framework that does both on a GPU; pages from [Training in Practice](/ai/neural-networks/training-in-practice/) onward show the matching PyTorch fragment.
+- NumPy runs on the CPU and does not compute gradients. Training real models needs a framework that does both on a GPU; pages from [Training in Practice](/ai/neural-networks/training-in-practice/) onward show the matching PyTorch fragment.
 - Broadcasting hides mistakes: two shapes that happen to be compatible give an answer, not an error. Print shapes while building.
 - A slice is a view. Forgetting `.copy()` is the classic silent bug.
 
