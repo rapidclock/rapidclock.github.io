@@ -1992,7 +1992,18 @@ vaswani-2017:
   year: 2017
   venue: "NeurIPS"
   url: "https://arxiv.org/abs/1706.03762"
-  why: "Replaced recurrence with attention. Every large language model since is a variant of this architecture."
+  why: "\"Attention Is All You Need\". Removed recurrence and built a sequence model from attention, position signals and small per-token networks. The architecture of every large language model since."
+  tier: landmark
+  problem: |-
+    In 2017 the best translation systems were recurrent networks with attention added. A recurrent network reads one token after another, each step depending on the last. That has two costs. Training cannot be parallelised across the positions of a sentence, so it is slow on exactly the hardware, GPUs, that is good at doing many things at once. And information between distant words has to survive many steps, so long-range relationships are hard to learn.
+  idea: |-
+    Keep the attention and delete the recurrence. In the Transformer, every layer lets every token attend directly to every other token, so the path between any two words is one step long, and all positions are computed at once. Three additions make this work. Position is injected by adding sine and cosine signals to the embeddings, since attention itself is blind to order. Each attention layer has several heads, so different relationships can be tracked at once. And every sub-layer is wrapped in a residual connection with normalisation, with a small feed-forward network after each attention step.
+
+    The model in the paper is an encoder and a decoder of six layers each, for translation. Its Table 1 makes the argument in three columns: compared with recurrent and convolutional layers, self-attention needs the fewest sequential steps and gives the shortest path between distant positions.
+  impact: |-
+    It set new records on English-to-German and English-to-French translation after 3.5 days of training on eight GPUs, a fraction of the cost of the systems it beat. Within two years it had replaced recurrent networks across language processing, as BERT and GPT each took one half of it. Within five it had displaced convolutional networks in much of vision and spread to speech, protein structure and robotics. Because it parallelises so well, it was also the first architecture that could absorb the scale of data and compute that followed.
+  read: |-
+    Section 3 with Figure 1, read from the bottom of the diagram upwards: inputs, embeddings, positions, then the repeated block. Figure 2 shows scaled dot-product and multi-head attention. Then Section 4, "Why Self-Attention", with Table 1, which is the actual argument of the paper. Note what the paper is about: a better, cheaper translation model. Nothing in it anticipates language models with hundreds of billions of parameters.
   tracks: [ai]
 
 wang-2022:
