@@ -14,35 +14,53 @@ next:
 
 ## The problem
 
-You have read about every part. Do they really fit together, with nothing hidden inside a library? This page builds a complete GPT, trains it in five seconds, and tests it on something the bigram model from [Language Models](/ai/transformers/language-models/) provably cannot do.
+You have now read about every part of a GPT: tokens, embeddings, attention, the block, the loss, sampling. Two doubts are reasonable.
 
-The task: text made of sentences like "the dog sleeps on the rug ." where each animal has its own place (cat: mat, dog: rug, bird: branch, cow: grass). The model works character by character. To write "rug" it must use the word "dog", 15 characters back. A bigram model sees only the previous character, a space, and can do no better than guess.
+Do the parts really fit together, with nothing important hidden inside a library? And does the result do something the simple models could not, or is attention just a more expensive way to count?
+
+This page settles both. It builds a complete GPT in NumPy, including the code that computes gradients, trains it in about five seconds, and tests it on a task chosen so that the bigram model from [Language Models](/ai/transformers/language-models/) *provably* fails.
+
+The task: text made of sentences like "the dog sleeps on the rug ." Each animal has its own place: cat and mat, dog and rug, bird and branch, cow and grass. The model reads and writes one character at a time. To write the "r" of "rug" it must use the word "dog", sixteen characters back. A bigram model at that moment sees only the previous character, a space, and can do no better than guess among four letters.
 
 ## Building the idea
 
 ### Step 1: Data
 
-400 random sentences joined into one string. Twenty distinct characters, so the vocabulary is 20 (character-level tokenization keeps this page focused; [Tokenization](/ai/transformers/tokenization/) covers real tokenizers). A training example is a random 32-character window as input and the same window shifted one character left as the target: at every position, predict the next character.
+Four hundred random sentences joined into one long string. It uses twenty distinct characters, so the vocabulary is 20. (Characters as tokens keep this page about the model. [Tokenization](/ai/transformers/tokenization/) covers what real systems use.)
 
-### Step 2: Autograd for arrays
+A training example is a random window of 32 characters as input, and the same window shifted one character to the left as the target. So one window is 32 questions at once: at every position, what comes next?
 
-The `Value` class from [Backpropagation](/ai/neural-networks/backpropagation/) worked on single numbers. Here the same idea works on NumPy arrays: a `Tensor` holds data, a gradient of the same shape, its parents and a function that pushes gradient to them. Nine operations are enough for a transformer: `add`, `matmul`, `scale`, `swap_last` (transpose), `relu`, `softmax`, `layer_norm`, `embed` and `cross_entropy`. Each is five to ten lines: compute the result, and say how gradient flows back. The only subtle helper is `unbroadcast`, which undoes NumPy's automatic shape stretching on the way back.
+### Step 2: Gradients for arrays
+
+Training needs the gradient of the loss with respect to every weight. The `Value` class from [Backpropagation](/ai/neural-networks/backpropagation/) did that for single numbers. Here the same idea works on whole arrays.
+
+A `Tensor` holds an array, a gradient of the same shape, the tensors it was computed from, and a small function that passes gradient back to them. Nine operations are enough to build a transformer: `add`, `matmul`, `scale`, `swap_last` (transpose), `relu`, `softmax`, `layer_norm`, `embed` and `cross_entropy`. Each is five to ten lines that do two things: compute the result, and say how gradient flows back through it.
+
+This is everything a framework like PyTorch does for you, at small scale. After this page, `loss.backward()` should hold no mystery.
 
 ### Step 3: The model
 
-Twenty lines. A token table and a position table; two blocks, each with query, key, value and output matrices and a two-layer MLP; an unembedding matrix. The forward pass is a direct transcription of the pseudocode on [The Transformer](/ai/transformers/transformer-architecture/). To keep it short each block has one attention head ([The Transformer](/ai/transformers/transformer-architecture/)'s program shows multi-head) and no biases. 26,880 parameters.
+Twenty lines. A table of token vectors and a table of position vectors. Two blocks, each with query, key, value and output matrices for attention and a two-layer MLP. A final matrix that turns each position's vector into 20 scores.
 
-### Step 4: The loss
+The forward pass is a direct transcription of the pseudocode on [The Transformer](/ai/transformers/transformer-architecture/). To stay short, each block has one attention head and there are no bias terms. The whole model is 26,880 numbers.
 
-`cross_entropy(model(x), y)`: the average of `−log P(correct next character)` over all positions in the batch ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)). Before training it should be close to `ln(20) = 3.00`, the loss of guessing uniformly, and the program checks that. This is a standard sanity test: if the initial loss is far from `ln(vocabulary)`, something is wired wrong.
+### Step 4: The loss, and a free sanity check
+
+The loss is `cross_entropy(model(x), y)`: the average of `−log P(correct next character)` over every position in the batch ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)).
+
+Before any training, the weights are random and the model has no preference among 20 characters. A uniform guess has a loss of `ln(20) = 3.00`. The program checks that the first loss is close to that.
+
+Make this a habit. If the first loss is far from the log of the vocabulary size, something is wired wrong, and you have found out before spending anything on training.
 
 ### Step 5: Training
 
-600 steps of: sample a batch of 16 windows, zero the gradients, forward, backward, Adam update ([Gradient Descent](/ai/math/gradient-descent/); six lines). The loss falls below 0.2. It cannot reach zero: which animal comes next is random, and no model can predict a coin flip. The floor is the data's entropy ([Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/)).
+Six hundred repetitions of five lines: draw a batch of 16 windows, clear the gradients, run the model, run backward, update every weight with Adam ([Gradient Descent](/ai/math/gradient-descent/)).
+
+The loss falls from 3.0 to under 0.2. It can never reach zero, and it is worth knowing why. Which animal starts each sentence is random. Once the model has seen the animal's first letters, the rest of the sentence is certain; before that, no model can know. One four-way choice costs `ln(4) = 1.39`, spread over a sentence of about 29 characters: a floor near 0.05 per character. A loss below the floor would mean the model had memorised the training text.
 
 ### Step 6: Generation
 
-Feed a prompt, take the last position's logits, pick the top character (greedy, [Sampling: Choosing the Next Token](/ai/transformers/sampling/)), append, repeat until a full stop.
+Give it a prompt. Take the scores at the last position. Pick the top character (greedy decoding, from [Sampling: Choosing the Next Token](/ai/transformers/sampling/)). Append it and repeat until a full stop.
 
 ```text
 the cat sleeps on the -> mat .
@@ -51,15 +69,32 @@ the bird sleeps on the -> branch .
 the cow sleeps on the -> grass .
 ```
 
-All four are right. The model was never told the rule.
+All four are right. Nobody gave the model the rule. It was only ever asked to predict the next character, and the only way to do that well was to find the rule.
 
 ### Step 7: Look inside
 
-At the moment the model must produce the first letter of the place, look at where the last position attends. For "the dog sleeps on the " the second layer puts 96% of its attention on the "o" of "dog" (91% for cow, 80% for bird). That is attention doing the job described on [Attention](/ai/transformers/attention/), discovered by gradient descent. For "cat" it barely looks at the animal at all (4%): the model has made "mat" its default answer and only needs to look when the answer is something else. Nobody designed that shortcut, and finding such things is what interpretability ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)) is about.
+Did it really learn to look back at the animal? You can check, because attention weights are just numbers.
+
+At the moment the model must write the first letter of the place, read off where the last position is looking. For "the dog sleeps on the " the second layer puts 96% of its attention on the "o" of "dog". For cow it is 91%, for bird 80%. That is the mechanism described on [Attention](/ai/transformers/attention/), and gradient descent built it without being told to.
+
+For "cat" the picture is different: 4%. The model barely looks. It has made "mat" its default answer, and only needs to look when the answer is something else. Nobody designed that shortcut. It is cheaper, so training found it.
+
+That small surprise is the whole field of [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) in miniature: the model's behaviour was right, and its method was not the one you would have guessed.
 
 ### Step 8: From here to GPT-2
 
-Change four numbers and nothing else: vocabulary 20 → 50,257, width 32 → 768, layers 2 → 12, heads 1 → 12, context 32 → 1,024. You then have GPT-2 small, with 124 million parameters. The architecture is the same. The difference is data and compute, which is the subject of the next section.
+Change five numbers: vocabulary 20 → 50,257, width 32 → 768, layers 2 → 12, heads 1 → 12, context 32 → 1,024. You then have GPT-2 small, with 124 million parameters.
+
+The architecture is the same. The training loop is the same. What separates this page from a real language model is data and compute, and that is the subject of the next section.
+
+## What people get wrong
+
+- **"There must be more to it."** There is more engineering: speed, scale, stability. There is no further idea. The 219 lines are the whole algorithm.
+- **"The model was taught that dogs sleep on rugs."** It was given text and asked for the next character. The rule is something it had to discover to lower the loss.
+- **"A low loss means it works."** The experiment below trains a model to a loss near zero that prints only spaces. The loss measures the task you wrote down, which may not be the task you meant.
+- **"Attention weights tell you how the model works."** They told us where it looked for dog, cow and bird, and that it did *not* look for cat. They are a clue. The full account of a computation needs more than one layer's attention.
+- **"Loss should go to zero if training is working."** Not when the data contains real randomness. Know the floor before judging the curve.
+- **"Frameworks do something cleverer than this."** They do the same thing on GPUs, with many more operations and far better memory use.
 
 ## Try it yourself
 
@@ -637,21 +672,31 @@ The first line counts the model: 20 characters and 26,880 parameters. The loss c
 ## Check yourself
 
 <details class="check">
-<summary>Why should the loss before training be about <code>ln(20)</code>?</summary>
-<p>With random weights the model is roughly uniform over 20 characters, and the cross-entropy of a uniform guess is the log of the number of options.</p>
+<summary>Why should the loss before training be about <code>ln(20)</code>, and what would you suspect if it were 7?</summary>
+<p>With random weights the model is roughly uniform over 20 characters, and a uniform guess has cross-entropy equal to the log of the number of options. A first loss of 7 means the model is confidently wrong before learning anything: the initial weights are too large, or the targets do not line up with the outputs.</p>
 </details>
 
 <details class="check">
 <summary>Why can the loss not reach zero on this data?</summary>
-<p>The choice of animal in each sentence is random. The model can learn everything else, but not a coin flip.</p>
+<p>Which animal begins each sentence is random. The model can learn everything else, but no model can predict a coin flip, so the loss has a floor: about <code>ln(4)</code> per sentence, spread over its characters.</p>
 </details>
 
 <details class="check">
 <summary>What would a bigram character model predict after "on the "?</summary>
-<p>The same distribution every time, a mix of m, r, b and g, because it sees only the preceding space.</p>
+<p>The same distribution every time, split over m, r, b and g, because it sees only the preceding space. It cannot be right more than about a quarter of the time.</p>
+</details>
+
+<details class="check">
+<summary>The targets are accidentally not shifted, so target equals input. What happens to the loss, and to the generated text?</summary>
+<p>The loss falls almost to zero, because copying the current character is trivial. Generation then repeats the last character of the prompt for ever. The model solved the task it was given.</p>
+</details>
+
+<details class="check">
+<summary>For "cat" the model puts only 4% of its attention on the animal, yet answers correctly. How?</summary>
+<p>It learned "mat" as a default and overrides it only when it sees evidence of another animal. Not looking is itself the signal.</p>
 </details>
 
 <details class="check">
 <summary>Which parts of the program would change to turn this into GPT-2 small?</summary>
-<p>Only the sizes (vocabulary, width, depth, heads, context) and the tokenizer. The architecture and training loop are the same.</p>
+<p>The sizes (vocabulary, width, depth, heads, context) and the tokenizer. The architecture and the training loop stay the same.</p>
 </details>
