@@ -11,37 +11,103 @@ next:
 
 ## The problem
 
-Your fraud model is 99.1% accurate. So is a program that prints "not fraud" for every payment, because 99% of payments are honest. Accuracy cannot tell the two apart. You need measurements that reflect what the model is for.
+Your team ships a fraud detector and reports that it is 99.1% accurate. Everyone is pleased.
+
+Here is another fraud detector:
+
+```python
+def is_fraud(payment):
+    return False
+```
+
+It is also 99.1% accurate, because 99.1% of payments are honest. It has never caught a fraud and never will.
+
+Accuracy cannot tell these two apart. When what you are looking for is rare, and what you are looking for is usually rare, accuracy mostly measures how rare it is. You need numbers that reflect what the model is *for*.
 
 ## Building the idea
 
 ### Step 1: Four outcomes
 
-Every yes-or-no prediction is a true positive (fraud, flagged), false positive (honest, flagged), false negative (fraud, missed) or true negative. The 2×2 table of counts is the **confusion matrix**. Everything else is a ratio of its cells.
+A yes-or-no prediction can turn out four ways. The program scores 10,000 payments, of which 89 are fraud, and flags every payment the model scores above 0.5:
+
+| | Flagged | Not flagged |
+| --- | --- | --- |
+| **Really fraud** (89) | 79 **true positives** | 10 **false negatives** |
+| **Really honest** (9,911) | 888 **false positives** | 9,023 **true negatives** |
+
+This table is the **confusion matrix**. Every evaluation number is a ratio of its cells. Accuracy is the two correct cells over everything: (79 + 9,023) / 10,000 = 91%. Notice that it is dominated by the 9,023, the easy honest payments nobody was worried about.
 
 ### Step 2: Precision and recall
 
-**Precision**: of everything flagged, how much was really fraud? It answers "can I trust an alert?" **Recall**: of all the fraud, how much did we flag? It answers "how much gets through?" The do-nothing model has recall 0, which exposes it at once.
+Two ratios ask the questions that matter.
+
+**Recall**: of all the real fraud, how much did we catch? 79 of 89, which is 89%. It answers "how much gets through?"
+
+**Precision**: of everything we flagged, how much was really fraud? 79 of 967, which is 8%. It answers "can I trust an alert?" Here, eleven alerts in twelve are false alarms.
+
+Try them on the do-nothing detector. It flags nothing, so its recall is 0. Exposed at once.
+
+Neither number means much alone. Flag *every* payment and recall is 100%. Flag only the single most blatant case and precision is 100%. A model is described by the pair.
 
 ### Step 3: The threshold is a business decision
 
-The model outputs a score; you choose the cut-off. In the program, flagging scores above 0.5 catches 89% of fraud but only 8% of alerts are real. At 0.8, 80% of alerts are real but 78% of fraud slips past. No threshold is correct in general; it depends on what a missed fraud costs against what a blocked customer costs.
+The model does not output yes or no. It outputs a score, and somebody chooses the cut-off. Move it and you trade one kind of mistake for the other:
+
+| Flag if score above | Frauds caught (of 89) | False alarms | Precision | Recall |
+| --- | --- | --- | --- | --- |
+| 0.5 | 79 | 888 | 8% | 89% |
+| 0.65 | 52 | 111 | 32% | 58% |
+| 0.8 | 20 | 5 | 80% | 22% |
+
+Same model, three very different products. At 0.5 you catch nearly everything and annoy 888 honest customers. At 0.8 almost every alert is real and three quarters of the fraud walks past.
+
+No row is correct. It depends on what a missed fraud costs against what a blocked customer costs, and that is not a question for the model. Whoever sets the threshold is making a business decision, whether they know it or not.
 
 ### Step 4: Summarise the whole trade-off
 
-Sweep the threshold and plot precision against recall, or true-positive rate against false-positive rate (the **ROC curve**; the area under it, AUC, is the chance the model scores a random positive above a random negative). **F1** is a single number combining precision and recall at one threshold. Use a curve to compare models and a threshold to deploy one.
+To compare two models you do not want to argue about thresholds. So sweep the threshold across its whole range and plot the results.
+
+The **precision-recall curve** plots one against the other. The **ROC curve** plots the share of fraud caught against the share of honest payments flagged. The area under the ROC curve, the **AUC**, has a neat meaning: the probability that the model gives a randomly chosen fraud a higher score than a randomly chosen honest payment. 0.5 is a coin flip, 1.0 is perfect.
+
+**F1** squeezes precision and recall into one number at one threshold. It is low if either is low.
+
+Use a curve to choose between models. Use a threshold to deploy one.
 
 ### Step 5: Cross-validation
 
-With little data, one train/test split is a noisy estimate. Split the data into five parts, train on four and test on the fifth, rotate, and average the five scores.
+All of these numbers come from a test set, and a small test set gives a noisy answer. With 89 frauds, catching five more or fewer by luck moves recall by six points.
+
+When data is scarce, use all of it for testing, in turns. Split it into five parts. Train on four, test on the fifth. Rotate until each part has been the test set once, and average the five scores. This is **cross-validation**. The spread of the five scores also tells you how much to trust the average.
 
 ### Step 6: Leakage, the silent killer
 
-If information from the test set, or from the future, reaches training, the score is fiction. Classic forms: the same patient in both sets; scaling features using statistics of the whole dataset; a feature that is recorded only after the outcome is known ("account closed" predicting fraud); random splits of time-ordered data. When a result looks too good, look for leakage first.
+An evaluation is only honest if the model, during training, had no access to the answers it is tested on. When information slips through, the score is fiction. This is **leakage**, and it is the commonest way for a result to be wrong. Four classic forms:
+
+- **The same thing on both sides.** Several scans from one patient, some in training and some in test. The model recognises the patient.
+- **Preparation that peeked.** You rescale features using the average of the whole dataset, then split. The training data now carries a trace of the test data.
+- **A feature from the future.** "Account closed" predicts fraud superbly, because accounts are closed *after* fraud is found.
+- **Shuffled time.** Split time-ordered data at random and the model trains on Wednesday to predict Tuesday.
+
+A rule worth keeping: when a result looks too good, look for leakage before you celebrate.
 
 ### Step 7: Compare with a baseline, with error bars
 
-Always report what the simplest possible approach scores (majority class, last week's value, logistic regression), and how much the score moves between runs. [Evaluating LLMs](/ai/llms/evaluating-llms/) applies the same discipline to LLMs.
+A score means nothing by itself. Always report two more things.
+
+What the simplest possible approach scores: always guessing the majority, repeating last week's value, a plain logistic regression. If "flag nothing" gets 99.1%, then 99.3% is not impressive.
+
+And how much the score moves when you repeat the experiment with a different random split or seed. If two models differ by less than that, you have not shown that one is better.
+
+[Evaluating LLMs](/ai/llms/evaluating-llms/) applies exactly this discipline to language models, where it is needed even more.
+
+## What people get wrong
+
+- **"99% accurate means it works."** On a rare event, doing nothing is 99% accurate.
+- **"Precision and recall are two measures of the same thing."** They pull against each other. Raising the threshold buys precision with recall.
+- **"The model decides what is fraud."** The model produces a score. A person chooses the cut-off, and with it who gets blocked.
+- **"A high AUC means the alerts are trustworthy."** AUC ignores how rare the event is. A model with an excellent AUC can still produce alerts that are false nine times in ten.
+- **"My test set is clean, I split it at random."** A random split leaks whenever rows are related: the same customer, the same day, the same patient.
+- **"Model B scored higher, so B is better."** Not until the gap is larger than the run-to-run wobble.
 
 ## Try it yourself
 
@@ -220,20 +286,30 @@ The first line is the trap: a model that never flags anything is 99.1% accurate,
 
 <details class="check">
 <summary>A disease affects 1 in 10,000 people. A model that always says "healthy" has what accuracy and what recall?</summary>
-<p>99.99% accuracy, 0% recall.</p>
+<p>Accuracy 99.99%. Recall 0%, because it finds none of the people who are ill.</p>
+</details>
+
+<details class="check">
+<summary>A detector flags 200 payments. 50 are real fraud, and 150 more frauds went unflagged. What are its precision and recall?</summary>
+<p>Precision is 50 of 200, 25%. Recall is 50 of the 200 real frauds, also 25%.</p>
 </details>
 
 <details class="check">
 <summary>You raise the threshold. Which way do precision and recall usually move?</summary>
-<p>Precision up, recall down: fewer flags, more of them correct, more positives missed.</p>
+<p>Precision up, recall down. Fewer payments are flagged, and those that remain are the ones the model is surest about.</p>
 </details>
 
 <details class="check">
 <summary>You normalised features using the mean of the full dataset, then split into train and test. What is wrong?</summary>
-<p>Test-set information leaked into training through the mean. Compute it from the training set only.</p>
+<p>The mean includes the test rows, so information about the test set reached training. Split first, compute the mean on the training set alone, and apply it to both.</p>
 </details>
 
 <details class="check">
 <summary>Why report a majority-class baseline?</summary>
-<p>It shows how much of the score comes from the class balance and how much from the model.</p>
+<p>It shows what a score is worth. If always answering "honest" gets 99.1%, a model at 99.3% has done very little.</p>
+</details>
+
+<details class="check">
+<summary>A fraud model scores 0.99 AUC in testing, far better than expected. What do you check first?</summary>
+<p>Leakage: a feature recorded after the outcome, the same customers in both sets, or a random split of time-ordered data.</p>
 </details>
