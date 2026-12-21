@@ -55,7 +55,7 @@
   }
 
   /* Code tabs ------------------------------------------------------ */
-  const LANG_NAMES = { python: "Python", rust: "Rust", go: "Go", javascript: "JavaScript", typescript: "TypeScript", bash: "Shell" };
+  const LANG_NAMES = { pseudocode: "Pseudocode", python: "Python", rust: "Rust", go: "Go", javascript: "JavaScript", typescript: "TypeScript", bash: "Shell" };
 
   function setupCodeTabs() {
     const groups = Array.from(document.querySelectorAll(".code-tabs"));
@@ -63,6 +63,11 @@
     groups.forEach((group, gi) => {
       const panels = Array.from(group.querySelectorAll(":scope > .tab-panel[data-lang]"));
       if (!panels.length) return;
+      // Pseudocode/Python groups remember their choice separately from the
+      // Python/Rust/Go groups, so picking Pseudocode on one page does not
+      // hide the programs on another.
+      const family = panels.some((p) => p.dataset.lang === "pseudocode") ? "pseudo" : "lang";
+      const key = family === "pseudo" ? `${LANG_KEY}_pseudo` : LANG_KEY;
       group.classList.add("is-enhanced");
       const list = document.createElement("div");
       list.className = "code-tab-list";
@@ -82,8 +87,8 @@
         b.dataset.lang = lang;
         b.textContent = LANG_NAMES[lang] || lang;
         b.addEventListener("click", () => {
-          localStorage.setItem(LANG_KEY, lang);
-          setters.forEach((fn) => fn(lang));
+          localStorage.setItem(key, lang);
+          setters.forEach((fn) => fn.family === family && fn(lang));
         });
         b.addEventListener("keydown", (e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -106,8 +111,9 @@
           b.tabIndex = on ? 0 : -1;
         });
       };
+      set.family = family;
       setters.push(set);
-      const preferred = localStorage.getItem(LANG_KEY);
+      const preferred = localStorage.getItem(key);
       set(panels.some((p) => p.dataset.lang === preferred) ? preferred : panels[0].dataset.lang);
     });
   }

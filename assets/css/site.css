@@ -2152,3 +2152,583 @@ pre:hover .copy-btn,
     display: block;
   }
 }
+
+/* ================================================================== */
+/* Track features: dated pages, papers, glossary, learning map         */
+/* ================================================================== */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* "Checked December 2026" badge from `as_of` front matter */
+.as-of-badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--v-active-soft);
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.callout-dated {
+  background: var(--v-active-soft);
+  border-left-color: var(--v-active);
+}
+
+/* Paper callouts: {% include paper.html id="..." %} */
+.paper-card {
+  margin: 1.4rem 0 1rem;
+  padding: 14px 18px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--v-new);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+}
+
+.paper-card p {
+  margin: 0;
+}
+
+.paper-kicker {
+  font-family: var(--font-cond);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v-new);
+}
+
+.paper-title {
+  margin-top: 2px !important;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.paper-meta {
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+.paper-why {
+  margin-top: 6px !important;
+  font-size: 0.93rem;
+  color: var(--ink-2);
+}
+
+.paper-card.is-missing {
+  border-left-color: var(--v-warn);
+}
+
+.paper-list-decade {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2rem;
+}
+
+.paper-list-item {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.paper-list-year {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--v-new);
+}
+
+.paper-list-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.paper-list-title {
+  font-weight: 600;
+}
+
+.paper-list-meta,
+.paper-list-pages {
+  font-size: 0.86rem;
+  color: var(--ink-3);
+}
+
+.paper-list-why {
+  font-size: 0.93rem;
+  color: var(--ink-2);
+}
+
+.paper-timeline {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  list-style: none;
+  padding: 0 0 10px;
+  margin: 1.4rem 0;
+}
+
+.paper-timeline li {
+  flex: 0 0 11rem;
+  padding: 8px 10px;
+  border-top: 3px solid var(--v-new);
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.paper-timeline-year {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+/* Glossary page and in-place definitions */
+.glossary-list {
+  margin: 1.5rem 0;
+}
+
+.glossary-entry {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.glossary-entry dt {
+  font-weight: 600;
+}
+
+.glossary-also {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.glossary-entry dd {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+}
+
+.glossary-entry dd a {
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.gloss {
+  text-decoration: underline dotted var(--ink-3);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: help;
+  border-radius: 2px;
+}
+
+.gloss:hover,
+.gloss:focus-visible,
+.gloss[aria-expanded="true"] {
+  text-decoration-color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.gloss-pop {
+  position: absolute;
+  z-index: 60;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgba(10, 20, 50, 0.16);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.gloss-pop p {
+  margin: 0;
+}
+
+.gloss-pop-term {
+  font-weight: 600;
+}
+
+.gloss-pop-def {
+  margin: 2px 0 6px !important;
+  color: var(--ink-2);
+}
+
+.gloss-pop a {
+  font-size: 0.85rem;
+}
+
+/* Route bar on track pages, shown when a route is picked on the map */
+.route-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  border-radius: var(--radius-m);
+  background: var(--accent-soft);
+  font-size: 0.88rem;
+}
+
+.route-bar-text {
+  font-weight: 600;
+}
+
+.route-bar-leave {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Learning map: {% include learning-map.html track="..." %} */
+.learning-map {
+  margin: 2rem 0;
+}
+
+.learning-map-list ol {
+  margin-bottom: 0.6rem;
+}
+
+.learning-map-needs {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.learning-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.learning-map-controls label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.learning-map-controls select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: 0.9rem var(--font-sans);
+}
+
+.learning-map-blurb {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.learning-map-legend {
+  margin: 6px 0 8px;
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.lm-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin: 0 3px 0 10px;
+  vertical-align: -1px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.lm-key:first-child {
+  margin-left: 0;
+}
+
+.lm-key.is-visited {
+  border-color: var(--v-done);
+  background: var(--v-done-soft);
+}
+
+.lm-key.is-ready {
+  border-color: var(--v-active);
+  background: var(--v-active-soft);
+}
+
+.learning-map-scroll {
+  overflow-x: auto;
+  padding: 8px 4px 14px 26px;
+  margin: 0 -4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface-2);
+  background-image: linear-gradient(var(--v-grid) 1px, transparent 1px), linear-gradient(90deg, var(--v-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.learning-map-canvas {
+  position: relative;
+}
+
+.learning-map-edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.learning-map-edges path {
+  fill: none;
+  stroke: var(--v-edge);
+  stroke-width: 1.4;
+  opacity: 0.55;
+  transition: opacity 160ms ease, stroke 160ms ease;
+}
+
+.learning-map-canvas.is-focusing .learning-map-edges path {
+  opacity: 0.12;
+}
+
+.learning-map-edges path.is-ancestor {
+  stroke: var(--v-path);
+  stroke-width: 2.4;
+  opacity: 1 !important;
+}
+
+.learning-map-edges path.is-unlocked {
+  stroke: var(--v-new);
+  stroke-width: 2;
+  opacity: 0.9 !important;
+}
+
+.learning-map-edges path.learning-map-trail {
+  stroke: var(--v-active);
+  stroke-width: 3;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.learning-map-col {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  font-family: var(--font-cond);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+
+.lm-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px 10px;
+  border: 1.5px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.2;
+  transition: opacity 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lm-node:hover,
+.lm-node:focus-visible,
+.lm-node.is-focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+  z-index: 2;
+}
+
+.lm-node-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.lm-node-meta {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+.lm-node.is-visited {
+  border-color: var(--v-done);
+  background: var(--v-done-soft);
+}
+
+.lm-node.is-ready {
+  border-color: var(--v-active);
+}
+
+.lm-node.is-ancestor {
+  border-color: var(--v-path);
+  background: var(--v-path-soft);
+}
+
+.lm-node.is-unlocked {
+  border-color: var(--v-new);
+}
+
+.learning-map-canvas.is-focusing .lm-node:not(.is-focus, .is-ancestor, .is-unlocked) {
+  opacity: 0.45;
+}
+
+.learning-map-canvas.has-route .lm-node:not(.is-on-route, .is-read-first, .is-focus) {
+  opacity: 0.3;
+}
+
+.lm-node.is-read-first {
+  opacity: 0.7;
+  border-style: dashed;
+}
+
+.lm-node-step:empty {
+  display: none;
+}
+
+.lm-node-step {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--v-active);
+  color: #1b1405;
+  font: 600 0.7rem/18px var(--font-mono);
+  text-align: center;
+}
+
+.lm-node.is-read-first .lm-node-step {
+  background: var(--sunken);
+  color: var(--ink-2);
+  border: 1px dashed var(--line-2);
+}
+
+/* Visual engine additions: path, dot, cell, hatching, sliders, clicks */
+.v-path path {
+  fill: none;
+  stroke: var(--v-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.v-path.is-filled path { fill: var(--v-path-soft); fill-opacity: 0.6; }
+.v-path.is-active path { stroke: var(--v-active); stroke-width: 3; }
+.v-path.is-compare path { stroke: var(--v-compare); stroke-width: 2.5; }
+.v-path.is-done path { stroke: var(--v-done); stroke-width: 2.5; }
+.v-path.is-path path { stroke: var(--v-path); stroke-width: 2.5; }
+.v-path.is-new path { stroke: var(--v-new); stroke-width: 2.5; }
+.v-path.is-warn path { stroke: var(--v-warn); stroke-width: 2.5; }
+.v-path.is-muted { opacity: 0.35; }
+
+.v-dot path {
+  fill: var(--v-node-stroke);
+  stroke: var(--v-node-stroke);
+  stroke-width: 1;
+}
+
+.v-dot-cross path { fill: none; stroke-width: 2.2; }
+.v-dot.is-active path { fill: var(--v-active); stroke: var(--v-active); }
+.v-dot.is-compare path { fill: var(--v-compare); stroke: var(--v-compare); }
+.v-dot.is-done path { fill: var(--v-done); stroke: var(--v-done); }
+.v-dot.is-path path { fill: var(--v-path); stroke: var(--v-path); }
+.v-dot.is-new path { fill: var(--v-new); stroke: var(--v-new); }
+.v-dot.is-warn path { fill: var(--v-warn); stroke: var(--v-warn); }
+.v-dot.is-muted { opacity: 0.35; }
+.v-dot.is-ghost path { fill: transparent; stroke-dasharray: 2 2; }
+.v-dot-cross.is-done path, .v-dot-cross.is-warn path { fill: none; }
+
+.v-cell rect {
+  stroke: var(--surface);
+  stroke-width: 1;
+}
+
+.v-cell.is-active rect { stroke: var(--v-active); stroke-width: 2.5; }
+.v-cell-label { font: 600 11px var(--font-mono); fill: var(--ink); }
+.v-cell-label.is-strong { fill: var(--surface); }
+
+.v-hatch-line { stroke: var(--ink-3); stroke-width: 2; opacity: 0.45; }
+.v-box-hatch { stroke: none; pointer-events: none; }
+.v-box.is-dashed rect:first-child { stroke-dasharray: 5 4; }
+.v-box.is-warn rect:first-child { fill: var(--v-compare-soft); stroke: var(--v-warn); stroke-dasharray: 5 4; }
+.v-box.is-ghost rect:first-child { fill: transparent; stroke-dasharray: 4 4; }
+.v-text.is-warn text { fill: var(--v-warn); }
+.v-text.is-muted text { fill: var(--ink-3); }
+.v-text.is-ghost text { fill: var(--ink-3); opacity: 0.6; }
+
+.viz-svg.is-clickable [data-pid] { cursor: pointer; }
+
+.viz-field.is-range {
+  min-width: 140px;
+}
+
+.viz-field.is-range input {
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+
+.viz-range-value {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.viz-action[hidden] { display: none; }
+
+/* Visuals with layout: "wide": narration and code sit under the stage. */
+.viz-wide .viz-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.viz-wide .viz-side {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  flex-direction: row;
+}
+
+.viz-wide .viz-side-block {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.viz-wide .viz-side-block + .viz-side-block {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+  flex: 0 1 300px;
+}
+
+@media (max-width: 600px) {
+  .viz-wide .viz-side {
+    flex-direction: column;
+  }
+  .viz-wide .viz-side-block + .viz-side-block {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    flex-basis: auto;
+  }
+}

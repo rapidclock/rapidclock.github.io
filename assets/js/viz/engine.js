@@ -51,6 +51,12 @@ function svg(tag, attrs = {}) {
 /*   edge:  { k:"edge", id, x1, y1, x2, y2, state, arrow, label, bend } */
 /*   box:   { k:"box",  id, x, y, w, h, state, label }                 */
 /*   text:  { k:"text", id, x, y, text, state, anchor, size }          */
+/*   path:  { k:"path", id, points:[[x,y],...], closed, smooth, state, */
+/*            width, dashed, fill }                                   */
+/*   dot:   { k:"dot",  id, x, y, r, state, shape:"circle"|"cross"|   */
+/*            "square" }                                               */
+/*   cell:  { k:"cell", id, x, y, w, h, value, scale:"seq"|"div",      */
+/*            label }  value in [0,1] (seq) or [-1,1] (div)            */
 /*                                                                     */
 /* `state` is one of: active, compare, done, path, muted, new, warn.   */
 /* ------------------------------------------------------------------ */
@@ -63,6 +69,36 @@ function stateClass(base, state) {
     if (STATES.includes(s)) parts.push(`is-${s}`);
   }
   return parts.join(" ");
+}
+
+function pathData(pts, closed, smooth) {
+  if (!pts.length) return "";
+  if (!smooth || pts.length < 3) {
+    return `M${pts.map(([x, y]) => `${x},${y}`).join(" L")}${closed ? " Z" : ""}`;
+  }
+  // Catmull-Rom through every point, converted to cubic Bezier segments.
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+  }
+  return closed ? `${d} Z` : d;
+}
+
+// Colour ramps for the cell primitive: sequential (0..1) runs from the
+// surface colour to the path colour; diverging (-1..1) runs compare, surface,
+// done. Mixed in CSS so both themes work.
+function cellFill(v, scale) {
+  if (scale === "div") {
+    const pct = Math.round(Math.abs(v) * 100);
+    return `color-mix(in srgb, ${v < 0 ? "var(--v-compare)" : "var(--v-done)"} ${pct}%, var(--surface))`;
+  }
+  return `color-mix(in srgb, var(--v-path) ${Math.round(v * 100)}%, var(--surface))`;
 }
 
 class SceneRenderer {
@@ -87,6 +123,17 @@ class SceneRenderer {
     marker.append(svg("path", { d: "M0,0 L10,5 L0,10 z", class: "v-arrowhead" }));
     defs.append(marker);
     this.markerId = marker.id;
+    // Diagonal hatching for boxes marked hatched: true (pauses, waits).
+    const hatch = svg("pattern", {
+      id: `hatch-${Math.random().toString(36).slice(2, 8)}`,
+      width: "7",
+      height: "7",
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)",
+    });
+    hatch.append(svg("line", { x1: "0", y1: "0", x2: "0", y2: "7", class: "v-hatch-line" }));
+    defs.append(hatch);
+    this.hatchId = hatch.id;
     svgRoot.append(defs, this.layers.box, this.layers.edge, this.layers.node, this.layers.text);
     this.items = new Map();
     this.anim = null;
@@ -113,7 +160,8 @@ class SceneRenderer {
         this.items.set(id, item);
       }
       const target = this.geometry(prim);
-      const from = isNew ? { ...target, opacity: 0 } : item.geo;
+      let from = isNew ? { ...target, opacity: 0 } : item.geo;
+      if (prim.k === "path" && from && from.n !== target.n) from = { ...target, opacity: from.opacity };
       this.update(item, prim);
       tweens.push({ item, from, to: { ...target, opacity: prim.opacity ?? 1 } });
     }
@@ -129,6 +177,8 @@ class SceneRenderer {
 
   create(prim) {
     const g = svg("g");
+    // Stage clicks report the id of the primitive under the pointer.
+    g.dataset.pid = String(prim.id);
     const item = { k: prim.k, g, geo: null };
     if (prim.k === "node") {
       item.shape = prim.shape === "rect" ? svg("rect", { rx: 6 }) : svg("circle");
@@ -145,7 +195,21 @@ class SceneRenderer {
       this.layers.edge.append(g);
     } else if (prim.k === "box") {
       item.rect = svg("rect", { rx: 8 });
+      item.hatch = svg("rect", { rx: 8, class: "v-box-hatch" });
       item.label = svg("text", { class: "v-box-label" });
+      g.append(item.rect, item.hatch, item.label);
+      this.layers.box.append(g);
+    } else if (prim.k === "path") {
+      item.line = svg("path", {});
+      g.append(item.line);
+      this.layers.edge.append(g);
+    } else if (prim.k === "dot") {
+      item.shape = svg("path", {});
+      g.append(item.shape);
+      this.layers.node.append(g);
+    } else if (prim.k === "cell") {
+      item.rect = svg("rect", { rx: 2 });
+      item.label = svg("text", { class: "v-cell-label", "text-anchor": "middle", "dominant-baseline": "central" });
       g.append(item.rect, item.label);
       this.layers.box.append(g);
     } else {
@@ -169,7 +233,19 @@ class SceneRenderer {
       case "edge":
         return { x1: prim.x1, y1: prim.y1, x2: prim.x2, y2: prim.y2, bend: prim.bend ?? 0 };
       case "box":
+      case "cell":
         return { x: prim.x, y: prim.y, w: prim.w, h: prim.h };
+      case "dot":
+        return { x: prim.x, y: prim.y, r: prim.r ?? 4 };
+      case "path": {
+        // Flatten points so the tween can interpolate them one by one.
+        const geo = { n: prim.points.length };
+        prim.points.forEach(([x, y], i) => {
+          geo[`x${i}`] = x;
+          geo[`y${i}`] = y;
+        });
+        return geo;
+      }
       default:
         return { x: prim.x, y: prim.y };
     }
@@ -194,8 +270,25 @@ class SceneRenderer {
       item.label.textContent = prim.label ?? "";
       item.labelBg.style.display = prim.label == null || prim.label === "" ? "none" : "";
     } else if (prim.k === "box") {
-      item.g.setAttribute("class", stateClass(`v-box${prim.variant ? ` v-box-${prim.variant}` : ""}`, prim.state));
+      item.g.setAttribute("class", stateClass(`v-box${prim.variant ? ` v-box-${prim.variant}` : ""}${prim.dashed ? " is-dashed" : ""}`, prim.state));
       item.label.textContent = prim.label ?? "";
+      item.hatch.style.display = prim.hatched ? "" : "none";
+      item.hatch.setAttribute("fill", `url(#${this.hatchId})`);
+    } else if (prim.k === "path") {
+      item.g.setAttribute("class", stateClass(`v-path${prim.fill ? " is-filled" : ""}`, prim.state));
+      if (prim.dashed) item.line.setAttribute("stroke-dasharray", "5 5");
+      else item.line.removeAttribute("stroke-dasharray");
+      item.line.style.strokeWidth = prim.width ? `${prim.width}px` : "";
+      if (prim.arrow) item.line.setAttribute("marker-end", `url(#${this.markerId})`);
+      else item.line.removeAttribute("marker-end");
+    } else if (prim.k === "dot") {
+      item.g.setAttribute("class", stateClass(`v-dot v-dot-${prim.shape || "circle"}`, prim.state));
+    } else if (prim.k === "cell") {
+      const v = Math.max(prim.scale === "div" ? -1 : 0, Math.min(1, Number(prim.value) || 0));
+      item.g.setAttribute("class", stateClass("v-cell", prim.state));
+      item.rect.style.fill = cellFill(v, prim.scale);
+      item.label.textContent = prim.label ?? "";
+      item.label.classList.toggle("is-strong", Math.abs(v) > 0.6);
     } else {
       item.g.setAttribute("class", stateClass(`v-text${prim.variant ? ` v-text-${prim.variant}` : ""}`, prim.state));
       item.text.textContent = prim.text ?? "";
@@ -261,12 +354,33 @@ class SceneRenderer {
       item.labelBg.setAttribute("width", tw);
       item.labelBg.setAttribute("height", 18);
     } else if (item.k === "box") {
+      for (const r of [item.rect, item.hatch]) {
+        r.setAttribute("x", geo.x);
+        r.setAttribute("y", geo.y);
+        r.setAttribute("width", Math.max(0, geo.w));
+        r.setAttribute("height", Math.max(0, geo.h));
+      }
+      item.label.setAttribute("x", geo.x + 8);
+      item.label.setAttribute("y", geo.y - 7);
+    } else if (item.k === "cell") {
       item.rect.setAttribute("x", geo.x);
       item.rect.setAttribute("y", geo.y);
       item.rect.setAttribute("width", Math.max(0, geo.w));
       item.rect.setAttribute("height", Math.max(0, geo.h));
-      item.label.setAttribute("x", geo.x + 8);
-      item.label.setAttribute("y", geo.y - 7);
+      item.label.setAttribute("x", geo.x + geo.w / 2);
+      item.label.setAttribute("y", geo.y + geo.h / 2);
+    } else if (item.k === "dot") {
+      const { x, y, r } = geo;
+      const shape = p.shape || "circle";
+      let d;
+      if (shape === "square") d = `M${x - r},${y - r}h${2 * r}v${2 * r}h${-2 * r}z`;
+      else if (shape === "cross") d = `M${x - r},${y - r}L${x + r},${y + r}M${x + r},${y - r}L${x - r},${y + r}`;
+      else d = `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+      item.shape.setAttribute("d", d);
+    } else if (item.k === "path") {
+      const pts = [];
+      for (let i = 0; i < geo.n; i++) pts.push([geo[`x${i}`], geo[`y${i}`]]);
+      item.line.setAttribute("d", pathData(pts, p.closed, p.smooth));
     } else {
       item.text.setAttribute("x", geo.x);
       item.text.setAttribute("y", geo.y);
@@ -413,6 +527,83 @@ export function parseNumbers(text, { min = -999, max = 999, limit = 16 } = {}) {
   return nums.slice(0, limit);
 }
 
+/**
+ * A small seeded random generator (mulberry32). Visuals must be
+ * reproducible: the same inputs always give the same frames.
+ *   const r = rng(7); r.uniform(); r.int(1, 6); r.choice(list); r.shuffle(list)
+ */
+export function rng(seed = 1) {
+  let a = (Number(seed) >>> 0) || 0x9e3779b9;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const r = {
+    uniform: (lo = 0, hi = 1) => lo + (hi - lo) * next(),
+    int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)),
+    chance: (p) => next() < p,
+    normal: (mu = 0, sigma = 1) => {
+      const u = Math.max(next(), 1e-12);
+      const v = next();
+      return mu + sigma * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    },
+    choice: (list) => list[Math.floor(next() * list.length)],
+    shuffle: (list) => {
+      const out = list.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    },
+    next,
+  };
+  return r;
+}
+
+/**
+ * Axes for a chart. Returns primitives for the axes, ticks and labels, plus
+ * scale functions sx(dataX) and sy(dataY) into stage coordinates.
+ */
+export function plot({ id = "plot", x, y, w, h, xDomain = [0, 1], yDomain = [0, 1], xLabel = "", yLabel = "", ticks = 4, xTicks, yTicks, format = (v) => String(Math.round(v * 100) / 100) }) {
+  const [x0, x1] = xDomain;
+  const [y0, y1] = yDomain;
+  const sx = (v) => x + ((v - x0) / (x1 - x0 || 1)) * w;
+  const sy = (v) => y + h - ((v - y0) / (y1 - y0 || 1)) * h;
+  const prims = [
+    { k: "edge", id: `${id}-xaxis`, x1: x, y1: y + h, x2: x + w, y2: y + h, state: "muted" },
+    { k: "edge", id: `${id}-yaxis`, x1: x, y1: y, x2: x, y2: y + h, state: "muted" },
+  ];
+  const tickList = (lo, hi, n) => Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n);
+  (xTicks || tickList(x0, x1, ticks)).forEach((v, i) => {
+    prims.push({ k: "text", id: `${id}-xt${i}`, x: sx(v), y: y + h + 14, text: format(v), size: 11, variant: "muted" });
+  });
+  (yTicks || tickList(y0, y1, ticks)).forEach((v, i) => {
+    prims.push({ k: "text", id: `${id}-yt${i}`, x: x - 6, y: sy(v), text: format(v), size: 11, variant: "muted", anchor: "end" });
+  });
+  if (xLabel) prims.push({ k: "text", id: `${id}-xl`, x: x + w / 2, y: y + h + 32, text: xLabel, size: 12, variant: "muted" });
+  if (yLabel) prims.push({ k: "text", id: `${id}-yl`, x, y: y - 12, text: yLabel, size: 12, variant: "muted", anchor: "start" });
+  return { prims, sx, sy };
+}
+
+/** A bar chart as primitives. values are drawn against max (default: the largest value). */
+export function bars({ id = "bars", x, y, w, h, values, labels = [], states = [], max, gap = 8, format = (v) => String(v) }) {
+  const top = max ?? Math.max(1e-9, ...values);
+  const bw = (w - gap * (values.length - 1)) / Math.max(values.length, 1);
+  const prims = [];
+  values.forEach((v, i) => {
+    const bh = Math.max(0, (v / top) * h);
+    const bx = x + i * (bw + gap);
+    prims.push({ k: "box", id: `${id}-b${i}`, x: bx, y: y + h - bh, w: bw, h: bh, state: states[i] || "path" });
+    prims.push({ k: "text", id: `${id}-v${i}`, x: bx + bw / 2, y: y + h - bh - 9, text: format(v), size: 11, variant: "mono" });
+    if (labels[i] != null) prims.push({ k: "text", id: `${id}-l${i}`, x: bx + bw / 2, y: y + h + 13, text: String(labels[i]), size: 11, variant: "muted" });
+  });
+  return prims;
+}
+
 /* ------------------------------------------------------------------ */
 /* Frame recorder used by modules                                      */
 /* ------------------------------------------------------------------ */
@@ -482,6 +673,9 @@ class Player {
   build() {
     const { mod, root, options } = this;
     root.classList.add("viz-ready");
+    // layout: "wide" puts the narration and code under the stage instead of
+    // beside it, for stages with a lot of detail.
+    if (mod.layout === "wide") root.classList.add("viz-wide");
     root.innerHTML = "";
     root.tabIndex = -1;
 
@@ -514,7 +708,23 @@ class Player {
             if (this.inputs[name]) this.inputs[name].value = value;
           }
           if (!field.keep) this.reset();
+          else this.updateActions();
         });
+      } else if (field.type === "range") {
+        // A slider. With live: true, moving it rebuilds the visual and shows
+        // the last frame at once, for "drag and watch" explorables.
+        input = el("input", { id, name: field.name, type: "range", min: field.min ?? 0, max: field.max ?? 10, step: field.step ?? 1, value: initial });
+        const out = el("output", { class: "viz-range-value", for: id, text: String(initial) });
+        input.addEventListener("input", () => {
+          out.textContent = input.value;
+          if (field.live) this.reset({ last: true });
+        });
+        input.addEventListener("change", () => {
+          if (!field.live && !field.keep) this.reset();
+        });
+        this.inputs[field.name] = input;
+        form.append(el("label", { class: "viz-field is-range", for: id }, [el("span", { text: field.label }), input, out]));
+        continue;
       } else {
         input = el("input", {
           id,
@@ -548,17 +758,20 @@ class Player {
     }
 
     const actionBar = el("div", { class: "viz-actions" });
+    this.actionButtons = [];
     for (const action of mod.actions || []) {
-      actionBar.append(
-        el("button", {
-          type: "button",
-          class: `viz-action${action.primary ? " is-primary" : ""}`,
-          text: action.label,
-          onclick: () => this.act(action.id),
-        }),
-      );
+      const btn = el("button", {
+        type: "button",
+        class: `viz-action${action.primary ? " is-primary" : ""}`,
+        text: action.label,
+        onclick: () => this.act(action.id),
+      });
+      // `when: { field: value }` shows the action only while every named
+      // field has that value (a value may also be a list of values).
+      this.actionButtons.push({ action, btn });
+      actionBar.append(btn);
     }
-    if (mod.fields?.length && !mod.actions?.some((a) => a.id === "run")) {
+    if (mod.fields?.length && !mod.actions?.some((a) => a.id === "run" || a.id === "reset")) {
       actionBar.append(el("button", { type: "button", class: "viz-action is-primary", text: mod.runLabel || "Run", onclick: () => this.reset() }));
     }
     if (mod.actions?.length || mod.fields?.length) form.append(actionBar);
@@ -567,6 +780,21 @@ class Player {
     const [w, h] = mod.size || [720, 360];
     this.svg = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "viz-svg", role: "img", "aria-label": title });
     this.renderer = new SceneRenderer(this.svg);
+    if (mod.clickable) {
+      // Stage clicks: act("click", state, params, { x, y, target }) with the
+      // point in viewBox units and the id of the primitive under it. Every
+      // click action must also be reachable from a button or a field.
+      this.svg.classList.add("is-clickable");
+      this.svg.addEventListener("click", (e) => {
+        const pt = this.svg.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+        const m = this.svg.getScreenCTM();
+        const p = m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 };
+        const g = e.target.closest?.("[data-pid]");
+        this.act("click", { x: p.x, y: p.y, target: g ? g.dataset.pid : null, shift: e.shiftKey });
+      });
+    }
     this.stage = el("div", { class: "viz-stage" }, [this.svg]);
 
     // Narration and code
@@ -658,8 +886,17 @@ class Player {
     this.go(keepFirst ? 0 : 0, true);
   }
 
-  reset() {
+  updateActions() {
+    const params = this.params();
+    for (const { action, btn } of this.actionButtons || []) {
+      const ok = Object.entries(action.when || {}).every(([k, v]) => [].concat(v).map(String).includes(String(params[k])));
+      btn.hidden = !ok;
+    }
+  }
+
+  reset({ last = false } = {}) {
     this.pause();
+    this.updateActions();
     let result;
     try {
       result = this.mod.setup(this.params(), this.options);
@@ -670,14 +907,15 @@ class Player {
     this.state = result.state ?? null;
     this.renderCode(result.code || this.mod.code);
     this.setFrames(result.frames);
+    if (last && this.frames.length) this.go(this.frames.length - 1, true);
   }
 
-  act(id) {
-    if (id === "run") return this.reset();
+  act(id, extra) {
+    if (id === "run" || id === "reset") return this.reset();
     this.pause();
     let frames;
     try {
-      frames = this.mod.act(id, this.state, this.params(), this.options);
+      frames = this.mod.act(id, this.state, this.params(), { ...this.options, ...(extra || {}) });
     } catch (err) {
       this.showError(err);
       return;
@@ -690,6 +928,9 @@ class Player {
   showError(err) {
     this.caption.textContent = err && err.userMessage ? err.userMessage : String(err?.message || err);
     this.caption.classList.add("is-error");
+    // "user" is an inputError (a plain sentence for the reader); "bug" is a
+    // real exception, which the smoke test reports.
+    this.caption.dataset.error = err?.userMessage ? "user" : "bug";
     if (!err?.userMessage) console.error(err);
   }
 
@@ -724,6 +965,7 @@ class Player {
     const ms = instant ? 0 : Math.min(SPEEDS[this.speed].ms * 0.6, forward ? 520 : 260);
     this.renderer.render(frame.scene, ms);
     this.caption.classList.remove("is-error");
+    delete this.caption.dataset.error;
     this.caption.innerHTML = frame.caption || "";
     this.scrub.value = String(next);
     this.counter.textContent = `${next + 1} / ${this.frames.length}`;

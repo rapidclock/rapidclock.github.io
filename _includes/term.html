@@ -1,0 +1,7 @@
+{%- comment -%}
+  Marks a glossary term by hand, for terms with `auto: false` (everyday words
+  that are only sometimes the technical term). Usage:
+    {% include term.html t="key" %}            shows the term itself
+    {% include term.html t="key" text="keys" %} shows other text
+{%- endcomment -%}
+<span class="gloss-mark" data-term="{{ include.t | escape }}">{{ include.text | default: include.t }}</span>

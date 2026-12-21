@@ -1,19 +1,23 @@
 ---
 layout: default
 ---
+{% include page-track.html %}
 <div class="page-grid">
-  <article class="doc">
+  <article class="doc"{% if page_track %} data-track="{{ page_track }}"{% endif %}>
     <header class="doc-header">
       {% include breadcrumbs.html %}
       <h1>{{ page.title }}</h1>
       {% if page.description %}<p class="lede">{{ page.description }}</p>{% endif %}
+      {% if page.as_of %}{% assign as_of_date = page.as_of | append: "-01" %}<p class="as-of-badge"><span aria-hidden="true">&#9719;</span> Checked {{ as_of_date | date: "%B %Y" }}</p>{% endif %}
       {% if page.level or page.prereqs %}
       <dl class="doc-meta">
         {% if page.level %}<div><dt>Level</dt><dd>{{ page.level }}</dd></div>{% endif %}
         {% if page.time %}<div><dt>Reading time</dt><dd>{{ page.time }}</dd></div>{% endif %}
         {% if page.prereqs %}<div class="doc-meta-wide"><dt>Builds on</dt><dd>{% include topic-links.html urls=page.prereqs %}</dd></div>{% endif %}
+        {% include you-are-here.html %}
       </dl>
       {% endif %}
+      {% if page_track %}<nav class="route-bar" aria-label="Your route" hidden></nav>{% endif %}
     </header>
     <div class="prose">
       {{ content }}

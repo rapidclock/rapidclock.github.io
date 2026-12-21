@@ -1,0 +1,15 @@
+{%- comment -%}
+  Every glossary term of one track, A to Z, with its definition and a link to
+  the page that explains it. Usage: {% include glossary-list.html track="distributed-systems" %}
+  Data: _data/glossary/<track>.yml
+{%- endcomment -%}
+{%- assign terms = site.data.glossary[include.track] | sort_natural: "term" -%}
+<dl class="glossary-list">
+{%- for t in terms -%}
+{%- assign home = site.docs | where: "url", t.home | first %}
+<div class="glossary-entry" id="term-{{ t.term | slugify }}">
+<dt>{{ t.term }}{% if t.also and t.also.size > 0 %} <span class="glossary-also">also {{ t.also | join: ", " }}</span>{% endif %}</dt>
+<dd>{{ t.definition }}{% if home %} <a href="{{ t.home | relative_url }}">{{ home.title }}</a>{% endif %}</dd>
+</div>
+{%- endfor %}
+</dl>

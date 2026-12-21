@@ -1,0 +1,39 @@
+{%- comment -%}
+  Every paper for one track, oldest first, grouped by decade, each linked to
+  the pages that explain it (pages list paper ids in their `papers:` front
+  matter). Usage: {% include paper-list.html track="distributed-systems" %}
+{%- endcomment -%}
+{%- assign track_docs = site.docs | where_exp: "d", "d.papers" -%}
+<div class="paper-list">
+{%- for decade in (196..202) -%}
+{%- assign d0 = decade | times: 10 -%}
+{%- assign d9 = d0 | plus: 9 -%}
+{%- capture rows -%}
+{%- for y in (d0..d9) -%}
+{%- for pair in site.data.papers -%}
+{%- assign p = pair[1] -%}
+{%- if p.year == y and p.tracks contains include.track -%}
+<li class="paper-list-item" id="{{ pair[0] }}">
+<span class="paper-list-year">{{ p.year }}</span>
+<span class="paper-list-main">
+<a class="paper-list-title" href="{{ p.url }}">{{ p.title }}</a>
+<span class="paper-list-meta">{{ p.authors }}. {{ p.venue }}.</span>
+{%- if p.why %}<span class="paper-list-why">{{ p.why }}</span>{% endif -%}
+<span class="paper-list-pages">Explained in:
+{%- for d in track_docs -%}{%- if d.papers contains pair[0] %} <a href="{{ d.url | relative_url }}#paper-{{ pair[0] }}">{{ d.title }}</a>{%- endif -%}{%- endfor -%}
+</span>
+</span>
+</li>
+{%- endif -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- endcapture -%}
+{%- assign trimmed = rows | strip -%}
+{%- if trimmed != "" %}
+<h2 id="papers-{{ d0 }}s">The {{ d0 }}s</h2>
+<ol class="paper-list-decade">
+{{ rows }}
+</ol>
+{%- endif -%}
+{%- endfor %}
+</div>

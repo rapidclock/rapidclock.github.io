@@ -1,0 +1,14 @@
+{%- comment -%}
+  The papers of one track as a horizontal timeline, oldest first.
+  Usage: {% include paper-timeline.html track="ai" %}
+{%- endcomment -%}
+<ol class="paper-timeline" aria-label="Timeline of papers">
+{%- for y in (1940..2030) -%}
+{%- for pair in site.data.papers -%}
+{%- assign p = pair[1] -%}
+{%- if p.year == y and p.tracks contains include.track %}
+<li><span class="paper-timeline-year">{{ p.year }}</span><a href="{{ p.url }}">{{ p.title }}</a></li>
+{%- endif -%}
+{%- endfor -%}
+{%- endfor %}
+</ol>

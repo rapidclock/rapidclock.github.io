@@ -16,12 +16,20 @@ Language guides (leaf pages under languages/) and library pages (under
 languages/frameworks/) have their own, shorter section lists; see
 GUIDE_SECTIONS and LIBRARY_SECTIONS.
 
+Track pages (Distributed Systems, AI) use the `concept` and `survey` kinds,
+set by `kind:` in front matter or implied by the folder; see CONCEPT_SECTIONS
+and SURVEY_SECTIONS. `kind: list` (reading lists, glossaries) is only checked
+for links. Track-wide checks cover papers (_data/papers.yml), glossaries
+(_data/glossary/<track>.yml) and learning maps (_data/tracks/<track>.yml).
+
 Pages without `level:` are reported as "not yet migrated" and do not fail the
 run unless --strict is passed.
 """
 
 from __future__ import annotations
 
+import datetime
+import json
 import re
 import sys
 from pathlib import Path
@@ -65,10 +73,40 @@ LIBRARY_SECTIONS = [
 ]
 
 
-def page_kind(path: Path) -> str | None:
+# Concept pages (track pages that teach one idea).
+CONCEPT_SECTIONS = [
+    ("The problem", r"^## The problem\b"),
+    ("Building the idea", r"^## Building the idea\b"),
+    ("Try it yourself", r"^## Try it yourself\b"),
+    ("Build it by hand", r"^## Build it by hand\b"),
+    ("In code", r"^## In code\b"),
+    ("Where it shows up", r"^## Where\b"),
+    ("Limits", r"^## (Limits|Drawbacks|What goes wrong)\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Survey pages ("where things stand", dated).
+SURVEY_SECTIONS = [
+    ("Why it matters", r"^## Why it matters\b"),
+    ("The mental model", r"^## The mental model\b"),
+    ("Where things stand", r"^## Where things stand\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Folders whose pages default to the concept kind.
+CONCEPT_ROOTS = ("distributed-systems", "ai")
+KINDS = ("topic", "guide", "library", "concept", "survey", "list")
+MAIN_GUARD = 'if __name__ == "__main__":'
+
+
+def page_kind(path: Path, fm: dict[str, object] | None = None) -> str | None:
     parts = path.relative_to(DOCS).parts
     if path.name == "index.md":
         return None
+    if fm and fm.get("kind"):
+        return str(fm["kind"])
+    if parts[0] in CONCEPT_ROOTS:
+        return "concept"
     if parts[0] in TOPIC_ROOTS:
         return "topic"
     if parts[0] == "languages":
@@ -110,6 +148,260 @@ def front_matter(text: str) -> dict[str, object]:
     return data
 
 
+def h2_section(body: str, title_re: str) -> str:
+    """Text of the H2 section whose heading matches title_re, up to the next H2."""
+    m = re.search(rf"^## {title_re}.*$", body, re.M)
+    if not m:
+        return ""
+    rest = body[m.end():]
+    end = re.search(r"^## ", rest, re.M)
+    return rest[: end.start()] if end else rest
+
+
+def complete_program(text: str) -> str | None:
+    """The page's complete Python program: the python tab with a main guard."""
+    for m in re.finditer(r'data-lang="python".*?```python\n(.*?)```', text, re.S):
+        if MAIN_GUARD in m.group(1):
+            return m.group(1)
+    return None
+
+
+def check_build_by_hand(rel, text: str, body: str, errors: list[str]) -> None:
+    sec = h2_section(body, r"Build it by hand\b")
+    if not sec:
+        return  # the missing section is reported by check_sections
+    plain = re.sub(r"^```.*?^```", "", sec, flags=re.S | re.M)
+    builds = re.findall(r"^### Build \d+", plain, re.M)
+    if len(builds) < 3:
+        errors.append(f"{rel}: 'Build it by hand' needs at least three '### Build n:' steps (found {len(builds)})")
+    for head in ("Check it", "Take it further"):
+        if not re.search(rf"^### {head}\b", plain, re.M):
+            errors.append(f"{rel}: 'Build it by hand' is missing '### {head}'")
+    program = complete_program(text)
+    if program is None:
+        errors.append(f"{rel}: no complete Python program (a python tab with {MAIN_GUARD!r}) for 'Build it by hand' to build")
+        return
+    # Every fragment's lines appear in the program, in order. Lines from the
+    # main block are compared with its indentation removed.
+    prog: list[tuple[str, str]] = []
+    in_main = False
+    for line in program.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith(MAIN_GUARD):
+            in_main = True
+            continue
+        dedented = line[4:] if in_main and line.startswith("    ") else line
+        prog.append((line.rstrip(), dedented.rstrip()))
+    for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
+        if MAIN_GUARD in frag:
+            errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
+        lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
+        i = 0
+        for line in lines:
+            while i < len(prog) and line not in prog[i]:
+                i += 1
+            if i == len(prog):
+                errors.append(f"{rel}: Build fragment {n} line {line.strip()!r} is not in the complete program (or is out of order)")
+                break
+            i += 1
+
+
+def yaml_value(raw: str):
+    raw = raw.strip()
+    if raw.startswith("[") and raw.endswith("]"):
+        inner = raw[1:-1].strip()
+        if not inner:
+            return []
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return [x.strip().strip("\"'") for x in inner.split(",") if x.strip()]
+    if raw[:1] == '"':
+        try:
+            return json.loads(raw)
+        except ValueError:
+            pass
+    return raw.strip("\"'")
+
+
+def load_papers() -> dict[str, dict[str, object]]:
+    path = ROOT / "_data" / "papers.yml"
+    papers: dict[str, dict[str, object]] = {}
+    if not path.exists():
+        return papers
+    current = None
+    for line in path.read_text().splitlines():
+        top = re.match(r"^([a-z0-9-]+):\s*$", line)
+        if top:
+            current = papers.setdefault(top.group(1), {})
+            continue
+        kv = re.match(r"^\s+([a-z_]+):\s*(.*)$", line)
+        if kv and current is not None:
+            current[kv.group(1)] = yaml_value(kv.group(2))
+    return papers
+
+
+def load_glossary(path: Path) -> list[dict[str, object]]:
+    entries: list[dict[str, object]] = []
+    for line in path.read_text().splitlines():
+        start = re.match(r"^- ([a-z_]+):\s*(.*)$", line)
+        kv = re.match(r"^\s+([a-z_]+):\s*(.*)$", line)
+        if start:
+            entries.append({start.group(1): yaml_value(start.group(2))})
+        elif kv and entries:
+            entries[-1][kv.group(1)] = yaml_value(kv.group(2))
+    return entries
+
+
+def load_track(path: Path) -> dict[str, object]:
+    """The parts of a track file the checks need: root and routes."""
+    text = path.read_text()
+    root = re.search(r"^root:\s*(\S+)", text, re.M)
+    routes: list[dict[str, object]] = []
+    in_routes = False
+    key = None
+    for line in text.splitlines():
+        if re.match(r"^routes:", line):
+            in_routes = True
+            continue
+        if in_routes and re.match(r"^\S", line):
+            in_routes = False
+        if not in_routes:
+            continue
+        rid = re.match(r"^\s+- id:\s*(\S+)", line)
+        if rid:
+            routes.append({"id": rid.group(1), "pages": []})
+            continue
+        kv = re.match(r"^\s+([a-z_]+):\s*(.*)$", line)
+        if kv and routes:
+            key = kv.group(1)
+            if kv.group(2):
+                routes[-1][key] = yaml_value(kv.group(2))
+            continue
+        item = re.match(r"^\s+-\s+(\S+)$", line)
+        if item and routes and key == "pages":
+            routes[-1]["pages"].append(item.group(1))
+    return {"root": root.group(1) if root else None, "routes": routes}
+
+
+def check_tracks(pages, errors: list[str], warnings: list[str]) -> None:
+    known = set(pages)
+    prereqs = {}
+    for url, (_, _, fm) in pages.items():
+        p = fm.get("prereqs") or []
+        prereqs[url] = [p] if isinstance(p, str) and p else (p if isinstance(p, list) else [])
+
+    # The prerequisite graph has no cycles.
+    state: dict[str, int] = {}
+
+    def visit(u: str, trail: list[str]) -> None:
+        if state.get(u) == 2:
+            return
+        if state.get(u) == 1:
+            errors.append(f"prerequisite cycle: {' -> '.join(trail + [u])}")
+            return
+        state[u] = 1
+        for v in prereqs.get(u, []):
+            if v in known:
+                visit(v, trail + [u])
+        state[u] = 2
+
+    for u in prereqs:
+        visit(u, [])
+
+    def ancestors(u: str, acc: set[str]) -> set[str]:
+        for v in prereqs.get(u, []):
+            if v not in acc:
+                acc.add(v)
+                ancestors(v, acc)
+        return acc
+
+    for path in sorted((ROOT / "_data" / "tracks").glob("*.yml")):
+        rel = path.relative_to(ROOT)
+        track = load_track(path)
+        if track["root"] not in known:
+            errors.append(f"{rel}: root {track['root']} is not a page")
+        for route in track["routes"]:
+            pages_on = route["pages"]
+            if pages_on == "all" or not pages_on:
+                continue
+            for u in pages_on:
+                if u not in known:
+                    errors.append(f"{rel}: route '{route['id']}' lists {u}, which does not exist")
+            # Pages on a route are in an order that respects the
+            # prerequisites between them (prerequisites off the route are fine).
+            pos = {u: i for i, u in enumerate(pages_on)}
+            for u in pages_on:
+                for a in ancestors(u, set()):
+                    if a in pos and pos[a] > pos[u]:
+                        errors.append(f"{rel}: route '{route['id']}' puts {u} before {a}, which it builds on")
+
+
+def check_papers(pages, errors: list[str]) -> None:
+    papers = load_papers()
+    used: set[str] = set()
+    for url, (path, text, fm) in pages.items():
+        rel = path.relative_to(ROOT)
+        ids = re.findall(r'\{%\s*include\s+paper\.html\s+id="([^"]+)"', text)
+        used |= set(ids)
+        for pid in ids:
+            if pid not in papers:
+                errors.append(f"{rel}: paper '{pid}' is not in _data/papers.yml")
+        listed = fm.get("papers")
+        if listed is not None:
+            listed = [listed] if isinstance(listed, str) else listed
+            if set(listed) != set(ids):
+                errors.append(f"{rel}: front matter papers: {sorted(set(listed))} does not match the paper.html includes {sorted(set(ids))}")
+    for pid, p in papers.items():
+        if pid not in used:
+            errors.append(f"_data/papers.yml: '{pid}' is not explained on any page")
+        for field in ("title", "authors", "year", "url"):
+            if not p.get(field):
+                errors.append(f"_data/papers.yml: '{pid}' has no {field}")
+
+
+def bold_phrases(text: str) -> set[str]:
+    return {re.sub(r"\s+", " ", b).strip().strip(".:,;").lower() for b in re.findall(r"\*\*([^*]+?)\*\*", text)}
+
+
+def check_glossaries(pages, errors: list[str], warnings: list[str]) -> None:
+    for path in sorted((ROOT / "_data" / "glossary").glob("*.yml")):
+        rel = path.relative_to(ROOT)
+        track = path.stem
+        entries = load_glossary(path)
+        known_terms: set[str] = set()
+        for e in entries:
+            forms = [str(e.get("term", ""))] + list(e.get("also") or []) + list(e.get("local") or [])
+            known_terms |= {f.lower() for f in forms}
+            home = e.get("home")
+            if not str(home).startswith(f"/{track}/") or home not in pages:
+                errors.append(f"{rel}: '{e.get('term')}' has home {home}, which is not a page in the {track} track")
+                continue
+            if not e.get("definition"):
+                errors.append(f"{rel}: '{e.get('term')}' has no definition")
+            body = pages[home][1].split("\n---\n", 1)[-1]
+            bolds = bold_phrases(body)
+            # The term, or one of its forms, is a whole word inside some bold phrase.
+            if not any(re.search(rf"(?<![\w-]){re.escape(f.lower())}(?![\w-])", b) for f in forms if f for b in bolds):
+                errors.append(f"{rel}: '{e.get('term')}' is not in bold on its home page {home}")
+        # Hint, not a failure: short bold phrases in the teaching sections
+        # that are not glossary terms, so an author sees new terms.
+        hints = 0
+        for url, (p, text, fm) in pages.items():
+            if not url.startswith(f"/{track}/") or page_kind(p, fm) != "concept":
+                continue
+            body = text.split("\n---\n", 1)[-1]
+            for sec in ("Building the idea", "Build it by hand"):
+                for b in bold_phrases(h2_section(body, re.escape(sec))):
+                    if len(b.split()) <= 4 and b not in known_terms:
+                        hints += 1
+                        if "--glossary-hints" in sys.argv:
+                            warnings.append(f"{p.relative_to(ROOT)}: bold phrase '{b}' is not a glossary term")
+        if hints and "--glossary-hints" not in sys.argv:
+            warnings.append(f"{rel}: {hints} short bold phrases in teaching sections are not glossary terms (run with --glossary-hints to list them)")
+
+
 def page_url(path: Path, fm: dict[str, object]) -> str:
     if fm.get("permalink"):
         return str(fm["permalink"])
@@ -127,6 +419,7 @@ def nav_urls() -> list[str]:
 def main() -> int:
     strict = "--strict" in sys.argv
     errors: list[str] = []
+    warnings: list[str] = []
     pending: list[str] = []
 
     pages = {}
@@ -181,8 +474,20 @@ def main() -> int:
                 errors.append(f"{rel}: table cell has \\| inside backticks, which renders with the backslash. Use <code>a &#124; b</code>.")
                 break
 
-        kind = page_kind(path)
-        if not kind:
+        kind = page_kind(path, fm)
+        if kind and kind not in KINDS:
+            errors.append(f"{rel}: unknown kind '{kind}' (one of {', '.join(KINDS)})")
+            continue
+        if fm.get("as_of"):
+            m = re.match(r"^(\d{4})-(\d{2})$", str(fm["as_of"]))
+            if not m:
+                errors.append(f"{rel}: as_of must look like 2026-12")
+            else:
+                today = datetime.date.today()
+                age = (today.year - int(m.group(1))) * 12 + today.month - int(m.group(2))
+                if age > 12:
+                    warnings.append(f"{rel}: as_of {fm['as_of']} is {age} months old; re-check the dated facts")
+        if not kind or kind == "list":
             continue
         if not fm.get("level"):
             pending.append(str(rel))
@@ -204,6 +509,20 @@ def main() -> int:
         if kind == "library":
             check_sections(rel, body_no_code, LIBRARY_SECTIONS, errors)
             continue
+        if kind == "survey":
+            check_sections(rel, body_no_code, SURVEY_SECTIONS, errors)
+            if not fm.get("as_of"):
+                errors.append(f"{rel}: survey pages need as_of in front matter")
+            continue
+        if kind == "concept":
+            check_sections(rel, body_no_code, CONCEPT_SECTIONS, errors)
+            if "include viz.html" not in text:
+                errors.append(f"{rel}: concept pages need an interactive visual ({{% include viz.html ... %}})")
+            for lang in ("pseudocode", "python"):
+                if f'data-lang="{lang}"' not in text:
+                    errors.append(f"{rel}: 'In code' is missing a {lang} tab")
+            check_build_by_hand(rel, text, body, errors)
+            continue
 
         check_sections(rel, body_no_code, TOPIC_SECTIONS, errors)
         if "include viz.html" not in text:
@@ -212,8 +531,14 @@ def main() -> int:
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
 
+    check_papers(pages, errors)
+    check_glossaries(pages, errors, warnings)
+    check_tracks(pages, errors, warnings)
+
     for p in pending:
         print(f"not yet migrated: {p}")
+    for w in warnings:
+        print(f"warning: {w}")
     for e in errors:
         print(f"error: {e}")
     if strict and pending:
