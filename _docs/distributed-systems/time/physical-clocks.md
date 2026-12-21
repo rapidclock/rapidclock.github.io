@@ -57,6 +57,15 @@ Last write wins turns that uncertainty into data loss: a write with a "too early
 1. **Stop using physical time for ordering.** Count events instead. That gives [logical clocks](/distributed-systems/time/lamport-clocks/), the next page.
 2. **Keep physical time, but admit the error.** If you know the clock is right to within 5 ms, you can wait out the doubt. That is the idea behind [TrueTime](/distributed-systems/time/hybrid-clocks/).
 
+## What people get wrong
+
+- **"Servers know what time it is."** Each has an estimate with an error it usually cannot see. Two servers asked at the same instant will give different answers.
+- **"We run NTP, so our clocks agree."** To within some milliseconds on a good day. NTP that is blocked, misconfigured or pointed at a bad source fails silently, and clocks minutes apart look perfectly healthy from inside.
+- **"A later timestamp means it happened later."** Only if the gap between the events is larger than the gap between the clocks. Below that, timestamp order is a coin toss that looks like a fact.
+- **"Time only moves forwards."** The time-of-day clock is adjusted, and an adjustment can be backwards. Code that subtracts two readings of it can get a negative duration.
+- **"Last write wins loses a write only when two users collide."** It can lose a single user's second save, as on this page. The condition is skew between two servers, and no conflict is needed.
+- **"Better clocks would make the problem go away."** They shrink the window. Atomic clocks and GPS get the error down to about a millisecond, and events closer together than that are still unordered. The honest fix is to count events, or to carry the error bound with the timestamp.
+
 ## Try it yourself
 
 {% include viz.html type="clock-drift" %}
@@ -229,18 +238,16 @@ NTP estimates the offset as 245.0 ms; the truth is 250
 
 The NTP estimate is 5 ms off, which is half of the 10 ms difference between the two directions.
 
-## The paper
-
-{% include paper.html id="mills-1991" %}
-
-David Mills designed NTP and looked after it for three decades. This paper describes version 3: a hierarchy of servers (stratum 1 has an atomic or GPS clock, stratum 2 asks stratum 1, and so on), the offset formula above, and the filtering that picks the most believable of several servers. The part worth reading as an engineer is the error analysis. NTP does not only estimate the time. It estimates how wrong it might be. Most software throws that second number away, and the idea of keeping it is what TrueTime later built on.
-
 ## Where it shows up
 
 - **Cassandra** resolves conflicting writes by timestamp, cell by cell. Its documentation tells operators to keep clocks tightly synchronized for exactly this reason.
 - **Leap seconds.** On 1 January 2017 a leap second made time appear to go backwards inside Cloudflare's DNS software, which computed a negative duration and crashed on some machines.
 - **Leases and certificates.** Anything that expires "at time T" trusts that both sides agree on when T is.
 - **Cloud time services.** By 2026 the large clouds offer clock sync in the microsecond range using hardware timestamping, and expose the error bound to applications. The error is smaller. It is still not zero.
+
+## The paper
+
+{% include paper.html id="mills-1991" %}
 
 ## Limits
 
@@ -264,4 +271,14 @@ David Mills designed NTP and looked after it for three decades. This paper descr
 <details class="check">
 <summary>Two servers are synchronized to within 10 ms. Two writes to the same key arrive 3 ms apart at different servers. Why is last write wins unsafe here?</summary>
 <p>The gap between the writes is smaller than the clock error, so the later write can carry the earlier timestamp. Last write wins would then keep the older value and drop the newer one without any error.</p>
+</details>
+
+<details class="check">
+<summary>A clock drifts by up to 200 parts per million and is corrected every 30 seconds. How far wrong can it be just before a correction? What if synchronization silently stops for a day?</summary>
+<p>200 millionths of 30 seconds is 6 ms. After a day without correction, 200 millionths of 86,400 seconds is about 17 seconds. The first is the sort of bound a database can be designed around. The second quietly breaks any rule that compares timestamps across machines.</p>
+</details>
+
+<details class="check">
+<summary>A cache stores each entry with "expires at 12:00:30" and one server's time-of-day clock is 40 seconds fast. What does that server do with fresh entries, and how should expiry have been written?</summary>
+<p>It believes every entry written in the last 30 seconds expired 10 seconds ago and discards them all, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
 </details>

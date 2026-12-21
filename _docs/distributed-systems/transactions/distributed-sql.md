@@ -75,6 +75,15 @@ Everything above runs the transaction first and then tries to commit it, abortin
 
 The newest systems split the layers into separate services that scale on their own. Amazon Aurora DSQL, generally available since 2025, has stateless query processors, a separate service that checks for conflicts at commit time, a replicated journal that orders committed transactions, and storage that follows the journal. Transactions run optimistically against a snapshot and are checked only at commit. Timestamps come from a bounded-error clock service. The same layers are all there, rearranged, with [object storage](/distributed-systems/frontier/object-storage/) increasingly at the bottom.
 
+## What people get wrong
+
+- **"Distributed SQL is a new kind of database."** It is ranges, consensus, multi-version storage, two-phase commit and a clock, stacked. If you know those five, you can predict how any of these systems behaves, including when it is slow.
+- **"Consensus replaces two-phase commit."** They solve different problems and both are present. Consensus keeps the copies of one range identical. Two-phase commit makes several ranges, holding different data, commit together.
+- **"It scales, so everything gets faster."** Throughput scales with machines. The latency of one write does not: it needs a round trip to a majority, and a transaction across ranges needs several. A single-node database on a local disk will beat it on a small workload.
+- **"Putting replicas on three continents is free resilience."** Every write now waits for the nearest other continent, tens of milliseconds at best. Where the replicas are is the main performance decision, and it is made by geography.
+- **"Clock trouble only affects timestamps in my data."** In these systems the clock is part of the concurrency control. A clock outside its assumed error bound can produce stale reads, which is why nodes that detect a large offset remove themselves.
+- **"Strictly serializable means I never retry."** Conflicting transactions are still aborted or restarted. The guarantee is about what committed transactions can observe, and the application's retry loop is part of the contract.
+
 ## Try it yourself
 
 {% include viz.html type="distributed-txn" %}
@@ -319,20 +328,6 @@ two replicas of r1 down, transfer 10: False
   latest: alice 60, bob 90, total 150, leftover intents: {}
 ```
 
-## The papers
-
-{% include paper.html id="corbett-2012" %}
-
-The paper that showed a globally distributed database could be strictly serializable. Half of it is the stack described above: tablets, Paxos groups, two-phase commit across groups. The other half is TrueTime, covered on the [clocks page](/distributed-systems/time/hybrid-clocks/). Read section 2 for the architecture and section 4 for how transactions and timestamps fit together. One line from the paper became a motto for the whole movement: it is better to have application programmers deal with performance problems due to overuse of transactions as bottlenecks arise, than to always code around the lack of transactions.
-
-{% include paper.html id="thomson-2012" %}
-
-Published the same year as Spanner, with the opposite design. Calvin's authors observe that the expensive, fragile part of a distributed transaction is agreeing on the outcome after the fact. If replicas agree on the **input**, the ordered list of transactions, before executing anything, the outcome is already determined and no commit protocol is needed. The cost is that a transaction must declare what it will read and write in advance. It is a clear paper to read after Spanner to see that the layered design is a choice, not a necessity.
-
-{% include paper.html id="taft-2020" %}
-
-The CockroachDB paper is the most approachable description of a Spanner-style system built **without** special clocks. It covers the Raft-per-range layout, the transaction protocol with write intents, the hybrid logical clock and uncertainty restarts, and the optimisations that cut two-phase commit's latency. If you read one paper to understand how these databases work in practice, read this one.
-
 ## Where it shows up
 
 - **Google Spanner** and its cloud service.
@@ -342,6 +337,14 @@ The CockroachDB paper is the most approachable description of a Spanner-style sy
 - **FoundationDB**, a transactional key-value store that others build databases on, including Apple's and Snowflake's metadata layers.
 
 Sharded-but-not-transactional systems such as Vitess and Citus sit nearby. They spread a single-node database over shards and offer limited cross-shard transactions.
+
+## The papers
+
+{% include paper.html id="corbett-2012" %}
+
+{% include paper.html id="thomson-2012" %}
+
+{% include paper.html id="taft-2020" %}
 
 ## Limits
 
@@ -371,4 +374,9 @@ Sharded-but-not-transactional systems such as Vitess and Citus sit nearby. They 
 <details class="check">
 <summary>How does a deterministic database avoid two-phase commit?</summary>
 <p>All replicas agree on the order of transaction requests before executing them. Since every replica runs the same deterministic transactions in the same order, they all reach the same outcome without having to vote on it afterwards.</p>
+</details>
+
+<details class="check">
+<summary>A table has 3,000 ranges, each replicated three times across 30 machines. One machine dies. Roughly how many consensus groups are affected, and does any of them lose data or stop?</summary>
+<p>There are 9,000 replicas over 30 machines, about 300 per machine, so about 300 groups lose one member, and any of them that had its leader there holds an election. Each still has two of three replicas, a majority, so none loses data and none stops for longer than an election. The system then creates new third replicas elsewhere.</p>
 </details>

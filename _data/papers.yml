@@ -228,7 +228,20 @@ corbett-2012:
   year: 2012
   venue: "OSDI"
   url: "https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett"
-  why: "Brought back SQL transactions at global scale by exposing clock uncertainty and waiting it out."
+  why: "Spanner. The first database to offer SQL-style transactions that are strictly serializable across data centers around the world, made possible by clocks that report their own error."
+  tier: landmark
+  problem: |-
+    Google's large stores of the 2000s scaled across thousands of machines by giving up transactions across rows. Application teams then rebuilt consistency by hand, badly, or sharded a relational database and paid for it in operations. The advertising system, whose data is money, needed both: a relational schema with transactions, and replication across continents that survives the loss of a data center.
+  idea: |-
+    Half of the paper is a stack. Data is divided into tablets. Each tablet is replicated by its own Paxos group across data centers. Storage keeps many timestamped versions of each value. A transaction within one group is a Paxos write, and a transaction across groups runs two-phase commit in which every participant is a Paxos group, so no single failure can block it.
+
+    The other half is how to give every transaction a timestamp whose order matches real time, everywhere, without a central clock. **TrueTime** is a clock API that returns an interval: the true time is guaranteed to lie between `earliest` and `latest`. It is backed by GPS receivers and atomic clocks in every data center, and the interval is typically a few milliseconds wide. A transaction takes the top of its interval as its commit timestamp and then performs **commit wait**: it delays reporting success until that timestamp is certainly in the past on every clock. Any transaction that starts afterwards must get a larger timestamp. Uncertainty about time has been converted into a short wait.
+
+    With timestamps that mean the same thing everywhere, a read at a timestamp is a consistent snapshot of the whole database, served by any sufficiently up-to-date replica without locks.
+  impact: |-
+    Spanner ended the assumption that scale requires giving up transactions, and created a category: CockroachDB, YugabyteDB and TiDB are open designs after it, with ordinary clocks standing in for TrueTime. The paper's motto is much quoted: it is better to have programmers deal with performance problems from overusing transactions, as bottlenecks arise, than to always code around the lack of them.
+  read: |-
+    Section 2 for the architecture. Section 3 for TrueTime, which is two pages and the most original part. Section 4 for how transactions and timestamps fit together, taking the read-write transaction slowly. The evaluation includes a measurement of the clock error, which is worth seeing.
   tracks: [distributed-systems]
 
 
@@ -799,7 +812,20 @@ mills-1991:
   year: 1991
   venue: "IEEE Transactions on Communications"
   url: "https://doi.org/10.1109/26.103043"
-  why: "How NTP estimates a clock's offset over an unreliable network, and why its accuracy has a floor."
+  why: "The design of NTP, the protocol that keeps the internet's clocks roughly together. Worth reading for its treatment of error: it estimates the time and also how wrong that estimate might be."
+  tier: landmark
+  problem: |-
+    Every computer has a clock, and no two agree. On a growing internet, with links of very different and changing speeds, machines needed a way to set their clocks from a few accurate sources. The difficulty is that asking a server for the time takes time, the delay is unknown and varies from one request to the next, and some servers are themselves wrong.
+  idea: |-
+    Arrange servers in levels called **strata**. Stratum 1 servers are attached to a reference such as an atomic clock or a radio time signal. Stratum 2 servers synchronize to stratum 1, and so on outwards.
+
+    A client exchanges timestamped messages with a server. From the four timestamps of one exchange it computes two numbers: the **offset** between the clocks, assuming the request and the reply took equally long, and the **round-trip delay**, which bounds how wrong that assumption can be. Then the engineering: keep the last several samples from each server and prefer the one with the smallest delay, since it had the least room for asymmetry. Compare several servers, discard those that disagree with the majority, and combine the rest. Adjust the local clock gradually, by changing its rate, so that time does not jump.
+
+    Throughout, the protocol carries an estimate of its own error, built from the measured delay and from how long ago each measurement was taken.
+  impact: |-
+    NTP, in later versions, still synchronizes most of the world's computers, and Mills maintained it for three decades. For distributed systems the lasting idea is the second number. Most software asks for the time and throws the error bound away. Keeping it, and making decisions that respect it, is what Spanner's TrueTime did twenty years later.
+  read: |-
+    The sections on the offset and delay calculation and on the clock filter. The paper is long and much of it is protocol detail you can skip. Come away with two things: where the "half the asymmetry" error comes from, and the habit of asking any clock how wrong it might be.
   tracks: [distributed-systems]
 
 
@@ -962,7 +988,20 @@ taft-2020:
   year: 2020
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/3318464.3386134"
-  why: "The most approachable description of a Spanner-style database built without special clocks."
+  why: "The CockroachDB paper. The most approachable full description of a Spanner-style database built on ordinary clocks, with the engineering that makes it fast enough."
+  tier: landmark
+  problem: |-
+    Spanner's design depended on TrueTime, which needs atomic clocks and GPS receivers in every data center. Anyone outside Google who wanted the same guarantees had to get them from commodity machines with NTP, where clocks may disagree by many milliseconds. They also had to deal with a cost Spanner's paper did not dwell on: layering two-phase commit over consensus multiplies round trips.
+  idea: |-
+    The storage stack is the familiar one: a sorted key space cut into ranges, each range a Raft group, multi-version values. Provisional writes are stored as **write intents** that point at a transaction record, and readers that meet an intent consult that record.
+
+    Time comes from **hybrid logical clocks**. Each node assumes a maximum clock offset from any other. When a reader finds a value whose timestamp is later than its own but within that offset, it cannot tell whether the value was written before it started. It restarts at a later timestamp. This gives serializable transactions always, and no stale reads provided clocks stay within the assumed bound. Nodes check their offsets against each other and shut themselves down if they drift too far.
+
+    The paper then describes the optimisations that pay for the layering: pipelining writes so that a transaction does not wait for each one to replicate, and **parallel commits**, which let a transaction be acknowledged after one round of consensus where the plain protocol needs two. It also covers placing data and leaders by region, so that rows live near their users.
+  impact: |-
+    It documents the design that most open distributed SQL systems follow, and it is honest about the trade against Spanner: weaker clock assumptions, bought with occasional restarts and a dependence on a configured offset bound.
+  read: |-
+    Sections 2 and 3: the architecture and the transaction model. The treatment of uncertainty intervals in Section 4 is the clearest explanation of what ordinary clocks cost. If you read one paper to understand how these databases work in practice, read this one.
   tracks: [distributed-systems]
 
 
@@ -972,7 +1011,17 @@ thomson-2012:
   year: 2012
   venue: "SIGMOD"
   url: "https://doi.org/10.1145/2213836.2213838"
-  why: "Agree on the order of transactions before running them, and distributed commit becomes unnecessary."
+  why: "Calvin. A distributed database that agrees on the order of transactions before running them, which removes the need for two-phase commit."
+  problem: |-
+    In a conventional distributed database each machine executes its part of a transaction and only then do the machines agree on whether to commit. That agreement, two-phase commit, is the expensive and fragile part: locks are held across network round trips, and a failure in the middle leaves participants in doubt. The cost falls on every transaction that spans machines.
+  idea: |-
+    The outcome needs agreeing afterwards only because execution is unpredictable: a node might fail or abort for its own reasons. Make execution **deterministic** and the agreement can move to the front. A **sequencing layer** collects transaction requests, batches them every few milliseconds, and replicates the ordered batches with a consensus protocol. That order is now the truth. Every replica then executes the transactions with a locking scheme that grants locks strictly in the agreed order, so all replicas produce the same result with no further coordination. A node that fails simply replays the log when it returns.
+
+    The restriction is that a transaction's read and write sets must be known before it runs, so that locks can be requested in order. Transactions whose keys depend on what they read are handled by a preliminary read to predict the set, with a retry if the prediction was wrong. Interactive transactions, where a client decides its next step after seeing a result, do not fit.
+  impact: |-
+    Calvin showed that the layered Spanner design is a choice. Its descendants include commercial systems built directly on it, and the broader idea, order first and execute deterministically, appears wherever a replicated log feeds state machines, from event-sourced services to some of the newest cloud databases.
+  read: |-
+    Sections 1 to 3 for the argument and the architecture. Read it straight after Spanner, published the same year, and list what each design makes easy and what each makes impossible.
   tracks: [distributed-systems]
 
 
