@@ -1,0 +1,21 @@
+1. Evenly matched: one discriminator step, one generator step
+  step  clusters covered  points on a cluster  favourite cluster and its share
+   500         5 of 8                 17%          1    16%
+  1000         7 of 8                 26%          1    15%
+  1500         8 of 8                 68%          5    15%
+  2000         8 of 8                 76%          5    14%
+  2500         8 of 8                 84%          5    15%
+  3000         8 of 8                 86%          5    15%
+  discriminator's average verdict: real points 0.50, generated points 0.48
+2. A discriminator that cannot keep up: it learns 3 times slower and the generator takes 5 steps to its 1
+  step  clusters covered  points on a cluster  favourite cluster and its share
+   250         1 of 8                  5%          5   100%
+   500         0 of 8                  0%          7    54%
+   750         0 of 8                  0%          3   100%
+  1000         1 of 8                  7%          2    60%
+  1250         1 of 8                 18%          5   100%
+  1500         1 of 8                 21%          4   100%
+3. Why the generator's loss is -log D(fake) and not log(1 - D(fake))
+  discriminator says 0.50: learning signal 0.50 with -log D, 0.50 with log(1 - D)
+  discriminator says 0.10: learning signal 0.90 with -log D, 0.10 with log(1 - D)
+  discriminator says 0.01: learning signal 0.99 with -log D, 0.01 with log(1 - D)

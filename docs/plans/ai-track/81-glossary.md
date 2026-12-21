@@ -13,10 +13,10 @@ How it is used:
   and shows this definition on hover, focus or tap, with a link to the home
   page. A reader who arrives on a page by any route is never left with an
   unexplained word.
-- **On the glossary page**, `/ai/glossary/`, all 251 terms are listed
+- **On the glossary page**, `/ai/glossary/`, all 266 terms are listed
   alphabetically.
 
-The last column is "no" for 66 everyday words that have a special meaning in
+The last column is "no" for 71 everyday words that have a special meaning in
 this track ("key", "shape", "agent"). Underlining every ordinary use of them
 would be noise and would sometimes attach the wrong meaning, so they carry
 `auto: false`: listed on the glossary page, underlined only where an author
@@ -34,6 +34,8 @@ check on the built pages.
 | active parameters | - | F2 `/ai/frontier/mixture-of-experts/` | The parameters actually used to process one token, as opposed to all those stored. | yes |
 | Adam | - | M5 `/ai/math/gradient-descent/` | The most widely used optimiser: gradient descent with momentum and a separate, self-adjusting step size for every weight. | no |
 | admissible | - | S1 `/ai/search/a-star/` | Said of a heuristic that never overestimates the true remaining cost. A* with one is guaranteed to find the cheapest path. | yes |
+| adversarial | - | N9 `/ai/neural-networks/gans/` | Said of training in which one network's gain is another's loss. | no |
+| adversarial loss | - | N9 `/ai/neural-networks/gans/` | A loss supplied by a discriminator trained alongside the model: a learned judgement of whether an output looks real. | yes |
 | agent | - | G5 `/ai/llms/tools-and-agents/` | A model run in a loop with tools: it requests an action, receives the result, and decides what to do next. | no |
 | alpha-beta pruning | - | S3 `/ai/search/game-trees/` | Skipping branches of a game tree that cannot change the minimax decision. | yes |
 | approximate nearest-neighbour | - | G4 `/ai/llms/retrieval-augmented-generation/` | Search that finds vectors close to a query quickly by accepting that it may occasionally miss the very closest. | yes |
@@ -73,6 +75,7 @@ check on the built pages.
 | CLIP | - | F4 `/ai/frontier/multimodal-models/` | A pair of encoders trained so that an image and its caption produce similar vectors. | yes |
 | compaction | - | G5 `/ai/llms/tools-and-agents/` | Replacing a long conversation history with a summary so an agent can keep working within its context window. | no |
 | computation graph | - | N2 `/ai/neural-networks/backpropagation/` | A record of every operation that produced a result, so that gradients can be passed backward through the same steps. | yes |
+| conditional GAN | - | N9 `/ai/neural-networks/gans/` | A GAN whose generator and discriminator both receive an extra input, such as a class label or an image, that the output must fit. | yes |
 | conditional probability | - | M3 `/ai/math/probability/` | The probability of one thing given that another is known to have happened. | yes |
 | confidence interval | - | G6 `/ai/llms/evaluating-llms/` | The range a measured score could plausibly have landed in with a different sample of test questions. | yes |
 | confusion matrix | - | L7 `/ai/ml/evaluating-models/` | A table counting predictions against truth: true positives, false positives, true negatives, false negatives. | yes |
@@ -83,6 +86,7 @@ check on the built pages.
 | convolution | - | N4 `/ai/neural-networks/convolutional-networks/` | Sliding one small grid of weights across an image and taking a weighted sum at each position. | yes |
 | corpus | - | N5 `/ai/neural-networks/embeddings/` | A collection of text used for training or counting. | no |
 | cosine similarity | - | M1 `/ai/math/vectors-and-matrices/` | The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated. | yes |
+| critic | - | N9 `/ai/neural-networks/gans/` | A discriminator that outputs an unbounded score instead of a probability, used in Wasserstein GANs. | no |
 | cross-entropy | - | M4 `/ai/math/entropy-and-cross-entropy/` | The average surprise when outcomes come from the real world but the probabilities come from your model. The standard loss for classifiers and language models. | yes |
 | data augmentation | - | N4 `/ai/neural-networks/convolutional-networks/` | Making extra training examples by changing existing ones in ways that leave the label unchanged, such as flipping an image. | yes |
 | decision boundary | - | L3 `/ai/ml/logistic-regression/` | The line or surface where a classifier's answer changes from one class to the other. | yes |
@@ -92,6 +96,8 @@ check on the built pages.
 | derivative | - | M2 `/ai/math/derivatives-and-gradients/` | How fast a function's output changes when its input is nudged: the slope at a point. | no |
 | diffusion language model | - | F7 `/ai/frontier/beyond-the-transformer/` | A model that produces text by refining a whole noisy draft over several passes instead of writing left to right. | yes |
 | dimension | - | M1 `/ai/math/vectors-and-matrices/` | One position in a vector. A vector of three numbers has three dimensions. | no |
+| discriminative | - | N9 `/ai/neural-networks/gans/` | Said of a model that labels or scores data and does not produce any. | no |
+| discriminator | - | N9 `/ai/neural-networks/gans/` | In a GAN, the network that judges whether a sample is real or generated. | yes |
 | distribution shift | - | L1 `/ai/ml/learning-from-data/` | When the data a model meets in use differs from the data it was trained on. | yes |
 | dot product | - | M1 `/ai/math/vectors-and-matrices/` | Multiply two vectors entry by entry and add the results. Large when the vectors point the same way. | yes |
 | dropout | - | N3 `/ai/neural-networks/training-in-practice/` | Switching off a random share of neurons at each training step so the network cannot rely on any single one. | yes |
@@ -111,17 +117,22 @@ check on the built pages.
 | features | feature | L1 `/ai/ml/learning-from-data/` | The input numbers that describe one example, such as a flat's size and number of rooms. | no |
 | feed-forward | - | T4 `/ai/transformers/transformer-architecture/` | The small two-layer network applied to each token separately after attention in a transformer block. | no |
 | few-shot | - | G1 `/ai/llms/gpt-1-2-3/` | Doing a task after seeing a handful of examples in the prompt. | yes |
+| FID | - | N9 `/ai/neural-networks/gans/` | Fréchet inception distance: a score comparing statistics of generated and real images as seen by a pretrained network. Lower is better. | yes |
 | fine-tune | fine-tuning | G1 `/ai/llms/gpt-1-2-3/` | To train an already trained model a little further on a smaller, more specific dataset. | yes |
 | forget gate | - | N7 `/ai/neural-networks/lstm-and-gru/` | The LSTM gate that decides how much of the old cell state to keep. | yes |
 | forward checking | - | S2 `/ai/search/constraint-satisfaction/` | After each choice, removing the now-impossible values from the variables not yet assigned. | yes |
 | gate | gates | N7 `/ai/neural-networks/lstm-and-gru/` | A layer ending in a sigmoid whose outputs, between 0 and 1, multiply another value to let more or less of it through. | no |
 | gated recurrent unit | GRU | N7 `/ai/neural-networks/lstm-and-gru/` | A simpler relative of the LSTM with one merged memory and two gates. | yes |
 | generalisation | - | L1 `/ai/ml/learning-from-data/` | Doing well on examples the model has never seen. | yes |
+| generative adversarial network | GAN, GANs | N9 `/ai/neural-networks/gans/` | A generator and a discriminator trained against each other: one makes fakes, the other tries to catch them. | yes |
+| generative model | - | N9 `/ai/neural-networks/gans/` | A model that produces new data resembling its training data, as opposed to labelling or scoring data. | yes |
+| generator | - | N9 `/ai/neural-networks/gans/` | In a GAN, the network that turns random numbers into a sample. | no |
 | Gini impurity | - | L5 `/ai/ml/trees-and-forests/` | A measure of how mixed the classes are in a group of examples: 0 when all are the same class. | yes |
 | gradient | - | M2 `/ai/math/derivatives-and-gradients/` | The list of a function's slopes, one per input. It points in the direction that increases the output fastest. | no |
 | gradient boosting | - | L5 `/ai/ml/trees-and-forests/` | Building trees one after another, each trained to fix the errors of those before it. | yes |
 | gradient check | - | N7 `/ai/neural-networks/lstm-and-gru/` | Comparing a gradient you computed by algebra with one measured by nudging, to prove a backward pass is right. | yes |
 | gradient clipping | - | N6 `/ai/neural-networks/recurrent-networks/` | Limiting the size of the gradient before each update, so one huge gradient cannot wreck the weights. | yes |
+| gradient penalty | - | N9 `/ai/neural-networks/gans/` | A term added to a discriminator's loss that stops its judgement changing too sharply between nearby samples. | yes |
 | greedy decoding | - | N8 `/ai/neural-networks/sequence-to-sequence/` | Generating by always taking the single most likely next item. | yes |
 | grounding | - | G4 `/ai/llms/retrieval-augmented-generation/` | Tying a model's answer to supplied sources it can cite. | no |
 | hash | - | D2 `/ai/llms/training-data/` | A short, fixed-size fingerprint of a piece of data. Identical data always gives the identical hash. | no |
@@ -145,6 +156,7 @@ check on the built pages.
 | label | labels | L1 `/ai/ml/learning-from-data/` | The answer attached to a training example: the thing the model should learn to predict. | no |
 | language model | - | T1 `/ai/transformers/language-models/` | A model that assigns a probability to what comes next in a piece of text. | yes |
 | latent reasoning | - | F3 `/ai/frontier/reasoning-models/` | Reasoning carried out in a model's internal vectors without being written out as text. | yes |
+| latent vector | - | N9 `/ai/neural-networks/gans/` | The vector of random numbers a generator turns into a sample. Different vectors give different samples. | yes |
 | layer normalisation | - | T4 `/ai/transformers/transformer-architecture/` | Rescaling the numbers in one vector to mean 0 and spread 1, which keeps values in a workable range through many layers. | yes |
 | leakage | - | D1 `/ai/ml/preparing-data/` | Information about the test data, or about the answer, reaching the model during training. It makes results look better than they are. | no |
 | learning rate | - | M5 `/ai/math/gradient-descent/` | The size of each step in gradient descent. Too small and training crawls; too large and it overshoots. | yes |
@@ -163,11 +175,14 @@ check on the built pages.
 | minimax | - | S3 `/ai/search/game-trees/` | Choosing the move that is best for you assuming your opponent then picks the reply that is worst for you. | yes |
 | minimum remaining values | MRV | S2 `/ai/search/constraint-satisfaction/` | The rule "assign next the variable with the fewest values left", which finds dead ends early. | yes |
 | mixture of experts | expert, experts | F2 `/ai/frontier/mixture-of-experts/` | A layer made of many small networks of which each token uses only a few, chosen by a router. | no |
+| mode | - | N9 `/ai/neural-networks/gans/` | One of the distinct kinds of thing a dataset contains, such as one cluster of points or one type of face. | no |
+| mode collapse | - | N9 `/ai/neural-networks/gans/` | A generator producing only a few of the kinds of thing in its training data. | yes |
 | Model Context Protocol | - | G5 `/ai/llms/tools-and-agents/` | An open standard for describing tools and data sources to a model, so one integration works with many applications. | yes |
 | momentum | - | M5 `/ai/math/gradient-descent/` | Keeping a running average of recent gradients and stepping along that, so descent does not zigzag. | no |
 | Monte Carlo tree search | - | S3 `/ai/search/game-trees/` | Game-tree search that judges a move by playing many random or guided games from it. | yes |
 | multi-head attention | - | T4 `/ai/transformers/transformer-architecture/` | Several attention operations run side by side, each free to look for a different kind of relationship. | yes |
 | multilayer perceptron | MLP | N1 `/ai/neural-networks/perceptron-to-mlp/` | A network of fully connected layers, each followed by an activation function. | yes |
+| non-saturating loss | - | N9 `/ai/neural-networks/gans/` | The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples. | yes |
 | nucleus sampling | - | T5 `/ai/transformers/sampling/` | Sampling only from the smallest set of tokens whose probabilities add up to a chosen share, such as 90%. | yes |
 | one-hot encoding | one-hot, one-hot vector | D1 `/ai/ml/preparing-data/` | Representing a category as a list of zeros with a single 1 in the position for that category. | yes |
 | out-of-bag | - | L5 `/ai/ml/trees-and-forests/` | Said of the rows a tree did not see in its bootstrap sample, which can be used to test that tree for free. | yes |

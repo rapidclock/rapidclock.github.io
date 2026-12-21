@@ -13,13 +13,13 @@ description of each interactive visual.
 
 ## What changed in the second draft
 
-The first draft was reviewed and four things were asked for. All four are in
-this draft, and nothing has been implemented on the site.
+The first draft was reviewed and four things were asked for, then a fifth.
+All five are in this draft, and nothing has been implemented on the site.
 
-1. **Every page now shows how to build its topic by hand.** Each of the 44
+1. **Every page now shows how to build its topic by hand.** Each of the 45
    pages that has a program gets a "Build it by hand" section: the program
    built in three to nine steps, each step's code explained, a "Check it"
-   with the real output and one deliberate bug to try, and exercises. The 44
+   with the real output and one deliberate bug to try, and exercises. The 45
    sections are written out in [build-by-hand/](build-by-hand/). Every code
    fragment in them is cut from the tested program, and a checker enforces
    that.
@@ -33,15 +33,21 @@ this draft, and nothing has been implemented on the site.
 4. **Data collection and preparation are covered twice over.** Two new hub
    pages, "Preparing data" (D1, for tables) and "Data for language models"
    (D2: the funnel from raw web pages to training text, plus instruction and
-   preference data). And 25 pages have a short "Getting the data ready"
+   preference data). And 26 pages have a short "Getting the data ready"
    section for what is particular to their model.
+5. **A page on generative adversarial networks** (N9), asked for after the
+   rest of this draft was written. A generator and a discriminator are built
+   and trained by hand, the program provokes mode collapse and measures it,
+   and the page covers why GANs were hard to train, the papers that fixed
+   what could be fixed, where diffusion took over, and where GANs and
+   adversarial losses are still used.
 
 One more rule was added: **every term is explained where it is used.** Terms
-are in bold where they are defined, and a 251-term glossary
+are in bold where they are defined, and a 266-term glossary
 ([81-glossary.md](81-glossary.md)) lets the site show a definition wherever a
 term from another page appears.
 
-The track grew from 41 to 46 pages, from 39 to 44 programs and from 67 to 78
+The track grew from 41 to 47 pages, from 39 to 45 programs and from 67 to 92
 papers. Writing the deliberate bugs found one real flaw in the first draft:
 a test in the transformer-block program could not fail, because the change it
 made to the input was erased by layer normalisation. That test is fixed.
@@ -50,24 +56,24 @@ made to the input was erased by layer normalisation. That test is fixed.
 
 | File | What it holds |
 | --- | --- |
-| [00-learning-graph.md](00-learning-graph.md) | All 46 pages, their prerequisites, the map, and four suggested routes (breadth-first, depth-first to LLMs, practitioner, side quests). |
+| [00-learning-graph.md](00-learning-graph.md) | All 47 pages, their prerequisites, the map, and four suggested routes (breadth-first, depth-first to LLMs, practitioner, side quests). |
 | [01-site-features.md](01-site-features.md) | New site features, described generically so the Distributed Systems track can share them: two page kinds, paper callouts, the learning-path map, maths rendering, visual-engine additions, CI changes, and (new) the "Build it by hand" section, the glossary and the data section. |
 | [10-math.md](10-math.md) | Section 1: the NumPy primer and the maths toolkit (6 pages). |
 | [20-search.md](20-search.md) | Section 2: classical AI, search and constraints (3 pages). |
 | [30-ml.md](30-ml.md) | Section 3: classical machine learning, including "Preparing data" (8 pages). |
-| [40-neural-networks.md](40-neural-networks.md) | Section 4: neural networks, including the three recurrent pages (8 pages). |
+| [40-neural-networks.md](40-neural-networks.md) | Section 4: neural networks, including the three recurrent pages and the GAN page (9 pages). |
 | [50-transformers.md](50-transformers.md) | Section 5: language models, attention and the transformer, ending in a GPT built from scratch (6 pages). |
 | [60-llms.md](60-llms.md) | Section 6: GPT-1/2/3 and how a model becomes a product, including "Data for language models" (7 pages). |
 | [70-frontier.md](70-frontier.md) | Section 7: the frontier as of December 2026 (8 pages). |
-| [80-papers.md](80-papers.md) | The 78 papers the track cites (60 explained in full on a page, 18 cited in a sentence), as data for `_data/papers.yml`, with a "why it matters" line each. |
-| [81-glossary.md](81-glossary.md) | The 251 terms the track defines, each with a one-sentence definition and the page that introduces it, as data for `_data/glossary/ai.yml`. |
+| [80-papers.md](80-papers.md) | The 92 papers the track cites (64 explained in full on a page, 28 cited in a sentence), as data for `_data/papers.yml`, with a "why it matters" line each. |
+| [81-glossary.md](81-glossary.md) | The 266 terms the track defines, each with a one-sentence definition and the page that introduces it, as data for `_data/glossary/ai.yml`. |
 | [90-research-notes-2026.md](90-research-notes-2026.md) | What the December 2026 research turned up, with sources and how confident each claim is. Feeds section 7. |
-| [build-by-hand/](build-by-hand/) | The "Build it by hand" section of every page, written out in full: 44 files, one per program. |
-| [code/](code/) | 44 complete Python programs, one for every page except the two survey pages, each run and checked. `code/expected/` holds their exact output. `code/check_walkthroughs.py` checks the build-by-hand files against the programs. |
+| [build-by-hand/](build-by-hand/) | The "Build it by hand" section of every page, written out in full: 45 files, one per program. |
+| [code/](code/) | 45 complete Python programs, one for every page except the two survey pages, each run and checked. `code/expected/` holds their exact output. `code/check_walkthroughs.py` checks the build-by-hand files against the programs. |
 
 ## The shape of the track
 
-Seven sections, 46 pages, about 14.5 hours of reading end to end, and roughly
+Seven sections, 47 pages, about 15 hours of reading end to end, and roughly
 twice that for a reader who types every build. Nobody has to read it end to
 end: the pages form a graph, and the shortest route from zero to "I
 understand how a GPT works and built one" is 18 pages, about five and a half
@@ -84,7 +90,7 @@ hours of reading.
 | 1. Maths toolkit | 6 | NumPy holds the numbers. Vectors hold meaning, gradients say which way to improve, probabilities say how sure, cross-entropy scores a guess, gradient descent does the improving. |
 | 2. Classical AI | 3 | Before learning, intelligence meant search: explore possibilities cleverly (A\*), prune impossible ones early (constraints), assume your opponent is smart (minimax). |
 | 3. Classical ML | 8 | Stop writing rules; fit a function to examples, prepare those examples with care, and test on data the model has not seen. |
-| 4. Neural networks | 8 | Stack simple units, let backpropagation assign blame, and the network learns its own features. Give it a memory and it reads sequences. |
+| 4. Neural networks | 9 | Stack simple units, let backpropagation assign blame, and the network learns its own features. Give it a memory and it reads sequences. Set two against each other and one learns to generate. |
 | 5. Transformers | 6 | Predict the next token; let every token look at every other token to do it. |
 | 6. LLMs | 7 | Scale that up on carefully prepared text, then teach it to follow instructions, look things up and use tools. |
 | 7. Frontier 2026 | 8 | Where the field is now, what is settled, what is not, and where to go for mastery. |
@@ -142,8 +148,10 @@ These are the judgement calls. Each is cheap to change now and expensive later.
    pointer to AlphaGo). Each is a leaf; dropping one breaks nothing.
 5. **Topics deliberately left out:** reinforcement learning as its own
    section (it appears where needed: game trees, RLHF, reasoning models),
-   Bayesian methods beyond Bayes' rule, GANs, classical NLP pipelines,
+   Bayesian methods beyond Bayes' rule, classical NLP pipelines,
    optimiser theory. Diffusion for images gets half a page inside multimodal.
+   GANs were on this list in the first draft and now have their own page
+   (N9).
 6. **Section 7 is written to age gracefully.** Pages teach the durable idea
    (how a mixture of experts routes tokens) and keep the perishable facts
    (which model has how many experts) in a small dated table that is easy to

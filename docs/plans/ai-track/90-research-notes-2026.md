@@ -163,6 +163,19 @@ did not read their model cards.
 | Vendors now report on Humanity's Last Exam, Terminal-Bench 4, OSWorld 2.x, FrontierMath and newer software-engineering suites in place of SWE-bench. | Vendor pages in section 1 | Primary |
 | Top scores: Humanity's Last Exam about 74%, OSWorld 2.1 about 89%. | Anthropic's page | Primary (vendor's own numbers; benchmark versions differ between vendors, so do not compare 89.3% on OSWorld 2.1 with 72.6% on OSWorld 2.0) |
 
+## 9a. GANs today (added for page N9)
+
+Searched and read on 21 December 2026. All four are papers read at abstract
+level or further; none is a vendor claim.
+
+| Claim | Source | Confidence |
+| --- | --- | --- |
+| Adversarial Diffusion Distillation turns a large image diffusion model into a generator needing 1 to 4 steps, by combining an adversarial loss with a score-distillation loss. | <https://arxiv.org/abs/2311.17042> | Paper |
+| At matched architecture, model size, data and compute, a GAN super-resolution model performs comparably to or better than a diffusion one. | <https://arxiv.org/abs/2405.17261> | Paper |
+| R3GAN (NeurIPS 2024): a simplified GAN with a regularised relativistic loss beats StyleGAN2 and "compares favorably" with other GANs and diffusion models on several image datasets. | <https://arxiv.org/abs/2501.05441> | Paper; "favourably" is the authors' wording |
+| ROAD (2026) distils text-to-image models into one-step generators with one adversarial objective, reporting 11.03 FID on SDXL and matching a competing method with about a ninth of the training compute. | <https://arxiv.org/abs/2610.39539> | Paper; the authors' own results, not independently reproduced. The page cites it without numbers |
+| No leading text-to-image or video generator is a pure GAN. | General knowledge of the systems named in section 1 and F4; I did not find a source that states it as a survey result | Secondary. Worded on the page as the general picture, and worth a fresh check before publishing |
+
 ## 10. Things I looked for and could not confirm
 
 - Any architecture detail for a closed flagship model. None of the three

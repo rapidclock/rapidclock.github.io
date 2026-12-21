@@ -38,6 +38,7 @@ data pages, which sit in sections 3 and 6). URLs are under
 | N6 | Recurrent networks | `neural-networks/recurrent-networks` | concept | Intermediate | 20 | N2, N5 |
 | N7 | LSTM and GRU | `neural-networks/lstm-and-gru` | concept | Intermediate | 25 | N6 |
 | N8 | Sequence to sequence | `neural-networks/sequence-to-sequence` | concept | Intermediate | 20 | N7 |
+| N9 | Generative adversarial networks | `neural-networks/gans` | concept | Intermediate | 25 | N3 |
 | T1 | Language models | `transformers/language-models` | concept | Beginner | 15 | M3, M4 |
 | T2 | Tokenization | `transformers/tokenization` | concept | Beginner | 15 | T1 |
 | T3 | Attention | `transformers/attention` | concept | Intermediate | 25 | N5, M1 |
@@ -60,7 +61,7 @@ data pages, which sit in sections 3 and 6). URLs are under
 | F7 | Beyond the transformer | `frontier/beyond-the-transformer` | survey | Advanced | 20 | F1, F3 |
 | F8 | The state of the field, December 2026 | `frontier/state-of-the-field` | survey | Intermediate | 15 | G5, G6 |
 
-Totals: 46 pages, 869 minutes (about 14.5 hours). Section index pages
+Totals: 47 pages, 894 minutes (about 15 hours). Section index pages
 (`/ai/`, `/ai/math/`, and so on) are extra and use the existing `section`
 layout.
 
@@ -114,6 +115,7 @@ flowchart LR
     N6[Recurrent networks]
     N7[LSTM and GRU]
     N8[Sequence to sequence]
+    N9[GANs]
   end
   subgraph Transformers
     T1[Language models]
@@ -164,6 +166,7 @@ flowchart LR
   N2 --> N3
   L1 --> N3
   N3 --> N4
+  N3 --> N9
   N1 --> N5
   M1 --> N5
   N2 --> N6
@@ -236,14 +239,14 @@ a transformer block and a GPT.
 Then continue with G1 and G2 to see how that toy becomes ChatGPT-class
 software (two more pages).
 
-### Route 2: breadth-first (all 46 pages, about 14.5 hours)
+### Route 2: breadth-first (all 47 pages, about 15 hours)
 
 Section by section in sidebar order. Each section finishes one layer of the
 field before the next begins, which is how a university course would run. The
 search section (S1 to S3) can be read first, last, or skipped.
 
 ```text
-M0..M5 → S1..S3 → L1, L2, D1, L3..L7 → N1..N8 → T1..T6 → G1, G2, D2, G3..G6 → F1..F8
+M0..M5 → S1..S3 → L1, L2, D1, L3..L7 → N1..N9 → T1..T6 → G1, G2, D2, G3..G6 → F1..F8
 ```
 
 ### Route 3: practitioner (13 pages, about 3.5 hours)
@@ -266,6 +269,7 @@ Self-contained branches for curiosity or interview preparation.
 | Classical AI | S1 → S2 → S3 | Search and constraint solving still run route planners, schedulers, compilers and game engines, and tree search is back inside reasoning models. |
 | The tabular toolbox | L4, L5, L6, L7 | Most business data is tables. Forests and boosted trees still beat neural networks there. |
 | Vision | N3 → N4 → F4 | From convolutions to image tokens to models that see. |
+| Generating images | N3 → N9 → F4 | Two networks in competition, why that was hard to train, and how diffusion took over. |
 | Under the hood | F1 → F2 → F5 | Why a 2026 model is fast and affordable to serve. |
 | Sequence models before attention | N6 → N7 → N8 → T3 | Recurrent networks, LSTM and GRU, encoder-decoder, and the bottleneck that attention removed. |
 | Working with data | D1 → L7 → D2 | Cleaning, splitting and preparing data for tables and for text, and how to test honestly. |
@@ -325,7 +329,10 @@ will use on real tables of data.
 on itself, plus one algorithm, backpropagation, that makes the stack
 trainable. Read the first three pages in order. Embeddings give words their
 vectors, and the three recurrent pages (a network with a memory, LSTM and
-GRU, sequence to sequence) set up the problem that attention solves.
+GRU, sequence to sequence) set up the problem that attention solves. The
+last page, on generative adversarial networks, stands alone: read it for the
+first method that generated convincing images and for the idea of a learned
+loss.
 
 **`/ai/transformers/`** — The architecture behind every large language model.
 The first two pages say what is being predicted and in what units; attention

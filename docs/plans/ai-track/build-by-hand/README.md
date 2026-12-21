@@ -1,7 +1,7 @@
 # Build it by hand
 
 The "Build it by hand" section of every page that has a program, written out
-in full. There are 44 files, one per program. The two survey pages (F7 and
+in full. There are 45 files, one per program. The two survey pages (F7 and
 F8) have no program and no build.
 
 Each file has the same shape:
@@ -58,6 +58,7 @@ Rules for the implementer:
 | N6. Recurrent networks | [n6-recurrent-networks.md](n6-recurrent-networks.md) | 7 | A network that reads text one character at a time and learns, by gradients you compute yourself, that "the dog sat on the" ends in "rug"; then a measurement of why that memory fades with distance. |
 | N7. LSTM and GRU | [n7-lstm-and-gru.md](n7-lstm-and-gru.md) | 8 | Three recurrent cells (plain, LSTM and GRU) with hand-written forward and backward passes, a gradient check that proves the backward passes right, and a memory test that shows what the gates are for. |
 | N8. Sequence to sequence | [n8-sequence-to-sequence.md](n8-sequence-to-sequence.md) | 7 | Recurrent cells combined three ways: stacked in layers, run in both directions, and as an encoder-decoder pair, trained by hand, that copies a sequence through a single vector and shows where that design breaks. |
+| N9. Generative adversarial networks | [n9-gans.md](n9-gans.md) | 9 | A generator and a discriminator, both trained by gradients you compute yourself, that learn to produce eight clusters of points from noise; then the same pair collapsing when the discriminator falls behind. |
 | T1. Language models | [t1-language-models.md](t1-language-models.md) | 5 | The smallest possible language model: it learns from six sentences which word follows which, scores itself, and writes new text. |
 | T2. Tokenization | [t2-tokenisation.md](t2-tokenisation.md) | 5 | A byte-pair encoding tokeniser: it learns a vocabulary of word pieces from text and uses it to split words it has never seen. |
 | T3. Attention | [t3-attention.md](t3-attention.md) | 5 | Self-attention in fifteen lines, run on a five-word sentence where you can watch the word "bank" work out that it is next to a river. |

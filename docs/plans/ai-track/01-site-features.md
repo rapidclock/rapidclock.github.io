@@ -347,7 +347,7 @@ Validator additions for `kind: concept`:
 The "On this page" table of contents lists the Build steps one level down, so
 a reader coming back can jump to "Build 4".
 
-For the AI track the 44 sections are already written, in
+For the AI track the 45 sections are already written, in
 `build-by-hand/`, one file per page. They use an H1 for the title and H2 for
 the builds; move every heading one level down when placing a file on its
 page. `code/check_walkthroughs.py` in this plan applies a stricter version of
@@ -379,7 +379,7 @@ plan, which defines the same feature in the same words.
     In attention, the vector a token uses to say "this is what I contain".
 ```
 
-The AI track's 251 terms, with definitions, are in `81-glossary.md`.
+The AI track's 266 terms, with definitions, are in `81-glossary.md`.
 
 **A glossary page** per track (`/ai/glossary/`), built from that file with an
 include, `glossary-list.html`: every term in alphabetical order, its
@@ -402,7 +402,7 @@ words with a special meaning on one page: "key" and "value" in attention,
 ordinary uses and sometimes show the wrong meaning. An entry with `auto:
 false` appears on the glossary page and is never matched automatically. Where
 an author does mean the term, they wrap it by hand:
-`{% include term.html t="key" %}`. The AI glossary marks 66 entries this way.
+`{% include term.html t="key" %}`. The AI glossary marks 71 entries this way.
 The Distributed Systems thread has been told, since its glossary will have
 the same kind of word.
 
@@ -421,7 +421,7 @@ An optional H2 on `concept` pages, placed after "Try it yourself" and before
 "Build it by hand". It holds what is particular to preparing data for that
 page's model: feature scaling for regression and SVMs, augmentation for
 images, padding for sequences, chunking for retrieval, preference pairs for
-instruction tuning. Twenty-five pages have one. The steps every model shares
+instruction tuning. Twenty-six pages have one. The steps every model shares
 live on two hub pages, "Preparing data" (D1, tables) and "Data for language
 models" (D2, text), and each section links to its hub.
 

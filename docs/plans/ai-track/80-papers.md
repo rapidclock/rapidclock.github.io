@@ -7,11 +7,11 @@ tables below to keep them readable.
 
 Two groups:
 
-- **Featured papers (60).** Each gets a full `paper.html` card on the page
+- **Featured papers (64).** Each gets a full `paper.html` card on the page
   listed, followed by that page's own "the problem, the idea, what to read,
   what it changed" paragraphs. Those paragraphs are already written in the
   section files.
-- **Supporting references (18).** Mentioned in a sentence, not explained at
+- **Supporting references (28).** Mentioned in a sentence, not explained at
   length. Cite them with the compact form of the include
   (`paper.html` with `compact=true`, a one-line citation with no card) so the
   validator rule "every paper is cited by at least one page" still holds and
@@ -106,10 +106,12 @@ Why each matters:
 | `srivastava-2014` | Dropout: A Simple Way to Prevent Neural Networks from Overfitting | Srivastava, Hinton, Krizhevsky, and others | Journal of Machine Learning Research, 2014 | <https://jmlr.org/papers/v15/srivastava14a.html> | N3 | skim |
 | `kingma-2014` | Adam: A Method for Stochastic Optimization | Kingma, Ba | ICLR, 2015 (arXiv 2014) | <https://arxiv.org/abs/1412.6980> | N3 | parts |
 | `cho-2014` | Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation | Cho, van Merriënboer, Gulcehre, and others | EMNLP, 2014 | <https://arxiv.org/abs/1406.1078> | N7, N8 | parts |
+| `goodfellow-2014` | Generative Adversarial Nets | Goodfellow, Pouget-Abadie, Mirza, and others | NeurIPS, 2014 | <https://arxiv.org/abs/1406.2661> | N9 | parts |
 | `sutskever-2014` | Sequence to Sequence Learning with Neural Networks | Sutskever, Vinyals, Le | NeurIPS, 2014 | <https://arxiv.org/abs/1409.3215> | N8 | all |
 | `bahdanau-2014` | Neural Machine Translation by Jointly Learning to Align and Translate | Bahdanau, Cho, Bengio | ICLR, 2015 (arXiv 2014) | <https://arxiv.org/abs/1409.0473> | T3 | parts |
 | `hinton-2015` | Distilling the Knowledge in a Neural Network | Hinton, Vinyals, Dean | arXiv, 2015 | <https://arxiv.org/abs/1503.02531> | F5 | all |
 | `he-2015` | Deep Residual Learning for Image Recognition | He, Zhang, Ren, Sun | CVPR, 2016 (arXiv 2015) | <https://arxiv.org/abs/1512.03385> | N4 | parts |
+| `radford-2015` | Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks | Radford, Metz, Chintala | ICLR, 2016 (arXiv 2015) | <https://arxiv.org/abs/1511.06434> | N9 | parts |
 | `sennrich-2016` | Neural Machine Translation of Rare Words with Subword Units | Sennrich, Haddow, Birch | ACL, 2016 | <https://arxiv.org/abs/1508.07909> | T2 | parts |
 | `silver-2016` | Mastering the game of Go with deep neural networks and tree search | Silver, Huang, Maddison, and others | Nature, 2016 | <https://doi.org/10.1038/nature16961> | S3 | skim |
 
@@ -128,6 +130,8 @@ Why each matters:
   with: gradient descent with momentum and a per-weight step size.
 - `cho-2014`: Introduced the gated recurrent unit and the encoder-decoder
   arrangement for translation in one paper.
+- `goodfellow-2014`: Two networks trained against each other, one generating
+  and one judging. The origin of GANs and of the adversarial loss.
 - `sutskever-2014`: An encoder network squeezes a sentence into one vector, a
   decoder unrolls it into another language. Its bottleneck motivated
   attention.
@@ -137,6 +141,9 @@ Why each matters:
   distribution, not just its top answer.
 - `he-2015`: Skip connections let gradients flow through hundreds of layers.
   Every transformer block uses them.
+- `radford-2015`: DCGAN. The architecture rules that made GANs trainable on
+  images, and the first demonstration of meaningful directions in a
+  generator's latent space.
 - `sennrich-2016`: Byte-pair encoding for text: build a vocabulary of word
   pieces by repeatedly merging the most frequent pair.
 - `silver-2016`: AlphaGo. Tree search guided by learned networks beat a
@@ -148,8 +155,10 @@ Why each matters:
 | --- | --- | --- | --- | --- | --- | --- |
 | `shazeer-2017` | Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer | Shazeer, Mirhoseini, Maziarz, and others | ICLR, 2017 | <https://arxiv.org/abs/1701.06538> | F2 | skim |
 | `vaswani-2017` | Attention Is All You Need | Vaswani, Shazeer, Parmar, and others | NeurIPS, 2017 | <https://arxiv.org/abs/1706.03762> | T4 | parts |
+| `arjovsky-2017` | Wasserstein GAN | Arjovsky, Chintala, Bottou | ICML, 2017 | <https://arxiv.org/abs/1701.07875> | N9 | parts |
 | `radford-2018` | Improving Language Understanding by Generative Pre-Training | Radford, Narasimhan, Salimans, Sutskever | OpenAI, 2018 | <https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf> | G1 | parts |
 | `devlin-2018` | BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding | Devlin, Chang, Lee, Toutanova | NAACL, 2019 (arXiv 2018) | <https://arxiv.org/abs/1810.04805> | G1 | skim |
+| `karras-2018` | A Style-Based Generator Architecture for Generative Adversarial Networks | Karras, Laine, Aila | CVPR, 2019 (arXiv 2018) | <https://arxiv.org/abs/1812.04948> | N9 | skim |
 | `radford-2019` | Language Models are Unsupervised Multitask Learners | Radford, Wu, Child, and others | OpenAI, 2019 | <https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf> | G1 | parts |
 | `holtzman-2019` | The Curious Case of Neural Text Degeneration | Holtzman, Buys, Du, Forbes, Choi | ICLR, 2020 (arXiv 2019) | <https://arxiv.org/abs/1904.09751> | T5 | all |
 | `kaplan-2020` | Scaling Laws for Neural Language Models | Kaplan, McCandlish, Henighan, and others | arXiv, 2020 | <https://arxiv.org/abs/2001.08361> | G1 | skim |
@@ -164,11 +173,16 @@ Why each matters:
   a few active per input, so capacity grows without the compute bill.
 - `vaswani-2017`: Replaced recurrence with attention. Every large language
   model since is a variant of this architecture.
+- `arjovsky-2017`: Replaced the discriminator's yes-or-no judgement with an
+  estimate of distance between distributions, giving the generator a usable
+  gradient and a loss that tracks quality.
 - `radford-2018`: GPT-1. Pre-train a transformer to predict the next word on
   unlabelled text, then fine-tune it briefly for each task.
 - `devlin-2018`: BERT. The other branch: read in both directions and fill in
   blanks. Dominated understanding tasks and still powers search and
   embeddings.
+- `karras-2018`: StyleGAN. Photorealistic faces with controllable
+  attributes; the high point of pure GAN image synthesis.
 - `radford-2019`: GPT-2. The same recipe ten times larger performs tasks it
   was never trained on, from a prompt alone.
 - `holtzman-2019`: Explained why always picking the likeliest word gives
@@ -289,6 +303,16 @@ Why each matters:
 | `peters-2018` | Deep contextualized word representations | Peters, Neumann, Iyyer, and others | NAACL, 2018 | <https://arxiv.org/abs/1802.05365> | N8 | ELMo: stacked bidirectional LSTMs pre-trained on plain text, the bridge from recurrent networks to BERT. |
 | `harris-2020` | Array programming with NumPy | Harris, Millman, van der Walt, and others | Nature, 2020 | <https://doi.org/10.1038/s41586-020-2649-2> | M0 | What NumPy is and how it came to sit under scientific Python. |
 | `lee-2021` | Deduplicating Training Data Makes Language Models Better | Lee, Ippolito, Nystrom, and others | ACL, 2022 (arXiv 2021) | <https://arxiv.org/abs/2107.06499> | D2 | Removing near-duplicate training text cut verbatim recitation about tenfold. |
+| `salimans-2016` | Improved Techniques for Training GANs | Salimans, Goodfellow, Zaremba, and others | NeurIPS, 2016 | <https://arxiv.org/abs/1606.03498> | N9 | Practical fixes for unstable training, including letting the discriminator compare samples within a batch. |
+| `isola-2016` | Image-to-Image Translation with Conditional Adversarial Networks | Isola, Zhu, Zhou, Efros | CVPR, 2017 (arXiv 2016) | <https://arxiv.org/abs/1611.07004> | N9 | pix2pix: a conditional GAN that turns one kind of image into another. |
+| `ledig-2016` | Photo-Realistic Single Image Super-Resolution Using a Generative Adversarial Network | Ledig, Theis, Huszár, and others | CVPR, 2017 (arXiv 2016) | <https://arxiv.org/abs/1609.04802> | N9 | SRGAN: an adversarial loss makes upscaled images sharp instead of blurry. |
+| `kong-2020` | HiFi-GAN: Generative Adversarial Networks for Efficient and High Fidelity Speech Synthesis | Kong, Kim, Bae | NeurIPS, 2020 | <https://arxiv.org/abs/2010.05646> | N9 | The GAN vocoder used at the end of many text-to-speech systems. |
+| `esser-2020` | Taming Transformers for High-Resolution Image Synthesis | Esser, Rombach, Ommer | CVPR, 2021 (arXiv 2020) | <https://arxiv.org/abs/2012.09841> | N9 | VQGAN: an image autoencoder trained with an adversarial loss, the kind that later compressed images for latent diffusion. |
+| `dhariwal-2021` | Diffusion Models Beat GANs on Image Synthesis | Dhariwal, Nichol | NeurIPS, 2021 | <https://arxiv.org/abs/2105.05233> | N9 | The paper that marked diffusion overtaking GANs on image quality and variety. |
+| `sauer-2023` | Adversarial Diffusion Distillation | Sauer, Lorenz, Blattmann, Rombach | arXiv, 2023 | <https://arxiv.org/abs/2311.17042> | N9 | Distils a diffusion model into a one-to-four-step generator using a discriminator plus a distillation loss. |
+| `kuznedelev-2024` | Does Diffusion Beat GAN in Image Super Resolution? | Kuznedelev, Startsev, Shlenskii, Kastryulin | arXiv, 2024 | <https://arxiv.org/abs/2405.17261> | N9 | At matched size and budget, a GAN upscaler performs comparably to or better than a diffusion one. |
+| `huang-2025` | The GAN is dead; long live the GAN! A Modern GAN Baseline | Huang, Gokaslan, Kuleshov, Tompkin | NeurIPS, 2024 (arXiv 2025) | <https://arxiv.org/abs/2501.05441> | N9 | R3GAN: a simplified GAN with a better-behaved loss that compares favourably with diffusion models on standard benchmarks. |
+| `li-2026` | ROAD: Modern Adversarial Training for Simple One-Step Distillation at Scale | Li, You, Huang | arXiv, 2026 | <https://arxiv.org/abs/2610.39539> | N9 | One-step distillation of text-to-image models with a single adversarial objective; cited in N9's dated box. |
 | `christiano-2017` | Deep Reinforcement Learning from Human Preferences | Christiano, Leike, Brown, and others | NeurIPS, 2017 | <https://arxiv.org/abs/1706.03741> | G2 | Where learning a reward model from human comparisons comes from. |
 | `dehghani-2018` | Universal Transformers | Dehghani, Gouws, Vinyals, Uszkoreit, Kaiser | ICLR, 2019 (arXiv 2018) | <https://arxiv.org/abs/1807.03819> | F7 | The first transformer that reuses one block in a loop. |
 | `sutton-2019` | The Bitter Lesson | Sutton | Essay, 2019 | <http://www.incompleteideas.net/IncIdeas/BitterLesson.html> | G1 | General methods that use more compute beat hand-built knowledge. One page; read all of it. |
@@ -302,8 +326,10 @@ Why each matters:
 | `gao-2026` | A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier | Gao, Zhang, Li, and others | arXiv, 2026 | <https://arxiv.org/abs/2612.04985> | F5 | Survey; pointer for readers who want the methods F5 names only in passing. |
 
 The table is in the order the entries were added, not by year; the reading
-list page sorts by year. The seven entries above `christiano-2017` came with
-the second draft (the NumPy primer, the recurrent pages and the data pages).
+list page sorts by year. The seventeen entries above `christiano-2017` came
+with the second draft (the NumPy primer, the recurrent pages, the data pages
+and the GAN page). Of those, `sauer-2023`, `kuznedelev-2024`, `huang-2025`
+and `li-2026` were opened and their titles and authors confirmed.
 
 The last two were opened and checked while writing this plan (title and
 author list confirmed). Their links use the abstract-page form of an address

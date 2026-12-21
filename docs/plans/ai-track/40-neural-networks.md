@@ -6,7 +6,10 @@ introduces residual connections, which the transformer needs. N5 gives words
 their vectors. N6 to N8 are the recurrent path: a network with a memory, the
 gated cells that fixed its forgetting (LSTM and GRU), and the stacked,
 bidirectional and encoder-decoder arrangements that set up the exact problem
-attention solves in section 5.
+attention solves in section 5. N9 (generative adversarial networks) is a
+leaf: two networks trained against each other, the first widely successful
+way to generate images, and the source of the adversarial loss still used
+inside other models.
 
 ---
 
@@ -1637,3 +1640,366 @@ lengths. It takes about eight seconds.
 - *Raising the memory from 8 to 32 numbers helped at length 8 and not at 12.
   What does that tell you?* A bigger vector moves the limit without removing
   it; the design needs a way to look back at the source.
+
+---
+
+## N9. Generative adversarial networks
+
+| Field | Value |
+| --- | --- |
+| URL | `/ai/neural-networks/gans/` |
+| Level, time | Intermediate, 25 min |
+| Builds on | N3 |
+| Leads to | F4 (image generation, where diffusion took over) |
+| Program | `code/n9_gan.py` |
+| Visual | `gan-game` (tier 1) |
+| Papers | `goodfellow-2014`, `radford-2015`, `arjovsky-2017`, `karras-2018`; in a sentence: `salimans-2016`, `isola-2016`, `ledig-2016`, `kong-2020`, `esser-2020`, `dhariwal-2021`, `sauer-2023`, `huang-2025`, `kuznedelev-2024`, `li-2026` |
+| Description | Two networks train against each other: one makes fakes, the other tries to catch them. Build both by hand, watch the generator learn data it never sees, then watch it collapse. Learn why GANs were hard to train, what replaced them, and where they are still the right tool. |
+
+This page carries `as_of: 2026-12` because its "Where it shows up" section
+has one dated box. Everything outside the box is the durable part.
+
+### The problem
+
+Every network so far has been given an input and a right answer. Now the task
+is different: make new things that look like the training data. New faces,
+new handwriting, a sharper version of a blurry photo. A model that produces
+data is a **generative model**; one that only labels or scores data is
+**discriminative**.
+
+The difficulty is the loss. For a classifier, "wrong" is easy to measure.
+For a generated face there is no right answer to compare with. Comparing it
+pixel by pixel with any one real face punishes every face that is realistic
+but different, and a network trained that way learns to output the blurry
+average of all faces. What is needed is a loss that says "this looks real"
+or "this does not".
+
+### Building the idea
+
+**Step 1: learn the loss.** Nobody can write down a formula for "looks
+real". But telling real from fake is a classification problem, and
+classifiers can be trained. So train a second network to do it, and use its
+judgement as the loss for the first.
+
+**Step 2: two players.** The **generator** turns a vector of random numbers,
+the **latent vector**, into a sample. Different random numbers give different
+samples. The **discriminator** takes a sample and outputs the probability
+that it is real. Think of a forger and a detective. The forger never sees a
+real banknote; it only hears whether the detective was fooled.
+
+**Step 3: the game.** The discriminator is trained as plain logistic
+regression (L3): real samples are labelled 1, generated samples 0. The
+generator is trained to make the discriminator say 1 for its samples. One
+player's gain is the other's loss, which is what **adversarial** means, and
+the pair is a **generative adversarial network** (GAN).
+
+**Step 4: how the generator gets a gradient.** Backpropagation through the
+discriminator does not stop at its first layer. It can continue to the
+discriminator's input, giving, for each generated sample, the direction in
+which that sample should change to be rated more real. That direction is
+handed to the generator as the blame on its output, and the generator's own
+backward pass does the rest. The generator learns about the data only
+through the discriminator's opinion.
+
+**Step 5: take turns.** One step for the discriminator with the generator
+held fixed, then one step for the generator with the discriminator held
+fixed. Each has its own optimiser.
+
+**Step 6: what winning looks like.** The data in the program is eight
+clusters of points on a circle. After 3,000 rounds the generator's points
+cover all 8 clusters, with 86% of them on a cluster, and the discriminator's
+average verdict is 0.50 for real points and 0.48 for generated ones: it can
+no longer tell. That balance point, where neither player can improve against
+the other, is the goal. Notice what this means for monitoring: neither loss
+falls steadily towards zero, so a GAN's loss curves do not tell you whether
+it is working. You have to look at the samples.
+
+**Step 7: a detail in the loss that makes it trainable.** The original
+formulation has the generator minimise `log(1 − D(fake))`. Early in
+training the discriminator rejects fakes easily, `D(fake)` is near 0, and
+that loss is almost flat: the learning signal is 0.01 when the discriminator
+says 0.01. Minimising `−log D(fake)` instead wants the same thing and gives
+a signal of 0.99 at that point. This is the **non-saturating loss**, and
+every practical GAN uses it or a successor.
+
+**Step 8: mode collapse.** Each kind of thing in the data is called a
+**mode**: here, one cluster; for faces, something like "older man with
+glasses". Nothing in the game forces the generator to produce every mode. To
+fool the discriminator it is enough to produce one thing convincingly. When
+a generator produces only a few of the modes, that is **mode collapse**. The
+program provokes it by handicapping the discriminator (it learns three times
+slower and gets one step for every five of the generator's):
+
+| Round | Clusters covered | Favourite cluster | Share of points nearest to it |
+| --- | --- | --- | --- |
+| 250 | 1 of 8 | 5 | 100% |
+| 500 | 0 of 8 | 7 | 54% |
+| 750 | 0 of 8 | 3 | 100% |
+| 1000 | 1 of 8 | 2 | 60% |
+| 1250 | 1 of 8 | 5 | 100% |
+| 1500 | 1 of 8 | 4 | 100% |
+
+The generator piles its points on the one spot the discriminator currently
+rates highest. The discriminator slowly learns that spot is fake, the
+generator moves everything to the next spot, and the chase never ends. Milder
+collapse happens in healthy runs too: over five random starts the fair game
+covers 7, 8, 8, 7 and 6 clusters.
+
+**Step 9: why training is fragile, and the fixes that stuck.** There is no
+single quantity going downhill, only two optimisers pulling against each
+other. If the discriminator is too weak the generator collapses, as above.
+If it is too strong it rejects everything with certainty and the generator
+gets no usable gradient. Years of work went into keeping the two in balance:
+
+- **Architecture rules** for image GANs: convolutions (N4) in both networks,
+  normalisation layers, no pooling (`radford-2015`).
+- **A different game.** Replace "probability of real" with an unbounded
+  score, and have the discriminator, now called a **critic**, estimate how
+  far apart the real and generated distributions are. The generator gets a
+  useful gradient even when the two do not overlap (`arjovsky-2017`).
+- **A penalty on the discriminator's slope**, so that its judgement cannot
+  change abruptly between nearby samples. This is a **gradient penalty**.
+- **Let the discriminator see a whole batch at once**, so it can notice that
+  all the samples look alike (`salimans-2016`).
+
+**Step 10: conditioning.** Give both networks an extra input, such as a
+class label or a whole image, and the generator learns to produce a sample
+that fits it. That is a **conditional GAN**. With an image as the condition
+it becomes image-to-image translation: a sketch to a photo, day to night, low
+resolution to high (`isola-2016`, `ledig-2016`). Those systems train with a
+pixel-by-pixel loss plus the discriminator's judgement. The first keeps the
+output faithful to the input and the second keeps it sharp.
+
+**Step 11: the idea that outlived the model.** The lasting contribution is
+the **adversarial loss**: a learned judge of "does this look real?", added
+to whatever else a model is trained on. For general image generation from
+text, diffusion models (F4) took over around 2021 (`dhariwal-2021`): they
+train stably, because each step is ordinary regression, and they cover the
+whole variety of the data. But a diffusion model needs many passes to make
+one image and a GAN's generator needs one. So GANs, and adversarial losses
+inside other models, remain wherever speed or sharpness decides.
+
+### Pseudocode
+
+```text
+train_gan(real_data):
+    repeat:
+        # the discriminator's turn (generator fixed)
+        real = a batch of real samples
+        fake = generator(random noise)
+        loss_d = -log D(real) - log(1 - D(fake))     # label real 1, fake 0
+        update the discriminator's weights to lower loss_d
+
+        # the generator's turn (discriminator fixed)
+        fake = generator(random noise)
+        loss_g = -log D(fake)                         # want the fake called real
+        direction = gradient of loss_g with respect to fake, through D
+        update the generator's weights using that direction
+
+generate():
+    return generator(random noise)                    # one pass; the discriminator is thrown away
+```
+
+### The papers
+
+`goodfellow-2014`, "Generative Adversarial Nets".
+
+- **The problem they had.** Generative models of the time needed slow
+  sampling procedures or approximations that blurred their output.
+- **The idea.** Set a generator against a discriminator and train both with
+  backpropagation alone. They show that if both had unlimited capacity the
+  game would end with the generator reproducing the data distribution
+  exactly and the discriminator answering one half everywhere.
+- **What to read.** Sections 1 and 3 and Algorithm 1. Section 3 already
+  recommends the non-saturating loss of step 7.
+- **What it changed.** It started the most active line of generative
+  modelling of the next six years, and gave the field the adversarial loss.
+
+`radford-2015`, "Unsupervised Representation Learning with Deep
+Convolutional Generative Adversarial Networks" (DCGAN).
+
+- **The problem they had.** GANs with convolutional networks would not train
+  reliably.
+- **The idea.** A short list of architecture rules that do train, and the
+  optimiser settings to go with them, including the low Adam momentum of 0.5
+  that this page's program uses.
+- **What to read.** Section 3 (the rules) and the figures. The "vector
+  arithmetic on faces" figure shows directions in the latent space carrying
+  meaning, the image counterpart of N5's word arithmetic.
+- **What it changed.** It made GANs something anyone could train, and its
+  rules were the starting point for nearly every image GAN after it.
+
+`arjovsky-2017`, "Wasserstein GAN".
+
+- **The problem they had.** With the original loss, a discriminator that is
+  too good leaves the generator with no gradient, and the loss value says
+  nothing about sample quality.
+- **The idea.** Train a critic to estimate a distance between the two
+  distributions (how much "earth" must be moved to turn one into the other).
+  The generator's gradient stays informative and the loss tracks quality.
+- **What to read.** Sections 1 and 3, and Figure 2. Skip the proofs.
+- **What it changed.** It turned GAN training from folklore into something
+  with a theory, and led to the gradient penalties used in later GANs.
+
+`karras-2018`, "A Style-Based Generator Architecture for Generative
+Adversarial Networks" (StyleGAN).
+
+- **The idea.** Transform the latent vector first, then inject it at every
+  layer of the generator as a "style", so coarse layers set pose and face
+  shape and fine layers set hair and skin texture.
+- **What to read.** Sections 1 and 2 and the figures.
+- **What it changed.** Photorealistic 1024×1024 faces of people who do not
+  exist, with controllable attributes. It is the high point of pure GAN
+  image synthesis and the source of the public's first encounter with
+  convincing synthetic faces.
+
+### Try it yourself: `gan-game`
+
+Stage 720×420. A square region of the plane. Real points are teal `dot`s,
+generated points amber `dot`s, and the background is a grid of `cell`s on
+the diverging scale showing the discriminator's verdict at each position
+(one colour for "real", the other for "fake", neutral at 0.5).
+
+- **Play.** Each frame is 25 training rounds. The amber points move, and the
+  background reshapes as the discriminator learns. The module trains the two
+  small networks in JavaScript with the same code as the program, seeded.
+- **Fields.** Discriminator speed (`range`, 0.1× to 2×, default 1×);
+  generator steps per round (1 to 5); data (eight clusters, two clusters, a
+  ring); generator loss (`−log D`, `log(1 − D)`).
+- **Arrows mode.** A toggle draws, for twenty generated points, the
+  direction the discriminator's gradient is pushing each one. This is step 4
+  made visible.
+- **Panel.** Clusters covered, share of points on a cluster, the
+  discriminator's average verdict on real and on generated points.
+- **Captions** name what is happening: "The discriminator cannot tell real
+  from generated: verdict 0.50 on both." "Every generated point is at
+  cluster 5. This is mode collapse."
+
+Things to try: play the default and watch the background fade to neutral
+around the clusters; set discriminator speed to 0.3× and generator steps to
+5 and watch the points chase round the circle; switch the loss to
+`log(1 − D)` and compare how long the first thousand rounds take to get
+anywhere; turn on arrows and find a point the discriminator is pushing
+towards a cluster that has no generated points yet.
+
+### Getting the data ready
+
+- **Match the generator's output range.** Image generators end in a tanh, so
+  real images are scaled from 0 to 255 down to −1 to 1. A mismatch here gives
+  the discriminator a trivial way to tell the two apart.
+- **Align and crop.** Face GANs were trained on faces rotated and cropped so
+  the eyes sit in the same place. The less irrelevant variation in the data,
+  the less the generator has to model.
+- **No labels are needed.** Real and fake are the only labels and they come
+  for free. A conditional GAN needs each sample's condition: a class label,
+  or, for image-to-image work, a matching input image for every output.
+- **The data's balance becomes the generator's.** Modes that are rare in the
+  training set are the first to be dropped. Count what the data contains
+  before training and what the generator produces after.
+- **Augment with care.** Flips and crops applied to real images only will
+  appear in the generated images. With little data, apply the same random
+  changes to real and generated samples before the discriminator sees them.
+- Shared steps for images are in N4's data section.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n9-gans.md](build-by-hand/n9-gans.md) and goes on the page as
+it stands, between "Try it yourself" and "In code". Every code fragment in it
+is cut from this page's program.
+
+- **The reader ends with:** a generator and a discriminator, both trained by
+  gradients you compute yourself, that learn to produce eight clusters of
+  points from noise; then the same pair collapsing when the discriminator
+  falls behind.
+- **Before starting:** N2 and N3 (backward passes, Adam), L3 (the sigmoid and
+  its loss). [NumPy for this track](build-by-hand/m0-numpy.md), builds 2, 4
+  and 7.
+- **The builds:**
+  1. Data worth imitating
+  2. Two small networks
+  3. Backward, all the way to the input
+  4. An optimiser and a squashing function
+  5. Teach the discriminator
+  6. Teach the generator
+  7. Measure what the generator makes
+  8. The loop
+  9. Three experiments
+- **Check it:** the program's full output, then one deliberate bug
+  (`(sigmoid(score_fake) - 1) / n` becomes `sigmoid(score_fake) / n`) with the
+  output it really produces.
+- **Take it further:** 6 exercises.
+
+### In code
+
+`n9_gan.py` trains the fair game and prints coverage every 500 rounds and
+the discriminator's final verdict, then trains the handicapped game, then
+prints the gradient comparison of step 7. It runs in about three seconds.
+
+### Where it shows up
+
+- **Sharpening and upscaling.** Super-resolution models are trained with an
+  adversarial loss so that enlarged photos and video frames have crisp
+  texture instead of blur (`ledig-2016`). A 2024 comparison at equal model
+  size and training budget found GAN upscalers as good as or better than
+  diffusion ones (`kuznedelev-2024`).
+- **Speech.** The last stage of many text-to-speech systems, the vocoder
+  that turns a spectrogram into a waveform, is a GAN, because it must run
+  faster than real time (`kong-2020`).
+- **Real-time image-to-image.** Face filters, style transfer and other
+  effects that must run on every frame of a video on a phone.
+- **Inside diffusion systems, twice.** The autoencoder that compresses
+  images into the small grid a latent diffusion model works on is trained
+  with an adversarial loss to keep its reconstructions sharp (`esser-2020`).
+  And a slow diffusion model can be distilled into a one-to-four-step
+  generator by training the fast student against a discriminator
+  (`sauer-2023`).
+- **Synthetic faces and data.** StyleGAN-family models for faces, and GANs
+  for generating training data where real data is scarce or private.
+
+<!-- callout-dated -->
+
+**As of December 2026.** The widely used text-to-image and video generators
+are diffusion or autoregressive models; none of the leading ones is a pure
+GAN. GAN research continues on a smaller scale: a 2024 paper showed that a
+simplified, modernised GAN can be competitive with diffusion models on
+standard image benchmarks (`huang-2025`), and a 2026 paper reports
+distilling large text-to-image models into one-step generators with a single
+adversarial objective (`li-2026`; the authors' own results).
+
+<!-- /callout-dated -->
+
+### Limits
+
+- **Mode collapse.** A GAN can produce excellent samples while ignoring part
+  of the data, and nothing in its loss reveals it.
+- **Unstable training.** Results depend on the balance between the two
+  networks, on the random start and on many small settings.
+- **No measure of fit.** A GAN cannot say how likely a given sample is, so
+  it cannot be scored by cross-entropy the way a language model is. Quality
+  is judged with indirect scores such as the **FID**, which compares
+  statistics of generated and real images as seen by a pretrained network,
+  and by looking.
+- **Hard to scale to open-ended variety.** GANs did best on one kind of
+  image at a time (faces, bedrooms). Text-to-image over everything on the
+  web is where diffusion and autoregressive models pulled ahead.
+- **Misuse.** GANs made convincing synthetic faces cheap, and were one of
+  the technologies behind deepfakes.
+
+### Check yourself
+
+- *The generator never sees real data. How does it learn what real data
+  looks like?* Through the discriminator: the gradient of the
+  discriminator's output with respect to each generated sample says which
+  way to change that sample to be rated more real.
+- *After successful training, what does the discriminator output for a real
+  sample?* About 0.5. It can no longer tell real from generated.
+- *What is mode collapse, and why does the game allow it?* The generator
+  produces only some of the kinds of data. Fooling the discriminator needs
+  convincing samples, not varied ones.
+- *Why can you not judge a GAN by watching its loss fall?* The two losses
+  are measured against a moving opponent. At the ideal end point neither is
+  near zero.
+- *Why is a GAN still chosen for a speech vocoder when diffusion models give
+  excellent audio?* It generates in one pass, so it can run faster than real
+  time.

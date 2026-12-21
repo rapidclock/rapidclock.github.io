@@ -705,7 +705,10 @@ apply the network repeatedly; an image emerges. Conditioning on a text
 embedding steers what emerges. Diffusion models produce the whole image at
 once and refine it, where a language model commits to one token at a time.
 The same principle generates video and audio, and has been applied to text
-(F7).
+(F7). Before diffusion, image generation was led by generative adversarial
+networks (N9). Their adversarial loss is still used around diffusion models:
+to train the autoencoder that compresses images for them, and to distil a
+slow diffusion model into one that needs only a few steps.
 
 **Step 6: two routes to pixels.** Image generation today is done by
 diffusion models, by autoregressive models emitting image tokens inside a
