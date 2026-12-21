@@ -1309,7 +1309,18 @@ he-2015:
   year: 2015
   venue: "CVPR, 2016 (arXiv 2015)"
   url: "https://arxiv.org/abs/1512.03385"
-  why: "Skip connections let gradients flow through hundreds of layers. Every transformer block uses them."
+  why: "ResNet. Adding a shortcut around each pair of layers made networks of over a hundred layers trainable. The same shortcut is in every transformer."
+  tier: landmark
+  problem: |-
+    Deeper networks should be at least as good as shallow ones: the extra layers could, in principle, just copy their input. In practice, plain networks past about twenty layers got worse. The paper's opening figure shows a 56-layer network with higher error than a 20-layer one *on its training set*. That rules out overfitting. The authors call it the **degradation problem**: the optimiser was failing to find even the solution "copy the input", which was known to exist.
+  idea: |-
+    If copying the input is hard to learn, make it the default. Let each block compute `x + F(x)`: its input, plus a correction that the block's layers learn. The layers now model the **residual**, the difference between what comes in and what should go out. When no change is needed, driving `F` to zero is easy. When a change is needed, it is learned as a small adjustment to something that already works.
+
+    The shortcut adds no weights and almost no computation.
+  impact: |-
+    A 152-layer residual network won the 2015 ImageNet contest with a top-five error of 3.57%, and depth stopped being a barrier. Residual connections became a standard part of nearly every architecture designed since. In a transformer, every attention layer and every feed-forward layer is wrapped in one, and the picture of a model as a stream that each layer adds to comes from here.
+  read: |-
+    Section 1, which states the degradation problem with its figure, and Sections 3.1 to 3.3. Figure 2 is the residual block, and it is the whole idea. Then compare the training curves for plain and residual networks in the ImageNet experiments: with shortcuts, deeper is better again.
   tracks: [ai]
 
 hinton-2015:
@@ -1541,7 +1552,16 @@ krizhevsky-2012:
   year: 2012
   venue: "NeurIPS"
   url: "https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
-  why: "AlexNet. A deep convolutional network trained on GPUs nearly halved the ImageNet error rate, and the deep learning era began."
+  why: "AlexNet. A deep convolutional network trained on GPUs that won the 2012 ImageNet contest by a huge margin and started the deep-learning era."
+  tier: landmark
+  problem: |-
+    By 2012 computer vision had settled into a routine: compute hand-engineered features, then train a classifier on them. Progress on ImageNet, a contest with 1.2 million training photos in 1,000 categories, had slowed to a point or two a year. Neural networks were widely thought not to scale to real photographs, and training a large one on that much data was beyond the CPUs of the day.
+  idea: |-
+    Take the convolutional design from the 1990s, make it far larger, 60 million weights in five convolutional and three dense layers, and remove the obstacles to training it. The paper is a list of those removals. Use ReLU in place of saturating activations, which made training several times faster. Train on two graphics cards, with the network split across them, for about a week. Fight memorisation with dropout in the dense layers and by augmenting the data with crops, flips and colour shifts.
+  impact: |-
+    The network's top-five error was 15.3%. The runner-up, a conventional system, scored 26.2%. A gap that size ended the argument: within two years essentially every competitive vision system was a deep convolutional network, GPUs became the hardware of AI, and other fields began asking whether the same would work for them. It did.
+  read: |-
+    Section 3 for the architecture and the reasons behind each choice, and Section 4 on reducing overfitting. Then look at Figure 3: the 96 filters the first layer learned. They are edges at various angles and blobs of colour, the features vision researchers had spent decades designing by hand, found by gradient descent on its own.
   tracks: [ai]
 
 kuznedelev-2024:
@@ -1576,7 +1596,18 @@ lecun-1998:
   year: 1998
   venue: "Proceedings of the IEEE"
   url: "https://doi.org/10.1109/5.726791"
-  why: "LeNet. Convolutional networks reading handwritten digits, in production for cheque processing."
+  why: "LeNet-5: the convolutional network in its modern form, trained end to end by backpropagation to read handwritten digits, and deployed to read bank cheques. The paper also introduced the MNIST dataset."
+  tier: landmark
+  problem: |-
+    Recognising handwriting meant building a pipeline by hand: engineers designed a feature extractor, tuned it for years, and attached a small trainable classifier at the end. Performance was limited by the designers' ingenuity. A fully connected network fed raw pixels was no answer, since it has far too many weights and no notion that an image is two-dimensional.
+  idea: |-
+    Build the structure of images into the network, and learn everything else. LeNet-5 alternates two kinds of layer. Convolution layers slide small shared filters over the image to produce feature maps. Subsampling layers shrink each map, so the next layer sees a wider area and the exact position of a stroke matters less. After two rounds of this, ordinary dense layers classify. All of it, about 60,000 weights, is trained together by backpropagation from pixels to answer, so the feature extractor is learned too.
+
+    The second half of the paper applies the same principle, train the whole system on its final objective, to a complete cheque-reading machine.
+  impact: |-
+    The system was deployed commercially and read millions of cheques. Then the idea waited fourteen years for enough data and compute. Every convolutional network since follows the pattern in this paper's Figure 2, and the principle of end-to-end learning, replacing hand-built stages with trained ones, has spread to nearly all of AI.
+  read: |-
+    Sections I and II, and Figure 2, which is the architecture. The paper is 46 pages; the second half, on graph transformer networks for whole-document reading, can be skipped. Section III's comparison of methods on MNIST is a snapshot of the field in 1998 and shows how far ahead the convolutional network already was.
   tracks: [ai]
 
 lecun-2022:
@@ -1674,7 +1705,18 @@ mikolov-2013:
   year: 2013
   venue: "arXiv"
   url: "https://arxiv.org/abs/1301.3781"
-  why: "word2vec. Cheap training of word vectors whose directions carry meaning, so that king minus man plus woman lands near queen."
+  why: "word2vec. Showed that a very simple model trained on a very large amount of text learns word vectors in which relationships are directions: king − man + woman ≈ queen."
+  tier: landmark
+  problem: |-
+    Neural language models had been learning word vectors as a by-product since 2003, and the vectors were known to be useful. But those models had hidden layers and an expensive output over the whole vocabulary, and training on more than a few hundred million words took weeks. Nobody could find out how good word vectors might become with far more text, because the models were too slow to read it.
+  idea: |-
+    If the vectors are what you want, strip away everything else. The paper proposes two models with no hidden layer at all. **CBOW** averages the vectors of the surrounding words and predicts the word in the middle. **Skip-gram** takes the word in the middle and predicts each of its neighbours. Each is little more than a lookup and a single prediction, so training is fast enough to cover more than a billion words in a day on one machine.
+
+    The bet was that quality comes from the volume of data, not the depth of the model. To measure it, the authors built a test of analogies, such as "Athens is to Greece as Oslo is to ?", answered by vector arithmetic alone. The simple models, trained on much more text, beat the complex ones.
+  impact: |-
+    The analogy results made word vectors famous well beyond the field, and pretrained embeddings became the standard first layer for language tasks. Two ideas outlasted the method itself: that useful representations can be learned from raw text with no labels, and that they can be learned once and reused everywhere. That plan, scaled up, is BERT and GPT. And "concepts are directions" remains the working assumption of interpretability research.
+  read: |-
+    Section 3 for the two architectures, which take a page, and Section 4 for the analogy test and results. The table of example relationships near the end is the fun part. A follow-up paper the same year, on phrases and compositionality, adds negative sampling, the training trick people actually use.
   tracks: [ai]
 
 minsky-1969:
