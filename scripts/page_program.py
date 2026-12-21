@@ -29,25 +29,27 @@ def load(page: Path) -> dict:
 def _close(a, b, rel: float = 2e-3, abs_tol: float = 2e-4) -> bool:
     """Same JSON structure, same strings, numbers equal up to a small tolerance."""
     if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(_close(a[k], b[k]) for k in a)
+        return a.keys() == b.keys() and all(_close(a[k], b[k], rel, abs_tol) for k in a)
     if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(_close(x, y) for x, y in zip(a, b))
+        return len(a) == len(b) and all(_close(x, y, rel, abs_tol) for x, y in zip(a, b))
     if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
         return abs(a - b) <= abs_tol + rel * max(abs(a), abs(b))
     return a == b
 
 
-def write_or_check(out: Path, data: str, script: str) -> int:
+def write_or_check(out: Path, data: str, script: str, abs_tol: float = 2e-4) -> int:
     """Write the file, or with --check fail if it differs from what the program produces now.
 
     Programs that train a network can differ in the last bits between
     machines (different BLAS builds), so JSON files are compared number by
-    number with a small tolerance rather than byte for byte.
+    number with a small tolerance rather than byte for byte. Measurements
+    made by running a trained model on samples (a share of 500 test cases,
+    say) can move by a few cases: pass a larger abs_tol for those.
     """
     if "--check" in sys.argv:
         same = out.exists() and out.read_text() == data
         if not same and out.exists() and out.suffix == ".json":
-            same = _close(json.loads(out.read_text()), json.loads(data))
+            same = _close(json.loads(out.read_text()), json.loads(data), abs_tol=abs_tol)
         if not same:
             print(f"{out.relative_to(ROOT)} is out of date: run python3 {script}")
             return 1

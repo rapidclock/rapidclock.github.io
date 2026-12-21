@@ -24,3 +24,5 @@ http://localhost
 ^https://doi\.org/10\.1162/
 ^https://doi\.org/10\.1207/
 ^https://mitpress\.mit\.edu/
+# Rich Sutton's site (The Bitter Lesson) intermittently times out from CI runners.
+^https?://www\.incompleteideas\.net/

@@ -53,7 +53,9 @@ def build() -> str:
 
 
 def main() -> int:
-    return write_or_check(OUT, build(), "scripts/export_n8_copy.py")
+    # Shares of 500 test sequences: a slightly different training run on
+    # another machine can move them by a few sequences.
+    return write_or_check(OUT, build(), "scripts/export_n8_copy.py", abs_tol=0.02)
 
 
 if __name__ == "__main__":
