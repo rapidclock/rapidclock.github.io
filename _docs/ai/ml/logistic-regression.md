@@ -14,37 +14,99 @@ next:
 
 ## The problem
 
-Will a student pass, given hours studied and hours slept? The answer is yes or no, and you would like a probability. Linear regression gives numbers like 1.7 or −0.4, which are not probabilities, and it treats "very confidently correct" as an error to be reduced.
+Will a student pass the exam, given how many hours they studied and how many they slept the night before?
+
+The answer is yes or no, and what you would really like is a probability: "87% likely to pass". Try the model you already have. Code pass as 1 and fail as 0 and fit a linear regression.
+
+Two things go wrong. The model's output is a weighted sum, so it happily produces 1.7 for a diligent student and −0.4 for a lazy one. Neither is a probability. And squared error punishes the 1.7: the student passed, the model was *very* sure they would, and the loss treats that as a miss of 0.7 to be corrected. The fit bends to reduce its confidence in the easiest cases.
+
+What is needed is a small change to the model, so that its output is always between 0 and 1, and a loss that understands probabilities.
 
 ## Building the idea
 
 ### Step 1: Squash the sum
 
-Compute the same weighted sum `z = w · x + b`, then pass it through the **sigmoid**, `1 / (1 + e^(−z))`, an S-shaped curve that maps any number into the range 0 to 1. Large positive `z` gives nearly 1, large negative nearly 0, and `z = 0` gives exactly 0.5.
+Keep the weighted sum. Call it `z`:
+
+```text
+z = w · x + b
+```
+
+Then pass `z` through the **sigmoid** function, `1 / (1 + e^(−z))`. It is an S-shaped curve that turns any number into one between 0 and 1.
+
+| `z` | −5 | −2 | 0 | 2 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| sigmoid(`z`) | 0.01 | 0.12 | 0.50 | 0.88 | 0.99 |
+
+Large positive `z` gives nearly 1. Large negative gives nearly 0. Zero gives exactly a half. The output can now be read as the probability of "pass", and no input can push it outside the range.
 
 ### Step 2: What `z` means
 
-It is the evidence for "yes", in units called log-odds or **logits**. Each feature adds or removes evidence in proportion to its weight. The word logit follows you all the way to LLMs, whose raw outputs are logits over the vocabulary.
+Think of `z` as the weight of evidence for "pass". Each feature adds to it or takes from it, in proportion to its weight. Zero means the evidence is balanced.
+
+The trained program ends with weights 1.59 for hours studied and 1.43 for hours slept, and a bias of −14.66. Take a student who studied 5 hours and slept 6:
+
+```text
+z = 1.59 × 5 + 1.43 × 6 − 14.66 = 1.87        sigmoid(1.87) = 0.87
+```
+
+An 87% chance of passing. The large negative bias is the starting presumption: with no study and no sleep, you fail. Each hour of either chips away at it.
+
+These scores have a name you will hear constantly: **logits**. The raw outputs of an LLM, one per word in its vocabulary, are logits.
 
 ### Step 3: The decision boundary is a straight line
 
-The model says "yes" when `z > 0`. The set of points where `w · x + b = 0` is a line (a plane, with more features). On one side yes, on the other no, and the further from the line, the more confident.
+The model says "pass" when the probability is above a half, which is when `z > 0`. The points where `z` is exactly zero form a straight line across the plane of study hours and sleep hours (a flat plane, with more features). One side is pass, the other fail, and the further a point is from the line, the more confident the model.
+
+This is where using two features pays. In the data, one student studied 5 hours and failed. Another studied only 4 and passed. Hours of study alone cannot separate them. But the first slept 4 hours and the second slept 6, and the model's line, which tilts across both features, puts them on opposite sides: 27% and 57%.
 
 ### Step 4: Score with cross-entropy
 
-The loss is `−log(probability given to the correct answer)` from [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/). Confidently wrong costs a lot; confidently right costs almost nothing.
+The loss for one student is `−log(probability the model gave to what actually happened)`, the cross-entropy of [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/).
 
-### Step 5: The gradient is the same shape as before
+| Model said | Student | Loss |
+| --- | --- | --- |
+| 87% pass | passed | 0.14 |
+| 50% pass | passed | 0.69 |
+| 13% pass | passed | 2.04 |
+| 1% pass | passed | 4.61 |
 
-The slope of the loss for a weight is "average of (predicted probability − label) × feature". It is the linear-regression update with a sigmoid inside. This is not a coincidence; sigmoid and cross-entropy are designed to fit together.
+Being right and confident costs almost nothing, and unlike squared error, being *more* confident and right always costs less. Being confidently wrong is punished without limit. This is the behaviour the problem asked for.
+
+It also explains a number the program prints. At the first step, all weights are zero, so `z = 0` for every student and the model says 50% for everyone. The loss is `−log(0.5) = 0.693`.
+
+### Step 5: The gradient has the same shape as before
+
+How should a weight change? Work through the calculus and the slope of the loss for a weight is:
+
+```text
+average of (predicted probability − label) × feature
+```
+
+That is the linear-regression update, with the sigmoid applied to the prediction. If the model says 0.9 for a student who failed, the error is +0.9, and each weight is pushed down in proportion to that student's feature.
+
+The tidy form is no accident. Sigmoid and cross-entropy were made for each other: the awkward terms from each cancel exactly, leaving "prediction minus truth".
 
 ### Step 6: More than two classes: softmax
 
-Give each class its own weight vector and its own logit, then turn the logits into a distribution: exponentiate each and divide by the total. That is **softmax**. It is the last step of every neural classifier and every language model.
+For three or more classes, give each class its own weight vector and so its own logit. Then turn the logits into probabilities: raise *e* to each, and divide by the total. That is **softmax**.
+
+Logits of 2, 1 and 0 become 0.67, 0.24 and 0.09. Bigger logits get bigger shares, every share is positive, and they add up to 1. With two classes, softmax reduces to the sigmoid.
+
+Softmax is the last step of every neural classifier and every language model. When an LLM chooses the next word, it is doing softmax over its vocabulary.
 
 ### Step 7: You have just built a neuron
 
-Weighted sum, then a squashing function. [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) starts from exactly this picture.
+Look at the model again: a weighted sum of inputs, passed through a squashing function. That is exactly one artificial neuron. A neural network is many of these, wired in layers. [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) starts from this picture.
+
+## What people get wrong
+
+- **"It is called regression, so it predicts a number."** It is a classifier. The name is historical: it regresses the *log-odds*.
+- **"A straight boundary means a crude model."** It means straight in the features you give it. With good features, logistic regression is very hard to beat, and it runs some of the largest prediction systems there are.
+- **"An output of 0.87 means 87% of such students pass."** Only if the model is **calibrated**. The number is what the model computed. Whether it matches reality is something you check ([Evaluating Models](/ai/ml/evaluating-models/)).
+- **"The weights stop growing when the model is right."** If a line separates the classes perfectly, scaling up all the weights makes every prediction more confident and the loss smaller, for ever. Something must hold them back.
+- **"Softmax picks the largest."** It gives a distribution. Choosing from it is a separate step.
+- **"Accuracy is what it is trained on."** It is trained on cross-entropy, which rewards well-judged confidence. Accuracy only looks at which side of 0.5 each answer falls.
 
 ## Try it yourself
 
@@ -135,7 +197,7 @@ study 5h, sleep 6h: P(pass)=0.87
 study 8h, sleep 6h: P(pass)=1.00
 ```
 
-Loss must fall from 0.693. Training accuracy should be 90%: one student who studied five hours failed anyway, and no straight boundary gets all ten right.
+Loss must fall from 0.693, and training accuracy reaches 100%. The student who studied five hours and failed had slept only four, so a boundary that uses both features can put them on the right side.
 
 **Break it on purpose.** Change `w -= 0.05 * X.T @ (p - y) / len(y)` to `w -= 0.05 * X.T @ (y - p) / len(y)` and run it again. These lines change:
 
@@ -243,20 +305,30 @@ The first loss is 0.693, which is ln 2: with every weight at zero, the model say
 
 <details class="check">
 <summary>Why is the loss 0.693 at the first step?</summary>
-<p>With zero weights the model says 0.5 for everyone, and <code>−ln(0.5) = 0.693</code>.</p>
+<p>All weights start at zero, so <code>z = 0</code> and the model predicts 0.5 for everyone. The loss is <code>−log(0.5) = 0.693</code>, the cost of a coin flip.</p>
+</details>
+
+<details class="check">
+<summary>With the trained weights (1.59, 1.43, bias −14.66), what does the model predict for 2 hours of study and 6 of sleep?</summary>
+<p><code>z = 3.18 + 8.58 − 14.66 = −2.90</code>, and the sigmoid of that is about 0.05. A 5% chance of passing.</p>
 </details>
 
 <details class="check">
 <summary>The model outputs 0.5 for an input. Where is that input?</summary>
-<p>Exactly on the decision boundary, where <code>w · x + b = 0</code>.</p>
+<p>Exactly on the decision boundary, where <code>w · x + b = 0</code> and the evidence is balanced.</p>
 </details>
 
 <details class="check">
 <summary>What is the relationship between logistic regression and a neuron?</summary>
-<p>They are the same computation: a weighted sum followed by a squashing function.</p>
+<p>They are the same thing: a weighted sum followed by a sigmoid.</p>
 </details>
 
 <details class="check">
-<summary>Softmax receives logits <code>[2, 2, 2]</code>. What does it output?</summary>
-<p>One third each. Only differences between logits matter.</p>
+<summary>Softmax receives logits <code>[2, 2, 2]</code>. What does it output, and what if they were <code>[102, 102, 102]</code>?</summary>
+<p>One third each, both times. Softmax depends only on the differences between logits, so adding the same amount to all of them changes nothing.</p>
+</details>
+
+<details class="check">
+<summary>Why does squared error suit this problem badly?</summary>
+<p>It penalises a confident correct answer for overshooting the label, and it does not punish a confident wrong answer nearly enough. Cross-entropy does both the right way round.</p>
 </details>
