@@ -1,6 +1,8 @@
 # Section 1: the maths toolkit
 
-Five short pages. The aim is not to teach a maths course; it is to give the
+Six short pages. The first, M0, is a NumPy primer that covers every NumPy
+feature the track uses, so later pages never stop to explain a line of code.
+The other five are not a maths course; they give the
 reader five mental pictures that every later page relies on, each backed by a
 program they can run. A reader who knows this material should be able to
 confirm that in two minutes per page from the visual and the "Check yourself"
@@ -10,6 +12,282 @@ How to read a page spec in this plan: the prose under each heading is the
 content, written close to final. The implementer turns it into a page using
 the `concept` template, pastes the named program from `code/` into the Python
 tab, builds the visual from its spec, and keeps the voice.
+
+---
+
+## M0. NumPy for this track
+
+| Field | Value |
+| --- | --- |
+| URL | `/ai/math/numpy/` |
+| Level, time | Beginner, 25 min |
+| Builds on | none (Python lists, loops and functions) |
+| Leads to | M1, M2, M3, and every page whose program uses NumPy |
+| Program | `code/m0_numpy.py` |
+| Visual | `shape-explorer` (tier 1) |
+| Papers | in a sentence: `harris-2020` |
+| Description | Every program in this track is written with NumPy and nothing else. This page teaches all of it that the track uses, in nine short builds, with a link to the official documentation for each feature. |
+
+This page is a tool page, not a maths page. It comes first so that no later
+page has to stop and explain a line of NumPy. Every later "Build it by hand"
+section starts with a "Before you start" line that names the builds of this
+page it relies on, so a reader can also come here on demand.
+
+### The problem
+
+A model is millions of numbers, and training one means doing the same
+arithmetic to all of them, again and again. In plain Python that is a loop
+inside a loop, and it is slow: the program at the end of this page computes a
+thousand dot products with a loop and with one array expression, and the
+array version is several hundred times faster. NumPy is the library that
+makes the array version possible. Its difficulty is not the functions, which
+are simple. It is keeping track of the **shape** of every array, the size of
+its grid along each direction.
+
+### Building the idea
+
+The steps follow the nine builds of the walkthrough, one idea each. The
+walkthrough has the code; the page text between the code blocks is below.
+
+**Step 1: an array is a grid with a shape.** An **array** is a grid of
+numbers of one type in one block of memory. Its shape is a tuple: `(2, 3)` is
+two rows of three. Each direction of the grid is an **axis**; axis 0 runs
+down the rows, axis 1 along the columns. Before reading any line of NumPy,
+ask what shape goes in and what shape comes out.
+
+**Step 2: indexing reaches inside.** One entry per axis inside the square
+brackets. `:` means everything along that axis, `a:b` is a **slice**, and a
+True/False array used as an index, a **mask**, keeps the True positions.
+Warning with a demonstration: a slice is a **view**, a window onto the same
+memory, so writing through it changes the original.
+
+**Step 3: arithmetic applies to every entry.** `x * 2 + 1` and `np.exp(x)`
+work **elementwise**: on every entry at once, with no loop. A **reduction**
+such as `sum` or `mean` squashes one axis away; `axis=` says which.
+
+**Step 4: broadcasting.** When two shapes differ, NumPy stretches the smaller
+array, without copying it, until they match. That is **broadcasting**. The
+rule: line the two shapes up from the right; each pair of sizes must be
+equal, or one of them must be 1 or missing. `(2, 3) + (3,)` works; `(2, 3) -
+(2,)` does not, which is why reductions take `keepdims=True`. Show softmax as
+the worked example: one broadcast subtraction and one broadcast division.
+
+**Step 5: the same numbers in a different shape.** `reshape` re-reads the
+numbers in a new grid; transpose swaps axes; the stacking functions glue
+arrays together. A batch of sequences is stored with three axes: (batch, time
+steps, features).
+
+**Step 6: the dot product and `@`.** Multiply matching entries and add them
+up. The shape rule for `@` is `(rows, k) @ (k, cols) → (rows, cols)`. M1
+explains what the operation means; here the reader only learns to predict the
+shape.
+
+**Step 7: randomness you can repeat.** All random numbers come from one
+**seeded generator**, `np.random.default_rng(0)`, so every program prints the
+same output on every run. The number that fixes the stream is the **seed**.
+
+**Step 8: sorting, ranking and counting.** `argsort` returns positions, not
+values. With `cumsum` and `searchsorted` it implements "the smallest set of
+words covering 80% of the probability" on the sampling page.
+
+**Step 9: why arrays and not loops.** Replacing a Python loop with an array
+expression is called **vectorising**. The two give the same numbers; the
+array version runs in compiled code.
+
+### Pseudocode
+
+The Pseudocode tab on this page shows what one array expression means as
+plain loops, so the reader can see what NumPy is doing for them.
+
+```text
+softmax of each row of m, with loops:
+    for each row r of m:
+        biggest = largest entry of r
+        for each entry: e = exp(entry - biggest)
+        total = sum of the e values
+        for each entry: result = e / total
+
+the same in NumPy:
+    p = exp(m - m.max(axis=1, keepdims=True))      # broadcast: (rows, cols) - (rows, 1)
+    p / p.sum(axis=1, keepdims=True)               # broadcast again
+```
+
+### Every NumPy feature the track uses
+
+The page ends with this reference table, and each row links to the official
+documentation. "Build" is the build of this page's walkthrough that teaches
+the feature. "Used on" comes from a scan of the 44 programs in `code/`.
+
+| Feature | In one line | Build | Used on | Official docs |
+| --- | --- | --- | --- | --- |
+| `np.array` | Make an array from nested lists. | 1 | M1, M3, M4, L2, D1, L3, L4, L6 and 6 more | <https://numpy.org/doc/stable/reference/generated/numpy.array.html> |
+| `.shape`, `.ndim`, `.size`, `.dtype` | Ask an array for its grid size, number of axes, item count and number type. | 1 | M1, D1, L4, L5, N4, N5, N6, N7 and 7 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.shape.html> |
+| `np.zeros`, `np.ones`, `np.full` | Arrays filled with 0, 1 or a value you choose. | 1 | M1, M3, L2, D1, L3, L4, L7, N1 and 9 more | <https://numpy.org/doc/stable/reference/generated/numpy.zeros.html> |
+| `np.arange`, `np.linspace` | Counting numbers; evenly spaced points between two ends. | 1 | M3, L4, L5, N7, N8, T4, T6, F1, F4 | <https://numpy.org/doc/stable/reference/generated/numpy.arange.html> |
+| `np.eye` | The identity matrix: ones on the diagonal, zeros elsewhere. | 1 | N6, N7, N8, T3 | <https://numpy.org/doc/stable/reference/generated/numpy.eye.html> |
+| `.tolist()`, `.astype(type)` | Convert to plain Python lists; convert to another number type. | 1 | D1, L5, L6, N1, N4, N8, T3, F2, F5 | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.astype.html> |
+| `a[i]`, `a[i, j]`, `a[:, j]`, `a[a:b]`, `a[::2]`, `a[-1]` | Indexing and slicing: one entry per axis inside the brackets. | 2 | every NumPy program | <https://numpy.org/doc/stable/user/basics.indexing.html> |
+| `a[mask]` | Keep the entries where a True/False array is True. | 2 | M4, L5, L6, F6 | <https://numpy.org/doc/stable/user/basics.indexing.html#boolean-array-indexing> |
+| `a[rows, cols]` with lists or arrays | Pick specific positions, for example one item from each row. | 2 | D1, L6, N7, N8, T5, T6, G6, F4 | <https://numpy.org/doc/stable/user/basics.indexing.html#integer-array-indexing> |
+| `.copy()` | An independent copy. A slice is a view onto the same memory. | 2 | N6, N7, N8, T4, T6 | <https://numpy.org/doc/stable/user/basics.copies.html> |
+| `+ - * / **` between arrays | Arithmetic applied to every entry at once (elementwise). | 3 | every NumPy program | <https://numpy.org/doc/stable/user/absolute_beginners.html#basic-array-operations> |
+| `np.exp`, `np.tanh` (and `np.log`, `np.sqrt`, `np.sin`, `np.cos`, `np.abs`, `np.log2`) | Ordinary maths functions applied to every entry. | 3 | M3, M4, L1, D1, L3, L4, L5, N3 and 14 more | <https://numpy.org/doc/stable/reference/routines.math.html> |
+| `np.maximum(a, b)` | The larger of two values, entry by entry. `np.maximum(0, x)` is ReLU. | 3 | N3, N5, T4, T6, F2 | <https://numpy.org/doc/stable/reference/generated/numpy.maximum.html> |
+| `np.where(cond, a, b)` | An if-else applied to every entry. | 3 | L5, L7, N3, T3, T4, T6, F6 | <https://numpy.org/doc/stable/reference/generated/numpy.where.html> |
+| `np.clip(x, low, high)` | Limit every entry to a range. | 3 | N3, N6, N7, N8 | <https://numpy.org/doc/stable/reference/generated/numpy.clip.html> |
+| `np.round` | Round every entry, for printing. | 3 | M1, L2, D1, L3, L6, T3, F2, F5 | <https://numpy.org/doc/stable/reference/generated/numpy.round.html> |
+| `.sum()`, `.mean()`, `.max()`, `.min()`, `.std()` with `axis=` | Reductions: squash an axis into one number per row or column. | 3 | M3, M4, L1, L2, D1, L3, L4, L5 and 19 more | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
+| `keepdims=True` | Keep the squashed axis as size 1 so the result still lines up with the original. | 3 | N5, N7, N8, T3, T4, T6, F4, F5, F6 | <https://numpy.org/doc/stable/reference/generated/numpy.sum.html> |
+| `.argmax()`, `.argmin()` | The position of the largest or smallest entry. | 3 | L6, N6, N7, N8, T5, T6 | <https://numpy.org/doc/stable/reference/generated/numpy.argmax.html> |
+| Broadcasting | How arrays of different shapes combine: line shapes up from the right; sizes must match or be 1. | 4 | every NumPy program | <https://numpy.org/doc/stable/user/basics.broadcasting.html> |
+| `a[:, None]`, `a[None, :]` | Insert an axis of size 1 so two arrays broadcast into a table. | 4 | L4, L6, N3, T4 | <https://numpy.org/doc/stable/user/basics.indexing.html#dimensional-indexing-tools> |
+| `.reshape`, `.ravel()` | Re-read the same numbers in a new grid; flatten to one row. | 5 | N4, T4, T6, F2, F4 | <https://numpy.org/doc/stable/reference/generated/numpy.reshape.html> |
+| `.T`, `.transpose`, `np.swapaxes` | Swap rows and columns; reorder axes. | 5 | L2, D1, L3, L6, N3, N6, N7, N8 and 7 more | <https://numpy.org/doc/stable/reference/generated/numpy.transpose.html> |
+| `np.stack`, `np.vstack`, `np.hstack`, `np.column_stack` | Join arrays along a new axis, on top of each other, side by side, or as columns. | 5 | M1, L2, D1, L4, L6, N3, N7, N8, T6 | <https://numpy.org/doc/stable/reference/generated/numpy.stack.html> |
+| `a @ b` | Dot product and matrix product; on arrays with more axes, a product for every leading index. | 6 | M1, M3, L2, D1, L3, L4, L6, N1 and 14 more | <https://numpy.org/doc/stable/reference/generated/numpy.matmul.html> |
+| `np.outer` | Every entry of one vector times every entry of another, as a table. | 6 | N6, F6 | <https://numpy.org/doc/stable/reference/generated/numpy.outer.html> |
+| `np.linalg.norm` | The length of a vector. | 6 | M1, L4, L6, N5, N6, F4, F5, F6 | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.norm.html> |
+| `np.linalg.svd` | Split a matrix into its strongest directions, strongest first. | 6 | L6, N5 | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html> |
+| `np.allclose` | Are two arrays equal up to rounding error? | 6 | T4, F1 | <https://numpy.org/doc/stable/reference/generated/numpy.allclose.html> |
+| `np.random.default_rng(seed)` | A random generator that gives the same numbers on every run. | 7 | M3, L1, D1, L4, L5, L6, L7, N3 and 13 more | <https://numpy.org/doc/stable/reference/random/generator.html> |
+| `rng.normal`, `rng.uniform`, `rng.random` | Draw from a bell curve; evenly between two limits; evenly between 0 and 1. | 7 | L1, D1, L4, L5, L6, L7, N3, N6 and 11 more | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.normal.html> |
+| `rng.integers` | Draw whole numbers. | 7 | D1, L5, N3, N7, N8, T6, G6 | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.integers.html> |
+| `rng.choice(n, p=...)` | Pick positions with given probabilities. This is sampling. | 7 | M3, D1, L5, L6, T5, T6 | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.choice.html> |
+| `rng.permutation` | A shuffled order. | 7 | D1, N3 | <https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.permutation.html> |
+| `np.argsort` | The positions that would sort an array. | 8 | L6, T5, F2 | <https://numpy.org/doc/stable/reference/generated/numpy.argsort.html> |
+| `np.cumsum` | A running total. | 8 | T5 | <https://numpy.org/doc/stable/reference/generated/numpy.cumsum.html> |
+| `np.searchsorted` | Where a value would slot into a sorted array. | 8 | T5 | <https://numpy.org/doc/stable/reference/generated/numpy.searchsorted.html> |
+| `np.bincount`, `np.unique` | Count how often each whole number occurs; list the distinct values. | 8 | M3, L5, L6, F2 | <https://numpy.org/doc/stable/reference/generated/numpy.bincount.html> |
+
+Seventeen more features appear on only a few pages. They are not part of the
+nine builds. Each is explained in a sentence on the page that uses it (in
+that page's "Build it by hand" section) and listed here so the primer is
+complete.
+
+| Feature | In one line | Used on | Official docs |
+| --- | --- | --- | --- |
+| `np.zeros_like`, `np.ones_like`, `np.empty_like` | A new array with the same shape as an existing one. | N6, N7, N8, T5, T6, F1, F2 | <https://numpy.org/doc/stable/reference/generated/numpy.zeros_like.html> |
+| `np.concatenate` | Join arrays end to end along an existing axis (the general form of `vstack` and `hstack`). | N8 | <https://numpy.org/doc/stable/reference/generated/numpy.concatenate.html> |
+| `np.diag` | Build a matrix from a diagonal, or read the diagonal of a matrix. | N6, T3 | <https://numpy.org/doc/stable/reference/generated/numpy.diag.html> |
+| `np.tri` | A triangle of ones: the causal mask that hides future tokens. | T3, T4, T6 | <https://numpy.org/doc/stable/reference/generated/numpy.tri.html> |
+| `np.triu_indices` | The positions above the diagonal, for "every pair once". | F6 | <https://numpy.org/doc/stable/reference/generated/numpy.triu_indices.html> |
+| `np.inf`, `np.pi` | Infinity and pi as constants. | L4, N3, T3, T4 | <https://numpy.org/doc/stable/reference/constants.html> |
+| `np.isfinite`, `np.isclose` | Entry by entry: is it a real number (not infinity or missing)? Are two values equal up to rounding? | D1, F1 | <https://numpy.org/doc/stable/reference/generated/numpy.isfinite.html> |
+| `np.flatnonzero` | The positions where a condition holds. | N8 | <https://numpy.org/doc/stable/reference/generated/numpy.flatnonzero.html> |
+| `np.median`, `np.percentile` | The middle value; the value below which a given share of the data falls. | D1, G6 | <https://numpy.org/doc/stable/reference/generated/numpy.percentile.html> |
+| `.prod()`, `.all()` | Multiply all entries together; are all entries True? | M3, N8 | <https://numpy.org/doc/stable/reference/generated/numpy.prod.html> |
+| `np.linalg.lstsq` | Solve a least-squares fit directly. | L2 | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html> |
+| `np.linalg.qr` | Turn a random matrix into one whose columns are at right angles. | N6 | <https://numpy.org/doc/stable/reference/generated/numpy.linalg.qr.html> |
+| `np.polyfit`, `np.polyval` | Fit a polynomial to points; evaluate it. | L1 | <https://numpy.org/doc/stable/reference/generated/numpy.polyfit.html> |
+| `np.add.at(a, positions, values)` | Add into chosen positions, counting repeated positions every time. | T6 | <https://numpy.org/doc/stable/reference/generated/numpy.ufunc.at.html> |
+| `np.errstate` | Silence overflow warnings in a block that is meant to blow up. | D1 | <https://numpy.org/doc/stable/reference/generated/numpy.errstate.html> |
+| `np.float32`, `np.float64`, `np.asarray` | Number types with 32 or 64 bits; convert to an array without copying if it already is one. | T6, F5 | <https://numpy.org/doc/stable/user/basics.types.html> |
+| `np.ndarray`, `np.random.Generator` in type hints | The types of an array and of a generator, used only to annotate function signatures. | M1, M4, L1, D1, L3, L4, L5, L6 and 16 more | <https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html> |
+
+Three official guides are worth reading in full after this page:
+[NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html),
+[Indexing on ndarrays](https://numpy.org/doc/stable/user/basics.indexing.html) and
+[Broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html).
+
+Notes for the implementer:
+
+- The two tables hold 54 distinct links. I opened twelve of them while
+  writing this plan, at least one of each kind (a function page, an array
+  attribute, a generator method, a user guide and its section anchors, the
+  constants page), and all resolved to the NumPy 2.5 manual. The rest follow
+  the same URL patterns and were not opened. The site's link checker (lychee)
+  runs on the built page; fix any link it reports.
+- Add a validator rule: every `np.` name used in a program under `ai/` must
+  appear in this page's table. `scripts/numpy_features.py` (to write) scans
+  the programs the way the planning scan did and fails on a name the table
+  lacks, so the primer cannot fall behind the track.
+- The NumPy paper (`harris-2020`) gets one sentence under "Where it shows
+  up", not a card.
+
+### Try it yourself: `shape-explorer`
+
+Stage 720×360, two modes. Arrays are drawn as grids of `cell` primitives with
+their shape written above.
+
+- **Broadcast mode.** Two fields choose the shapes of `a` and `b` from short
+  lists (`(2, 3)`, `(3,)`, `(2, 1)`, `(1, 3)`, `(2,)`, `()`). Frames line the
+  two shapes up from the right, compare each pair of sizes, stretch the 1s
+  (the copied cells fade in), and show `a + b` with real numbers. When the
+  shapes do not fit, the offending pair turns rose and the caption gives
+  NumPy's actual error text and the fix.
+- **Reduce mode.** A `(3, 4)` grid. Fields: operation (sum, mean, max,
+  argmax), axis (0, 1, none), keepdims (on, off). Frames sweep along the
+  chosen axis, collapsing it, and show the result's shape.
+- Panel: the two input shapes and the output shape.
+
+Things to try: add `(2, 3)` and `(2,)` and read the error; fix it by choosing
+`(2, 1)`; subtract each row's mean from a grid using reduce mode with
+keepdims on, then turn keepdims off and predict what breaks.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m0-numpy.md](build-by-hand/m0-numpy.md) and goes on the page as
+it stands, between "Try it yourself" and "In code". Every code fragment in it
+is cut from this page's program.
+
+- **The reader ends with:** one file that uses every NumPy feature the rest of
+  the track relies on, and the habit of asking "what shape is this?" before
+  every line.
+- **Before starting:** Python lists, loops and functions. Install NumPy with
+  `pip install numpy`. Type each build into one file and call it from the
+  bottom of the file as you go.
+- **The builds:**
+  1. An array and its shape
+  2. Reaching inside: indexing and slicing
+  3. Arithmetic on whole arrays
+  4. Broadcasting
+  5. Changing shape without changing data
+  6. Dot products and matrix products
+  7. Randomness you can repeat
+  8. Sorting, ranking and counting
+  9. Why arrays and not loops
+- **Check it:** the program's full output, then one deliberate bug
+  (`(m - m.mean(axis=1, keepdims=True)).tolist()` becomes
+  `(m - m.mean(axis=1)).tolist()`) with the output it really produces.
+- **Take it further:** 3 exercises.
+
+### In code
+
+`m0_numpy.py` has one function per build and prints one labelled block for
+each. The reader is asked to cover the output and predict each line.
+
+### Where it shows up
+
+- **Everywhere in this track.** All 44 programs use NumPy or the standard
+  library and nothing else.
+- **Underneath the tools used at work.** PyTorch tensors and JAX arrays copy
+  NumPy's indexing, broadcasting and axis rules almost exactly, so everything
+  on this page transfers. pandas and scikit-learn store their data in NumPy
+  arrays.
+- **Science generally.** The NumPy paper (`harris-2020`) describes how one
+  array library came to sit under most of scientific Python.
+
+### Limits
+
+- NumPy runs on one CPU and does not compute gradients. Training real models
+  needs a framework that does both on a GPU; pages from N3 onward show the
+  matching PyTorch fragment.
+- Broadcasting hides mistakes: two shapes that happen to be compatible give
+  an answer, not an error. Print shapes while building.
+- A slice is a view. Forgetting `.copy()` is the classic silent bug.
+
+### Check yourself
+
+- *What is the shape of `np.zeros((4, 3)).sum(axis=0)`? With `keepdims=True`?*
+  `(3,)`, and `(1, 3)`.
+- *Do the shapes `(5, 1)` and `(3,)` broadcast, and to what?* Yes, to
+  `(5, 3)`: lined up from the right, 1 against 3 stretches, and the missing
+  size stretches to 5.
+- *`b = a[0]; b[0] = 7`. Has `a` changed?* Yes. `b` is a view of `a`'s first
+  row.
+- *What is the shape of `A @ B` for `A` of shape `(8, 5, 16)` and `B` of
+  shape `(16, 4)`?* `(8, 5, 4)`: `@` works on the last two axes.
 
 ---
 
@@ -106,6 +384,30 @@ the angle.
 - Things to try: make the dot product exactly 0 (perpendicular); double `b`
   and watch the dot product double while cosine stays put; find a matrix that
   undoes the shear.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m1-vectors.md](build-by-hand/m1-vectors.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a film recommender in thirty lines that scores
+  films against your taste with a dot product, then the same scores from one
+  matrix product.
+- **Before starting:** [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 1 and 6.
+- **The builds:**
+  1. Describe things as vectors
+  2. Measure agreement with a dot product
+  3. Stack the vectors into a matrix
+  4. A matrix is also a function
+  5. Make the shapes line up
+- **Check it:** the program's full output, then one deliberate bug
+  (`A, B = np.ones((2, 3)), np.ones((3, 4))` becomes
+  `A, B = np.ones((2, 3)), np.ones((4, 3))`) with the output it really
+  produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -233,6 +535,25 @@ Things to try: find where the slope is zero on each curve; on the contour map,
 notice the arrow is always perpendicular to the contour line; in the pipeline,
 change `x` and predict the final slope before stepping.
 
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m2-gradients.md](build-by-hand/m2-gradients.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a function that measures any slope by nudging, and
+  a hand-computed gradient and chain rule that it confirms.
+- **The builds:**
+  1. Measure a slope by nudging
+  2. A loss with two inputs
+  3. Check the hand-derived gradient
+  4. The chain rule
+- **Check it:** the program's full output, then one deliberate bug
+  (`return 2 * (w - 3), 4 * (b + 1)` becomes
+  `return 2 * (w - 3), 2 * (b + 1)`) with the output it really produces.
+- **Take it further:** 3 exercises.
+
 ### In code
 
 `m2_gradients.py` checks three facts by nudging: the slope of `x²` at 3 is 6,
@@ -358,6 +679,30 @@ Stage 640×340, two modes.
 
 Things to try: set one word's probability to 0 and confirm it is never drawn;
 make the condition common (30%) and watch the same test become trustworthy.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m3-probability.md](build-by-hand/m3-probability.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** five short experiments: a distribution, Bayes'
+  rule, an expected value, ten thousand samples, and the reason models work
+  with logarithms.
+- **Before starting:** [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 7 and 8.
+- **The builds:**
+  1. A distribution
+  2. Update a belief with Bayes' rule
+  3. The long-run average
+  4. Draw samples
+  5. Why everything is done in logarithms
+- **Check it:** the program's full output, then one deliberate bug
+  (`draws = rng.choice(len(words), size=10_000, p=p)` becomes
+  `draws = rng.choice(len(words), size=20, p=p)`) with the output it really
+  produces.
+- **Take it further:** 3 exercises.
 
 ### In code
 
@@ -496,6 +841,29 @@ Things to try: make prediction equal truth (gap goes to 0, cross-entropy does
 not); put 1% on the true outcome and watch the loss explode; flatten the truth
 to 25/25/25/25 and see entropy reach its maximum of 2 bits.
 
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m4-entropy.md](build-by-hand/m4-entropy.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** three small functions that score any prediction,
+  and the one-line loss that trains every classifier and language model in
+  this track.
+- **Before starting:** M3. [NumPy for this track](build-by-hand/m0-numpy.md),
+  build 2 (masks).
+- **The builds:**
+  1. Surprise
+  2. Entropy: average surprise
+  3. Cross-entropy: average surprise with the wrong beliefs
+  4. Score two forecasters
+  5. The loss used everywhere
+- **Check it:** the program's full output, then one deliberate bug
+  (`bad = np.array([0.1, 0.1, 0.8])` becomes
+  `bad = np.array([0.0, 0.2, 0.8])`) with the output it really produces.
+- **Take it further:** 3 exercises.
+
 ### In code
 
 `m4_entropy.py` prints the numbers quoted above. Note the last two lines: the
@@ -621,6 +989,25 @@ amber. Right: loss-versus-step curve.
 Things to try: find the largest learning rate that still converges on the
 bowl; on the ravine, compare steps-to-converge for Plain and Momentum; start
 on the ridge between the two valleys and move the start by a hair.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/m5-gradient-descent.md](build-by-hand/m5-gradient-descent.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** the training loop behind every model in this
+  track, in six lines, and a feel for the one setting that makes or breaks it.
+- **Before starting:** M2.
+- **The builds:**
+  1. A loss and its gradient
+  2. Walk downhill
+  3. Try four step sizes
+- **Check it:** the program's full output, then one deliberate bug
+  (`w, b = w - lr * gw, b - lr * gb` becomes
+  `w, b = w + lr * gw, b + lr * gb`) with the output it really produces.
+- **Take it further:** 3 exercises.
 
 ### In code
 

@@ -1,9 +1,12 @@
 # Section 4: neural networks
 
-Six pages. N1 to N3 are the core: what a network is, how it learns, how
+Eight pages. N1 to N3 are the core: what a network is, how it learns, how
 training behaves in practice. N4 (vision) is a side branch that also
-introduces residual connections, which the transformer needs. N5 and N6 set up
-the exact problem that attention solves in section 5.
+introduces residual connections, which the transformer needs. N5 gives words
+their vectors. N6 to N8 are the recurrent path: a network with a memory, the
+gated cells that fixed its forgetting (LSTM and GRU), and the stacked,
+bidirectional and encoder-decoder arrangements that set up the exact problem
+attention solves in section 5.
 
 ---
 
@@ -132,6 +135,28 @@ target function. Right: a diagram of the network with weights on the edges.
 Things to try: solve AND by hand with three sliders; convince yourself XOR
 cannot be done with one neuron; in hidden mode, move one hidden line and watch
 the points move in the right-hand plot.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n1-perceptron.md](build-by-hand/n1-perceptron.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a single artificial neuron that learns AND and OR
+  from its mistakes, fails on XOR, and a two-layer network, wired by hand,
+  that solves it.
+- **Before starting:** L3. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 3 and 6.
+- **The builds:**
+  1. A neuron that fires or does not
+  2. Learn from mistakes
+  3. Three problems
+  4. Why XOR fails, and the fix
+- **Check it:** the program's full output, then one deliberate bug
+  (`w += error * x` becomes `w -= error * x`) with the output it really
+  produces.
+- **Take it further:** 3 exercises.
 
 ### In code
 
@@ -285,6 +310,29 @@ carrying two numbers each, the value above (forward) and the gradient below
 Things to try: predict each gradient before stepping; set `b = 0` in the first
 scenario and explain why `dL/da` becomes 0; in "A value used twice", check the
 answer against the formula `2a + 1`.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n2-backpropagation.md](build-by-hand/n2-backpropagation.md) and
+goes on the page as it stands, between "Try it yourself" and "In code". Every
+code fragment in it is cut from this page's program.
+
+- **The reader ends with:** a sixty-line engine that computes the gradient of
+  any expression built from add, multiply and tanh, and a neural network that
+  learns XOR with it.
+- **Before starting:** M2 (the chain rule) and M5.
+- **The builds:**
+  1. A number that remembers where it came from
+  2. Teach each operation its own derivative
+  3. Run the chain rule backwards
+  4. Check it by hand
+  5. Build a network out of Values
+  6. Train it
+- **Check it:** the program's full output, then one deliberate bug
+  (`self.grad += other.data * out.grad` becomes
+  `self.grad += self.data * out.grad`) with the output it really produces.
+- **Take it further:** 5 exercises.
 
 ### In code
 
@@ -450,6 +498,39 @@ Things to try: "All zeros" (nothing learns: explain why); learning rate "Too
 high" (loss jumps around or diverges); noise 30% with width 64 (clear
 overfitting), then turn on weight decay; width 4 (underfits: the boundary
 cannot curl enough).
+
+### Getting the data ready
+
+- **Standardise the inputs** (D1). Networks train poorly when inputs are far from the range −1 to 1; the program divides its coordinates by 3.5 for this reason.
+- **Shuffle every epoch.** If the rows arrive sorted by class, each batch pushes the weights in one direction and training oscillates.
+- **Feed mini-batches.** A **mini-batch** is a small random group of rows used for one update. Sizes of 16 to 256 are typical: large enough for a steady gradient, small enough for many updates per pass.
+- **Hold out a validation set** before training starts. Early stopping on this page depends on it, and it must not overlap the test set.
+- **More data beats a cleverer network.** If the training curve and the validation curve are far apart, collect more examples or augment them (N4) before adding layers.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n3-training.md](build-by-hand/n3-training.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a real training run: a network with two hidden
+  layers and a hand-written backward pass, mini-batches, a validation set, and
+  the moment where more training starts to hurt.
+- **Before starting:** N2 and L1. [NumPy for this
+  track](build-by-hand/m0-numpy.md), builds 4, 6 and 7.
+- **The builds:**
+  1. A problem that needs a network
+  2. The network and its forward pass
+  3. The backward pass, by hand
+  4. Measure on data it did not train on
+  5. Realistic data: small and noisy
+  6. The training loop
+- **Check it:** the program's full output, then one deliberate bug
+  (`self.W = [rng.normal(0, np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]`
+  becomes `self.W = [np.zeros((a, b)) for a, b in zip(sizes, sizes[1:])]`)
+  with the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -635,6 +716,37 @@ Things to try: apply the vertical-edge filter to a horizontal edge (no
 response); shift the image and watch the feature map shift; paint a pattern
 and design a filter that finds it.
 
+### Getting the data ready
+
+- **One size, one scale.** Resize or crop every image to the size the network expects, scale pixel values from 0 to 255 down to 0 to 1, then subtract the mean and divide by the spread of each colour channel, computed on the training images.
+- **Invent variation that does not change the label.** Flip the image left to right, crop it slightly off-centre, shift its brightness. A cat is still a cat. Creating extra training examples this way is **data augmentation**, and it is the cheapest accuracy available in vision. Do not flip digits or text.
+- **Check the labels.** Large image sets contain a few percent of wrong labels. Looking at the examples the network gets most wrong finds them quickly.
+- **Split by source.** Frames from one video, or photos of one patient, go on the same side of the split.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n4-convolution.md](build-by-hand/n4-convolution.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a convolution and a pooling layer written as
+  loops, applied to an image with an edge in it, and the arithmetic that
+  explains why vision models are built this way.
+- **Before starting:** N1. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 2 and 5.
+- **The builds:**
+  1. Slide a small filter across the image
+  2. Shrink the map
+  3. Detect an edge
+  4. Move the edge
+  5. Count the weights
+- **Check it:** the program's full output, then one deliberate bug
+  (`vertical_edge = np.array([[-1.0, 0, 1], [-1, 0, 1], [-1, 0, 1]])` becomes
+  `vertical_edge = np.array([[-1.0, -1, -1], [0, 0, 0], [1, 1, 1]])`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `n4_cnn.py`: edge response `[0, 3, 3, 0]`; after shifting the edge one pixel,
@@ -786,6 +898,37 @@ together with the full vectors so similarities are exact).
 Things to try: find which words cluster and why (animals, people, royalty,
 actions); try an analogy that fails and say why (the corpus is tiny).
 
+### Getting the data ready
+
+- **The corpus is the model.** Word vectors record which words keep company in the text you give them. Vectors learned from news will not know your product names; vectors learned from support tickets will.
+- **Decide what a word is.** Lower-case or not, how punctuation is split off, whether "don't" is one word or two. The choice must be the same when the vectors are used.
+- **Drop the rarest words.** A word seen twice has no reliable company. Set a minimum count and map everything below it to one "unknown" token.
+- **Tame the commonest words.** "the" co-occurs with everything and says little. The program removes a short list of filler words; word2vec instead randomly skips very frequent words while training.
+- **Choose the window.** A window of two words each side captures grammar-like similarity; ten each side captures topic.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n5-embeddings.md](build-by-hand/n5-embeddings.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** word vectors built from nothing but a few
+  sentences, in which king lands next to queen and dog next to cat.
+- **Before starting:** M1. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 3, 4 and 6.
+- **The builds:**
+  1. A small corpus
+  2. Words to numbers
+  3. Count who appears near whom
+  4. Keep only the surprising co-occurrences
+  5. Compress each row
+  6. Ask it questions
+- **Check it:** the program's full output, then one deliberate bug
+  (`vectors = u[:, :5] * s[:5]` becomes `vectors = u[:, :1] * s[:1]`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `n5_embeddings.py` builds the co-occurrence table, keeps pairs that co-occur
@@ -825,92 +968,325 @@ billions of words.
 
 ---
 
-## N6. Recurrent networks and seq2seq
+## N6. Recurrent networks
 
 | Field | Value |
 | --- | --- |
 | URL | `/ai/neural-networks/recurrent-networks/` |
 | Level, time | Intermediate, 20 min |
 | Builds on | N2, N5 |
-| Leads to | T3 (motivation) |
+| Leads to | N7 |
 | Program | `code/n6_rnn.py` |
 | Visual | `rnn-unroll` (tier 1) |
-| Papers | `hochreiter-1997`, `sutskever-2014` |
-| Description | Before transformers, sequences were read one step at a time by a network with a memory. See how that works, why the memory fades, how LSTMs patched it, and the bottleneck that led directly to attention. |
+| Papers | `elman-1990`, `pascanu-2012` |
+| Description | Before transformers, sequences were read one step at a time by a network with a memory. Build one that reads text character by character, train it by hand, and measure why its memory fades with distance. |
 
 ### The problem
 
 A sentence has an order and no fixed length. A plain network takes a
-fixed-size input and has no notion of "earlier". To translate "the cat that
-the dogs chased was tired", something must remember "cat" across five words
-to choose "was" and not "were".
+fixed-size input and has no notion of "earlier". To finish "the dog sat on
+the ..." with "rug" and "the cat sat on the ..." with "mat", something must
+remember an animal it read fifteen characters ago, across text that is
+identical in both sentences.
 
 ### Building the idea
 
-**Step 1: a network with a memory.** Keep a vector, the **hidden state**. At
-each step, combine the current word's embedding with the previous hidden
-state through one layer, producing the new hidden state:
-`h = tanh(W_x · x + W_h · h_previous)`. The same weights are used at every
-step. After the last word, the hidden state is a summary of everything read.
+**Step 1: a network with a memory.** Keep a vector, the **hidden state**: the
+network's memory of what it has read so far. At each step, combine the
+current input with the previous hidden state through one layer, producing the
+new hidden state: `h = tanh(W_x · x + W_h · h_previous)`. The same weights
+are used at every step. A network whose output loops back as its own input is
+called **recurrent**, and this one is a recurrent neural network (RNN).
 
-**Step 2: unroll it in your head.** Processing 50 words is a 50-layer network
-that shares its weights across layers, with a new input arriving at each.
-Backpropagation runs through all 50 steps ("through time").
+**Step 2: predict at every step.** A second matrix turns the hidden state
+into scores for the next character, and a softmax (L3) turns scores into
+probabilities. The loss is the average surprise at the true next character,
+the cross-entropy of M4.
 
-**Step 3: the memory fades.** The gradient that connects step 50's error to
-step 1's input passes through 49 multiplications by roughly the same factor.
-Slightly below 1 and it vanishes: `0.9⁵⁰ = 0.005`. Slightly above and it
-explodes: `1.1⁵⁰ = 117`. The program measures it on a real RNN: with small
-weights, the influence of step 1 on step 50 is 10⁻²⁵; even with carefully
-chosen weights, 10⁻¹⁰. The network cannot learn long-range connections
-because no learning signal survives the trip.
+**Step 3: unroll it in your head.** Processing 24 characters is a 24-layer
+network that shares its weights across layers, with a new input arriving at
+each layer. Backpropagation (N2) runs through all 24 steps in reverse. At
+each step the hidden state receives blame from two places: this step's
+prediction, and every later step. Running backpropagation over the steps of a
+sequence is called **backpropagation through time**. Because the weights are
+shared, their gradients add up over the steps.
 
-**Step 4: LSTM, a memory with gates.** Add a second state, the **cell**, that
-is carried forward by *addition*, not by repeated squashing: `cell = keep ×
-old_cell + write × new_content`. Three small learned **gates** (each a
-sigmoid layer giving numbers between 0 and 1) decide how much to keep, how
-much to write and how much to reveal. When "keep" is near 1, information and
-gradients pass through many steps almost untouched. In the program, carrying
-90% forward keeps step 1's influence at 0.14 after 50 steps. It is the same
-trick as the residual connection in N4: an additive path.
+**Step 4: it works on a short link.** The program trains on forty short
+sentences. The loss per character falls from 1.66 to 0.033, and the network
+completes "the cat sat on the " with "mat." and "the dog sat on the " with
+"rug.". It learned a connection across fifteen steps from gradients alone.
+The loss cannot reach zero: nothing predicts which animal starts the next
+sentence, and that coin flip costs `ln 2 / 24 = 0.029` per character.
 
-**Step 5: sequence to sequence.** For translation, use two RNNs. The
-**encoder** reads the source sentence and ends with a hidden state. The
-**decoder** starts from that state and generates the translation one word at
-a time, feeding each output back in as the next input. In 2014 this matched
-the best hand-built translation systems.
+**Step 5: the memory fades.** The gradient that connects step 50's error to
+step 1 passes through 49 multiplications by roughly the same factor. Slightly
+below 1 and it vanishes: `0.9⁵⁰ = 0.005`. Slightly above 1 and it explodes:
+`1.1⁵⁰ = 117`. The program measures it on a real RNN: with small weights, the
+influence of step 1 on step 50 is about 10⁻²⁴; even with carefully chosen
+weights, 10⁻⁹. This shrinking is the **vanishing gradient**. The network
+cannot learn long-range connections because no learning signal survives the
+trip. Fifteen steps is already at the edge: about one training run in three
+never learns the cat-and-dog link.
 
-**Step 6: the bottleneck.** The whole source sentence, 5 words or 50, has to
-fit into one fixed-size vector, and the decoder sees nothing else. Quality
-fell off sharply for long sentences. There is also a speed problem: step 50
-cannot start until step 49 is done, so RNNs cannot use a GPU's parallelism
-within a sequence.
+**Step 6: the opposite failure has a cheap fix.** When the factor is above 1
+the gradient occasionally becomes enormous and one update wrecks the weights.
+Limiting the size of the gradient before each update is called **gradient
+clipping**. It cures explosions and does nothing for vanishing.
 
-**Step 7: the question that leads to the next section.** What if the decoder
-could look back at *every* encoder state, and choose which ones matter for
-the word it is producing now? That is attention.
+**Step 7: a hint of the cure.** The last row of the program's table carries
+90% of the old memory forward untouched at each step. Step 1's influence at
+step 50 is then 0.14 instead of 10⁻²⁴. The next page builds that idea
+properly.
 
 ### Pseudocode
 
 ```text
-rnn(words):
-    h = zeros
-    for each word:
-        h = tanh(W_x · embed(word) + W_h · h)
-    return h
+rnn_step(x, h):
+    h = tanh(W_x · x + W_h · h)              # new memory from input and old memory
+    probabilities = softmax(W_y · h)         # guess the next item
+    return h, probabilities
 
+train_on(sequence):
+    h = zeros
+    for each position t:                     # forward, remembering every h
+        h, p = rnn_step(sequence[t], h)
+        loss += -log(p[sequence[t + 1]])
+    blame_from_later = zeros
+    for each position t, last to first:      # backward through time
+        blame = blame_from_prediction(t) + blame_from_later
+        add this step's share to the gradients of W_x, W_h, W_y
+        blame_from_later = blame passed back through tanh and W_h
+    clip the gradients, then update the weights
+```
+
+### The papers
+
+`elman-1990`, "Finding Structure in Time".
+
+- **The problem they had.** Networks of the time needed fixed-size input, so
+  time had to be faked by sliding a window over the sequence.
+- **The idea.** Feed the hidden layer's previous values back in as extra
+  input, so the network carries its own context. Trained only to predict the
+  next word, the hidden states grouped words into nouns and verbs without
+  being told about grammar.
+- **What to read.** The introduction and the word-prediction experiment.
+- **What it changed.** It made "predict the next item, and structure appears
+  in the hidden state" a research programme. Every language model in this
+  track is a descendant of that sentence.
+
+`pascanu-2012`, "On the difficulty of training recurrent neural networks".
+
+- **The problem they had.** RNNs were known to be hard to train and the
+  reasons were folklore.
+- **The idea.** Work out exactly when gradients vanish or explode (it depends
+  on the size of the recurrent matrix's largest stretch factor), and fix
+  explosions by scaling the gradient down whenever its length exceeds a
+  threshold.
+- **What to read.** Sections 1 and 2 and the clipping algorithm; skip the
+  dynamical-systems section.
+- **What it changed.** Gradient clipping became standard in every sequence
+  model, transformers included. The program clips each entry to ±5, the
+  simplest variant; the paper's version rescales the whole gradient and keeps
+  its direction.
+
+### Try it yourself: `rnn-unroll`
+
+Stage 720×380. A sentence along the bottom; above each character or word, a
+box for the hidden state at that step, drawn as a strip of `cell`s; arrows
+between consecutive states.
+
+- **Read mode.** Frames step through the sentence: the current input is
+  amber, its state is computed from the input and the previous state (two
+  incoming arrows light up), and a `bars` chart shows the predicted next
+  character.
+- **Blame mode.** After the forward pass, frames walk backward: an arrow from
+  each prediction's error into its state, and an arrow from the later state.
+  Caption at each step names the two sources of blame.
+- **Memory mode.** A bar under each step shows how much of step 1's influence
+  remains (computed as in the program, log scale). Field: weights (Small,
+  Careful, Carry 90%). Field: length (10 to 50). With Small the bars shrink
+  to nothing in a dozen steps; with Carry 90% they persist.
+- Panel: influence of the first step at the last step.
+
+Things to try: in memory mode set length to 50 on Small and find the step
+where influence drops below one in a million; switch to Carry 90%; in blame
+mode, count how many multiplications separate the last error from the first
+state.
+
+### Getting the data ready
+
+- **Text becomes a sequence of ids.** Build the list of distinct characters (or tokens, T2) and replace each by its position in the list.
+- **Cut the text into training sequences.** Backpropagating through a whole book is impossible, so the text is cut into pieces of a fixed number of steps and the backward pass stops at each cut. The program uses one sentence per piece.
+- **Decide what the memory starts with.** Start each piece from a blank hidden state, as the program does, or carry the state over from the previous piece when pieces are consecutive.
+- **Order matters within a sequence and must not matter between them.** Shuffle the sequences, never the steps.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n6-recurrent-networks.md](build-by-hand/n6-recurrent-networks.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** a network that reads text one character at a time
+  and learns, by gradients you compute yourself, that "the dog sat on the"
+  ends in "rug"; then a measurement of why that memory fades with distance.
+- **Before starting:** N2 and N3 (backward passes), M4 (cross-entropy). [NumPy
+  for this track](build-by-hand/m0-numpy.md), builds 2 and 6.
+- **The builds:**
+  1. Text whose ending depends on its beginning
+  2. The weights
+  3. One step: read a character, update the memory
+  4. Forward through a sentence, then backward
+  5. Train
+  6. Generate
+  7. Measure how far back the network can see
+- **Check it:** the program's full output, then one deliberate bug
+  (`dh = P["Wy"].T @ d_scores + dh_later` becomes `dh = P["Wy"].T @ d_scores`)
+  with the output it really produces.
+- **Take it further:** 4 exercises.
+
+### In code
+
+`n6_rnn.py` trains the character model, prints the two completions, then
+prints the size of the Jacobian (the table of sensitivities of one state to
+another) from step 1 to steps 10, 25 and 50 for three configurations.
+
+### Where it shows up
+
+- **Historically everywhere:** text prediction, speech recognition and
+  handwriting recognition were RNN territory from about 2013 to 2018.
+- **Today:** small on-device models and streaming signals with tight latency
+  and memory limits, where one cheap step per input matters. State-space
+  models such as Mamba (F7) revive the "running state" idea with modern
+  training.
+- **Conceptually:** an LLM generating token by token with a KV cache (F1) has
+  the same outer loop. What changed is that it can look at everything so far
+  instead of a single state.
+
+### Limits
+
+- Sequential by construction: step 50 cannot start until step 49 is done, so
+  there is no parallelism across time steps.
+- Vanishing gradients put long-range connections out of reach. Gates (N7)
+  push the limit out; they do not remove it.
+- The fixed-size state must hold everything worth remembering (N8 measures
+  what that costs).
+
+### Check yourself
+
+- *Why do gradients vanish in a plain RNN and not in a 3-layer network?* The
+  gradient is multiplied by a similar factor once per time step; over 50
+  steps a factor slightly below 1 shrinks to nearly zero.
+- *At each step of backpropagation through time, where does a hidden state's
+  blame come from?* From that step's own prediction error and from all later
+  steps, passed back through the recurrent matrix.
+- *What does gradient clipping fix, and what does it not?* It stops rare huge
+  gradients from wrecking the weights. It cannot restore a gradient that has
+  shrunk to nothing.
+- *Why can the loss on the cat-and-dog text never reach zero?* The first
+  animal of each sentence is random, so no model can predict it.
+
+---
+
+## N7. LSTM and GRU
+
+| Field | Value |
+| --- | --- |
+| URL | `/ai/neural-networks/lstm-and-gru/` |
+| Level, time | Intermediate, 25 min |
+| Builds on | N6 |
+| Leads to | N8 |
+| Program | `code/n7_lstm_gru.py` |
+| Visual | `gated-cell` (tier 1) |
+| Papers | `hochreiter-1997`, `cho-2014`; in a sentence: `gers-2000`, `greff-2015`, `jozefowicz-2015` |
+| Description | A plain recurrent network rewrites its whole memory at every step, so it forgets. Give the memory gates that decide what to keep, write and reveal, build the two classic designs by hand, and test all three on a task that needs remembering. |
+
+### The problem
+
+N6 ended with a measurement: in a plain RNN the influence of step 1 on step
+50 is practically zero. The cause is in one line, `h = tanh(W_h · h + ...)`.
+Every step pushes the whole memory through a matrix and a squashing function,
+so nothing passes through untouched. We want a memory that can hold a value
+for as long as it is needed and change it only on purpose.
+
+### Building the idea
+
+**Step 1: carry memory forward by addition.** Keep a second vector, the
+**cell state**, and update it with `cell = keep × cell + write × new_content`.
+When `keep` is 1 and `write` is 0, the cell passes through a step unchanged,
+and so does the gradient going the other way. It is the same trick as the
+residual connection in N4: an additive path.
+
+**Step 2: let the network decide, with gates.** `keep` and `write` should
+depend on what is being read. A **gate** is a small layer ending in a sigmoid,
+so each of its outputs is a number between 0 and 1, used as a dial that
+multiplies something else. The gates see the current input and the previous
+hidden state, and they are learned like any other weights.
+
+**Step 3: the LSTM.** The **long short-term memory** cell has three gates.
+The **forget gate** `f` scales the old cell (the `keep` above). The **input
+gate** `i` scales the new content `g`. The **output gate** `o` decides how
+much of the cell is revealed as the hidden state that the rest of the network
+sees:
+
+```text
+cell   = f × cell + i × g
+hidden = o × tanh(cell)
+```
+
+**Step 4: why the gradient survives.** Going back one step, the blame on the
+cell is multiplied by `f` and by nothing else: no weight matrix, no tanh
+slope. If the network holds `f` near 1, blame crosses a hundred steps almost
+intact. The forget gate's bias is started positive so that remembering is
+the default and forgetting has to be learned.
+
+**Step 5: the GRU, the same idea with fewer parts.** The **gated recurrent
+unit** has no separate cell. One gate, `keep`, does two jobs: what is not
+kept is overwritten, `h = keep × h + (1 − keep) × candidate`. A second gate,
+`reset`, decides how much of the old memory the candidate may look at. Two
+gates instead of three, three quarters of the LSTM's weights, and usually
+about the same accuracy.
+
+**Step 6: test it on a task that needs memory.** Show a network one of eight
+symbols, then N steps of noise, then ask which symbol came first. The program
+trains each cell three times from different random starts:
+
+| Noise steps | Plain RNN | GRU | LSTM |
+| --- | --- | --- | --- |
+| 5 | solved 3 of 3 | solved 3 of 3 | solved 3 of 3 |
+| 30 | solved 1 of 3 | solved 3 of 3 | solved 3 of 3 |
+
+At 30 steps the plain cell succeeds only with a lucky start. The price of the
+gates is size: for 32 hidden units the plain cell has 1,568 weights, the GRU
+4,704 and the LSTM 6,272.
+
+**Step 7: prove the gradients before trusting the result.** A hand-written
+backward pass that is slightly wrong often still trains, only worse. The
+program compares each backward pass with a direct measurement (nudge a
+weight, see how the loss moves); the two agree to seven decimal places.
+This **gradient check** is the habit to take away from the page.
+
+### Pseudocode
+
+```text
 lstm_step(x, h, cell):
-    keep, write, reveal = three gates, each sigmoid(layer(x, h))
-    cell = keep * cell + write * tanh(layer(x, h))     # additive memory
-    h = reveal * tanh(cell)
+    f = sigmoid(layer_f(x, h))        # forget gate: how much old memory to keep
+    i = sigmoid(layer_i(x, h))        # input gate: how much new content to write
+    o = sigmoid(layer_o(x, h))        # output gate: how much to reveal
+    g = tanh(layer_g(x, h))           # the new content
+    cell = f * cell + i * g           # additive memory
+    h = o * tanh(cell)
     return h, cell
 
-translate(source):
-    state = encoder_rnn(source)                # everything squeezed into one vector
-    word = START
-    until word is END:
-        word, state = decoder_step(word, state)
-        emit word
+gru_step(x, h):
+    keep  = sigmoid(layer_k(x, h))
+    reset = sigmoid(layer_r(x, h))
+    candidate = tanh(layer_c(x, reset * h))
+    return keep * h + (1 - keep) * candidate
+
+gradient_check(weight):
+    slope_measured = (loss(weight + tiny) - loss(weight - tiny)) / (2 * tiny)
+    compare with the slope the backward pass computed
 ```
 
 ### The papers
@@ -925,75 +1301,339 @@ translate(source):
 - **What to read.** Sections 1 and 4. The notation is heavy; a modern
   textbook diagram alongside helps.
 - **What it changed.** For twenty years the LSTM was the sequence model: it
-  ran Google Translate, Siri's speech recognition and predictive keyboards.
+  ran machine translation, speech recognition and predictive keyboards. The
+  original had no forget gate. That was added three years later
+  (`gers-2000`) and turned out to be the most important part (`greff-2015`).
 
-`sutskever-2014`, "Sequence to Sequence Learning with Neural Networks".
+`cho-2014`, "Learning Phrase Representations using RNN Encoder-Decoder for
+Statistical Machine Translation".
 
-- **The idea.** One LSTM encodes the input into a vector, another decodes the
-  output from it. No hand-built linguistic pipeline. A detail that helped:
-  feeding the source sentence in reverse, which shortens the distance between
-  matching words.
-- **What to read.** Sections 1 to 3; it is eight pages.
-- **What it changed.** It showed a single neural network could do translation
-  end to end, and it exposed the fixed-vector bottleneck that attention then
-  removed.
+- **The problem they had.** They wanted a recurrent unit for translation that
+  was simpler to implement and compute than the LSTM.
+- **The idea.** Merge the cell and the hidden state and use two gates. The
+  same paper introduced the encoder-decoder arrangement that N8 builds.
+- **What to read.** Section 2 (three pages).
+- **What it changed.** The GRU became the default "small LSTM". Later
+  comparisons found neither consistently better, and that starting the LSTM's
+  forget bias at 1 closes most of the gap (`jozefowicz-2015`). The program
+  starts it at 3 because its training run is very short.
 
-### Try it yourself: `rnn-unroll`
+### Try it yourself: `gated-cell`
 
-Stage 720×380. A sentence along the bottom; above each word, a box for the
-hidden state at that step, drawn as a strip of `cell`s; arrows between
-consecutive states.
+Stage 720×400. The cell state runs left to right across the top as a
+conveyor belt of `cell` primitives, one box per time step. Below each step:
+three dials for forget, input and output, and the hidden state.
 
-- **Read mode.** Frames step through the sentence: the current word is amber,
-  its state is computed from the word and the previous state (two incoming
-  arrows light up).
-- **Memory mode.** A bar under each step shows how much of word 1's influence
-  remains (computed as in the program, log scale). Field: cell type (Plain
-  RNN, Gated). With Plain the bars shrink to nothing in a dozen steps; with
-  Gated they persist. Field: sentence length (10 to 50).
-- **Translate mode.** Encoder states on the left funnel into one highlighted
-  vector, drawn narrow; the decoder unrolls to the right from it. Caption on
-  long inputs: "Thirty words, one vector. The decoder has no other view of
-  the source."
-- Panel: influence of the first word at the last step.
+- **One step mode.** A single LSTM step with small numbers, in frames: the
+  forget dial scales the old cell, the input dial scales the new content,
+  they add, the output dial reveals part of the result. Each frame's caption
+  is the arithmetic in words.
+- **Hold a value mode.** A value is written at step 1 and noise arrives
+  afterwards. Fields: forget (0.5 to 1.0, `range`, live), input on noise
+  steps (0 to 0.5, `range`, live), length (5 to 50). The belt shows how much
+  of the first value is left at each step, and a second strip shows the
+  gradient reaching step 1 (the product of the forget values). The visual
+  computes `cell = f × cell + i × g` with the chosen dials; no trained
+  weights are needed.
+- **Cell type switch.** Plain, GRU, LSTM. Plain replaces the belt with
+  repeated `tanh(w × h)` and one `range` field for `w` (0.5 to 1.5), so the
+  reader can watch the same value vanish or blow up.
+- Panel: value remaining at the last step; gradient reaching step 1.
 
-Things to try: set length to 50 on Plain and find the step where influence
-drops below one in a million; switch to Gated; in translate mode, lengthen
-the source and consider what must be lost.
+Things to try: set forget to 0.9 and length to 50 and read off what remains;
+find the forget value that keeps half the gradient over 30 steps; switch to
+Plain and look for a `w` that neither vanishes nor explodes over 50 steps.
+
+### Getting the data ready
+
+- **Batch sequences of the same length.** A batch is one array of shape (steps, batch, features), so every sequence in it needs the same number of steps. The program generates fixed-length sequences to keep this simple.
+- **Real sequences vary in length.** Extend the short ones with a reserved filler symbol, called **padding**, and keep a mask so that padded steps contribute nothing to the loss. Grouping sequences of similar length into the same batch wastes less computation.
+- **Scale numeric sequences** such as sensor readings using statistics from the training period only (D1).
+- **For time series, split by time.** Validate on a later stretch than you train on (L7).
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n7-lstm-and-gru.md](build-by-hand/n7-lstm-and-gru.md) and goes
+on the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** three recurrent cells (plain, LSTM and GRU) with
+  hand-written forward and backward passes, a gradient check that proves the
+  backward passes right, and a memory test that shows what the gates are for.
+- **Before starting:** N6. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 2, 4 and 5.
+- **The builds:**
+  1. Shared pieces, and the plain cell again
+  2. The LSTM step: a memory carried by addition
+  3. The LSTM backward pass
+  4. The GRU: the same idea with fewer parts
+  5. One loop for any cell
+  6. A task that needs memory
+  7. Prove the backward passes are right
+  8. Train and compare
+- **Check it:** the program's full output, then one deliberate bug
+  (`np.hstack([dc * g * i * (1 - i),` becomes
+  `np.hstack([dc * g * i * (1 + i),`) with the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
-`n6_rnn.py` computes the size of the Jacobian from step 1 to steps 10, 25 and
-50 for three configurations.
+`n7_lstm_gru.py` writes the three cells as interchangeable triples (make
+weights, step forward, step backward), checks each backward pass against a
+measured slope, then runs the memory task at 5 and 30 noise steps. It is the
+slowest program in the track at about twelve seconds.
 
 ### Where it shows up
 
-- **Historically everywhere:** machine translation, speech recognition,
-  handwriting recognition, text prediction, from about 2014 to 2018.
-- **Today:** small on-device models and streaming signals with tight latency
-  and memory limits. State-space models such as Mamba (F7) revive the
-  "running state" idea with modern training.
-- **Conceptually:** an LLM generating token by token with a KV cache (F1)
-  has the same outer loop; what changed is that it can look at everything so
-  far instead of a single state.
+- **Machine translation, 2016.** Google Translate's first neural system was
+  a stack of eight LSTM layers on each side (N8 covers the arrangement).
+- **Speech and handwriting.** Phone keyboards, dictation and voice assistants
+  ran on LSTMs through the late 2010s.
+- **Time series today.** Sensor streams, demand forecasting and anomaly
+  detection still use GRUs and LSTMs where data is small and steps are cheap.
+- **Inside the transformer, as an idea.** The residual stream of T4 is the
+  same additive path, applied across layers instead of across time.
 
 ### Limits
 
-- Sequential by construction: no parallelism across time steps, so training
-  on long sequences is slow.
-- Long-range dependencies remain hard even with gates.
-- The fixed-size state is a bottleneck for anything that needs to recall
-  details.
+- Still one step at a time: no parallelism across a sequence, so training on
+  long text is slow.
+- Long memory becomes possible, not guaranteed. In practice LSTMs use a few
+  hundred steps of context well; an LLM uses hundreds of thousands of tokens.
+- Three or four times the weights and computation of a plain cell per step.
+- Everything remembered must still fit in one fixed-size state.
 
 ### Check yourself
 
-- *Why do gradients vanish in a plain RNN and not in a 3-layer network?* The
-  gradient is multiplied by a similar factor once per time step; over 50
-  steps a factor slightly below 1 shrinks to nearly zero.
-- *What do an LSTM's cell and a ResNet's shortcut have in common?* Both carry
-  information forward by addition, giving gradients a path that is not
-  repeatedly squashed.
-- *In encoder-decoder translation, what limits quality on long sentences?*
-  The entire source must be compressed into one fixed-size vector.
-- *Why can an RNN not process the words of a sentence in parallel?* Each
-  step's input includes the previous step's output.
+- *Which line of the LSTM lets a gradient survive many steps, and why?*
+  `cell = f × cell + i × g`. Going backward, the cell's blame is multiplied
+  only by `f`, which the network can hold near 1.
+- *What is a gate?* A layer ending in a sigmoid whose outputs, between 0 and
+  1, multiply another value to let more or less of it through.
+- *How does a GRU get by with one fewer gate?* It ties writing to forgetting:
+  whatever fraction of the memory is not kept is replaced by new content.
+- *Your hand-written backward pass trains, but slowly. What do you run before
+  touching the learning rate?* A gradient check: compare the computed
+  gradient with a measured slope for a few weights.
+
+---
+
+## N8. Sequence to sequence
+
+| Field | Value |
+| --- | --- |
+| URL | `/ai/neural-networks/sequence-to-sequence/` |
+| Level, time | Intermediate, 20 min |
+| Builds on | N7 |
+| Leads to | T3 (motivation) |
+| Program | `code/n8_seq2seq.py` |
+| Visual | `seq2seq-bottleneck` (tier 2) |
+| Papers | `sutskever-2014`, `schuster-1997`; in a sentence: `cho-2014`, `peters-2018` |
+| Description | Recurrent cells are building blocks. Stack them, run them in both directions, and pair an encoder with a decoder to turn one sequence into another. Then measure the bottleneck that led directly to attention. |
+
+### The problem
+
+One recurrent cell reading left to right gives one memory per step. Real
+tasks ask for more. Labelling each word of a sentence needs the words on both
+sides. Translation needs an output of a different length from the input, in a
+different order. How are cells combined to do that, and what breaks?
+
+### Building the idea
+
+**Step 1: stack layers.** Feed the sequence of hidden states from one
+recurrent layer into a second as its input sequence. In the program, six
+steps of 9 numbers become six steps of 16, then six steps of 16 again. Lower
+layers tend to track short-range detail and higher layers longer structure.
+Several layers on top of each other are called a **stacked** (or deep) RNN.
+
+**Step 2: read in both directions.** At word 3, a left-to-right network
+knows nothing about word 4. When the whole input is available up front, run a
+second network right to left and join the two memories at each position. The
+result is a **bidirectional** RNN. The program shows the difference directly:
+change the input at position 4 and, with one direction, only the outputs at
+positions 4 and 5 move; with both, every position moves. A bidirectional
+network cannot generate text, because while generating there is no right-hand
+side to read yet.
+
+**Step 3: encoder and decoder.** To turn one sequence into another, use two
+networks. The **encoder** reads the source, and its final memory becomes the
+starting memory of the **decoder**, which writes the output one item at a
+time, feeding each output back in as its next input. This arrangement is
+**sequence to sequence** (seq2seq). In 2014 it matched the best hand-built
+translation systems.
+
+**Step 4: train with a teacher.** During training the decoder's input at
+each step is the correct previous item, whatever the decoder itself just
+predicted. That is **teacher forcing**. It keeps early mistakes from derailing
+the rest of the sequence while the model is still poor. When the model is
+used there is no teacher, so each prediction is fed back in; taking the
+single likeliest item each time is **greedy decoding** (T5 covers the
+alternatives).
+
+**Step 5: measure the bottleneck.** The program trains an encoder-decoder on
+the simplest possible translation, reproducing the source, and counts perfect
+copies:
+
+| Memory size | Length 4 | Length 8 | Length 12 |
+| --- | --- | --- | --- |
+| 8 numbers | 89% | 3% | 0% |
+| 32 numbers | 94% | 24% | 0% |
+
+Short sequences come through and long ones do not, and a larger memory only
+moves the cliff. The whole source, however long, has to fit through one
+fixed-size vector, and the decoder sees nothing else. This is the
+**bottleneck**.
+
+**Step 6: the question that leads to the next section.** What if the decoder
+could look back at every encoder state, and choose which ones matter for the
+item it is producing now? That is attention (T3).
+
+### Pseudocode
+
+```text
+stacked(inputs):
+    states_1 = run(layer_1, inputs)
+    states_2 = run(layer_2, states_1)          # layer 2 reads layer 1's memories
+    return states_2
+
+bidirectional(inputs):
+    forward  = run(cell_a, inputs)
+    backward = reverse(run(cell_b, reverse(inputs)))
+    return join(forward, backward) at each position
+
+translate(source):
+    state = final state of run(encoder, source)   # everything squeezed into one vector
+    item = START
+    until item is END:
+        state = decoder_step(item, state)
+        item = likeliest next item given state
+        emit item
+```
+
+### The papers
+
+`sutskever-2014`, "Sequence to Sequence Learning with Neural Networks".
+
+- **The idea.** One four-layer LSTM encodes the input into a vector, another
+  decodes the output from it. No hand-built linguistic pipeline. A detail
+  that helped: feeding the source sentence in reverse, which shortens the
+  distance between matching words.
+- **What to read.** Sections 1 to 3; it is eight pages.
+- **What it changed.** It showed a single neural network could do translation
+  end to end, and it exposed the fixed-vector bottleneck that attention then
+  removed. The encoder-decoder arrangement itself appeared a few months
+  earlier in `cho-2014`.
+
+`schuster-1997`, "Bidirectional Recurrent Neural Networks".
+
+- **The problem they had.** In speech recognition, the sounds that follow
+  help identify the sound being heard, and a one-way network cannot use them.
+- **The idea.** Two networks, one per direction, with their states joined.
+- **What to read.** Sections I and II.
+- **What it changed.** Bidirectional LSTMs became the standard encoder for
+  any task where the full input is known. The line continues to ELMo
+  (`peters-2018`), which pre-trained stacked bidirectional LSTMs on plain
+  text to get word vectors that depend on context, and from there to BERT
+  (G1).
+
+### Try it yourself: `seq2seq-bottleneck`
+
+Stage 720×380, three stepped modes.
+
+- **Stack mode.** Two rows of state boxes above the input. Frames compute the
+  bottom row left to right, then the top row from it.
+- **Both directions mode.** Two rows, one filled left to right and one right
+  to left, joined at each position. Clicking an input (or choosing it in a
+  field) changes it and highlights every output that moves, with a switch for
+  one direction or both. The module runs a small seeded RNN in JavaScript so
+  the highlights are computed, not drawn.
+- **Encoder-decoder mode.** Encoder states on the left funnel into one
+  highlighted vector, drawn narrow; the decoder unrolls to the right from it.
+  Fields: source length (2 to 12), memory size (8 or 32). A panel shows the
+  share of sequences copied perfectly at that length and size, read from
+  `assets/data/n8_copy.json`, which `scripts/export_n8_copy.py` produces by
+  calling the page program's `train` and `translate` for every length.
+  Caption on long inputs: "Twelve items, one vector. The decoder has no other
+  view of the source."
+
+Things to try: in both-directions mode change the last input with one
+direction selected and see that nothing moves; in encoder-decoder mode find
+the length where copying falls below half for each memory size.
+
+### Getting the data ready
+
+- **Training data is pairs.** Each example is a source sequence and the target it should produce. For translation, a collection of sentences with their translations is called a **parallel corpus**; its size and quality limit the system.
+- **Add markers.** A START symbol tells the decoder to begin and an END symbol lets it say it has finished. The program adds START; a real system needs both.
+- **Shift the target by one for teacher forcing.** The decoder's input is the target moved one step right behind START. The deliberate bug in this page's walkthrough shows what an off-by-one here does.
+- **Pad and mask** both sides, and batch pairs of similar length (N7).
+- **Filter bad pairs**: targets that are empty, in the wrong language, or wildly different in length from their source are usually alignment mistakes.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/n8-sequence-to-sequence.md](build-by-hand/n8-sequence-to-sequence.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** recurrent cells combined three ways: stacked in
+  layers, run in both directions, and as an encoder-decoder pair, trained by
+  hand, that copies a sequence through a single vector and shows where that
+  design breaks.
+- **Before starting:** N7 (the GRU cell and its backward pass).
+- **The builds:**
+  1. The GRU cell, reused
+  2. Stack two layers
+  3. Read in both directions
+  4. An encoder and a decoder
+  5. Forward and backward through both networks
+  6. Decode without a teacher
+  7. Train, and test at three lengths
+- **Check it:** the program's full output, then one deliberate bug
+  (`dec_in = np.vstack([np.full((1, batch), K), src[:-1]])` becomes
+  `dec_in = src`) with the output it really produces.
+- **Take it further:** 3 exercises.
+
+### In code
+
+`n8_seq2seq.py` reuses N7's GRU cell. It prints the shapes through a
+two-layer stack, runs the change-one-position test in one and both
+directions, then trains two encoder-decoder models and tests them at three
+lengths. It takes about eight seconds.
+
+### Where it shows up
+
+- **Machine translation, 2014 to 2017.** Google's 2016 production system was
+  an encoder-decoder of stacked LSTMs, with a bidirectional first encoder
+  layer and attention.
+- **Speech recognition and tagging.** Bidirectional LSTMs labelled sounds and
+  words wherever the whole input was available before an answer was needed.
+- **The transformer's vocabulary.** "Encoder", "decoder", teacher forcing and
+  greedy decoding all carry over unchanged to T4 and T5. BERT is an encoder,
+  GPT is a decoder.
+
+### Limits
+
+- One fixed-size vector between encoder and decoder limits what can be
+  carried across, as measured above.
+- Teacher forcing means the model never practises recovering from its own
+  mistakes, so errors can compound at use time. This gap between training and
+  use is called **exposure bias**.
+- Bidirectional networks need the full input first, so they cannot stream or
+  generate.
+- Still sequential, still slow to train.
+
+### Check yourself
+
+- *Why can a bidirectional RNN label words but not write a story?* Labelling
+  has the whole sentence available. Writing has no right-hand context to read
+  yet.
+- *In encoder-decoder translation, what limits quality on long inputs?* The
+  entire source must be compressed into one fixed-size vector.
+- *What is teacher forcing, and what goes wrong if the decoder input is not
+  shifted by one position?* The decoder is fed the correct previous item
+  during training. Unshifted, it is fed the very item it must predict, so
+  training looks perfect and the model is useless.
+- *Raising the memory from 8 to 32 numbers helped at length 8 and not at 12.
+  What does that tell you?* A bigger vector moves the limit without removing
+  it; the design needs a way to look back at the source.

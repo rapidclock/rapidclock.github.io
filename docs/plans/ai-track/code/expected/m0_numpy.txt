@@ -1,0 +1,38 @@
+--- arrays
+shape: (2, 3) | dimensions: 2 | items: 6 | type: float64
+zeros: [0. 0. 0.] | ones: [[1.0, 1.0], [1.0, 1.0]] | full: [0.5 0.5 0.5]
+arange: [0 1 2 3 4] | linspace: [0.   0.25 0.5  0.75 1.  ] | eye: [[1.0, 0.0], [0.0, 1.0]]
+--- indexing
+row 1: [4 5 6 7] | column 2: [ 2  6 10] | one item: 11 | last row: [ 8  9 10 11]
+every other column: [0 2] | first two rows, last two columns: [[2, 3], [6, 7]]
+mask: [ 9 10 11] | pick rows 2 and 0: [8 0] | one item per row: [ 0  5 11]
+changing a slice changes the original: 99 | .copy() gives independent data
+--- maths
+elementwise: [-1.  1.  5.] | exp: [0.37 1.   7.39] | maximum(0, x): [0. 0. 2.]
+where: [-1 -1  1] | clip: [-0.5  0.   0.5] | tanh: [-0.76  0.    0.96]
+sum of everything: 21.0 | down the rows (axis=0): [5. 7. 9.] | along each row (axis=1): [ 6. 15.]
+mean per row, kept as a column: [[2.0], [5.0]] | largest per row at: [2 2]
+--- broadcasting
+matrix + one number: [[11.0, 12.0, 13.0], [14.0, 15.0, 16.0]]
+matrix + one row (3,): [[101.0, 202.0, 303.0], [104.0, 205.0, 306.0]]
+matrix - its row means (2, 1): [[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]]
+column (3, 1) * row (1, 4) -> (3, 4) [[0, 0, 0, 0], [0, 1, 2, 3], [0, 2, 4, 6]]
+softmax of each row: [[0.09, 0.24, 0.67], [0.09, 0.24, 0.67]]
+--- shapes
+reshape: [[0, 1, 2], [3, 4, 5]] | transpose: [[0, 3], [1, 4], [2, 5]] | flat again: [0 1 2 3 4 5]
+stack as rows: (2, 3) | vstack: (4, 3) | hstack: (2, 6) | column_stack: (3, 2)
+swap the last two axes: (8, 16, 5) | reorder all three: (5, 8, 16)
+--- linear algebra
+dot product: -2.5 | matrix @ vector: [ 7. -1.] | shapes (2, 3) @ (3, 2) -> (2, 2)
+length of v: 3.742 | outer product shape: (3, 3)
+@ works on the last two axes: (8, 5, 16) @ (16, 4) -> (8, 5, 4)
+svd strengths: [2.449 1.   ] | rebuilt exactly: True
+--- randomness
+normal: [ 0.13 -0.13  0.64] | uniform: [-0.97  0.63  0.83] | integers: [5 6 9 7 6]
+choice with weights: [2 1 0 1 0 1 0 1] | shuffled order: [2 4 3 0 1]
+true about 30% of the time: [1 1 0 0 0 0 0 0 0 0]
+--- sorting and counting
+order: [1 3 0 2] | running total: [0.6  0.85 0.95 1.  ] | first position reaching 0.8: 1
+count of each label: [1 1 3] | distinct values: [0 1 2]
+--- loops versus arrays
+loop and array versions agree: True

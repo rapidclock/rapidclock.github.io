@@ -1,0 +1,7 @@
+collected 203 rows, kept 199 after cleaning; 13 have no usable size
+train (149, 6), test (50, 6); columns: size, rooms, size-missing, centre, north, south
+scaled training columns: mean [0.0, 0.0], spread [1.0, 1.0]
+always guess the average rent: off by 335 euros
+prepared features, 500 steps:   off by 81 euros
+unscaled features, step size 0.1: blows up
+unscaled features, step size 0.0001: off by 308 euros

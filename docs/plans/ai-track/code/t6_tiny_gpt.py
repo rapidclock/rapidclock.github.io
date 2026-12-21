@@ -173,7 +173,7 @@ def make_text(rng: np.random.Generator, n: int = 400) -> str:
 
 def generate(model: GPT, prompt: str, stoi: dict[str, int], itos: list[str]) -> str:
     ids = [stoi[c] for c in prompt]
-    while itos[ids[-1]] != ".":
+    while itos[ids[-1]] != "." and len(ids) < len(prompt) + 20:          # stop at a full stop, or give up
         logits = model(np.array([ids[-model.context:]])).data[0, -1]
         ids.append(int(np.argmax(logits)))                                  # greedy: take the top token
     return "".join(itos[i] for i in ids[len(prompt):])

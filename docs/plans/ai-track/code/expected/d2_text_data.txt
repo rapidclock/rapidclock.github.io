@@ -1,0 +1,14 @@
+collected:            12 documents
+after exact dedup:    11
+after near dedup:     10
+  overlap of the near copy: exact 0.81, estimated from 64-number signatures 0.77
+  dropped (repetitive): 'Buy now!!! Buy now!!! Buy no'
+  dropped (too short): '404'
+  dropped (mostly not words): '$$$ %%% 0x3f 0x9a 0x11 ### 7'
+after quality filter: 7
+  scrubbed: A café owner can write to <EMAIL> to book th...
+split by document:    6 train, 1 validation
+training text: 553 tokens, vocabulary 41, 17 windows of 32
+  input : 'Bread rises because yeast eats s'
+  target: 'read rises because yeast eats su'
+chat example: 75 characters, loss counted on 24 of them (the assistant's reply)

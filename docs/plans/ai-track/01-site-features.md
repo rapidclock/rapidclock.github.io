@@ -19,6 +19,11 @@ extras. None conflicts with anything here, and this track uses two of them:
   labelled paragraphs after a paper card being optional, and a `when` key on
   visual actions.
 
+Two features were added to both plans after the review of the first drafts,
+and are specified here in sections 12 and 13: a required "Build it by hand"
+section on every concept page, and a glossary that shows a term's definition
+wherever the term is used.
+
 ## 1. Tracks and navigation
 
 - Add two top-level entries to `_data/navigation.yml`: "AI and LLMs" at
@@ -43,20 +48,27 @@ Required H2 sections, in order:
 | **The problem** | A concrete situation where the obvious approach fails. Ends with the narrower question the idea answers. |
 | **Building the idea** | `### Step n` sub-headings, one new idea each. Show, then name. |
 | **Try it yourself** | An interactive visual (required) and three or four things to try. |
-| **In code** | A "Pseudocode / Python" tab pair, then a short walk through the output. Python must be a complete program. |
+| **Build it by hand** | The page's program built in steps the reader types, each step explained. Shape and rules in section 12. |
+| **In code** | A "Pseudocode / Python" tab pair, then a short walk through the output. Python must be a complete program: the one "Build it by hand" arrives at. |
 | **Where it shows up** (any heading starting "Where") | Real systems, with names. |
 | **Limits** (or a heading starting "Limits", "Drawbacks" or "What goes wrong") | What it cannot do, and what replaced or complements it. |
 | **Check yourself** | Three or four `details.check` questions. |
 
 Optional sections, anywhere after "Building the idea": **The paper** (or "The
-papers"), **Mistakes that bite**, **What to use instead**.
+papers"), **Getting the data ready** (AI track; section 14), **Mistakes that
+bite**, **What to use instead**.
 
 Differences from the existing `topic` kind: no cost table, no Rust or Go, no
 "when to use it" verdict block (use it where it helps, it is not required).
 
 Validator: add `CONCEPT_SECTIONS` beside `TOPIC_SECTIONS`; require a visual
 include; require a `data-lang="pseudocode"` and a `data-lang="python"` tab
-panel.
+panel; apply the "Build it by hand" rules of section 12.
+
+A rule for every page of both tracks, from the review of the first draft:
+**a term is explained where it is used.** On the page that introduces it, the
+term is in bold in the sentence that defines it. On any other page, its first
+use carries the definition (section 13 makes this automatic).
 
 ## 3. Page kind: `survey`
 
@@ -258,16 +270,23 @@ record frames; captions are full sentences saying why; ids are stable; the
 smoke test (`scripts/smoke_visuals.js`) must pass. Add to the smoke test:
 move every `range` field to its minimum and maximum and fail on errors.
 
-Precomputed data: three visuals need numbers that are too slow or too large
-to compute in the browser (word vectors, trained tiny-GPT weights). Those are
+Precomputed data: a few visuals need numbers that are too slow or too large
+to compute in the browser (word vectors, trained tiny-GPT weights, the
+listings for "Preparing data", the copy-task accuracies for "Sequence to
+sequence"). Those are
 exported by a script into `assets/data/*.json`, committed, and loaded on
 demand. Each such visual's spec names its export script.
 
 ## 10. CI changes
 
-- `validate_content.py`: the new kinds, paper ids, track files, `as_of` ages.
+- `validate_content.py`: the new kinds, paper ids, track files, `as_of` ages,
+  the "Build it by hand" rules (section 12) and the glossary rules (section
+  13).
 - `check_examples.py`: no change. All AI-track examples need only NumPy,
-  which CI already installs. `t6_tiny_gpt.py` takes about five seconds.
+  which CI already installs. The slowest, `n7_lstm_gru.py`, takes about
+  twelve seconds; the limit is 120.
+- `scripts/numpy_features.py` (AI track): fails if a program under `ai/` uses
+  a NumPy name that the NumPy primer's table does not list.
 - JavaScript syntax check: include `assets/js/learning-map.js`.
 - Add a job step that runs `scripts/export_*.py --check`, which regenerates
   each `assets/data/*.json` in memory and fails if it differs from the
@@ -279,4 +298,132 @@ Add to `docs/authoring.md`: the two new kinds and their section tables, the
 Pseudocode/Python tab snippet, paper callouts, `as_of`, `math: true`, the new
 primitives and helpers, and a short "writing about a paper" style note (the
 four labelled paragraphs above). Add `templates/concept.md` and
-`templates/survey.md`.
+`templates/survey.md`. Also add the "Build it by hand" shape with one worked
+example, the glossary file format, and the rule that a term is explained
+where it is used.
+
+## 12. "Build it by hand" on every concept page
+
+Added after the review of the first draft, which asked that every topic show
+in substantial detail how to build the thing by hand, so that a reader can go
+from an intuitive picture to implementing it alone. Both tracks use the same
+shape; this wording matches the Distributed Systems plan's.
+
+Every `concept` page has a required section, `## Build it by hand`, after
+"Try it yourself" and before "In code". "In code" stays as it was: the
+complete program and its output. The new section builds that same program in
+steps.
+
+Its shape:
+
+- One sentence saying what the reader will have built by the end, and a
+  "Before you start" line naming what the build relies on.
+- Three or more steps, each an H3 of the form `### Build n: what this step
+  adds`. A step says why the piece is needed, shows the code for that piece,
+  and explains the line that matters. Most pages have four to seven builds;
+  the longest in the AI track have nine.
+- `### Check it`. The program's output, and one "Break it on purpose"
+  experiment: a specific one-line change, the output it produces, and what
+  that teaches.
+- `### Take it further`. Two to six exercises that lead from the teaching
+  version toward a real implementation.
+
+The rule that keeps this honest: **every Python fragment in the section is
+taken from the page's complete program.** A reader who types the fragments in
+order ends up with the program in "In code", which CI runs. Nothing in the
+walkthrough can drift away from code that works.
+
+Validator additions for `kind: concept`:
+
+- `## Build it by hand` is present, after "Try it yourself" and before "In
+  code". It contains at least three `### Build` headings, a `### Check it`
+  and a `### Take it further`.
+- For every `python` fence inside the section, its non-blank lines appear in
+  the page's complete program, in the same order. Fragments from inside the
+  `if __name__ == "__main__":` block are compared with indentation removed.
+- No fragment contains the `__main__` guard line, so `check_examples.py`
+  never mistakes a fragment for a runnable program.
+
+The "On this page" table of contents lists the Build steps one level down, so
+a reader coming back can jump to "Build 4".
+
+For the AI track the 44 sections are already written, in
+`build-by-hand/`, one file per page. They use an H1 for the title and H2 for
+the builds; move every heading one level down when placing a file on its
+page. `code/check_walkthroughs.py` in this plan applies a stricter version of
+the fragment rule (each fragment is one unbroken run of program lines) and
+also checks that the output shown under "Check it" is the program's real
+output. Every "Break it on purpose" output in those files was produced by
+making the change and running the program; when a program changes, rerun the
+experiment and paste the new output.
+
+## 13. Glossary, and a definition wherever a term is used
+
+Added after the same review, which asked that every piece of jargon be
+explained to the reader where it is used. Shared with the Distributed Systems
+plan, which defines the same feature in the same words.
+
+**Data.** `_data/glossary/<track>.yml`, one entry per term:
+
+```yaml
+- term: broadcasting
+  also: []
+  home: /ai/math/numpy/
+  definition: >-
+    NumPy's rule for combining arrays of different shapes: sizes are lined up
+    from the right and a size of 1 is stretched to fit.
+- term: key
+  home: /ai/transformers/attention/
+  auto: false
+  definition: >-
+    In attention, the vector a token uses to say "this is what I contain".
+```
+
+The AI track's 251 terms, with definitions, are in `81-glossary.md`.
+
+**A glossary page** per track (`/ai/glossary/`), built from that file with an
+include, `glossary-list.html`: every term in alphabetical order, its
+definition, and a link to its home page. It uses `kind: list`.
+
+**Definitions in place.** On every page of the track, the first time a
+glossary term (or one of its `also` forms) appears in the body text, and the
+page is not the term's home, the term gets a dotted underline. Hovering,
+focusing or tapping it shows the definition and a link to the home page. A
+small script, `assets/js/glossary.js`, reads the glossary as JSON and wraps
+the first match of each term. It skips headings, links, code, the visual and
+text that is already bold. Without JavaScript the page reads as it does now,
+and the glossary page is one click away in the sidebar. Because the script
+matches by words, authors do not mark terms up by hand, and a page added
+later gets its definitions for free.
+
+**One addition from this track: `auto: false`.** Some terms are everyday
+words with a special meaning on one page: "key" and "value" in attention,
+"shape" in NumPy, "agent", "rank". Matching them by word would underline
+ordinary uses and sometimes show the wrong meaning. An entry with `auto:
+false` appears on the glossary page and is never matched automatically. Where
+an author does mean the term, they wrap it by hand:
+`{% include term.html t="key" %}`. The AI glossary marks 66 entries this way.
+The Distributed Systems thread has been told, since its glossary will have
+the same kind of word.
+
+**Validator.**
+
+- Every glossary entry's `home` is a page in the track, and that page has the
+  term, or one of its `also` forms, in bold.
+- As a warning, not a failure: list every bold phrase of four words or fewer
+  in a concept page's "Building the idea" or "Build it by hand" section that
+  is not a glossary term or an `also` form, so an author adding a page sees
+  the new terms and decides which belong in the glossary.
+
+## 14. "Getting the data ready" (AI track)
+
+An optional H2 on `concept` pages, placed after "Try it yourself" and before
+"Build it by hand". It holds what is particular to preparing data for that
+page's model: feature scaling for regression and SVMs, augmentation for
+images, padding for sequences, chunking for retrieval, preference pairs for
+instruction tuning. Twenty-five pages have one. The steps every model shares
+live on two hub pages, "Preparing data" (D1, tables) and "Data for language
+models" (D2, text), and each section links to its hub.
+
+No validator rule beyond the ordering: if the section is present it comes
+before "Build it by hand".

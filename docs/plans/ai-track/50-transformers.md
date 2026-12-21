@@ -133,6 +133,36 @@ Things to try: generate twenty words and find where the text stops making
 sense; score a sentence containing a pair the corpus never had; edit the
 corpus and watch the table change.
 
+### Getting the data ready
+
+- **A language model reproduces its corpus.** Count-based or neural, it can only predict what resembles the text it was built from. Choosing that text is the main design decision; D2 covers how it is done at scale.
+- **Decide the unit.** This page splits on spaces, so "cat" and "cat." are different words. T2 replaces that with tokens.
+- **Plan for the unseen.** Any pair of words that never occurred gets probability zero, and one zero makes a whole sentence impossible. Reserve a little probability for unseen events, which is called **smoothing**.
+- **Hold text out.** Measure perplexity on text that was not used for counting, or the number rewards memorising.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t1-language-models.md](build-by-hand/t1-language-models.md) and
+goes on the page as it stands, between "Try it yourself" and "In code". Every
+code fragment in it is cut from this page's program.
+
+- **The reader ends with:** the smallest possible language model: it learns
+  from six sentences which word follows which, scores itself, and writes new
+  text.
+- **Before starting:** M3 and M4.
+- **The builds:**
+  1. Some text to learn from
+  2. Train by counting
+  3. Score the model
+  4. Generate
+  5. Look inside, score, and sample
+- **Check it:** the program's full output, then one deliberate bug
+  (`out.append(rng.choices(list(options), weights=list(options.values()))[0])`
+  becomes `out.append(max(options, key=options.get))`) with the output it
+  really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `t1_bigram_lm.py`. Output: the two distributions, loss 0.622 nats and perplexity 1.86 against 2.197 and 9 for a
@@ -279,6 +309,35 @@ Things to try: slide merges from 0 to 30 and watch tokens-per-word fall;
 encode a word that was in the corpus, one that shares a suffix, and nonsense;
 find the first merge that creates a whole word.
 
+### Getting the data ready
+
+- **Train the tokenizer on the kind of text the model will see.** A vocabulary built from English news spends many tokens on code or on Hindi. The tokenizer is learned from the cleaned training corpus (D2), before the model is trained, and never changed afterwards.
+- **Normalise first.** The same character can be stored in more than one way. Map text to one standard form before learning merges, and apply the identical step when the tokenizer is used.
+- **Reserve special tokens** for things that are not text: end of document, and the role markers of a chat (G2). They must never be produced by merging ordinary characters.
+- **Start from bytes, not words**, so that any input at all can be encoded. The program starts from characters to stay readable.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t2-tokenisation.md](build-by-hand/t2-tokenisation.md) and goes
+on the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a byte-pair encoding tokeniser: it learns a
+  vocabulary of word pieces from text and uses it to split words it has never
+  seen.
+- **The builds:**
+  1. Find the most common pair
+  2. Merge a pair everywhere
+  3. Train: repeat
+  4. Encode new words
+  5. Run it
+- **Check it:** the program's full output, then one deliberate bug
+  (`return max(pairs, key=lambda p: (pairs[p], p))` becomes
+  `return min(pairs, key=lambda p: (pairs[p], p))`) with the output it really
+  produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `t2_bpe.py`: ten merges, then `lowest → ['low', 'est_']`, `newer →
@@ -409,7 +468,7 @@ attention(X):                         # X: one vector per token
 Translate".
 
 - **The problem they had.** Encoder-decoder translation squeezed the source
-  sentence into one vector (N6), and quality collapsed on long sentences.
+  sentence into one vector (N8), and quality collapsed on long sentences.
 - **The idea.** Keep all the encoder's states. At each output word, let the
   decoder compute a relevance score for every source position, turn the
   scores into weights, and read a weighted average. The model learns to align
@@ -446,6 +505,30 @@ strips showing its vector before, the blend being built, and after.
 Things to try: select "bank" in both sentences and compare the "after"
 strips; turn on the mask and select the last token, then the first; shuffle
 the words and confirm each token's output is unchanged.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t3-attention.md](build-by-hand/t3-attention.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** self-attention in fifteen lines, run on a
+  five-word sentence where you can watch the word "bank" work out that it is
+  next to a river.
+- **Before starting:** M1. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 4 and 6.
+- **The builds:**
+  1. Softmax
+  2. The attention function
+  3. Words as vectors
+  4. Run it
+  5. Hide the future
+- **Check it:** the program's full output, then one deliberate bug
+  (`scores = np.where(np.tri(len(Q), dtype=bool), scores, -np.inf)` becomes
+  `scores = np.where(np.tri(len(Q), dtype=bool).T, scores, -np.inf)`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -623,6 +706,30 @@ Things to try: follow one lane and note that its vector is only ever added
 to; in the MLP step, see that lanes do not interact; turn positions off, swap
 two tokens and compare the final prediction.
 
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t4-transformer-block.md](build-by-hand/t4-transformer-block.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** one complete transformer block, forward pass only,
+  with three experiments that show what each part is for.
+- **Before starting:** T3. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 4, 5 and 6.
+- **The builds:**
+  1. Two helpers
+  2. Tell the model where each token is
+  3. The block's weights
+  4. Multi-head attention
+  5. Assemble the block
+  6. Three experiments
+- **Check it:** the program's full output, then one deliberate bug
+  (`scores = np.where(np.tri(T, dtype=bool), scores, -np.inf)` becomes
+  `scores = np.where(np.ones((T, T), dtype=bool), scores, -np.inf)`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `t4_transformer_block.py`: a complete block in a 25-line class. Checks printed: shape in equals shape
@@ -771,6 +878,28 @@ adjusted one. Below: a strip of sampled tokens.
 
 Things to try: on "Unsure", compare top-k 3 with top-p 0.9; push temperature
 to 0.1 and draw 20; find settings where "piano" can be drawn at all.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t5-sampling.md](build-by-hand/t5-sampling.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** the three dials every LLM interface exposes
+  (temperature, top-k and top-p), each as a few lines of NumPy.
+- **Before starting:** M3. [NumPy for this track](build-by-hand/m0-numpy.md),
+  build 8.
+- **The builds:**
+  1. A model's raw output
+  2. Temperature
+  3. Top-k
+  4. Top-p
+  5. Compare
+- **Check it:** the program's full output, then one deliberate bug
+  (`return softmax(logits / t)` becomes `return softmax(logits * t)`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -946,6 +1075,43 @@ Things to try: step through "the bird sleeps on the " and watch where
 attention goes for each generated letter; hide the animal; type "the cow
 sleeps on the m" and see the model continue "at": it trusts the letter in
 front of it over the animal.
+
+### Getting the data ready
+
+- **Ids, then windows.** Convert the text to token ids once. A training example is a window of `context` ids as input and the same window shifted one place as target, so every position is a prediction to learn from.
+- **Sample windows at random offsets** to fill each batch. Over many batches the model sees every part of the text in every position.
+- **Split the text, not the windows.** Set aside the last part of the text for validation. Overlapping windows on both sides of a split would leak.
+- **Generate text whose answer needs the context.** The program's sentences end in a word decided by an earlier word, so a model that ignores context cannot do well. When you train on your own text, expect the tiny model to learn spelling and local patterns only.
+- Real corpora need the cleaning described in D2 before this step.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/t6-build-a-gpt.md](build-by-hand/t6-build-a-gpt.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a complete GPT in 219 lines of NumPy: an automatic
+  differentiation engine for arrays, a two-layer transformer, a training loop,
+  and a generator. It learns in five seconds a pattern that the bigram model
+  cannot.
+- **Before starting:** N2 (the `Value` engine), T4 (the block), T5 (greedy
+  decoding). [NumPy for this track](build-by-hand/m0-numpy.md), all of it.
+- **The builds:**
+  1. An engine for arrays
+  2. Addition and matrix product
+  3. Small operations
+  4. Softmax and layer norm
+  5. Embedding lookup and the loss
+  6. The model
+  7. Data that needs attention
+  8. Generate
+  9. Train
+- **Check it:** the program's full output, then one deliberate bug
+  (`y = np.stack([data[s + 1:s + context + 1] for s in starts])` becomes
+  `y = np.stack([data[s:s + context] for s in starts])`) with the output it
+  really produces.
+- **Take it further:** 5 exercises.
 
 ### In code
 

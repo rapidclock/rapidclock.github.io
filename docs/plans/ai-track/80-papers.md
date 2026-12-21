@@ -7,11 +7,11 @@ tables below to keep them readable.
 
 Two groups:
 
-- **Featured papers (56).** Each gets a full `paper.html` card on the page
+- **Featured papers (60).** Each gets a full `paper.html` card on the page
   listed, followed by that page's own "the problem, the idea, what to read,
   what it changed" paragraphs. Those paragraphs are already written in the
   section files.
-- **Supporting references (11).** Mentioned in a sentence, not explained at
+- **Supporting references (18).** Mentioned in a sentence, not explained at
   length. Cite them with the compact form of the include
   (`paper.html` with `compact=true`, a one-line citation with no card) so the
   validator rule "every paper is cited by at least one page" still holds and
@@ -63,9 +63,11 @@ Why each matters:
 | Id | Title | Authors | Venue | Link | Page | Read |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rumelhart-1986` | Learning representations by back-propagating errors | Rumelhart, Hinton, Williams | Nature, 1986 | <https://doi.org/10.1038/323533a0> | N2 | all |
+| `elman-1990` | Finding Structure in Time | Elman | Cognitive Science, 1990 | <https://doi.org/10.1207/s15516709cog1402_1> | N6 | parts |
 | `jacobs-1991` | Adaptive Mixtures of Local Experts | Jacobs, Jordan, Nowlan, Hinton | Neural Computation, 1991 | <https://doi.org/10.1162/neco.1991.3.1.79> | F2 | skim |
 | `cortes-1995` | Support-Vector Networks | Cortes, Vapnik | Machine Learning, 1995 | <https://doi.org/10.1007/BF00994018> | L4 | parts |
-| `hochreiter-1997` | Long Short-Term Memory | Hochreiter, Schmidhuber | Neural Computation, 1997 | <https://doi.org/10.1162/neco.1997.9.8.1735> | N6 | skim |
+| `hochreiter-1997` | Long Short-Term Memory | Hochreiter, Schmidhuber | Neural Computation, 1997 | <https://doi.org/10.1162/neco.1997.9.8.1735> | N7 | skim |
+| `schuster-1997` | Bidirectional Recurrent Neural Networks | Schuster, Paliwal | IEEE Transactions on Signal Processing, 1997 | <https://doi.org/10.1109/78.650093> | N8 | parts |
 | `lecun-1998` | Gradient-Based Learning Applied to Document Recognition | LeCun, Bottou, Bengio, Haffner | Proceedings of the IEEE, 1998 | <https://doi.org/10.1109/5.726791> | N4 | parts |
 | `breiman-2001` | Random Forests | Breiman | Machine Learning, 2001 | <https://doi.org/10.1023/A:1010933404324> | L5 | parts |
 | `bengio-2003` | A Neural Probabilistic Language Model | Bengio, Ducharme, Vincent, Jauvin | Journal of Machine Learning Research, 2003 | <https://www.jmlr.org/papers/v3/bengio03a.html> | T1 | parts |
@@ -74,6 +76,9 @@ Why each matters:
 
 - `rumelhart-1986`: Showed that backpropagation lets hidden layers learn
   useful internal features. Four pages that restarted the field.
+- `elman-1990`: The simple recurrent network. Feed a network's hidden layer
+  back to itself, train it to predict the next word, and word classes appear
+  in its hidden state without being taught.
 - `jacobs-1991`: Proposed several small "expert" networks with a gate that
   learns which one to trust for each input. The ancestor of mixture-of-experts
   layers in today's largest models.
@@ -81,6 +86,9 @@ Why each matters:
   street between two classes while tolerating a few points on the wrong side.
 - `hochreiter-1997`: Gave recurrent networks a gated memory cell so that
   gradients survive across long sequences.
+- `schuster-1997`: Two recurrent networks, one reading in each direction,
+  joined at every position. The standard encoder wherever the whole input is
+  available.
 - `lecun-1998`: LeNet. Convolutional networks reading handwritten digits, in
   production for cheque processing.
 - `breiman-2001`: Many decorrelated trees, each trained on a random sample
@@ -93,10 +101,12 @@ Why each matters:
 | Id | Title | Authors | Venue | Link | Page | Read |
 | --- | --- | --- | --- | --- | --- | --- |
 | `krizhevsky-2012` | ImageNet Classification with Deep Convolutional Neural Networks | Krizhevsky, Sutskever, Hinton | NeurIPS, 2012 | <https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html> | N4 | parts |
+| `pascanu-2012` | On the difficulty of training recurrent neural networks | Pascanu, Mikolov, Bengio | ICML, 2013 (arXiv 2012) | <https://arxiv.org/abs/1211.5063> | N6 | parts |
 | `mikolov-2013` | Efficient Estimation of Word Representations in Vector Space | Mikolov, Chen, Corrado, Dean | arXiv, 2013 | <https://arxiv.org/abs/1301.3781> | N5 | all |
 | `srivastava-2014` | Dropout: A Simple Way to Prevent Neural Networks from Overfitting | Srivastava, Hinton, Krizhevsky, and others | Journal of Machine Learning Research, 2014 | <https://jmlr.org/papers/v15/srivastava14a.html> | N3 | skim |
 | `kingma-2014` | Adam: A Method for Stochastic Optimization | Kingma, Ba | ICLR, 2015 (arXiv 2014) | <https://arxiv.org/abs/1412.6980> | N3 | parts |
-| `sutskever-2014` | Sequence to Sequence Learning with Neural Networks | Sutskever, Vinyals, Le | NeurIPS, 2014 | <https://arxiv.org/abs/1409.3215> | N6 | all |
+| `cho-2014` | Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation | Cho, van Merriënboer, Gulcehre, and others | EMNLP, 2014 | <https://arxiv.org/abs/1406.1078> | N7, N8 | parts |
+| `sutskever-2014` | Sequence to Sequence Learning with Neural Networks | Sutskever, Vinyals, Le | NeurIPS, 2014 | <https://arxiv.org/abs/1409.3215> | N8 | all |
 | `bahdanau-2014` | Neural Machine Translation by Jointly Learning to Align and Translate | Bahdanau, Cho, Bengio | ICLR, 2015 (arXiv 2014) | <https://arxiv.org/abs/1409.0473> | T3 | parts |
 | `hinton-2015` | Distilling the Knowledge in a Neural Network | Hinton, Vinyals, Dean | arXiv, 2015 | <https://arxiv.org/abs/1503.02531> | F5 | all |
 | `he-2015` | Deep Residual Learning for Image Recognition | He, Zhang, Ren, Sun | CVPR, 2016 (arXiv 2015) | <https://arxiv.org/abs/1512.03385> | N4 | parts |
@@ -107,12 +117,17 @@ Why each matters:
 
 - `krizhevsky-2012`: AlexNet. A deep convolutional network trained on GPUs
   nearly halved the ImageNet error rate, and the deep learning era began.
+- `pascanu-2012`: Explained exactly when recurrent gradients vanish or
+  explode and introduced gradient clipping, now used in training almost every
+  sequence model.
 - `mikolov-2013`: word2vec. Cheap training of word vectors whose directions
   carry meaning, so that king minus man plus woman lands near queen.
 - `srivastava-2014`: Randomly switching off neurons during training stops a
   network from memorising its training data.
 - `kingma-2014`: The optimiser nearly every model in this track is trained
   with: gradient descent with momentum and a per-weight step size.
+- `cho-2014`: Introduced the gated recurrent unit and the encoder-decoder
+  arrangement for translation in one paper.
 - `sutskever-2014`: An encoder network squeezes a sentence into one vector, a
   decoder unrolls it into another language. Its bottleneck motivated
   attention.
@@ -138,7 +153,7 @@ Why each matters:
 | `radford-2019` | Language Models are Unsupervised Multitask Learners | Radford, Wu, Child, and others | OpenAI, 2019 | <https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf> | G1 | parts |
 | `holtzman-2019` | The Curious Case of Neural Text Degeneration | Holtzman, Buys, Du, Forbes, Choi | ICLR, 2020 (arXiv 2019) | <https://arxiv.org/abs/1904.09751> | T5 | all |
 | `kaplan-2020` | Scaling Laws for Neural Language Models | Kaplan, McCandlish, Henighan, and others | arXiv, 2020 | <https://arxiv.org/abs/2001.08361> | G1 | skim |
-| `brown-2020` | Language Models are Few-Shot Learners | Brown, Mann, Ryder, and others | NeurIPS, 2020 | <https://arxiv.org/abs/2005.14165> | G1 | parts |
+| `brown-2020` | Language Models are Few-Shot Learners | Brown, Mann, Ryder, and others | NeurIPS, 2020 | <https://arxiv.org/abs/2005.14165> | G1, D2 | parts |
 | `lewis-2020` | Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks | Lewis, Perez, Piktus, and others | NeurIPS, 2020 | <https://arxiv.org/abs/2005.11401> | G4 | parts |
 | `ho-2020` | Denoising Diffusion Probabilistic Models | Ho, Jain, Abbeel | NeurIPS, 2020 | <https://arxiv.org/abs/2006.11239> | F4 | skim |
 | `dosovitskiy-2020` | An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale | Dosovitskiy, Beyer, Kolesnikov, and others | ICLR, 2021 (arXiv 2020) | <https://arxiv.org/abs/2010.11929> | F4 | parts |
@@ -267,6 +282,13 @@ Why each matters:
 
 | Id | Title | Authors | Venue | Link | Page | Used for |
 | --- | --- | --- | --- | --- | --- | --- |
+| `broder-1997` | On the Resemblance and Containment of Documents | Broder | Compression and Complexity of Sequences, 1997 | <https://doi.org/10.1109/SEQUEN.1997.666900> | D2 | MinHash: estimating how much two documents overlap from short signatures. |
+| `gers-2000` | Learning to Forget: Continual Prediction with LSTM | Gers, Schmidhuber, Cummins | Neural Computation, 2000 | <https://doi.org/10.1162/089976600300015015> | N7 | Added the forget gate, which the 1997 LSTM did not have. |
+| `greff-2015` | LSTM: A Search Space Odyssey | Greff, Srivastava, Koutník, Steunebrink, Schmidhuber | IEEE Transactions on Neural Networks and Learning Systems, 2017 (arXiv 2015) | <https://arxiv.org/abs/1503.04069> | N7 | Tested eight LSTM variants: none beat the standard one, and the forget gate mattered most. |
+| `jozefowicz-2015` | An Empirical Exploration of Recurrent Network Architectures | Jozefowicz, Zaremba, Sutskever | ICML, 2015 | <https://proceedings.mlr.press/v37/jozefowicz15.html> | N7 | LSTM against GRU against thousands of searched variants; a forget-gate bias of 1 closes most of the gap. |
+| `peters-2018` | Deep contextualized word representations | Peters, Neumann, Iyyer, and others | NAACL, 2018 | <https://arxiv.org/abs/1802.05365> | N8 | ELMo: stacked bidirectional LSTMs pre-trained on plain text, the bridge from recurrent networks to BERT. |
+| `harris-2020` | Array programming with NumPy | Harris, Millman, van der Walt, and others | Nature, 2020 | <https://doi.org/10.1038/s41586-020-2649-2> | M0 | What NumPy is and how it came to sit under scientific Python. |
+| `lee-2021` | Deduplicating Training Data Makes Language Models Better | Lee, Ippolito, Nystrom, and others | ACL, 2022 (arXiv 2021) | <https://arxiv.org/abs/2107.06499> | D2 | Removing near-duplicate training text cut verbatim recitation about tenfold. |
 | `christiano-2017` | Deep Reinforcement Learning from Human Preferences | Christiano, Leike, Brown, and others | NeurIPS, 2017 | <https://arxiv.org/abs/1706.03741> | G2 | Where learning a reward model from human comparisons comes from. |
 | `dehghani-2018` | Universal Transformers | Dehghani, Gouws, Vinyals, Uszkoreit, Kaiser | ICLR, 2019 (arXiv 2018) | <https://arxiv.org/abs/1807.03819> | F7 | The first transformer that reuses one block in a loop. |
 | `sutton-2019` | The Bitter Lesson | Sutton | Essay, 2019 | <http://www.incompleteideas.net/IncIdeas/BitterLesson.html> | G1 | General methods that use more compute beat hand-built knowledge. One page; read all of it. |
@@ -278,6 +300,10 @@ Why each matters:
 | `kwa-2025` | Measuring AI Ability to Complete Long Tasks | Kwa, West, Becker, and others | arXiv, 2025 | <https://arxiv.org/abs/2503.14499> | G5, G6, F8 | Defines the "time horizon" measure quoted in the dated boxes. |
 | `barez-2026` | Understanding AI from the Inside: The State of Mechanistic Interpretability for AI Safety | Barez, Wu, Batra, and others | arXiv, 2026 | <https://arxiv.org/abs/2611.08438> | F6 | Survey; the source for the "open problems" list. |
 | `gao-2026` | A Survey of Large Language Model Quantization: Representation, Optimization, System, Evaluation, Application and Frontier | Gao, Zhang, Li, and others | arXiv, 2026 | <https://arxiv.org/abs/2612.04985> | F5 | Survey; pointer for readers who want the methods F5 names only in passing. |
+
+The table is in the order the entries were added, not by year; the reading
+list page sorts by year. The seven entries above `christiano-2017` came with
+the second draft (the NumPy primer, the recurrent pages and the data pages).
 
 The last two were opened and checked while writing this plan (title and
 author list confirmed). Their links use the abstract-page form of an address

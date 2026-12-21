@@ -53,7 +53,7 @@ def main() -> None:
 
     # Causal: changing the last token must not change earlier outputs.
     changed = tokens.copy()
-    changed[-1] += 1.0
+    changed[-1] = rng.normal(0, 1, d_model)                              # a different last token
     out2 = block(changed + positions(seq_len, d_model))
     print("earlier positions unchanged:", bool(np.allclose(out[:-1], out2[:-1])))
 

@@ -1,0 +1,13 @@
+plain RNN gradient check: largest error 2.2e-08
+GRU       gradient check: largest error 9.7e-10
+LSTM      gradient check: largest error 6.2e-09
+remember the first symbol through N steps of noise: 3 training runs each
+N= 5 plain RNN solved 3 of 3   accuracies 100% 100% 100%
+N= 5 GRU       solved 3 of 3   accuracies 100% 100% 100%
+N= 5 LSTM      solved 3 of 3   accuracies 100% 100% 100%
+N=30 plain RNN solved 1 of 3   accuracies  13%  50% 100%
+N=30 GRU       solved 3 of 3   accuracies 100% 100% 100%
+N=30 LSTM      solved 3 of 3   accuracies 100% 100% 100%
+plain RNN weights for 32 hidden units: 1568
+GRU       weights for 32 hidden units: 4704
+LSTM      weights for 32 hidden units: 6272

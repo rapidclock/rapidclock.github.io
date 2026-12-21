@@ -120,6 +120,30 @@ counts; on "Cul-de-sac", watch Greedy charge into the dead end and return a
 longer path while A\* does not; push the weight to 3 and find a map where the
 path gets longer.
 
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/s1-a-star.md](build-by-hand/s1-a-star.md) and goes on the page
+as it stands, between "Try it yourself" and "In code". Every code fragment in
+it is cut from this page's program.
+
+- **The reader ends with:** a route finder on a grid that you can switch
+  between Dijkstra's algorithm and A* with one flag, and a count that shows
+  what the heuristic buys.
+- **Before starting:** Python's `heapq` module, which keeps a list arranged so
+  the smallest item can always be removed cheaply (a **priority queue**).
+- **The builds:**
+  1. The map
+  2. Where am I, and where can I go?
+  3. An optimistic guess
+  4. The search loop
+  5. Compare the two
+- **Check it:** the program's full output, then one deliberate bug
+  (`return abs(a[0] - b[0]) + abs(a[1] - b[1])` becomes
+  `return 3 * (abs(a[0] - b[0]) + abs(a[1] - b[1]))`) with the output it
+  really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `s1_astar.py` runs both algorithms on one grid: same path length (11),
@@ -257,6 +281,25 @@ Things to try: map colouring with two colours only (watch it prove there is
 no solution); 8 queens under each strategy and compare "values tried"; start
 the map at Tasmania (no neighbours) and see that the order of easy variables
 does not matter.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/s2-constraints.md](build-by-hand/s2-constraints.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** one general solver, forty lines long, that colours
+  a map and places twelve queens, with two switches that show how much smarter
+  ordering and pruning help.
+- **The builds:**
+  1. State the problem as variables, values and conflicts
+  2. Try a value, go deeper, undo
+  3. Use it twice
+- **Check it:** the program's full output, then one deliberate bug
+  (`return x == y or abs(x - y) == abs(int(a) - int(b))` becomes
+  `return x == y`) with the output it really produces.
+- **Take it further:** 3 exercises.
 
 ### In code
 
@@ -413,6 +456,26 @@ editable leaf values; MAX levels drawn as upward triangles, MIN as downward.
 Things to try: compare leaves evaluated for the three move orderings (best
 first prunes the most, worst first prunes nothing); edit one pruned leaf to an
 extreme value and confirm the root value does not change.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/s3-game-trees.md](build-by-hand/s3-game-trees.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a perfect tic-tac-toe player in thirty lines, and
+  a pruning rule that reaches the same answer while looking at a thirtieth of
+  the positions.
+- **The builds:**
+  1. The board and who has won
+  2. Assume the opponent plays well
+  3. Stop exploring lines nobody will allow
+  4. Count the saving
+- **Check it:** the program's full output, then one deliberate bug
+  (`if prune and alpha >= beta:` becomes `if prune and alpha > beta - 2:`)
+  with the output it really produces.
+- **Take it further:** 3 exercises.
 
 ### In code
 

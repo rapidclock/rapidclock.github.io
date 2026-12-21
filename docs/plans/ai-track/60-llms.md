@@ -1,7 +1,9 @@
 # Section 6: large language models
 
-Six pages. G1 follows the GPT line from 2018 to 2020 and explains what scale
-did. G2 explains how a text predictor becomes an assistant. G3 to G5 are the
+Seven pages. G1 follows the GPT line from 2018 to 2020 and explains what scale
+did. G2 explains how a text predictor becomes an assistant. D2 is the data
+page: how the text for pre-training, instruction tuning and preference
+training is collected and prepared. G3 to G5 are the
 three ways to make a model do *your* task: change its weights, give it
 documents, give it tools. G6 is how to tell whether any of it worked.
 
@@ -185,6 +187,36 @@ Stage 720×400, two modes.
 Things to try: compare the growth in parameters with the growth in context
 length; add examples one at a time and watch the prompt, not the weights,
 change.
+
+### Getting the data ready
+
+What changed between the three models is mostly data and scale, so it is worth knowing what each was fed.
+
+- **GPT-1:** about 7,000 unpublished books. Long, clean, continuous text.
+- **GPT-2:** 8 million web pages that had been linked from a discussion site and rated well by its users, a cheap proxy for "a person found this worth reading".
+- **GPT-3:** about 300 billion tokens, mostly a filtered web crawl, plus books and Wikipedia.
+- **The trend:** less hand-curation per document, more automatic filtering, far more text. D2 builds that filtering pipeline by hand.
+- **The data sets the limits.** A model knows nothing after its **training cutoff**, the date its data was collected, and it reflects the mix of languages, topics and opinions in what it read.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g1-gpt-sizes.md](build-by-hand/g1-gpt-sizes.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a twelve-line function that reproduces the
+  published parameter counts of GPT-1, GPT-2 and GPT-3 from four numbers each,
+  and shows where those parameters sit.
+- **Before starting:** T4 and T6. No NumPy needed.
+- **The builds:**
+  1. Count the parameters of a GPT
+  2. Feed in the published shapes
+  3. Where the parameters are
+- **Check it:** the program's full output, then one deliberate bug
+  (`attention = 4 * (d * d + d)` becomes `attention = 3 * (d * d + d)`) with
+  the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -392,6 +424,40 @@ Things to try: at the comparison step, prefer the longer, more flattering
 answer several times and watch what the reward model starts favouring
 (sycophancy in miniature).
 
+### Getting the data ready
+
+Each stage on this page needs a different kind of data, and none of it is scraped.
+
+- **Instruction data:** conversations in the chat template, written or checked by people, covering the tasks and the tone wanted, including when to decline. Loss is counted on the assistant's turns only (D2 shows the masking).
+- **Preference data:** a prompt, two candidate answers and which one a person chose. Raters follow written guidelines, and several raters see the same items so that disagreement can be measured.
+- **Coverage beats volume.** Ten thousand varied, careful examples do more than a million near-copies. De-duplicate, and check the spread of topics and lengths.
+- **Whoever writes the guidelines shapes the model.** The assistant's character is, in a real sense, a property of this data.
+- D2 covers how these sets are assembled and where synthetic examples fit.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g2-assistant.md](build-by-hand/g2-assistant.md) and goes on the
+page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** the two mechanisms that turn a text predictor into
+  an assistant, each in a few lines: the chat template, and the loss that
+  teaches a model which of two answers people prefer.
+- **Before starting:** T6 and L3. D2 shows how chat examples are prepared for
+  training.
+- **The builds:**
+  1. A conversation is one long string
+  2. See what the model sees
+  3. Learn from comparisons
+  4. Test the loss where you know the answer
+- **Check it:** the program's full output, then one deliberate bug
+  (`return float(-np.log(1 / (1 + np.exp(-(reward_chosen - reward_rejected)))))`
+  becomes
+  `return float(-np.log(1 / (1 + np.exp(-(reward_rejected - reward_chosen)))))`)
+  with the output it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `g2_chat_and_preferences.py`: `render()` turns a message list into the single
@@ -432,6 +498,213 @@ comparison.
 - *Name one side effect of optimising for human approval.* Sycophancy
   (agreeing with the user), or confident-sounding answers regardless of
   correctness.
+
+---
+
+## D2. Data for language models
+
+| Field | Value |
+| --- | --- |
+| URL | `/ai/llms/training-data/` |
+| Level, time | Intermediate, 20 min |
+| Builds on | D1, T2, G2 |
+| Leads to | G3, G6 |
+| Program | `code/d2_text_data.py` |
+| Visual | `data-funnel` (tier 2) |
+| Papers | in a sentence: `brown-2020`, `broder-1997`, `lee-2021` |
+| Description | A language model is trained on text, and most of the text you can collect should not be used. Build the funnel that turns raw web pages into training examples, then see how the much smaller sets for instruction tuning and preference training are put together. |
+
+### The problem
+
+G1 said GPT-3 was trained on about 300 billion tokens of text. Nobody types
+that in. A crawl returns HTML full of menus, the same
+article on forty sites, error pages, spam, tables of symbols, and people's
+e-mail addresses. Train on that as it is and the model learns to produce
+menus and spam, memorises what it saw forty times, and can recite personal
+details. Which text goes in, and in what form, decides much of what the model
+becomes.
+
+### Building the idea
+
+**Step 1: where the text comes from.** Public web crawls, digitised books,
+code repositories, reference works and licensed archives. GPT-3's mix, by
+share of training examples, was about 60% filtered web crawl, 22% a curated set of
+linked web pages, 16% books and 3% Wikipedia (`brown-2020`). The mix is a
+design decision: more code in, better at code.
+
+**Step 2: think of it as a funnel.** Documents go through a fixed sequence
+of stages and each stage removes some. The program runs twelve documents
+through and prints the count after each stage: 12 collected, 11 after exact
+copies are removed, 10 after near copies, 7 after quality filters, then 6 for
+training and 1 for validation. In real pipelines most of the raw crawl is
+discarded.
+
+**Step 3: extract and normalise.** Strip the markup, map look-alike
+characters to one standard form, and collapse whitespace. Everything later
+depends on two copies of the same text coming out identical here.
+
+**Step 4: remove exact copies with a fingerprint.** A **hash** is a short,
+fixed-size fingerprint of a text: identical texts always get identical
+hashes. Keep a set of fingerprints and drop any document whose fingerprint
+has been seen. Removing repeats is called **deduplication**.
+
+**Step 5: remove near copies.** A copy with one extra line has a different
+hash. Break each text into overlapping three-word runs called **shingles**,
+and measure two texts by the share of shingles they have in common, the
+**Jaccard similarity**. Comparing every pair is impossible at web scale, so
+each document's shingle set is compressed to a short signature whose
+agreement with another signature estimates the overlap. This is **MinHash**
+(`broder-1997`). In the program the true overlap of the near copy is 0.81 and
+the estimate from 64 numbers is 0.77. Why it matters: a model trained on
+de-duplicated text recites its training data about ten times less often
+(`lee-2021`), and repeated text wastes training time.
+
+**Step 6: filter on quality.** Cheap rules first: too short, too repetitive,
+mostly not words. Real pipelines add a language detector, classifiers for
+harmful content, and often a small model that scores how much a document
+resembles good text. Every drop is logged with its reason, because the only
+way to tune a filter is to read what it removed.
+
+**Step 7: remove personal data, and respect the source.** Patterns and
+classifiers replace e-mail addresses, phone numbers and the like with
+placeholders before training, because a model can reproduce its training
+text. Which sources may be used at all (licences, opt-outs, a site's
+crawling rules) is settled before the funnel starts.
+
+**Step 8: split by document, and keep test sets out.** Whole documents go to
+training or validation, decided by the document's fingerprint so the split
+never changes. Published benchmark questions are searched for and removed.
+Test material that slips into training data is called **contamination**, and
+it makes a model look better than it is (G6).
+
+**Step 9: from documents to examples.** Train the tokenizer on the cleaned
+text (T2), convert every document to token ids, and cut windows: a stretch of
+tokens as input and the same stretch shifted by one as target (T6).
+
+**Step 10: the small, expensive sets.** Turning a base model into an
+assistant (G2) uses far less data of a different kind:
+
+- **Instruction data.** Conversations written out with the chat template.
+  The loss is counted only on the assistant's replies, using a **loss mask**,
+  so the model learns to answer the user and not to imitate them. In the
+  program's example, 24 of 75 characters count.
+- **Preference data.** Records of a prompt, two answers, and which one a
+  person preferred. They train the reward model of RLHF, or the model
+  directly with DPO (G2).
+- **Where they come from.** Written and rated by trained people following
+  detailed guidelines, or generated by a stronger model and then filtered,
+  which is **synthetic data**. Tens of thousands of careful examples do the
+  work here, against hundreds of billions of tokens for pre-training.
+  Quality matters far more than quantity, and raters' disagreements are a
+  signal to keep, not noise to average away.
+
+### Pseudocode
+
+```text
+build_corpus(raw_documents):
+    for each document:
+        text = normalise(strip_markup(document))
+        if fingerprint(text) already seen: drop       # exact copy
+        if overlap with a kept document > threshold: drop   # near copy
+        if too short, repetitive, or not language: drop, log the reason
+        text = replace personal data with placeholders
+        side = train or validation, chosen from the fingerprint
+    tokens = tokenize(all training text)
+    return windows of (tokens[i : i+n], tokens[i+1 : i+n+1])
+
+chat_example(messages):
+    text = render with the chat template
+    mask = 1 for characters in assistant replies, 0 elsewhere
+    return text, mask                                 # loss counted where mask is 1
+```
+
+### Try it yourself: `data-funnel`
+
+Stage 720×380, two modes.
+
+- **Funnel mode.** The program's twelve documents as cards on the left and
+  the stages as columns. Each frame moves the cards one stage; a dropped card
+  stops in its column, turns rose and shows its reason ("exact copy of 1",
+  "repetitive"). A counter under each column gives the survivors: 12, 11, 10,
+  7, then 6 and 1.
+- **Near-copy mode.** Two short texts in editable fields. Shared shingles
+  are highlighted in both, and the panel shows the exact Jaccard similarity
+  and the MinHash estimate. Field: threshold (`range`, 0.3 to 0.95, live),
+  with the verdict "kept" or "dropped as a near copy".
+- The module runs the program's functions ported to JavaScript.
+
+Things to try: in near-copy mode, add one sentence to a copy and watch the
+similarity; find how much must change before a copy survives at threshold
+0.7; in funnel mode, decide for each dropped card whether you agree.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/d2-training-data.md](build-by-hand/d2-training-data.md) and
+goes on the page as it stands, between "Try it yourself" and "In code". Every
+code fragment in it is cut from this page's program.
+
+- **The reader ends with:** a pipeline that turns twelve raw web pages into
+  clean training windows, reporting how many documents survive each stage, and
+  one correctly masked fine-tuning example.
+- **Before starting:** D1 (the general pipeline), T2 (tokens) and G2 (the chat
+  template). Uses only Python's standard library.
+- **The builds:**
+  1. Raw material
+  2. Extract the text
+  3. Remove exact copies
+  4. Remove near copies
+  5. Filter on quality
+  6. Remove personal data
+  7. Split by document
+  8. Turn documents into training examples
+  9. Run the funnel
+- **Check it:** the program's full output, then one deliberate bug
+  (`return re.sub(r"\s+", " ", text).strip()` becomes `return text.strip()`)
+  with the output it really produces.
+- **Take it further:** 4 exercises.
+
+### In code
+
+`d2_text_data.py` uses only the standard library. It prints the funnel's
+counts with the reason for each quality drop, one scrubbed line, the number
+of training windows, and the masked chat example.
+
+### Where it shows up
+
+- **Every pre-training run.** Public descriptions of web-scale text sets
+  (Common Crawl derivatives, the C4 set used for T5, The Pile) all list
+  these stages: extraction, deduplication, quality and language filters.
+- **Search engines.** MinHash was invented at AltaVista in the 1990s to stop
+  a search results page filling with copies of one document.
+- **Fine-tuning at work.** Preparing a company's own examples for G3 is this
+  page at small scale: de-duplicate, filter, split by source, mask the loss.
+- **Retrieval (G4).** The documents a RAG system indexes need the same
+  extraction and deduplication before they are chunked.
+
+### Limits
+
+- Filters encode judgements. A quality rule tuned on standard English drops
+  dialects and other languages; check what each rule removes.
+- Deduplication reduces memorisation and does not eliminate it.
+- Contamination cannot be ruled out for a model trained on the open web,
+  only reduced, which is why new benchmarks keep being needed (G6).
+- Synthetic data inherits the mistakes and the style of the model that wrote
+  it.
+
+### Check yourself
+
+- *Why normalise text before fingerprinting it?* Two copies that differ only
+  in spacing or markup would get different fingerprints and both be kept.
+- *What does MinHash buy over computing the Jaccard similarity directly?*
+  Short signatures can be compared and grouped cheaply, so near copies can be
+  found among billions of documents without comparing every pair in full.
+- *Why split by document and not by window?* Windows from one document
+  overlap in content. If some go to training and some to validation, the
+  validation loss measures memory.
+- *In a chat fine-tuning example, which part of the text is the loss counted
+  on, and why?* Only the assistant's replies. The model should learn to
+  answer, not to produce user messages.
 
 ---
 
@@ -549,6 +822,35 @@ it at their true proportions.
 Things to try: set the true rank to 2 and find the smallest `r` that reaches
 zero error; set the true rank to "full" and see that no small `r` suffices;
 merge, and note the result has no extra parameters.
+
+### Getting the data ready
+
+- **Use the exact format the model will meet.** Fine-tuning examples are rendered with the same chat template, system message and tool descriptions as in production. A mismatch here is the most common reason a fine-tune disappoints.
+- **A few hundred good examples is a real dataset.** Write or collect them from the task itself, fix their mistakes by hand, and remove near-copies (D2).
+- **Cover the edges.** Include the awkward inputs and the cases where the right answer is "I cannot tell".
+- **Hold some back.** Keep a validation set the adapter never trains on, split by source, and stop when its loss stops improving. A small set is easy to memorise.
+- **Check for private data** before any of it becomes weights.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g3-lora.md](build-by-hand/g3-lora.md) and goes on the page as
+it stands, between "Try it yourself" and "In code". Every code fragment in it
+is cut from this page's program.
+
+- **The reader ends with:** a frozen weight matrix adapted to a new task by
+  training 256 numbers instead of 4,096, with gradients worked out by hand.
+- **Before starting:** N3. [NumPy for this track](build-by-hand/m0-numpy.md),
+  build 6.
+- **The builds:**
+  1. A pretrained layer and a new task
+  2. Two thin matrices beside the frozen one
+  3. Train only the correction
+  4. Count what was trained
+- **Check it:** the program's full output, then one deliberate bug
+  (`d, rank = 64, 2` becomes `d, rank = 64, 1`) with the output it really
+  produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -717,6 +1019,44 @@ prompt being assembled.
 
 Things to try: ask the money-back question in each retrieval mode; raise `k`
 until a distractor enters; switch chunk size on the split-answer preset.
+
+### Getting the data ready
+
+In a RAG system the data preparation is most of the system.
+
+- **Extract clean text** from each source (PDF, web page, wiki) and remove copies, as in D2.
+- **Cut documents into passages.** A passage of a few sentences to a few paragraphs is called a **chunk**. Too large and the passage is mostly irrelevant; too small and it loses the context that makes it mean something. Overlap neighbouring chunks a little so that no sentence is cut off from its neighbours.
+- **Keep where each chunk came from.** Store the source, the section title and the date beside it, so answers can cite and so stale material can be filtered out.
+- **Embed and index** the chunks with the same embedding model that will embed the questions.
+- **Keep it fresh.** When a document changes, its chunks are re-embedded. Decide how that is triggered before launch.
+- **Write a test set** of real questions with the passage that answers each. Retrieval can then be measured by itself.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g4-rag.md](build-by-hand/g4-rag.md) and goes on the page as it
+stands, between "Try it yourself" and "In code". Every code fragment in it is
+cut from this page's program.
+
+- **The reader ends with:** the retrieval half of a RAG system, with no model
+  and no libraries: index five documents, find the ones relevant to a
+  question, and assemble the prompt a model would answer from.
+- **Before starting:** M1 (cosine similarity). Uses only Python's standard
+  library.
+- **The builds:**
+  1. The knowledge base
+  2. Break text into words
+  3. Turn text into vectors
+  4. Compare
+  5. Retrieve
+  6. Build the prompt
+  7. Where keyword matching fails
+- **Check it:** the program's full output, then one deliberate bug
+  (`def retrieve(question: str, k: int = 2) -> list[tuple[float, str]]:`
+  becomes
+  `def retrieve(question: str, k: int = 1) -> list[tuple[float, str]]:`) with
+  the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -928,6 +1268,37 @@ Things to try: set the step limit to 2 on the first scenario; deny the
 email; run the injection scenario both ways and identify which line of
 defence stopped the harm in each.
 
+### Getting the data ready
+
+An agent's "data" is what it is told about its tools and what is recorded of its runs.
+
+- **Tool descriptions are prompts.** The name, the one-line description and the parameter list are all the model knows about a tool. Write them as you would for a new colleague, with an example call, and test them like code.
+- **Results come back as text.** Trim a tool's output to what matters; a 5,000-line response fills the context and buries the answer.
+- **Record every run.** The full list of messages, tool calls and results for one task is a **trace**. Traces are how failures are diagnosed and they become test cases.
+- **Build tasks with checkable outcomes**: a file that must exist, a test that must pass. An agent cannot be improved against "looks about right".
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g5-agent-loop.md](build-by-hand/g5-agent-loop.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a working agent loop in forty lines: a model that
+  asks for tools, a program that runs them, and a hard limit on how long it
+  may continue.
+- **Before starting:** G2. Uses only Python's standard library.
+- **The builds:**
+  1. Tools are ordinary functions
+  2. A stand-in for the model
+  3. The loop
+  4. Run it
+- **Check it:** the program's full output, then one deliberate bug
+  (`def run_agent(question: str, max_steps: int = 8) -> str:` becomes
+  `def run_agent(question: str, max_steps: int = 2) -> str:`) with the output
+  it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `g5_agent_loop.py`: 15 lines of loop, a scripted model, two tools. The text
@@ -1118,6 +1489,36 @@ question, coloured by whether each model got it right.
 Things to try: with true accuracies 72% and 75%, find the benchmark size at
 which A stops winning resamples; set both to 75% and see how often one
 "beats" the other by three points anyway.
+
+### Getting the data ready
+
+- **The questions must be unseen.** A benchmark published on the web will be in some model's training data. Prefer test sets that are private, recently written, or regenerated on demand. Some public benchmarks embed a unique marker string so that their pages can be filtered out of training sets (D2).
+- **Enough questions.** This page's program shows how wide the uncertainty is at 100 questions. Decide the size from the difference you need to detect.
+- **Representative questions.** Sample from what users really ask, not from what is easy to write.
+- **Checked answers.** Have a second person verify the reference answers; a benchmark with 5% wrong answers cannot separate models that differ by 3%.
+- **Fixed prompts and settings.** Store the exact prompt, the sampling settings and the model version with every score.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/g6-eval-noise.md](build-by-hand/g6-eval-noise.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a ten-line function that puts error bars on any
+  benchmark score, and a table that shows how large a test set must be before
+  a three-point lead means anything.
+- **Before starting:** L7. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 2 and 7.
+- **The builds:**
+  1. Resample the test set
+  2. Read off the middle 95%
+  3. Two models, three test sizes
+- **Check it:** the program's full output, then one deliberate bug
+  (`scores = correct[rng.integers(0, n, (draws, n))].mean(axis=1)` becomes
+  `scores = correct[rng.integers(0, n, (draws, n // 10))].mean(axis=1)`) with
+  the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 

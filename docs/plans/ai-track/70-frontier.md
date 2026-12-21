@@ -145,6 +145,28 @@ Stage 720×400, two modes.
 Things to try: compare the counters at length 24 with the cache on and off;
 slide both positions together, then one alone.
 
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f1-modern-stack.md](build-by-hand/f1-modern-stack.md) and goes
+on the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** rotary position embeddings in eight lines with a
+  test of their defining property, and a count that shows why every LLM keeps
+  a cache while it generates.
+- **Before starting:** T4. [NumPy for this track](build-by-hand/m0-numpy.md),
+  build 2.
+- **The builds:**
+  1. Rotate vectors by their position
+  2. Test the property that matters
+  3. Count the work of generating
+- **Check it:** the program's full output, then one deliberate bug
+  (`out[1::2] = x[0::2] * np.sin(angle) + x[1::2] * np.cos(angle)` becomes
+  `out[1::2] = x[0::2] * np.sin(angle) - x[1::2] * np.cos(angle)`) with the
+  output it really produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `f1_modern_stack.py`: the RoPE identity check, then comparison counts for
@@ -327,6 +349,29 @@ grid, each with a load bar underneath.
 Things to try: hold top-k at 2 and raise experts from 8 to 64, watching the
 active ratio fall while per-token cost stays fixed; turn balancing off; turn
 on the shared expert and see every token pass through it.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f2-mixture-of-experts.md](build-by-hand/f2-mixture-of-experts.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** a mixture-of-experts layer with a router and eight
+  small networks, and measurements of the two things that matter about it: how
+  little of it runs per token, and how unevenly the work is shared.
+- **Before starting:** T4. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 6 and 8.
+- **The builds:**
+  1. Many small networks and a router
+  2. Route each token
+  3. Stored versus used
+  4. Who gets the traffic?
+  5. Real shapes
+- **Check it:** the program's full output, then one deliberate bug
+  (`d, n_experts, top_k = 16, 8, 2` becomes `d, n_experts, top_k = 16, 8, 8`)
+  with the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -525,6 +570,32 @@ Stage 760×420, two modes.
 Things to try: set `p` to 0.45 and raise `n`; find how many samples take
 `p = 0.6` above 90%; compare the cost of low and high effort for the same
 final answer.
+
+### Getting the data ready
+
+- **Problems with checkable answers.** Reasoning models are trained with reinforcement learning on tasks where a program can verify the result: a maths answer, code that must pass tests, a puzzle with one solution. Such a signal is called a **verifiable reward**, and collecting problems that have one is the data work of this area.
+- **Graded difficulty.** Problems the model always solves, or never solves, teach nothing. Sets are built to sit near the edge of what the model can do and are refreshed as it improves.
+- **Tests that cannot be gamed.** If the checker can be satisfied without solving the problem, the model will find that route. The checker is part of the dataset and needs the same review.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f3-test-time-compute.md](build-by-hand/f3-test-time-compute.md)
+and goes on the page as it stands, between "Try it yourself" and "In code".
+Every code fragment in it is cut from this page's program.
+
+- **The reader ends with:** the arithmetic of "thinking longer" as majority
+  voting, in one function, showing when extra compute buys accuracy and when
+  it makes things worse.
+- **Before starting:** M3. Uses only Python's standard library.
+- **The builds:**
+  1. The chance that the majority is right
+  2. Three models, four budgets
+  3. Count the cost
+- **Check it:** the program's full output, then one deliberate bug
+  (`for k in range(n // 2 + 1, n + 1)` becomes
+  `for k in range(n // 2, n + 1)`) with the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -733,6 +804,37 @@ Things to try: change patch size and count tokens; shuffle the captions
 before training and note the model learns whatever pairing it is given; drag
 the denoise slider and find the step where the subject becomes recognisable.
 
+### Getting the data ready
+
+- **Pairs, at scale.** CLIP was trained on 400 million images with the text found next to them on the web. Such captions are noisy: many describe the page, not the picture.
+- **Filter the pairs.** Drop pairs with empty or very short text, remove duplicated images, and score each pair with an existing image-text model to discard those that do not match.
+- **Rewrite weak captions.** A captioning model can replace "IMG_0042.jpg" with a real description. This kind of synthetic caption is now a standard step.
+- **Prepare the images** as in N4 (fixed size, scaled pixel values), then cut into patches.
+- **Mind what is in the pictures.** Faces, private documents and copyrighted images need a policy before training, not after.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f4-multimodal.md](build-by-hand/f4-multimodal.md) and goes on
+the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** the two ideas behind models that see: cutting an
+  image into tokens, and the loss that pulls an image and its caption
+  together.
+- **Before starting:** T4 and M4. [NumPy for this
+  track](build-by-hand/m0-numpy.md), builds 4, 5 and 6.
+- **The builds:**
+  1. An image as a sequence of tokens
+  2. Count the tokens
+  3. Match images to captions
+  4. Compare an untrained encoder with an aligned one
+- **Check it:** the program's full output, then one deliberate bug
+  (`return float(-log_p[idx, idx].mean())` becomes
+  `return float(-log_p[idx, idx[::-1]].mean())`) with the output it really
+  produces.
+- **Take it further:** 4 exercises.
+
 ### In code
 
 `f4_multimodal.py`: `patchify` (196 tokens of 768 numbers) and `clip_loss`
@@ -921,6 +1023,32 @@ of weights (dots) snap to their nearest tick when quantization is applied
 Things to try: step bits from 8 down to 2 and watch the error; switch to
 "Calibrated" at 4 bits; raise the draft model's accuracy and see the
 speed-up.
+
+### Getting the data ready
+
+- **Quantisation needs a little data too.** The better methods choose each layer's ranges and rounding by watching what the layer does on real inputs. A few hundred representative prompts used for this are called a **calibration set**.
+- **Representative means "like production".** Calibrate a coding assistant on code. Calibrating on unrelated text leaves the important weights badly rounded.
+- **Measure on the task.** Compare the quantised model with the original on your own evaluation set (G6), not only on the output error this page's program prints.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f5-quantization.md](build-by-hand/f5-quantization.md) and goes
+on the page as it stands, between "Try it yourself" and "In code". Every code
+fragment in it is cut from this page's program.
+
+- **The reader ends with:** a quantiser in six lines, and a table of what
+  storing weights in 8, 4, 3 and 2 bits costs in accuracy.
+- **Before starting:** [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 3 and 4.
+- **The builds:**
+  1. Round weights to a few levels
+  2. Measure the damage on the layer's output
+  3. What it buys
+- **Check it:** the program's full output, then one deliberate bug
+  (`lo, hi = w.min(axis=1, keepdims=True), w.max(axis=1, keepdims=True)`
+  becomes `lo, hi = w.min(), w.max()`) with the output it really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
@@ -1151,6 +1279,36 @@ Stage 720×400, two modes.
 Things to try: reduce the class separation until the probe fails; steer a
 point and watch its neighbours not move; in superposition mode, find the
 number of features at which two-at-once becomes unreadable.
+
+### Getting the data ready
+
+- **Pairs of prompts that differ in one thing.** To find the direction for a concept, collect prompts that have it and matching prompts that do not, as alike as possible otherwise. These are **contrast pairs**. If the French prompts are also all longer, the probe may find "length".
+- **Balance the two sides** and vary everything that is not the concept: topic, length, wording.
+- **Hold prompts out.** Find the direction on one set and test reading and steering on another, exactly as with a classifier (L7).
+- **Record where the activations were taken**: which layer and which token position. A direction is only meaningful for that spot.
+
+### Build it by hand
+
+The full section is written out in
+[build-by-hand/f6-probe-and-steer.md](build-by-hand/f6-probe-and-steer.md) and
+goes on the page as it stands, between "Try it yourself" and "In code". Every
+code fragment in it is cut from this page's program.
+
+- **The reader ends with:** a concept found as a direction in a model's
+  activations, read back, and used to steer; then a measurement of why this is
+  hard in real models.
+- **Before starting:** M1. [NumPy for this track](build-by-hand/m0-numpy.md),
+  builds 2, 4 and 6.
+- **The builds:**
+  1. Activations with a concept hidden inside
+  2. Find the direction
+  3. Read with it
+  4. Steer with it
+  5. Why real models are harder
+- **Check it:** the program's full output, then one deliberate bug
+  (`found /= np.linalg.norm(found)` becomes `found /= 1.0`) with the output it
+  really produces.
+- **Take it further:** 4 exercises.
 
 ### In code
 
