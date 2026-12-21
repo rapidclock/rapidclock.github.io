@@ -58,8 +58,17 @@ const SCENARIOS = {
       { t: 9, p: "P2", do: "start", ballot: 2, targets: [1, 2] },
       { t: 24, p: "P1", do: "restart", ballot: 3, targets: [0, 1] },
     ],
+    sticky: true,
     // P1's accept to a2 is stuck in the network and arrives very late.
     delay: (m) => (m.from === "P1" && m.type === "accept" && m.to === 1 && m.ballot === 1 ? 14 : SEND),
+  },
+  race: {
+    intro: "P2's prepare slips in between P1's two phases. P1 talks to a1 and a2, P2 to a2 and a3. Watch what a2 does with P1's accept.",
+    script: [
+      { t: 0, p: "P1", do: "start", ballot: 1, targets: [0, 1] },
+      { t: 3, p: "P2", do: "start", ballot: 2, targets: [1, 2] },
+    ],
+    sticky: true,
   },
   duel: {
     intro: "Both proposers start close together and retry at once when refused.",
@@ -126,7 +135,7 @@ export function simulate(name, { drops = new Set(), backoff = false } = {}) {
       return;
     }
     texts.push({ text: `${why} ${p.id} tries again with ballot ${b}.`, line: 1 });
-    start(t, p, b, name === "crash" ? p.targets : [0, 1, 2], []);
+    start(t, p, b, sc.sticky ? p.targets : [0, 1, 2], []);
   };
 
   for (let t = 0; t <= MAX_TICKS; t++) {
@@ -337,7 +346,7 @@ export default {
     ["warn", "refused or lost"],
   ],
   fields: [
-    { name: "scenario", label: "Scenario", type: "select", value: "one", options: [{ value: "one", label: "One proposer" }, { value: "late", label: "Late rival" }, { value: "crash", label: "Crash mid-accept" }, { value: "duel", label: "Duel" }] },
+    { name: "scenario", label: "Scenario", type: "select", value: "one", options: [{ value: "one", label: "One proposer" }, { value: "late", label: "Late rival" }, { value: "race", label: "Close race" }, { value: "crash", label: "Crash mid-accept" }, { value: "duel", label: "Duel" }] },
     { name: "backoff", label: "Backoff", type: "select", value: "off", when: { scenario: "duel" }, options: [{ value: "off", label: "Off" }, { value: "on", label: "Random backoff" }] },
   ],
   actions: [

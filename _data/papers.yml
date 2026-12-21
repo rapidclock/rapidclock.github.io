@@ -508,6 +508,17 @@ lamport-1998:
   venue: "ACM Transactions on Computer Systems"
   url: "https://doi.org/10.1145/279227.279229"
   why: "The original Paxos paper, told as the story of a Greek parliament. Complete, and famously hard to get into."
+  tier: landmark
+  problem: |-
+    The usual way to keep copies of a service in step, one primary and some backups, goes wrong in exactly the case that matters: a primary that looks dead and is only slow, so that two machines act as primary at once. What was missing was a method that stays correct no matter how messages are delayed or which machines pause, and that makes progress whenever a majority can talk.
+  idea: |-
+    The paper has three layers. First the single-decision protocol this page builds, which it calls the synod. Then a proof that it can never produce two decisions. Then the "multi-decree parliament": run one instance of the protocol for each position in a sequence of decisions, and let one legislator, the president, do the first phase once for all positions. That last step is the replicated log of the next page.
+
+    All of it is told as archaeology. Paxos is a Greek island whose part-time legislators wander in and out of the chamber, write decrees in ledgers with indelible ink (the disk), and send messengers who may be slow or never arrive (the network).
+  impact: |-
+    Almost every system that keeps replicas in agreement by majority vote descends from this paper or reinvents it. Its own history is part of its fame. Lamport submitted it in 1990. By his account the reviewers wanted the Greek story taken out, he declined, and it was published in 1998 largely unchanged. In the years between, the algorithm spread through working systems and word of mouth.
+  read: |-
+    Know about it before you read it. If you do read it, Section 2 (the single-decree synod) is this page and Section 3 (the multi-decree parliament) is the next one. Translate as you go: legislators are servers, ledgers are disks, decrees are log entries. Most people read the 2001 paper first and come back to this one for the proof.
   tracks: [distributed-systems]
 
 
@@ -518,6 +529,16 @@ lamport-2001:
   venue: "ACM SIGACT News"
   url: "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"
   why: "Paxos again in eleven plain pages, derived from the safety requirement. The one to read."
+  problem: |-
+    A decade after the first paper, Paxos had a reputation for being impossible to understand, and the Greek framing took much of the blame. Engineers who needed the algorithm could not get it out of the paper.
+  idea: |-
+    The same algorithm, derived instead of described. Section 2 starts from the requirement that only one value is ever chosen and asks what would have to be true for that to hold. It tightens the answer in stages, labelled P1, P2, P2a, P2b and P2c, each one easier to enforce than the last, until it reaches a condition a proposer can check by sending messages. That check is the prepare request. Steps 2 to 6 of this page are the same derivation done with one concrete example, and P2c is Step 6: a proposal numbered `n` may carry value `v` only if some majority has accepted nothing below `n`, or `v` is the value of the highest-numbered proposal that majority has accepted.
+
+    The rest is short. Section 2.3 covers how others learn the result, Section 2.4 says progress needs one distinguished proposer while safety does not, and Section 3 sketches how to decide a sequence of commands.
+  impact: |-
+    This is the version people learn from. Its abstract is one sentence: "The Paxos algorithm, when presented in plain English, is very simple." Many readers have disagreed, mostly because it stops at the algorithm and leaves everything about building a system to the reader. That gap produced "Paxos Made Live" and, in the end, Raft.
+  read: |-
+    Read Section 2 slowly, with the red and blue example from this page next to you. When the conditions start to blur, at P2b and P2c, go back to Step 6 and match it line for line. Leave Section 3 until after the next page.
   tracks: [distributed-systems]
 
 

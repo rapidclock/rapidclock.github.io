@@ -103,7 +103,7 @@ for (const seed of [1, 2, 3]) {
 
 /* ---------------- Paxos ---------------- */
 
-for (const name of ["one", "late", "crash", "duel"]) {
+for (const name of ["one", "late", "race", "crash", "duel"]) {
   for (let seed = 1; seed <= SEEDS; seed++) {
     const r = rng(seed);
     const drops = new Set();
@@ -121,4 +121,4 @@ if (failures) {
   console.error(`\n${failures} protocol check(s) failed.`);
   process.exit(1);
 }
-console.log(`Protocol checks passed: Raft ${SEEDS} seeds (${summary}), Paxos ${SEEDS} seeds x 4 scenarios.`);
+console.log(`Protocol checks passed: Raft ${SEEDS} seeds (${summary}), Paxos ${SEEDS} seeds x 5 scenarios.`);

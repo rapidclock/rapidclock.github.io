@@ -91,6 +91,37 @@ that are ideas rather than data structures. Required, in order:
 Papers the page explains go between "Where it shows up" and "Limits", each as
 a [paper callout](#papers).
 
+Most concept pages also carry **What people get wrong**, straight after
+"Building the idea": four to six beliefs a newcomer is likely to hold after a
+first read, each quoted in bold and corrected in a sentence or two. Write it
+from the mistakes the idea actually invites, not as a recap.
+
+#### Teaching the idea, not summarising it
+
+A summary states each fact once and moves on. It is accurate and nobody
+learns from it. "Building the idea" has to do five things that a summary
+does not. Hold every concept page to this list:
+
+1. **The reader feels the problem first.** Open with a situation and real
+   numbers, and end "The problem" on the one question the page answers.
+2. **The obvious approach is tried and fails.** Show the natural first
+   attempt, run it, and point at the exact line where it goes wrong. The real
+   design then arrives as a repair, and the reader knows why it is there.
+3. **One example is carried all the way through.** Pick one small case (one
+   token and four experts, two proposers and three acceptors) and reuse it in
+   every step, with its numbers. The page's program must reproduce those
+   numbers, so the reader can check the text against the output.
+4. **Every rule earns its place.** For each rule or part, say what breaks
+   without it. A table of "remove this, and this run fails" is often the
+   best paragraph on the page, and each row should be a "Break it on
+   purpose" experiment the reader can run.
+5. **The program demonstrates the behaviour.** A build that only prints
+   shapes or counts teaches nothing. If the page says experts starve, the
+   program trains and an expert starves.
+
+Length follows from this and is not a goal. A step is as long as it needs to
+be for the reader to predict the next one. Cut any sentence that only restates.
+
 #### Build it by hand
 
 The reader should finish able to write the program alone. The section builds
@@ -320,25 +351,54 @@ documentation links for Languages pages go in
 
 Papers live once in `_data/papers.yml`, keyed by first author's surname and
 year (`lamport-1978`, `ongaro-2014`; add a letter for a second paper in the
-same year):
+same year). The entry holds the citation and the explanation:
 
 ```yaml
-lamport-1978:
-  title: "Time, Clocks, and the Ordering of Events in a Distributed System"
+lamport-2001:
+  title: "Paxos Made Simple"
   authors: "Leslie Lamport"
-  year: 1978
-  venue: "Communications of the ACM"
+  year: 2001
+  venue: "ACM SIGACT News"
   url: "https://..."            # the open version if there is one
   why: "One sentence: why a reader should care."
+  tier: landmark                # optional: a paper the field was built on
+  problem: |-
+    What was stuck before this paper. Two to four sentences.
+  idea: |-
+    What it says: the mechanism or the argument, in plain words, with the
+    paper's own key numbers. This is the longest note.
+  impact: |-
+    What it changed, what it got wrong or left out, and what came next.
+  read: |-
+    How to read it: which sections, what to skip, what to have beside you.
   tracks: [distributed-systems]
 ```
 
-A page shows a paper with `{% include paper.html id="lamport-1978" %}`
-followed by a paragraph that explains it to a human: what problem it solved,
-the one idea to take away, and what to read in it. List the same ids in the
-page's `papers:` front matter; the validator checks the two match and that
-every id exists. `paper-list.html` and `paper-timeline.html` build a track's
-reading list from the data.
+The four notes are Markdown. Write each paragraph on one line, with a blank
+line between paragraphs. They come as a set: the validator rejects an entry
+that has some and not others.
+
+How much to write depends on the paper. A landmark paper gets 200 to 300
+words across the four notes. A minor one gets 80 to 120: a useful paragraph,
+not a section. Rules for both:
+
+- **Explain it to someone who will not read it.** After the card, the reader
+  should know what the paper claims and why anyone cared.
+- **Read the source.** Section numbers, table numbers, quotations and
+  results must come from the paper, not from memory. If you cannot reach the
+  paper, leave the specific out.
+- **Say what it did not do.** The gap a paper left is usually why the next
+  one on the page exists.
+- **Tie it to the page.** "Step 6 on this page is the paper's condition
+  P2c" is worth more than a general summary.
+
+A page shows a paper with `{% include paper.html id="lamport-2001" %}`. The
+card prints the notes, so the page needs no paragraph after it; add one only
+for something specific to that page. Introduce a group of papers with a
+sentence that says how they relate. List the same ids in the page's
+`papers:` front matter; the validator checks the two match and that every id
+exists. `paper-list.html` builds a track's reading list from the same data,
+with the notes behind a disclosure, and `paper-timeline.html` its timeline.
 
 ## The glossary
 
