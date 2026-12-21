@@ -79,6 +79,15 @@ Making this fast and compact is an active research area. You do not need to impl
 
 CRDTs make a particular architecture possible. The copy on your device is the real one. The app reads and writes it instantly, online or off. Sync happens in the background, between devices or through a server that is only a relay. This is **local-first** software.
 
+## What people get wrong
+
+- **"CRDTs resolve conflicts correctly."** They resolve them *deterministically*. Every replica gets the same answer. Whether that answer is what the users wanted is a design decision someone made in advance, such as "add beats remove".
+- **"No edit is lost."** No edit is lost by the *sync*. A last-writer-wins register is a CRDT and throws away one of two concurrent values by design. Read which type you are using.
+- **"A CRDT is a kind of database."** It is a data type with a merge function. Storage, networking and deciding who may edit are all still yours to build.
+- **"Deleting something frees its space."** A removed item usually leaves a marker behind, so that a replica that has not heard of the removal cannot bring the item back. Those markers accumulate, and reclaiming them safely needs to know that every replica has seen them.
+- **"With CRDTs I no longer need coordination."** For anything that only accumulates, true. A rule about the whole, such as "at most 100 seats" or "balance never below zero", cannot be kept by replicas that do not talk.
+- **"Strong eventual consistency is nearly strong consistency."** It promises that replicas which have seen the same updates are equal. It promises nothing about what you read before they have.
+
 ## Try it yourself
 
 {% include viz.html type="crdt" %}
@@ -307,16 +316,6 @@ set on phone:  ['eggs', 'milk']
 set on laptop: ['eggs', 'milk']
 ```
 
-## The papers
-
-{% include paper.html id="shapiro-2011" %}
-
-The paper that named CRDTs and gave them a theory. Its main result: if the states of a data type can be ordered so that every update moves "up" and merge takes the least upper bound of two states, then replicas that have received the same updates are guaranteed to be equal. The authors call this **strong eventual consistency**. They then show two equivalent styles, sending whole states or sending operations. The companion technical report is a catalogue of designs, counters, sets, graphs and sequences, and is where to look before inventing your own.
-
-{% include paper.html id="kleppmann-2019" %}
-
-An essay from the Ink & Switch research lab arguing that cloud apps took something from users: your documents live on someone else's computer and vanish when the service does. It sets out seven ideals for software that keeps data on your own devices and still collaborates, and evaluates how far CRDTs get you. It is the reason "local-first" is a term, and a good picture of why this branch of the field matters beyond databases.
-
 ## Where it shows up
 
 - **Automerge** and **Yjs** are the widely used CRDT libraries for documents and text. Many collaborative editors are built on one of them.
@@ -324,6 +323,12 @@ An essay from the Ink & Switch research lab arguing that cloud apps took somethi
 - **Riak** offers counters, sets and maps as built-in CRDT types.
 - **Figma** uses CRDT-inspired techniques with a central server deciding order, a common hybrid.
 - **Sync engines.** By 2026 a group of products sync a local database with a server in the background, some using CRDTs and others a server-decided order. The local-first idea has outgrown any single technique.
+
+## The papers
+
+{% include paper.html id="shapiro-2011" %}
+
+{% include paper.html id="kleppmann-2019" %}
 
 ## Limits
 
@@ -347,4 +352,14 @@ An essay from the Ink & Switch research lab arguing that cloud apps took somethi
 <details class="check">
 <summary>A ticketing app wants to sell exactly 100 seats, with sales accepted offline on many devices. Can a CRDT enforce the limit?</summary>
 <p>No. Each device can check its own copy, but two offline devices can each sell the "last" seat. Enforcing a global limit needs coordination. A common workaround is to hand each device a share of the seats in advance.</p>
+</details>
+
+<details class="check">
+<summary>Three devices hold PN-Counters. The increment maps are {a: 4, b: 1}, {a: 2, b: 3} and {c: 5}. One decrement map is {b: 2} and the others are empty. What value do all three show after full sync?</summary>
+<p>Take the entry-wise maximum of the increment maps: {a: 4, b: 3, c: 5}, which sums to 12. The decrement maps merge to {b: 2}, which sums to 2. The value is 12 − 2 = 10, and it is the same in whatever order, and however often, the devices sync.</p>
+</details>
+
+<details class="check">
+<summary>Why is "merge by adding the two counts" wrong even though addition is commutative and associative?</summary>
+<p>It is not idempotent. Networks deliver the same state more than once, and a replica cannot always know whether it has already merged something. Adding would count the same increments again on every repeat. Entry-wise maximum gives the same result however many times it is applied.</p>
 </details>

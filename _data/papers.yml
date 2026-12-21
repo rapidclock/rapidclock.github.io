@@ -7,7 +7,17 @@ abadi-2012:
   year: 2012
   venue: "IEEE Computer"
   url: "https://doi.org/10.1109/MC.2012.33"
-  why: "Names the trade that CAP leaves out: even with no partition, you choose between latency and consistency."
+  why: "PACELC. Names the trade that CAP leaves out: even with no partition, a replicated system must choose between latency and consistency."
+  problem: |-
+    After CAP was proved, it became the standard explanation for why some databases offered weak consistency: they had "chosen availability". Yet CAP only applies during a partition, and partitions are rare. The systems in question were giving up consistency all the time, including when the network was perfectly healthy, which CAP does not explain.
+  idea: |-
+    As soon as data is replicated, there is a second trade. To give a consistent answer, a replica must coordinate with others before responding, and that takes time, across regions a great deal of it. A system that wants low latency must answer before coordinating, and accept that its answer may be stale. This holds every second the system runs.
+
+    So classify a system by two choices. If there is a **P**artition, does it favour **A**vailability or **C**onsistency? **E**lse, in normal operation, does it favour **L**atency or **C**onsistency? Dynamo-style stores are PA/EL: they relax consistency in both cases, and the article argues that latency, not partitions, was their real motive. Fully consistent stores are PC/EC. Mixed designs exist too, including systems that give up consistency for latency in normal operation and then give up availability when a partition comes.
+  impact: |-
+    PACELC is the more useful tool for comparing real databases, because its second half describes what you pay on every request. It shifted the conversation about replicated stores from the rare event to the everyday cost.
+  read: |-
+    All of it. The article is short and opinionated. Pay attention to its account of the three ways to replicate data, and the latency consequence of each, which is where the argument is actually made.
   tracks: [distributed-systems]
 
 
@@ -449,7 +459,20 @@ gilbert-2002:
   year: 2002
   venue: "ACM SIGACT News"
   url: "https://doi.org/10.1145/564585.564601"
-  why: "Turned the CAP conjecture into a theorem with precise definitions and a short proof."
+  why: "The proof of the CAP theorem. States precisely what consistency, availability and partition tolerance mean, and shows that no system can provide all three."
+  tier: landmark
+  problem: |-
+    In a keynote in 2000, Eric Brewer conjectured that a web service cannot be at once consistent, available and tolerant of network partitions. It matched what builders of large services had found by experience, and it was a slogan: the three terms had no agreed definitions, so the claim could not be proved, refuted, or applied with care.
+  idea: |-
+    Define the terms and then the proof is short. **Consistent** means atomic, that is linearizable: operations appear to happen one at a time, in an order that respects real time. **Available** means every request received by a node that has not failed must eventually get a response. **Partition tolerant** means the network may lose arbitrarily many messages between nodes.
+
+    Now take two groups of nodes with all messages between them lost. A client writes a value to one group, which must respond, by availability. Another client then reads from the other group, which must also respond, and has received nothing about the write. It returns the old value, which violates consistency. No algorithm can avoid this, because the second group cannot distinguish this execution from one in which the write never happened.
+
+    The paper then considers a network with timing guarantees. The impossibility remains, and a weaker goal becomes achievable: return consistent data whenever no messages are lost, and bounded-stale data otherwise.
+  impact: |-
+    It turned a slogan into a theorem and gave designers a precise question: when messages are lost, which requests will you refuse, or which stale answers will you give? It also showed how narrow the result is. It concerns one consistency model and one strict notion of availability, and says nothing about latency or about the time when the network is healthy.
+  read: |-
+    Sections 2 and 3: the definitions and the proof for the asynchronous model, about two pages together. Reading them is the fastest cure for vague talk about CAP. Brewer's own retrospective, "CAP Twelve Years Later", is the best companion and explains why "two of three" was always misleading.
   tracks: [distributed-systems]
 
 
@@ -674,7 +697,17 @@ kleppmann-2019:
   year: 2019
   venue: "Onward!"
   url: "https://doi.org/10.1145/3359591.3359737"
-  why: "The essay that gave local-first software its name and set out what CRDTs make possible for end users."
+  why: "The local-first essay. Argues that software should keep the primary copy of your data on your own devices and still let you collaborate, and assesses how far CRDTs make that possible."
+  problem: |-
+    Cloud applications made collaboration and multi-device access effortless, and in exchange the data moved to the provider's servers. The app does not work offline, every interaction waits on the network, and if the company shuts down or locks the account, the documents are gone. Older file-based software had none of these problems and could not collaborate.
+  idea: |-
+    State what users should be able to expect, as seven ideals: no waiting on the network for your own work, your data on all your devices, working offline, real-time collaboration, data that outlives the software, privacy by default, and control that stays with the user. Then score existing approaches against them, from email attachments to cloud document editors to version control. None meets all seven.
+
+    The proposal is **local-first** software. The copy on the device is the primary one, and the application reads and writes it directly. Synchronization with other devices happens in the background, with servers reduced to relays and backup. CRDTs are what make this workable, since they let devices edit independently and merge without a central authority. The authors report on prototypes built this way, and are frank about what remains hard: performance and memory for large documents, access control without a server, and schema changes across many independent copies.
+  impact: |-
+    It gave a name and a programme to a direction that a number of tools and libraries have since followed. For this track it shows that replication theory is not only about data centers: the same ideas decide who owns a document.
+  read: |-
+    The seven ideals and the table comparing existing technologies, then the section on what the prototypes taught the authors. It is an essay, readable in one sitting, and has no formal content.
   tracks: [distributed-systems]
 
 
@@ -1062,7 +1095,22 @@ shapiro-2011:
   year: 2011
   venue: "SSS"
   url: "https://doi.org/10.1007/978-3-642-24550-3_29"
-  why: "Gave CRDTs their name and their theory: data types whose merges always converge."
+  why: "Named CRDTs and gave them a theory: the conditions under which replicas that accept updates independently are guaranteed to converge, with no coordination and no conflict resolution."
+  tier: landmark
+  problem: |-
+    Replicated systems that accept writes anywhere must reconcile divergent copies. Until this paper that was done case by case, with hand-written merge code or rules such as last write wins, and such schemes were regularly found to lose updates or to leave replicas permanently different. A few data structures were known that merged cleanly, such as certain counters, sets and text sequences. There was no account of what they had in common.
+  idea: |-
+    Two sufficient conditions, each simple to check.
+
+    In the **state-based** style, replicas send each other their whole state and merge. Suppose the possible states are ordered so that any two have a least upper bound, every update moves a state upwards, and merge computes the least upper bound. Then merge is commutative, associative and idempotent, and any two replicas that have received the same updates, in any order and with any duplication, are in the same state.
+
+    In the **operation-based** style, replicas send the operations themselves. If all operations that can occur concurrently commute, and every operation is delivered to every replica once, replicas again converge. The paper shows that each style can emulate the other.
+
+    The guarantee is named **strong eventual consistency**: replicas that have delivered the same updates have equal state, immediately, with no further rounds and no rollback. It needs no consensus and tolerates any number of failures.
+  impact: |-
+    It created a field. The companion technical report catalogues designs for counters, sets, registers, graphs and sequences, and is where to look before inventing your own. CRDTs now run in distributed databases, in collaborative editors and in local-first applications.
+  read: |-
+    Sections 2 and 3: the system model and the two styles with their convergence conditions. Work through the counter and set examples and check the three merge properties yourself. Then use the technical report as a reference.
   tracks: [distributed-systems]
 
 
