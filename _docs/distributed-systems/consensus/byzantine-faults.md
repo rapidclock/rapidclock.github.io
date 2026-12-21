@@ -84,6 +84,15 @@ The answer is to make a vote cost something that cannot be faked.
 
 **HotStuff** (2019) reorganised PBFT so that each step costs a linear number of messages and the leader can rotate on every block. Tendermint, now CometBFT, did similar work for the Cosmos chains. Most proof-of-stake systems in 2026 run a protocol in this family.
 
+## What people get wrong
+
+- **"Byzantine means malicious."** It means *arbitrary*. A flipped bit in memory, a buggy release on one node, or a disk returning the wrong block all make a node say things that are false. Attackers are one cause among several.
+- **"Just take a majority vote."** A liar does not vote once. It tells each listener something different, so the listeners are not counting the same votes. The whole difficulty is getting honest nodes to see the same evidence.
+- **"3f + 1 is the crash-fault majority plus a safety margin."** It is exact. With `3f` nodes there is always a pair of worlds that some honest node cannot tell apart, as with the three generals.
+- **"Signatures make lying impossible."** They make *forging* impossible. A traitor can still sign two different statements and send each to a different node. Signatures make that provable afterwards.
+- **"A blockchain is Byzantine consensus, so its transactions are final."** Under proof of work nothing is ever final. A block gets less likely to be reversed with each block after it, and applications choose how many to wait for.
+- **"Byzantine tolerance is the safer choice for any system."** It costs more replicas, more messages and more complexity, and it protects only while fewer than a third of nodes are faulty. If all your nodes run the same software with the same bug, they fail together and the protocol does not help.
+
 ## Try it yourself
 
 {% include viz.html type="byzantine-generals" %}
@@ -260,26 +269,20 @@ Output:
 
 With three generals, lieutenant 1 holds the same two messages in both cases and has no majority to go on. With four, the loyal lieutenants agree every time, and follow the commander when the commander is loyal.
 
-## The papers
-
-{% include paper.html id="lamport-1982" %}
-
-The paper that named the problem. Lamport later said he chose the story of generals on purpose, to make the problem memorable, after seeing how well the "dining philosophers" stuck. It proves the `3f + 1` bound for unsigned messages, gives a recursive algorithm that meets it, and shows that signatures make the problem easier. The impossibility argument for three generals in section 2 is two paragraphs and worth reading in the original.
-
-{% include paper.html id="castro-1999" %}
-
-Castro and Liskov built a Byzantine fault tolerant file system that ran only 3% slower than the unreplicated one. Before this, Byzantine agreement was assumed to be too slow for real use. The paper gives the three-phase protocol, the view change (how a faulty leader is replaced) and a set of optimisations. Section 4 is the core. Every later protocol in this area describes itself by how it differs from PBFT.
-
-{% include paper.html id="nakamoto-2008" %}
-
-Nine pages that started an industry. As distributed systems, the interesting parts are sections 4, 5 and 11. Nakamoto replaces "one identity, one vote" with "one unit of computing power, one vote", which defeats fake identities. Agreement becomes probabilistic: the chance that a block is reversed falls quickly as more blocks follow it. It is a different contract from classical consensus, with different strengths, and it is worth understanding whatever your view of cryptocurrencies.
-
 ## Where it shows up
 
 - **Public blockchains.** Bitcoin (proof of work), Ethereum (proof of stake with a PBFT-style finality layer), and Cosmos, Aptos and Sui (protocols in the Tendermint and HotStuff families).
 - **Aircraft and spacecraft.** Flight control computers are replicated and vote, because a sensor or processor that reports wrong values is a Byzantine fault with lives at stake.
 - **Between organisations.** Systems run jointly by parties who do not fully trust each other, such as settlement networks and certificate transparency logs, use Byzantine protocols or signed, publicly checkable logs.
 - **Inside ordinary systems, in small ways.** Checksums on every disk block and network message defend against hardware that "lies" by corrupting data.
+
+## The papers
+
+{% include paper.html id="lamport-1982" %}
+
+{% include paper.html id="castro-1999" %}
+
+{% include paper.html id="nakamoto-2008" %}
 
 ## Limits
 
@@ -304,4 +307,19 @@ Nine pages that started an industry. As distributed systems, the interesting par
 <details class="check">
 <summary>Why can PBFT not be used directly on a public network that anyone can join?</summary>
 <p>It counts votes per identity and assumes fewer than a third of identities are faulty. On an open network an attacker can create unlimited identities at no cost and exceed that fraction. Open systems tie voting power to something scarce: computing power or staked money.</p>
+</details>
+
+<details class="check">
+<summary>Ten validators run a Byzantine protocol. How many faulty ones can it tolerate, and how many votes does a decision need?</summary>
+<p>3f + 1 must be at most 10, so f = 3. A quorum is 2f + 1 = 7. The tenth node adds no tolerance over nine: you need 13 before a fourth fault is survivable.</p>
+</details>
+
+<details class="check">
+<summary>In the three-generals argument, why does asking Lieutenant 2 a second time not help Lieutenant 1?</summary>
+<p>Because in both worlds Lieutenant 2 would give the same answer. If it is honest it repeats what the traitorous commander told it. If it is the traitor it repeats its lie. No number of messages between the same three parties produces evidence that differs between the two worlds.</p>
+</details>
+
+<details class="check">
+<summary>An exchange credits a Bitcoin deposit after six blocks have been built on top of it. What is it relying on?</summary>
+<p>That an attacker with a minority of the network's computing power is very unlikely to build a longer competing chain from six blocks behind. The paper works out this probability: for an attacker with a tenth of the power it is already below one in a thousand at five blocks. It is a bet with known odds, not a guarantee.</p>
 </details>

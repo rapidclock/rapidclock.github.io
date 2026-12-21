@@ -117,7 +117,20 @@ castro-1999:
   year: 1999
   venue: "OSDI"
   url: "https://www.usenix.org/legacy/publications/library/proceedings/osdi99/full_papers/castro/castro_html/castro.html"
-  why: "The first Byzantine agreement protocol fast enough to use, and the ancestor of today's proof-of-stake protocols."
+  why: "PBFT. The first Byzantine fault tolerant replication protocol fast enough for real services, and the template for every one since."
+  tier: landmark
+  problem: |-
+    By the late 1990s it was known how to agree despite lying nodes, and the known methods were unusable. They either assumed a synchronous network, where a delayed message could cause the honest nodes to disagree, so an attacker only had to slow the network down, or they were too slow by orders of magnitude. Meanwhile software bugs and intrusions were making arbitrary faults a practical concern.
+  idea: |-
+    A leader-based replicated log, as in Viewstamped Replication, with `3f + 1` replicas and one phase more than the crash-fault version.
+
+    The leader assigns a sequence number to a request (**pre-prepare**). Each replica then announces what it received (**prepare**). When a replica holds `2f + 1` matching announcements, it knows the leader did not give that number to two different requests, since any two such sets share an honest replica. Replicas then announce that they are prepared (**commit**), and `2f + 1` of those make the request final, in a way that survives a change of leader. If the leader stalls or cheats, the replicas time out and run a **view change** that installs the next leader and carries over everything that might have committed.
+
+    Safety holds whatever the network does. Progress needs only that message delays do not grow without limit. Messages are authenticated cheaply, which is a large part of why it performs.
+  impact: |-
+    The paper's replicated file system ran the standard benchmark of its day only 3% slower than the unreplicated service, which ended the assumption that Byzantine tolerance was impractical. Every later protocol in the area, including those behind proof-of-stake blockchains, describes itself by how it differs from PBFT.
+  read: |-
+    Sections 2 and 3 for the model, then Section 4, the algorithm, which is the core. Follow normal operation first and the view change second. The optimisations and the file system can be skimmed.
   tracks: [distributed-systems]
 
 
@@ -392,7 +405,20 @@ herlihy-1991:
   year: 1991
   venue: "ACM Transactions on Programming Languages and Systems"
   url: "https://doi.org/10.1145/114005.102808"
-  why: "Ranked shared objects by their power to solve consensus, and showed that compare-and-swap can do anything."
+  why: "Ranks shared objects by how many processes can reach consensus with them, and shows that compare-and-swap is universal: with it, any number of processes can agree."
+  tier: landmark
+  problem: |-
+    Programs on shared memory coordinate through primitives: plain read/write variables, test-and-set flags, queues, compare-and-swap. Designers had a feeling that some were stronger than others and no way to say so precisely. The practical question was which primitives are enough to build data structures in which no thread ever has to wait for another, so that a stalled thread cannot block the rest.
+  idea: |-
+    Measure a primitive by the consensus problem. Its **consensus number** is the largest number of processes that can always agree on a value using it, where every process must finish in a bounded number of its own steps whatever the others do.
+
+    The results form a ladder. Read/write registers have consensus number 1: two processes cannot reliably agree using them alone. Test-and-set, swap, queues and stacks have number 2. Compare-and-swap has number infinity. And nothing on a lower rung can implement something on a higher one without waiting.
+
+    The second half shows that any object with consensus number `n` is **universal** for `n` processes: from it you can build a wait-free version of any other shared object, by having processes agree on the order of operations. That is state machine replication, on one machine.
+  impact: |-
+    This is why every modern processor offers compare-and-swap or an equivalent, and why lock-free data structures are built on it. The same result explains a pattern in distributed systems: a storage service that offers conditional writes is offering consensus, so a system built on one does not need a protocol of its own. The paper won the Dijkstra Prize in 2003.
+  read: |-
+    The introduction and the table of consensus numbers give you the result. The proof that registers cannot solve two-process consensus is a close relative of the FLP argument and is a good one to follow if you enjoyed that. The universal construction can be skimmed.
   tracks: [distributed-systems]
 
 
@@ -422,7 +448,17 @@ howard-2016:
   year: 2016
   venue: "OPODIS"
   url: "https://arxiv.org/abs/1608.06696"
-  why: "Noticed that only election quorums and commit quorums need to overlap, so commit quorums can be small."
+  why: "Flexible Paxos. Shows that Paxos never needed two commit quorums to overlap, only every election quorum to overlap every commit quorum, which lets you trade cheap commits for costlier elections."
+  problem: |-
+    For 25 years Paxos was taught with one rule about quorums: use majorities, so that any two of them intersect. Nobody had asked which intersections the proof of safety actually uses. Majorities are expensive in one particular way: every commit, the operation performed constantly, must wait for more than half of the replicas.
+  idea: |-
+    Go through the proof and note where intersection is used. It is used in exactly one place: a new leader's phase 1 must hear from at least one node of any quorum that an earlier leader used in phase 2, so that it learns of any value that may have been chosen. Two phase-1 quorums need not intersect. Two phase-2 quorums need not intersect.
+
+    So the requirement is only that every phase-1 quorum overlaps every phase-2 quorum. With counting quorums that is `Q1 + Q2 > N`. Phase 2 can then be made small, at the price of a large phase 1, and since phase 1 runs only when the leader changes, the steady state gets cheaper. The paper also notes that quorums need not be defined by counting at all, and gives a grid arrangement as an example.
+  impact: |-
+    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was adopted in real systems and applies to Raft as much as to Paxos. It also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
+  read: |-
+    The whole paper is short and needs only Paxos as background. The key observation and its justification come early. The rest explores what the freedom can be used for.
   tracks: [distributed-systems]
 
 
@@ -542,7 +578,22 @@ lamport-1982:
   year: 1982
   venue: "ACM Transactions on Programming Languages and Systems"
   url: "https://doi.org/10.1145/357172.357176"
-  why: "Proved that agreement with liars among you needs more than three times as many participants as liars."
+  why: "Named the Byzantine Generals Problem: agreement when some participants may lie. Proves that with unsigned messages it takes more than three times as many participants as traitors."
+  tier: landmark
+  problem: |-
+    The authors were working on computers for flying aircraft, where a failed component cannot be assumed to stop politely. A faulty sensor or processor may send different values to different parts of the system. Voting among redundant components was the standard defence, and it had a hole: voting only works if all the voters are looking at the same inputs, and a faulty component can make sure they are not.
+  idea: |-
+    Cast the problem as generals who must agree on a plan by exchanging messages, some of whom are traitors. Then two results.
+
+    With ordinary messages, where a receiver cannot prove to anyone else what it was told, **no solution exists unless more than two thirds of the generals are loyal**. The argument for three generals fits in two paragraphs: a loyal lieutenant sees exactly the same messages whether the commander or the other lieutenant is the traitor, and the two cases demand different actions. The general case reduces to this one.
+
+    When there are enough loyal generals, a recursive algorithm works: every lieutenant relays what it was told, the relays are themselves relayed, and each takes a majority at every level. It is correct and very expensive.
+
+    With **signed** messages that cannot be forged, the problem becomes much easier, and agreement is possible for any number of traitors, because a commander who sends two different orders has signed the evidence.
+  impact: |-
+    It gave the problem its name and its fundamental limit, the `3f + 1` bound, which every Byzantine protocol since has met or worked around. Lamport has said he chose the story of generals deliberately, to make the problem memorable. The word "Byzantine" for arbitrary faults comes from here.
+  read: |-
+    Sections 1 and 2: the statement of the problem and the impossibility argument for three generals. They need no background. The recursive algorithm is worth one careful pass for the four-general case and no more, since practical protocols work differently.
   tracks: [distributed-systems]
 
 
@@ -661,7 +712,20 @@ moraru-2013:
   year: 2013
   venue: "SOSP"
   url: "https://doi.org/10.1145/2517349.2517350"
-  why: "EPaxos: consensus with no leader, where any replica can commit commands that do not conflict."
+  why: "EPaxos. Consensus with no leader: any replica can commit a command in one round trip when it does not conflict with others, which gives the best latency across distant sites."
+  tier: landmark
+  problem: |-
+    A leader-based protocol sends every command through one machine. That machine is a throughput bottleneck. It is in the wrong place for most clients of a system that spans continents, who pay a long round trip to reach it before the protocol starts. And when it fails or merely slows down, the whole system waits. Earlier attempts to remove the leader either rotated the role, which still stalls when one replica is slow, or gave up something else.
+  idea: |-
+    Stop agreeing on a single sequence of slots. Agree, for each command, on **which other commands it depends on**. Two commands that touch different keys do not interfere, and replicas may apply them in either order.
+
+    A client sends a command to its nearest replica. That replica attaches the conflicting commands it knows of and asks a **fast quorum** of the others. If they all report the same dependencies, the command commits after that one round trip. If they disagree, because conflicting commands were proposed concurrently in different places, a second, Paxos-like round fixes the dependency list. Afterwards every replica orders the committed commands by their dependencies, breaking cycles in a fixed way, so all apply conflicting commands in the same order.
+
+    For three and five replicas, the common sizes, the fast quorum is no larger than a majority.
+  impact: |-
+    It set the direction for leaderless consensus, and for the wider idea of ordering only what needs ordering. It is also a cautionary tale. The recovery procedure is intricate, later researchers found errors in it, and a 2021 follow-up, "EPaxos Revisited", corrected and re-evaluated the protocol. Apache Cassandra's transaction protocol, Accord, is a leaderless design in this family.
+  read: |-
+    Sections 1 to 3 for the case against a single leader and for the fast path, which is the idea worth having. Treat the recovery details as something to study only if you intend to build one, and read the follow-up work alongside.
   tracks: [distributed-systems]
 
 
@@ -671,7 +735,20 @@ nakamoto-2008:
   year: 2008
   venue: "Self-published"
   url: "https://bitcoin.org/bitcoin.pdf"
-  why: "Agreement among strangers who can create identities freely, by making votes cost electricity."
+  why: "The Bitcoin paper. Reaches agreement among strangers on an open network by making each vote cost computing power, which defeats fake identities."
+  tier: landmark
+  problem: |-
+    Electronic cash needs agreement on the order of payments, so that the same coin cannot be spent twice. Every earlier design had a trusted party keep that order. Removing it means agreement among participants who do not know each other and can join freely. Classical Byzantine protocols count votes per participant, so on an open network an attacker simply creates more participants.
+  idea: |-
+    Tie voting power to something that cannot be multiplied for free. Transactions are grouped into blocks, and each block contains the hash of the one before, forming a chain. To add a block, a node must find a number that makes the block's hash start with enough zero bits, which takes a great deal of trial and error: **proof of work**. Everyone else can check the answer instantly.
+
+    Nodes always build on the longest chain they have seen. To rewrite history, an attacker must redo the work of the block they want to change and every block after it, and then overtake the honest nodes, who keep extending the chain meanwhile. With a minority of the computing power, the chance of catching up shrinks exponentially with the number of blocks behind.
+
+    Agreement is therefore never absolute. A payment becomes more certain with every block built on top of it.
+  impact: |-
+    Beyond starting an industry, it showed a second kind of consensus: open membership, probabilistic finality, and security that depends on incentives and on who holds the majority of a scarce resource. Its energy cost led to proof of stake, where the resource is locked-up money, with protocols descended from PBFT providing finality.
+  read: |-
+    Nine pages. As distributed systems, read Section 4 (proof of work), Section 5 (how the network runs) and Section 11, the calculation of an attacker's chance of catching up. It is worth understanding whatever your view of cryptocurrencies.
   tracks: [distributed-systems]
 
 
