@@ -8,7 +8,7 @@ import { Recorder, rng } from "./engine.js";
 const D = 8;
 const TOKENS = 60;
 const DETAIL = 2; // tokens shown step by step before the run speeds up
-const PER_EXPERT = 2 * 16 * 64; // the page's program: d = 16, hidden 4d, two matrices
+const PER_EXPERT = 2 * 8 * 4; // the page's program: d = 8, hidden 4, two matrices
 const WORDS = ["The", "cat", "sat", "on", "def", "area", "(r):", "return", "3.14", "*", "r", "**", "2", "Le", "chat", "dort", "1999", "+", "42", "=", "while", "True", "she", "said"];
 const LEARN = 0.12; // how much an expert's pull grows per token it handles (no balancing)
 const NUDGE = 0.15; // bias step per token in bias adjustment

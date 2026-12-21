@@ -1,0 +1,22 @@
+{%- comment -%}
+  The explanation of one paper, from _data/papers.yml: what was stuck before
+  it, what it says, what it changed, how to read it. Used by paper.html and
+  paper-list.html. Usage: {% include paper-notes.html paper=p %}
+{%- endcomment -%}
+{%- assign p = include.paper -%}
+{%- if p.problem or p.idea or p.impact or p.read %}
+<dl class="paper-notes">
+{%- if p.problem %}
+<div><dt>The problem</dt><dd>{{ p.problem | markdownify }}</dd></div>
+{%- endif -%}
+{%- if p.idea %}
+<div><dt>What it says</dt><dd>{{ p.idea | markdownify }}</dd></div>
+{%- endif -%}
+{%- if p.impact %}
+<div><dt>What it changed</dt><dd>{{ p.impact | markdownify }}</dd></div>
+{%- endif -%}
+{%- if p.read %}
+<div><dt>How to read it</dt><dd>{{ p.read | markdownify }}</dd></div>
+{%- endif %}
+</dl>
+{%- endif -%}

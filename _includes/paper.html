@@ -2,19 +2,24 @@
   A paper callout. Usage:
     {% include paper.html id="lamport-1978" %}
     {% include paper.html id="lamport-1978" compact=true %}   (one-line citation)
-  Data comes from _data/papers.yml, keyed author-year.
+  Data comes from _data/papers.yml, keyed author-year. The card shows the
+  paper's `why` line and its notes (problem, idea, impact, read); a paper with
+  `tier: landmark` is marked as one the field was built on.
 {%- endcomment -%}
 {%- assign p = site.data.papers[include.id] -%}
 {%- if p and include.compact -%}
 <span class="paper-cite"><a href="{{ p.url }}">{{ p.title }}</a> ({{ p.authors }}, {{ p.year }})</span>
 {%- elsif p -%}
 <aside class="paper-card" id="paper-{{ include.id }}" aria-label="Paper: {{ p.title | escape }}">
-<p class="paper-kicker">Paper &middot; {{ p.year }}</p>
+<div class="paper-head">
+<p class="paper-kicker">{% if p.tier == "landmark" %}Landmark paper{% else %}Paper{% endif %} &middot; {{ p.year }}</p>
 <p class="paper-title"><a href="{{ p.url }}">{{ p.title }}</a></p>
 <p class="paper-meta">{{ p.authors }}. {{ p.venue }}, {{ p.year }}.</p>
+</div>
 {%- if p.why %}
 <p class="paper-why">{{ p.why }}</p>
 {%- endif %}
+{%- include paper-notes.html paper=p -%}
 </aside>
 {%- else -%}
 <p class="paper-card is-missing">Unknown paper: {{ include.id }}</p>

@@ -15,14 +15,20 @@
 {%- if p.year == y and p.tracks contains include.track -%}
 <li class="paper-list-item" id="{{ pair[0] }}">
 <span class="paper-list-year">{{ p.year }}</span>
-<span class="paper-list-main">
+<div class="paper-list-main">
 <a class="paper-list-title" href="{{ p.url }}">{{ p.title }}</a>
 <span class="paper-list-meta">{{ p.authors }}. {{ p.venue }}.</span>
 {%- if p.why %}<span class="paper-list-why">{{ p.why }}</span>{% endif -%}
-<span class="paper-list-pages">Explained in:
+{%- if p.idea %}
+<details class="paper-list-more">
+<summary>What it says, and how to read it</summary>
+{%- include paper-notes.html paper=p -%}
+</details>
+{%- endif %}
+<span class="paper-list-pages">{% if p.tier == "landmark" %}<span class="paper-list-tier">Landmark</span> {% endif %}Explained in:
 {%- for d in track_docs -%}{%- if d.papers contains pair[0] %} <a href="{{ d.url | relative_url }}#paper-{{ pair[0] }}">{{ d.title }}</a>{%- endif -%}{%- endfor -%}
 </span>
-</span>
+</div>
 </li>
 {%- endif -%}
 {%- endfor -%}

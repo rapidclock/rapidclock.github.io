@@ -894,6 +894,16 @@ deepseek-2024:
   venue: "arXiv"
   url: "https://arxiv.org/abs/2412.19437"
   why: "The most detailed public description of a frontier-scale mixture-of-experts model, including how it balances load without an extra loss term."
+  problem: |-
+    The balancing loss used since 2017 is a tax. It asks the router to do two things at once, pick the best experts and spread the load, and a penalty strong enough to guarantee the second damages the first. Meanwhile there was no detailed public account of how a frontier-scale mixture of experts is built and trained.
+  idea: |-
+    The report describes a whole model. The parts about experts are these. Each layer has many small routed experts plus a **shared expert** that every token uses, and each token picks 8 of the routed ones. Each expert is scored independently with a sigmoid, and the chosen scores are then normalised to sum to 1.
+
+    Balancing uses no loss term. Every expert has a bias that is added to its score **only when choosing** the top 8. The mixing weights are computed from the scores without it. After each training step, the bias of an expert that received more than its share goes down a notch, and that of one that received less goes up. Gradients never see the bias, so the loss stays about the task. The design also caps how many machines one token's experts may be spread across, to limit network traffic.
+  impact: |-
+    671 billion parameters stored, 37 billion used per token, with the weights released. The report says training took 2.788 million GPU hours and never needed to be rolled back after a loss spike. Large open-weight models released after it, among them Qwen3 and Kimi K2, are mixtures of experts with the same outline.
+  read: |-
+    Section 2.1.2 covers the experts and the balancing, in two pages. The rest is about other things (compressing attention's memory, predicting more than one token, training in low precision) and can be skimmed unless you need them.
   tracks: [ai]
 
 dehghani-2018:
@@ -966,6 +976,16 @@ fedus-2021:
   venue: "Journal of Machine Learning Research, 2022 (arXiv 2021)"
   url: "https://arxiv.org/abs/2101.03961"
   why: "Simplified sparse experts to one expert per token and showed how to train it stably. The design modern mixture-of-experts models refine."
+  problem: |-
+    Sparse experts worked, but they had a reputation: complicated routing, heavy traffic between machines, and training runs that blew up. They had also not been shown at scale inside a transformer.
+  idea: |-
+    Replace the feed-forward layer of a transformer block with a set of experts and send each token to exactly **one** of them, like a switch. Earlier work assumed a token needed at least two experts so that the router could learn by comparing them. This paper shows that one is enough when the token's weight comes from a softmax over all the experts' scores, and that it halves the routing work.
+
+    The rest is a recipe for making it behave. Balance the load with a single loss term, built from each expert's share of the tokens times the average probability the router gave it. Give each expert a fixed **capacity** per batch, and let tokens over the limit skip the layer and ride the residual connection (the paper reports this is usually under 1% of tokens). Stabilise training by computing the router in 32-bit numbers while the rest of the model uses 16, by starting from weights ten times smaller than usual, and by using heavier dropout inside the experts when fine-tuning.
+  impact: |-
+    The headline result is the one that matters for the whole idea: at equal computation per token, a sparse model reaches the quality of the dense T5-Base model in about one seventh of the training time. The largest model in the paper stores about 1.6 trillion parameters across 2,048 experts. Later models went back to several experts per token, commonly 8, and kept the rest: experts in place of the feed-forward layer, a balancing mechanism, and a capacity limit.
+  read: |-
+    Section 2 with figures 2 and 3 is the design, and is the part to read. Section 2.4 lists what made training stable, worth your time if you intend to train one.
   tracks: [ai]
 
 frantar-2022:
@@ -1154,7 +1174,15 @@ jacobs-1991:
   year: 1991
   venue: "Neural Computation"
   url: "https://doi.org/10.1162/neco.1991.3.1.79"
-  why: "Proposed several small \"expert\" networks with a gate that learns which one to trust for each input. The ancestor of mixture-of-experts layers in today's largest models."
+  why: "Several small \"expert\" networks and a gate that learns which one to trust for each input. The ancestor of the mixture-of-experts layers in today's largest models."
+  problem: |-
+    Train one network on a job that is really several jobs in one, and the jobs interfere. Weights that were tuned for one kind of input get pulled around by the others, so learning is slow and the result generalises poorly. Splitting the work among several networks only helps if something decides who handles what, and nobody wants to label that by hand.
+  idea: |-
+    Train several small networks and a gating network together, and make them **compete**. The paper's central move is a change of error function. Score the *blend* of all the experts' outputs against the target, and each expert learns to patch up what the others left over, so all of them end up involved in every case. Score *each expert's own output* against the target instead, weighted by how much the gate trusts that expert, and things change: an expert that does well on a case earns more of the gate's trust for cases like it, and the others are released from them. Specialists appear with no labels saying which case belongs to whom. The demonstration is recognising vowels spoken by several people, which the system divides among very simple experts.
+  impact: |-
+    It established the architecture and the name. Note what it did not do: every expert still runs on every input, so nothing is saved. The paper is about learning cleanly, not cheaply. The idea waited 26 years for the step that made it matter at scale, which was to run only the chosen experts.
+  read: |-
+    Short and approachable. The first few pages hold the whole argument: two error functions side by side, and why one makes experts cooperate and the other makes them compete. The details of the vowel experiment can be skimmed.
   tracks: [ai]
 
 jimenez-2023:
@@ -1488,6 +1516,17 @@ shazeer-2017:
   venue: "ICLR"
   url: "https://arxiv.org/abs/1701.06538"
   why: "Made mixture of experts sparse: thousands of experts, only a few active per input, so capacity grows without the compute bill."
+  tier: landmark
+  problem: |-
+    By 2017 it was clear that bigger networks did better when given enough data, and that their cost grew with their size because the whole network ran on every example. The 1991 mixture of experts had the right structure and the same flaw: every expert ran every time.
+  idea: |-
+    Make the gate **sparse**. Score every expert, keep the top `k`, set the other scores to minus infinity before the softmax so that their weights are exactly zero, and never run them. Two additions make this trainable. Random noise is added to the scores before the cut, so that which experts win varies a little and the others get a chance. And two extra loss terms push the experts toward equal total weight and an equal number of examples, because otherwise "the gating network tends to converge to a state where it always produces large weights for the same few experts".
+
+    The ablation in Table 6 shows what that costs. With both balancing terms off, the busiest expert received 17.8 times the average load and the model scored a test perplexity of 39.8, against about 35.6 with balancing on (perplexity measures how surprised the model is by real text; lower is better).
+  impact: |-
+    It showed that what a model stores and what it spends per example can be separated: the largest layer tested held 131,072 experts and 137 billion parameters, at the cost of running a handful. It also named the practical problems every later system has to handle, such as the "shrinking batch": with `n` experts and `k` chosen, each expert sees only `k/n` of every batch. The experts here sat between recurrent (LSTM) layers. Four years later the Switch Transformer moved them into the transformer.
+  read: |-
+    Sections 1 to 4 are the design, and they read easily once you have worked through this page. Table 6 is the experiment with balancing on and off. Appendix E lists the words that individual experts responded to, which is the best cure for imagining experts as subject specialists.
   tracks: [ai]
 
 silver-2016:

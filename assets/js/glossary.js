@@ -9,7 +9,7 @@
 // listed under `local` are everyday words, matched only on pages in the same
 // section as the term's home. Without JavaScript nothing changes.
 
-const SKIP = "h1, h2, h3, h4, h5, h6, a, code, pre, kbd, .viz, .code-tabs, strong, b, .paper-card, .gloss, .gloss-mark, script, style, summary, .learning-map, .glossary-list, button, label, select";
+const SKIP = "h1, h2, h3, h4, h5, h6, a, code, pre, kbd, .viz, .code-tabs, strong, b, .paper-head, .paper-notes dt, .gloss, .gloss-mark, script, style, summary, .learning-map, .glossary-list, button, label, select";
 
 function section(path) {
   const parts = path.split("/").filter(Boolean);
