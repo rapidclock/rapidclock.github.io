@@ -55,6 +55,15 @@ All random numbers come from one **seeded generator**, `np.random.default_rng(0)
 
 Replacing a Python loop with an array expression is called **vectorising**. The two give the same numbers; the array version runs in compiled code.
 
+## What people get wrong
+
+- **"NumPy is hard because there are so many functions."** The functions are simple. Nearly every difficulty is a *shape* you did not expect.
+- **"If it runs without an error, the shapes were right."** Broadcasting stretches any shapes that happen to be compatible. `(3, 1) − (3,)` quietly gives a 3 × 3 table where you wanted three numbers.
+- **"`b = a[0]` makes a copy."** It makes a view onto the same memory. Write to `b` and `a` changes.
+- **"`axis=0` means rows."** It means the axis that gets *squashed*. Summing with `axis=0` adds down the rows and leaves one number per column.
+- **"`*` multiplies matrices."** `*` multiplies matching entries. `@` is the matrix product.
+- **"Loops are fine, just slower."** Several hundred times slower. At that ratio, a program that should take a second takes several minutes, and nothing on the later pages is practical.
+
 ## Try it yourself
 
 {% include viz.html type="shape-explorer" %}

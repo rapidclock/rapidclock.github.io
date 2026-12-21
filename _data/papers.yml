@@ -1390,7 +1390,15 @@ harris-2020:
   year: 2020
   venue: "Nature"
   url: "https://doi.org/10.1038/s41586-020-2649-2"
-  why: "What NumPy is and how it came to sit under scientific Python."
+  why: "The NumPy paper: what an array is, how broadcasting and vectorised code work, and how one library came to sit underneath nearly all of scientific Python."
+  problem: |-
+    Python is pleasant to write and slow at arithmetic, because every number is a full object and every loop is interpreted. Science needs arithmetic on millions of numbers. For years Python had two rival array libraries, incompatible with each other, and tools built on one could not use the other.
+  idea: |-
+    A single array type: one block of memory holding numbers of one kind, with a shape describing how to read it as a grid. Operations on whole arrays are carried out by compiled code, so the loop happens outside Python. A small set of rules, indexing, broadcasting and operations along an axis, lets most numerical programs be written with no explicit loops at all.
+  impact: |-
+    NumPy unified the two earlier libraries in 2006, and pandas, SciPy, scikit-learn and Matplotlib were built on it. PyTorch and JAX copied its interface almost exactly, which is why what you learn on this page transfers directly to the tools used to train real models.
+  read: |-
+    The section on array concepts, with its Figure 1, is the best single-page summary of NumPy there is: data layout, indexing, vectorisation, broadcasting and reductions in one diagram. The remainder is about the surrounding ecosystem.
   tracks: [ai]
 
 hart-1968:
