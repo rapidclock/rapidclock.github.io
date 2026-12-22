@@ -169,7 +169,7 @@ Find and steer works on two numbers taken from synthetic activations, in which a
 
 You will build activations that hide 96 concepts in 32 numbers, see that neurons are unreadable, find one concept with a probe and steer with it, and then recover all 96 without labels using a sparse autoencoder. About 60 lines of NumPy.
 
-You need [Vectors and Matrices](/ai/math/vectors-and-matrices/) and [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 6.
+You need [Vectors](/ai/math/vectors/) and [NumPy for this track](/ai/math/numpy/), builds 2, 4 and 6.
 
 ### Build 1: Activations with concepts hidden inside
 

@@ -27,7 +27,7 @@ But you know two things about images before seeing any data. Useful patterns are
 
 ### Step 1: A filter is a small pattern detector
 
-Take a 3 × 3 grid of weights, called a **filter** or kernel. Lay it over a 3 × 3 patch of the image, multiply each weight by the pixel under it, and add up the nine products. That is a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)), and it is large when the patch looks like the filter.
+Take a 3 × 3 grid of weights, called a **filter** or kernel. Lay it over a 3 × 3 patch of the image, multiply each weight by the pixel under it, and add up the nine products. That is a dot product ([Vectors](/ai/math/vectors/)), and it is large when the patch looks like the filter.
 
 Here is a filter with −1 down its left column and +1 down its right, laid over a patch that is dark on the left and bright on the right:
 

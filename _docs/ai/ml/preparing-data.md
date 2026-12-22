@@ -37,7 +37,7 @@ A column whose values are names from a fixed set is **categorical**. A model can
 
 ### Step 6: Put the columns on the same scale
 
-Size runs from 30 to 120 and rooms from 1 to 5. Gradient descent takes the same size of step for every weight, so the large column dominates: a step small enough for size is far too small for rooms. Subtract each column's mean and divide by its spread, so every column is centred on 0 with a spread of 1. That is **standardisation**. The program measures the difference on the test flats:
+Size runs from 30 to 120 and rooms from 1 to 5. Gradient descent takes the same size of step for every weight, so the large column dominates: a step small enough for size is far too small for rooms. Subtract each column's mean and divide by its spread, so every column is centred on 0 with a spread of 1. That is **standardisation** ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). The program measures the difference on the test flats:
 
 | What the model was given | Typical error |
 | --- | --- |

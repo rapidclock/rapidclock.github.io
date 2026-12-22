@@ -146,7 +146,7 @@ In a RAG system the data preparation is most of the system.
 
 You will build a tiny help-centre library, search it by keywords, see a reworded question find nothing, learn word vectors from a little extra text so that the same question finds the right passage, and assemble the prompt. About 80 lines, with NumPy for one step.
 
-You need [Embeddings](/ai/neural-networks/embeddings/) and [Vectors and Matrices](/ai/math/vectors-and-matrices/).
+You need [Embeddings](/ai/neural-networks/embeddings/) and [Vectors](/ai/math/vectors/).
 
 ### Build 1: The library, and some other text
 

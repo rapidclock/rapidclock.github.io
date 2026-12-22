@@ -404,7 +404,7 @@ The targets are no longer shifted, so the model is trained to predict the charac
 
 ### Take it further
 
-- Run the nudge test from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/) on one weight in each matrix and compare with the engine's gradient.
+- Run the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on one weight in each matrix and compare with the engine's gradient.
 - Print the second block's attention weights from the last position while it predicts the word after "the dog sleeps on the ". Most of the weight sits on the letters of "dog".
 - Give the model several heads per block, as in [The Transformer](/ai/transformers/transformer-architecture/).
 - Train on a paragraph of real text with a larger context. Then read Karpathy's `nanoGPT`, which is this program in PyTorch at full scale.

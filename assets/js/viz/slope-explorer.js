@@ -8,6 +8,10 @@ import { contours, fmt, linspace, num } from "./ml-common.js";
 const CURVES = {
   square: { f: (x) => x * x, d: (x) => 2 * x, name: "x²", x: [-3, 3], y: [-1, 9] },
   sin: { f: (x) => Math.sin(x), d: (x) => Math.cos(x), name: "sin x", x: [-3.2, 3.2], y: [-1.4, 1.4] },
+  exp: { f: Math.exp, d: Math.exp, name: "eˣ", x: [-3, 3], y: [-1, 9] },
+  ln: { f: Math.log, d: (x) => 1 / x, name: "ln x", x: [0.1, 3], y: [-3, 2] },
+  sigmoid: { f: (x) => 1 / (1 + Math.exp(-2 * x)), d: (x) => (2 * Math.exp(-2 * x)) / (1 + Math.exp(-2 * x)) ** 2, name: "sigmoid(2x)", x: [-3, 3], y: [-0.2, 1.2] },
+  relu: { f: (x) => Math.max(0, x), d: (x) => (x > 0 ? 1 : 0), name: "max(0, x)", x: [-3, 3], y: [-1, 4] },
   bumpy: { f: (x) => 0.1 * x ** 3 - 0.6 * x + Math.sin(2 * x) * 0.5, d: (x) => 0.3 * x * x - 0.6 + Math.cos(2 * x), name: "a bumpy curve", x: [-3, 3], y: [-2.5, 2.5] },
 };
 
@@ -26,9 +30,17 @@ function curveMode(params) {
   const draw = () => {
     const scene = [...P.prims];
     scene.push({ k: "path", id: "curve", points: linspace(c.x[0], c.x[1], 120).map((t) => [P.sx(t), P.sy(clipY(c.f(t)))]), smooth: true, state: "path" });
-    // Tangent through the point, across a fixed width.
-    const span = 1.2;
-    scene.push({ k: "path", id: "tangent", points: [[P.sx(x - span), P.sy(clipY(fx - span * slope))], [P.sx(x + span), P.sy(clipY(fx + span * slope))]], state: "done", width: 2.5 });
+    // Tangent through the point. Shorten it at the edge of the plot instead
+    // of clipping its ends, which would draw it at the wrong slope.
+    const reach = (dir) => {
+      const toX = dir > 0 ? c.x[1] - x : x - c.x[0];
+      const rise = dir * slope;
+      const room = rise > 0 ? c.y[1] - fx : fx - c.y[0];
+      return Math.max(0, Math.min(1.2, toX, rise ? room / Math.abs(rise) : Infinity));
+    };
+    const back = reach(-1);
+    const ahead = reach(1);
+    scene.push({ k: "path", id: "tangent", points: [[P.sx(x - back), P.sy(fx - back * slope)], [P.sx(x + ahead), P.sy(fx + ahead * slope)]], state: "done", width: 2.5 });
     // The nudge triangle: run h, rise f(x + h) - f(x).
     const x2 = x + h;
     const y2 = c.f(x2);

@@ -5,8 +5,7 @@ level: Intermediate
 time: 25 min
 prereqs:
   - /ai/neural-networks/perceptron-to-mlp/
-  - /ai/math/derivatives-and-gradients/
-  - /ai/math/gradient-descent/
+  - /ai/math/gradient-of-a-layer/
 next:
   - /ai/neural-networks/training-in-practice/
   - /ai/neural-networks/recurrent-networks/
@@ -75,7 +74,7 @@ Now the question we actually care about: if I nudge an input, how much does *the
 | `a` | −3 × 8 = **−24** | multiply: local slope is `b`, times the 8 arriving |
 | `b` | 2 × 8 = **16** | multiply: local slope is `a`, times the 8 arriving |
 
-The rule at every node is the same: take the slope arriving from the right, multiply by your local slope, hand the result to each input. That is the chain rule from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/). Slopes along a chain multiply.
+The rule at every node is the same: take the slope arriving from the right, multiply by your local slope, hand the result to each input. That is the chain rule from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/). Slopes along a chain multiply.
 
 Check one by nudging. Raise `a` from 2 to 2.001. Then `p = −6.003`, `s = 3.997`, `L = 15.976`. The loss fell by 0.024 for a nudge of 0.001: a slope of −24.
 
@@ -97,7 +96,7 @@ One backward sweep visits each operation once and does about as much arithmetic 
 
 Nobody works out those tables by hand. Make each number an object that remembers two things: which numbers it was computed from, and how to pass a slope back to them. Then write the computation with ordinary arithmetic, and call `backward()` on the final result. The objects walk the graph in reverse on their own.
 
-The program's `Value` class does this in about 60 lines. PyTorch's autograd is the same idea, with whole arrays in place of single numbers.
+The program's `Value` class does this in about 60 lines. PyTorch's autograd is the same idea, with whole arrays in place of single numbers. The rule for a whole matrix of weights at once is in [The Gradient of a Layer](/ai/math/gradient-of-a-layer/).
 
 ### Step 8: Learning
 
@@ -133,7 +132,7 @@ Each circle is one operation and each box an input. Press Play: the forward pass
 
 **What you will have at the end.** A sixty-line engine that computes the gradient of any expression built from add, multiply and tanh, and a neural network that learns XOR with it.
 
-**Before you start.** [Derivatives and Gradients](/ai/math/derivatives-and-gradients/) (the chain rule) and [Gradient Descent](/ai/math/gradient-descent/).
+**Before you start.** [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) and [Gradient Descent](/ai/math/gradient-descent/).
 
 ### Build 1: A number that remembers where it came from
 
@@ -294,7 +293,7 @@ One wrong variable in the product rule: a factor is credited with its own value 
 ### Take it further
 
 - Add subtraction, division and a ReLU (`max(0, x)`) to `Value`, each with its backward rule.
-- Check `backward()` against the `slope` function from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/) on an expression of your own.
+- Check `backward()` against the `slope` function from [Derivatives](/ai/math/derivatives/) on an expression of your own.
 - Delete the line that clears the gradients before each backward pass. On this tiny problem training still works, because the accumulated gradient behaves like a step size that keeps growing. Work out why, and why every framework still makes you clear them.
 - Change the seed. Some starts get stuck at a high loss: the network found a poor arrangement and the gradient there is nearly flat. [Training in Practice](/ai/neural-networks/training-in-practice/) deals with that.
 - Rewrite the engine so that a `Value` holds a NumPy array instead of one number. That is the step from this page to the `Tensor` class in the tiny GPT ([Build a GPT from Scratch](/ai/transformers/build-a-gpt/)).
