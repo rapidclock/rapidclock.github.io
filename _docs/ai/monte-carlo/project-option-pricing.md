@@ -1,6 +1,6 @@
 ---
 title: "Project: Pricing an Option"
-description: "The first of three guided projects. Price a financial contract by simulating the future: model a share price, find out which average is the right one by hedging, check your simulation against the Black–Scholes formula, then price a contract no formula covers, cut the error a thousandfold with a control variate, compute a sensitivity three ways, and see what happens when the model is wrong."
+description: "The first of three guided projects. Price a financial contract by simulating the future: model a share price, find out which average is the right one by hedging, check your simulation against the Black–Scholes formula, then price a contract no formula covers, cut the number of paths needed a thousandfold with a control variate, compute a sensitivity three ways, and see what happens when the model is wrong."
 level: Advanced
 time: 45 min
 math: true
@@ -23,7 +23,7 @@ A share costs 100 today. Someone offers you a contract: one year from now you ma
 
 A contract that cannot lose is worth something. **How much should you pay for it today?**
 
-This is an **option**, and pricing options is the largest industrial use of Monte Carlo. Banks run these simulations around the clock on thousands of machines. The answer has the shape this section began with, an average over possible futures, and every tool from the earlier pages is needed to get it right: the error bar, the simulated process, variance reduction, gradients. There is also one idea that is new, and surprising. The obvious average is the wrong one.
+This is an **option**, and pricing options is one of the largest industrial uses of Monte Carlo. Banks run these simulations around the clock on thousands of machines. The answer has the shape this section began with, an average over possible futures, and every tool from the earlier pages is needed to get it right: the error bar, the simulated process, variance reduction, gradients. There is also one idea that is new, and surprising. The obvious average is the wrong one.
 
 No knowledge of finance is assumed. Every term is explained as it comes up.
 
@@ -43,7 +43,7 @@ The payoff is a simple function of one unknown, the share price in a year. So th
 
 ### Step 2: A model for the price
 
-[Simulating Processes](/ai/monte-carlo/simulating-processes/) built the standard model: a random walk in the *logarithm* of the price. Each period the log price changes by a small trend plus random noise. Working in logs keeps the price positive and makes the moves proportional: a 1% move is equally likely at any price level.
+[Simulating Processes over Time](/ai/monte-carlo/simulating-processes/) stepped a quantity forward as trend plus noise. The standard model of a share price applies that recipe to the *logarithm* of the price, and then takes the exponential. Each period the log price changes by a small trend plus random noise. Working in logs keeps the price positive and makes the moves proportional: a 1% move is equally likely at any price level.
 
 Over a time T the model gives
 
@@ -53,7 +53,7 @@ $$S_T = S_0 \,\exp\!\Big(\big(\mu - \tfrac{1}{2}\sigma^2\big)\,T + \sigma\sqrt{T
 - σ is the **volatility**: the standard deviation of a year's log return, say 20%.
 - Z is a standard normal draw. One draw gives one possible future.
 
-This model is called **geometric Brownian motion**. The term −½σ² is there so that the *average* price grows at exactly μ. The exponential of a symmetric quantity is not symmetric: gains compound more than losses, which pulls the average above the middle value, and the correction offsets that.
+This model is called **geometric Brownian motion**. The term −½σ² is there so that the *average* price grows at exactly μ. The exponential of a symmetric quantity is not symmetric: gains compound more than losses, which pulls the average above the middle value. In numbers: for a standard normal Z, the average of e^(σZ) is e^(σ²/2), not 1. With σ = 0.2 that is 1.0202. Subtracting ½σ² in the exponent cancels exactly that factor, so the average price is S₀e^(μT).
 
 ```text
 share at 100, expected growth 8% a year, volatility 20%: price after one year, 1,000,000 simulations
@@ -64,11 +64,17 @@ The average is 108.3, matching 100 × e^0.08. The middle value is lower, 106.2, 
 
 ### Step 3: Money later is worth less than money now
 
-A payoff arrives in a year. 100 placed in a safe account at the **risk-free rate** r, say 5%, becomes 100 × e^0.05 = 105.13 in a year. So 105.13 in a year is worth 100 today, and any amount in a year is worth that amount times e^(−rT) today. This is **discounting**, and e^(−rT) = 0.951 is the discount factor.
+A payoff arrives in a year. 100 placed in a safe account at the **risk-free rate** r, say 5%, becomes 100 × e^0.05 = 105.13 in a year. (That is interest added continuously, the convention in this field. Added once a year it would give 105.) So 105.13 in a year is worth 100 today, and any amount in a year is worth that amount times e^(−rT) today. This is **discounting**, and e^(−rT) = 0.951 is the discount factor.
 
 ### Step 4: Which average? The idea that makes it finance
 
-The natural guess: simulate the share with its real expected growth of 8%, average the payoff, discount. That gives 12.50.
+The natural guess: simulate the share with its real expected growth of 8%, average the payoff, discount. The million simulated years of Step 2 give
+
+```text
+  discounted average payoff of the call in that world: 12.50 +/- 0.016 (Step 4: this is not its price)
+```
+
+about 12.5. (Worked out exactly, it is 12.47.)
 
 It is the wrong price, and the reason is one of the great ideas of the twentieth century. Take a world with one step and two outcomes, and no interest, so that the arithmetic can be done by hand.
 
@@ -77,7 +83,12 @@ share today: 100        up:   share 120, call pays 20
                         down: share  90, call pays  0
 ```
 
-Suppose you *sold* this call and want no risk. Buy ⅔ of a share, borrowing 60 towards it.
+Suppose you *sold* this call and want no risk. You can cancel the risk with a position in the share itself, which is called a **hedge**. Hold *a* shares and borrow *b*. To match the call in both outcomes you need
+
+- up: 120a − b = 20
+- down: 90a − b = 0
+
+Subtract the second from the first: 30a = 20, so a = ⅔, and then b = 60. The ⅔ is the call's range (20 − 0) over the share's range (120 − 90). So buy ⅔ of a share, borrowing 60 towards it.
 
 - If the share goes up, your ⅔ share is worth 80. Repay 60, leaving 20. Exactly what you owe on the call.
 - If it goes down, your ⅔ share is worth 60. Repay 60, leaving 0. Exactly what you owe.
@@ -96,7 +107,13 @@ So to price by simulation, replace μ by r in the model of Step 2, and average. 
 
 ### Step 5: Simulate, and check against the formula
 
-For this one contract the average can be worked out with calculus. The result is the **Black–Scholes formula**, which the program includes as a yardstick. With S = 100, K = 100, r = 5%, σ = 20% and T = 1 it gives 10.4506.
+For this one contract the average can be worked out with calculus. The result is the **Black–Scholes formula**, which the program includes as a yardstick.
+
+$$C = S_0\,N(d_1) - K e^{-rT} N(d_2), \qquad d_1 = \frac{\ln(S_0/K) + (r + \tfrac12\sigma^2)T}{\sigma\sqrt{T}}, \qquad d_2 = d_1 - \sigma\sqrt{T}$$
+
+N is the cumulative distribution of the standard normal: N(x) is the probability that a standard normal draw is below x. The two pieces can be read. N(d₂) is the probability, in the risk-neutral world, that the option ends above the strike, 0.560 here, so the second term is the discounted strike you pay times the chance of paying it. N(d₁) is the delta of Step 6, 0.637 here. You do not need to derive the formula. You need it as a number to test against.
+
+With S₀ = 100, K = 100, r = 5%, σ = 20% and T = 1 it gives 10.4506.
 
 The simulation: draw Z, compute the final price with growth r, take the payoff, discount, average. Report the standard error, as on every page since [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/).
 
@@ -115,23 +132,25 @@ Each row's estimate is within about one or two standard errors of the exact pric
 
 Step 4 claimed that the seller of a call can remove the risk by trading the share, at a cost equal to the model price, whatever the share's real growth. That is a testable claim about a process, and simulation can test it.
 
-Sell one call for 10.45. Buy the number of shares the formula says, its **delta**, here 0.637: the amount by which the call's value moves when the share moves by 1. As the share price changes, delta changes, so adjust the holding at regular intervals, financing every trade from a cash account that earns r. At maturity pay what the call owes. Simulate this with the share really growing at 15% a year, and again with it falling at 5%.
+Sell one call for 10.45, the **premium**: the price the buyer pays for the contract. Buy the number of shares the formula says, its **delta**, here 0.637: the amount by which the call's value moves when the share moves by 1. As the share price changes, delta changes, so adjust the holding at regular intervals, financing every trade from a cash account that earns r. At maturity pay what the call owes. Simulate this with the share really growing at 15% a year, and again with it falling at 5%.
 
 ```text
 selling the call at the exact price and hedging it: profit or loss per contract, 20,000 simulated years
-the share's real growth    rebalanced    average    spread
-        +15%                monthly     -0.065     1.840
-        +15%                weekly      -0.013     0.910
-        +15%                daily       +0.002     0.418
-        -5%                monthly     -0.083     1.935
-        -5%                weekly      -0.004     0.963
-        -5%                daily       -0.006     0.434
-        +15%                never       -8.047     19.956
+the share's real growth    rebalanced    average, with its standard error    spread
+        +15%                monthly     -0.065 +/- 0.013                   1.840
+        +15%                weekly      -0.013 +/- 0.006                   0.910
+        +15%                daily       +0.002 +/- 0.003                   0.418
+        -5%                monthly     -0.083 +/- 0.014                   1.935
+        -5%                weekly      -0.004 +/- 0.007                   0.963
+        -5%                daily       -0.006 +/- 0.003                   0.434
+        +15%                never       -8.047 +/- 0.141                   19.956
 ```
 
 Without hedging, the seller's result has a spread of 20 and an average loss of 8 when the share grows at 15%. With daily hedging the spread is 0.4 and the average is zero, in both the rising and the falling world. The real growth rate has dropped out, as claimed. The premium of 10.45 was exactly the cost of manufacturing the payoff.
 
-The spread halves each time the trading frequency is quadrupled (monthly 1.84, weekly 0.91, daily 0.42). It reaches zero only with continuous trading, which is the idealisation behind the formula.
+The spread roughly halves each time the trading frequency is roughly quadrupled (monthly 1.84, weekly 0.91, daily 0.42). It reaches zero only with continuous trading, which is the idealisation behind the formula.
+
+Read the standard errors too. The monthly rows show an average loss of about 0.07, five standard errors from zero. It is real, and small: between trades the hedge is stale, and a little of the share's real growth leaks in. It shrinks with the gap between trades, and by daily trading it cannot be told from zero.
 
 ### Step 7: A contract with no formula
 
@@ -148,11 +167,11 @@ Asian call on the average of 12 monthly prices, 100,000 paths
 
 ### Step 8: A thousand times fewer paths
 
-A desk that reprices thousands of contracts every few minutes cannot afford a hundred thousand paths each. [Variance Reduction](/ai/monte-carlo/variance-reduction/) offered two tools.
+A trading desk, the team in a bank that quotes and manages one kind of contract, reprices thousands of contracts every few minutes and cannot afford a hundred thousand paths each. [Variance Reduction](/ai/monte-carlo/variance-reduction/) offered two tools.
 
 **Antithetic pairs.** For each path driven by shocks Z, run a mirror path driven by −Z, and average the two payoffs. High paths are paired with low ones and part of the noise cancels.
 
-**A control variate.** That page's advice was to find a quantity that tracks your output closely and whose true mean is known. Here one exists. Replace the arithmetic average (add and divide) by the *geometric* average (multiply and take the root). The geometric average of log-normal prices is itself log-normal, so a call on it has an exact formula, found by Kemna and Vorst in 1990. And on any one path the two averages are almost equal. So simulate both payoffs on the same paths, see how far the geometric one's sample mean landed from its known true price, and correct the arithmetic one by that error.
+**A control variate.** That page's advice was to find a quantity that tracks your output closely and whose true mean is known. Here one exists. Replace the arithmetic average (add and divide) by the *geometric* average (multiply and take the root). The geometric average of log-normal prices is itself log-normal, so a call on it has an exact formula, of the kind found by Kemna and Vorst in 1990. And on any one path the two averages are almost equal. So simulate both payoffs on the same paths, see how far the geometric one's sample mean landed from its known true price, and correct the arithmetic one by that error.
 
 ```text
 Asian call on the average of 12 monthly prices, 100,000 paths
@@ -187,7 +206,7 @@ Production systems compute hundreds of Greeks at once by backpropagating through
 
 Everything so far is exact *given the model*. The model says log returns are normal and volatility is constant. Real markets have crashes, which the normal curve treats as nearly impossible.
 
-Keep the overall volatility at 20% and move some of it into occasional sudden jumps: on average one a year, typically a 10% fall.
+Keep the overall volatility at 20% and move some of it into occasional sudden jumps: on average one a year, each on average a 10% fall, give or take 15%.
 
 ```text
 same overall volatility, with and without sudden jumps; 2,000,000 simulations each
@@ -199,7 +218,9 @@ same overall volatility, with and without sudden jumps; 2,000,000 simulations ea
   put, strike 70 (crash insurance)    0.125           0.394
 ```
 
-The two models have identical overall volatility. An ordinary at-the-money call changes by 3%. A put with strike 70, which pays only in a crash, is worth three times as much with jumps, because a fall of more than 40% is five times as likely.
+The two models have identical overall volatility. An ordinary at-the-money call, one whose strike equals today's price, changes by 3%. A put with strike 70, which pays only in a crash, is worth three times as much with jumps, because deep falls are far more likely: a fall of more than 40% is five times as likely.
+
+One honest footnote to Step 4. A jump cannot be hedged by trading the share, because it happens between trades however often you trade. So with jumps the price is no longer forced by a hedge. The figures here rest on a convention, that jump risk earns no extra reward, and a real market may charge more for crash insurance than this.
 
 The Monte Carlo error bar says nothing about this. It measures the sampling error of the average under the model you simulated, and is silent about whether the model is right. Each of these prices has a standard error of about a cent. The difference between the models is the larger risk by far, and no amount of paths reduces it. In practice, models are calibrated so that they reproduce the market prices of simple options, and are then used to price the complicated ones consistently with those.
 
@@ -210,7 +231,7 @@ The Monte Carlo error bar says nothing about this. It measures the sampling erro
 
 ### Good fit
 
-- payoffs that depend on the whole path: averages, barriers, lookbacks
+- payoffs that depend on the whole path: averages, barriers (contracts that switch on or off if the price touches a level), lookbacks (contracts that pay on the highest or lowest price reached)
 - many underlying assets at once, where grid methods die of dimension
 - complicated models: jumps, changing volatility, many risk factors
 - portfolio-level quantities across thousands of contracts
@@ -254,9 +275,24 @@ Each line is one simulated year of month-end prices. Green paths end above the s
 
 **What you will have at the end.** A path simulator, the Black–Scholes and geometric-Asian formulas as yardsticks, a Monte Carlo pricer with error bars, a hedging simulator that tests risk-neutral pricing, an Asian option priced with antithetic pairs and a control variate, delta by four estimators, and a jump model that shows model risk.
 
-**Before you start.** The log-price random walk from [Simulating Processes](/ai/monte-carlo/simulating-processes/), control variates from [Variance Reduction](/ai/monte-carlo/variance-reduction/), and the three gradient estimators from [Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/).
+**Before you start.** The log-price random walk from [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/), control variates from [Variance Reduction](/ai/monte-carlo/variance-reduction/), and the three gradient estimators from [Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/).
 
 ### Build 1: The price model
+
+Every later build uses these imports and constants, which open the complete program.
+
+```python
+import math
+from statistics import NormalDist
+
+import numpy as np
+
+N = NormalDist().cdf
+normal_cdf = np.vectorize(N)                               # the same function, for arrays
+S0, STRIKE, RATE, VOL, YEARS = 100.0, 100.0, 0.05, 0.20, 1.0
+```
+
+Inside `main`, `rng = np.random.default_rng(0)` is the generator and `discount = math.exp(-RATE * YEARS)` the discount factor.
 
 ```python
 def price_paths(n: int, steps: int, rng, drift: float = RATE, vol: float = VOL, years: float = YEARS,
@@ -294,6 +330,8 @@ def geometric_asian(s: float, k: float, r: float, vol: float, t: float, m: int) 
 ```
 
 `N` is the standard normal cumulative distribution: N(x) is the probability that a standard normal draw is below x.
+
+Where the geometric-average formula comes from, in two lines. The log of the geometric average is the plain average of the m log prices, and an average of jointly normal quantities is normal. Its mean is ln S₀ + (r − ½σ²)T(m + 1)/(2m), because the dates are T/m, 2T/m, …, T and their average is T(m + 1)/(2m). Its variance is σ²T(m + 1)(2m + 1)/(6m²), because the log prices at two dates share all the randomness up to the earlier one. With a normal log, the call's price follows as in Black–Scholes.
 
 ### Build 3: The hedging test
 
@@ -389,6 +427,8 @@ final = price_paths(1_000_000, 1, rng, drift=0.08)[:, 0]
 print("share at 100, expected growth 8% a year, volatility 20%: price after one year, 1,000,000 simulations")
 print(f"  average {final.mean():.2f} (theory {S0 * math.exp(0.08):.2f}); middle value {np.median(final):.2f};"
       f" 5th to 95th percentile {np.quantile(final, 0.05):.1f} to {np.quantile(final, 0.95):.1f}")
+naive, naive_error = mean_and_error(discount * np.maximum(final - STRIKE, 0.0))
+print(f"  discounted average payoff of the call in that world: {naive:.2f} +/- {naive_error:.3f} (Step 4: this is not its price)")
 ```
 
 ```python
@@ -405,14 +445,14 @@ for n in (1_000, 10_000, 100_000, 1_000_000):
 ```python
 print()
 print("selling the call at the exact price and hedging it: profit or loss per contract, 20,000 simulated years")
-print("the share's real growth    rebalanced    average    spread")
+print("the share's real growth    rebalanced    average, with its standard error    spread")
 for real_drift in (0.15, -0.05):
     for rebalances, name in ((12, "monthly"), (52, "weekly"), (252, "daily")):
         avg, spread = hedging_result(20_000, rebalances, real_drift, rng)
-        print(f"        {real_drift:+.0%}                {name:<10}  {avg:+.3f}     {spread:.3f}")
+        print(f"        {real_drift:+.0%}                {name:<10}  {avg:+.3f} +/- {spread / math.sqrt(20_000):.3f}                   {spread:.3f}")
 final = price_paths(20_000, 1, rng, drift=0.15)[:, 0]
 unhedged = exact * math.exp(RATE * YEARS) - np.maximum(final - STRIKE, 0.0)
-print(f"        +15%                never       {unhedged.mean():+.3f}     {unhedged.std():.3f}")
+print(f"        +15%                never       {unhedged.mean():+.3f} +/- {unhedged.std() / math.sqrt(20_000):.3f}                   {unhedged.std():.3f}")
 ```
 
 ```python
@@ -455,6 +495,7 @@ Run the complete program. It prints:
 ```text
 share at 100, expected growth 8% a year, volatility 20%: price after one year, 1,000,000 simulations
   average 108.35 (theory 108.33); middle value 106.20; 5th to 95th percentile 76.4 to 147.6
+  discounted average payoff of the call in that world: 12.50 +/- 0.016 (Step 4: this is not its price)
 
 European call, strike 100, one year: exact price 10.4506
      paths    estimate    standard error    estimate - exact
@@ -464,14 +505,14 @@ European call, strike 100, one year: exact price 10.4506
  1,000,000     10.4450      0.0147          -0.0056
 
 selling the call at the exact price and hedging it: profit or loss per contract, 20,000 simulated years
-the share's real growth    rebalanced    average    spread
-        +15%                monthly     -0.065     1.840
-        +15%                weekly      -0.013     0.910
-        +15%                daily       +0.002     0.418
-        -5%                monthly     -0.083     1.935
-        -5%                weekly      -0.004     0.963
-        -5%                daily       -0.006     0.434
-        +15%                never       -8.047     19.956
+the share's real growth    rebalanced    average, with its standard error    spread
+        +15%                monthly     -0.065 +/- 0.013                   1.840
+        +15%                weekly      -0.013 +/- 0.006                   0.910
+        +15%                daily       +0.002 +/- 0.003                   0.418
+        -5%                monthly     -0.083 +/- 0.014                   1.935
+        -5%                weekly      -0.004 +/- 0.007                   0.963
+        -5%                daily       -0.006 +/- 0.003                   0.434
+        +15%                never       -8.047 +/- 0.141                   19.956
 
 Asian call on the average of 12 monthly prices, 100,000 paths
   plain              6.1619 +/- 0.0269    paths saved: a factor of 1.0
@@ -500,7 +541,7 @@ same overall volatility, with and without sudden jumps; 2,000,000 simulations ea
 - The control variate's standard error is more than thirty times smaller than the plain estimate's.
 - Three of the four delta estimates agree with 0.6368 to two decimal places.
 
-**Break it on purpose.** Price the European call with the share's real growth: in `run_european`, call `price_paths(n, 1, rng, drift=0.08)`. A million paths give 12.50 with a standard error of 0.02. The simulation is working perfectly and the error bar is tiny. The answer is wrong by 2.05, a hundred standard errors, and the hedging table says what that mistake costs: anyone can manufacture this contract for 10.45, so a buyer at 12.50 hands the seller 2.05 for nothing. No statistical check inside the simulation can catch an error in which average you chose to compute.
+**Break it on purpose.** Price the European call with the share's real growth: in `main`, in the loop that prints the European table, change `price_paths(n, 1, rng)` to `price_paths(n, 1, rng, drift=0.08)`. A million paths give 12.47 with a standard error of 0.016. The simulation is working perfectly and the error bar is tiny. The answer is wrong by 2.02, more than a hundred standard errors, and the hedging table says what that mistake costs: anyone can manufacture this contract for 10.45, so a buyer at 12.47 hands the seller 2.02 for nothing. No statistical check inside the simulation can catch an error in which average you chose to compute.
 
 ### Take it further
 
@@ -650,6 +691,8 @@ def main() -> None:
     print("share at 100, expected growth 8% a year, volatility 20%: price after one year, 1,000,000 simulations")
     print(f"  average {final.mean():.2f} (theory {S0 * math.exp(0.08):.2f}); middle value {np.median(final):.2f};"
           f" 5th to 95th percentile {np.quantile(final, 0.05):.1f} to {np.quantile(final, 0.95):.1f}")
+    naive, naive_error = mean_and_error(discount * np.maximum(final - STRIKE, 0.0))
+    print(f"  discounted average payoff of the call in that world: {naive:.2f} +/- {naive_error:.3f} (Step 4: this is not its price)")
 
     exact, exact_delta = black_scholes(S0, STRIKE, RATE, VOL, YEARS)
     print()
@@ -662,14 +705,14 @@ def main() -> None:
 
     print()
     print("selling the call at the exact price and hedging it: profit or loss per contract, 20,000 simulated years")
-    print("the share's real growth    rebalanced    average    spread")
+    print("the share's real growth    rebalanced    average, with its standard error    spread")
     for real_drift in (0.15, -0.05):
         for rebalances, name in ((12, "monthly"), (52, "weekly"), (252, "daily")):
             avg, spread = hedging_result(20_000, rebalances, real_drift, rng)
-            print(f"        {real_drift:+.0%}                {name:<10}  {avg:+.3f}     {spread:.3f}")
+            print(f"        {real_drift:+.0%}                {name:<10}  {avg:+.3f} +/- {spread / math.sqrt(20_000):.3f}                   {spread:.3f}")
     final = price_paths(20_000, 1, rng, drift=0.15)[:, 0]
     unhedged = exact * math.exp(RATE * YEARS) - np.maximum(final - STRIKE, 0.0)
-    print(f"        +15%                never       {unhedged.mean():+.3f}     {unhedged.std():.3f}")
+    print(f"        +15%                never       {unhedged.mean():+.3f} +/- {unhedged.std() / math.sqrt(20_000):.3f}                   {unhedged.std():.3f}")
 
     print()
     print("Asian call on the average of 12 monthly prices, 100,000 paths")
@@ -741,7 +784,7 @@ For a full treatment, Paul Glasserman's book *Monte Carlo Methods in Financial E
 
 <details class="check">
 <summary>A share is at 50 and will be at 60 or 45 in one period, with no interest. What is a call with strike 50 worth?</summary>
-<p>The risk-neutral probability q of the rise solves 60q + 45(1 − q) = 50, so q = 1/3. The call pays 10 on the rise, so it is worth 10/3 = 3.33. Check by hedging: hold 2/3 of a share (worth 40 or 30) and borrow 30, which pays 10 or 0 and costs 33.33 − 30 = 3.33.</p>
+<p>The risk-neutral probability q of the rise solves 60q + 45(1 − q) = 50, so q = 1/3. The call pays 10 on the rise, so it is worth 10/3 = 3.33. Check by hedging: hold a shares and borrow b, with 60a − b = 10 and 45a − b = 0, so a = 2/3 and b = 30. That position (shares worth 40 or 30, less the 30 owed) pays 10 or 0 and costs 33.33 − 30 = 3.33.</p>
 </details>
 
 <details class="check">

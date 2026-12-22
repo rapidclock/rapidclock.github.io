@@ -1,6 +1,6 @@
 ---
 title: "Project: Early Exercise and Risk"
-description: "The second guided project takes simulation where it does not naturally go. Price an option whose holder chooses when to act, by regression across simulated paths, and reproduce the published numbers. Measure how much a portfolio could lose, with correlated assets, fat tails and options in it. Then rebuild the paths so that quasi-Monte Carlo is worth sixty times the samples."
+description: "The second guided project takes simulation where it does not naturally go. Price an option whose holder chooses when to act, by regression across simulated paths, and reproduce the published numbers. Measure how much a portfolio could lose, with correlated assets, fat tails and options in it. Then rebuild the paths so that quasi-Monte Carlo is worth about fifty times the samples."
 level: Advanced
 time: 50 min
 math: true
@@ -62,6 +62,8 @@ One path through 34 has one future. But a hundred thousand paths have been simul
 
 Averaging "nearby" paths is what regression does. At a given date, plot every path as a point: across, its share price now, and up, the cash it goes on to deliver. Fit a smooth curve through the cloud. The height of the curve at a price is the estimated continuation value there.
 
+"Fit" has a precise meaning. Choose the numbers a, b and c that make a + b × price + c × price² as close as possible to the points, where closeness is measured by the sum of the squared vertical distances from the points to the curve. This is **least squares**, the method of [Linear Regression](/ai/ml/linear-regression/), and NumPy's `np.linalg.lstsq` does it in one call. A least-squares fit estimates the *average* height of the cloud at each price, which is exactly the conditional expectation wanted.
+
 This is the **Longstaff–Schwartz method**, also called least-squares Monte Carlo. The whole algorithm:
 
 1. Simulate many paths forward to maturity.
@@ -90,7 +92,7 @@ Longstaff and Schwartz explained the method with eight paths and three dates, sm
 
 **Date 3.** The payoff is 1.10 minus the price where positive: paths 3, 4, 6 and 7 pay 0.07, 0.18, 0.20 and 0.09. The rest pay nothing.
 
-**Date 2.** Five paths are in the money: 1, 3, 4, 6 and 7, at prices 1.08, 1.07, 0.97, 0.77 and 0.84. Their date-3 cash, discounted one period by e^(−0.06) = 0.942, is 0, 0.066, 0.170, 0.188 and 0.085. Fit a parabola to those five points: waiting is worth about −1.070 + 2.983 x − 1.813 x² at price x.
+**Date 2.** Five paths are in the money: 1, 3, 4, 6 and 7, at prices 1.08, 1.07, 0.97, 0.77 and 0.84. Their date-3 cash, discounted one period by e^(−0.06) = 0.942, is 0, 0.066, 0.170, 0.188 and 0.085. Fit a parabola to those five points: waiting is worth about −1.070 + 2.983 x − 1.814 x² at price x. (The paper prints −1.813, a rounding.)
 
 | path | price | exercise now | fitted value of waiting | decision |
 | --- | --- | --- | --- | --- |
@@ -129,38 +131,42 @@ put, share at 36, strike 40, one year, exercisable on 50 dates
   exercising at the first date always:              3.951
 ```
 
-The regression rule gives 4.472 on fresh paths, against the tree's 4.478. The paper reports 4.472 for this contract. The rows around it are warnings.
+The regression rule gives 4.472 on fresh paths, against the tree's 4.478. The paper reports 4.472 for this contract, by a slightly different recipe. The rows around it are warnings.
 
 **Hindsight.** Letting each path exercise on its own best date gives 7.72. No holder can do that: it uses the future. Any scheme that lets a path's decision depend on that path's own future, however indirectly, inflates the price. This is called *foresight bias*.
 
-**Judging a rule on the paths that made it.** The fitted curves have seen the futures of the paths they were fitted to, and their decisions are slightly tuned to that particular sample's luck. With 100,000 paths and three coefficients per date the effect is small. With few paths it is not:
+**Judging a rule on the paths that made it.** The fitted curves have seen the futures of the paths they were fitted to, and their decisions are slightly tuned to that particular sample's luck. With 100,000 paths and three coefficients per date the effect is small. With few paths it is not. Each figure below is an average over 100 repeats, with its standard error.
 
 ```text
-few paths: the same rule judged on its own paths and on fresh ones, average of 20 repeats (tree value 4.478)
-  fitted on    200 paths: on its own paths 4.636, on fresh paths 4.351
-  fitted on  1,000 paths: on its own paths 4.477, on fresh paths 4.447
-  fitted on 10,000 paths: on its own paths 4.478, on fresh paths 4.463
+few paths: the same rule judged on its own paths and on fresh ones, average of 100 repeats with its standard error (tree value 4.478)
+  fitted on    200 paths: on its own paths 4.638 +/- 0.022, on fresh paths 4.375 +/- 0.006
+  fitted on  1,000 paths: on its own paths 4.511 +/- 0.010, on fresh paths 4.444 +/- 0.003
+  fitted on 10,000 paths: on its own paths 4.473 +/- 0.003, on fresh paths 4.462 +/- 0.002
 ```
 
-Fitted on 200 paths, the rule claims 4.64 on its own paths, above the true 4.478, and delivers 4.35 on fresh ones. This is [overfitting](/ai/ml/learning-from-data/), with the same cure as in machine learning: fit on one set of paths and evaluate on another.
+Fitted on 200 paths, the rule claims 4.64 on its own paths, above the true 4.478, and delivers 4.38 on fresh ones. At 1,000 paths the flattery is still there, 4.51 claimed against 4.44 delivered, three standard errors above the true price. This is [overfitting](/ai/ml/learning-from-data/), with the same cure as in machine learning: fit on one set of paths and evaluate on another.
 
-**Reading the fresh-path number.** A rule applied to fresh paths is a rule the holder could really follow, and no rule can beat the optimal one. So the fresh-path estimate is, on average, a *lower bound* on the true price. It approaches the price from below as the rule improves. (Matching upper bounds exist and are more work. Together they bracket the price.)
+**Reading the fresh-path number.** A rule applied to fresh paths is a rule the holder could really follow, and no rule can beat the optimal one. So the fresh-path estimate is, on average, a *lower bound* on the true price. It approaches the price from below as the rule improves. (Matching upper bounds exist and are more work. Together they bracket the price.) The last row of the first table makes the same point with a deliberately bad rule: always exercising at the first date is a rule a holder could follow, and it gives 3.95, a lower bound that is far too low.
 
-The rule itself can be read off the fitted curves.
+The rule itself can be read off the fitted curves, and compared with the truth, which the tree knows.
 
 ```text
-price below which the fitted rule exercises
-  date  5 of 50: 33.89
-  date 15 of 50: 33.92
-  date 25 of 50: 33.87
-  date 35 of 50: 34.22
-  date 45 of 50: 34.92
-  date 49 of 50: 36.53
+prices at which the fitted rule exercises, and the true boundary from the tree (exercise at or below it)
+  date  5 of 50: fitted rule exercises from 30.59 to 33.89; true boundary 33.45
+  date 15 of 50: fitted rule exercises from 28.15 to 33.92; true boundary 33.83
+  date 25 of 50: fitted rule exercises from 26.43 to 33.87; true boundary 34.41
+  date 35 of 50: fitted rule exercises from 25.61 to 34.22; true boundary 35.19
+  date 45 of 50: fitted rule exercises from 24.91 to 34.92; true boundary 36.82
+  date 49 of 50: fitted rule exercises from 22.51 to 36.53; true boundary 38.31
 ```
 
-Exercise when the share is below about 34 for most of the year, with the threshold rising towards the strike as maturity nears and waiting has less to offer. This curve is the **exercise boundary**.
+The true rule is simple: exercise when the share is at or below a threshold, which starts near 33.5 and rises towards the strike as maturity nears and waiting has less to offer. That threshold, as a curve over time, is the **exercise boundary**.
 
-Seen from the [reinforcement learning page](/ai/monte-carlo/reinforcement-learning/), this whole method is Monte Carlo control with a fitted function in place of a table. The state is the date and the price. The actions are exercise and wait. The fitted curve is the action value of waiting, learned from Monte Carlo returns. Finance and machine learning arrived at it separately.
+The fitted rule is visibly not that. Its upper edge sits near 34 for most of the year, up to 1.9 below the true boundary late on. And it has a lower edge that the truth does not have: a parabola bends back, so far below the boundary the fitted curve says "wait" on a put that should certainly be exercised.
+
+Yet the price it gives is within 0.006 of the tree's. Two reasons, both worth remembering. Near the boundary, exercising and waiting are worth almost the same, which is what makes it the boundary, so putting it in slightly the wrong place costs little. And few paths ever reach the region where the parabola misbehaves: between 0.4% and 1.7% of them at these dates. A rule can be visibly wrong in its details and still be worth nearly the full price.
+
+Seen from the [reinforcement learning page](/ai/monte-carlo/reinforcement-learning/), this whole method is Monte Carlo control with a fitted function in place of a table. The state is the date and the price. The actions are exercise and wait. The fitted curve is the action value of waiting, learned from Monte Carlo returns. Finance and machine learning arrived at it in parallel.
 
 ### Step 6: Measuring risk
 
@@ -185,15 +191,15 @@ If returns were jointly normal, none of this would be needed: the portfolio's lo
 10-day risk of a 10 million portfolio of three assets; spread of the 10-day result 0.448 million
   99% value at risk by formula (normal returns): 1.041
   tails    level     value at risk    expected shortfall
-  normal   99.0%      1.043            1.193
-  normal   99.9%      1.378            1.505
-  fat      99.0%      1.186            1.652
-  fat      99.9%      2.276            3.075
+  normal   99.0%      1.044            1.194
+  normal   99.9%      1.384            1.514
+  fat      99.0%      1.192            1.657
+  fat      99.9%      2.281            3.055
 ```
 
-With normal returns the simulation reproduces the formula, 1.04 million. Then the fat tails. The fourth and fifth rows draw returns from a Student-t distribution with the *same covariance matrix*, the same volatilities and correlations, and heavier tails. At 99% the VaR rises by 14%. At 99.9% it rises by 65%, and the expected shortfall doubles.
+With normal returns the simulation reproduces the formula, 1.04 million. Then the fat tails. The two rows marked fat draw returns from a Student-t distribution with 4 degrees of freedom (the setting that controls how heavy its tails are: the smaller, the heavier), with the *same covariance matrix*, the same volatilities and correlations. At 99% the VaR rises by 14%. At 99.9% it rises by 65%, and the expected shortfall doubles.
 
-That is the lesson of 2008 in one table. Two models that agree on every volatility and correlation, and on the 99% VaR to within a few percent, disagree by a factor of two about what a really bad fortnight looks like. VaR at one level says nothing about the shape of the tail beyond it, which is why regulators moved the main market-risk measure from 99% VaR to 97.5% expected shortfall.
+That is the lesson of 2008 in one table. Two models that agree on every volatility and correlation, and differ by only 14% in the 99% VaR, disagree by a factor of two about what a really bad fortnight looks like. VaR at one level says nothing about the shape of the tail beyond it, which is why regulators moved the main market-risk measure from 99% VaR to 97.5% expected shortfall.
 
 ### Step 7: How well do you know a percentile?
 
@@ -201,26 +207,26 @@ A percentile far in the tail is estimated from few points.
 
 ```text
 how well is the 99% value at risk known? 200 repeats, normal tails, exact value 1.041
-    1,000 scenarios: spread of the estimate 0.054   (10 scenarios beyond the 99% point)
-   10,000 scenarios: spread of the estimate 0.017   (100 scenarios beyond the 99% point)
-  100,000 scenarios: spread of the estimate 0.006   (1,000 scenarios beyond the 99% point)
+    1,000 scenarios: spread of the estimate 0.047   (10 scenarios beyond the 99% point)
+   10,000 scenarios: spread of the estimate 0.018   (100 scenarios beyond the 99% point)
+  100,000 scenarios: spread of the estimate 0.005   (1,000 scenarios beyond the 99% point)
 ```
 
-With 1,000 scenarios, the 99% VaR rests on the ten worst, and its standard error is 5% of its value. Each tenfold increase in scenarios cuts the error by about √10, as always. For 99.9% and beyond, plain simulation is wasteful and [importance sampling](/ai/monte-carlo/importance-sampling/) earns its keep.
+With 1,000 scenarios, the 99% VaR rests on the ten worst, and its standard error is about 5% of its value. Each tenfold increase in scenarios cuts the error by about √10, as always. For 99.9% and beyond, plain simulation is wasteful and [importance sampling](/ai/monte-carlo/importance-sampling/) earns its keep.
 
 ### Step 8: Options in the portfolio
 
-The fund now sells crash insurance: 1,000 put options on the third asset, struck 15% below its current price. It collects a premium of 58,000. For small moves these puts behave like a modest extra holding of the asset, and a risk system that treats them so, the *delta-normal* method, reports this:
+The fund now sells crash insurance: 1,000 put options on the third asset, struck 15% below its current price. Each put covers 100 shares, and the asset trades at 100, so the puts cover 10 million of it, five times the fund's own 2 million holding. It collects a premium of 58,000. For small moves these puts behave like a modest extra holding of the asset, and a risk system that treats them so, the *delta-normal* method, reports this:
 
 ```text
 the same portfolio after selling crash insurance: 1,000 one-month puts on asset 3, strike 85
   premium collected: 0.058 million; for small moves the puts act like 0.92 million more of asset 3
   99% value at risk, puts treated as that extra holding (formula): 1.187
-  99% value at risk, puts repriced in every scenario, normal tails: 1.385   expected shortfall 1.687
-  99% value at risk, puts repriced in every scenario, fat    tails: 1.689   expected shortfall 2.619
+  99% value at risk, puts repriced in every scenario, normal tails: 1.498   expected shortfall 1.860
+  99% value at risk, puts repriced in every scenario, fat    tails: 1.844   expected shortfall 3.086
 ```
 
-The shortcut says 1.19 million. Repricing the puts in every scenario says 1.39 million with normal tails and 1.69 million with fat ones, and an expected shortfall of 2.62 million.
+The shortcut says 1.19 million. Repricing the puts in every scenario says 1.50 million with normal tails and 1.84 million with fat ones, and an expected shortfall of 3.09 million.
 
 The shortcut fails because a sold put is not a holding. Its losses *accelerate* as the asset falls: the further the fall, the faster each additional point of fall costs. A straight-line approximation fitted at today's price misses exactly the scenarios that matter. Simulation with full repricing has no such blind spot, which is why it is the standard method wherever portfolios hold options. The cost is that every scenario needs every contract revalued, and when the contracts themselves need simulation to price, the result is a simulation inside a simulation.
 
@@ -232,18 +238,18 @@ A path of 52 weekly prices is built from 52 normal draws. Built in the usual way
 
 There is another way to build the same random walk. Draw the *end point* first: where the walk is after 52 weeks. Then the midpoint, given the start and the end. Then the quarter points, given their neighbours, and so on, filling in ever finer detail. This is the **Brownian bridge** construction. Given the walk's values W at two times, its value at a time between them is normal, centred on the straight line joining them, with a spread that is largest when the gap is widest.
 
-$$W_{\text{mid}} \sim \text{Normal}\!\left(\frac{(r - m)\,W_{\text{left}} + (m - l)\,W_{\text{right}}}{r - l},\;\; \frac{(m - l)(r - m)}{r - l}\right)$$
+$$W_t \sim \text{Normal}\!\left(\frac{(u - t)\,W_s + (t - s)\,W_u}{u - s},\;\; \frac{(t - s)(u - t)}{u - s}\right)$$
 
-for times l < m < r. The paths have exactly the same distribution as before. What changes is which input does what. The first coordinate now decides where the path ends, the second its overall bend, and the last twenty-six decide only week-to-week wiggles. For a contract that depends on the general level of the path, such as an average, nearly all the variation now sits in the first few coordinates.
+for times s < t < u. The second entry is the variance, the square of the spread. The paths have exactly the same distribution as before. What changes is which input does what. The first coordinate now decides where the path ends, the second its overall bend, and the last twenty only place single weeks inside gaps of a fortnight. For a contract that depends on the general level of the path, such as an average, nearly all the variation now sits in the first few coordinates.
 
 ```text
-Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5.860
-  random numbers                           error 0.2535
-  Halton points, path built step by step   error 0.2080, mean 5.854, worth   1.5x the paths
-  Halton points, end point first (bridge)  error 0.0315, mean 5.845, worth  64.8x the paths
+Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5.856
+  random numbers                           error 0.2532
+  Halton points, path built step by step   error 0.1700, mean 5.856, worth   2.2x the paths
+  Halton points, end point first (bridge)  error 0.0312, mean 5.860, worth  65.7x the paths
 ```
 
-Built week by week, the evenly spread points are worth one and a half times as many random ones. Built end point first, the same points are worth 65 times as many. Nothing about the contract, the model or the points changed. This is the "effective dimension" of the quasi-Monte Carlo page, lowered by rearranging the arithmetic.
+Built week by week, the evenly spread points are worth about twice as many random ones. Built end point first, the same points are worth 66 times as many. That factor comes from the spread of 200 randomly shifted copies, so it is itself an estimate: five more batches of 200 gave between 47 and 62. Call it fifty to sixty times. Nothing about the contract, the model or the points changed. This is the "effective dimension" of the quasi-Monte Carlo page, lowered by rearranging the arithmetic.
 
 ### Step 10: What simulation offers here
 
@@ -262,7 +268,7 @@ Built week by week, the evenly spread points are worth one and a half times as m
 
 ### Poor fit
 
-- early exercise on one asset: a tree is faster and exact
+- early exercise on one asset: a tree is faster and far more accurate
 - risk of a purely linear portfolio under a normal model: use the formula
 - extreme percentiles from a model fitted to calm years, however many scenarios are run
 - regression rules judged on the paths they were fitted to
@@ -300,6 +306,19 @@ The visual runs the regression method on a put with ten exercise dates. Each dot
 
 ### Build 1: Paths and the tree
 
+Every later build uses these imports, which open the complete program. Inside `main`, `rng = np.random.default_rng(0)` is the generator.
+
+```python
+import math
+from statistics import NormalDist
+
+import numpy as np
+
+N = NormalDist().cdf
+normal_cdf = np.vectorize(N)
+normal_inverse = np.vectorize(NormalDist().inv_cdf)
+```
+
 ```python
 def price_paths(n: int, steps: int, rng, s0: float, r: float, vol: float, years: float, z=None) -> np.ndarray:
     """Risk-neutral price paths at `steps` equally spaced dates (the starting price is not included)."""
@@ -314,8 +333,10 @@ def european_put(s: float, k: float, r: float, vol: float, t: float) -> float:
 ```
 
 ```python
-def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int, steps_per_date: int = 100) -> float:
-    """A put that may be exercised on `dates` equally spaced dates, by working backwards through a price tree."""
+def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int, steps_per_date: int = 100,
+             boundary: dict | None = None) -> float:
+    """A put that may be exercised on `dates` equally spaced dates, by working backwards through a price tree.
+    If `boundary` is given, it receives the highest price at which exercising is right, for each date."""
     steps = dates * steps_per_date
     dt = years / steps
     up = math.exp(vol * math.sqrt(dt))
@@ -327,11 +348,13 @@ def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int
         prices = prices[1:] / up                           # prices one step earlier
         value = discount * (p * value[1:] + (1 - p) * value[:-1])
         if step % steps_per_date == 0 and step > 0:
+            if boundary is not None and (k - prices > value).any():
+                boundary[step // steps_per_date] = float(prices[k - prices > value].max())
             value = np.maximum(value, k - prices)          # exercise if that is worth more than waiting
     return float(value[0])
 ```
 
-The tree takes 100 small steps between each pair of exercise dates so that the price grid is fine, and allows exercise only on the dates themselves.
+The tree takes 100 small steps between each pair of exercise dates so that the price grid is fine, and allows exercise only on the dates themselves. `up` is the factor by which the price rises in one small step, chosen so that a step has the right spread, σ√dt in the logarithm. `p` is the probability of a rise that makes the share grow at the rate r on average: the q of the first project's one-step example, with interest included. `boundary`, when given, collects the highest price at which exercising beats waiting on each date.
 
 ### Build 2: The regression method
 
@@ -378,7 +401,7 @@ def apply_exercise_rule(paths: np.ndarray, rule: list, k: float, r: float, dt: f
     return cash
 ```
 
-`fit_exercise_rule` returns the fitted coefficients for every date and the in-sample value. `apply_exercise_rule` walks forward through new paths, exercising each at the first date where the rule says to.
+`np.linalg.lstsq(X, y)` returns the coefficients that make `X @ coef` as close as possible to `y` in squared error: the least-squares fit of Step 3, with one column of `X` for each of 1, the price and its square. `fit_exercise_rule` returns the fitted coefficients for every date and the in-sample value. `apply_exercise_rule` walks forward through new paths, exercising each at the first date where the rule says to.
 
 ### Build 3: Risk
 
@@ -406,6 +429,8 @@ def value_at_risk(losses: np.ndarray, level: float) -> tuple[float, float]:
 ```
 
 For the fat-tailed case, every asset's return in a scenario is multiplied by one shared random factor. In most scenarios the factor is near 1. Occasionally it is 3 or 4, and everything moves violently together, which is how crises behave.
+
+A return here is a simple return: −10% takes an asset from 100 to 90, and a holding of 2 million loses 0.2 million. The puts are repriced at that new price, so the holdings and the options see the same scenario.
 
 ### Build 4: The bridge
 
@@ -483,23 +508,25 @@ print(f"  exercising at the first date always:              {immediate.mean():.3
 
 ```python
 print()
-print("few paths: the same rule judged on its own paths and on fresh ones, average of 20 repeats (tree value 4.478)")
+print("few paths: the same rule judged on its own paths and on fresh ones, average of 100 repeats with its standard error (tree value 4.478)")
 for n in (200, 1_000, 10_000):
     own, new = [], []
-    for _ in range(20):
+    for _ in range(100):
         small_rule, own_value = fit_exercise_rule(price_paths(n, dates, rng, s0, r, vol, years), k, r, dt)
         own.append(own_value)
-        new.append(apply_exercise_rule(price_paths(50_000, dates, rng, s0, r, vol, years), small_rule, k, r, dt).mean())
-    print(f"  fitted on {n:>6,} paths: on its own paths {np.mean(own):.3f}, on fresh paths {np.mean(new):.3f}")
+        new.append(apply_exercise_rule(price_paths(20_000, dates, rng, s0, r, vol, years), small_rule, k, r, dt).mean())
+    print(f"  fitted on {n:>6,} paths: on its own paths {np.mean(own):.3f} +/- {np.std(own) / 10:.3f}, on fresh paths {np.mean(new):.3f} +/- {np.std(new) / 10:.3f}")
 ```
 
 ```python
 print()
-print("price below which the fitted rule exercises")
-grid = np.linspace(25, 40, 1501)
+true_boundary: dict = {}
+tree_put(s0, k, r, vol, years, dates, boundary=true_boundary)
+print("prices at which the fitted rule exercises, and the true boundary from the tree (exercise at or below it)")
+grid = np.linspace(15, 40, 2501)
 for date in (5, 15, 25, 35, 45, 49):
     chosen = grid[(k - grid) > basis(grid) @ rule[date - 1]]
-    print(f"  date {date:>2} of 50: {chosen.max():.2f}" if len(chosen) else f"  date {date:>2} of 50: never")
+    print(f"  date {date:>2} of 50: fitted rule exercises from {chosen.min():.2f} to {chosen.max():.2f}; true boundary {true_boundary[date]:.2f}")
 ```
 
 ```python
@@ -542,7 +569,8 @@ as_holding = holdings + np.array([0.0, 0.0, -slope * shares * 100])
 print(f"  99% value at risk, puts treated as that extra holding (formula): {z99 * math.sqrt(as_holding @ cov @ as_holding):.3f}")
 for tails in ("normal", "fat"):
     returns = correlated_returns(400_000, cov, rng, tails)
-    puts_later = put_price(100.0 * np.exp(returns[:, 2]), strike, vol3, 11 / 252)      # reprice with 11 trading days left
+    asset3 = 100.0 * np.maximum(1 + returns[:, 2], 0.01)            # a return of -10% takes the price from 100 to 90
+    puts_later = put_price(asset3, strike, vol3, 11 / 252)          # reprice with 11 trading days left
     losses = -(returns @ holdings) + shares * (puts_later - premium)
     var, es = value_at_risk(losses, 0.99)
     print(f"  99% value at risk, puts repriced in every scenario, {tails:<6} tails: {var:.3f}   expected shortfall {es:.3f}")
@@ -550,14 +578,14 @@ for tails in ("normal", "fat"):
 
 ```python
 print()
-steps, n, repeats = 52, 1024, 40
+steps, n, repeats = 52, 1024, 200
 s0, k, r, vol = 100.0, 100.0, 0.05, 0.20
 dt = 1.0 / steps
 def asian_payoffs(w):
     times = dt * np.arange(1, steps + 1)
     prices = s0 * np.exp((r - 0.5 * vol ** 2) * times + vol * math.sqrt(dt) * w)
     return math.exp(-r) * np.maximum(prices.mean(axis=1) - k, 0.0)
-big_sample = asian_payoffs(np.cumsum(rng.standard_normal((2_000_000, steps)), axis=1))
+big_sample = np.concatenate([asian_payoffs(np.cumsum(rng.standard_normal((250_000, steps)), axis=1)) for _ in range(8)])   # in 8 pieces, to save memory
 random_error = big_sample.std() / math.sqrt(n)
 points = halton(n, steps)
 results = {"Halton points, path built step by step": [], "Halton points, end point first (bridge)": []}
@@ -573,7 +601,7 @@ for name, values in results.items():
 
 ### Check it
 
-Run the complete program. It takes about 20 seconds and prints:
+Run the complete program. It takes about half a minute and prints:
 
 ```text
 the eight-path example from Longstaff and Schwartz (2001): put, strike 1.10, three yearly dates
@@ -589,42 +617,42 @@ put, share at 36, strike 40, one year, exercisable on 50 dates
   exercising with hindsight (cheating):             7.718
   exercising at the first date always:              3.951
 
-few paths: the same rule judged on its own paths and on fresh ones, average of 20 repeats (tree value 4.478)
-  fitted on    200 paths: on its own paths 4.636, on fresh paths 4.351
-  fitted on  1,000 paths: on its own paths 4.477, on fresh paths 4.447
-  fitted on 10,000 paths: on its own paths 4.478, on fresh paths 4.463
+few paths: the same rule judged on its own paths and on fresh ones, average of 100 repeats with its standard error (tree value 4.478)
+  fitted on    200 paths: on its own paths 4.638 +/- 0.022, on fresh paths 4.375 +/- 0.006
+  fitted on  1,000 paths: on its own paths 4.511 +/- 0.010, on fresh paths 4.444 +/- 0.003
+  fitted on 10,000 paths: on its own paths 4.473 +/- 0.003, on fresh paths 4.462 +/- 0.002
 
-price below which the fitted rule exercises
-  date  5 of 50: 33.89
-  date 15 of 50: 33.92
-  date 25 of 50: 33.87
-  date 35 of 50: 34.22
-  date 45 of 50: 34.92
-  date 49 of 50: 36.53
+prices at which the fitted rule exercises, and the true boundary from the tree (exercise at or below it)
+  date  5 of 50: fitted rule exercises from 30.59 to 33.89; true boundary 33.45
+  date 15 of 50: fitted rule exercises from 28.15 to 33.92; true boundary 33.83
+  date 25 of 50: fitted rule exercises from 26.43 to 33.87; true boundary 34.41
+  date 35 of 50: fitted rule exercises from 25.61 to 34.22; true boundary 35.19
+  date 45 of 50: fitted rule exercises from 24.91 to 34.92; true boundary 36.82
+  date 49 of 50: fitted rule exercises from 22.51 to 36.53; true boundary 38.31
 
 10-day risk of a 10 million portfolio of three assets; spread of the 10-day result 0.448 million
   99% value at risk by formula (normal returns): 1.041
   tails    level     value at risk    expected shortfall
-  normal   99.0%      1.043            1.193
-  normal   99.9%      1.378            1.505
-  fat      99.0%      1.186            1.652
-  fat      99.9%      2.276            3.075
+  normal   99.0%      1.044            1.194
+  normal   99.9%      1.384            1.514
+  fat      99.0%      1.192            1.657
+  fat      99.9%      2.281            3.055
 
 how well is the 99% value at risk known? 200 repeats, normal tails, exact value 1.041
-    1,000 scenarios: spread of the estimate 0.054   (10 scenarios beyond the 99% point)
-   10,000 scenarios: spread of the estimate 0.017   (100 scenarios beyond the 99% point)
-  100,000 scenarios: spread of the estimate 0.006   (1,000 scenarios beyond the 99% point)
+    1,000 scenarios: spread of the estimate 0.047   (10 scenarios beyond the 99% point)
+   10,000 scenarios: spread of the estimate 0.018   (100 scenarios beyond the 99% point)
+  100,000 scenarios: spread of the estimate 0.005   (1,000 scenarios beyond the 99% point)
 
 the same portfolio after selling crash insurance: 1,000 one-month puts on asset 3, strike 85
   premium collected: 0.058 million; for small moves the puts act like 0.92 million more of asset 3
   99% value at risk, puts treated as that extra holding (formula): 1.187
-  99% value at risk, puts repriced in every scenario, normal tails: 1.385   expected shortfall 1.687
-  99% value at risk, puts repriced in every scenario, fat    tails: 1.689   expected shortfall 2.619
+  99% value at risk, puts repriced in every scenario, normal tails: 1.498   expected shortfall 1.860
+  99% value at risk, puts repriced in every scenario, fat    tails: 1.844   expected shortfall 3.086
 
-Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5.860
-  random numbers                           error 0.2535
-  Halton points, path built step by step   error 0.2080, mean 5.854, worth   1.5x the paths
-  Halton points, end point first (bridge)  error 0.0315, mean 5.845, worth  64.8x the paths
+Asian call on 52 weekly prices, 1,024 paths; price from 2,000,000 random paths 5.856
+  random numbers                           error 0.2532
+  Halton points, path built step by step   error 0.1700, mean 5.856, worth   2.2x the paths
+  Halton points, end point first (bridge)  error 0.0312, mean 5.860, worth  65.7x the paths
 ```
 
 - The eight-path example gives 0.1144, the figure in the paper.
@@ -696,8 +724,10 @@ def european_put(s: float, k: float, r: float, vol: float, t: float) -> float:
     d1 = (math.log(s / k) + (r + 0.5 * vol ** 2) * t) / (vol * math.sqrt(t))
     return k * math.exp(-r * t) * N(-(d1 - vol * math.sqrt(t))) - s * N(-d1)
 
-def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int, steps_per_date: int = 100) -> float:
-    """A put that may be exercised on `dates` equally spaced dates, by working backwards through a price tree."""
+def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int, steps_per_date: int = 100,
+             boundary: dict | None = None) -> float:
+    """A put that may be exercised on `dates` equally spaced dates, by working backwards through a price tree.
+    If `boundary` is given, it receives the highest price at which exercising is right, for each date."""
     steps = dates * steps_per_date
     dt = years / steps
     up = math.exp(vol * math.sqrt(dt))
@@ -709,6 +739,8 @@ def tree_put(s0: float, k: float, r: float, vol: float, years: float, dates: int
         prices = prices[1:] / up                           # prices one step earlier
         value = discount * (p * value[1:] + (1 - p) * value[:-1])
         if step % steps_per_date == 0 and step > 0:
+            if boundary is not None and (k - prices > value).any():
+                boundary[step // steps_per_date] = float(prices[k - prices > value].max())
             value = np.maximum(value, k - prices)          # exercise if that is worth more than waiting
     return float(value[0])
 
@@ -843,21 +875,23 @@ def main() -> None:
     print(f"  exercising at the first date always:              {immediate.mean():.3f}")
 
     print()
-    print("few paths: the same rule judged on its own paths and on fresh ones, average of 20 repeats (tree value 4.478)")
+    print("few paths: the same rule judged on its own paths and on fresh ones, average of 100 repeats with its standard error (tree value 4.478)")
     for n in (200, 1_000, 10_000):
         own, new = [], []
-        for _ in range(20):
+        for _ in range(100):
             small_rule, own_value = fit_exercise_rule(price_paths(n, dates, rng, s0, r, vol, years), k, r, dt)
             own.append(own_value)
-            new.append(apply_exercise_rule(price_paths(50_000, dates, rng, s0, r, vol, years), small_rule, k, r, dt).mean())
-        print(f"  fitted on {n:>6,} paths: on its own paths {np.mean(own):.3f}, on fresh paths {np.mean(new):.3f}")
+            new.append(apply_exercise_rule(price_paths(20_000, dates, rng, s0, r, vol, years), small_rule, k, r, dt).mean())
+        print(f"  fitted on {n:>6,} paths: on its own paths {np.mean(own):.3f} +/- {np.std(own) / 10:.3f}, on fresh paths {np.mean(new):.3f} +/- {np.std(new) / 10:.3f}")
 
     print()
-    print("price below which the fitted rule exercises")
-    grid = np.linspace(25, 40, 1501)
+    true_boundary: dict = {}
+    tree_put(s0, k, r, vol, years, dates, boundary=true_boundary)
+    print("prices at which the fitted rule exercises, and the true boundary from the tree (exercise at or below it)")
+    grid = np.linspace(15, 40, 2501)
     for date in (5, 15, 25, 35, 45, 49):
         chosen = grid[(k - grid) > basis(grid) @ rule[date - 1]]
-        print(f"  date {date:>2} of 50: {chosen.max():.2f}" if len(chosen) else f"  date {date:>2} of 50: never")
+        print(f"  date {date:>2} of 50: fitted rule exercises from {chosen.min():.2f} to {chosen.max():.2f}; true boundary {true_boundary[date]:.2f}")
 
     print()
     holdings = np.array([5.0, 3.0, 2.0])                   # millions held in three assets
@@ -894,20 +928,21 @@ def main() -> None:
     print(f"  99% value at risk, puts treated as that extra holding (formula): {z99 * math.sqrt(as_holding @ cov @ as_holding):.3f}")
     for tails in ("normal", "fat"):
         returns = correlated_returns(400_000, cov, rng, tails)
-        puts_later = put_price(100.0 * np.exp(returns[:, 2]), strike, vol3, 11 / 252)      # reprice with 11 trading days left
+        asset3 = 100.0 * np.maximum(1 + returns[:, 2], 0.01)            # a return of -10% takes the price from 100 to 90
+        puts_later = put_price(asset3, strike, vol3, 11 / 252)          # reprice with 11 trading days left
         losses = -(returns @ holdings) + shares * (puts_later - premium)
         var, es = value_at_risk(losses, 0.99)
         print(f"  99% value at risk, puts repriced in every scenario, {tails:<6} tails: {var:.3f}   expected shortfall {es:.3f}")
 
     print()
-    steps, n, repeats = 52, 1024, 40
+    steps, n, repeats = 52, 1024, 200
     s0, k, r, vol = 100.0, 100.0, 0.05, 0.20
     dt = 1.0 / steps
     def asian_payoffs(w):
         times = dt * np.arange(1, steps + 1)
         prices = s0 * np.exp((r - 0.5 * vol ** 2) * times + vol * math.sqrt(dt) * w)
         return math.exp(-r) * np.maximum(prices.mean(axis=1) - k, 0.0)
-    big_sample = asian_payoffs(np.cumsum(rng.standard_normal((2_000_000, steps)), axis=1))
+    big_sample = np.concatenate([asian_payoffs(np.cumsum(rng.standard_normal((250_000, steps)), axis=1)) for _ in range(8)])   # in 8 pieces, to save memory
     random_error = big_sample.std() / math.sqrt(n)
     points = halton(n, steps)
     results = {"Halton points, path built step by step": [], "Halton points, end point first (bridge)": []}
@@ -930,10 +965,10 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Equity and interest-rate desks.** Callable bonds, Bermudan swaptions and convertible bonds all contain a right to act early and depend on many market variables. Least-squares Monte Carlo is the standard method for them.
+- **Equity and interest-rate desks.** Callable bonds, Bermudan swaptions and convertible bonds all contain a right to act early and depend on many market variables. Least-squares Monte Carlo is the standard method when the model has several factors. With one or two, trees and grids are still used.
 - **Energy.** A gas storage facility or a power plant is a chain of daily decisions, inject or withdraw, run or idle, valued as an early-exercise problem by the same regression.
-- **Bank regulation.** Market-risk capital under the current Basel rules is based on expected shortfall at 97.5%, computed by simulation with full repricing for portfolios that hold options.
-- **Insurance.** Solvency rules require the capital to survive a 1-in-200 year, a 99.5% VaR, estimated by simulating the whole balance sheet.
+- **Bank regulation.** Market-risk capital under the Basel market-risk standard now being phased in is based on expected shortfall at 97.5%, computed by simulation with full repricing for portfolios that hold options.
+- **Insurance.** The European Solvency II rules require the capital to survive a 1-in-200 year, a 99.5% VaR. Insurers with their own approved models estimate it by simulating the whole balance sheet.
 - **Reinforcement learning.** Fitted value methods for sequential decisions are the same algorithm, with a neural network in place of the parabola.
 
 ### The papers

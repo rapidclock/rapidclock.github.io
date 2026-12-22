@@ -45,7 +45,7 @@ $$\text{error} \approx \frac{\sigma}{\sqrt{n_{\text{eff}}}}$$
 Three consequences organise everything else.
 
 - **One more digit costs a hundred times the work.** Monte Carlo is a method for two or three significant figures. If you need eight, you need a different method or a formula.
-- **The dimension does not appear.** A grid in d dimensions needs a number of points that grows exponentially with d. The Monte Carlo error rate is the same in 3 dimensions and in 3,000. This is the whole reason the method exists.
+- **The dimension does not appear.** A grid in d dimensions needs a number of points that grows exponentially with d. The Monte Carlo error rate is the same in 3 dimensions and in 3,000. This is the whole reason the method exists. (The rate is the same. The constant σ, and for a Markov chain the work per effective sample, can still grow with dimension, which is what defeated importance sampling and random-walk Metropolis in many dimensions.)
 - **You can only move σ and n_eff.** Variance reduction shrinks σ. Better samplers raise n_eff per unit of computing. Quasi-Monte Carlo changes the exponent, when the problem allows. Every efficiency technique in this section is one of those three.
 
 ### Before you sample at all
@@ -55,12 +55,14 @@ Monte Carlo is the method of last resort in the good sense: it works when nothin
 | if | then prefer | because |
 | --- | --- | --- |
 | a formula exists | the formula | exact and instant. Keep the simulation as a test of it |
-| 1 to 3 dimensions and a smooth integrand | numerical quadrature or a grid | error falls far faster than 1/√n |
+| 1 to 3 dimensions and a smooth integrand (the function being averaged) | numerical quadrature or a grid | error falls far faster than 1/√n |
 | you need only the single best value | an optimiser | no need to explore the whole distribution |
 | the posterior is close to a bell curve | optimise, then fit a normal at the peak (the Laplace approximation) | seconds in place of minutes |
 | millions of parameters and a rough answer suffices | variational inference | optimisation scales where sampling does not |
 | the system is a small Markov chain | linear algebra on its transition matrix | exact stationary and absorption probabilities |
-| a single asset with early exercise | a tree or a grid | faster and exact |
+| a single asset with early exercise | a tree or a grid | faster, and accurate to many more digits |
+| a hidden state that moves in straight-line steps with bell-curve noise | the [Kalman filter](/ai/monte-carlo/particle-filters/) | exact, with no particles |
+| a search problem with slopes, or within reach of an exact solver | gradient methods, or integer programming | far faster, and the solver proves its answer is best |
 
 Reach for Monte Carlo when the dimension is high, the integrand or the model is irregular, the system has too many interacting parts for a formula, or the answer must come with an honest distribution and not a point.
 
@@ -88,6 +90,8 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 | a smooth integrand, up to a few dozen important inputs | [quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/), randomised | jumps in the integrand, and many equally important inputs |
 | the probability of a rare event | [importance sampling](/ai/monte-carlo/importance-sampling/) | the effective sample size of the weights |
 | a percentile far in the tail | importance sampling, or many more samples than you expect | the handful of points the estimate rests on |
+| which inputs drive the result | [sensitivity analysis](/ai/monte-carlo/simulating-systems/): vary one input at a time, then all together | inputs that matter only in combination |
+| each run takes minutes or more | fit a cheap stand-in (a surrogate, often a Gaussian process) to a few hundred runs and sample that; or quasi-Monte Carlo points; or multilevel Monte Carlo | the stand-in's own error, which the Monte Carlo error bar does not include |
 
 **You have data and no simulator.**
 
@@ -101,7 +105,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 
 | situation | use | watch for |
 | --- | --- | --- |
-| one to three unknowns | [a grid](/ai/monte-carlo/bayesian-inference/) | nothing. It is exact enough and needs no diagnostics |
+| one to three unknowns | [a grid](/ai/monte-carlo/bayesian-inference/) | a grid too coarse for the peak, or too narrow to hold the tails. Otherwise it needs no diagnostics |
 | the prior and likelihood are a matched pair | [the conjugate formula](/ai/monte-carlo/bayesian-inference/) | forcing a model into that shape for convenience |
 | continuous unknowns and you can get gradients | [HMC or NUTS](/ai/monte-carlo/hamiltonian-monte-carlo/), through a library | divergences, and funnels in hierarchical models |
 | discrete unknowns, or standard conditionals | [Gibbs sampling](/ai/monte-carlo/gibbs-sampling/) | strong correlation between unknowns |
@@ -127,14 +131,16 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 | discrete choices, black-box reward | [the score-function gradient with a baseline](/ai/monte-carlo/monte-carlo-gradients/) | sparse rewards |
 | continuous randomness, differentiable downstream | [reparameterisation](/ai/monte-carlo/monte-carlo-gradients/) | discrete variables, which it cannot handle |
 | a decision at every date along simulated paths | [regression across paths](/ai/monte-carlo/project-early-exercise-and-risk/) | judging the rule on the paths that made it |
+| long or never-ending tasks, rewards along the way | [temporal-difference methods](/ai/monte-carlo/reinforcement-learning/) such as Q-learning | estimates that feed on their own errors |
 
-### Five habits that outlast any method
+### Six habits that outlast any method
 
 1. **Report an error bar with every number.** A Monte Carlo estimate without one is a rumour.
 2. **Test against a case you can solve.** Every project in this section kept a formula, a tree or an exhaustive search as a yardstick. A simulation that has never reproduced a known answer has not been tested.
 3. **Fix the seed while debugging, vary it before believing.** A result that appears with one seed and not another was noise.
 4. **Evaluate on fresh samples.** A rule, a proposal or a baseline fitted to a set of samples looks better on those samples than it is.
 5. **Ask what the error bar leaves out.** It measures sampling error under your model. The jump model, the fat tails and the wrong growth rate were all invisible to it.
+6. **Test random code statistically.** In automated tests, fix the seed and assert that the estimate is within about four standard errors of the known answer. A fixed tolerance chosen by eye either fails at random or hides real regressions.
 
 ## Where things stand
 
@@ -144,21 +150,21 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 
 ### The tools people use
 
-**Random numbers and basic sampling.** NumPy's `Generator`, with the PCG64 generator by default, is the standard in Python. JAX and the GPU frameworks use counter-based generators, in which each random number is a function of a key and a position, so that parallel streams never overlap ([Random Numbers](/ai/monte-carlo/random-numbers/)). SciPy provides Sobol and Halton points with scrambling in `scipy.stats.qmc`, and bootstrap and permutation tests in `scipy.stats`.
+**Random numbers and basic sampling.** NumPy's `Generator`, with the PCG64 generator by default, is the standard in Python. JAX and the GPU frameworks use counter-based generators, in which each random number is a function of a key and a position, so that parallel streams never overlap ([Where Random Numbers Come From](/ai/monte-carlo/random-numbers/)). SciPy provides Sobol and Halton points with scrambling in `scipy.stats.qmc`, and bootstrap and permutation tests in `scipy.stats`.
 
-**Bayesian inference.** Four systems cover most applied work: Stan, PyMC, NumPyro and, for those building their own samplers, BlackJAX. All default to the No-U-Turn sampler. Since version 6, PyMC uses the nutpie sampler by default when it is installed, and returns its results in the tree-structured format of ArviZ 1.0, the standard library for diagnostics and plots. The WALNUTS algorithm, which varies the step size within a trajectory, got a first packaged sampler for general use in 2026 and is still experimental.
+**Bayesian inference.** Four systems cover most applied work: Stan, PyMC, NumPyro and, for those building their own samplers, BlackJAX. All are built around the No-U-Turn sampler: Stan and PyMC run it by default, and in NumPyro and BlackJAX you ask for it by name. Since version 6, PyMC uses the nutpie sampler by default when it is installed, and returns its results in the tree-structured format of ArviZ 1.0, the standard library for diagnostics and plots. The WALNUTS algorithm, which varies the step size within a trajectory, got a first packaged sampler for general use in 2026 and is still experimental.
 
 **Many short chains.** GPUs changed the economics of MCMC. Running thousands of chains for a few hundred steps each is now often cheaper than four chains for thousands of steps, and diagnostics designed for that regime have followed.
 
 **Simulation.** SimPy remains the usual discrete-event library in Python. In finance, QuantLib is the open reference implementation for pricing. In particle transport, Geant4, OpenMC and MCNP carry on the lineage that began at Los Alamos.
 
-**Reinforcement learning and search.** Policy-gradient methods with learned baselines train most game and robot policies and the reinforcement stage of language models. AlphaZero-style search guided by networks remains the strongest approach wherever a perfect simulator exists.
+**Reinforcement learning and search.** Policy-gradient methods with baselines train many game and robot policies and the reinforcement stage of language models. AlphaZero-style search guided by networks remains the strongest approach in Go and in other problems whose branching defeats exhaustive search. In chess the strongest engines are again alpha-beta searchers ([Game Trees](/ai/search/game-trees/)), now with a small neural network as the evaluation function.
 
 ### What is moving
 
 **Neural networks as samplers.** [Diffusion](/ai/images/diffusion-models/) and [flow](/ai/images/flow-matching/) models are learned samplers: they turn noise into draws from a distribution known only through examples. The same machinery is now trained to sample from distributions known through a density, such as the configurations of a molecule, and to propose moves inside a Markov chain.
 
-**Inference without a likelihood.** For a simulator too complicated to have a likelihood, *simulation-based inference* trains a network on simulated pairs of parameters and data, then reads the posterior for the real data off the network. Once trained, it answers for any new dataset at once. It is displacing the older rejection-based method, approximate Bayesian computation, in fields such as neuroscience and cosmology.
+**Inference without a likelihood.** For a simulator too complicated to have a likelihood, *simulation-based inference* trains a network on simulated pairs of parameters and data, then reads the posterior for the real data off the network. Once trained, the commonest variants answer for any new dataset at once. Their posteriors can be overconfident, and need their own checks against simulations with known parameters. It is displacing the older rejection-based method, approximate Bayesian computation, in fields such as neuroscience and cosmology.
 
 **Sampling from language models under constraints.** [Sequential Monte Carlo](/ai/monte-carlo/particle-filters/) over partial outputs is an active way to make a language model's output satisfy a grammar, a type system or a test, while keeping the right distribution over the outputs that do.
 
@@ -174,9 +180,17 @@ Each of these is a real tool with its own literature. A sentence on what it is a
 - **Annealed importance sampling and bridge sampling.** Estimate the evidence, the normalising constant that MCMC never needs and model comparison does, by moving gradually from the prior to the posterior.
 - **Nested sampling.** Another route to the evidence, standard in astronomy, which also copes with several peaks.
 - **Ensemble samplers.** Many walkers that propose moves using each other's positions, needing no gradients and little tuning. The `emcee` package made them the default in astrophysics.
+- **Parallel tempering.** Several chains at different temperatures that swap states, so that the hot ones carry the cold one between separated peaks ([Simulated Annealing](/ai/monte-carlo/simulated-annealing/), Step 6).
+- **Stochastic-gradient MCMC.** Sampling a posterior using a small random batch of a very large dataset at each step, for example stochastic-gradient Langevin dynamics.
+- **Particle MCMC and pseudo-marginal methods.** A Markov chain whose likelihood is itself a Monte Carlo estimate. The standard way to fit the fixed parameters of the models that [particle filters](/ai/monte-carlo/particle-filters/) track.
+- **Model comparison by cross-validation.** Estimating how well a fitted model predicts data it has not seen, from the posterior draws you already have. This (under the names LOO and WAIC) is what the libraries report in place of the evidence.
 - **Reversible-jump MCMC.** Sampling when the *number* of unknowns is itself unknown, such as the number of components in a mixture.
 - **Cluster algorithms.** Flipping whole groups of linked variables at once, which beats single-site updates by orders of magnitude near a phase transition in physics.
-- **The Gillespie algorithm and kinetic Monte Carlo.** Exact simulation of systems of reactions that fire at random times, the workhorse of chemical and biological modelling. It is the event-driven simulation of [Simulating Processes](/ai/monte-carlo/simulating-processes/) applied to molecules.
+- **The Gillespie algorithm and kinetic Monte Carlo.** Exact simulation of systems of reactions that fire at random times, the workhorse of chemical and biological modelling. It is the event-driven simulation of [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/) applied to molecules.
+- **Evolution strategies and genetic algorithms.** The population-based relatives of simulated annealing: keep many candidate solutions, perturb them at random, and breed from the best. CMA-ES is the usual choice for continuous problems with no gradient.
+- **Surrogates, emulators and Bayesian optimisation.** When one run of the simulator is expensive, fit a fast statistical model to a small designed set of runs, and do the sampling, or the search for the best input, on that model.
+- **Sobol sensitivity indices.** A way to split the variance of a simulation's output among its inputs and their combinations, which finishes the sensitivity analysis that [Simulating a System](/ai/monte-carlo/simulating-systems/) began.
+- **Randomised linear algebra.** Monte Carlo inside matrix computations: estimating the trace of a huge matrix from a few random probes, or a low-rank factorisation from random projections. A random-probe trace estimate is how continuous flow models compute the probability of a sample.
 - **Agent-based simulation.** Many individuals following simple rules, used in epidemiology, traffic and economics when the behaviour of the whole cannot be written down.
 - **Walk on spheres.** Solve certain differential equations at a single point by random walks that jump to the edge of the largest empty sphere, with no mesh. Revived in computer graphics for geometry too intricate to mesh.
 - **Path tracing.** Rendering an image by sampling the paths light takes to the camera. Every technique in the Efficiency part, above all importance sampling, was sharpened there.

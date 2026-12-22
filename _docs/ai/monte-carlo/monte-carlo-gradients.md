@@ -8,6 +8,7 @@ prereqs:
   - /ai/math/derivatives-and-gradients/
   - /ai/math/gradient-descent/
   - /ai/math/softmax-and-likelihood/
+  - /ai/math/entropy-and-cross-entropy/
   - /ai/monte-carlo/variance-reduction/
   - /ai/monte-carlo/reinforcement-learning/
 next:
@@ -62,7 +63,7 @@ spread of 1,000 estimates of the third component (exact +0.778), 200 samples eac
 
 Common random numbers cut the spread nearly fourfold. The third line is the method of the next step, better again from the same number of samples.
 
-Finite differences have a worse problem than noise. Each parameter needs its own pair of runs. Three scores need six runs. A network with a hundred million weights needs two hundred million, for one gradient step. The method is used for a handful of parameters, such as the sensitivities of a financial product, and nowhere else.
+Finite differences have a worse problem than noise. Each parameter needs its own pair of runs. Three scores need six runs. A network with a hundred million weights needs two hundred million, for one gradient step. The method is used as it stands only for a handful of parameters, such as the sensitivities of a financial product. Its descendants perturb every parameter at once in a random direction (simultaneous perturbation, evolution strategies). They need only two runs per estimate, at the price of noise that grows with the number of parameters.
 
 ### Step 3: The score-function trick
 
@@ -101,7 +102,7 @@ The fix is to subtract a constant b, the **baseline**, from the reward:
 
 $$\nabla_\theta J = \mathbb{E}\Big[\,\big(f(x) - b\big)\, \nabla_\theta \log p_\theta(x) \Big]$$
 
-This changes nothing on average, because the score has mean zero: Σ p ∇ log p = Σ ∇p = ∇ Σ p = ∇ 1 = 0. Subtracting b times something with mean zero leaves the mean alone and can remove most of the variance. That is a [control variate](/ai/monte-carlo/variance-reduction/), in the form in which the whole of deep reinforcement learning depends on it.
+This changes nothing on average, because the score has mean zero: Σ p ∇ log p = Σ ∇p = ∇ Σ p = ∇ 1 = 0. Subtracting b times something with mean zero leaves the mean alone and can remove most of the variance. That is a [control variate](/ai/monte-carlo/variance-reduction/), in the form in which the whole of policy-gradient reinforcement learning depends on it.
 
 The natural choice for b is the average reward. Then f(x) − b, called the **advantage**, is positive for better-than-average outcomes and negative for worse ones, and the update reads: make better-than-average outcomes more likely and worse-than-average ones less likely.
 
@@ -133,15 +134,33 @@ step     partial credit    partial credit    all-or-nothing
  400     0.9680            0.0000            0.0002
  500     0.9742            0.0000            0.0002
 all-or-nothing with 32 sequences per step, after 1,000 steps (32,000 sequences): 0.9710
+partial credit, 20 fresh runs of each: how many end with the target more likely than not
+  with baseline, step size 2.0, 500 steps    20 of 20
+  no baseline,   step size 2.0, 500 steps     0 of 20
+  no baseline,   step size 0.2, 5,000 steps  18 of 20
 ```
 
 Three lessons in one table.
 
 **With partial credit and a baseline it learns fast.** The checker reports the fraction of positions that are right. After 100 sampled sequences the probability of emitting the target has gone from 1 in 4,096 to 84%.
 
-**Without a baseline it fails completely.** Every reward is positive, so with one sample per step every sampled sequence is made more likely, whatever it was. The policy talks itself into whichever sequence it happened to draw first, its probability goes to 1, and nothing else is ever sampled again. Larger batches soften this, because the comparison between samples in the batch does some of the baseline's job.
+**Without a baseline, at this step size, it fails.** Every reward is positive, so every sampled sequence is made more likely, whatever it was. With a large step the policy talks itself into whichever sequence it happened to draw first, its probability goes to 1, and nothing else is ever sampled again. The last three lines repeat the experiment twenty times: with the baseline all 20 runs succeed, and without it none do.
+
+The estimator has not become wrong. It is still unbiased, and the last line shows it: with a step ten times smaller and ten times as many steps, 18 of the 20 runs without a baseline learn the task. That is what a baseline buys in practice. Lower variance allows larger safe steps, and larger steps mean fewer samples, here about ten times fewer. Larger batches help in the same way, because the comparison between samples in a batch does some of the baseline's job.
 
 **With all-or-nothing reward there is nothing to learn from.** The checker returns 1 only for a fully correct sequence. Until the policy emits the exact target by chance, at odds of 1 in 4,096, every reward is 0 and every update is zero. Five hundred samples contain a success only about one time in nine. With 32 sequences per step it does eventually stumble on one, and then learns quickly. This is the **sparse reward** problem, and it is why practical systems work so hard to give partial credit, to start from a model that already succeeds sometimes, and to sample many attempts per problem.
+
+**From one verdict to a whole episode.** This task has one reward at the end and a policy with no state. Blackjack on the [last page](/ai/monte-carlo/reinforcement-learning/) had several decisions, each made in a state, and an environment (the cards) that the learner had no model of. Two facts carry the estimator over.
+
+First, no model is needed. The probability of a whole episode is a product: the policy's probability for each choice it made, times the environment's probability for each card it dealt. So log p of the episode is a sum of the policy's log-probabilities plus terms for the cards. The card terms do not contain θ, so their gradient is zero and they drop out. Only the policy's own choices are differentiated.
+
+Second, an action cannot change what happened before it. So each choice is weighted by the return *from that point on*, written G_t, minus a baseline for the state it was made in:
+
+$$\nabla_\theta J = \mathbb{E}\Big[\,\sum_t \big(G_t - b(s_t)\big)\, \nabla_\theta \log \pi_\theta(a_t \mid s_t) \Big]$$
+
+Here π_θ(a | s) is the policy: the probability of choosing action a in state s. This formula is the **policy gradient**, and with a learned value of the state as b it is the actor-critic method named above.
+
+One more connection. Ordinary next-token training of a language model is this same update with the sampling removed: the gradient of log p of the known correct token, with weight 1. Reinforcement replaces the known token by a sampled one, and the weight by its advantage.
 
 ### Step 6: Moving the randomness out of the way
 
@@ -178,19 +197,27 @@ The quantity maximised is
 
 $$\text{ELBO} = \mathbb{E}_{z \sim q}\big[\log(\text{prior} \times \text{likelihood at } z)\big] + \text{entropy of } q$$
 
-The first term pulls q towards where the posterior is high. The second, the [entropy](/ai/math/entropy-and-cross-entropy/), rewards q for being spread out and stops it collapsing onto the single best point. The name stands for **evidence lower bound**: this quantity can never exceed the log of the evidence, the normalising constant that [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) could not compute, and the gap is exactly how far q is from the true posterior.
+The first term pulls q towards where the posterior is high. The second, the [entropy](/ai/math/entropy-and-cross-entropy/), rewards q for being spread out and stops it collapsing onto the single best point. The name stands for **evidence lower bound**: this quantity can never exceed the log of the evidence, the normalising constant that [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) could not compute.
 
-Fit a normal curve to the posterior of the coin from that page, 7 heads in 10 tosses, working with z = the log odds of heads so that z can be any real number.
+Why is that the right thing to maximise? Three lines, using only what you have met.
+
+- Prior × likelihood = posterior × evidence. So log(prior × likelihood at z) = log posterior(z) + log evidence.
+- The entropy of q is the average, under q, of −log q(z).
+- Put both into the definition: ELBO = log evidence + E_q[log posterior(z) − log q(z)] = log evidence − KL(q ‖ posterior).
+
+KL is the [KL divergence](/ai/math/entropy-and-cross-entropy/), the measure of how far one distribution is from another. It is never negative, and it is zero only when q is the posterior. That gives the bound. And because the evidence does not depend on q, pushing the ELBO up is exactly pushing q's distance from the posterior down, without ever computing the evidence.
+
+Fit a normal curve to the posterior of the coin from that page, 7 heads in 10 tosses. Work with z = the **log odds** of heads, log(p / (1 − p)), which turns a probability between 0 and 1 into any real number, so that a normal curve is a possible shape for it.
 
 ```text
 coin with 7 heads in 10: posterior of the heads probability
   fitted normal curve in log odds: centre 0.765, width 0.640
   mean:          fitted 0.669   exact 0.667
-  94% interval:  fitted 0.392 to 0.877   exact 0.402 to 0.884
-  objective reached -7.1887; it can never exceed the log evidence -7.1854
+  95% interval:  fitted 0.380 to 0.883   exact 0.390 to 0.891
+  objective reached -7.189 (estimated from a million draws); it can never exceed the log evidence -7.185
 ```
 
-The fitted curve gives a posterior mean of 0.669 against the exact 0.667, a 94% interval close to the exact one, and an objective within 0.004 of the bound. The fit took 4,000 gradient steps of 16 samples and no Markov chain.
+The fitted curve gives a posterior mean of 0.669 against the exact 0.667, a 95% interval close to the exact one, and an objective within 0.004 of the bound. That 0.004 is the KL divergence left over: the distance from the best normal curve to the true posterior. The fit took 4,000 gradient steps of 16 samples and no Markov chain.
 
 The gap that remains is the method's limit. The true posterior is not a normal curve in log odds, and no amount of optimisation makes it one. Variational inference is fast and scales to millions of parameters. Its answer is the best member of the family you chose, and its uncertainties are typically too narrow. MCMC is slow and, run long enough, exact. [Choosing a Method](/ai/monte-carlo/choosing-a-method/) returns to this trade.
 
@@ -379,7 +406,7 @@ def objective(m: float, s: float, heads: int, tails: int, rng, n: int = 1_000_00
     return float(((heads + 1) * np.log(t) + (tails + 1) * np.log(1 - t)).mean() + math.log(s) + 0.5 * math.log(2 * math.pi * math.e))
 ```
 
-In log odds z, with t = 1/(1 + e^(−z)) the heads probability, a uniform prior and 7 heads and 3 tails give a log posterior of 8 log t + 4 log(1 − t) up to a constant. The extra 1 in each exponent comes from changing variables from t to z. Its slope in z is 8(1 − t) − 4t.
+In log odds z, with t = 1/(1 + e^(−z)) the heads probability, a uniform prior and 7 heads and 3 tails give a log posterior of 8 log t + 4 log(1 − t) up to a constant. The extra 1 in each exponent comes from changing variables from t to z. Its slope in z is 8(1 − t) − 4t. The entropy of a normal curve of width s is log s + ½ log(2πe), so its derivative with respect to log s is 1, which is the `+ 1.0` in the update.
 
 ### Build 6: Run it
 
@@ -425,6 +452,11 @@ for i in range(6):
     print(f"{i * 100:>4}     {runs[0][i]:<17.4f} {runs[1][i]:<17.4f} {runs[2][i]:.4f}")
 big_batch = train_tokens("exact", True, 1000, rng, batch=32)
 print(f"all-or-nothing with 32 sequences per step, after 1,000 steps (32,000 sequences): {big_batch[-1]:.4f}")
+fresh = np.random.default_rng(1)
+print("partial credit, 20 fresh runs of each: how many end with the target more likely than not")
+for name, baseline, steps, rate in (("with baseline, step size 2.0, 500 steps", True, 500, 2.0), ("no baseline,   step size 2.0, 500 steps", False, 500, 2.0),
+                                    ("no baseline,   step size 0.2, 5,000 steps", False, 5_000, 0.2)):
+    print(f"  {name:<42} {sum(train_tokens('partial', baseline, steps, fresh, rate=rate)[-1] > 0.5 for _ in range(20)):>2} of 20")
 ```
 
 ```python
@@ -446,9 +478,9 @@ log_evidence = math.lgamma(8) + math.lgamma(4) - math.lgamma(12)
 print("coin with 7 heads in 10: posterior of the heads probability")
 print(f"  fitted normal curve in log odds: centre {m:.3f}, width {s:.3f}")
 print(f"  mean:          fitted {fitted.mean():.3f}   exact {exact.mean():.3f}")
-print(f"  94% interval:  fitted {np.quantile(fitted, 0.03):.3f} to {np.quantile(fitted, 0.97):.3f}"
-      f"   exact {np.quantile(exact, 0.03):.3f} to {np.quantile(exact, 0.97):.3f}")
-print(f"  objective reached {objective(m, s, 7, 3, rng):.4f}; it can never exceed the log evidence {log_evidence:.4f}")
+print(f"  95% interval:  fitted {np.quantile(fitted, 0.025):.3f} to {np.quantile(fitted, 0.975):.3f}"
+      f"   exact {np.quantile(exact, 0.025):.3f} to {np.quantile(exact, 0.975):.3f}")
+print(f"  objective reached {objective(m, s, 7, 3, rng):.3f} (estimated from a million draws); it can never exceed the log evidence {log_evidence:.3f}")
 ```
 
 ### Check it
@@ -481,6 +513,10 @@ step     partial credit    partial credit    all-or-nothing
  400     0.9680            0.0000            0.0002
  500     0.9742            0.0000            0.0002
 all-or-nothing with 32 sequences per step, after 1,000 steps (32,000 sequences): 0.9710
+partial credit, 20 fresh runs of each: how many end with the target more likely than not
+  with baseline, step size 2.0, 500 steps    20 of 20
+  no baseline,   step size 2.0, 500 steps     0 of 20
+  no baseline,   step size 0.2, 5,000 steps  18 of 20
 
 d/d mu of E[-(x - 3)^2], x ~ Normal(0, 1): exact +6.000; spread over 1,000 estimates of 100 draws
   score function             mean +5.979, spread 1.455
@@ -490,8 +526,8 @@ d/d mu of E[-(x - 3)^2], x ~ Normal(0, 1): exact +6.000; spread over 1,000 estim
 coin with 7 heads in 10: posterior of the heads probability
   fitted normal curve in log odds: centre 0.765, width 0.640
   mean:          fitted 0.669   exact 0.667
-  94% interval:  fitted 0.392 to 0.877   exact 0.402 to 0.884
-  objective reached -7.1887; it can never exceed the log evidence -7.1854
+  95% interval:  fitted 0.380 to 0.883   exact 0.390 to 0.891
+  objective reached -7.189 (estimated from a million draws); it can never exceed the log evidence -7.185
 ```
 
 - The score-function estimate with 100,000 samples matches the exact gradient to two decimal places.
@@ -682,6 +718,11 @@ def main() -> None:
         print(f"{i * 100:>4}     {runs[0][i]:<17.4f} {runs[1][i]:<17.4f} {runs[2][i]:.4f}")
     big_batch = train_tokens("exact", True, 1000, rng, batch=32)
     print(f"all-or-nothing with 32 sequences per step, after 1,000 steps (32,000 sequences): {big_batch[-1]:.4f}")
+    fresh = np.random.default_rng(1)
+    print("partial credit, 20 fresh runs of each: how many end with the target more likely than not")
+    for name, baseline, steps, rate in (("with baseline, step size 2.0, 500 steps", True, 500, 2.0), ("no baseline,   step size 2.0, 500 steps", False, 500, 2.0),
+                                        ("no baseline,   step size 0.2, 5,000 steps", False, 5_000, 0.2)):
+        print(f"  {name:<42} {sum(train_tokens('partial', baseline, steps, fresh, rate=rate)[-1] > 0.5 for _ in range(20)):>2} of 20")
 
     print()
     print("d/d mu of E[-(x - 3)^2], x ~ Normal(0, 1): exact +6.000; spread over 1,000 estimates of 100 draws")
@@ -699,9 +740,9 @@ def main() -> None:
     print("coin with 7 heads in 10: posterior of the heads probability")
     print(f"  fitted normal curve in log odds: centre {m:.3f}, width {s:.3f}")
     print(f"  mean:          fitted {fitted.mean():.3f}   exact {exact.mean():.3f}")
-    print(f"  94% interval:  fitted {np.quantile(fitted, 0.03):.3f} to {np.quantile(fitted, 0.97):.3f}"
-          f"   exact {np.quantile(exact, 0.03):.3f} to {np.quantile(exact, 0.97):.3f}")
-    print(f"  objective reached {objective(m, s, 7, 3, rng):.4f}; it can never exceed the log evidence {log_evidence:.4f}")
+    print(f"  95% interval:  fitted {np.quantile(fitted, 0.025):.3f} to {np.quantile(fitted, 0.975):.3f}"
+          f"   exact {np.quantile(exact, 0.025):.3f} to {np.quantile(exact, 0.975):.3f}")
+    print(f"  objective reached {objective(m, s, 7, 3, rng):.3f} (estimated from a million draws); it can never exceed the log evidence {log_evidence:.3f}")
 
 
 if __name__ == "__main__":
@@ -714,7 +755,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Policy-gradient reinforcement learning.** REINFORCE, actor-critic methods and PPO, the algorithm behind many trained robot controllers and game agents, are the score-function estimator with a learned baseline and a limit on how far one update may move the policy.
-- **Training language models by reinforcement.** Fine-tuning from human preferences, and training reasoning models on problems with checkable answers, sample complete replies and reinforce the tokens of the better ones. The group-relative method used for DeepSeek-R1 ({% include paper.html id="guo-2025" compact=true %}) takes as its baseline the average score of several replies sampled for the same question.
+- **Training language models by reinforcement.** Fine-tuning from human preferences, and training reasoning models on problems with checkable answers, sample complete replies and reinforce the tokens of the better ones. The group-relative method used for DeepSeek-R1 ({% include paper.html id="guo-2025" compact=true %}) takes as its baseline the average score of several replies sampled for the same question. That average includes the reply itself, which with G replies only scales the gradient by (G − 1)/G.
 - **Variational autoencoders and latent diffusion.** The encoder outputs a centre and a width, a latent is drawn as centre + width × noise, and the gradient flows through ([Autoencoders for Images](/ai/images/image-autoencoders/)).
 - **Probabilistic programming.** Stan, PyMC, NumPyro and Pyro all offer automatic variational inference by reparameterised gradients as the fast alternative to their MCMC samplers.
 - **Finance.** The sensitivities of a derivative's price to market inputs, called the Greeks, are computed by all three methods under the names bump-and-revalue, likelihood-ratio and pathwise. The [next page](/ai/monte-carlo/project-option-pricing/) computes one.
@@ -765,7 +806,7 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>Why are language models trained with the score function and variational autoencoders with reparameterisation?</summary>
+<summary>Why does reinforcement fine-tuning of a language model use the score function, while a variational autoencoder uses reparameterisation?</summary>
 <p>A language model's random choice is a discrete token, which cannot be written as a smooth function of its logits, and its reward is often a black-box verdict. A variational autoencoder's random choice is a continuous latent vector, centre plus width times noise, followed by a differentiable decoder.</p>
 </details>
 
