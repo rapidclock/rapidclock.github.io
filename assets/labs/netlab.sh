@@ -26,6 +26,13 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'netlab: %s\n' "$*" >&2; exit 1; }
 on() { local ns=$1; shift; ip netns exec "$ns" "$@"; }
 
+# Ubuntu confines some servers to their usual folders (AppArmor). The lab's
+# files live elsewhere, so its own copies run without that profile.
+unconfined() {
+  local ns=$1; shift
+  if aa-enabled -q 2>/dev/null; then on "$ns" aa-exec -p unconfined -- "$@"; else on "$ns" "$@"; fi
+}
+
 # ---------------------------------------------------------------- cables
 
 # cable A IF_A MAC_A  B IF_B MAC_B: a virtual cable between two machines.
@@ -228,7 +235,7 @@ view resolver { match-destinations { any; }; recursion yes; allow-recursion { an
   zone "." { type hint; file "hints"; };
   zone "2.0.192.in-addr.arpa" { type primary; file "reverse.zone"; }; };
 C
-  on dns named -c $RUN/named/named.conf >/dev/null 2>&1 || say "named did not start"
+  unconfined dns named -c $RUN/named/named.conf >/dev/null 2>&1 || say "named did not start"
 }
 
 start_router_services() {
@@ -253,7 +260,7 @@ pid-file=$RUN/dnsmasq.pid
 log-facility=$RUN/dnsmasq.log
 log-dhcp
 C
-  on gw dnsmasq -C $RUN/dnsmasq.conf || say "dnsmasq did not start"
+  unconfined gw dnsmasq -C $RUN/dnsmasq.conf || say "dnsmasq did not start"
 }
 
 start_web() {
@@ -316,6 +323,25 @@ start_ssh() {
 
 FAULTS="mask gateway resolver duplicate-ip firewall service-down localhost-only no-nat return-route mtu loss slow-line stale-arp ipv6-only-broken loop wrong-record expired-cert dns-drop"
 
+# `openssl ca` is the one command that can back-date a certificate in every
+# version of OpenSSL.
+old_certificate() {
+  (cd $RUN/tls && : > index.txt && echo 1000 > serial && cat > ca.cnf <<'C'
+[ca]
+default_ca = lab
+[lab]
+database = index.txt
+serial = serial
+new_certs_dir = .
+default_md = sha256
+policy = any
+[any]
+commonName = supplied
+C
+   openssl ca -batch -config ca.cnf -cert ca.crt -keyfile ca.key -in site.csr -extfile san \
+     -startdate 20260101000000Z -enddate 20260401000000Z -notext -out old.crt) >/dev/null 2>&1
+}
+
 fault() {
   case $1 in
     mask)            ip -n laptop address flush dev eth0 scope global
@@ -347,13 +373,12 @@ N
     ipv6-only-broken) ip -n isp1 -6 route replace blackhole 2001:db8:80::/64 ;;
     loop)            ip -n isp2 route replace 192.0.2.80/32 via 198.51.100.1 ;;
     wrong-record)    sed -i 's/^web     IN A .*/web     IN A   192.0.2.88/' $RUN/named/harbor.zone
-                     kill "$(cat $RUN/named/pid)"; sleep 1; on dns named -c $RUN/named/named.conf ;;
-    expired-cert)    (cd $RUN/tls && openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -CAcreateserial -extfile san \
-                       -not_before 20260101000000Z -not_after 20260401000000Z -out old.crt 2>/dev/null ||
-                      openssl ca -version >/dev/null 2>&1) || true
-                     [ -s $RUN/tls/old.crt ] || die "this openssl cannot back-date a certificate"
+                     kill "$(cat $RUN/named/pid)"; sleep 1; unconfined dns named -c $RUN/named/named.conf
+                     kill -HUP "$(cat $RUN/dnsmasq.pid)" ;;   # and forget what the office had cached
+    expired-cert)    old_certificate || die "openssl could not make the expired certificate"
                      sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; on web nginx -c $RUN/nginx.conf -s reload ;;
-    dns-drop)        on gw nft insert rule inet filter forward udp dport 53 drop
+    dns-drop)        kill -HUP "$(cat $RUN/dnsmasq.pid)"      # forget what the office had cached
+                     on gw nft insert rule inet filter forward udp dport 53 drop
                      on gw nft -f - <<'N'
 table inet block { chain out { type filter hook output priority 0; udp dport 53 oifname "eth2" drop; }; }
 N
