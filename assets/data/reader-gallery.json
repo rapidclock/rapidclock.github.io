@@ -1,0 +1,458 @@
+[
+ {
+  "id": "73c571b063d1ba5b",
+  "by": "Ed Bierman",
+  "page": "https://www.flickr.com/photos/edbierman/9525765092",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this picture I can see an animal and couple of trees and looks like a wall in the background.",
+  "ask": [
+   {
+    "thing": "animal",
+    "there": true,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "tree",
+    "there": true,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "clothing",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "girl",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "man",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "an animal . in the background i can see the plants and trees .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74142e7a66727260",
+  "by": "charlene mcbride",
+  "page": "https://www.flickr.com/photos/ursonate/8004826543",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image I can see steel door with handle and I can also see sticker with some text and image printed on it, switches, some other items, glass and in the background I can see light, some other objects and wall.",
+  "ask": [
+   {
+    "thing": "door",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "house",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "furniture",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "window",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a door and a door . a door . a door .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "742af27c3d962cdb",
+  "by": "Marriott Sandestin",
+  "page": "https://www.flickr.com/photos/marriottsandestin/3682187364",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image we can see chairs at the countertop. In the background we can see beverage bottles arranged in shelves. On the right side of the image we can see television, photo frames to the wall, door, curtain and table. On the left side of the image we can see house plants on the countertop. At the top there are lights hanging from the roof.",
+  "ask": [
+   {
+    "thing": "building",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "chair",
+    "there": true,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "furniture",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "person",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "window",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   }
+  ],
+  "reader": "the inside view of a building . the bottles and bottles on the table . on the right side i can see the bottles and the bottles on the table . the glass window . the window . the ceiling .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "7444c8f7f5137f6c",
+  "by": "~Peace-june",
+  "page": "https://www.flickr.com/photos/peace-june/15376267718",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image, we can see there is a white color flower of a plant. On the bottom right of this image, there is a watermark. In the background, there are other plants having green color leaves. And the background of this image is blurred.",
+  "ask": [
+   {
+    "thing": "flower",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "plant",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "grass",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "tree",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a flower and i can see few flowers in green color and few plants in green color and i can see the blurred background .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "744a1d09c76a2d61",
+  "by": "準建築人手札網站 Forgemind ArchiMedia",
+  "page": "https://www.flickr.com/photos/eager/8432399814",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "There are hurdles in the foreground area of the image, there are trees, grassland and some objects in the background.",
+  "ask": [
+   {
+    "thing": "grass",
+    "there": true,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "plant",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "tree",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "furniture",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "table",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a wooden object . in the background we can see trees and the sky .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "746b596e2148b044",
+  "by": "Les Chatfield",
+  "page": "https://www.flickr.com/photos/elsie/19273454654",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image there are two white color dogs on a field of grass. There are some kind of long grass on the both sides of the image. There are also few small stones here and there.",
+  "ask": [
+   {
+    "thing": "dog",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "grass",
+    "there": true,
+    "reader": "yes",
+    "blind": "no"
+   },
+   {
+    "thing": "cat",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "person",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "plant",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a dog . grass and a few things on the ground .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "749cfda89dae6ce6",
+  "by": "Justin Houk",
+  "page": "https://www.flickr.com/photos/geopdx/5193165548",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image we can see the food on the plate. There are numbers on the plate. We can see the plate is placed on the black color surface. On the right side of the image there is some white color object.",
+  "ask": [
+   {
+    "thing": "animal",
+    "there": true,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "food",
+    "there": true,
+    "reader": "yes",
+    "blind": "no"
+   },
+   {
+    "thing": "human face",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "plant",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a food item in a plate .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74c5193fdf5a47d9",
+  "by": "Karen Roe",
+  "page": "https://www.flickr.com/photos/karen_roe/7856710616",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "This image is taken outdoors. In this image we can see there are many green leaves and stems. There is a flower and there are two buds.",
+  "ask": [
+   {
+    "thing": "flower",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "plant",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "fruit",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "tree",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "flowers and leaves .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74cdb58af07a1c57",
+  "by": "Alfred Moya",
+  "page": "https://www.flickr.com/photos/alfredmoya/4115712803/",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image we can see a bird on the branch of a tree.",
+  "ask": [
+   {
+    "thing": "animal",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "bird",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "flower",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "plant",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "tree",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a bird on the branch of a tree . the bird is in brown and black color . in the background i can see the blurred .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74d93bd93a93f1c6",
+  "by": "Lin Pernille Photography",
+  "page": "https://www.flickr.com/photos/linnybinnypix/911316163",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In the center of this picture we can see the nest containing the nestlings and the image is blurry and we can see some objects on the left.",
+  "ask": [
+   {
+    "thing": "animal",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "bird",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "flower",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   },
+   {
+    "thing": "human face",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "plant",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a bird in the foreground and behind the bird there are trees .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74e926e907061e46",
+  "by": "Brian Giesen",
+  "page": "https://www.flickr.com/photos/briangiesen/3420482079",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this image there is a road at the bottom. There are trees and there is a building on the left corner. There are plants on the right corner. There is a building, we can see the steps, there is a metal railing, there are pillars, there is a door and we can see some design on the building. There is sky at the top.",
+  "ask": [
+   {
+    "thing": "plant",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "tree",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "building",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "window",
+    "there": false,
+    "reader": "yes",
+    "blind": "yes"
+   }
+  ],
+  "reader": "a building with windows and windows . in the background there are trees . at the top there is sky .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ },
+ {
+  "id": "74eabb8710310466",
+  "by": "Lalithamba",
+  "page": "https://www.flickr.com/photos/45835639@N04/5460707463",
+  "licence": "https://creativecommons.org/licenses/by/2.0/",
+  "person": "In this picture, we see a plant which has flowers, buds and fruits. These flowers are in white and yellow color. In the background, we see the plants or trees. This picture is blurred in the background. At the bottom, we see the flowers.",
+  "ask": [
+   {
+    "thing": "flower",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "plant",
+    "there": true,
+    "reader": "yes",
+    "blind": "yes"
+   },
+   {
+    "thing": "food",
+    "there": false,
+    "reader": "no",
+    "blind": "no"
+   },
+   {
+    "thing": "tree",
+    "there": false,
+    "reader": "no",
+    "blind": "yes"
+   }
+  ],
+  "reader": "flowers and leaves .",
+  "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
+ }
+]

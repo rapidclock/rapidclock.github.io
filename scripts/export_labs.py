@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""Write the downloadable copies of the two long projects from the programs on their pages.
+
+    python3 scripts/export_labs.py            write assets/labs/*.py
+    python3 scripts/export_labs.py --check    fail if a copy differs from its page (CI)
+"""
+
+from page_program import ROOT, program_source, write_or_check
+
+LABS = {
+    "image_generator.py": "_docs/ai/images/build-an-image-generator.md",
+    "vision_language_model.py": "_docs/ai/multimodal/build-a-vision-language-model.md",
+}
+
+
+def main() -> int:
+    return max(write_or_check(ROOT / "assets/labs" / name, program_source(ROOT / page), "scripts/export_labs.py")
+               for name, page in LABS.items())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

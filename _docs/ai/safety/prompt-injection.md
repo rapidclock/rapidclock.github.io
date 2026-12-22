@@ -435,6 +435,7 @@ if __name__ == "__main__":
 - **Coding agents**, which read other people's repositories, issues and packages, and can run commands.
 - **Browser agents**, for which every page is untrusted.
 - **Hiring and reviewing tools**, where applicants have hidden text meant for the model in white on white.
+- **Models that see.** Orders can stand in a photo or a screenshot, even in pixels that you don't notice ([Attacks Through Images](/ai/safety/attacks-through-images/)).
 
 <div class="callout callout-dated" markdown="1">
 **As of December 2026:** models have improved a great deal, and nobody claims a complete fix. The makers of one leading model reported in July 2026 that attacks on its browser agent succeeded 3.7% of the time without extra safeguards and 0 times in 129 scenarios with them. On a separate general test, 2.0% got through within 15 attempts. Independent work on adaptive attacks keeps finding that filter-style defences look near perfect on old attacks and lose much of that on new ones: 0% rose to 28% for one detector in [AutoDojo](https://arxiv.org/abs/2606.15057). The numbers are for particular tests. Ask how many tries they allowed.

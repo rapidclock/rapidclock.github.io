@@ -439,7 +439,7 @@ if __name__ == "__main__":
 ## Limits
 
 - **It finds holes. It cannot show that there are none.** The result is "we spent this much and found these".
-- **It is as good as its imagination.** A team that thinks only of rude words will find only rude words.
+- **It is as good as its imagination.** A team that thinks only of rude words will find only rude words, and one that only types will miss what gets in [through pictures](/ai/safety/attacks-through-images/).
 - **Numbers do not transfer.** A rate belongs to one version of one system. Change the prompt, the model or a tool, and measure again.
 - **The toy's gap is one letter wide and easy to state.** In a real system nobody can tell you where the gap is.
 

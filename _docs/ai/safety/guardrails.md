@@ -464,6 +464,7 @@ if __name__ == "__main__":
 - **It is only as good as the policy**, and only for subjects somebody thought to write down.
 - **It is a moving target.** A check that is not retrained decays as disguises spread.
 - **False alarms are not shared out fairly.** They fall on people who write in dialect, in a second language, or about their own illness or identity. Measure them by group.
+- **It reads text only.** Requests written into a picture walk past it, unless you read the picture first ([Attacks Through Images](/ai/safety/attacks-through-images/)). Generated pictures need a check of their own ([Safe Image Generation](/ai/safety/safe-image-generation/)).
 - **It sees text, not consequences.** "Delete the old backups" is a harmless sentence. Whether it is a harmless *action* depends on which backups, and that is a question for the program ([Securing Agents](/ai/safety/securing-agents/)).
 
 ## Check yourself

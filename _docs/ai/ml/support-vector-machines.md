@@ -96,7 +96,7 @@ The price is paid at prediction time. Each new point must be compared against th
 
 From about 1995 to 2012, SVMs with kernels were the best general-purpose classifiers there were. Then deep networks, which *learn* their features where an SVM has a kernel chosen for it, took over on images, text and audio.
 
-SVMs remain a strong choice for small and medium datasets with well-made features. And the ideas outlived the method. Margins, hinge-like losses and "similarity is a dot product" appear all over modern machine learning, including in the way CLIP matches images to captions ([Multimodal Models](/ai/frontier/multimodal-models/)).
+SVMs remain a strong choice for small and medium datasets with well-made features. And the ideas outlived the method. Margins, hinge-like losses and "similarity is a dot product" appear all over modern machine learning, including in the way CLIP matches images to captions ([Images and Text in One Space](/ai/multimodal/images-and-text/)).
 
 ## What people get wrong
 
@@ -381,7 +381,7 @@ if __name__ == "__main__":
 
 - **scikit-learn's `SVC` and LIBSVM** remain standard for small tabular, text-classification and bioinformatics problems.
 - **Historically:** handwritten digit recognition, face detection, text categorisation.
-- **Conceptually today:** contrastive learning (CLIP, [Multimodal Models](/ai/frontier/multimodal-models/)) trains with margin-like objectives, and similarity search is kernel thinking.
+- **Conceptually today:** contrastive learning (CLIP, [Images and Text in One Space](/ai/multimodal/images-and-text/)) trains with margin-like objectives, and similarity search is kernel thinking.
 
 ## The paper
 

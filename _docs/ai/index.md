@@ -2,12 +2,12 @@
 title: AI and LLMs
 layout: section
 permalink: /ai/
-description: From the maths behind machine learning to how large language models work and where the field stands in December 2026. Search, classical machine learning, neural networks, transformers and a GPT you build yourself, every idea built by hand.
+description: From the maths behind machine learning to how large language models work and where the field stands in December 2026. Search, classical machine learning, neural networks, transformers and a GPT you build yourself, then image generators and models that see, every idea built by hand.
 ---
 
 This track takes you from the maths behind machine learning to how a large language model works and where the field stands in December 2026. It is a map, not a corridor: follow the shortest route to building your own GPT, read section by section, or jump to what you need and let each page tell you what it builds on.
 
-You need to be comfortable reading Python. You do not need any background in machine learning, statistics or calculus. If you can work with fractions and solve 3x + 2 = 11, the [maths section](/ai/math/) builds everything else, one page at a time. Every page starts from a concrete situation, builds one idea at a time, gives you something to play with, and then walks you through building the idea yourself, a few lines at a time, with something to run and something to break. All the code uses NumPy and nothing else, so nothing hides inside a framework, and one early page teaches all of NumPy you will need.
+You need to be comfortable reading Python. You do not need any background in machine learning, statistics or calculus. If you can work with fractions and solve 3x + 2 = 11, the [maths section](/ai/math/) builds everything else, one page at a time. Every page starts from a concrete situation, builds one idea at a time, gives you something to play with, and then walks you through building the idea yourself, a few lines at a time, with something to run and something to break. Almost all the code uses NumPy and nothing else, so nothing hides inside a framework, and one early page teaches all of NumPy you will need. Only the later pages on images and multimodal models also use PyTorch, after [one page](/ai/images/pytorch/) that connects it to what you wrote by hand.
 
 Every term is explained where it first appears, and the [glossary](/ai/glossary/) has them all in one place.
 
@@ -20,8 +20,9 @@ The map above shows every page and what it builds on. Some ways through it:
 - **Depth first, to a working GPT.** 25 pages, about nine hours of reading. It is exactly what the last of them, a GPT written from scratch, needs. If you type every build on the way, you will have written gradient descent, logistic regression, a neural network with backpropagation, word vectors, a tokenizer, attention, a transformer block and a GPT.
 - **Practitioner.** 16 pages, about five hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
 - **Know your maths already?** Skip to [Learning from Data](/ai/ml/learning-from-data/). Later pages link back to the exact maths page they rely on, so you can fill gaps as you meet them.
-- **Section by section.** All 67 pages in sidebar order, about 27 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
-- **Side quests.** Short, self-contained branches: classical AI, vision, generating images, sequence models before attention, working with data, pre-training, safety engineering, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
+- **To your own image generator, or your own vision-language model.** 13 and 11 pages, about five hours each, once you know the basics of neural networks. Both end with a complete project on public data: a model that draws what you type, and one that answers questions about real photos.
+- **Section by section.** All 90 pages in sidebar order, about 36 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
+- **Side quests.** Short, self-contained branches: classical AI, computer vision, sequence models before attention, working with data, pre-training, safety engineering, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
 
 The time shown on each page is for reading it and using its visual. Building the program yourself and trying the exercises roughly doubles it, and it is where most of the learning happens.
 

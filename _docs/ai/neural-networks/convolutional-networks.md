@@ -6,7 +6,7 @@ time: 25 min
 prereqs:
   - /ai/neural-networks/training-in-practice/
 next:
-  - /ai/frontier/multimodal-models/
+  - /ai/images/images-as-data/
 papers:
   - he-2015
   - krizhevsky-2012
@@ -416,7 +416,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Vision:** medical imaging, phone cameras, manufacturing inspection, autonomous driving. Efficient CNNs still dominate on small devices.
-- **Inside multimodal LLMs:** a convolution with stride equal to its size is how an image is cut into patch tokens ([Multimodal Models](/ai/frontier/multimodal-models/)).
+- **Inside multimodal LLMs:** a convolution with stride equal to its size is how an image is cut into patch tokens ([Vision Transformers](/ai/images/vision-transformers/)).
 - **Audio:** speech models use convolutions over spectrograms before a transformer.
 - **Image generation:** the U-Net inside many diffusion models is convolutional.
 
@@ -430,7 +430,7 @@ if __name__ == "__main__":
 
 ## Limits
 
-- A filter sees only a small neighbourhood; relating distant parts of an image takes many layers. Attention relates any two parts in one step, and Vision Transformers ([Multimodal Models](/ai/frontier/multimodal-models/)) overtook CNNs at large scale.
+- A filter sees only a small neighbourhood; relating distant parts of an image takes many layers. Attention relates any two parts in one step, and [Vision Transformers](/ai/images/vision-transformers/) overtook CNNs at large scale.
 - The built-in assumptions help with little data and cap performance with lots of it.
 - Not invariant to rotation or scale unless trained to be.
 

@@ -414,7 +414,7 @@ Read the output from the top. Cleaning removed four rows: three duplicates and t
 - Preparation cannot add information the data does not contain. If size was never recorded, no imputation recovers it.
 - Every repair is a guess. A filled-in value is not a measurement, which is why the flag column matters.
 - Choices made here can build in unfairness: dropping rows with gaps can remove one group of people far more than another. Check who was dropped.
-- Tables only. Text, images and audio need their own preparation ([Data for Language Models](/ai/llms/training-data/), [Convolutional Networks](/ai/neural-networks/convolutional-networks/)).
+- Tables only. Text, images and audio need their own preparation ([Data for Language Models](/ai/llms/training-data/), [Data for Image Models](/ai/images/image-training-data/), [Speech and Sound](/ai/multimodal/speech-and-sound/)).
 
 ## Check yourself
 

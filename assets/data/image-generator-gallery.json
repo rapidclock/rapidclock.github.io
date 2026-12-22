@@ -1,0 +1,38 @@
+{
+ "captions": [
+  "a red bag on a white background",
+  "a blue sneaker on a sand background",
+  "a green tshirt on a black background",
+  "a pink coat on a white background",
+  "a yellow dress on a black background",
+  "a purple boot on a white background",
+  "a green bag on a sand background",
+  "a red trousers on a black background"
+ ],
+ "seeds": 3,
+ "size": 32,
+ "guidance": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "5",
+  "8"
+ ],
+ "steps": [
+  "1",
+  "2",
+  "4",
+  "8",
+  "25",
+  "50"
+ ],
+ "training": [
+  "150",
+  "300",
+  "600",
+  "4000",
+  "5000",
+  "6000"
+ ]
+}

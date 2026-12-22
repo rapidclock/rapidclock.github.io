@@ -370,14 +370,14 @@ When word2vec appeared, it beat counting methods clearly, and people credited th
 
 ### Start from trained ones
 
-For most work today you do not train embeddings at all. You take a published model and test it on your own data: fifty questions with known right answers tell you more than any leaderboard. If it struggles with your vocabulary, fine-tune it on pairs that should match ([Multimodal Models](/ai/frontier/multimodal-models/) shows the loss). And never compare vectors from two different models. Change the model and you must embed everything again.
+For most work today you do not train embeddings at all. You take a published model and test it on your own data: fifty questions with known right answers tell you more than any leaderboard. If it struggles with your vocabulary, fine-tune it on pairs that should match ([Images and Text in One Space](/ai/multimodal/images-and-text/) shows the loss). And never compare vectors from two different models. Change the model and you must embed everything again.
 
 ## Where it shows up
 
 - **The input layer of every language model.**
 - **Semantic search and RAG:** documents and queries embedded into the same space, retrieved by nearest neighbour ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
 - **Recommenders:** users and items as vectors (Spotify, YouTube, Airbnb all published "X2vec" systems).
-- **Beyond words:** products, code, proteins, images (CLIP, [Multimodal Models](/ai/frontier/multimodal-models/)).
+- **Beyond words:** products, code, proteins, images (CLIP, [Images and Text in One Space](/ai/multimodal/images-and-text/)).
 
 ## The paper
 

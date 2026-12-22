@@ -6,7 +6,7 @@ time: 25 min
 prereqs:
   - /ai/neural-networks/training-in-practice/
 next:
-  - /ai/frontier/multimodal-models/
+  - /ai/images/image-autoencoders/
 papers:
   - arjovsky-2017
   - dhariwal-2021
@@ -90,7 +90,7 @@ Give both networks an extra input, such as a class label or a whole image, and t
 
 ### Step 11: The idea that outlived the model
 
-The lasting contribution is the **adversarial loss**: a learned judge of "does this look real?", added to whatever else a model is trained on. For general image generation from text, diffusion models ([Multimodal Models](/ai/frontier/multimodal-models/)) took over around 2021 ({% include paper.html id="dhariwal-2021" compact=true %}): they train stably, because each step is ordinary regression, and they cover the whole variety of the data. But a diffusion model needs many passes to make one image and a GAN's generator needs one. So GANs, and adversarial losses inside other models, remain wherever speed or sharpness decides.
+The lasting contribution is the **adversarial loss**: a learned judge of "does this look real?", added to whatever else a model is trained on. For general image generation from text, diffusion models ([Diffusion](/ai/images/diffusion-models/)) took over around 2021 ({% include paper.html id="dhariwal-2021" compact=true %}): they train stably, because each step is ordinary regression, and they cover the whole variety of the data. But a diffusion model needs many passes to make one image and a GAN's generator needs one. So GANs, and adversarial losses inside other models, remain wherever speed or sharpness decides.
 
 ## What people get wrong
 

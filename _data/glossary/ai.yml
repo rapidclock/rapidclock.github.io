@@ -38,6 +38,10 @@
   home: /ai/neural-networks/gans/
   auto: false
   definition: "Said of training in which one network's gain is another's loss."
+- term: "adversarial example"
+  also: ["adversarial examples"]
+  home: /ai/safety/attacks-through-images/
+  definition: "An input changed by many tiny, aimed steps so that a network gets it wrong while a person sees no difference."
 - term: "adversarial loss"
   home: /ai/neural-networks/gans/
   definition: "A loss supplied by a discriminator trained alongside the model: a learned judgement of whether an output looks real."
@@ -49,6 +53,9 @@
   home: /ai/llms/tools-and-agents/
   auto: false
   definition: "A model run in a loop with tools: it requests an action, receives the result, and decides what to do next."
+- term: "aliasing"
+  home: /ai/images/images-as-data/
+  definition: "False patterns that appear when a picture or a sound is shrunk without averaging first."
 - term: "all-reduce"
   home: /ai/llms/advanced-pre-training/
   definition: "Combining values from all workers, for example by summing gradients, and returning the combined result to every worker."
@@ -79,6 +86,9 @@
   also: ["arrays"]
   home: /ai/math/numpy/
   definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+- term: "aspect-ratio buckets"
+  home: /ai/images/image-training-data/
+  definition: "Groups of pictures of similar shape. Each batch comes from one group, so little has to be cropped."
 - term: "attack success rate"
   also: ["attack success rates"]
   home: /ai/safety/red-teaming/
@@ -89,10 +99,21 @@
 - term: "augmentation"
   home: /ai/neural-networks/convolutional-networks/
   definition: "Making altered copies of training examples, such as shifted or cropped images, whose answer stays the same."
+- term: "autoencoder"
+  also: ["autoencoders"]
+  home: /ai/images/image-autoencoders/
+  definition: "A network that squeezes its input into a few numbers and rebuilds it from them."
+- term: "autograd"
+  home: /ai/images/pytorch/
+  definition: "PyTorch's record of every calculation, from which it computes all gradients by itself."
 - term: "autoregressive"
   also: ["autoregressives"]
   home: /ai/transformers/language-models/
   definition: "Generating one item at a time, each conditioned on everything generated so far."
+- term: "average precision"
+  also: ["mAP"]
+  home: /ai/images/detection-and-segmentation/
+  definition: "A detector's score over all confidence limits at once, for one kind of object. The mean over all kinds is called mAP."
 - term: "axis"
   home: /ai/math/numpy/
   auto: false
@@ -178,6 +199,9 @@
   also: ["BPE", "byte-pair encodings"]
   home: /ai/transformers/tokenization/
   definition: "Building a vocabulary by repeatedly merging the most frequent adjacent pair of symbols."
+- term: "C2PA"
+  home: /ai/safety/safe-image-generation/
+  definition: "An open standard for a signed note in a media file that says how it was made."
 - term: "calibrated"
   also: ["calibrateds"]
   home: /ai/math/probability/
@@ -247,8 +271,11 @@
   home: /ai/ml/learning-from-data/
   auto: false
   definition: "Predicting which of a fixed set of categories an example belongs to."
+- term: "classifier-free guidance"
+  home: /ai/images/text-to-image/
+  definition: "Going further than the network suggests in the direction from its answer without the text to its answer with it."
 - term: "CLIP"
-  home: /ai/frontier/multimodal-models/
+  home: /ai/multimodal/images-and-text/
   definition: "A pair of encoders trained so that an image and its caption produce similar vectors."
 - term: "compaction"
   also: ["compactions"]
@@ -259,6 +286,9 @@
   also: ["computation graphs"]
   home: /ai/neural-networks/backpropagation/
   definition: "A record of every operation that produced a result, so that gradients can be passed backward through the same steps."
+- term: "concept erasure"
+  home: /ai/safety/safe-image-generation/
+  definition: "Fine-tuning a generator so that it no longer draws a certain style or subject."
 - term: "conditional GAN"
   home: /ai/neural-networks/gans/
   definition: "A GAN whose generator and discriminator both receive an extra input, such as a class label or an image, that the output must fit."
@@ -274,6 +304,14 @@
   also: ["confusion matrixs"]
   home: /ai/ml/evaluating-models/
   definition: "A table counting predictions against truth: true positives, false positives, true negatives, false negatives."
+- term: "connector"
+  home: /ai/multimodal/vision-language-models/
+  auto: false
+  definition: "The small layers that turn a vision encoder's vectors into vectors a language model can read."
+- term: "consistency model"
+  also: ["consistency models"]
+  home: /ai/images/flow-matching/
+  definition: "A generator trained to give the same final picture from every point of a path, so that it can jump to the end."
 - term: "contamination"
   also: ["contaminations"]
   home: /ai/llms/training-data/
@@ -291,7 +329,7 @@
   definition: "Prompts that differ only in the one concept being studied."
 - term: "contrastive learning"
   also: ["contrastive learnings"]
-  home: /ai/frontier/multimodal-models/
+  home: /ai/multimodal/images-and-text/
   definition: "Training by pulling matching pairs together and pushing mismatched pairs apart."
 - term: "convolution"
   also: ["convolutions"]
@@ -335,6 +373,12 @@
 - term: "data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Processing different examples on copies of a model and combining their gradients for a shared update."
+- term: "DDIM"
+  home: /ai/images/diffusion-models/
+  definition: "A diffusion sampler without fresh noise. The same starting noise always gives the same picture, in far fewer steps."
+- term: "DDPM"
+  home: /ai/images/diffusion-models/
+  definition: "The classic diffusion sampler: many small steps, each adding a little fresh noise."
 - term: "dead neuron"
   also: ["dead neurons", "dead unit", "dead units"]
   home: /ai/neural-networks/choosing-layers/
@@ -380,11 +424,19 @@
   also: ["diffusion language models"]
   home: /ai/frontier/beyond-the-transformer/
   definition: "A model that produces text by refining a whole noisy draft over several passes instead of writing left to right."
+- term: "diffusion transformer"
+  also: ["DiT", "diffusion transformers"]
+  home: /ai/images/text-to-image/
+  definition: "A transformer on picture patches that does the denoising in an image generator."
 - term: "dimension"
   also: ["dimensions"]
   home: /ai/math/vectors/
   auto: false
   definition: "One position in a vector. A vector of three numbers has three dimensions."
+- term: "DINO"
+  home: /ai/images/self-supervised-vision/
+  auto: false
+  definition: "Learning without labels by making a student network agree with a slowly moving average of itself."
 - term: "discriminative"
   also: ["discriminatives"]
   home: /ai/neural-networks/gans/
@@ -501,6 +553,9 @@
   also: ["FLOPs"]
   home: /ai/llms/advanced-pre-training/
   definition: "One floating-point operation, such as adding two floating-point numbers."
+- term: "flow matching"
+  home: /ai/images/flow-matching/
+  definition: "Training a network to predict the direction from noise to data, along a straight line between a random pair."
 - term: "forget gate"
   also: ["forget gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -509,6 +564,12 @@
   also: ["forward checkings"]
   home: /ai/search/constraint-satisfaction/
   definition: "After each choice, removing the now-impossible values from the variables not yet assigned."
+- term: "Fourier transform"
+  home: /ai/multimodal/speech-and-sound/
+  definition: "Writing a piece of a signal as a sum of pure tones, which shows how strong each frequency is."
+- term: "Fréchet distance"
+  home: /ai/images/evaluating-image-models/
+  definition: "The distance between two clouds of vectors, computed from their means and spreads. FID applies it to pictures."
 - term: "fully sharded data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Distributing parameters, gradients and optimiser state across data replicas and collecting the weights as each layer needs them."
@@ -546,6 +607,9 @@
   home: /ai/neural-networks/gans/
   auto: false
   definition: "In a GAN, the network that turns random numbers into a sample."
+- term: "GenEval"
+  home: /ai/images/evaluating-image-models/
+  definition: "A test for text-to-image models in which a detector checks whether the requested things, counts, colours and positions are there."
 - term: "Gini impurity"
   home: /ai/ml/trees-and-forests/
   definition: "A measure of how mixed the classes are in a group of examples: 0 when all are the same class."
@@ -646,6 +710,10 @@
 - term: "instruction hierarchy"
   home: /ai/safety/prompt-injection/
   definition: "Ranks for the sources of text a model reads, developer above user above documents, so that it knows whom to follow when they disagree."
+- term: "intersection over union"
+  also: ["IoU"]
+  home: /ai/images/detection-and-segmentation/
+  definition: "How well two boxes or outlines agree: the area they share, divided by the area they cover together."
 - term: "inverse"
   home: /ai/math/vectors-and-matrices/
   auto: false
@@ -700,6 +768,11 @@
   also: ["language models"]
   home: /ai/transformers/language-models/
   definition: "A model that assigns a probability to what comes next in a piece of text."
+- term: "latent"
+  also: ["latents"]
+  home: /ai/images/image-autoencoders/
+  auto: false
+  definition: "The small hidden version of a picture between an autoencoder's encoder and decoder."
 - term: "latent reasoning"
   also: ["latent reasonings"]
   home: /ai/frontier/reasoning-models/
@@ -726,6 +799,10 @@
   home: /ai/math/softmax-and-likelihood/
   auto: false
   definition: "How probable a model makes the data that was actually seen."
+- term: "linear probe"
+  also: ["linear probes"]
+  home: /ai/images/self-supervised-vision/
+  definition: "Testing a frozen network's features by training only one simple layer on top."
 - term: "load balancing"
   also: ["load balancings"]
   home: /ai/frontier/mixture-of-experts/
@@ -776,6 +853,10 @@
   home: /ai/math/numpy/
   auto: false
   definition: "An array of True and False used as an index, keeping only the True positions."
+- term: "masked autoencoder"
+  also: ["MAE"]
+  home: /ai/images/self-supervised-vision/
+  definition: "A network that learns to see by filling in the hidden three quarters of a picture."
 - term: "matrix"
   also: ["matrixs"]
   home: /ai/math/vectors-and-matrices/
@@ -788,6 +869,9 @@
   also: ["mean squared errors"]
   home: /ai/ml/linear-regression/
   definition: "The average of the squared differences between predictions and true values."
+- term: "mel scale"
+  home: /ai/multimodal/speech-and-sound/
+  definition: "A scale for pitch that follows human hearing, with narrow bands for low tones and wide ones for high tones."
 - term: "micro-batch"
   also: ["micro-batches"]
   home: /ai/llms/advanced-pre-training/
@@ -810,6 +894,9 @@
   also: ["MRV"]
   home: /ai/search/constraint-satisfaction/
   definition: "The rule \"assign next the variable with the fewest values left\", which finds dead ends early."
+- term: "mixed precision"
+  home: /ai/images/pytorch/
+  definition: "Computing in 16-bit numbers where that is safe, to save time and memory."
 - term: "mixture of experts"
   also: ["expert", "experts"]
   home: /ai/frontier/mixture-of-experts/
@@ -850,6 +937,17 @@
   also: ["nats"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "A unit of information obtained when the logarithm in a loss or entropy is the natural logarithm."
+- term: "negative prompt"
+  also: ["negative prompts"]
+  home: /ai/images/text-to-image/
+  definition: "A text that a generator is steered away from."
+- term: "neural codec"
+  also: ["neural codecs"]
+  home: /ai/multimodal/speech-and-sound/
+  definition: "A pair of networks that turn sound into a few tokens per moment and back."
+- term: "non-maximum suppression"
+  home: /ai/images/detection-and-segmentation/
+  definition: "Clearing up duplicate detections: keep the most confident box, drop the others that overlap it strongly, repeat."
 - term: "non-saturating loss"
   home: /ai/neural-networks/gans/
   definition: "The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples."
@@ -915,13 +1013,19 @@
   definition: "The slope for one input of a function while all its other inputs are held still."
 - term: "patch"
   also: ["patches", "patchs"]
-  home: /ai/frontier/multimodal-models/
+  home: /ai/images/vision-transformers/
   auto: false
   definition: "A small square of an image, treated as one token."
 - term: "perceptron"
   also: ["perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "A single artificial neuron: a weighted sum of its inputs followed by a yes-or-no threshold."
+- term: "perceptual hash"
+  home: /ai/images/image-training-data/
+  definition: "A short fingerprint of a picture that stays nearly the same when the picture is resized or saved again."
+- term: "perceptual loss"
+  home: /ai/images/image-autoencoders/
+  definition: "Comparing two pictures by the features a trained network sees in them, instead of pixel by pixel."
 - term: "perplexity"
   also: ["perplexities"]
   home: /ai/transformers/language-models/
@@ -943,6 +1047,10 @@
   also: ["max pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Shrinking a feature map by keeping one number, usually the largest, from each small block."
+- term: "POPE"
+  home: /ai/multimodal/multimodal-data-and-tests/
+  auto: false
+  definition: "A test for invented objects: yes-or-no questions about pictures, half of them about things that aren't there."
 - term: "positional encoding"
   also: ["positional encodings"]
   home: /ai/transformers/transformer-architecture/
@@ -1048,6 +1156,9 @@
   home: /ai/math/numpy/
   auto: false
   definition: "An operation such as sum or mean that squashes one axis of an array into a single number per row or column."
+- term: "reflow"
+  home: /ai/images/flow-matching/
+  definition: "Training a flow again on its own pairs of noise and result, which makes its paths straighter."
 - term: "regression"
   also: ["regressions"]
   home: /ai/ml/learning-from-data/
@@ -1076,6 +1187,10 @@
   also: ["residual connections"]
   home: /ai/transformers/transformer-architecture/
   definition: "Adding a layer's input to its output, giving information and gradients a path that skips the layer."
+- term: "residual quantisation"
+  also: ["RVQ"]
+  home: /ai/multimodal/speech-and-sound/
+  definition: "Describing a vector with several codebooks in turn, each for what the ones before left over."
 - term: "residual stream"
   also: ["residual streams"]
   home: /ai/transformers/transformer-architecture/
@@ -1139,6 +1254,10 @@
   home: /ai/math/numpy/
   auto: false
   definition: "The number that fixes a random generator's stream, so a program gives the same \"random\" numbers on every run."
+- term: "segmentation"
+  home: /ai/images/detection-and-segmentation/
+  auto: false
+  definition: "Deciding for every pixel which object or kind of thing it belongs to."
 - term: "self-attention"
   also: ["self-attentions"]
   home: /ai/transformers/attention/
@@ -1170,6 +1289,9 @@
 - term: "shingles"
   home: /ai/llms/training-data/
   definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
+- term: "SigLIP"
+  home: /ai/multimodal/images-and-text/
+  definition: "An image-text model like CLIP, trained with one yes-or-no question for each pair."
 - term: "sigmoid"
   also: ["sigmoids"]
   home: /ai/math/softmax-and-likelihood/
@@ -1209,6 +1331,10 @@
   also: ["sparse autoencoders"]
   home: /ai/frontier/interpretability-and-safety/
   definition: "A network trained to rewrite activations as a combination of a few items from a large dictionary of features."
+- term: "spectrogram"
+  also: ["spectrograms"]
+  home: /ai/multimodal/speech-and-sound/
+  definition: "A picture of sound: time to the right, pitch upwards, brightness for strength."
 - term: "stacked"
   also: ["stackeds"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -1285,6 +1411,10 @@
   also: ["sycophancies"]
   home: /ai/llms/base-model-to-assistant/
   definition: "A model telling users what they want to hear instead of what is true."
+- term: "synthetic captions"
+  also: ["synthetic caption"]
+  home: /ai/images/image-training-data/
+  definition: "Descriptions of training pictures written by a model."
 - term: "synthetic data"
   also: ["synthetic datas"]
   home: /ai/llms/training-data/
@@ -1318,6 +1448,9 @@
   also: ["threat model"]
   home: /ai/safety/what-can-go-wrong/
   definition: "Drawing a system's sources, valuables and ways out, and asking which paths join them, before choosing defences."
+- term: "timestep shift"
+  home: /ai/images/images-at-scale/
+  definition: "Spending more of the training and sampling on high noise levels when pictures are larger."
 - term: "token"
   also: ["tokens"]
   home: /ai/transformers/language-models/
@@ -1369,6 +1502,13 @@
 - term: "truncated backpropagation through time"
   home: /ai/neural-networks/recurrent-networks/
   definition: "Cutting a long sequence into windows, passing the memory between them but not the gradients."
+- term: "typographic attack"
+  also: ["typographic attacks"]
+  home: /ai/safety/attacks-through-images/
+  definition: "Fooling a vision model with written words in the picture."
+- term: "U-Net"
+  home: /ai/images/detection-and-segmentation/
+  definition: "An hourglass network that shrinks a picture and enlarges it again, with bridges that carry fine detail across."
 - term: "underfitting"
   also: ["underfittings"]
   home: /ai/ml/learning-from-data/
@@ -1377,6 +1517,9 @@
   also: ["unembeddings"]
   home: /ai/transformers/transformer-architecture/
   definition: "The final step that turns a token's vector back into a score for every word in the vocabulary."
+- term: "uniform sampling"
+  home: /ai/multimodal/video/
+  definition: "Taking frames from a video at a fixed rate, whatever happens in it."
 - term: "unit vector"
   also: ["unit vectors"]
   home: /ai/math/vectors/
@@ -1407,11 +1550,18 @@
   also: ["variances"]
   home: /ai/math/spread-and-estimates/
   definition: "The average squared distance from the mean. The variances of independent quantities add."
+- term: "variational autoencoder"
+  also: ["VAE", "variational autoencoders"]
+  home: /ai/images/image-autoencoders/
+  definition: "An autoencoder that encodes each input as a small cloud instead of a point, so its hidden space has no holes."
 - term: "vector"
   also: ["vectors"]
   home: /ai/math/vectors/
   auto: false
   definition: "An ordered list of numbers describing one thing, such as a film's scores for action, romance and comedy."
+- term: "vector quantisation"
+  home: /ai/images/image-autoencoders/
+  definition: "Replacing each vector by the nearest entry of a learned codebook, which turns it into a token."
 - term: "vectorising"
   also: ["vectorisings"]
   home: /ai/math/numpy/
@@ -1426,8 +1576,12 @@
   auto: false
   definition: "An array that shares memory with another, so writing to one changes both."
 - term: "Vision Transformer"
-  home: /ai/frontier/multimodal-models/
+  home: /ai/images/vision-transformers/
   definition: "A transformer that takes an image as a sequence of patches."
+- term: "vision-language model"
+  also: ["vision-language models", "VLM", "VLMs"]
+  home: /ai/multimodal/vision-language-models/
+  definition: "A language model that also reads pictures: vision encoder, connector and language model."
 - term: "vocabulary"
   also: ["vocabularies"]
   home: /ai/neural-networks/embeddings/
@@ -1459,7 +1613,7 @@
   definition: "The 2013 method that learns word embeddings by training a small network to predict a word's neighbours."
 - term: "world model"
   also: ["world models"]
-  home: /ai/frontier/multimodal-models/
+  home: /ai/multimodal/video/
   definition: "A model that predicts what happens next in an environment, so that plans can be tried in imagination."
 - term: "zero-shot"
   also: ["zero-shots"]
@@ -1467,7 +1621,7 @@
   definition: "Doing a task from a description alone, with no examples."
 - term: "zero-shot classification"
   also: ["zero-shot classifications"]
-  home: /ai/frontier/multimodal-models/
+  home: /ai/multimodal/images-and-text/
   definition: "Classifying an image by finding which of several text labels its embedding is closest to, with no training on those labels."
 - term: "µP"
   also: ["muP"]
