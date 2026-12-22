@@ -28,3 +28,5 @@ http://localhost
 ^https?://www\.incompleteideas\.net/
 # Photo credits of the vision-language project: Flickr turns away automated visitors, and photographers may take a page down.
 ^https://www\.flickr\.com/photos/
+# The image leaderboard answers automated visitors with 403.
+^https://arena\.ai/
