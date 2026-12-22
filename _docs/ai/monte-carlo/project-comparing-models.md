@@ -153,7 +153,7 @@ Read the lines one at a time.
 Three different probabilities have now appeared for "B is better": 95% of bootstrap resamples, 0.92 for μ, 0.78 for a new category. They answer three different questions.
 
 | question | answer | from |
-|---|---|---|
+| --- | --- | --- |
 | On this mix of questions, is B's accuracy higher? | about 95% | paired bootstrap |
 | Averaged over categories like these, is B's edge positive? | 0.92 | posterior of μ |
 | On a new category, will B be better? | 0.78 | posterior predictive |

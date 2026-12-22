@@ -73,7 +73,7 @@ and pull the machine with the highest score. The first term is the observed win 
 Work one case by hand, with c = 1.4. After 17 pulls:
 
 | machine | wins / pulls | win rate | bonus | score |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | A | 6 / 10 | 0.60 | 1.4 × √(2.83/10) = 0.75 | 1.35 |
 | B | 3 / 5 | 0.60 | 1.4 × √(2.83/5) = 1.05 | 1.65 |
 | C | 1 / 2 | 0.50 | 1.4 × √(2.83/2) = 1.67 | 2.17 |

@@ -20,7 +20,7 @@ papers:
 Eight schools each ran a randomised experiment on the same coaching programme for a university entrance exam. Each reports the programme's estimated effect, in exam points, with a standard error.
 
 | school | A | B | C | D | E | F | G | H |
-|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | estimated effect | 28 | 8 | −3 | 7 | −1 | 1 | 18 | 12 |
 | standard error | 15 | 10 | 16 | 11 | 9 | 11 | 10 | 18 |
 

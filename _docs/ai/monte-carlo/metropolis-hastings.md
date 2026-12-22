@@ -38,7 +38,7 @@ The [Markov Chains](/ai/math/markov-chains/) page went from a transition table t
 Start with the smallest example that shows everything. Five states in a row, with target weights
 
 | state | 0 | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | weight | 1 | 2 | 4 | 2 | 1 |
 
 The weights are *unnormalised*. They sum to 10, so the target probabilities are 0.1, 0.2, 0.4, 0.2, 0.1, but pretend you cannot do that sum. The chain must be built from weights alone.

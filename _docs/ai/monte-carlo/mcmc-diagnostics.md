@@ -19,7 +19,7 @@ papers:
 Here are three results from the sampler on the last page. Each is the mean of 8,000 values.
 
 | run | estimate |
-|---|---|
+| --- | --- |
 | A | 0.669 |
 | B | 0.736 |
 | C | 0.150 |

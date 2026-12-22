@@ -197,7 +197,7 @@ The gap that remains is the method's limit. The true posterior is not a normal c
 ### Step 8: Which estimator, when
 
 | | finite difference | score function | reparameterisation |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | needs from f | values | values | values and slopes |
 | discrete outcomes | yes | yes | no |
 | cost in runs | two per parameter | one, for all parameters | one, for all parameters |

@@ -28,7 +28,7 @@ Picking the wrong method rarely produces an error message. A random-walk sampler
 Everything in this section does one of four jobs.
 
 | job | you have | you want | pages |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Estimate** | a way to draw samples, or a simulator | an average, a probability, a percentile, with an error bar | Foundations, Simulation, Efficiency |
 | **Sample** | a formula for a density up to a constant | draws from it | Bayesian Inference to Particle Filters |
 | **Search** | a score to maximise and a way to try candidates | a good solution | Simulated Annealing, Tree Search |
@@ -53,7 +53,7 @@ Three consequences organise everything else.
 Monte Carlo is the method of last resort in the good sense: it works when nothing else does. Check the alternatives first.
 
 | if | then prefer | because |
-|---|---|---|
+| --- | --- | --- |
 | a formula exists | the formula | exact and instant. Keep the simulation as a test of it |
 | 1 to 3 dimensions and a smooth integrand | numerical quadrature or a grid | error falls far faster than 1/√n |
 | you need only the single best value | an optimiser | no need to explore the whole distribution |
@@ -67,7 +67,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 ### For and against
 
 | Monte Carlo gives you | and charges you |
-|---|---|
+| --- | --- |
 | indifference to dimension | slow convergence, 1/√n |
 | an error bar from the same samples | an error bar that covers sampling error only, never model error |
 | any model you can simulate, however irregular | long runs for rare events unless you tilt the sampling |
@@ -80,7 +80,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 **You can draw samples directly, or run a simulator.**
 
 | you want | use | watch for |
-|---|---|---|
+| --- | --- | --- |
 | an average or a probability | [plain Monte Carlo](/ai/monte-carlo/estimating-by-sampling/) with a [standard error](/ai/monte-carlo/error-and-sample-size/) | heavy tails, where the error bar itself is unreliable |
 | the behaviour of a system over time | [simulate the system](/ai/monte-carlo/simulating-systems/) or [the process](/ai/monte-carlo/simulating-processes/) | warm-up, and validating against a case with a known answer |
 | to compare two designs | [common random numbers](/ai/monte-carlo/variance-reduction/) | feeding the same random stream to the same purpose in both |
@@ -92,7 +92,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 **You have data and no simulator.**
 
 | you want | use | watch for |
-|---|---|---|
+| --- | --- | --- |
 | an error bar on any statistic | [the bootstrap](/ai/monte-carlo/bootstrap/) | extremes, tiny samples, dependent data |
 | whether a difference is real | [a permutation test](/ai/monte-carlo/bootstrap/) | pairing: keep matched measurements together |
 | estimates for many groups of unequal size | [a hierarchical model](/ai/monte-carlo/project-comparing-models/) | groups that are not alike in kind |
@@ -100,7 +100,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 **You can evaluate a density up to a constant, typically a posterior.**
 
 | situation | use | watch for |
-|---|---|---|
+| --- | --- | --- |
 | one to three unknowns | [a grid](/ai/monte-carlo/bayesian-inference/) | nothing. It is exact enough and needs no diagnostics |
 | the prior and likelihood are a matched pair | [the conjugate formula](/ai/monte-carlo/bayesian-inference/) | forcing a model into that shape for convenience |
 | continuous unknowns and you can get gradients | [HMC or NUTS](/ai/monte-carlo/hamiltonian-monte-carlo/), through a library | divergences, and funnels in hierarchical models |
@@ -114,7 +114,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 **You want the best solution, not a distribution.**
 
 | situation | use | watch for |
-|---|---|---|
+| --- | --- | --- |
 | a rugged landscape, cheap to score, no structure to exploit | [simulated annealing](/ai/monte-carlo/simulated-annealing/) | cooling too fast, and comparing against restarts of plain descent |
 | a sequence of decisions and a simulator | [Monte Carlo tree search](/ai/monte-carlo/monte-carlo-tree-search/) | needle-in-a-haystack tactics that sampling misses |
 | the same, with a learned policy and value | tree search guided by networks | the cost of every decision |
@@ -122,7 +122,7 @@ Reach for Monte Carlo when the dimension is high, the integrand or the model is 
 **You want to learn from outcomes.**
 
 | situation | use | watch for |
-|---|---|---|
+| --- | --- | --- |
 | episodes that end, reward at the end | [Monte Carlo returns](/ai/monte-carlo/reinforcement-learning/) | variance, and exploration |
 | discrete choices, black-box reward | [the score-function gradient with a baseline](/ai/monte-carlo/monte-carlo-gradients/) | sparse rewards |
 | continuous randomness, differentiable downstream | [reparameterisation](/ai/monte-carlo/monte-carlo-gradients/) | discrete variables, which it cannot handle |
@@ -185,7 +185,7 @@ Each of these is a real tool with its own literature. A sentence on what it is a
 ### Where to go next
 
 | goal | do this |
-|---|---|
+| --- | --- |
 | Use Bayesian models at work | Install PyMC or Stan and refit the eight-schools model and the model-comparison project. Compare the library's answers with yours. Then read *Statistical Rethinking* by Richard McElreath. |
 | Go deeper into the methods | Art Owen's free book *Monte Carlo Theory, Methods and Examples* covers the Foundations and Efficiency parts rigorously. The survey below does the same for gradients. |
 | Reinforcement learning | Sutton and Barto's book, Chapters 1 to 6 and 13, then implement a policy-gradient method on a small control task. |

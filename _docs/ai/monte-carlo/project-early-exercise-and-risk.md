@@ -78,7 +78,7 @@ Two details matter. The regression uses only paths that are *in the money*, wher
 Longstaff and Schwartz explained the method with eight paths and three dates, small enough to follow with a calculator. A put with strike 1.10 on a share starting at 1.00, interest 6% a period.
 
 | path | date 1 | date 2 | date 3 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | 1.09 | 1.08 | 1.34 |
 | 2 | 1.16 | 1.26 | 1.54 |
 | 3 | 1.22 | 1.07 | 1.03 |
@@ -93,7 +93,7 @@ Longstaff and Schwartz explained the method with eight paths and three dates, sm
 **Date 2.** Five paths are in the money: 1, 3, 4, 6 and 7, at prices 1.08, 1.07, 0.97, 0.77 and 0.84. Their date-3 cash, discounted one period by e^(−0.06) = 0.942, is 0, 0.066, 0.170, 0.188 and 0.085. Fit a parabola to those five points: waiting is worth about −1.070 + 2.983 x − 1.813 x² at price x.
 
 | path | price | exercise now | fitted value of waiting | decision |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 1 | 1.08 | 0.02 | 0.037 | wait |
 | 3 | 1.07 | 0.03 | 0.046 | wait |
 | 4 | 0.97 | 0.13 | 0.118 | exercise |

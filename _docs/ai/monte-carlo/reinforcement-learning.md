@@ -173,7 +173,7 @@ On the walk, TD is about twice as accurate after 100 episodes. The reason is var
 The price is bias. The neighbour's estimate is wrong at first, and TD's targets inherit the error. TD also leans on an assumption Monte Carlo does not need: that the state tells you everything relevant about the future. If the state leaves something out (cards already dealt from a finite deck, what a customer said three turns ago), the next state's estimate is the wrong thing to trust, while an average of actual outcomes is still an honest average.
 
 | | Monte Carlo | Temporal difference |
-|---|---|---|
+| --- | --- | --- |
 | target | the actual return | reward + next state's estimate |
 | bias | none | yes, while the estimates are wrong |
 | variance | high | low |
