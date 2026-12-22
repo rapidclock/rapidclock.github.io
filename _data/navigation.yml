@@ -252,6 +252,8 @@
     children:
     - title: Estimating by Sampling
       url: /ai/monte-carlo/estimating-by-sampling/
+    - title: How Wrong Is the Estimate
+      url: /ai/monte-carlo/error-and-sample-size/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
