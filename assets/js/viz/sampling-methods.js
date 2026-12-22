@@ -47,7 +47,7 @@ function draw(state, last) {
   const Hy = 232;
   const H = plot({ id: "hist", x: X0, y: Hy, w: W, h: Hh, xDomain: dom, yDomain: [0, (shape.top / T.area) * 1.1], xTicks: ticks, yTicks: [] });
   scene.push(...H.prims);
-  scene.push(...histogram("h", state.draws, H, { lo: shape.lo, hi: shape.hi, bins: 48, state: "done", opacity: 0.75 }).prims);
+  scene.push(...histogram("h", state.draws, H, { lo: shape.lo, hi: shape.hi, bins: 48, state: "done", opacity: 0.75, top: (shape.top / T.area) * 1.1 }).prims);
   scene.push(curve("target", T.xs.map((x, i) => [x, T.hs[i] / T.area]), H, "path", { width: 2 }));
   scene.push({ k: "text", id: "hl", x: X0 + W, y: Hy - 4, text: "draws so far, against the target curve", size: 11, variant: "muted", anchor: "end" });
   if (method === "inverse") {
@@ -110,7 +110,7 @@ export default {
   size: [620, 350],
   layout: "wide",
   legend: [["path", "the target"], ["active", "the latest draw"], ["done", "kept"], ["compare", "thrown away"]],
-  code: ["inverse: u = uniform(0, 1)", "         x = where cumulative = u", "rejection: (x, y) = point in box", "           keep x if y < curve(x)"],
+  code: ["u = uniform(0, 1)", "x = where cumulative is u", "or: (x, y) = point in box", "keep x if y < curve(x)"],
   fields: [
     { name: "method", label: "Method", type: "select", value: "inverse", options: [{ value: "inverse", label: "Inverse transform" }, { value: "rejection", label: "Rejection" }] },
     { name: "shape", label: "Target", type: "select", value: "exponential", options: Object.entries(SHAPES).map(([value, s]) => ({ value, label: s.label })) },
