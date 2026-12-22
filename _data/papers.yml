@@ -5309,3 +5309,20 @@ gong-2023:
   read: |-
     Read the section on why it works, and the discussion of defences. Checking recognised text with a separate filter helps, and the authors show how it can be avoided.
   tracks: [ai]
+
+pont-tuset-2019:
+  title: "Connecting Vision and Language with Localized Narratives"
+  authors: "Pont-Tuset, Uijlings, Changpinyo, and others"
+  year: 2019
+  venue: "ECCV, 2020 (arXiv 2019)"
+  url: "https://arxiv.org/abs/1912.03098"
+  why: "People described 849,000 pictures by talking while pointing. The captions of our project come from here."
+  problem: |-
+    Earlier caption sets had one short sentence per picture, and nobody knew which word belonged to which place in it. Drawing a box for every word was possible and took more than ten minutes per picture.
+  idea: |-
+    Let people *talk*. Each annotator described a picture aloud and moved the mouse over whatever they were talking about. The sound gives the words and the mouse gives the place at the same moment, so every word is tied to a spot. A computer's transcript supplied the timing, and the annotator typed the exact text. Speaking took 40 seconds per picture, typing another 104.
+  impact: |-
+    Spoken descriptions are longer, 36.5 words on average, and name more of what is in the picture. In a check of 100 captions, 98% of the nouns and verbs were right. Long descriptions like these, now mostly written by models, have become the normal food of vision-language models.
+  read: |-
+    Section 3 explains how the parts are matched in time, which is a neat small problem. The comparison with other caption sets shows what an annotator's minute buys.
+  tracks: [ai]

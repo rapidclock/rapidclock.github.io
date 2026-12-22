@@ -463,7 +463,7 @@ Start frozen. With millions of examples, unfreezing at a low learning rate helps
 - **Descriptions for blind users**, and captions for training image generators.
 - **Robots**, where one more output is added: movements.
 
-> As of December 2026, open families to start from include Qwen3-VL (2 to 235 billion weights), Qwen3.5 (which takes text, pictures and video in one family from 0.8 billion weights up), and Molmo 2, whose training data is open as well.
+> As of December 2026, open families to start from include Qwen3-VL (2 to 235 billion weights), the newer Qwen3.8-27B, Gemma 4 (from 2 billion weights up), and Molmo 2, whose training data is open as well. The 12-billion version of Gemma 4 has no vision encoder at all: patches go into the language model through one small layer. The connector has swallowed the eyes.
 {: .note}
 
 ### The papers

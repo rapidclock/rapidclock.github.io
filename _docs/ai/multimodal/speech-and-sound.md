@@ -305,7 +305,7 @@ The later books describe the wrong thing. They hold whole sounds where small cor
 1. Let speakers differ: pass a random `pitch` between 0.8 and 1.25 in the hearing test. How many recordings per word do you need now?
 2. Record yourself saying four words (a WAV file and Python's `wave` module) and run the test on them.
 3. Which codebook matters most? Replace the tokens of book 1, then of book 6, by random ones and compare.
-4. Train the tiny GPT from [Build a GPT](/ai/llms/build-a-gpt/) on codec tokens of long word sequences.
+4. Train the tiny GPT from [Build a GPT](/ai/transformers/build-a-gpt/) on codec tokens of long word sequences.
 
 ## In code
 

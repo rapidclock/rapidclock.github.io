@@ -62,7 +62,7 @@ export default {
     });
 
     const panels = () => ({ panels: [{ label: "given", value: `${given} tokens` }, { label: "predicted so far", value: `${shown - given} tokens` }] });
-    rec.snap(textFirst ? "The words and the marker <image> are given. The model predicts what comes next." : "The picture and the marker <text> are given. The model predicts what comes next.", panels());
+    rec.snap(textFirst ? "The words and the marker &lt;image&gt; are given. The model predicts what comes next." : "The picture and the marker &lt;text&gt; are given. The model predicts what comes next.", panels());
     while (shown < sequence.length) {
       shown++;
       const t = sequence[shown - 1];

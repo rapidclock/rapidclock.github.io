@@ -5,7 +5,7 @@ import { fmt, label, num, sum } from "./ml-common.js";
 const SPEED = 989e12 * 0.35;
 const tokens = (side) => (side / 16) ** 2;
 const hours = (w, n, side) => (6 * w * n * tokens(side)) / SPEED / 3600;
-const big = (v) => (v >= 1e6 ? `${fmt(v / 1e6, 1)} million` : v >= 1e4 ? `${Math.round(v / 1000)},000` : v >= 1000 ? `${Math.floor(v / 1000)},${String(Math.round(v % 1000)).padStart(3, "0")}` : String(Math.round(v)));
+const big = (v) => (v >= 1e9 ? `${fmt(v / 1e9, 1)} billion` : v >= 1e6 ? `${fmt(v / 1e6, 1)} million` : v >= 1e4 ? `${Math.round(v / 1000)},000` : v >= 1000 ? `${Math.floor(v / 1000)},${String(Math.round(v % 1000)).padStart(3, "0")}` : String(Math.round(v)));
 
 export default {
   title: "Plan a training run",

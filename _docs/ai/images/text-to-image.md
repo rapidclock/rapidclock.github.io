@@ -112,7 +112,7 @@ You now have all the parts. A 2026 text-to-image model has four:
 
 1. **Text encoder**: turns the caption into one vector per word piece. It used to be the text half of [CLIP](/ai/multimodal/images-and-text/). It is now usually a frozen language model of several billion weights, because language models understand "to the left of" and "not".
 2. **Autoencoder**: between pixels and a [latent grid](/ai/images/image-autoencoders/) 8 or 16 times smaller each way.
-3. **Diffusion transformer**: cuts the latent into patches, usually 2 × 2, and predicts the [flow direction](/ai/images/flow-matching/) for each. It holds most of the learned weights, from 2 to 80 billion.
+3. **Diffusion transformer**: cuts the latent into patches, usually 2 × 2, and predicts the [flow direction](/ai/images/flow-matching/) for each. It holds most of the learned weights, from 3 to 80 billion.
 4. **Sampler**: the loop that walks from noise to latent, with guidance.
 
 The third part was a U-Net until about 2023 ([Detection and Segmentation](/ai/images/detection-and-segmentation/)). A plain transformer replaced it for a simple reason: more compute reliably gave better pictures, along a smooth curve.
