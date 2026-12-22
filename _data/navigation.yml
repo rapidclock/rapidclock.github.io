@@ -232,6 +232,12 @@
       url: /ai/math/gradient-of-a-layer/
     - title: Rank and the SVD
       url: /ai/math/rank-and-svd/
+    - title: Distributions as Curves
+      url: /ai/math/continuous-distributions/
+    - title: Two Variables Together
+      url: /ai/math/joint-distributions/
+    - title: Markov Chains
+      url: /ai/math/markov-chains/
   - title: "Classical AI: Search and Games"
     url: /ai/search/
     children:
