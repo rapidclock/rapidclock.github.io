@@ -318,6 +318,7 @@ AND and OR are learned with no mistakes, each with its own line. XOR ends with t
 
 - A hidden layer makes the problem solvable; it does not say how to learn the weights. The perceptron rule only works for the last layer.
 - A hard threshold has slope zero almost everywhere, so gradient descent has nothing to follow. Smooth activations fix that.
+- Nothing here says how many layers or neurons to use, or which activation. [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/) does, once you can train one.
 
 ## Check yourself
 

@@ -108,6 +108,13 @@ if __name__ == "__main__":
 </div>
 </div>
 
+<!-- Optional, for pages that train a model.
+## Training it in practice
+
+What goes wrong when you train this for real. One ### heading per symptom, in
+the reader's words. Show it with numbers from a program that ran, then say
+what practitioners do and what research found. See docs/authoring.md. -->
+
 ## Where it shows up
 
 <!-- Real systems and how they use the idea. -->

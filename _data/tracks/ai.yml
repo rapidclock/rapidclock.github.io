@@ -14,7 +14,7 @@ columns:
 routes:
   - id: gpt
     title: "Depth first: to a working GPT"
-    blurb: "25 pages, about 8.5 hours of reading. Exactly what the GPT you build on the last of them needs."
+    blurb: "25 pages, about 9 hours of reading. Exactly what the GPT you build on the last of them needs."
     pages:
       - /ai/math/functions-and-notation/
       - /ai/math/exponentials-and-logarithms/
@@ -63,7 +63,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 57 pages, about 21 hours of reading, in sidebar order."
+    blurb: "All 58 pages, about 23 hours of reading, in sidebar order."
     pages: all
   - id: vision
     title: "Side quest: vision"

@@ -2,7 +2,7 @@
 title: "Embeddings"
 description: "Words are not numbers, and networks only eat numbers. Embeddings give each word a vector such that words with similar meaning are close, learned from nothing but which words appear near which."
 level: Intermediate
-time: 18 min
+time: 23 min
 prereqs:
   - /ai/neural-networks/perceptron-to-mlp/
   - /ai/math/vectors-and-matrices/
@@ -11,6 +11,7 @@ next:
   - /ai/transformers/attention/
   - /ai/llms/retrieval-augmented-generation/
 papers:
+  - levy-2015
   - mikolov-2013
 ---
 
@@ -342,6 +343,34 @@ vocabulary: 25 words, each stored as 5 numbers
 Every nearest neighbour is the word that plays the same part in the corpus: king and queen both rule, wear crowns and have children; dog and cat both chase, eat and sleep. Nobody told the program that kings and queens are related. It saw them in the same company and compressed that into five numbers. king~queen comes out at 1.00, as similar as two vectors can be, and king~bread at 0.17.
 
 Be clear about what this is: a toy. Twenty-two sentences that repeat the same patterns make the neighbours look perfect. Real embeddings are learned from billions of words, where the patterns are noisier but far richer, and they use hundreds of numbers per word rather than five.
+
+## Training it in practice
+
+### How long should the vectors be?
+
+Change `5` to other lengths in the complete program below, and count how often a word's nearest neighbour is the partner you would expect: king and queen, man and woman, dog and cat, prince and princess, boy and girl, asked in both directions.
+
+| Numbers per word | 1 | 2 | 3 | 5 | 8 | 12 | All 25 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Right, out of 10 | 1 | 9 | 9 | 9 | 8 | 5 | 8 |
+
+With one number there is no room for meaning. With too many, the vectors also keep the accidents of this tiny corpus. The shape is typical: a steep rise, then a long flat stretch, sometimes a slow fall. For real corpora 100 to 300 is the usual range for word vectors, and sentence embeddings use several hundred to a few thousand. More data supports more numbers. Since storage and search time grow with length, take the shortest that scores within noise of the best on *your* task.
+
+### Neighbours are related, not alike
+
+Your nearest neighbours of "coffee" are "cup" and "drink", and you wanted "tea". That is the **window**. A wide window rewards words that share a topic. A narrow one, of one or two words, rewards words that can replace each other. Neither is wrong. Choose the one that matches the use.
+
+### Rare words are nonsense
+
+A word seen three times has a vector made of three accidents. Drop words below about five occurrences, or build words from pieces so that rare ones borrow from common ones ([Tokenization](/ai/transformers/tokenization/)). In the counting version, rare words also get inflated surprise scores. The standard repair is to raise the context counts to the power 0.75 before dividing.
+
+### The settings matter more than the method
+
+When word2vec appeared, it beat counting methods clearly, and people credited the neural network. {% include paper.html id="levy-2015" compact=true %} took word2vec's *settings* apart, among them the 0.75 power and the way it treats distant words, and applied them to the counting methods. Most of the difference disappeared. The lesson applies far beyond word vectors: when a new method wins, ask whether the old one was given the same care.
+
+### Start from trained ones
+
+For most work today you do not train embeddings at all. You take a published model and test it on your own data: fifty questions with known right answers tell you more than any leaderboard. If it struggles with your vocabulary, fine-tune it on pairs that should match ([Multimodal Models](/ai/frontier/multimodal-models/) shows the loss). And never compare vectors from two different models. Change the model and you must embed everything again.
 
 ## Where it shows up
 

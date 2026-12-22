@@ -2,12 +2,13 @@
 title: "Sequence to Sequence"
 description: "Recurrent cells are building blocks. Stack them, run them in both directions, and pair an encoder with a decoder to turn one sequence into another. Then measure the bottleneck that led directly to attention."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/neural-networks/lstm-and-gru/
 next:
   - /ai/transformers/attention/
 papers:
+  - bengio-2015
   - cho-2014
   - peters-2018
   - schuster-1997
@@ -536,6 +537,39 @@ source [3, 1, 4, 1, 5] -> output [3, 1, 4, 1, 5]
 The first line shows stacking at the level of shapes: six steps, one sequence, the input's nine numbers becoming sixteen in layer 1 and sixteen again in layer 2. The next two lines are the bidirectional test: change the symbol at position 4 (counting from 0) and, reading one way, only positions 4 and 5 move; reading both ways, every position moves.
 
 The table is the bottleneck in numbers. With 8 numbers of memory, the trained model copies 89% of four-symbol sequences perfectly, 3% of eight-symbol ones, and none of twelve. Four times the memory helps, to 94% and 24%, but at twelve symbols it still copies none. The last line is the model with 32 numbers getting a short sequence exactly right. However big the vector, a long enough input will not fit, and the next section's idea, attention, removes the need to squeeze everything into one vector.
+
+## Training it in practice
+
+### Good training loss, poor output
+
+In training, the decoder always sees the *right* previous symbol. In use it sees its own. One mistake puts it in a situation it never met in training, which makes the next mistake more likely. This gap is called **exposure bias**. Here is the page's 32-number model on new sequences, marked both ways:
+
+| Length | Symbols right, with a teacher | Symbols right, alone | Last symbol, with a teacher | Last symbol, alone |
+| --- | --- | --- | --- | --- |
+| 4 | 99% | 98% | 100% | 98% |
+| 8 | 89% | 74% | 94% | 57% |
+| 12 | 71% | 50% | 59% | 15% |
+
+The training loss only ever sees the "with a teacher" columns. So the first rule is to **measure what you will use**: decode freely on validation data, score the results, and choose when to stop by that score.
+
+Can you train the gap away? {% include paper.html id="bengio-2015" compact=true %} proposed feeding the decoder its own output some of the time, more often as training goes on. It helped in their tests, and feeding it its own output *always*, from the start, failed badly. In practice most systems keep plain teacher forcing. With more data and a better model there are fewer mistakes to begin with, and searching over several candidate outputs hides some of the rest.
+
+### A trick that costs one line
+
+Feed the source to the encoder *backwards*. In the program, use `src[::-1]` in the two places where the encoder reads:
+
+| Whole sequences copied perfectly | Length 4 | Length 8 | Length 12 |
+| --- | --- | --- | --- |
+| Forwards | 97% | 36% | 0% |
+| Backwards | 100% | 72% | 4% |
+
+The original translation paper did this, and its authors were surprised by how much it helped. Forwards, the first symbol is read first and needed first, with the whole sequence in between. Backwards, it is the last thing read and the first thing written. The *average* distance has not changed. But some links are now very short, training gets hold of those, and works outwards from there. If learning does not start, look for a way to give it something easy first.
+
+The trick also tells you what is wrong with the design. If the order of reading matters this much, the single vector is the problem. Attention removes it.
+
+### It stops too early, or never
+
+The end of a sequence is a symbol like any other, and the model must learn to produce it. If outputs run on for ever, check that the end marker is really in the training targets and that the loss counts it. If they stop too early, remember that a search that multiplies probabilities prefers short answers. Divide the score by the length.
 
 ## Where it shows up
 

@@ -68,6 +68,9 @@
 - term: "attribution graphs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
+- term: "augmentation"
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Making altered copies of training examples, such as shifted or cropped images, whose answer stays the same."
 - term: "autoregressive"
   also: ["autoregressives"]
   home: /ai/transformers/language-models/
@@ -298,6 +301,10 @@
 - term: "data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Processing different examples on copies of a model and combining their gradients for a shared update."
+- term: "dead neuron"
+  also: ["dead neurons", "dead unit", "dead units"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so training cannot revive it."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -320,6 +327,10 @@
   home: /ai/math/spread-and-estimates/
   auto: false
   definition: "The height of a probability curve. Probability is the area under the curve, so a density can be larger than 1."
+- term: "depth"
+  home: /ai/neural-networks/choosing-layers/
+  auto: false
+  definition: "How many layers a network has between its input and its output."
 - term: "derivative"
   also: ["derivatives"]
   home: /ai/math/derivatives/
@@ -351,6 +362,9 @@
   also: ["dot products"]
   home: /ai/math/vectors/
   definition: "Multiply two vectors entry by entry and add the results. Large when the vectors point the same way."
+- term: "double descent"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "Test error that falls, rises near the size that just fits the training data, then falls again as the model keeps growing."
 - term: "dropout"
   also: ["dropouts"]
   home: /ai/neural-networks/training-in-practice/
@@ -380,6 +394,9 @@
   also: ["entropies"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The average surprise of a probability distribution: how many bits, on average, it takes to say what happened."
+- term: "entropy collapse"
+  home: /ai/frontier/reasoning-models/
+  definition: "A model in reinforcement learning settling on one way of answering, so that nothing else is ever tried or rewarded."
 - term: "epoch"
   also: ["epochs"]
   home: /ai/neural-networks/training-in-practice/
@@ -462,6 +479,9 @@
   also: ["GRU", "gated recurrent units"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "A simpler relative of the LSTM with one merged memory and two gates."
+- term: "GELU"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A smooth version of ReLU, used in many transformers."
 - term: "generalisation"
   also: ["generalisations"]
   home: /ai/ml/learning-from-data/
@@ -544,11 +564,18 @@
 - term: "hinge loss"
   home: /ai/ml/support-vector-machines/
   definition: "A loss that is zero for points safely on the right side of the margin and grows the further a point is on the wrong side."
+- term: "Huber loss"
+  home: /ai/ml/linear-regression/
+  definition: "Squared error for small misses and plain distance for large ones, so that a few extreme rows cannot dominate."
 - term: "hybrid search"
   also: ["hybrid", "hybrid searchs"]
   home: /ai/llms/retrieval-augmented-generation/
   auto: false
   definition: "Combining keyword matching with embedding similarity."
+- term: "hyperparameter"
+  also: ["hyperparameters"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A setting you choose before training, such as the learning rate or the number of layers, as opposed to a weight that training finds."
 - term: "identity matrix"
   also: ["identity matrices"]
   home: /ai/math/vectors-and-matrices/
@@ -583,6 +610,9 @@
   also: ["joint-embedding predictive architectures"]
   home: /ai/frontier/beyond-the-transformer/
   definition: "A model trained to predict the representation of missing content, not the content itself."
+- term: "k-means++"
+  home: /ai/ml/clustering-and-pca/
+  definition: "A way to pick starting centres for k-means that spreads them out over the data."
 - term: "kernel"
   also: ["kernels"]
   home: /ai/ml/support-vector-machines/
@@ -773,6 +803,9 @@
   also: ["nucleus samplings"]
   home: /ai/transformers/sampling/
   definition: "Sampling only from the smallest set of tokens whose probabilities add up to a chosen share, such as 90%."
+- term: "nuisance hyperparameter"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A setting you do not care about but must tune separately for each candidate, or the comparison between them is unfair."
 - term: "one-hot encoding"
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
@@ -788,6 +821,10 @@
   also: ["output gates"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much of the cell state is revealed as the hidden state."
+- term: "over-optimisation"
+  also: ["reward hacking", "reward over-optimisation"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "Pushing a model so hard against an imperfect measure that the measure rises while true quality falls."
 - term: "overfitting"
   also: ["overfittings"]
   home: /ai/ml/learning-from-data/
@@ -837,10 +874,16 @@
   also: ["positional encodings"]
   home: /ai/transformers/transformer-architecture/
   definition: "Information added to each token's vector saying where in the sequence it sits."
+- term: "post-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising after each addition to the residual stream, as in the original transformer."
 - term: "power law"
   also: ["power laws"]
   home: /ai/math/exponentials-and-logarithms/
   definition: "A relation where multiplying the input by a fixed factor always multiplies the output by a fixed factor. A straight line when both axes are logarithmic."
+- term: "pre-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising the input of each sub-layer and leaving the residual stream itself untouched."
 - term: "precision"
   also: ["precisions"]
   home: /ai/ml/evaluating-models/
@@ -885,6 +928,9 @@
   also: ["prompt injections"]
   home: /ai/llms/tools-and-agents/
   definition: "Text inside a document or tool result that is written to be mistaken for instructions."
+- term: "QK-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising queries and keys before their dot product so that attention scores cannot grow without limit."
 - term: "quantisation"
   also: ["quantisations"]
   home: /ai/frontier/efficient-inference/
@@ -1037,6 +1083,10 @@
   also: ["sigmoids"]
   home: /ai/math/softmax-and-likelihood/
   definition: "The S-shaped function that squeezes any number into the range 0 to 1, so it can be read as a probability."
+- term: "SiLU"
+  also: ["Swish"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A smooth version of ReLU: the input multiplied by its own sigmoid. Also called Swish."
 - term: "singular value decomposition"
   also: ["SVD"]
   home: /ai/math/rank-and-svd/
@@ -1201,6 +1251,9 @@
   also: ["training sets"]
   home: /ai/ml/learning-from-data/
   definition: "The examples a model learns from."
+- term: "transfer learning"
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Starting from a network trained on a large general dataset and adapting it to a smaller, specific one."
 - term: "translation equivariance"
   also: ["translation equivariances"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1210,6 +1263,9 @@
   home: /ai/math/numpy/
   auto: false
   definition: "Swapping an array's rows and columns."
+- term: "truncated backpropagation through time"
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "Cutting a long sequence into windows, passing the memory between them but not the gradients."
 - term: "underfitting"
   also: ["underfittings"]
   home: /ai/ml/learning-from-data/
@@ -1270,6 +1326,10 @@
   home: /ai/neural-networks/embeddings/
   auto: false
   definition: "The fixed list of words or tokens a model knows."
+- term: "warm-up"
+  also: ["warmup"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Raising the learning rate gradually from near zero over the first steps of training."
 - term: "weight decay"
   also: ["weight decays"]
   home: /ai/neural-networks/training-in-practice/
@@ -1282,6 +1342,10 @@
   also: ["weight tyings"]
   home: /ai/llms/gpt-1-2-3/
   definition: "Using one matrix both to embed tokens on the way in and to score them on the way out."
+- term: "width"
+  home: /ai/neural-networks/choosing-layers/
+  auto: false
+  definition: "How many neurons a layer has, or how long the vector is that passes between layers."
 - term: "word2vec"
   also: ["word2vecs"]
   home: /ai/neural-networks/embeddings/
@@ -1298,3 +1362,7 @@
   also: ["zero-shot classifications"]
   home: /ai/frontier/multimodal-models/
   definition: "Classifying an image by finding which of several text labels its embedding is closest to, with no training on those labels."
+- term: "µP"
+  also: ["muP"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "Maximal update parametrisation: scaling starting weights and learning rates with layer width so that settings tuned on a small network suit a large one."
