@@ -67,7 +67,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 90 pages, about 36 hours of reading, in sidebar order."
+    blurb: "All 117 pages, about 49 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -101,6 +101,39 @@ routes:
       - /ai/multimodal/build-a-vision-language-model/
       - /ai/multimodal/multimodal-in-production/
       - /ai/safety/attacks-through-images/
+  - id: monte-carlo
+    title: "To Monte Carlo methods"
+    blurb: "29 pages, about 14 hours. Estimating, simulating and sampling, from a die roll to Bayesian models, tree search and three projects."
+    pages:
+      - /ai/math/probability/
+      - /ai/math/spread-and-estimates/
+      - /ai/math/continuous-distributions/
+      - /ai/math/joint-distributions/
+      - /ai/math/markov-chains/
+      - /ai/monte-carlo/estimating-by-sampling/
+      - /ai/monte-carlo/error-and-sample-size/
+      - /ai/monte-carlo/random-numbers/
+      - /ai/monte-carlo/sampling-from-distributions/
+      - /ai/monte-carlo/simulating-systems/
+      - /ai/monte-carlo/simulating-processes/
+      - /ai/monte-carlo/bootstrap/
+      - /ai/monte-carlo/variance-reduction/
+      - /ai/monte-carlo/importance-sampling/
+      - /ai/monte-carlo/quasi-monte-carlo/
+      - /ai/monte-carlo/bayesian-inference/
+      - /ai/monte-carlo/metropolis-hastings/
+      - /ai/monte-carlo/mcmc-diagnostics/
+      - /ai/monte-carlo/gibbs-sampling/
+      - /ai/monte-carlo/hamiltonian-monte-carlo/
+      - /ai/monte-carlo/particle-filters/
+      - /ai/monte-carlo/simulated-annealing/
+      - /ai/monte-carlo/monte-carlo-tree-search/
+      - /ai/monte-carlo/reinforcement-learning/
+      - /ai/monte-carlo/monte-carlo-gradients/
+      - /ai/monte-carlo/project-option-pricing/
+      - /ai/monte-carlo/project-early-exercise-and-risk/
+      - /ai/monte-carlo/project-comparing-models/
+      - /ai/monte-carlo/choosing-a-method/
   - id: vision
     title: "Side quest: computer vision"
     blurb: "From convolutions to transformers that see, finding and outlining objects, and learning without labels."
@@ -119,6 +152,16 @@ routes:
       - /ai/search/a-star/
       - /ai/search/constraint-satisfaction/
       - /ai/search/game-trees/
+  - id: simulation
+    title: "Side quest: simulation and error bars"
+    blurb: "Six pages, about 2 hours. Estimate by sampling, say how sure you are, simulate a system, and put an error bar on any statistic."
+    pages:
+      - /ai/math/probability/
+      - /ai/math/spread-and-estimates/
+      - /ai/monte-carlo/estimating-by-sampling/
+      - /ai/monte-carlo/error-and-sample-size/
+      - /ai/monte-carlo/simulating-systems/
+      - /ai/monte-carlo/bootstrap/
   - id: sequences
     title: "Side quest: sequence models before attention"
     blurb: "Recurrent networks, LSTM and GRU, encoder-decoder, and the bottleneck that attention removed."

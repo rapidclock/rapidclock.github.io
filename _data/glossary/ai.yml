@@ -5,6 +5,17 @@
 - term: "ablation"
   home: /ai/llms/advanced-pre-training/
   definition: "An experiment that removes or disables one component to measure how much the result depends on it."
+- term: "absorbing state"
+  also: ["absorbing states"]
+  home: /ai/math/markov-chains/
+  definition: "A state that a Markov chain never leaves once it enters."
+- term: "acceptance probability"
+  home: /ai/monte-carlo/metropolis-hastings/
+  definition: "The chance that a proposed move is taken."
+- term: "action value"
+  also: ["action values"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "The expected return from taking a given action in a given state and following the policy afterwards."
 - term: "activation checkpointing"
   home: /ai/llms/advanced-pre-training/
   definition: "Saving only some intermediate results in the forward pass and recomputing the rest during backpropagation to save memory."
@@ -18,6 +29,9 @@
 - term: "active parameters"
   home: /ai/frontier/mixture-of-experts/
   definition: "The parameters actually used to process one token, as opposed to all those stored."
+- term: "actor-critic"
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "A method that trains a policy, the actor, together with a value estimate, the critic, which serves as its baseline."
 - term: "Adam"
   home: /ai/math/gradient-descent/
   auto: false
@@ -33,6 +47,10 @@
   also: ["admissibles"]
   home: /ai/search/a-star/
   definition: "Said of a heuristic that never overestimates the true remaining cost. A* with one is guaranteed to find the cheapest path."
+- term: "advantage"
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  auto: false
+  definition: "How much better an outcome was than the baseline expected."
 - term: "adversarial"
   also: ["adversarials"]
   home: /ai/neural-networks/gans/
@@ -67,6 +85,18 @@
   also: ["alpha-beta prunings"]
   home: /ai/search/game-trees/
   definition: "Skipping branches of a game tree that cannot change the minimax decision."
+- term: "AlphaZero"
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "DeepMind's 2017 system that learned Go, chess and shogi from self-play alone, using tree search guided by a single network."
+- term: "American option"
+  also: ["American"]
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  auto: false
+  definition: "An option that can be exercised on any date up to maturity."
+- term: "antithetic variates"
+  also: ["antithetic"]
+  home: /ai/monte-carlo/variance-reduction/
+  definition: "Pairing each random draw with its mirror image, so that the errors of the two partly cancel."
 - term: "approval fatigue"
   home: /ai/safety/securing-agents/
   definition: "The habit of clicking yes without reading, which sets in when a person is asked too often."
@@ -86,6 +116,10 @@
   also: ["arrays"]
   home: /ai/math/numpy/
   definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+- term: "Asian option"
+  also: ["Asian options"]
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "An option whose payoff depends on the average price over its life, not only on the final price."
 - term: "aspect-ratio buckets"
   home: /ai/images/image-training-data/
   definition: "Groups of pictures of similar shape. Each batch comes from one group, so little has to be cropped."
@@ -99,6 +133,13 @@
 - term: "augmentation"
   home: /ai/neural-networks/convolutional-networks/
   definition: "Making altered copies of training examples, such as shifted or cropped images, whose answer stays the same."
+- term: "autocorrelation"
+  also: ["autocorrelated"]
+  home: /ai/monte-carlo/mcmc-diagnostics/
+  definition: "How strongly a value in a sequence is tied to the values a given number of steps before it."
+- term: "autocorrelation time"
+  home: /ai/monte-carlo/mcmc-diagnostics/
+  definition: "Roughly how many steps of a chain are worth one independent sample."
 - term: "autoencoder"
   also: ["autoencoders"]
   home: /ai/images/image-autoencoders/
@@ -142,6 +183,11 @@
   also: ["base models"]
   home: /ai/llms/gpt-1-2-3/
   definition: "A language model after pre-training and before any instruction tuning: it continues text and does not follow requests."
+- term: "baseline"
+  also: ["baselines"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  auto: false
+  definition: "A reference value subtracted from each reward in a score-function gradient. It leaves the average unchanged and can cut the noise greatly."
 - term: "Bayes' rule"
   home: /ai/math/probability/
   definition: "The rule for updating a belief with evidence. It turns the probability of A given B into the probability of B given A."
@@ -152,6 +198,9 @@
 - term: "best-of-N"
   home: /ai/safety/red-teaming/
   definition: "An attack that repeats a request with random small changes until one version gets through."
+- term: "Beta distribution"
+  home: /ai/monte-carlo/bayesian-inference/
+  definition: "A flexible family of distributions on the range 0 to 1, the natural description of uncertainty about a rate."
 - term: "BF16"
   home: /ai/llms/advanced-pre-training/
   definition: "A 16-bit floating-point format with eight exponent bits, the same number as a standard 32-bit float, but fewer significant digits."
@@ -171,16 +220,26 @@
   also: ["binary classifications"]
   home: /ai/ml/logistic-regression/
   definition: "Classification with exactly two classes."
+- term: "binomial tree"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "A model in which the price moves up or down by fixed factors at each step, which lets an option be valued exactly by working backwards."
 - term: "bit"
   also: ["bits"]
   home: /ai/math/entropy-and-cross-entropy/
   auto: false
   definition: "The unit of information: one yes-or-no question's worth."
+- term: "Black–Scholes formula"
+  also: ["Black–Scholes", "Black-Scholes"]
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "The exact price of a European option when the share follows geometric Brownian motion."
 - term: "block"
   also: ["blocks"]
   home: /ai/transformers/transformer-architecture/
   auto: false
   definition: "One layer of a transformer: attention, then a feed-forward network, each wrapped in a residual connection."
+- term: "block bootstrap"
+  home: /ai/monte-carlo/bootstrap/
+  definition: "Resampling runs of consecutive values in place of single values, to respect dependence over time."
 - term: "bootstrap sample"
   also: ["bootstrap", "bootstrap samples"]
   home: /ai/ml/trees-and-forests/
@@ -191,10 +250,23 @@
   home: /ai/neural-networks/sequence-to-sequence/
   auto: false
   definition: "In an encoder-decoder, the single fixed-size vector through which everything about the input must pass."
+- term: "Box-Muller transform"
+  also: ["Box-Muller"]
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "A formula that turns two uniform random numbers into two independent draws from a bell curve."
 - term: "broadcasting"
   also: ["broadcastings"]
   home: /ai/math/numpy/
   definition: "NumPy's rule for combining arrays of different shapes: sizes are lined up from the right and a size of 1 is stretched to fit."
+- term: "Brownian bridge"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "A way to build a random path by fixing its end point first and filling in the points between afterwards."
+- term: "Brownian motion"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "The limit of a random walk as its steps become tiny and frequent: a continuous path whose change over any interval is a bell-curve draw with variance equal to the length of the interval."
+- term: "burn-in"
+  home: /ai/monte-carlo/metropolis-hastings/
+  definition: "The early part of a chain, thrown away because it still depends on where the chain started."
 - term: "byte-pair encoding"
   also: ["BPE", "byte-pair encodings"]
   home: /ai/transformers/tokenization/
@@ -210,6 +282,10 @@
   also: ["calibration sets"]
   home: /ai/frontier/efficient-inference/
   definition: "A small sample of representative inputs used to choose how a model is quantised."
+- term: "call option"
+  also: ["call options"]
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "The right to buy at the strike price."
 - term: "canary"
   also: ["canaries"]
   home: /ai/safety/privacy-and-memorisation/
@@ -257,6 +333,10 @@
   also: ["checkpoints"]
   home: /ai/llms/model-pre-training/
   definition: "A saved state of a training run. Resuming exactly also takes optimiser state, random generator states and a position in the data."
+- term: "Cholesky factor"
+  also: ["Cholesky factorisation"]
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "A triangular matrix which, multiplied by its own transpose, gives a covariance matrix. Multiplying independent normal draws by it gives them that covariance."
 - term: "chunk"
   also: ["chunks"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -277,6 +357,9 @@
 - term: "CLIP"
   home: /ai/multimodal/images-and-text/
   definition: "A pair of encoders trained so that an image and its caption produce similar vectors."
+- term: "common random numbers"
+  home: /ai/monte-carlo/variance-reduction/
+  definition: "Feeding the same random draws to two alternatives being compared, so that their difference is not blurred by luck."
 - term: "compaction"
   also: ["compactions"]
   home: /ai/llms/tools-and-agents/
@@ -289,6 +372,10 @@
 - term: "concept erasure"
   home: /ai/safety/safe-image-generation/
   definition: "Fine-tuning a generator so that it no longer draws a certain style or subject."
+- term: "conditional distribution"
+  also: ["conditional distributions"]
+  home: /ai/math/joint-distributions/
+  definition: "The distribution of one quantity once the value of another is known."
 - term: "conditional GAN"
   home: /ai/neural-networks/gans/
   definition: "A GAN whose generator and discriminator both receive an extra input, such as a class label or an image, that the output must fit."
@@ -304,6 +391,9 @@
   also: ["confusion matrixs"]
   home: /ai/ml/evaluating-models/
   definition: "A table counting predictions against truth: true positives, false positives, true negatives, false negatives."
+- term: "conjugate"
+  home: /ai/monte-carlo/bayesian-inference/
+  definition: "Said of a prior that, combined with a given likelihood, gives a posterior of the same family, so that updating is a formula."
 - term: "connector"
   home: /ai/multimodal/vision-language-models/
   auto: false
@@ -321,6 +411,9 @@
   also: ["context windows"]
   home: /ai/neural-networks/embeddings/
   definition: "The stretch of neighbouring words or tokens a model looks at. For an LLM, the maximum amount of text it can take in at once."
+- term: "continuation value"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "The value of keeping an option alive: what it is expected to pay, discounted, if it is not exercised now."
 - term: "continued pre-training"
   home: /ai/llms/advanced-pre-training/
   definition: "More pre-training from an existing checkpoint, often on a different mix of text."
@@ -331,10 +424,17 @@
   also: ["contrastive learnings"]
   home: /ai/multimodal/images-and-text/
   definition: "Training by pulling matching pairs together and pushing mismatched pairs apart."
+- term: "control variate"
+  also: ["control variates"]
+  home: /ai/monte-carlo/variance-reduction/
+  definition: "A related quantity whose true mean is known, used to correct an estimate by the amount its own estimate is off."
 - term: "convolution"
   also: ["convolutions"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Sliding one small grid of weights across an image and taking a weighted sum at each position."
+- term: "cooling schedule"
+  home: /ai/monte-carlo/simulated-annealing/
+  definition: "The plan for lowering the temperature during simulated annealing."
 - term: "corpus"
   home: /ai/neural-networks/embeddings/
   auto: false
@@ -347,9 +447,24 @@
   also: ["cosine similarities"]
   home: /ai/math/vectors/
   definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated."
+- term: "counter-based generator"
+  also: ["counter-based", "counter-based generators"]
+  home: /ai/monte-carlo/random-numbers/
+  definition: "A generator in which each random number is a function of a key and a counter, so that parallel streams never overlap."
 - term: "covariance"
   home: /ai/math/spread-and-estimates/
   definition: "The average product of two quantities after subtracting their means. Divide by both spreads and it is the correlation."
+- term: "covariance matrix"
+  home: /ai/math/joint-distributions/
+  definition: "A table that holds the variance of each quantity on its diagonal and the covariance of each pair everywhere else."
+- term: "coverage"
+  home: /ai/monte-carlo/error-and-sample-size/
+  auto: false
+  definition: "The share of repeated experiments in which an interval contains the true value. A 95% interval should have 95% coverage."
+- term: "credible interval"
+  also: ["credible intervals"]
+  home: /ai/monte-carlo/bayesian-inference/
+  definition: "A range that contains the unknown with a stated probability, given the data and the prior."
 - term: "critic"
   also: ["critics"]
   home: /ai/neural-networks/gans/
@@ -359,9 +474,16 @@
   also: ["cross-entropies"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The average surprise when outcomes come from the real world but the probabilities come from your model. The standard loss for classifiers and language models."
+- term: "cumulative distribution function"
+  also: ["CDF", "cumulative distribution"]
+  home: /ai/math/continuous-distributions/
+  definition: "For each value, the probability of landing at or below it. It climbs from 0 to 1."
 - term: "curriculum"
   home: /ai/llms/advanced-pre-training/
   definition: "A plan for how the examples a model trains on change over time."
+- term: "curse of dimensionality"
+  home: /ai/monte-carlo/error-and-sample-size/
+  definition: "The way the number of grid points needed to cover a space grows exponentially with its number of dimensions."
 - term: "data augmentation"
   also: ["data augmentations"]
   home: /ai/neural-networks/convolutional-networks/
@@ -403,6 +525,10 @@
 - term: "defence in depth"
   home: /ai/safety/what-can-go-wrong/
   definition: "Several safeguards one behind another, chosen so that what gets past one is likely to be stopped by the next."
+- term: "delta"
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "How much an option's price changes when the share price rises by one unit. It is also the number of shares that hedges the option."
 - term: "density"
   also: ["densities"]
   home: /ai/math/spread-and-estimates/
@@ -417,6 +543,9 @@
   home: /ai/math/derivatives/
   auto: false
   definition: "How fast a function's output changes when its input is nudged: the slope at a point."
+- term: "detailed balance"
+  home: /ai/math/markov-chains/
+  definition: "The condition that, in the long run, the flow of probability from state A to state B equals the flow from B to A for every pair. A chain that satisfies it for a distribution has that distribution as its stationary one."
 - term: "differential privacy"
   home: /ai/safety/privacy-and-memorisation/
   definition: "A promise that the result of a computation would be almost the same if any one person's data were left out."
@@ -437,6 +566,20 @@
   home: /ai/images/self-supervised-vision/
   auto: false
   definition: "Learning without labels by making a student network agree with a slowly moving average of itself."
+- term: "discounting"
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "Converting money received in the future into its value today, using the interest it could have earned."
+- term: "discrepancy"
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  auto: false
+  definition: "A measure of how unevenly a set of points covers a space."
+- term: "discrete-event simulation"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "Simulating a system by jumping from one event to the next, such as an arrival or a departure, with nothing computed in between."
+- term: "discretisation error"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "The error that comes from advancing a continuous process in steps of finite size."
 - term: "discriminative"
   also: ["discriminatives"]
   home: /ai/neural-networks/gans/
@@ -450,6 +593,11 @@
   also: ["distribution shifts"]
   home: /ai/ml/learning-from-data/
   definition: "When the data a model meets in use differs from the data it was trained on."
+- term: "divergence"
+  also: ["divergences"]
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  auto: false
+  definition: "A warning from Hamiltonian Monte Carlo that a simulated trajectory went badly wrong, usually in a region too sharply curved for the step size."
 - term: "dot product"
   also: ["dot products"]
   home: /ai/math/vectors/
@@ -468,6 +616,13 @@
   also: ["early stoppings"]
   home: /ai/neural-networks/training-in-practice/
   definition: "Ending training when the loss on the validation set stops improving."
+- term: "effective dimension"
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "The number of inputs that really matter to a result, which can be far smaller than the number of inputs."
+- term: "effective sample size"
+  also: ["ESS"]
+  home: /ai/monte-carlo/importance-sampling/
+  definition: "The number of independent, equally weighted samples that would give the same accuracy as the weighted or correlated samples you have."
 - term: "elementwise"
   also: ["elementwises"]
   home: /ai/math/numpy/
@@ -492,14 +647,52 @@
 - term: "entropy collapse"
   home: /ai/frontier/reasoning-models/
   definition: "A model in reinforcement learning settling on one way of answering, so that nothing else is ever tried or rewarded."
+- term: "episode"
+  also: ["episodes"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  auto: false
+  definition: "One run of a task from its start to its end."
 - term: "epoch"
   also: ["epochs"]
   home: /ai/neural-networks/training-in-practice/
   definition: "One pass through the whole training set."
+- term: "estimator"
+  also: ["estimators"]
+  home: /ai/monte-carlo/estimating-by-sampling/
+  definition: "A recipe that turns samples into an estimate of a quantity. Because the samples are random, so is its answer."
+- term: "Euler-Maruyama method"
+  also: ["Euler-Maruyama"]
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "Simulating a randomly driven process in small time steps: add the drift times the step, plus noise scaled by the square root of the step."
+- term: "European option"
+  also: ["European"]
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "An option that can be exercised only at maturity."
 - term: "evaluation function"
   also: ["evaluation functions"]
   home: /ai/search/game-trees/
   definition: "A quick score for a game position, used when the search cannot reach the end of the game."
+- term: "event queue"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "The list of scheduled future events in a discrete-event simulation, kept in time order."
+- term: "evidence"
+  home: /ai/monte-carlo/bayesian-inference/
+  auto: false
+  definition: "The probability of the data under a model, averaged over the prior. It is the constant that turns prior times likelihood into a posterior."
+- term: "evidence lower bound"
+  also: ["ELBO"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "The quantity variational inference maximises. It is never larger than the log of the evidence, and the gap is how far the approximation is from the posterior."
+- term: "exercise boundary"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "The price level, at each date, beyond which exercising an option at once is better than waiting."
+- term: "exercise value"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "What an option pays if it is exercised right now."
+- term: "expected shortfall"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "The average loss in the worst cases, those beyond the value at risk."
 - term: "expected value"
   also: ["expected values"]
   home: /ai/math/probability/
@@ -509,6 +702,9 @@
   home: /ai/math/exponentials-and-logarithms/
   auto: false
   definition: "A function that multiplies by a fixed amount at every step, such as 2ˣ or eˣ."
+- term: "exponential distribution"
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "The distribution of the wait until the next event when events arrive at a steady rate with no memory."
 - term: "exposure"
   home: /ai/safety/privacy-and-memorisation/
   auto: false
@@ -545,10 +741,24 @@
 - term: "FID"
   home: /ai/neural-networks/gans/
   definition: "Fréchet inception distance: a score comparing statistics of generated and real images as seen by a pretrained network. Lower is better."
+- term: "filtering"
+  home: /ai/monte-carlo/particle-filters/
+  auto: false
+  definition: "Estimating the current hidden state of a system from all the measurements so far."
 - term: "fine-tune"
   also: ["fine-tuning", "fine-tunes"]
   home: /ai/llms/gpt-1-2-3/
   definition: "To train an already trained model a little further on a smaller, more specific dataset."
+- term: "finite difference"
+  also: ["finite differences"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "An estimate of a slope made by changing an input slightly and dividing the change in the output by the change in the input."
+- term: "flat Monte Carlo"
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "Choosing a move by running the same number of random play-outs after each option and picking the best average, with no tree."
+- term: "flaw of averages"
+  home: /ai/monte-carlo/simulating-systems/
+  definition: "The mistake of feeding average inputs to a model and expecting the average output."
 - term: "FLOP"
   also: ["FLOPs"]
   home: /ai/llms/advanced-pre-training/
@@ -570,6 +780,10 @@
 - term: "Fréchet distance"
   home: /ai/images/evaluating-image-models/
   definition: "The distance between two clouds of vectors, computed from their means and spreads. FID applies it to pictures."
+- term: "full conditional"
+  also: ["full conditionals"]
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "The distribution of one unknown given the data and the current values of every other unknown."
 - term: "fully sharded data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Distributing parameters, gradients and optimiser state across data replicas and collecting the weights as each layer needs them."
@@ -578,6 +792,10 @@
   home: /ai/math/functions-and-notation/
   auto: false
   definition: "A rule that takes an input and gives exactly one output. A model is a function with adjustable numbers inside."
+- term: "funnel"
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  auto: false
+  definition: "A posterior shape that is wide at one end and very narrow at the other, typical of hierarchical models and hard for any single step size."
 - term: "gate"
   also: ["gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -587,6 +805,10 @@
   also: ["GRU", "gated recurrent units"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "A simpler relative of the LSTM with one merged memory and two gates."
+- term: "Gaussian copula"
+  also: ["copula"]
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "A way to make quantities with any distributions move together: draw correlated normal values, then transform each one to the distribution wanted."
 - term: "GELU"
   home: /ai/neural-networks/choosing-layers/
   definition: "A smooth version of ReLU, used in many transformers."
@@ -610,6 +832,12 @@
 - term: "GenEval"
   home: /ai/images/evaluating-image-models/
   definition: "A test for text-to-image models in which a detector checks whether the requested things, counts, colours and positions are there."
+- term: "geometric Brownian motion"
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "The standard simple model of a share price: its logarithm follows Brownian motion with a steady drift, so the price stays positive and moves in percentages."
+- term: "Gibbs sampling"
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "Sampling several unknowns by redrawing each in turn from its distribution given the current values of all the others."
 - term: "Gini impurity"
   home: /ai/ml/trees-and-forests/
   definition: "A measure of how mixed the classes are in a group of examples: 0 when all are the same class."
@@ -641,6 +869,13 @@
   also: ["greedy decodings"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Generating by always taking the single most likely next item."
+- term: "greedy descent"
+  home: /ai/monte-carlo/simulated-annealing/
+  definition: "A search that accepts a move only when it improves the cost, and so stops at the first local minimum."
+- term: "Greeks"
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "The sensitivities of an option's price to its inputs, such as delta for the share price."
 - term: "grounding"
   also: ["groundings"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -650,6 +885,16 @@
   also: ["guardrails"]
   home: /ai/safety/guardrails/
   definition: "A separate check, outside the model, on what goes in or what comes out."
+- term: "Halton sequence"
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "A low-discrepancy sequence that uses a different prime base for each dimension."
+- term: "Hamiltonian"
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "The total energy of the simulated ball: potential energy from its position plus kinetic energy from its motion."
+- term: "Hamiltonian Monte Carlo"
+  also: ["HMC"]
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "A sampler that treats the unknowns as a ball rolling on a landscape, using gradients to make long moves that are almost always accepted."
 - term: "hash"
   also: ["hashs"]
   home: /ai/llms/training-data/
@@ -663,6 +908,14 @@
   home: /ai/transformers/attention/
   auto: false
   definition: "One attention operation among the several that run side by side in a layer."
+- term: "heavy tail"
+  also: ["heavy tails", "heavy-tailed", "fat tails", "fat-tailed"]
+  home: /ai/math/continuous-distributions/
+  definition: "Said of a distribution in which extreme values are rare but far more likely than a bell curve allows, so that a few of them can dominate an average."
+- term: "hedging"
+  home: /ai/monte-carlo/estimating-by-sampling/
+  auto: false
+  definition: "Holding an offsetting position so that a loss on one thing is matched by a gain on another."
 - term: "heuristic"
   also: ["heuristics"]
   home: /ai/search/a-star/
@@ -676,6 +929,10 @@
   also: ["hidden states"]
   home: /ai/neural-networks/recurrent-networks/
   definition: "A recurrent network's memory: a vector updated at each step that summarises what has been read so far."
+- term: "hierarchical model"
+  also: ["hierarchical models"]
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "A model in which the unknowns for separate groups are themselves drawn from a shared distribution that is also learned."
 - term: "hinge loss"
   home: /ai/ml/support-vector-machines/
   definition: "A loss that is zero for points safely on the right side of the margin and grows the further a point is on the wrong side."
@@ -695,6 +952,13 @@
   also: ["identity matrices"]
   home: /ai/math/vectors-and-matrices/
   definition: "The matrix that changes nothing: ones on the diagonal and zeros elsewhere."
+- term: "importance sampling"
+  home: /ai/monte-carlo/importance-sampling/
+  definition: "Drawing samples from a convenient distribution in place of the real one, and weighting each sample to correct for the swap."
+- term: "importance weight"
+  also: ["importance weights"]
+  home: /ai/monte-carlo/importance-sampling/
+  definition: "The factor that corrects a sample drawn from the proposal: how likely it was under the target divided by how likely under the proposal."
 - term: "imputation"
   also: ["imputations"]
   home: /ai/ml/preparing-data/
@@ -710,6 +974,11 @@
 - term: "instruction hierarchy"
   home: /ai/safety/prompt-injection/
   definition: "Ranks for the sources of text a model reads, developer above user above documents, so that it knows whom to follow when they disagree."
+- term: "integral"
+  also: ["integrals"]
+  home: /ai/math/continuous-distributions/
+  auto: false
+  definition: "The area under a curve, found by adding up height times width over thin strips."
 - term: "intersection over union"
   also: ["IoU"]
   home: /ai/images/detection-and-segmentation/
@@ -718,6 +987,14 @@
   home: /ai/math/vectors-and-matrices/
   auto: false
   definition: "The matrix that undoes another matrix. It exists only if no information was lost."
+- term: "inverse transform method"
+  also: ["inverse transform"]
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "Drawing from a distribution by pushing a uniform random number through the inverse of its cumulative distribution function."
+- term: "irreducible"
+  home: /ai/math/markov-chains/
+  auto: false
+  definition: "Said of a Markov chain in which every state can be reached from every other."
 - term: "Jaccard similarity"
   home: /ai/llms/training-data/
   definition: "The overlap of two sets: the number of items they share divided by the number either contains."
@@ -728,6 +1005,10 @@
   also: ["jailbreaks"]
   home: /ai/safety/what-can-go-wrong/
   definition: "A prompt by which a user gets a model to do what it was trained to refuse."
+- term: "joint distribution"
+  also: ["joint distributions"]
+  home: /ai/math/joint-distributions/
+  definition: "The probabilities of every combination of values of two or more quantities taken together."
 - term: "joint probability"
   also: ["joint probabilities"]
   home: /ai/math/probability/
@@ -739,6 +1020,9 @@
 - term: "k-means++"
   home: /ai/ml/clustering-and-pca/
   definition: "A way to pick starting centres for k-means that spreads them out over the data."
+- term: "Kalman filter"
+  home: /ai/monte-carlo/particle-filters/
+  definition: "The exact filter for systems with straight-line motion and bell-curve noise."
 - term: "kernel"
   also: ["kernels"]
   home: /ai/ml/support-vector-machines/
@@ -781,6 +1065,12 @@
   also: ["latent vectors"]
   home: /ai/neural-networks/gans/
   definition: "The vector of random numbers a generator turns into a sample. Different vectors give different samples."
+- term: "Latin hypercube sampling"
+  home: /ai/monte-carlo/variance-reduction/
+  definition: "Stratified sampling in many dimensions at once: each input's range is cut into slices and every slice is used exactly once."
+- term: "law of large numbers"
+  home: /ai/monte-carlo/estimating-by-sampling/
+  definition: "The fact that the average of more and more independent draws settles on the true mean."
 - term: "layer normalisation"
   also: ["layer normalisations"]
   home: /ai/transformers/transformer-architecture/
@@ -790,6 +1080,10 @@
   home: /ai/ml/preparing-data/
   auto: false
   definition: "Information about the test data, or about the answer, reaching the model during training. It makes results look better than they are."
+- term: "leapfrog"
+  also: ["leapfrog step", "leapfrog steps"]
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "The stepping rule Hamiltonian Monte Carlo uses to simulate motion: half a step of momentum, a full step of position, half a step of momentum."
 - term: "learning rate"
   also: ["learning rates"]
   home: /ai/math/gradient-descent/
@@ -799,6 +1093,9 @@
   home: /ai/math/softmax-and-likelihood/
   auto: false
   definition: "How probable a model makes the data that was actually seen."
+- term: "linear congruential generator"
+  home: /ai/monte-carlo/random-numbers/
+  definition: "The oldest common generator: multiply the state by a constant, add another, and keep the remainder."
 - term: "linear probe"
   also: ["linear probes"]
   home: /ai/images/self-supervised-vision/
@@ -827,10 +1124,18 @@
   also: ["logit"]
   home: /ai/math/softmax-and-likelihood/
   definition: "A model's raw scores before they are turned into probabilities."
+- term: "lognormal"
+  also: ["lognormal distribution"]
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "The distribution of a quantity whose logarithm follows a bell curve. It is positive and skewed to the right."
 - term: "long short-term memory"
   also: ["LSTM", "long short-term memories"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "A recurrent cell with a separate memory updated by addition and three gates that control what is kept, written and revealed."
+- term: "Longstaff–Schwartz method"
+  also: ["Longstaff–Schwartz", "Longstaff-Schwartz"]
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "Pricing an option with early exercise by simulation: working backwards, estimate the continuation value at each date by a regression across the simulated paths."
 - term: "look-alikes"
   also: ["look-alike"]
   home: /ai/safety/teaching-a-model-to-refuse/
@@ -843,11 +1148,30 @@
   also: ["loss masks"]
   home: /ai/llms/training-data/
   definition: "A marker saying which positions of a training example count toward the loss."
+- term: "low-discrepancy sequence"
+  also: ["low-discrepancy sequences"]
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "A sequence of points built to cover a space more evenly than random points do."
 - term: "margin"
   also: ["margins"]
   home: /ai/ml/support-vector-machines/
   auto: false
   definition: "The width of the gap between a classifier's boundary and the nearest training points."
+- term: "marginal distribution"
+  also: ["marginal distributions"]
+  home: /ai/math/joint-distributions/
+  definition: "The distribution of one quantity on its own, found by adding up a joint distribution over every value of the others."
+- term: "Markov chain"
+  also: ["Markov chains"]
+  home: /ai/math/markov-chains/
+  definition: "A system that moves between states at random, where the chances of the next state depend only on the current one."
+- term: "Markov chain Monte Carlo"
+  also: ["MCMC"]
+  home: /ai/monte-carlo/metropolis-hastings/
+  definition: "Sampling from a distribution by walking a Markov chain designed to have that distribution as its stationary one."
+- term: "Markov property"
+  home: /ai/math/markov-chains/
+  definition: "The rule that the future depends on the present state only, not on how the system got there."
 - term: "mask"
   also: ["masks"]
   home: /ai/math/numpy/
@@ -857,11 +1181,18 @@
   also: ["MAE"]
   home: /ai/images/self-supervised-vision/
   definition: "A network that learns to see by filling in the hidden three quarters of a picture."
+- term: "mass matrix"
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "The scaling Hamiltonian Monte Carlo applies to each direction, tuned so that the landscape looks equally steep every way."
 - term: "matrix"
   also: ["matrixs"]
   home: /ai/math/vectors-and-matrices/
   auto: false
   definition: "A grid of numbers with rows and columns. Multiplying a vector by a matrix turns it into another vector."
+- term: "maturity"
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "The date on which an option expires."
 - term: "maximum likelihood"
   home: /ai/math/softmax-and-likelihood/
   definition: "Choosing the parameters that make the observed data most probable. The same as minimising cross-entropy."
@@ -869,9 +1200,29 @@
   also: ["mean squared errors"]
   home: /ai/ml/linear-regression/
   definition: "The average of the squared differences between predictions and true values."
+- term: "median"
+  home: /ai/math/continuous-distributions/
+  definition: "The middle value: half the probability lies below it and half above."
 - term: "mel scale"
   home: /ai/multimodal/speech-and-sound/
   definition: "A scale for pitch that follows human hearing, with narrow bands for low tones and wide ones for high tones."
+- term: "memoryless"
+  home: /ai/math/continuous-distributions/
+  definition: "Said of a waiting time for which the wait still to come does not depend on how long you have already waited."
+- term: "Mersenne Twister"
+  home: /ai/monte-carlo/random-numbers/
+  definition: "A generator with a very long period, for many years the default in Python and other languages."
+- term: "Metropolis algorithm"
+  also: ["random-walk Metropolis"]
+  home: /ai/monte-carlo/metropolis-hastings/
+  definition: "A way to sample from a distribution known only up to a constant: propose a random move, always accept it if it goes uphill, and accept it with probability equal to the ratio of heights if it goes downhill."
+- term: "Metropolis-Hastings algorithm"
+  also: ["Metropolis-Hastings"]
+  home: /ai/monte-carlo/metropolis-hastings/
+  definition: "The Metropolis algorithm with a correction that allows lopsided proposals."
+- term: "Metropolis-within-Gibbs"
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "A Gibbs sampler in which an unknown with no convenient conditional is updated by a Metropolis step."
 - term: "micro-batch"
   also: ["micro-batches"]
   home: /ai/llms/advanced-pre-training/
@@ -897,6 +1248,9 @@
 - term: "mixed precision"
   home: /ai/images/pytorch/
   definition: "Computing in 16-bit numbers where that is safe, to save time and memory."
+- term: "mixing time"
+  home: /ai/math/markov-chains/
+  definition: "How many steps a Markov chain needs before its state is close to a draw from the stationary distribution, wherever it started."
 - term: "mixture of experts"
   also: ["expert", "experts"]
   home: /ai/frontier/mixture-of-experts/
@@ -919,9 +1273,30 @@
   home: /ai/math/gradient-descent/
   auto: false
   definition: "Keeping a running average of recent gradients and stepping along that, so descent does not zigzag."
+- term: "Monte Carlo control"
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Improving a policy by estimating action values from complete episodes and shifting the policy towards the best-looking actions."
+- term: "Monte Carlo method"
+  also: ["Monte Carlo methods", "Monte Carlo estimate"]
+  home: /ai/monte-carlo/estimating-by-sampling/
+  definition: "Estimating a quantity by writing it as an average, drawing random samples and averaging them."
+- term: "Monte Carlo prediction"
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Estimating the value of each state under a fixed policy by averaging the returns observed after visiting it."
+- term: "Monte Carlo standard error"
+  also: ["MCSE"]
+  home: /ai/monte-carlo/mcmc-diagnostics/
+  definition: "The standard error of an estimate computed from a chain, allowing for the correlation between its draws."
 - term: "Monte Carlo tree search"
   home: /ai/search/game-trees/
   definition: "Game-tree search that judges a move by playing many random or guided games from it."
+- term: "motion model"
+  home: /ai/monte-carlo/particle-filters/
+  definition: "The rule, with its noise, for how the hidden state changes from one step to the next."
+- term: "multi-armed bandit"
+  also: ["bandit", "bandits"]
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "The problem of choosing again and again among options with unknown payouts, balancing the best one so far against ones barely tried."
 - term: "multi-head attention"
   also: ["multi-head attentions"]
   home: /ai/transformers/transformer-architecture/
@@ -945,6 +1320,13 @@
   also: ["neural codecs"]
   home: /ai/multimodal/speech-and-sound/
   definition: "A pair of networks that turn sound into a few tokens per moment and back."
+- term: "No-U-Turn Sampler"
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "The form of Hamiltonian Monte Carlo used by default in modern libraries. It chooses the length of each trajectory itself, stopping when the path starts to turn back."
+- term: "non-centred parameterisation"
+  also: ["non-centred"]
+  home: /ai/monte-carlo/hamiltonian-monte-carlo/
+  definition: "Rewriting a hierarchical model so that the sampler works with standardised offsets in place of the group values, which removes the funnel."
 - term: "non-maximum suppression"
   home: /ai/images/detection-and-segmentation/
   definition: "Clearing up duplicate detections: keep the most confident box, drop the others that overlap it strongly, repeat."
@@ -967,10 +1349,24 @@
 - term: "nuisance hyperparameter"
   home: /ai/neural-networks/choosing-layers/
   definition: "A setting you do not care about but must tune separately for each candidate, or the comparison between them is unfair."
+- term: "null hypothesis"
+  home: /ai/monte-carlo/bootstrap/
+  definition: "The assumption that there is no real effect, against which a result is tested."
+- term: "off-policy"
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Said of learning about one policy from episodes generated by a different one."
+- term: "on-policy"
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Said of learning about the same policy that is generating the episodes."
 - term: "one-hot encoding"
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
   definition: "Representing a category as a list of zeros with a single 1 in the position for that category."
+- term: "option"
+  also: ["options"]
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "A contract that gives the right, without the duty, to buy or sell something at a fixed price on or before a fixed date."
 - term: "orthogonal"
   home: /ai/math/vectors/
   definition: "At right angles: the dot product is 0, so neither vector says anything about the other."
@@ -994,11 +1390,18 @@
   also: ["overfittings"]
   home: /ai/ml/learning-from-data/
   definition: "Fitting the training examples so closely, noise included, that the model does worse on new ones."
+- term: "p-value"
+  also: ["p-values"]
+  home: /ai/monte-carlo/bootstrap/
+  definition: "The probability of a result at least as extreme as the one seen, if there were truly no effect."
 - term: "padding"
   also: ["paddings"]
   home: /ai/neural-networks/lstm-and-gru/
   auto: false
   definition: "Filler added so that inputs of different sizes fit one array; the filler positions are then ignored."
+- term: "paired bootstrap"
+  home: /ai/monte-carlo/bootstrap/
+  definition: "Resampling whole matched pairs of measurements, so that whatever the pair shares cancels in the difference."
 - term: "parallel corpus"
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "A collection of sentences paired with their translations."
@@ -1011,11 +1414,30 @@
   also: ["partial derivatives"]
   home: /ai/math/derivatives-and-gradients/
   definition: "The slope for one input of a function while all its other inputs are held still."
+- term: "partial pooling"
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "Estimating each group partly from its own data and partly from all the groups, in proportions the data decide."
+- term: "particle filter"
+  also: ["particle filters"]
+  home: /ai/monte-carlo/particle-filters/
+  definition: "Tracking a hidden, changing state with a cloud of weighted guesses that are moved, reweighted by each new measurement and resampled."
 - term: "patch"
   also: ["patches", "patchs"]
   home: /ai/images/vision-transformers/
   auto: false
   definition: "A small square of an image, treated as one token."
+- term: "payoff"
+  also: ["payoffs"]
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "What a contract pays its holder at the end, as a function of what happened."
+- term: "PCG64"
+  also: ["PCG32"]
+  home: /ai/monte-carlo/random-numbers/
+  definition: "The generator NumPy uses by default: a linear congruential generator whose output is scrambled before it is returned."
+- term: "percentile interval"
+  home: /ai/monte-carlo/bootstrap/
+  definition: "A bootstrap confidence interval read straight from the percentiles of the resampled statistics."
 - term: "perceptron"
   also: ["perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
@@ -1026,16 +1448,31 @@
 - term: "perceptual loss"
   home: /ai/images/image-autoencoders/
   definition: "Comparing two pictures by the features a trained network sees in them, instead of pixel by pixel."
+- term: "period"
+  home: /ai/monte-carlo/random-numbers/
+  auto: false
+  definition: "How many numbers a generator produces before its stream repeats."
+- term: "permutation test"
+  also: ["permutation tests"]
+  home: /ai/monte-carlo/bootstrap/
+  definition: "A test of whether two groups differ: shuffle the group labels many times and see how often chance alone gives a difference as large as the real one."
 - term: "perplexity"
   also: ["perplexities"]
   home: /ai/transformers/language-models/
   definition: "The effective number of equally likely choices per token. Raise 2 to the mean loss in bits, or e to the mean loss in nats."
+- term: "pilot run"
+  home: /ai/monte-carlo/error-and-sample-size/
+  definition: "A small first run used to measure the spread, so that the size of the main run can be chosen."
 - term: "pipeline parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Splitting successive layers across workers so different batches can pass through different stages at the same time."
 - term: "plan-then-execute"
   home: /ai/safety/securing-agents/
   definition: "An agent design in which every step is fixed before any untrusted text is read."
+- term: "play-out"
+  also: ["play-outs", "playout", "playouts"]
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "A game played to the end from some position with quick, often random, moves."
 - term: "pointwise mutual information"
   also: ["pointwise mutual informations"]
   home: /ai/neural-networks/embeddings/
@@ -1043,6 +1480,14 @@
 - term: "poisoning"
   home: /ai/safety/poisoning-and-backdoors/
   definition: "Planting examples in the training data to change what the model learns."
+- term: "Poisson process"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "Events that arrive one at a time at a steady average rate, each independent of the others."
+- term: "policy"
+  also: ["policies"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  auto: false
+  definition: "The rule an agent follows to choose an action in each state."
 - term: "pooling"
   also: ["max pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1058,6 +1503,17 @@
 - term: "post-norm"
   home: /ai/transformers/transformer-architecture/
   definition: "Normalising after each addition to the residual stream, as in the original transformer."
+- term: "posterior"
+  also: ["posterior distribution", "posteriors"]
+  home: /ai/monte-carlo/bayesian-inference/
+  definition: "What you believe about an unknown after seeing the data: the prior reweighted by how well each value explains the data."
+- term: "posterior predictive check"
+  also: ["posterior predictive checks"]
+  home: /ai/monte-carlo/project-comparing-models/
+  definition: "Simulating new data from a fitted model and comparing it with the real data, to see whether the model could have produced it."
+- term: "posterior predictive distribution"
+  home: /ai/monte-carlo/bayesian-inference/
+  definition: "The distribution of new data, averaged over everything the posterior still allows for the unknowns."
 - term: "power law"
   also: ["power laws"]
   home: /ai/math/exponentials-and-logarithms/
@@ -1091,6 +1547,10 @@
   also: ["priority queues"]
   home: /ai/search/a-star/
   definition: "A collection that always hands back its lowest-cost item next."
+- term: "probability density function"
+  also: ["density function", "probability density"]
+  home: /ai/math/continuous-distributions/
+  definition: "The curve that describes a quantity able to take any value. The area under it between two values is the probability of landing between them."
 - term: "probability distribution"
   also: ["probability distributions"]
   home: /ai/math/probability/
@@ -1109,22 +1569,55 @@
   also: ["prompt injections"]
   home: /ai/llms/tools-and-agents/
   definition: "Text inside a document or tool result that is written to be mistaken for instructions."
+- term: "proposal"
+  also: ["proposal distribution"]
+  home: /ai/monte-carlo/importance-sampling/
+  auto: false
+  definition: "The distribution that samples are drawn from in place of the target, in importance sampling, rejection sampling and the Metropolis algorithm."
+- term: "pseudorandom number generator"
+  also: ["PRNG", "pseudorandom"]
+  home: /ai/monte-carlo/random-numbers/
+  definition: "A deterministic program that produces a stream of numbers which passes for random. The same seed gives the same stream."
+- term: "put option"
+  also: ["put"]
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "The right to sell at the strike price."
 - term: "QK-norm"
   home: /ai/transformers/transformer-architecture/
   definition: "Normalising queries and keys before their dot product so that attention scores cannot grow without limit."
+- term: "quantile"
+  also: ["quantiles", "percentile", "percentiles"]
+  home: /ai/math/continuous-distributions/
+  definition: "The value below which a given share of the probability lies. The 90th percentile is the quantile with 90% below it."
 - term: "quantisation"
   also: ["quantisations"]
   home: /ai/frontier/efficient-inference/
   definition: "Storing each weight in fewer bits by rounding it to one of a small number of levels."
+- term: "quasi-Monte Carlo"
+  also: ["QMC"]
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "Replacing random samples with points designed to fill the space evenly, which makes the error fall faster for smooth problems."
 - term: "query"
   also: ["queries"]
   home: /ai/transformers/attention/
   auto: false
   definition: "In attention, the vector a token uses to ask \"what am I looking for?\". It is compared with every key."
+- term: "R-hat"
+  also: ["split R-hat"]
+  home: /ai/monte-carlo/mcmc-diagnostics/
+  definition: "A diagnostic that compares the spread between chains with the spread within them. A value above 1.01 means the chains have not yet agreed."
 - term: "random forest"
   also: ["random forests"]
   home: /ai/ml/trees-and-forests/
   definition: "Many decision trees, each trained on a bootstrap sample and a random subset of features, voting together."
+- term: "random walk"
+  also: ["random walks"]
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "A path made by adding up independent random steps."
+- term: "randomised quasi-Monte Carlo"
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "Quasi-Monte Carlo with a random shift or scramble of the points, so that repeating it gives an error bar."
 - term: "rank"
   also: ["ranks"]
   home: /ai/math/rank-and-svd/
@@ -1168,9 +1661,22 @@
   also: ["regularisations"]
   home: /ai/ml/learning-from-data/
   definition: "Any change to training that discourages overfitting, usually by penalising large weights."
+- term: "reinforcement learning"
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Learning what to do from rewards received after acting, with no examples of correct answers."
+- term: "rejection sampling"
+  home: /ai/monte-carlo/sampling-from-distributions/
+  definition: "Drawing from a distribution by proposing points under an easy curve that covers it and keeping only those that fall under the target."
+- term: "relative error"
+  home: /ai/monte-carlo/error-and-sample-size/
+  definition: "The error as a fraction of the quantity being estimated."
 - term: "ReLU"
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "The activation function that passes positive numbers unchanged and turns negative ones to zero."
+- term: "reparameterisation trick"
+  also: ["reparameterisation"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "Writing a random draw as a fixed source of noise passed through a function of the parameters, so that gradients can flow through the draw."
 - term: "repetition penalty"
   also: ["repetition penalties"]
   home: /ai/transformers/sampling/
@@ -1199,6 +1705,16 @@
   also: ["RAG", "retrieval-augmented generations"]
   home: /ai/llms/retrieval-augmented-generation/
   definition: "Fetching relevant documents and placing them in the prompt so the model answers from them."
+- term: "return"
+  also: ["returns"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  auto: false
+  definition: "The total reward collected from a given point to the end of an episode."
+- term: "reward"
+  also: ["rewards"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  auto: false
+  definition: "The number an agent receives after an action, saying how good the outcome was."
 - term: "reward model"
   also: ["reward models"]
   home: /ai/llms/base-model-to-assistant/
@@ -1208,6 +1724,12 @@
   home: /ai/ml/linear-regression/
   auto: false
   definition: "Linear regression with a penalty on the squared size of the weights."
+- term: "risk-free rate"
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "The interest rate on a loan with no risk of default."
+- term: "risk-neutral pricing"
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "Pricing a contract as its discounted average payoff in an imagined world where every asset grows at the risk-free rate. The result is the cost of hedging the contract, not a forecast."
 - term: "RLHF"
   home: /ai/llms/base-model-to-assistant/
   definition: "Reinforcement learning from human feedback: improving a model using a reward model trained on people's preferences."
@@ -1249,6 +1771,10 @@
   also: ["scaling laws"]
   home: /ai/llms/gpt-1-2-3/
   definition: "A relationship fitted to experiments that estimates how performance changes with model size, training data or compute."
+- term: "score-function estimator"
+  also: ["REINFORCE"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "A way to estimate the gradient of an average outcome from sampled outcomes alone: weight the gradient of each sample's log-probability by its outcome."
 - term: "seed"
   also: ["seeded generator", "seeds"]
   home: /ai/math/numpy/
@@ -1266,14 +1792,27 @@
   also: ["self-consistencies"]
   home: /ai/frontier/reasoning-models/
   definition: "Sampling several answers to one question and taking the most common."
+- term: "self-normalised importance sampling"
+  home: /ai/monte-carlo/importance-sampling/
+  definition: "Importance sampling in which the weighted sum is divided by the sum of the weights, so that the target need only be known up to a constant."
 - term: "self-supervised learning"
   also: ["self-supervised", "self-supervised learnings"]
   home: /ai/neural-networks/embeddings/
   definition: "Learning where the answers are made from the data itself, such as hiding the next word and predicting it."
+- term: "sensitivity analysis"
+  home: /ai/monte-carlo/simulating-systems/
+  definition: "Finding which uncertain inputs drive most of the uncertainty in the output."
+- term: "sensor model"
+  home: /ai/monte-carlo/particle-filters/
+  definition: "The probability of each possible measurement given the true state."
 - term: "sequence to sequence"
   also: ["seq2seq", "sequence to sequences"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Turning one sequence into another, such as a sentence into its translation, with an encoder and a decoder."
+- term: "sequential Monte Carlo"
+  also: ["SMC"]
+  home: /ai/monte-carlo/particle-filters/
+  definition: "The general family of particle methods: a population of weighted samples moved through a sequence of distributions."
 - term: "shallow safety alignment"
   home: /ai/safety/teaching-a-model-to-refuse/
   definition: "Safety training that changed only the first few words of a reply, so that a model past those words carries on as if untrained."
@@ -1289,6 +1828,9 @@
 - term: "shingles"
   home: /ai/llms/training-data/
   definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
+- term: "shrinkage"
+  home: /ai/monte-carlo/gibbs-sampling/
+  definition: "The pull of each group's estimate towards the overall average, strongest for the groups with the least data."
 - term: "SigLIP"
   home: /ai/multimodal/images-and-text/
   definition: "An image-text model like CLIP, trained with one yes-or-no question for each pair."
@@ -1300,6 +1842,9 @@
   also: ["Swish"]
   home: /ai/neural-networks/choosing-layers/
   definition: "A smooth version of ReLU: the input multiplied by its own sigmoid. Also called Swish."
+- term: "simulated annealing"
+  home: /ai/monte-carlo/simulated-annealing/
+  definition: "A search that accepts some moves that make things worse, often at first and rarely later, so that it can escape poor local minima."
 - term: "singular value decomposition"
   also: ["SVD"]
   home: /ai/math/rank-and-svd/
@@ -1319,6 +1864,10 @@
   home: /ai/transformers/language-models/
   auto: false
   definition: "Reserving a little probability for events never seen in the training text."
+- term: "Sobol sequence"
+  also: ["Sobol"]
+  home: /ai/monte-carlo/quasi-monte-carlo/
+  definition: "The most widely used low-discrepancy sequence, built from binary digits and usable in hundreds of dimensions."
 - term: "soft margin"
   also: ["soft margins"]
   home: /ai/ml/support-vector-machines/
@@ -1331,6 +1880,10 @@
   also: ["sparse autoencoders"]
   home: /ai/frontier/interpretability-and-safety/
   definition: "A network trained to rewrite activations as a combination of a few items from a large dictionary of features."
+- term: "sparse reward"
+  also: ["sparse rewards"]
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "A reward that is zero almost always, which leaves a learner with nothing to follow."
 - term: "spectrogram"
   also: ["spectrograms"]
   home: /ai/multimodal/speech-and-sound/
@@ -1356,6 +1909,9 @@
   also: ["state-space models"]
   home: /ai/frontier/beyond-the-transformer/
   definition: "A sequence model that keeps a fixed-size running state and updates it with each token, in time proportional to the length."
+- term: "stationary distribution"
+  home: /ai/math/markov-chains/
+  definition: "The share of time a Markov chain spends in each state in the long run. One more step of the chain leaves it unchanged."
 - term: "steering"
   also: ["steerings"]
   home: /ai/frontier/interpretability-and-safety/
@@ -1365,6 +1921,10 @@
   also: ["stochastic gradient descents"]
   home: /ai/math/gradient-descent/
   definition: "Gradient descent where each step uses a mini-batch instead of the whole training set."
+- term: "stratified sampling"
+  also: ["strata"]
+  home: /ai/monte-carlo/variance-reduction/
+  definition: "Splitting the range of the randomness into slices and drawing a fixed number of samples from each."
 - term: "stratified split"
   also: ["stratified splits"]
   home: /ai/ml/evaluating-models/
@@ -1374,6 +1934,11 @@
   home: /ai/neural-networks/convolutional-networks/
   auto: false
   definition: "How many positions a convolution filter moves between one output and the next."
+- term: "strike"
+  also: ["strike price"]
+  home: /ai/monte-carlo/project-option-pricing/
+  auto: false
+  definition: "The fixed price at which an option lets its holder buy or sell."
 - term: "sub-agents"
   home: /ai/llms/tools-and-agents/
   definition: "Separate agent runs that a main agent starts for parts of a task, each with its own context."
@@ -1404,6 +1969,11 @@
 - term: "support vectors"
   home: /ai/ml/support-vector-machines/
   definition: "The training points that sit on the edge of the margin. They alone decide where the boundary goes."
+- term: "sweep"
+  also: ["sweeps"]
+  home: /ai/monte-carlo/gibbs-sampling/
+  auto: false
+  definition: "One pass of a Gibbs sampler that updates every unknown once."
 - term: "SwiGLU"
   home: /ai/frontier/modern-transformer-stack/
   definition: "The gated activation function used in the feed-forward networks of many current LLMs."
@@ -1426,10 +1996,19 @@
 - term: "taint tracking"
   home: /ai/safety/securing-agents/
   definition: "Keeping with every value a record of where it came from, and passing the record on to whatever is computed from it."
+- term: "target"
+  also: ["target distribution"]
+  home: /ai/monte-carlo/importance-sampling/
+  auto: false
+  definition: "The distribution you want samples from, or averages over."
 - term: "teacher forcing"
   also: ["teacher forcings"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Training a decoder by feeding it the correct previous item at each step, whatever it predicted itself."
+- term: "temporal-difference learning"
+  also: ["TD learning"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Updating a value estimate after every step, towards the reward plus the estimated value of the next state, without waiting for the episode to end."
 - term: "tensor parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Dividing the arithmetic of one layer across workers, for example by giving each worker part of a weight matrix."
@@ -1469,11 +2048,18 @@
   also: ["topological orders"]
   home: /ai/neural-networks/backpropagation/
   definition: "An ordering of a graph's nodes in which every node comes after the nodes it depends on."
+- term: "tornado chart"
+  home: /ai/monte-carlo/simulating-systems/
+  definition: "A bar chart of inputs ranked by how much each one moves the output, widest at the top."
 - term: "trace"
   also: ["traces"]
   home: /ai/llms/tools-and-agents/
   auto: false
   definition: "The full record of one agent run: every message, tool call and result."
+- term: "trace plot"
+  also: ["trace plots"]
+  home: /ai/monte-carlo/mcmc-diagnostics/
+  definition: "A plot of a chain's value at every step, the first thing to look at after sampling."
 - term: "training cutoff"
   also: ["training cutoffs"]
   home: /ai/llms/gpt-1-2-3/
@@ -1485,6 +2071,9 @@
 - term: "transfer learning"
   home: /ai/neural-networks/convolutional-networks/
   definition: "Starting from a network trained on a large general dataset and adapting it to a smaller, specific one."
+- term: "transition matrix"
+  home: /ai/math/markov-chains/
+  definition: "The table that defines a Markov chain: row i holds the probabilities of moving from state i to each state."
 - term: "translation equivariance"
   also: ["translation equivariances"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1494,6 +2083,14 @@
   home: /ai/math/numpy/
   auto: false
   definition: "Swapping an array's rows and columns."
+- term: "trial"
+  also: ["trials"]
+  home: /ai/monte-carlo/simulating-systems/
+  auto: false
+  definition: "One run of a simulation from start to finish with one set of random inputs."
+- term: "triangular distribution"
+  home: /ai/monte-carlo/simulating-systems/
+  definition: "A distribution described by a lowest, a most likely and a highest value, used when an expert can give only those three."
 - term: "trigger"
   also: ["triggers"]
   home: /ai/safety/poisoning-and-backdoors/
@@ -1509,6 +2106,18 @@
 - term: "U-Net"
   home: /ai/images/detection-and-segmentation/
   definition: "An hourglass network that shrinks a picture and enlarges it again, with bridges that carry fine detail across."
+- term: "UCB1"
+  also: ["upper confidence bound"]
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "A bandit rule: pick the option with the highest average plus a bonus that shrinks as the option is tried more."
+- term: "UCT"
+  home: /ai/monte-carlo/monte-carlo-tree-search/
+  definition: "UCB1 applied at every node of a search tree. It is the selection rule of standard Monte Carlo tree search."
+- term: "unbiased"
+  also: ["biased estimator"]
+  home: /ai/monte-carlo/error-and-sample-size/
+  auto: false
+  definition: "Said of an estimator whose average over many repeats equals the true value."
 - term: "underfitting"
   also: ["underfittings"]
   home: /ai/ml/learning-from-data/
@@ -1517,6 +2126,9 @@
   also: ["unembeddings"]
   home: /ai/transformers/transformer-architecture/
   definition: "The final step that turns a token's vector back into a score for every word in the vocabulary."
+- term: "uniform distribution"
+  home: /ai/math/continuous-distributions/
+  definition: "A distribution in which every value in a range is equally likely."
 - term: "uniform sampling"
   home: /ai/multimodal/video/
   definition: "Taking frames from a video at a fixed rate, whatever happens in it."
@@ -1542,6 +2154,9 @@
   home: /ai/transformers/attention/
   auto: false
   definition: "In attention, the vector a token hands over when another token attends to it."
+- term: "value at risk"
+  home: /ai/monte-carlo/project-early-exercise-and-risk/
+  definition: "The loss that will be exceeded only with a small stated probability over a stated period."
 - term: "vanishing gradient"
   also: ["vanishing gradients"]
   home: /ai/neural-networks/recurrent-networks/
@@ -1554,6 +2169,9 @@
   also: ["VAE", "variational autoencoders"]
   home: /ai/images/image-autoencoders/
   definition: "An autoencoder that encodes each input as a small cloud instead of a point, so its hidden space has no holes."
+- term: "variational inference"
+  home: /ai/monte-carlo/monte-carlo-gradients/
+  definition: "Approximating a posterior by choosing, through optimisation, the closest member of a simple family of distributions."
 - term: "vector"
   also: ["vectors"]
   home: /ai/math/vectors/
@@ -1587,14 +2205,23 @@
   home: /ai/neural-networks/embeddings/
   auto: false
   definition: "The fixed list of words or tokens a model knows."
+- term: "volatility"
+  home: /ai/monte-carlo/project-option-pricing/
+  definition: "The size of an asset's random price swings, quoted as the standard deviation of its yearly return."
 - term: "warm-up"
   also: ["warmup"]
   home: /ai/transformers/transformer-architecture/
   definition: "Raising the learning rate gradually from near zero over the first steps of training."
+- term: "warm-up period"
+  home: /ai/monte-carlo/simulating-processes/
+  definition: "The start of a simulation run, thrown away because the system had not yet reached its typical behaviour."
 - term: "weight decay"
   also: ["weight decays"]
   home: /ai/neural-networks/training-in-practice/
   definition: "Shrinking every weight slightly at each step, a form of regularisation."
+- term: "weight degeneracy"
+  home: /ai/monte-carlo/particle-filters/
+  definition: "The collapse in which nearly all the weight ends up on a handful of particles."
 - term: "weight sharing"
   also: ["weight sharings"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1627,3 +2254,7 @@
   also: ["muP"]
   home: /ai/neural-networks/choosing-layers/
   definition: "Maximal update parametrisation: scaling starting weights and learning rates with layer width so that settings tuned on a small network suit a large one."
+- term: "ε-greedy"
+  also: ["epsilon-greedy"]
+  home: /ai/monte-carlo/reinforcement-learning/
+  definition: "Choosing the best-looking action most of the time and a random one with small probability ε, so that every action keeps being tried."

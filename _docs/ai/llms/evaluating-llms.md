@@ -161,7 +161,7 @@ def interval(values: np.ndarray, rng: np.random.Generator, draws: int = 5000) ->
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 ```
 
-You have one test set and want to know how much the score would move on another. You cannot get another, so imitate it: draw `n` values from your own results, with repeats allowed, and take the average. Do that 5,000 times. The middle 95% of those averages is the interval. This is the **bootstrap**.
+You have one test set and want to know how much the score would move on another. You cannot get another, so imitate it: draw `n` values from your own results, with repeats allowed, and take the average. Do that 5,000 times. The middle 95% of those averages is the interval. This is the **bootstrap**. [The Bootstrap](/ai/monte-carlo/bootstrap/) says why it works and where it fails, and [Project: Comparing Two Models](/ai/monte-carlo/project-comparing-models/) carries the comparison of two models further.
 
 `rng.integers(0, n, (draws, n))` picks all the resamples at once, one per row, and `np.percentile` reads off the 2.5% and 97.5% points.
 

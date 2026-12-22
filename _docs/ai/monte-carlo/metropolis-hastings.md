@@ -33,7 +33,7 @@ So the question for this page: **given only a function that returns a height pro
 
 ### Step 1: Design a chain backwards
 
-The [Markov Chains](/ai/math/markov-chains/) page went from a transition table to its stationary distribution: where the chain spends its time in the long run. This page goes the other way. You are given the long-run distribution you want, and you have to invent a chain that has it.
+The [Markov Chains](/ai/math/markov-chains/) page went from a transition table to its stationary distribution: where the chain spends its time in the long run. This page goes the other way. You are given the long-run distribution you want, and you have to invent a chain that has it. Sampling by walking such a chain is called **Markov chain Monte Carlo**, or **MCMC**, and it is the subject of this page and the three after it.
 
 Start with the smallest example that shows everything. Five states in a row, with target weights
 
