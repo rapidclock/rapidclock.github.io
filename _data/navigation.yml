@@ -247,6 +247,11 @@
       url: /ai/search/constraint-satisfaction/
     - title: Game Trees
       url: /ai/search/game-trees/
+  - title: Monte Carlo Methods
+    url: /ai/monte-carlo/
+    children:
+    - title: Estimating by Sampling
+      url: /ai/monte-carlo/estimating-by-sampling/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

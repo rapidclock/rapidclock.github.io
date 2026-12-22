@@ -4274,3 +4274,44 @@ zhai-2023:
   read: |-
     Section 3 has the loss in a few lines of pseudocode. Then the figure of accuracy against batch size.
   tracks: [ai]
+
+metropolis-1949:
+  title: "The Monte Carlo Method"
+  authors: "Nicholas Metropolis and Stanislaw Ulam"
+  year: 1949
+  venue: "Journal of the American Statistical Association"
+  url: "https://doi.org/10.1080/01621459.1949.10483310"
+  why: "The paper that named the method and said what it is for: problems with too many parts for exact calculation and too few for the laws of large crowds."
+  tier: landmark
+  problem: |-
+    Mathematical physics had two toolkits. Classical mechanics follows a few bodies exactly with differential equations. Statistical mechanics describes enormous numbers of particles by their averages. The authors point at what falls between: an "intermediate situation" with too many interacting parts to solve and too much structure to average away. A chain reaction, a shower of cosmic-ray particles, or simply the odds of winning a game of solitaire were all out of reach.
+  idea: |-
+    Do not solve the equations. Play the process out many times with random numbers and count. The paper introduces this with solitaire, where computing the chance of success is "a completely intractable task" and laying out many games is easy.
+
+    Its second example is the one that explains why the method lasts. To find the volume of a region in twenty-dimensional space, a grid with ten points along each axis needs 10^20 points, far too many to check. Random points, tested one by one for being inside, give the volume to within a few per cent from a number of points that does not depend on the twenty. The third example follows a cascade of particles, which is a Markov chain too large for matrix arithmetic, by simulating individual histories.
+
+    The paper says plainly that the new electronic computers suit the method, that they can make their own random numbers arithmetically, and that many machines could work on one problem independently in parallel.
+  impact: |-
+    It gave the method its name and its first public statement, and within a decade Monte Carlo was a standard tool in physics and spreading into statistics, finance and engineering. The authors are frank about what they could not do: say how large the error of a finite sample is. Error bars, and the techniques for shrinking them, were the work of the next ten years and of the next few pages of this section.
+  read: |-
+    It is seven pages with almost no formulas and can be read in a quarter of an hour. The solitaire and volume examples are on the second and third pages. The closing pages, on equations of the Schrödinger type, can be skipped.
+  tracks: [ai]
+
+eckhardt-1987:
+  title: "Stan Ulam, John von Neumann, and the Monte Carlo Method"
+  authors: "Roger Eckhardt"
+  year: 1987
+  venue: "Los Alamos Science, Special Issue"
+  url: "https://mcnp.lanl.gov/pdf_files/Article_1987_LAS_Eckhardt_131--141.pdf"
+  why: "The history, with the original documents: Ulam's solitaire question, von Neumann's letter laying out the first computer simulation, and the first two sampling tricks."
+  problem: |-
+    The 1949 paper describes the method but not where it came from or how it was first made to run. Much of that was in letters and laboratory reports that stayed out of view for decades.
+  idea: |-
+    The article reproduces the sources. Ulam recalls that the idea came "in 1946 as I was convalescing from an illness and playing solitaires", and that he quickly connected it to neutrons moving through material. It then shows von Neumann's letter of March 1947 to Robert Richtmyer, which sets out a complete neutron calculation for the ENIAC computer and estimates that following 100 neutrons through 100 collisions each would "take about 5 hours".
+
+    Two techniques from that correspondence are still taught: turning uniform random numbers into any other distribution by inverting its cumulative curve, and von Neumann's acceptance-rejection method for the cases where that cannot be done.
+  impact: |-
+    It is the standard reference for the method's origins. The first simulations ran on ENIAC in the spring of 1948, and the letter's outline (give each particle a position and a velocity, draw its next collision, decide by a random number what the collision does) is still how particle transport codes work.
+  read: |-
+    Eleven pages for a general reader. Figure 2 shows the decisions that make up one neutron's history, and Figure 4 illustrates acceptance-rejection; both are worth a look before [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/).
+  tracks: [ai]

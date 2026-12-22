@@ -6,6 +6,7 @@ root: /ai/
 columns:
   - { id: math, title: "The Maths Toolkit" }
   - { id: search, title: "Classical AI: Search and Games" }
+  - { id: monte-carlo, title: "Monte Carlo Methods" }
   - { id: ml, title: "Classical Machine Learning" }
   - { id: neural-networks, title: "Neural Networks" }
   - { id: transformers, title: "Transformers" }
