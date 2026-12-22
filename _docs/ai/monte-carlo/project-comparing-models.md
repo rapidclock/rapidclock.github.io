@@ -41,7 +41,7 @@ So the four-point gap is really this: of 200 questions that tell the models apar
 
 ### Step 2: An error bar on the difference
 
-Start with what [Resampling](/ai/monte-carlo/bootstrap/) taught: resample the questions with replacement, recompute the difference, repeat, and look at the spread.
+Start with what [The Bootstrap](/ai/monte-carlo/bootstrap/) taught: resample the questions with replacement, recompute the difference, repeat, and look at the spread.
 
 ```text
   bootstrap, separate resamples   : standard error 2.72%, 95% interval -1.3% to +9.3%, share of resamples with B ahead 92.3%
@@ -51,7 +51,7 @@ Start with what [Resampling](/ai/monte-carlo/bootstrap/) taught: resample the qu
 
 The first line resamples the two models' results separately, as though they had been tested on different questions. The second resamples questions and keeps each question's pair of results together. Pairing gives the smaller error, 2.4 points against 2.7, because a question that is hard for A is usually hard for B, and that shared difficulty cancels in the difference.
 
-The paired interval runs from −0.5 to +8.7 points. It includes zero, barely. In 95% of the resamples B is ahead.
+The paired interval runs from −0.5 to +8.7 points. It includes zero, barely. In 95% of the resamples B is ahead. Strictly that is a share of resamples, not a probability that B is better, and [The Bootstrap](/ai/monte-carlo/bootstrap/) warned against reading it as one. Here it agrees with one: a Bayesian analysis of 112 wins in 200 with a flat prior gives a probability of 0.955 that B's true share is above a half.
 
 The third line is the [permutation test](/ai/monte-carlo/bootstrap/) for paired data. If the two models were interchangeable, then on each split question it would be a toss-up which model was the one that got it right. Flip those signs at random many times and see how often the gap is as large as the one observed: about one time in ten.
 
@@ -91,6 +91,8 @@ There is a second trap, worse than small samples. Twelve categories give twelve 
 
 The overall comparison raises a false alarm 4% of the time, as a 5% test should. But in a quarter of those benchmarks, at least one category shows a "significant" difference between two identical models. Anyone who scans a breakdown for the interesting rows will find some, whatever the truth.
 
+The usual quick fix is to demand much stronger evidence from each category: p below 0.05/12 in place of 0.05, which is called the Bonferroni correction. It stops the false alarms. It also gives no estimates, and it has no way to use the small categories at all.
+
 What is needed is a way to estimate every category's difference that uses the small categories without being fooled by them.
 
 ### Step 4: Three ways to treat the categories
@@ -103,7 +105,7 @@ What is needed is a way to estimate every category's difference that uses the sm
 
 That third option is a **hierarchical model**, the kind [Gibbs Sampling](/ai/monte-carlo/gibbs-sampling/) fitted to the eight schools. Each category's estimate is pulled towards the overall average, and the pull is strongest where the category has least data of its own. The pulling is called **shrinkage**.
 
-Written out, with δ for a category's edge in log odds:
+Written out, with δ for a category's edge in log odds. The odds of an event with probability p are p/(1 − p), and the **log odds** are the logarithm of that, a number that can be anything from very negative to very positive. The **sigmoid**, 1/(1 + e^(−x)), turns log odds back into a probability: 0 is 50%, 0.25 is 56%, 0.5 is 62%, 1 is 73% and 2 is 88%.
 
 ```text
 in category c, B wins each split question with probability  sigmoid(delta_c)
@@ -112,7 +114,7 @@ mu       ~  Normal(0, 1)               prior: the average edge is probably modes
 tau      ~  HalfNormal(0.5)            prior: categories probably differ by less than a log-odds unit
 ```
 
-The first line is the likelihood, and it uses only the split questions. The sigmoid turns log odds into a probability: an edge of 0 means B wins half of the split questions, and +0.25 means 56%.
+The first line is the likelihood, and it uses only the split questions. An edge of 0 means B wins half of the split questions, and +0.25 means 56%. HalfNormal(0.5) is a bell curve centred on 0 with spread 0.5, keeping only the positive half, since a spread cannot be negative.
 
 There are 14 unknowns: μ, τ and twelve δ's. A grid is out of the question, there is no formula, and this is exactly the situation [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) said leads to Monte Carlo.
 
@@ -120,15 +122,46 @@ There are 14 unknowns: μ, τ and twelve δ's. A grid is out of the question, th
 
 Two preparations from [Hamiltonian Monte Carlo](/ai/monte-carlo/hamiltonian-monte-carlo/). Sample log τ in place of τ, so that every unknown ranges over all real numbers. And write each δ as μ + τ × η with η a standard normal, the *non-centred* form that removed the funnel on that page. The gradient of the log posterior is a few lines of calculus, given in the build.
 
-Then run four chains from scattered starting points, and before looking at any answer, run the checks from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/). For comparison, a random-walk Metropolis sampler gets the same amount of computing.
+Then run four chains from scattered starting points, and before looking at any answer, run the checks from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/). For comparison, a random-walk Metropolis sampler gets the same amount of computing, with its step tuned to accept about 30% of its moves, inside the band the Metropolis page recommended.
 
 ```text
 sampling the hierarchical model: 4 chains, 2,000 draws each, the same number of posterior evaluations
-  HMC          worst R-hat 1.001; effective draws: smallest 2,498, for mu 8,000, for log tau 2,498
-  random walk  worst R-hat 1.025; effective draws: smallest 192, for mu 680, for log tau 192
+  HMC          worst R-hat 1.001; effective draws: smallest 2,505, for mu 8,261, for log tau 2,505; moves accepted, per chain: 94%, 93%, 93%, 93%
+  random walk  worst R-hat 1.016; effective draws: smallest 319, for mu 1,533, for log tau 319; moves accepted, per chain: 30%, 29%, 28%, 30%
 ```
 
-HMC passes: R-hat is 1.001, under the 1.01 threshold, and the least well sampled unknown has 2,498 effective draws, well over 400. The random walk fails both tests on the same budget, with R-hat 1.025 and 192 effective draws for log τ. Its answers might be roughly right, and you would have no grounds for saying so.
+HMC passes: R-hat is 1.001, under the 1.01 threshold, and the least well sampled unknown has 2,505 effective draws, well over 400. It accepts 93% of its moves in every chain, so no chain is stuck. (The 8,261 for μ is more than the 8,000 draws stored. That is the antithetic effect from the HMC page, not an error.)
+
+The random walk fails both tests on the same budget, with R-hat 1.016 and 319 effective draws for log τ, an eighth of HMC's. Its answers might be roughly right, and you would have no grounds for saying so.
+
+**What a failed run looks like.** This posterior has a trap that the diagnostics are there to catch. In `hmc`, start the chains further out: change `rng.normal(0, 0.5, ...)` to `rng.normal(0, 1.5, ...)`. Two of the four chains now start with a large τ, where the slopes are too steep for this step size. Every move they propose is rejected, and they never leave their starting points: the output shows acceptance of 0%, 93%, 93% and 0%. R-hat is 5.9. And the effective sample size still prints 2,480, because it measures the wandering inside each chain, and a chain that never moves contributes nothing to it. Three lessons. Look at R-hat first: an effective sample size means nothing until R-hat has passed. Look at the acceptance of each chain, not the average. And when R-hat is far above 1, look for a chain that never moved before suspecting anything subtler. Libraries avoid this trap by adapting the step size during warm-up, which this sampler does not do.
+
+**The same model in a library.** In practice you would not write the sampler. This is the whole model in PyMC, run here with PyMC 6.5.
+
+```text
+import pymc as pm
+import arviz as az
+
+with pm.Model():
+    mu = pm.Normal("mu", 0, 1)
+    tau = pm.HalfNormal("tau", 0.5)
+    eta = pm.Normal("eta", 0, 1, shape=12)                 # non-centred, as above
+    delta = pm.Deterministic("delta", mu + tau * eta)
+    pm.Binomial("wins", n=pairs, p=pm.math.sigmoid(delta), observed=wins)
+    draws = pm.sample(chains=4, target_accept=0.9)         # NUTS, with warm-up that adapts the step size
+
+print(az.summary(draws, var_names=["mu", "tau"]))
+print(int(draws["sample_stats"]["diverging"].sum()), "divergences")
+```
+
+```text
+      mean     sd eti89_lb eti89_ub ess_bulk ess_tail r_hat mcse_mean mcse_sd
+mu   0.261  0.189    -0.03     0.57     2511     1967  1.00    0.0038  0.0039
+tau   0.33  0.226    0.037     0.74     1286     1951  1.00    0.0061  0.0035
+0 divergences
+```
+
+Every column is something this section built. `mean` and `sd` describe the posterior. `eti89` is an interval holding the middle 89% of the draws, this library's default level. `ess_bulk` and `ess_tail` are effective sample sizes for the centre and for the tails, `r_hat` is R-hat, and `mcse_mean` is the Monte Carlo standard error of the mean. `target_accept` is the request for a smaller step that the HMC page used against divergences, and the last line counts them. The answers agree with the hand-written sampler's below: 0.26 for μ and about 0.34 for τ.
 
 ### Step 6: The answers
 
@@ -176,18 +209,24 @@ translation        3 : 5    -0.45     +0.10   (-0.59 to +0.65)          0.67    
 science            2 : 3    -0.34     +0.16   (-0.52 to +0.74)          0.72        +0.54
 law                4 : 0    +2.20     +0.48   (-0.10 to +1.37)          0.91        +0.29
 medicine           1 : 3    -0.85     +0.10   (-0.69 to +0.70)          0.68        +0.02
-typical error against the truth: raw 0.935, model 0.252; true value inside the 90% interval in 11 of 12 categories
+typical error against the truth: raw 0.935, one number for every category (+0.24) 0.197, model 0.252; true value inside the model's 90% interval in 11 of 12 categories
 ```
 
-Logic puzzles went from a raw +2.27 to +0.73. The model does not believe that one category has an edge ten times the others' on the strength of fifteen questions, and it is right not to: the true value was +0.09. Law's 4 to 0 became +0.48 against a truth of +0.29. And medicine, the feared regression, went from −0.85 to +0.10 with a 68% probability that B is *better*. The truth was +0.02. There was never a regression in medicine.
+Logic puzzles went from a raw +2.27 to +0.73. The model does not believe that one category has an edge ten times the others' on the strength of fifteen questions. It still thinks B is better there, with probability 0.98, but by far less than the raw figure.
+
+Here even that is wrong, and it is worth seeing why. The true value was +0.09, and 14 wins in 15 from an edge that small is a run of luck with odds of about one in a thousand. With twelve categories, something that unlucky turns up in about one benchmark in a hundred, and no method can see through it. On real data you would have no truth column, and the right reading of this row would be "probably a real edge, much smaller than it looks". The model's intervals are honest on average, not every time.
+
+Law's 4 to 0 became +0.48 against a truth of +0.29. And medicine, the feared regression, went from −0.85 to +0.10 with a 68% probability that B is *better*. The truth was +0.02. There was never a regression in medicine.
 
 The last line is the test that only a simulation allows. Against the true values, the raw estimates are off by 0.94 on average and the model's by 0.25. The model's 90% intervals contain the truth in 11 of 12 categories. (The miss is logic puzzles, where the data were so extreme that even the shrunk interval sits just above the truth. A 90% interval should miss about one time in ten.)
 
-Shrinkage is not a trick for making results look tidy. It gives *more accurate* estimates for every category at once, which is the surprising result Charles Stein proved in the 1950s.
+The same line scores the complete pooling of Step 4: one number, +0.24, for every category. It is off by 0.20, slightly *better* than the model. That is not a fluke of this benchmark. Over 120 other benchmarks drawn from the same generator, the typical errors were 0.62 for the raw estimates, 0.27 for one number everywhere and 0.26 for the model. The model beat the raw estimates every time and beat pooling about two times in three. With true edges this alike and categories this small, pooling and the model are about equally accurate. So what the model adds is not accuracy over pooling. It adds an interval for each category, a probability for each, and the ability to let a category stand apart when its data insist, which complete pooling can never do.
+
+Shrinkage is not a trick for making results look tidy. It gives a smaller total error across the categories taken together, which is the surprising result Charles Stein proved in the 1950s. It does not promise to improve every single one: algebra and geometry, whose raw figures happened to land near the truth, were both moved away from it.
 
 ### Step 8: Does the model fit?
 
-A posterior is only as good as its model. [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) introduced the **posterior predictive check**: generate fake data from the fitted model and see whether the real data look like it.
+A posterior is only as good as its model. [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) introduced the posterior predictive distribution: what the fitted model expects new data to look like. A **posterior predictive check** uses it to test the model: generate fake data from the fitted model and see whether the real data look like it.
 
 The feature to check is the one the hierarchical structure is supposed to capture: how much B's win share varies across categories.
 
@@ -205,8 +244,8 @@ What should the team do?
 
 - **B is probably better overall**, with probability 0.92 to 0.95 depending on the question, by an amount that could be anywhere from zero to nine points.
 - **There is no evidence of a regression in any category.** Every category's probability that B is better is above one half.
-- **The striking category results are mostly noise**, and should not go in a report.
-- **If the decision needs more certainty, the benchmark is too small**, and the calculation from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) says by how much. The comparison rests on 200 split questions with B winning 56%. The standard error of that share is √(0.25/200) = 3.5 points, and the gap from 50% is 6 points, 1.7 standard errors. For 3 standard errors the benchmark needs about (3/1.7)² ≈ 3 times as many questions.
+- **Law and medicine are noise. Logic puzzles is probably a real edge, far smaller than the raw +32 points.** Report it with its interval, and test it on more questions before relying on it.
+- **If the decision needs more certainty, the benchmark is too small**, and the calculation from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) says by how much. The comparison rests on 200 split questions with B winning 56%. The standard error of that share is √(0.25/200) = 3.5 points, and the gap from 50% is 6 points, 1.7 standard errors. For 3 standard errors the benchmark needs about (3/1.7)² ≈ 3 times as many questions, if the true share is the observed 56%. Treat that as a minimum. An observed edge that has just caught your eye is more often an overestimate than an underestimate.
 
 That is a decision memo a team can act on, and nothing in it is "four points, ship it".
 
@@ -234,7 +273,7 @@ That is a decision memo a team can act on, and nothing in it is "four points, sh
 - **"Four points on 600 questions is obviously significant."** The comparison rests on the 200 questions that split the models, and 112 against 88 is within reach of chance.
 - **"Treat the two scores as independent."** They were measured on the same questions. Ignoring the pairing throws away accuracy, and with strongly correlated models it throws away most of it.
 - **"The category breakdown shows where B is better."** With twelve categories, identical models show a "significant" category a quarter of the time.
-- **"Shrinkage biases the estimates."** Each one is biased towards the average, and the set as a whole is closer to the truth, here by a factor of nearly four.
+- **"Shrinkage biases the estimates."** Each one is biased towards the average, and the set as a whole is closer to the truth, here by a factor of nearly four, and typically by more than two.
 - **"P(B is better) is one number."** It depends on whether you mean on this benchmark, on average across categories, or on something new.
 - **"The sampler ran, so the posterior is right."** The random walk ran too. Only the diagnostics distinguish the two.
 - **"A p-value of 0.10 means B is no better."** It means the evidence is modest. The best estimate is still that B is ahead.
@@ -255,9 +294,21 @@ The twelve categories of this project. Grey dots are the raw estimates with a ba
 
 **What you will have at the end.** A simulated benchmark with known truth, paired and unpaired bootstrap intervals, a sign-flip permutation test, an experiment measuring false alarms in category breakdowns, a hierarchical model with its gradient, HMC and random-walk samplers run side by side with R-hat and effective sample size, shrunk category estimates scored against the truth, and a posterior predictive check.
 
-**Before you start.** The bootstrap and the permutation test from [Resampling](/ai/monte-carlo/bootstrap/), priors and posteriors from [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), the leapfrog sampler from [Hamiltonian Monte Carlo](/ai/monte-carlo/hamiltonian-monte-carlo/), and R-hat and effective sample size from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/).
+**Before you start.** The bootstrap and the permutation test from [The Bootstrap](/ai/monte-carlo/bootstrap/), priors and posteriors from [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), the leapfrog sampler from [Hamiltonian Monte Carlo](/ai/monte-carlo/hamiltonian-monte-carlo/), and R-hat and effective sample size from [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/).
 
 ### Build 1: A benchmark with a known truth
+
+Every later build uses these lines, which open the complete program. Inside `main`, `rng = np.random.default_rng(0)` is the generator and `category, a, b, truth = make_benchmark()` is the data.
+
+```python
+import math
+
+import numpy as np
+
+CATEGORIES = ["arithmetic", "algebra", "geometry", "Python", "SQL", "logic puzzles",
+              "reading", "summaries", "translation", "science", "law", "medicine"]
+SIZES = [120, 100, 80, 60, 50, 40, 40, 30, 30, 20, 15, 15]
+```
 
 ```python
 def make_benchmark(seed: int = 3, edge: float = 0.15, edge_spread: float = 0.25):
@@ -273,6 +324,8 @@ def make_benchmark(seed: int = 3, edge: float = 0.15, edge_spread: float = 0.25)
 ```
 
 Each category has its own base difficulty and its own true edge for B, drawn around +0.15 with a spread of 0.25. Each question has a difficulty of its own that affects both models, which is what makes their results correlated.
+
+B's edge is added to its log odds of answering correctly. A line of algebra shows that the log odds of B being the winner of a *split* question are then exactly that edge, whatever the question's difficulty: P(only B right) / P(only A right) = [p_b(1 − p_a)] / [p_a(1 − p_b)] = e^edge. That is why the model's δ, which is about split questions, can be marked against `advantage`.
 
 ### Build 2: Resampling
 
@@ -340,12 +393,12 @@ With δ = μ + τη, the log-likelihood's slope with respect to each δ is (B's 
 ### Build 5: Two samplers
 
 ```python
-def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, leaps: int = 16) -> np.ndarray:
-    """Hamiltonian Monte Carlo, all chains advanced together. Returns draws of shape (chains, draws, dim)."""
+def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, leaps: int = 16):
+    """Hamiltonian Monte Carlo, all chains advanced together. Returns draws of shape (chains, draws, dim), and each chain's acceptance rate."""
     dim = 2 + len(wins)
-    q = rng.normal(0, 1, (chains, dim))
+    q = rng.normal(0, 0.5, (chains, dim))                  # scattered starts, but not so far out that a chain cannot move
     logp, grad = log_posterior(q, wins, pairs)
-    out = np.zeros((chains, draws, dim))
+    out, accepted = np.zeros((chains, draws, dim)), np.zeros(chains)
     for it in range(warmup + draws):
         p = rng.standard_normal((chains, dim))
         q_new, grad_new = q.copy(), grad.copy()
@@ -357,28 +410,30 @@ def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float 
         log_accept = (logp_new - 0.5 * (p_new ** 2).sum(axis=1)) - (logp - 0.5 * (p ** 2).sum(axis=1))
         accept = np.log(rng.random(chains)) < log_accept
         q[accept], logp[accept], grad[accept] = q_new[accept], logp_new[accept], grad_new[accept]
+        accepted += accept
         if it >= warmup:
             out[:, it - warmup] = q
-    return out
+    return out, accepted / (warmup + draws)
 
 
-def random_walk(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, thin: int = 16) -> np.ndarray:
+def random_walk(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.3, thin: int = 16):
     """Random-walk Metropolis given the same number of posterior evaluations: `thin` steps per stored draw."""
     dim = 2 + len(wins)
-    q = rng.normal(0, 1, (chains, dim))
+    q = rng.normal(0, 0.5, (chains, dim))
     logp, _ = log_posterior(q, wins, pairs)
-    out = np.zeros((chains, draws, dim))
+    out, accepted = np.zeros((chains, draws, dim)), np.zeros(chains)
     for it in range((warmup + draws) * thin):
         q_new = q + step * rng.standard_normal((chains, dim))
         logp_new, _ = log_posterior(q_new, wins, pairs)
         accept = np.log(rng.random(chains)) < logp_new - logp
         q[accept], logp[accept] = q_new[accept], logp_new[accept]
+        accepted += accept
         if it >= warmup * thin and it % thin == 0:
             out[:, it // thin - warmup] = q
-    return out
+    return out, accepted / ((warmup + draws) * thin)
 ```
 
-All four chains are advanced together as rows of one array, which is why `log_posterior` works on a batch.
+All four chains are advanced together as rows of one array, which is why `log_posterior` works on a batch. Both samplers also return the share of moves each chain accepted. The starting points are drawn with a spread of 0.5, scattered enough for R-hat to mean something and close enough that no chain starts where it cannot move (Step 5 shows what happens otherwise).
 
 ### Build 6: Diagnostics
 
@@ -397,14 +452,15 @@ def effective_size(x: np.ndarray) -> float:
     chains, n = x.shape
     centred = x - x.mean(axis=1, keepdims=True)
     var = centred.var(axis=1).mean()
-    total, lag = 0.0, 1
-    while lag < n - 1:
+    total, lag = 0.0, 0
+    while lag < n - 1:                                  # lags in pairs (0 and 1, 2 and 3, ...) until a pair is negative
         pair = sum((centred[:, :n - k] * centred[:, k:]).mean() / var for k in (lag, lag + 1))
         if pair < 0:
             break
         total += pair
         lag += 2
-    return chains * n / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(chains * n))  # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer
+    return chains * n / tau
 ```
 
 ### Build 7: Run it
@@ -443,11 +499,13 @@ print(f"  at least one of the 12 categories is 'significant' in {category_rate:.
 ```python
 print()
 print("sampling the hierarchical model: 4 chains, 2,000 draws each, the same number of posterior evaluations")
-draws = {"HMC": hmc(wins, pairs, 2000, 500, rng), "random walk": random_walk(wins, pairs, 2000, 500, rng)}
-for name, d in draws.items():
+runs = {"HMC": hmc(wins, pairs, 2000, 500, rng), "random walk": random_walk(wins, pairs, 2000, 500, rng)}
+draws = {name: run[0] for name, run in runs.items()}
+for name, (d, accepted) in runs.items():
     rhat = max(split_rhat(d[:, :, j]) for j in range(d.shape[2]))
     ess = [effective_size(d[:, :, j]) for j in range(d.shape[2])]
-    print(f"  {name:<12} worst R-hat {rhat:.3f}; effective draws: smallest {min(ess):,.0f}, for mu {ess[0]:,.0f}, for log tau {ess[1]:,.0f}")
+    print(f"  {name:<12} worst R-hat {rhat:.3f}; effective draws: smallest {min(ess):,.0f}, for mu {ess[0]:,.0f}, for log tau {ess[1]:,.0f};"
+          f" moves accepted, per chain: {', '.join(f'{x:.0%}' for x in accepted)}")
 ```
 
 ```python
@@ -473,8 +531,9 @@ for c, name in enumerate(CATEGORIES):
           f"{np.mean(delta[:, c] > 0):.2f}        {truth[c]:+.2f}")
 estimate = delta.mean(axis=0)
 inside = np.sum((np.quantile(delta, 0.05, axis=0) < truth) & (truth < np.quantile(delta, 0.95, axis=0)))
-print(f"typical error against the truth: raw {np.sqrt(np.mean((raw - truth) ** 2)):.3f}, model {np.sqrt(np.mean((estimate - truth) ** 2)):.3f};"
-      f" true value inside the 90% interval in {inside} of 12 categories")
+pooled = math.log(wins.sum() / losses.sum())           # complete pooling: one edge for every category
+print(f"typical error against the truth: raw {np.sqrt(np.mean((raw - truth) ** 2)):.3f}, one number for every category ({pooled:+.2f}) {np.sqrt(np.mean((pooled - truth) ** 2)):.3f},"
+      f" model {np.sqrt(np.mean((estimate - truth) ** 2)):.3f}; true value inside the model's 90% interval in {inside} of 12 categories")
 ```
 
 ```python
@@ -521,8 +580,8 @@ medicine           15      67%    53%      -13%           1 : 3
   at least one of the 12 categories is 'significant' in 25.1% of them
 
 sampling the hierarchical model: 4 chains, 2,000 draws each, the same number of posterior evaluations
-  HMC          worst R-hat 1.001; effective draws: smallest 2,498, for mu 8,000, for log tau 2,498
-  random walk  worst R-hat 1.025; effective draws: smallest 192, for mu 680, for log tau 192
+  HMC          worst R-hat 1.001; effective draws: smallest 2,505, for mu 8,261, for log tau 2,505; moves accepted, per chain: 94%, 93%, 93%, 93%
+  random walk  worst R-hat 1.016; effective draws: smallest 319, for mu 1,533, for log tau 319; moves accepted, per chain: 30%, 29%, 28%, 30%
 
 overall edge of B, in log odds (true value used to make the data: 0.15)
   mu: mean +0.258, 90% interval -0.051 to +0.571, P(mu > 0) = 0.921
@@ -543,7 +602,7 @@ translation        3 : 5    -0.45     +0.10   (-0.59 to +0.65)          0.67    
 science            2 : 3    -0.34     +0.16   (-0.52 to +0.74)          0.72        +0.54
 law                4 : 0    +2.20     +0.48   (-0.10 to +1.37)          0.91        +0.29
 medicine           1 : 3    -0.85     +0.10   (-0.69 to +0.70)          0.68        +0.02
-typical error against the truth: raw 0.935, model 0.252; true value inside the 90% interval in 11 of 12 categories
+typical error against the truth: raw 0.935, one number for every category (+0.24) 0.197, model 0.252; true value inside the model's 90% interval in 11 of 12 categories
 
 posterior predictive check: spread of B's share of split questions across categories, observed 0.178
   hierarchical model:   replicated data gives 0.144 on average; as spread out as observed in 16% of replications
@@ -554,7 +613,7 @@ posterior predictive check: spread of B's share of split questions across catego
 - HMC's worst R-hat is below 1.01 and its smallest effective sample size is above 400.
 - The model's estimates are closer to the truth than the raw ones.
 
-**Break it on purpose.** Skip the diagnostics and take your answers from the random walk: in `run_posterior`, use `draws["random walk"]` in place of `draws["HMC"]`. Nothing fails. The numbers come out plausible and near the others: μ is +0.253 against +0.258, and τ is 0.330 against 0.344. That is the danger: this sampler had an R-hat of 1.025 and 192 effective draws for log τ, so its interval for τ, the quantity that decides how much every category is shrunk, rests on the equivalent of 192 independent samples spread over four chains that have not fully agreed. On this run it happens to be close. Nothing in its output tells you that, and on a harder posterior the same procedure would give confident wrong answers. The diagnostics are the only thing standing between you and that.
+**Break it on purpose.** Skip the diagnostics and take your answers from the random walk: in `main`, change `sample = draws["HMC"].reshape(-1, 14)` to `sample = draws["random walk"].reshape(-1, 14)`. Nothing fails. The numbers come out plausible and near the others: μ is +0.261 against +0.258, and τ is 0.338 against 0.344. That is the danger: this sampler had an R-hat of 1.016 and 319 effective draws for log τ, so its interval for τ, the quantity that decides how much every category is shrunk, rests on the equivalent of 319 independent samples spread over four chains that have not fully agreed. On this run it happens to be close. Nothing in its output tells you that, and on a harder posterior the same procedure would give confident wrong answers. The diagnostics are the only thing standing between you and that.
 
 ### Take it further
 
@@ -659,12 +718,12 @@ def log_posterior(q: np.ndarray, wins: np.ndarray, pairs: np.ndarray) -> tuple[n
                             slope * tau[:, None] - eta])
     return log_lik + log_prior, grad
 
-def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, leaps: int = 16) -> np.ndarray:
-    """Hamiltonian Monte Carlo, all chains advanced together. Returns draws of shape (chains, draws, dim)."""
+def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, leaps: int = 16):
+    """Hamiltonian Monte Carlo, all chains advanced together. Returns draws of shape (chains, draws, dim), and each chain's acceptance rate."""
     dim = 2 + len(wins)
-    q = rng.normal(0, 1, (chains, dim))
+    q = rng.normal(0, 0.5, (chains, dim))                  # scattered starts, but not so far out that a chain cannot move
     logp, grad = log_posterior(q, wins, pairs)
-    out = np.zeros((chains, draws, dim))
+    out, accepted = np.zeros((chains, draws, dim)), np.zeros(chains)
     for it in range(warmup + draws):
         p = rng.standard_normal((chains, dim))
         q_new, grad_new = q.copy(), grad.copy()
@@ -676,25 +735,27 @@ def hmc(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float 
         log_accept = (logp_new - 0.5 * (p_new ** 2).sum(axis=1)) - (logp - 0.5 * (p ** 2).sum(axis=1))
         accept = np.log(rng.random(chains)) < log_accept
         q[accept], logp[accept], grad[accept] = q_new[accept], logp_new[accept], grad_new[accept]
+        accepted += accept
         if it >= warmup:
             out[:, it - warmup] = q
-    return out
+    return out, accepted / (warmup + draws)
 
 
-def random_walk(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.12, thin: int = 16) -> np.ndarray:
+def random_walk(wins, pairs, draws: int, warmup: int, rng, chains: int = 4, step: float = 0.3, thin: int = 16):
     """Random-walk Metropolis given the same number of posterior evaluations: `thin` steps per stored draw."""
     dim = 2 + len(wins)
-    q = rng.normal(0, 1, (chains, dim))
+    q = rng.normal(0, 0.5, (chains, dim))
     logp, _ = log_posterior(q, wins, pairs)
-    out = np.zeros((chains, draws, dim))
+    out, accepted = np.zeros((chains, draws, dim)), np.zeros(chains)
     for it in range((warmup + draws) * thin):
         q_new = q + step * rng.standard_normal((chains, dim))
         logp_new, _ = log_posterior(q_new, wins, pairs)
         accept = np.log(rng.random(chains)) < logp_new - logp
         q[accept], logp[accept] = q_new[accept], logp_new[accept]
+        accepted += accept
         if it >= warmup * thin and it % thin == 0:
             out[:, it // thin - warmup] = q
-    return out
+    return out, accepted / ((warmup + draws) * thin)
 
 def split_rhat(x: np.ndarray) -> float:
     """x has shape (chains, draws). Compare the halves of every chain with one another."""
@@ -710,14 +771,15 @@ def effective_size(x: np.ndarray) -> float:
     chains, n = x.shape
     centred = x - x.mean(axis=1, keepdims=True)
     var = centred.var(axis=1).mean()
-    total, lag = 0.0, 1
-    while lag < n - 1:
+    total, lag = 0.0, 0
+    while lag < n - 1:                                  # lags in pairs (0 and 1, 2 and 3, ...) until a pair is negative
         pair = sum((centred[:, :n - k] * centred[:, k:]).mean() / var for k in (lag, lag + 1))
         if pair < 0:
             break
         total += pair
         lag += 2
-    return chains * n / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(chains * n))  # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer
+    return chains * n / tau
 
 
 def main() -> None:
@@ -752,11 +814,13 @@ def main() -> None:
 
     print()
     print("sampling the hierarchical model: 4 chains, 2,000 draws each, the same number of posterior evaluations")
-    draws = {"HMC": hmc(wins, pairs, 2000, 500, rng), "random walk": random_walk(wins, pairs, 2000, 500, rng)}
-    for name, d in draws.items():
+    runs = {"HMC": hmc(wins, pairs, 2000, 500, rng), "random walk": random_walk(wins, pairs, 2000, 500, rng)}
+    draws = {name: run[0] for name, run in runs.items()}
+    for name, (d, accepted) in runs.items():
         rhat = max(split_rhat(d[:, :, j]) for j in range(d.shape[2]))
         ess = [effective_size(d[:, :, j]) for j in range(d.shape[2])]
-        print(f"  {name:<12} worst R-hat {rhat:.3f}; effective draws: smallest {min(ess):,.0f}, for mu {ess[0]:,.0f}, for log tau {ess[1]:,.0f}")
+        print(f"  {name:<12} worst R-hat {rhat:.3f}; effective draws: smallest {min(ess):,.0f}, for mu {ess[0]:,.0f}, for log tau {ess[1]:,.0f};"
+              f" moves accepted, per chain: {', '.join(f'{x:.0%}' for x in accepted)}")
 
     sample = draws["HMC"].reshape(-1, 14)
     mu, tau = sample[:, 0], np.exp(sample[:, 1])
@@ -778,8 +842,9 @@ def main() -> None:
               f"{np.mean(delta[:, c] > 0):.2f}        {truth[c]:+.2f}")
     estimate = delta.mean(axis=0)
     inside = np.sum((np.quantile(delta, 0.05, axis=0) < truth) & (truth < np.quantile(delta, 0.95, axis=0)))
-    print(f"typical error against the truth: raw {np.sqrt(np.mean((raw - truth) ** 2)):.3f}, model {np.sqrt(np.mean((estimate - truth) ** 2)):.3f};"
-          f" true value inside the 90% interval in {inside} of 12 categories")
+    pooled = math.log(wins.sum() / losses.sum())           # complete pooling: one edge for every category
+    print(f"typical error against the truth: raw {np.sqrt(np.mean((raw - truth) ** 2)):.3f}, one number for every category ({pooled:+.2f}) {np.sqrt(np.mean((pooled - truth) ** 2)):.3f},"
+          f" model {np.sqrt(np.mean((estimate - truth) ** 2)):.3f}; true value inside the model's 90% interval in {inside} of 12 categories")
 
     print()
     def spread_of_shares(w, m):
@@ -805,7 +870,7 @@ if __name__ == "__main__":
 
 - **Language-model evaluation.** Reporting standard errors, pairing by question, and accounting for groups of related questions are now recommended practice for benchmark results ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
 - **A/B testing.** Experiment platforms use hierarchical models to estimate effects by country, device or customer segment without chasing noise in the small segments.
-- **Medicine.** A meta-analysis combines trials of the same treatment by exactly this model, with trials in place of categories. The eight-schools example is one.
+- **Medicine.** A meta-analysis combines trials of the same treatment by exactly this model, with trials in place of categories. (The eight-schools example has the same shape, with coaching programmes in place of trials.)
 - **Sport.** A player's early-season average is a poor predictor of the rest of the season. The same average shrunk towards the league mean is a much better one, the example that made shrinkage famous.
 - **Polling.** Estimates for small regions and demographic groups come from hierarchical models fitted to national surveys.
 
