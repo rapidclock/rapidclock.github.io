@@ -2398,7 +2398,7 @@ guo-2025:
   title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
   authors: "Guo, Yang, Zhang, and others"
   year: 2025
-  venue: "arXiv"
+  venue: "arXiv, later published in Nature"
   url: "https://arxiv.org/abs/2501.12948"
   why: "The first detailed public account of training a reasoning model, showing that self-checking reasoning emerges from reinforcement learning on checkable problems alone."
   tier: landmark
@@ -5325,4 +5325,698 @@ pont-tuset-2019:
     Spoken descriptions are longer, 36.5 words on average, and name more of what is in the picture. In a check of 100 captions, 98% of the nouns and verbs were right. Long descriptions like these, now mostly written by models, have become the normal food of vision-language models.
   read: |-
     Section 3 explains how the parts are matched in time, which is a neat small problem. The comparison with other caption sets shows what an annotator's minute buys.
+
+metropolis-1949:
+  title: "The Monte Carlo Method"
+  authors: "Nicholas Metropolis and Stanislaw Ulam"
+  year: 1949
+  venue: "Journal of the American Statistical Association"
+  url: "https://doi.org/10.1080/01621459.1949.10483310"
+  why: "The paper that named the method and said what it is for: problems with too many parts for exact calculation and too few for the laws of large crowds."
+  tier: landmark
+  problem: |-
+    Mathematical physics had two toolkits. Classical mechanics follows a few bodies exactly with differential equations. Statistical mechanics describes enormous numbers of particles by their averages. The authors point at what falls between: an "intermediate situation" with too many interacting parts to solve and too much structure to average away. A chain reaction, a shower of cosmic-ray particles, or simply the odds of winning a game of solitaire were all out of reach.
+  idea: |-
+    Do not solve the equations. Play the process out many times with random numbers and count. The paper introduces this with solitaire, where computing the chance of success is "a completely intractable task" and laying out many games is easy.
+
+    Its second example is the one that explains why the method lasts. To find the volume of a region in twenty-dimensional space, a grid with ten points along each axis needs 10^20 points, far too many to check. Random points, tested one by one for being inside, give the volume to within a few per cent from a number of points that does not depend on the twenty. The third example follows a cascade of particles, which is a Markov chain too large for matrix arithmetic, by simulating individual histories.
+
+    The paper says plainly that the new electronic computers suit the method, that they can make their own random numbers arithmetically, and that many machines could work on one problem independently in parallel.
+  impact: |-
+    It gave the method its name and its first public statement, and within a decade Monte Carlo was a standard tool in physics and spreading into statistics, finance and engineering. The authors are frank about what they could not do: say how large the error of a finite sample is. Error bars, and the techniques for shrinking them, were the work of the next ten years and of the next few pages of this section.
+  read: |-
+    It is seven pages with almost no formulas and can be read in a quarter of an hour. The solitaire and volume examples are on the second and third pages. The closing pages, on equations of the Schrödinger type, can be skipped.
+  tracks: [ai]
+
+eckhardt-1987:
+  title: "Stan Ulam, John von Neumann, and the Monte Carlo Method"
+  authors: "Roger Eckhardt"
+  year: 1987
+  venue: "Los Alamos Science, Special Issue"
+  url: "https://mcnp.lanl.gov/pdf_files/Article_1987_LAS_Eckhardt_131--141.pdf"
+  why: "The history, with the original documents: Ulam's solitaire question, von Neumann's letter laying out the first computer simulation, and the first two sampling tricks."
+  problem: |-
+    The 1949 paper describes the method but not where it came from or how it was first made to run. Much of that was in letters and laboratory reports that stayed out of view for decades.
+  idea: |-
+    The article reproduces the sources. Ulam recalls that the idea came "in 1946 as I was convalescing from an illness and playing solitaires", and that he quickly connected it to neutrons moving through material. It then shows von Neumann's letter of March 1947 to Robert Richtmyer, which sets out a complete neutron calculation for the ENIAC computer and estimates that following 100 neutrons through 100 collisions each would "take about 5 hours".
+
+    Two techniques from von Neumann's letters of that spring are still taught: turning uniform random numbers into any other distribution by inverting its cumulative curve, which Ulam had already proposed, and von Neumann's acceptance-rejection method for the cases where that cannot be done.
+  impact: |-
+    It is the standard reference for the method's origins. The first simulations ran on ENIAC in the spring of 1948, and the letter's outline (give each particle a position and a velocity, draw its next collision, decide by a random number what the collision does) is still how particle transport codes work.
+  read: |-
+    Eleven pages for a general reader, the last five of them a sidebar on random-number generators by Tony Warnock that goes well with [Where Random Numbers Come From](/ai/monte-carlo/random-numbers/). Figure 2 shows the decisions that make up one neutron's history, and Figure 4 illustrates acceptance-rejection; both are worth a look before [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/).
+  tracks: [ai]
+
+marsaglia-1968:
+  title: "Random Numbers Fall Mainly in the Planes"
+  authors: "George Marsaglia"
+  year: 1968
+  venue: "Proceedings of the National Academy of Sciences"
+  url: "https://doi.org/10.1073/pnas.61.1.25"
+  why: "The four-page proof that every multiply-and-remainder generator puts its points on a limited number of parallel planes, however carefully its constants are chosen."
+  problem: |-
+    By the late 1960s nearly every computer produced its random numbers the same way: multiply the last number by a constant and keep the remainder after dividing by a large modulus. These generators passed the tests of the day, which looked at single values and sometimes at pairs. People used them to place points in many dimensions and assumed the points filled the space.
+  idea: |-
+    They do not. Take successive outputs n at a time as the coordinates of a point in an n-dimensional cube. Marsaglia shows that all such points lie on a small family of parallel, evenly spaced planes, and that the number of planes is at most the n-th root of n! times the modulus. For a modulus of 2^32 that is at most 2,953 planes for triples, 566 for points in four dimensions and only 41 in ten dimensions.
+
+    The bound holds for every multiplier. A bad multiplier does far worse than the bound: RANDU, the generator on this page, manages 15 planes in three dimensions.
+  impact: |-
+    The paper turned a vague unease into a measurable defect. It gave a geometric meaning to the spectral test that Coveyou and MacPherson had published the year before: the test scores a multiplier by how far apart its planes are, and it became the standard way to choose constants. The paper is also the reason modern generators carry a much larger state and scramble their output. It also made Marsaglia the field's leading critic: his later Diehard test suite was the forerunner of today's batteries.
+  read: |-
+    Four pages. The statement of the theorem and the table of plane counts on the first page are the whole message. The proof that follows is short but uses the geometry of lattices, and can be skipped.
+  tracks: [ai]
+
+oneill-2014:
+  title: "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation"
+  authors: "Melissa E. O'Neill"
+  year: 2014
+  venue: "Harvey Mudd College technical report HMC-CS-2014-0905"
+  url: "https://www.pcg-random.org/paper.html"
+  why: "The design behind NumPy's default generator: keep the simple multiply-and-add state, and repair its weak output with a small scrambling step."
+  problem: |-
+    Generators in wide use each gave something up. The multiply-and-add kind was tiny and fast but had weak low digits and failed statistical tests. The Mersenne Twister had an enormous period but needed 2.5 kilobytes of state, was slow to start well from a poor seed, and still failed some tests. Cryptographic generators passed everything and were slower than simulations wanted.
+  idea: |-
+    Keep the multiply-and-add state, because it is fast, small and well understood, and stop returning it directly. Pass it through an output function that is cheap and hard to see through. The paper builds these functions from shifts, exclusive-ors and rotations, with one distinctive move: the highest digits of the state, which are its best, decide how the rest are shifted or rotated. The paper calls this a permutation function on the state, and the family is named for it: permuted congruential generator.
+
+    The paper also proposes a way to compare generators: shrink each design to small state sizes and find the smallest size at which it still passes the test batteries. A design that passes with little state to spare is closer to failing than one that passes with room in hand.
+  impact: |-
+    NumPy adopted the 128-bit member of the family, PCG64, as the generator behind `default_rng()` in 2019, and versions are available for most languages. The paper was never published in a journal and its claims have been argued over, in particular by the authors of the competing xoshiro family. Both families pass the standard batteries, and the argument is a useful reminder that generator quality is judged by testing, not proved.
+  read: |-
+    Long for what it says, but written to be read by non-specialists. Section 2 surveys what is wrong with existing generators. Section 4 covers the base generator and Section 5 builds the output functions step by step. The half-page of code for PCG32 in Section 6.3 is the same dozen lines as on this page.
+  tracks: [ai]
+
+salmon-2011:
+  title: "Parallel Random Numbers: As Easy as 1, 2, 3"
+  authors: "John K. Salmon, Mark A. Moraes, Ron O. Dror, David E. Shaw"
+  year: 2011
+  venue: "SC '11: International Conference for High Performance Computing, Networking, Storage and Analysis"
+  url: "https://doi.org/10.1145/2063384.2063405"
+  why: "Introduced counter-based generators, where the n-th random number is computed directly from n. They are the default in JAX and TensorFlow."
+  problem: |-
+    A conventional generator is a chain: each number comes from the state left by the one before. On one processor that is fine. On thousands of processors or GPU threads it is awkward, because every thread needs its own stream, the streams must not overlap, and the state has to be stored, handed around and kept in step with the work.
+  idea: |-
+    Drop the chain. Take a function that thoroughly scrambles its input, the kind used as a building block in encryption, and apply it to a counter: the first random number is the scramble of 1, the second the scramble of 2, and so on. A second input, the key, selects the stream. There is no state to carry: any thread can compute any number of any stream at any time, from the key and the position alone.
+
+    Full-strength encryption functions are slower than necessary, since a simulation needs statistical quality and not secrecy. The authors weaken them deliberately and test at each step. Threefry is a cut-down version of the Threefish cipher, and Philox is a new design built on multiplication. Both pass the BigCrush battery, and both run as fast as conventional generators.
+  impact: |-
+    Counter-based generators became the standard answer for massively parallel computation. JAX builds its whole random-number interface on Threefry, with explicit keys that the programmer splits and passes around. TensorFlow uses Philox, and NumPy offers Philox as an alternative to its default. The authors' own use was molecular dynamics on the Anton supercomputer, where the random force on each atom at each time step is computed from the atom's number and the step number.
+  read: |-
+    Sections 1 and 2 make the argument and need no background; Section 2.2 explains how the generators are tested. Section 4 describes the generators, and Section 5 compares their speed. The title's "1, 2, 3" is the counter.
+  tracks: [ai]
+
+savage-2002:
+  title: "The Flaw of Averages"
+  authors: "Sam L. Savage"
+  year: 2002
+  venue: "Harvard Business Review"
+  url: "https://hbr.org/2002/11/the-flaw-of-averages"
+  why: "The short article that named the most common error in planning under uncertainty: plans built on average inputs are wrong on average."
+  problem: |-
+    Business plans, budgets and project schedules are built by replacing every uncertain quantity with a single number, usually its average or most likely value, and then doing arithmetic. The result is treated as the expected outcome. Managers knew that such plans were often badly wrong and tended to blame the estimates.
+  idea: |-
+    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan looks exact, but when demand is high sales are capped by the stock, and when it is low goods are left over, so the average result is worse than the result at average demand. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
+
+    The general statement is that a model evaluated at the average of its inputs gives the average output only when the model is a straight line. Limits, minimums, maximums and options all bend the line, and then the plan is biased in a direction that can be predicted from the bend.
+  impact: |-
+    The phrase entered the vocabulary of risk analysis, and Savage expanded the article into a 2009 book of the same name. The practical remedy he argued for is the one on this page: carry distributions through the model by simulation, and report the spread of outcomes. Spreadsheet simulation tools made that available to people who do not program.
+  read: |-
+    Two pages, written for managers, with no mathematics. Read it for the examples, which are good ones to borrow when explaining to a colleague why a single-number plan is not a neutral simplification.
+  tracks: [ai]
+
+efron-1979:
+  title: "Bootstrap Methods: Another Look at the Jackknife"
+  authors: "Bradley Efron"
+  year: 1979
+  venue: "The Annals of Statistics"
+  url: "https://doi.org/10.1214/aos/1176344552"
+  tier: landmark
+  why: "Introduced the bootstrap: estimate how much any statistic varies by recomputing it on resamples of the data, replacing formulas with computation."
+  problem: |-
+    Statisticians could attach a standard error to a mean and to a handful of other statistics for which someone had derived a formula. For everything else, the main general tool was the jackknife: recompute the statistic with each observation left out in turn and measure how much it moves. The jackknife was known to work in many cases and to fail in others, notably for the median, and nobody had a clear account of why.
+  idea: |-
+    Efron asked what the jackknife was an approximation *to*. His answer: the thing you want is the variability of the statistic under repeated sampling from the true distribution, which is unknown. Replace the unknown distribution with the one you can see, the sample itself with each observation given equal weight, and the question becomes answerable. Draw samples of the original size from the data with replacement, recompute the statistic on each, and observe its spread.
+
+    That can be worked out exactly only in simple cases, so the paper proposes doing it by Monte Carlo, on a computer. It then shows that the jackknife amounts to a straight-line approximation of this procedure, which explains both its successes and its failure on statistics like the median that do not change smoothly as observations are reweighted.
+  impact: |-
+    It is among the most cited papers in statistics, and it changed what a statistician could be asked to do: an error bar for any statistic became a matter of computing time instead of mathematical derivation. It arrived as computing became cheap, and the two together moved statistical practice from formulas towards simulation. Resampling the data is also the "bagging" step inside random forests.
+  read: |-
+    The first two sections state the idea and work the simplest examples, and they are readable with a first course in statistics. The later sections, on the relation to the jackknife and on regression, are more technical. Efron and Tibshirani's 1993 book *An Introduction to the Bootstrap* is the gentler route for anyone who wants the whole subject.
+  tracks: [ai]
+
+veach-1995:
+  title: "Optimally Combining Sampling Techniques for Monte Carlo Rendering"
+  authors: "Eric Veach, Leonidas J. Guibas"
+  year: 1995
+  venue: "SIGGRAPH"
+  url: "https://doi.org/10.1145/218380.218498"
+  why: "Showed how to use several proposals at once and weight their samples so that each covers for the others' blind spots. It is the importance-sampling method inside every production renderer."
+  problem: |-
+    To shade a point on a surface, a renderer averages the light arriving from every direction, and it does so by importance sampling. Two proposals suggest themselves. Sample directions towards the light sources, which works well for a small bright lamp on a matt surface. Or sample directions the surface likes to reflect, which works well for a mirror-like surface under a large soft light. Each is excellent in its own case and dreadful in the other's, producing images full of bright speckles, and a real scene contains both cases side by side.
+  idea: |-
+    Draw samples from both proposals, and when weighting a sample, do not ask only which proposal produced it. Ask how likely *each* proposal was to have produced it. The paper's "balance heuristic" weights every sample by the target divided by the sum of all the proposals' densities at that point, as if the samples had come from a single mixed proposal. A sample that one proposal reaches only by a fluke, and would have given a huge weight, is one that the other proposal produces routinely, and the combined density in the denominator stays large.
+
+    The authors prove that no other way of combining the samples can be much better than this one, and they give variants (the power heuristic) that do slightly better when one proposal is a very close fit.
+  impact: |-
+    The technique is called multiple importance sampling and it removed the need to hand-pick a sampling strategy for each lighting situation. It is one of the foundations of the path tracers that took over film rendering in the following two decades, and Veach received a Scientific and Technical Academy Award for this line of work in 2014. Outside graphics, the same weighting is used wherever samples from several proposals have to be pooled.
+  read: |-
+    Section 2 states the problem, and Figure 2, a set of glossy plates under lights of different sizes rendered with each strategy, makes the failure of single proposals obvious at a glance. Section 3 gives the balance heuristic in half a page. The proofs can be skipped.
+  tracks: [ai]
+
+paskov-1995:
+  title: "Faster Valuation of Financial Derivatives"
+  authors: "Spassimir H. Paskov, Joseph F. Traub"
+  year: 1995
+  venue: "The Journal of Portfolio Management"
+  url: "https://doi.org/10.3905/jpm.1995.409541"
+  why: "The experiment that overturned the belief that quasi-Monte Carlo is useless in high dimensions: it beat Monte Carlo on a 360-dimensional pricing problem from a bank."
+  problem: |-
+    Banks priced complicated securities by Monte Carlo and needed the answers quickly. Quasi-Monte Carlo was known to converge faster in a few dimensions, but its error bound contains a factor that grows explosively with dimension, and the accepted view among numerical analysts was that beyond a dozen or so dimensions it offered nothing. Financial problems have hundreds: one random input for every month of a thirty-year mortgage.
+  idea: |-
+    Test the accepted view on a real case instead of the bound. The authors took a mortgage-backed security supplied by a Wall Street firm, with ten classes of bond whose payments depend on the path of interest rates over 360 months, and priced it with random points and with Sobol and Halton points.
+
+    The low-discrepancy points won clearly. Sobol points reached a given accuracy with far fewer samples than Monte Carlo needed, converged smoothly where the random estimates jittered, and did so for every one of the ten bond classes.
+  impact: |-
+    The result was a surprise to theorists and an immediate practical gain for banks, and quasi-Monte Carlo became a standard tool in derivatives pricing within a few years. It also set off a search for the explanation. That came in 1997, when Caflisch, Morokoff and Owen showed that such problems have low effective dimension: a few combinations of the inputs carry most of the variation, and low-discrepancy points handle those very well. The episode is a standing reminder that a worst-case bound describes the hardest function allowed, which may look nothing like the function you have.
+  read: |-
+    Short, and written for finance practitioners, so the mathematics is light. The figures comparing how the estimates settle are the core of it. For the explanation of why it worked, read about effective dimension in a later survey: the original paper reports the experiment without explaining it.
+  tracks: [ai]
+
+metropolis-1953:
+  title: "Equation of State Calculations by Fast Computing Machines"
+  authors: "Nicholas Metropolis, Arianna W. Rosenbluth, Marshall N. Rosenbluth, Augusta H. Teller, Edward Teller"
+  year: 1953
+  venue: "The Journal of Chemical Physics"
+  url: "https://doi.org/10.1063/1.1699114"
+  tier: landmark
+  why: "The first Markov chain Monte Carlo algorithm: sample the configurations of a physical system in proportion to their probability by making small random changes and accepting or rejecting each."
+  problem: |-
+    Physicists wanted the pressure of a dense fluid from first principles. In principle that is an average over every possible arrangement of its molecules, each weighted by a factor that falls off exponentially with the arrangement's energy. For a few hundred molecules the average is an integral in hundreds of dimensions. Choosing arrangements uniformly at random and weighting them, the Monte Carlo method of the day, was useless: in a dense fluid almost every random arrangement has molecules overlapping and receives a weight of essentially zero.
+  idea: |-
+    Instead of choosing arrangements at random and weighting them, choose arrangements *with* the right probability and weight them equally. The paper does it with a walk. Take the current arrangement, move one molecule by a small random amount, and compute the change in energy. If the energy fell, keep the move. If it rose, keep the move with probability equal to the ratio of the two weights, and otherwise stay where you are and count the old arrangement again.
+
+    The paper argues that this walk visits arrangements in proportion to their weights, by showing that the flow of probability between any two arrangements balances, and it notes that only the *ratio* of weights is ever needed, so the intractable normalising constant never appears. It was run on the MANIAC I computer at Los Alamos for 224 hard discs in a square.
+  impact: |-
+    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
+  read: |-
+    Short and readable. The second section states the method in two paragraphs, including the instruction that a rejected move means counting the old configuration again. You need only the idea of a Boltzmann weight, exp(−E/kT), which plays the part that the unnormalised target density plays on this site. The physical results in the later sections can be skimmed.
+  tracks: [ai]
+
+hastings-1970:
+  title: "Monte Carlo Sampling Methods Using Markov Chains and Their Applications"
+  authors: "W. K. Hastings"
+  year: 1970
+  venue: "Biometrika"
+  url: "https://doi.org/10.1093/biomet/57.1.97"
+  why: "Generalised the Metropolis method to proposals that are not symmetric, and presented it to statisticians as a general way of sampling from any distribution."
+  problem: |-
+    The Metropolis method required a symmetric proposal: the chance of proposing a move from A to B had to equal the chance of proposing B to A. That is natural when nudging a molecule, and restrictive elsewhere. Quantities that must stay positive, proposals that drift towards where the target is thought to be, and proposals that ignore the current point altogether are all lopsided. The method was also written in the language of statistical mechanics, and few statisticians knew of it.
+  idea: |-
+    Hastings put the method in general terms: a target distribution, a proposal distribution of any kind, and an acceptance probability chosen so that the chain's stationary distribution is the target. For a lopsided proposal the acceptance ratio gains a second factor, the probability of proposing the reverse move divided by the probability of proposing the forward one, which cancels the proposal's bias exactly. With a symmetric proposal the factor is 1 and the Metropolis rule is recovered. The paper also treats updating one coordinate at a time and discusses how to assess the error of the resulting estimates.
+  impact: |-
+    The algorithm has carried both names since. The paper was little noticed in statistics for twenty years, until Gelfand and Smith's 1990 paper on the Gibbs sampler set off the Bayesian computing revolution and readers went back to find that Hastings had laid out the general framework already. Peskun, Hastings' student, showed in 1973 that this acceptance rule is the best of its family.
+  read: |-
+    Section 2 gives the general construction in a few pages and can be followed with the material on this site's Markov chains page. The examples that follow, including sampling random orthogonal matrices, are specialised. For the argument alone, Chib and Greenberg's 1995 article *Understanding the Metropolis-Hastings Algorithm* is the standard gentle account.
+  tracks: [ai]
+
+gelman-1992:
+  title: "Inference from Iterative Simulation Using Multiple Sequences"
+  authors: "Andrew Gelman, Donald B. Rubin"
+  year: 1992
+  venue: "Statistical Science"
+  url: "https://doi.org/10.1214/ss/1177011136"
+  why: "Introduced R-hat: run several chains from spread-out starting points and compare the variation between them with the variation within them."
+  problem: |-
+    By 1992 Markov chain samplers were spreading quickly through statistics, and users had no agreed way to decide when a run was long enough. The usual practice was to run one chain, look at it, and stop when it seemed stable. A chain that is stuck in one part of the distribution, or moving through it very slowly, looks stable.
+  idea: |-
+    Run several chains, started from points deliberately more spread out than the target. Early on, each chain is still near its own start, so the chains differ from each other by more than any one of them varies internally. As they converge on the same distribution the two kinds of variation become equal. The paper turns that into a number, the "potential scale reduction factor": an estimate of how much narrower the pooled distribution might become if the chains were run for ever. It is written R-hat, and it approaches 1 as the chains mix.
+
+    The essential part is the dispersed starting points. The paper is explicit that a single chain, or several chains started together, cannot reveal a region that none of them has visited.
+  impact: |-
+    R-hat became the default convergence check in Bayesian software and is printed beside every parameter by Stan, PyMC, NumPyro and their relatives. The paper was published with a companion by Charles Geyer arguing the opposite case, for one long chain. Practice took something from each: several chains for the comparison, and Geyer's autocorrelation methods for the effective sample size.
+  read: |-
+    The first three sections give the argument and the recipe, with a clear example of a single chain that looks converged and is not. The threshold of 1.1 that this paper made customary is now considered too lax: see the 2021 paper by Vehtari and colleagues.
+  tracks: [ai]
+
+vehtari-2021:
+  title: "Rank-Normalization, Folding, and Localization: An Improved R-hat for Assessing Convergence of MCMC"
+  authors: "Aki Vehtari, Andrew Gelman, Daniel Simpson, Bob Carpenter, Paul-Christian Bürkner"
+  year: 2021
+  venue: "Bayesian Analysis"
+  url: "https://arxiv.org/abs/1903.08008"
+  why: "The current standard for checking chains: rank-normalised split R-hat below 1.01, with bulk and tail effective sample sizes above 400."
+  problem: |-
+    The classic R-hat compares means and variances. It therefore fails silently in two cases that occur in practice. If the target has very heavy tails, the variance may be infinite and the statistic is meaningless. If the chains have the same mean and different *spreads*, say one chain is confined to a narrow region, the means agree and R-hat reports 1. The customary threshold of 1.1 was also found to pass runs whose estimates were still far from stable.
+  idea: |-
+    Three repairs. **Rank-normalise:** replace each draw by its rank among all draws, mapped to a bell curve, before computing R-hat. Ranks always have a finite variance, so heavy tails no longer break the statistic. **Fold:** compute R-hat again on the absolute distance of each draw from the median, which turns a difference in spread into a difference in mean that R-hat can detect. Report the larger of the two. **Localise:** compute the effective sample size separately for the bulk of the distribution and for its tails, since a chain can estimate the centre well and the 95% interval's ends poorly.
+
+    The paper recommends at least four chains, a threshold of 1.01 for R-hat, and an effective sample size of at least 400 for both bulk and tail before the diagnostics themselves can be relied on. It also proposes rank plots, histograms of each chain's ranks that should all be flat, as a replacement for squinting at trace plots.
+  impact: |-
+    These became the defaults in Stan and in ArviZ, the diagnostics library used by PyMC and NumPyro, so they are the numbers a practitioner sees in 2026. Results that report "R-hat below 1.01" mean this version.
+  read: |-
+    Sections 1 to 4 state the problems with worked examples and give the recommendations, and they are readable with this page as background. The appendices contain the experiments. The short list of recommendations in Section 2, "Recommendations for practice", is worth keeping.
+  tracks: [ai]
+
+geman-1984:
+  title: "Stochastic Relaxation, Gibbs Distributions, and the Bayesian Restoration of Images"
+  authors: "Stuart Geman, Donald Geman"
+  year: 1984
+  venue: "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+  url: "https://doi.org/10.1109/TPAMI.1984.4767596"
+  tier: landmark
+  why: "Introduced and named the Gibbs sampler: update one variable at a time from its distribution given its neighbours, here to restore a degraded image."
+  problem: |-
+    Restoring a noisy, blurred image means choosing among an astronomical number of candidate images: every possible setting of every pixel. A good restoration should be consistent with the observed data and also look like an image, with neighbouring pixels usually alike and edges forming connected lines. The authors expressed both requirements as a probability distribution over whole images, borrowed from the physics of interacting particles (a "Gibbs distribution"). That left the usual difficulty: the distribution is over tens of thousands of variables, and its normalising constant is out of reach.
+  idea: |-
+    In their model a pixel is directly related only to its immediate neighbours. So although the joint distribution of all pixels is intractable, the distribution of *one* pixel given all the others depends on a handful of nearby values and is trivial to compute and to sample. The algorithm visits each pixel in turn, replaces it with a draw from that local distribution, and repeats. The paper proves that the image as a whole then converges to a sample from the full joint distribution. Because the physics analogy was to a Gibbs distribution, they called the procedure the Gibbs sampler.
+
+    To find the single most probable image instead of a typical one, they combined the sampler with gradual cooling (simulated annealing) and proved that a slow enough, logarithmic, cooling schedule reaches the optimum.
+  impact: |-
+    It introduced Markov chain sampling to image analysis and to machine learning, where local "given the neighbours" updates became the standard way to work with Markov random fields, Boltzmann machines and, later, topic models. Six years later Gelfand and Smith pointed out that the same sampler solved the computational problem of Bayesian statistics in general.
+  read: |-
+    Long and demanding in its proofs. Sections I and II set out the image model, and the section introducing the sampler gives the algorithm in a page. The restored images in the experiments section are worth seeing even on a first pass. The convergence theorems can be taken on trust.
+  tracks: [ai]
+
+gelfand-1990:
+  title: "Sampling-Based Approaches to Calculating Marginal Densities"
+  authors: "Alan E. Gelfand, Adrian F. M. Smith"
+  year: 1990
+  venue: "Journal of the American Statistical Association"
+  url: "https://doi.org/10.1080/01621459.1990.10476213"
+  tier: landmark
+  why: "Showed statisticians that the Gibbs sampler computes posterior distributions for a wide range of realistic Bayesian models, starting the modern era of Bayesian computation."
+  problem: |-
+    In 1990 Bayesian statistics was held back by computation. A posterior over more than a few unknowns required integrals that could be done by hand only for textbook models and by numerical quadrature only in low dimensions. Analysts chose models because their integrals could be done, and realistic models with many groups, missing data or unusual error distributions were out of reach.
+  idea: |-
+    The paper contains no new algorithm. It takes three existing sampling schemes, among them the Gibbs sampler from image analysis, and shows that they apply directly to the standard problems of Bayesian statistics. The observation at its centre is that in most statistical models, including hierarchical ones, the distribution of each unknown *given all the others* is a familiar distribution that can be sampled directly, even when the joint posterior is intractable. Cycling through those conditional draws yields samples from the joint posterior, and any summary of interest is then an average over the samples.
+
+    The paper works through a series of models that had been considered difficult, and obtains their posteriors with a few lines of sampling each.
+  impact: |-
+    It changed the field within a few years. Models were now chosen because they were appropriate, not because they were tractable. The BUGS software, begun at about the same time in Cambridge, automated Gibbs sampling for models written in a small language and brought it to applied researchers in medicine, ecology and the social sciences. Readers also went back and rediscovered Metropolis and Hastings. Bayesian methods moved from a minority position to routine use, and the cause was this change in what could be computed.
+  read: |-
+    Readable with this page as background. Section 2 describes the samplers, and the examples in the later sections show the pattern of deriving each conditional distribution. The notation for densities, [X | Y], is unusual and quickly learned.
+  tracks: [ai]
+
+duane-1987:
+  title: "Hybrid Monte Carlo"
+  authors: "Simon Duane, A. D. Kennedy, Brian J. Pendleton, Duncan Roweth"
+  year: 1987
+  venue: "Physics Letters B"
+  url: "https://doi.org/10.1016/0370-2693(87)91197-X"
+  tier: landmark
+  why: "Invented what is now called Hamiltonian Monte Carlo: propose a distant state by simulating physical motion, then accept or reject it to cancel the simulation's error exactly."
+  problem: |-
+    Physicists simulating the strong nuclear force on a lattice had two families of method. Metropolis-style updates were exact and changed one small part of the system at a time, which was hopelessly slow for the calculations with quarks, where every local change required an expensive global computation. Molecular-dynamics methods moved the whole system at once by simulating fictitious equations of motion, and were fast, but the finite time step introduced an error that biased every result and had to be removed by repeating the work at several step sizes and extrapolating.
+  idea: |-
+    Combine them: a "hybrid". Use the molecular-dynamics trajectory not as the answer but as a *proposal* for a Metropolis step. Give the system random momenta, simulate its motion for a while with a finite step, and then accept the end state with probability min(1, e^(−ΔH)), where ΔH is the change in total energy that the imperfect simulation produced. The paper shows that if the simulation is reversible and preserves volume, properties the leapfrog scheme has, this acceptance step makes the algorithm exact for any step size. The step size now affects only the acceptance rate, not the correctness.
+  impact: |-
+    It remains the standard algorithm of lattice quantum chromodynamics. Radford Neal brought it to statistics and neural networks in the 1990s, where it was renamed Hamiltonian Monte Carlo, and with the No-U-Turn Sampler it became the default engine of Stan, PyMC and NumPyro. Most Bayesian models fitted today are fitted by a descendant of this seven-page letter.
+  read: |-
+    Very short and written for lattice physicists, so the application will be opaque without that background. The algorithm itself is stated near the start and is recognisable from this page. For the method as statisticians use it, read Neal's 2011 review instead.
+  tracks: [ai]
+
+neal-2011:
+  title: "MCMC Using Hamiltonian Dynamics"
+  authors: "Radford M. Neal"
+  year: 2011
+  venue: "Handbook of Markov Chain Monte Carlo"
+  url: "https://arxiv.org/abs/1206.1901"
+  why: "The standard reference on Hamiltonian Monte Carlo: why it works, how to tune it, and how it scales, by the person who brought it into statistics."
+  problem: |-
+    By 2011 Hamiltonian Monte Carlo had been used in physics for two decades and by a small group in statistics and machine learning, Neal first among them. It had a reputation for being powerful and for being difficult: the physics vocabulary was unfamiliar, the tuning was delicate, and the explanations were scattered across papers written for other audiences.
+  idea: |-
+    A single self-contained account. It introduces Hamiltonian dynamics from nothing, and identifies the properties that make it usable for sampling, chief among them reversibility, conservation of energy and preservation of volume. It explains why the leapfrog scheme keeps the first and third exactly and the second approximately, and why the accept-reject step then yields an exact sampler.
+
+    The analysis of scaling is the part most often cited. For a target with d unknowns, the computing time random-walk Metropolis needs to produce an independent point grows in proportion to d². For Hamiltonian Monte Carlo it grows like d^(5/4). The paper also covers the choice of step size and trajectory length, the benefit of randomising them, and the use of a mass matrix to rescale unknowns. (The funnel used on this page to test samplers comes from Neal's 2003 paper "Slice Sampling".)
+  impact: |-
+    It is the document from which a generation of practitioners and the authors of Stan learned the method. Its explanations, its notation and its test problems became the field's common language.
+  read: |-
+    Long, clear and worth reading in full if you intend to use these samplers seriously. Sections 1 to 3 give the method. Section 4 covers tuning and scaling. Section 5 on variations can wait. Michael Betancourt's 2017 *A Conceptual Introduction to Hamiltonian Monte Carlo* is the companion for geometric intuition.
+  tracks: [ai]
+
+hoffman-2014:
+  title: "The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo"
+  authors: "Matthew D. Hoffman, Andrew Gelman"
+  year: 2014
+  venue: "Journal of Machine Learning Research"
+  url: "https://arxiv.org/abs/1111.4246"
+  tier: landmark
+  why: "Removed the two hand-tuned settings of Hamiltonian Monte Carlo, the step size and the trajectory length, which made it usable as an automatic general-purpose sampler."
+  problem: |-
+    Hamiltonian Monte Carlo has two settings and is sensitive to both. If the step size is too large, trajectories are rejected. If it is too small, computation is wasted. If the trajectory is too short, the sampler falls back to a random walk. If it is too long, the ball swings past the far side of the distribution and comes back towards where it started, having spent the effort for nothing. The right trajectory length also differs from one region of a distribution to another. Tuning required expertise and repeated preliminary runs, which kept the method out of general use.
+  idea: |-
+    Let the trajectory decide its own length. Starting from the current point, the sampler extends the path forwards and backwards in time, doubling its length at each stage, and stops as soon as the two ends begin to move towards each other: a U-turn. That is the moment at which going further would stop increasing the distance travelled. The next draw is then selected from among the points on the path, in a way constructed to keep the sampler exactly valid, which is the technically delicate part of the paper.
+
+    The step size is handled separately. During warm-up, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
+  impact: |-
+    The No-U-Turn Sampler, NUTS, was built into Stan from its first release and later into PyMC, NumPyro and others, and became the default way to fit Bayesian models. Because it needs no tuning by the user, a statistical model could for the first time be written down and fitted without designing a sampler for it. Later refinements changed how the next draw is chosen from the path and how the scales of the unknowns are adapted, and kept the central idea.
+  read: |-
+    Sections 1 and 2 review Hamiltonian Monte Carlo and are a good short introduction in themselves. Section 3 builds the sampler in stages, from a simple version to the efficient one, and repays slow reading. The experiments show the tuned-by-hand method being matched without tuning.
+  tracks: [ai]
+
+gordon-1993:
+  title: "Novel Approach to Nonlinear/Non-Gaussian Bayesian State Estimation"
+  authors: "Neil J. Gordon, David J. Salmond, Adrian F. M. Smith"
+  year: 1993
+  venue: "IEE Proceedings F (Radar and Signal Processing)"
+  url: "https://doi.org/10.1049/ip-f-2.1993.0015"
+  tier: landmark
+  why: "The first working particle filter: adding a resampling step to sequential importance sampling turned an idea that always collapsed into a practical tracker."
+  problem: |-
+    Tracking a moving target from noisy measurements had one exact solution, the Kalman filter, which requires the motion and the measurements to be linear with bell-curve noise. Real radar tracking is neither: a sensor that measures only the bearing of a target, for instance, relates to position through a trigonometric function. Engineers used linearised approximations that could diverge badly. Representing the belief by weighted random samples had been proposed in the 1960s, and it failed in practice because after a few time steps one sample held all the weight.
+  idea: |-
+    Represent the belief about the target's state by a set of equally weighted samples. At each time step, push every sample through the motion model with fresh random noise. When a measurement arrives, weight each sample by the probability of that measurement given the sample's state. Then, the new step: draw a fresh set of samples from the weighted set, with replacement, in proportion to weight, and give them equal weights again. Samples that explain the data multiply and the rest die out.
+
+    The authors called it the bootstrap filter, because the update is a weighted bootstrap: a resampling with replacement. It needs only the ability to simulate the motion model and to evaluate the measurement probability, with no linearity or bell-curve assumptions. They demonstrated it on bearings-only tracking, where the standard approximate filter failed.
+  impact: |-
+    It started the field of particle filtering and, more broadly, sequential Monte Carlo. Within a decade particle filters were the standard method for robot localisation and mapping, and were in use for target tracking, navigation, econometrics and computer vision. The same resample-and-move pattern now steers the output of large language models towards constraints.
+  read: |-
+    Short and practical, and readable with this page as background. Section 2 sets up the estimation problem and Section 3 states the algorithm in about a page. The bearings-only example shows the comparison with the extended Kalman filter. For a modern treatment, the tutorial by Doucet and Johansen (2009) is the standard reference.
+  tracks: [ai]
+
+loula-2025:
+  title: "Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo"
+  authors: "João Loula, Benjamin LeBrun, Li Du, Ben Lipkin, Clemente Pasti, Gabriel Grand, Tianyu Liu, Yahya Emara, Marjorie Freedman, Jason Eisner, Ryan Cotterell, Vikash Mansinghka, Alexander K. Lew, Tim Vieira, Timothy J. O'Donnell"
+  year: 2025
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2504.13139"
+  why: "Applies particle filtering to text generation: many partial outputs are extended in parallel, weighted by how well they satisfy constraints, and resampled, so the model's effort goes to continuations that can still succeed."
+  problem: |-
+    You often want a language model's output to satisfy a hard requirement: valid SQL for a given schema, code that passes a type check, a molecule that is chemically valid. The common technique, constrained decoding, masks out at each step the tokens that would break the requirement and samples from what remains. That guarantees validity, and it quietly distorts the distribution: the model is steered greedily, one token at a time, and can be led into continuations that are valid so far and unlikely or poor overall. Requirements that can only be checked on longer stretches of output, such as "this partial program runs without error", cannot be expressed as a per-token mask at all.
+  idea: |-
+    Treat constrained generation as inference: the target distribution is the model's own distribution over complete outputs, restricted and reweighted by the constraints. Then sample from it with sequential Monte Carlo. Keep a population of partial outputs, the particles. Extend each by a token, using cheap constraints such as a grammar to propose only valid tokens. Reweight the particles, both to correct for the distortion the masking introduced and to account for more expensive signals, such as running the partial program. Resample, so that particles heading for failure are dropped and promising ones are duplicated.
+
+    The weights are the importance weights of this page, which is what makes the procedure a principled approximation to the intended distribution and not a heuristic search.
+  impact: |-
+    Across four tasks, data-science code, text-to-SQL, goal inference and molecule synthesis, the authors report that small open-source models steered this way outperformed models over eight times larger, and that the gains tracked how well the method approximated the target distribution. It builds on the 2023 paper by Lew and colleagues, *Sequential Monte Carlo Steering of Large Language Models using Probabilistic Programs*, and is a clear instance of a classical Monte Carlo method solving a current problem in language-model engineering.
+  read: |-
+    Readable with this page and the importance sampling page as background, plus some familiarity with how language models generate a token at a time. Section 2 sets out the target distribution and the algorithm. The experiments section's ablations show what each ingredient, the weight correction and the resampling, contributes.
+  tracks: [ai]
+
+kirkpatrick-1983:
+  title: "Optimization by Simulated Annealing"
+  authors: "Scott Kirkpatrick, C. Daniel Gelatt Jr., Mario P. Vecchi"
+  year: 1983
+  venue: "Science"
+  url: "https://doi.org/10.1126/science.220.4598.671"
+  tier: landmark
+  why: "Turned the Metropolis sampling algorithm into a general-purpose optimiser by lowering its temperature gradually, and showed it working on the layout of computer chips."
+  problem: |-
+    Designing a computer chip means deciding where thousands of components go and how the wires between them are routed, so as to minimise wire length and congestion. The number of arrangements is astronomically large, and the problem belongs to a class for which no efficient exact method is known. The practical approach was iterative improvement: start from some arrangement and keep making small changes that help. That stops at the first arrangement no small change can improve, which is usually far from the best, and the remedy of restarting many times scales poorly.
+  idea: |-
+    The authors were physicists at IBM, and they noticed that the difficulty resembles a problem nature solves. A molten material cooled quickly freezes into a disordered, high-energy glass. Cooled slowly, annealed, it has time to find a low-energy crystal. They proposed treating the cost of a design as an energy and simulating that cooling with the Metropolis algorithm of 1953: propose a small change, always accept it if the cost falls, and accept it with probability e^(−increase/T) if the cost rises. At a high temperature T the search roams freely over the coarse features of the problem. As T is lowered it commits to large-scale structure first and settles fine details last.
+
+    The paper applies this to partitioning circuits between chips, placing components, routing wires, and the travelling salesman problem with several thousand cities, and draws out the analogy with statistical mechanics, including the idea that hard optimisation problems "freeze" in a recognisable way.
+  impact: |-
+    One of the most cited papers in all of science. Simulated annealing became a standard tool of chip design, where placement tools used it for decades and field-programmable chips are still commonly placed with it, and it spread to scheduling, routing, structural biology, image processing and many other fields. It showed that a sampling algorithm could be an optimisation algorithm, an idea that continues in parallel tempering, in quantum annealing hardware, and in the temperature settings of modern generative models. Vlado Černý published the same idea independently in 1985.
+  read: |-
+    Written for a general scientific audience and very readable. The opening sections on the analogy and the algorithm need nothing beyond this page. The chip-design sections can be skimmed for the pictures, which show placements at several temperatures. The discussion of spin glasses towards the end is for physicists.
+  tracks: [ai]
+
+coulom-2006:
+  title: "Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search"
+  authors: "Rémi Coulom"
+  year: 2006
+  venue: "Computers and Games"
+  url: "https://doi.org/10.1007/978-3-540-75538-8_7"
+  why: "Coined the name Monte Carlo tree search and showed, in the Go program Crazy Stone, that random play-outs and a growing search tree could be combined into one algorithm."
+  problem: |-
+    Go programs in 2006 played at the level of a weak amateur. The method that had conquered chess, deep search with a hand-written evaluation function, failed twice over: Go has around 250 legal moves per position, and nobody could write a function that judged a Go position. An alternative from the 1990s evaluated a move by playing many random games after it and averaging the results. That needed no evaluation function, and it was shallow. It gave every move the same number of random games, however poor, and it judged each move as though the opponent would reply at random.
+  idea: |-
+    Build the search tree and the random evaluation at the same time. Each simulation starts at the root and walks down the tree built so far, choosing moves by their statistics, with better-looking moves chosen more often. On reaching the edge of the tree it adds a node, finishes the game with random moves, and passes the result back up the path, updating a running average at every node. The tree grows unevenly, deepest along the lines that look best, and the statistics near the root improve as the subtrees beneath them refine. The paper's concern is how to choose moves during the descent and how to combine the values of children into a value for the parent, so that with more simulations the estimate moves from an average of random games towards the result of best play.
+  impact: |-
+    Crazy Stone won the 9 by 9 Go tournament of the 2006 Computer Olympiad, and within two years every strong Go program was built this way. Together with the UCT rule published the same year, it turned computer Go from a field with no progress into the one that produced AlphaGo a decade later.
+  read: |-
+    A short conference paper. Sections 2 to 4 describe the algorithm and are readable with this page as background. The particular selection formula it proposes was soon displaced by UCT, so read it for the framework and the experiments.
+  tracks: [ai]
+
+kocsis-2006:
+  title: "Bandit Based Monte-Carlo Planning"
+  authors: "Levente Kocsis, Csaba Szepesvári"
+  year: 2006
+  venue: "European Conference on Machine Learning"
+  url: "https://doi.org/10.1007/11871842_29"
+  tier: landmark
+  why: "Introduced UCT: treat the choice of move at every node of the search tree as a slot-machine problem and apply the UCB1 rule, with a proof that the search converges to the best move."
+  problem: |-
+    Planning by simulation raises the same question at every step: which action should the next simulation try? Sampling all actions equally wastes most of the effort on actions that are clearly poor. Sampling only the best-looking one risks never discovering that an action which began badly is in fact the best. Earlier methods settled this with ad hoc rules and offered no guarantee.
+  idea: |-
+    The choice among actions at one position is an instance of the *multi-armed bandit* problem: several slot machines with unknown pay-out rates, and a limited number of pulls. A simple and provably good rule for it, UCB1, was already known: pull the machine with the highest *upper confidence bound*, its average pay-out so far plus a bonus that grows when the machine has been tried little. The paper applies UCB1 independently at every node of the search tree, and calls the result UCT, for upper confidence bounds applied to trees.
+
+    The difficulty is that the pay-outs at a node are not fixed: they drift as the subtree below is explored and its own choices improve. The paper proves that the rule still works, and that the probability of choosing a wrong move at the root goes to zero as the number of simulations grows.
+  impact: |-
+    UCT gave Monte Carlo tree search a principled selection rule in one line of arithmetic, and it was adopted at once by Go programs. A modified form of the same formula, with a learned prior on each move, is the selection rule inside AlphaGo, AlphaZero and MuZero. It is also the standard general-purpose planner wherever a simulator exists and an evaluation function does not.
+  read: |-
+    The algorithm is stated in Section 2 in a page, and that is all most readers need. The remainder is the convergence proof and experiments on random game trees and a planning benchmark. In practice the exploration constant is tuned by experiment, and is usually smaller than the value the theory uses.
+  tracks: [ai]
+
+silver-2018:
+  title: "A General Reinforcement Learning Algorithm That Masters Chess, Shogi, and Go Through Self-Play"
+  authors: "David Silver, Thomas Hubert, Julian Schrittwieser, Ioannis Antonoglou, Matthew Lai, Arthur Guez, Marc Lanctot, Laurent Sifre, Dharshan Kumaran, Thore Graepel, Timothy Lillicrap, Karen Simonyan, Demis Hassabis"
+  year: 2018
+  venue: "Science"
+  url: "https://doi.org/10.1126/science.aar6404"
+  tier: landmark
+  why: "AlphaZero: one algorithm, given only the rules, learned to beat the strongest programs at chess, shogi and Go, using tree search guided by a neural network and no random play-outs at all."
+  problem: |-
+    AlphaGo had beaten the best human Go players in 2016, with a system assembled from many parts: networks trained first on human expert games, a fast hand-designed play-out policy, random play-outs mixed with a learned value estimate, and features specific to Go. Its successor AlphaGo Zero (2017) had already shown that Go could be learned from self-play alone, with one network and no play-outs. It was unclear whether the approach would transfer to chess, where conventional search engines refined over decades were already far beyond human strength.
+  idea: |-
+    Take AlphaGo Zero's stripped-down design and remove what was specific to Go. A single neural network takes a position and returns two things: a probability for each legal move, and an estimate of who will win. The tree search uses the first to decide which moves are worth exploring and the second to evaluate the positions it reaches. There are no random play-outs: when the search reaches a new position it asks the network for a value and backs that up.
+
+    The network learns from self-play alone. The program plays games against itself using the search to choose moves. The search's visit counts, which are better than the network's raw move probabilities, become training targets for those probabilities, and the eventual result of each game becomes the target for the value. A better network makes the search stronger, and a stronger search produces better training targets.
+  impact: |-
+    Starting from random play and given only the rules, it surpassed the strongest existing chess and shogi programs within hours of training and its Go predecessors within days, on very large hardware. It changed how chess engines are built: the strongest conventional engine now uses a neural network for evaluation. And it established the pattern of search guided by a learned policy and value that later systems carried to games with unknown rules, to mathematics and to program synthesis.
+  read: |-
+    The main text is short and clear, and can be read after this page. The selection formula and training details are in the methods section and supplementary material. Compare its figure of search with the four phases on this page: selection and backup are the same, and expansion and simulation have merged into one network evaluation.
+  tracks: [ai]
+
+sutton-1988:
+  title: "Learning to Predict by the Methods of Temporal Differences"
+  authors: "Richard S. Sutton"
+  year: 1988
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1007/BF00115009"
+  tier: landmark
+  why: "Defined temporal-difference learning and showed, on a five-state random walk, that learning a prediction from the next prediction can beat waiting for the final outcome."
+  problem: |-
+    A system that predicts an eventual outcome, such as who will win a game or whether it will rain on Saturday, was conventionally trained by waiting for the outcome and adjusting every earlier prediction towards it. That wastes the structure of the problem. If Thursday's forecast for Saturday says 50% and Friday's says 80%, something was learned on Friday about Thursday's forecast, a day before the answer arrives. Programs such as Samuel's checkers player of 1959 had exploited this informally, with no theory of why or when it works.
+  idea: |-
+    Adjust each prediction towards the *next prediction*, and only the last one towards the actual outcome. The paper defines a family of such methods, TD(λ), with a dial λ. At one end, λ = 1, the updates add up to the conventional method of learning from the final outcome, which this page calls Monte Carlo. At the other, λ = 0, each prediction learns only from its immediate successor.
+
+    It proves that TD(0) converges for a class of prediction problems, and argues that when data is limited it converges to a *better* answer than the outcome-based method: the one that would be correct if the observed transitions were the true dynamics. The experiments use a random walk with five non-terminal states, the example on this page, and TD wins.
+  impact: |-
+    Temporal-difference learning became the central idea of reinforcement learning. Q-learning, TD-Gammon, deep Q-networks and the value functions inside actor-critic methods are all applications of it. The dial between Monte Carlo and one-step TD survives in today's methods as n-step returns and generalised advantage estimation.
+  read: |-
+    Long, and clearer than most papers of its age. Sections 1 to 3 give the idea and the random-walk experiments and can be read with this page as background. The weather-forecasting example in the introduction is the best intuition for TD in print.
+  tracks: [ai]
+
+sutton-barto-2018:
+  title: "Reinforcement Learning: An Introduction (2nd edition)"
+  authors: "Richard S. Sutton, Andrew G. Barto"
+  year: 2018
+  venue: "MIT Press"
+  url: "http://incompleteideas.net/book/the-book-2nd.html"
+  why: "The standard textbook of the field, free online. Chapter 5 is Monte Carlo methods, with the blackjack example this page is built on."
+  problem: |-
+    Reinforcement learning grew from several separate traditions: trial-and-error learning in psychology, optimal control and dynamic programming in engineering, and temporal-difference methods in AI. Each had its own vocabulary and notation. A newcomer needed one account that presented them as a single subject.
+  idea: |-
+    The book organises everything around one picture. An agent interacts with an environment, in states, by actions, for rewards. Nearly every method is then a way of estimating value functions and improving a policy against them, and the methods differ in two respects: whether they learn from complete sampled episodes or from one step (Monte Carlo against temporal difference), and whether they need a model of the environment (dynamic programming) or learn from experience.
+
+    Chapter 5 covers what this page covers: Monte Carlo prediction, control with exploring starts and with ε-soft policies, and off-policy learning by ordinary and weighted importance sampling. Its running example is blackjack, with almost the same simplified rules (the book also treats a two-card 21 specially), and its Example 5.4 gives the value −0.27726 for the state used in this page's off-policy experiment. Chapter 6 introduces TD on the five-state random walk.
+  impact: |-
+    It is the reference from which most practitioners learned the subject, and its notation and examples are the field's shared language. Its authors received the 2024 Turing Award for the work the book describes.
+  read: |-
+    Read Chapters 1 to 6 in order: they are self-contained, need little mathematics, and the exercises are worth doing. Chapter 5 after this page will be quick. Chapter 13 covers policy-gradient methods, the subject of the next page here. The full text is free at the link.
+  tracks: [ai]
+
+williams-1992:
+  title: "Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning"
+  authors: "Ronald J. Williams"
+  year: 1992
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1007/BF00992696"
+  tier: landmark
+  why: "The REINFORCE paper: a network that makes random choices can follow the gradient of its expected reward using only the reward and its own log-probabilities, with no model of where the reward came from."
+  problem: |-
+    Backpropagation trains a network when someone supplies the correct output for each input. In reinforcement learning nobody does. The network acts, and a number comes back saying how well things went, with no indication of what the right action would have been. Units that make random choices seemed to block gradient methods altogether, since a random choice cannot be differentiated. Earlier reinforcement rules for such units existed, each derived separately and with no clear statement of what they were optimising.
+  idea: |-
+    For a unit whose output is drawn from a distribution governed by its weights, adjust each weight by
+
+    (reward − baseline) × the derivative of the log-probability of the output that was actually produced.
+
+    The paper proves that the average of this update is the gradient of the expected reward. So a network of such units performs gradient ascent on its average reward, in expectation, although no gradient of the reward is ever computed. The name is an acronym for the form of the update: REward Increment = Non-negative Factor × Offset Reinforcement × Characteristic Eligibility. The "offset" is the reward minus a baseline, and the "eligibility" is the derivative of the log-probability. The paper shows that the baseline does not disturb the expected update, treats units with normally distributed outputs as well as binary ones, and shows how to combine the rule with backpropagation through the deterministic parts of a network.
+  impact: |-
+    This is the origin of policy-gradient methods. Actor-critic algorithms, the policy network of AlphaGo, PPO, and the reinforcement-learning stage of training language models all use this estimator with refinements, almost all of which are ways of reducing its variance. Its treatment of normally distributed units also contains an early form of what was later called reparameterisation.
+  read: |-
+    Sections 1 to 4 state the algorithm and the main theorem and are readable. The notation for networks of units is dated. Translate "characteristic eligibility" as "gradient of the log-probability" and it reads as a modern paper.
+  tracks: [ai]
+
+mohamed-2020:
+  title: "Monte Carlo Gradient Estimation in Machine Learning"
+  authors: "Shakir Mohamed, Mihaela Rosca, Michael Figurnov, Andriy Mnih"
+  year: 2020
+  venue: "Journal of Machine Learning Research"
+  url: "https://jmlr.org/papers/v21/19-346.html"
+  why: "The standard survey of how to estimate the gradient of an expectation: score-function, pathwise and measure-valued estimators, their variances, and when to use each."
+  problem: |-
+    The same computation, the gradient of an average with respect to the parameters of the distribution being averaged over, appears across machine learning, operations research and finance. Each field discovered estimators for it independently and named them differently: REINFORCE and the likelihood-ratio method are one estimator, and the reparameterisation trick, the pathwise derivative and infinitesimal perturbation analysis are another. Practitioners in one field were often unaware of results long known in another.
+  idea: |-
+    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any distribution and any black-box cost. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
+
+    For each family it derives the estimator, states the conditions under which it is unbiased, analyses the variance on worked examples, and collects the variance-reduction methods that apply: baselines and other control variates, common random numbers, and combinations of the families.
+  impact: |-
+    It is the reference to start from for anyone who has to choose or design a gradient estimator, and it made the older simulation literature accessible to machine learning.
+  read: |-
+    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, which correspond to this page, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
+  tracks: [ai]
+
+black-scholes-1973:
+  title: "The Pricing of Options and Corporate Liabilities"
+  authors: "Fischer Black, Myron Scholes"
+  year: 1973
+  venue: "Journal of Political Economy"
+  url: "https://doi.org/10.1086/260062"
+  tier: landmark
+  why: "Showed that an option can be reproduced by trading the share itself, so its price follows from the absence of free profit and does not depend on the share's expected return."
+  problem: |-
+    Options had been traded for centuries and nobody could say what one was worth. Every earlier formula needed inputs no one could measure: the share's expected return, and a discount rate reflecting how much investors disliked the option's risk. Two analysts with different opinions about the share got different prices, with no way to settle the matter.
+  idea: |-
+    Hold the option together with an opposing position in the share, sized so that a small move in the share changes the two by equal and opposite amounts. For that instant the combination has no risk. A riskless position must earn the riskless interest rate, or there would be free money. Keep adjusting the share position as the price moves, and that one requirement fixes the option's price at every moment as the solution of an equation.
+
+    Solving it for a call gives a formula in five quantities: the share price, the strike, the time to maturity, the interest rate and the share's volatility. The share's expected return does not appear, and neither does anyone's attitude to risk. Of the five, only volatility is not directly observable.
+  impact: |-
+    The paper appeared a month after the first organised options exchange opened in Chicago, and traders were soon carrying calculators programmed with the formula. It created the modern derivatives industry and the profession of quantitative finance. Robert Merton, who gave the argument its rigorous form the same year, shared the 1997 Nobel prize in economics with Scholes. Every option-pricing simulation, including this project's, rests on the same hedging argument: simulate with the riskless growth rate, and discount at it.
+  read: |-
+    The derivation in the first half is short and readable with this page as background. The second half applies the idea to valuing a company's shares and debt, and can be skipped. The paper's assumptions, listed at the start of the derivation, are exactly the ways the model fails in practice: constant volatility, continuous trading and no trading costs.
+  tracks: [ai]
+
+boyle-1977:
+  title: "Options: A Monte Carlo Approach"
+  authors: "Phelim P. Boyle"
+  year: 1977
+  venue: "Journal of Financial Economics"
+  url: "https://doi.org/10.1016/0304-405X(77)90005-8"
+  why: "The first use of Monte Carlo simulation to price options, with antithetic and control variates from the start."
+  problem: |-
+    Four years after Black and Scholes, exact formulas existed for the simplest contracts and numerical solutions of the pricing equation for a few more. Contracts that paid dividends at fixed dates, or depended on the path the price took, or assumed a different process for the share, each needed a new piece of mathematics, and for many none was available.
+  idea: |-
+    The hedging argument implies that an option's price is its expected payoff when the share is assumed to grow at the riskless rate, discounted at that rate. An expected value can be estimated by simulation: generate many price paths under that assumption, compute the payoff on each, average and discount. The method does not care how complicated the payoff or the process is, as long as paths can be generated.
+
+    The paper prices a European call on a share paying dividends, reports the standard error alongside each estimate, and shows that the plain method is too slow to be practical. It then applies two variance-reduction techniques: antithetic variates, and a control variate using the price of a similar option with a known formula. The control variate reduces the error enough to make the method competitive.
+  impact: |-
+    It opened the route by which most complex derivatives are priced today. As contracts came to depend on many assets and on whole paths, the grid methods that competed with it in 1977 became unusable and simulation became the default. The paper's pattern, simulate under the riskless rate and control with a related contract that has a formula, is still how it is done.
+  read: |-
+    Sixteen pages and very clear. Section 2 states the method, Section 3 gives the variance-reduction techniques, and the tables show their effect. Reading it after this project, almost nothing will be unfamiliar.
+  tracks: [ai]
+
+kemna-vorst-1990:
+  title: "A Pricing Method for Options Based on Average Asset Values"
+  authors: "A. G. Z. Kemna, A. C. F. Vorst"
+  year: 1990
+  venue: "Journal of Banking & Finance"
+  url: "https://doi.org/10.1016/0378-4266(90)90039-5"
+  why: "Priced average-price options by simulation with the geometric-average option as control variate, the textbook example of a near-perfect control."
+  problem: |-
+    Options on the average price of an asset over a period had become common, particularly on commodities and currencies, where a buyer's exposure is to the average price paid over many purchases, and where an average is harder to manipulate than a single closing price. The arithmetic average of prices in the standard model has no tractable distribution, so there was no formula, and plain simulation needed a great many paths.
+  idea: |-
+    Two results. First, an exact formula for an option on the *geometric* average. A product of log-normal prices is log-normal, so the geometric average has a known distribution and the option on it can be priced in the manner of Black and Scholes.
+
+    Second, use that option as a control variate when simulating the arithmetic one. On any path the two averages are very close, so the two payoffs are almost perfectly correlated, and the known price of the geometric option corrects nearly all of the sampling error in the arithmetic one. The paper reports standard errors reduced by large factors. It also proves that the arithmetic option is always worth at least as much as the geometric one, since an arithmetic average is never below a geometric average.
+  impact: |-
+    The construction is the standard illustration of control variates in every text on computational finance, and it remains the practical way to price arithmetic Asian options by simulation. It is also a model for finding controls in general: look for a slightly altered problem that can be solved exactly.
+  read: |-
+    Short. Section 2 derives the geometric formula for an average taken continuously in time. This project uses the version for an average over a fixed set of dates, which follows by the same reasoning. Section 3 has the simulation results.
+  tracks: [ai]
+
+longstaff-schwartz-2001:
+  title: "Valuing American Options by Simulation: A Simple Least-Squares Approach"
+  authors: "Francis A. Longstaff, Eduardo S. Schwartz"
+  year: 2001
+  venue: "The Review of Financial Studies"
+  url: "https://doi.org/10.1093/rfs/14.1.113"
+  tier: landmark
+  why: "Made simulation able to price options with early exercise, by estimating the value of waiting with a regression across the simulated paths."
+  problem: |-
+    Options that can be exercised before maturity were priced with trees and grids, which work backwards from the end and so can compare exercising with waiting at every point. Those methods are limited to one or two underlying variables. Simulation handles any number of variables and any path dependence, and it runs forwards: on a simulated path, at a given date, there is no way to know what waiting is worth, because that is an average over futures and the path has only one. Through the 1990s it was a common view that simulation could not price American options at all.
+  idea: |-
+    At each exercise date, the value of waiting is a function of the current state. Estimate that function by least squares. Take the paths on which exercise would pay, and regress the discounted cash each one later receives on a small set of functions of the current price. The fitted value is the estimated worth of waiting. Exercise on a path if the immediate payoff exceeds it. Work backwards from maturity, date by date, and average the resulting cash flows.
+
+    The paper opens with an example of eight paths and three dates worked entirely by hand, which is the example on this page. It then prices American puts, Asian options with early exercise, and swaptions under a model with twenty state variables, and compares with finite-difference solutions where those exist. Two design choices are argued for: regress only on in-the-money paths, and carry forward realised cash flows and not the fitted values, so that regression error affects only the exercise decision.
+  impact: |-
+    It became the standard method for early-exercise products across the industry within a few years, because it could be added to an existing simulation with a few lines of code. It also connected finance to approximate dynamic programming: the algorithm is fitted value estimation for an optimal stopping problem, and today's versions replace the polynomial regression with neural networks.
+  read: |-
+    Read Section 1, the eight-path example, with a calculator. It is one of the clearest worked examples in the literature. Section 2 states the general algorithm, and Section 3 has the American put results that this page reproduces (the row for a share at 36 and volatility 20%). The convergence results and the later sections, which apply the method to more complicated contracts, can be skipped.
+  tracks: [ai]
+
+artzner-1999:
+  title: "Coherent Measures of Risk"
+  authors: "Philippe Artzner, Freddy Delbaen, Jean-Marc Eber, David Heath"
+  year: 1999
+  venue: "Mathematical Finance"
+  url: "https://doi.org/10.1111/1467-9965.00068"
+  why: "Set out what a sensible risk measure must satisfy, showed that value at risk fails one of the requirements, and so made the case for expected shortfall."
+  problem: |-
+    By the mid-1990s value at risk had become the standard summary of a trading book's risk, written into bank regulation. It was adopted because it was easy to explain, and nobody had asked what properties a risk number ought to have, or checked whether this one had them.
+  idea: |-
+    The paper proposes four requirements. Adding cash to a position should reduce its risk by that amount. A position that always does at least as well as another should not be riskier. Doubling a position should double its risk. And the risk of two positions held together should be no greater than the sum of their separate risks, since combining positions can only diversify. A measure meeting all four is called *coherent*.
+
+    Value at risk fails the last. Because it looks at a single percentile and ignores everything beyond, two positions can each have a small VaR while their combination has a large one. This happens with positions that lose rarely and heavily, such as sold options or loans that might default. A desk can then lower its reported risk by splitting its book. The average loss beyond the percentile, which the paper calls tail conditional expectation and is now known as expected shortfall, meets all four when losses have no jumps, and a small refinement of it always does.
+  impact: |-
+    It turned the choice of risk measure from a convention into a subject with theory, and it is a main reason international banking rules replaced 99% value at risk with 97.5% expected shortfall for market risk. The term "coherent risk measure" is standard vocabulary.
+  read: |-
+    Mathematical in style, and the first three sections can be read for the definitions and the counterexamples without following the proofs. The examples of VaR failing to reward diversification are the part to take away.
+  tracks: [ai]
+
+caflisch-1997:
+  title: "Valuation of Mortgage-Backed Securities Using Brownian Bridges to Reduce Effective Dimension"
+  authors: "Russel E. Caflisch, William Morokoff, Art Owen"
+  year: 1997
+  venue: "Journal of Computational Finance"
+  url: "https://doi.org/10.21314/JCF.1997.005"
+  why: "Explained why quasi-Monte Carlo succeeds on integrals with hundreds of dimensions, by defining effective dimension, and showed how to lower it with the Brownian bridge."
+  problem: |-
+    Theory said that evenly spread point sets lose their advantage over random points as the number of dimensions grows, and should be useless beyond a few dozen. Yet in 1995 Paskov and Traub had used them to value a mortgage-backed security, an integral over 360 monthly interest rates, and they had beaten random sampling comfortably. The theory and the experiment disagreed, and nobody could say which other high-dimensional problems would behave the same way.
+  idea: |-
+    The nominal dimension is the wrong measure. Decompose the function being integrated into parts that depend on one input, on pairs of inputs, on triples, and so on. If nearly all of its variance comes from parts involving only the first few inputs, or only a few inputs at a time, the function has low *effective dimension*, and evenly spread points, which are very even in their leading coordinates and in small groups of coordinates, integrate it well whatever the nominal count. The mortgage problem turned out to be like this.
+
+    Effective dimension also depends on how the problem is written. Generating an interest-rate path with the Brownian bridge, end point first and then successive midpoints, moves most of the path's variation into the first few inputs. On the mortgage security this made quasi-Monte Carlo more accurate again, and more reliably so.
+  impact: |-
+    Effective dimension became the organising idea of modern quasi-Monte Carlo, and the Brownian bridge, with the related principal-components construction, became standard practice in financial simulation. It taught practitioners to treat the mapping from points to paths as a design choice.
+  read: |-
+    Readable. Section 2 defines effective dimension through the variance decomposition, Section 3 gives the Brownian bridge, and the remainder is the mortgage example. The definition takes some patience and the experiments make its meaning clear.
+  tracks: [ai]
+
+miller-2024:
+  title: "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations"
+  authors: "Evan Miller"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2411.00640"
+  why: "Sets out how to treat a benchmark score as an experiment: standard errors, questions that come in clusters, paired comparisons of two models, and how many questions a planned comparison needs."
+  problem: |-
+    Language models are compared by their scores on benchmarks, and the comparisons are usually reported as bare numbers: model B scores 2 points higher, therefore B is better. A benchmark is a sample of questions from a much larger space of possible questions, and a different sample would give a different score. Without an estimate of that variation, nobody can say whether a 2-point difference means anything, and published results rarely gave one.
+  idea: |-
+    Treat the benchmark's questions as a sample drawn from an unseen population of questions, and apply the standard statistics of experiments. The paper works through the cases in order. The standard error of a single score. The correction when questions come in clusters, such as several questions about one passage, which can make the true error several times the naive one. The reduction in variance from sampling several answers per question or using token probabilities. The comparison of two models on the same questions, where the analysis must be on the per-question differences, since scores on shared questions are correlated and that correlation is free variance reduction. And power analysis: how many questions are needed to detect a difference of a given size.
+  impact: |-
+    It gave evaluation teams a short, citable set of formulas and recommendations at a time when the field was becoming aware of how much noise its comparisons contained, and more evaluation reports now give an interval with a benchmark score.
+  read: |-
+    Written for researchers with a little statistics, and readable start to finish. Section 2 covers standard errors and clustering, Section 3 ways to reduce variance, Section 4 the paired comparison that this project begins with, and Section 5 planning sample sizes. Its formulas are the analytic counterparts of this project's bootstrap. The hierarchical model here goes a step further than the paper does.
+  tracks: [ai]
+
+efron-morris-1977:
+  title: "Stein's Paradox in Statistics"
+  authors: "Bradley Efron, Carl Morris"
+  year: 1977
+  venue: "Scientific American"
+  url: "https://doi.org/10.1038/scientificamerican0577-119"
+  why: "The classic plain-language account of shrinkage: estimating many quantities together, each pulled towards the average, beats estimating each one from its own data."
+  problem: |-
+    The obvious estimate of an unknown average is the average of the observations. For one quantity, or two, nothing better exists. In 1955 Charles Stein proved something statisticians found hard to believe: when three or more quantities are estimated at once, there is always an estimator with lower total error than the separate averages, even if the quantities have nothing to do with one another. The result was regarded as a mathematical curiosity for years.
+  idea: |-
+    The article explains Stein's estimator with baseball. Take 18 players' batting averages after their first 45 times at bat and try to predict each player's average for the rest of the season. The obvious prediction is each player's own early average. Stein's method moves every early average part of the way towards the average of all 18, by an amount worked out from how spread out the early averages are compared with how much pure chance would spread them. The shrunk predictions are closer to the truth for most of the players, and the total squared error falls by a factor of about three and a half.
+
+    The reason is that extreme early results are partly luck. The highest early average belongs to a player who is probably good and has probably also been lucky, and the best guess for him lies below his record. The method does not know which players were lucky. It only knows that the extremes, as a group, are exaggerated.
+  impact: |-
+    It made shrinkage intelligible to working scientists, and its example is still the standard one. The hierarchical Bayesian models now used across science, with the amount of pooling estimated from the data, are the descendants of this idea, and so are the regularisation methods of machine learning that pull parameters towards zero.
+  read: |-
+    Nine pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
   tracks: [ai]

@@ -11,6 +11,7 @@ next:
   - /ai/math/entropy-and-cross-entropy/
   - /ai/ml/evaluating-models/
   - /ai/math/rank-and-svd/
+  - /ai/math/continuous-distributions/
 ---
 
 ## The problem
@@ -396,6 +397,7 @@ In NumPy, `x.std()` is the standard deviation. Some textbooks and tools divide b
 - The √n rules need *independent* draws. A hundred questions copied from one template, or a hundred frames of one video, carry far less information than a hundred separate ones.
 - The error bar here is rough when n is small or the share is close to 0% or 100%. A test with 30 out of 30 right does not have zero uncertainty.
 - Correlation sees straight-line links only. A perfect U-shaped relation can have a correlation of 0.
+- Everything here was counted: faces of a die, right and wrong answers. Quantities that can take any value, such as a height or a waiting time, need [Distributions as Curves](/ai/math/continuous-distributions/). For an error bar on a statistic that has no formula, see [The Bootstrap](/ai/monte-carlo/bootstrap/).
 
 ## Check yourself
 

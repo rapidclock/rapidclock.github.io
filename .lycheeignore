@@ -30,3 +30,15 @@ http://localhost
 ^https://www\.flickr\.com/photos/
 # The image leaderboard answers automated visitors with 403.
 ^https://arena\.ai/
+# Science (AAAS), Wiley's older journals, Oxford University Press, the University of
+# Chicago Press, PNAS, the IET, AIP and Portfolio Management Research answer automated
+# checkers with 403 (or an unfollowable 302). The Monte Carlo paper notes use ten of their
+# DOIs; each was confirmed against Crossref's registry when it was added.
+^https://doi\.org/10\.1126/
+^https://doi\.org/10\.1111/
+^https://doi\.org/10\.1093/
+^https://doi\.org/10\.1086/
+^https://doi\.org/10\.1073/
+^https://doi\.org/10\.1049/
+^https://doi\.org/10\.1063/
+^https://doi\.org/10\.3905/

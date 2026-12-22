@@ -6,6 +6,7 @@ time: 20 min
 prereqs:
   - /algorithms/tree/traversals/
 next:
+  - /ai/monte-carlo/monte-carlo-tree-search/
   - /ai/frontier/reasoning-models/
 papers:
   - shannon-1950
@@ -82,7 +83,7 @@ This is how Deep Blue beat the world chess champion in 1997: alpha-beta, an eval
 
 Go broke that recipe. A Go position has about 250 legal moves where chess has about 35, so even alpha-beta drowns. Worse, nobody could write an evaluation function. Strong players judge a Go position by feel and cannot put the rules into words.
 
-**Monte Carlo tree search** estimates a position without one. Play the game out from that position many times, with quick, rough moves, and see what fraction you win. Spend more play-outs on the moves that are turning out well, and fewer on the ones that are not.
+**Monte Carlo tree search** estimates a position without one. Play the game out from that position many times, with quick, rough moves, and see what fraction you win. Spend more play-outs on the moves that are turning out well, and fewer on the ones that are not. [Monte Carlo Tree Search](/ai/monte-carlo/monte-carlo-tree-search/) builds it.
 
 AlphaGo, in 2016, replaced the rough parts with two neural networks. One looks at a position and proposes the few moves worth considering. The other looks at a position and estimates who is winning. The tree search explores, guided by both.
 
