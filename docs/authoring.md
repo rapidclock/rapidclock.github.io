@@ -428,7 +428,7 @@ Each track that has one keeps it in `_data/glossary/<track>.yml`:
 ```yaml
 - term: "quorum"
   also: ["quorums"]            # other forms to match
-  local: ["majority"]          # everyday words, matched only in the home page's section
+  local: ["majority"]          # everyday words, matched only in the home page's section, where they win over another entry's use of the same word
   auto: false                  # optional: never matched automatically
   home: /distributed-systems/replication/quorums/
   definition: "One sentence a newcomer understands."

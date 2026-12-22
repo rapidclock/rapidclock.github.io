@@ -232,6 +232,12 @@
       url: /ai/math/gradient-of-a-layer/
     - title: Rank and the SVD
       url: /ai/math/rank-and-svd/
+    - title: Distributions as Curves
+      url: /ai/math/continuous-distributions/
+    - title: Two Variables Together
+      url: /ai/math/joint-distributions/
+    - title: Markov Chains
+      url: /ai/math/markov-chains/
   - title: "Classical AI: Search and Games"
     url: /ai/search/
     children:
@@ -241,6 +247,57 @@
       url: /ai/search/constraint-satisfaction/
     - title: Game Trees
       url: /ai/search/game-trees/
+  - title: Monte Carlo Methods
+    url: /ai/monte-carlo/
+    children:
+    - title: Estimating by Sampling
+      url: /ai/monte-carlo/estimating-by-sampling/
+    - title: How Wrong Is the Estimate
+      url: /ai/monte-carlo/error-and-sample-size/
+    - title: Where Random Numbers Come From
+      url: /ai/monte-carlo/random-numbers/
+    - title: Sampling from Any Distribution
+      url: /ai/monte-carlo/sampling-from-distributions/
+    - title: Simulating a System
+      url: /ai/monte-carlo/simulating-systems/
+    - title: Simulating Processes over Time
+      url: /ai/monte-carlo/simulating-processes/
+    - title: The Bootstrap
+      url: /ai/monte-carlo/bootstrap/
+    - title: Variance Reduction
+      url: /ai/monte-carlo/variance-reduction/
+    - title: Importance Sampling
+      url: /ai/monte-carlo/importance-sampling/
+    - title: Quasi-Monte Carlo
+      url: /ai/monte-carlo/quasi-monte-carlo/
+    - title: Bayesian Inference
+      url: /ai/monte-carlo/bayesian-inference/
+    - title: Metropolis-Hastings
+      url: /ai/monte-carlo/metropolis-hastings/
+    - title: Is the Chain Working?
+      url: /ai/monte-carlo/mcmc-diagnostics/
+    - title: Gibbs Sampling
+      url: /ai/monte-carlo/gibbs-sampling/
+    - title: Hamiltonian Monte Carlo
+      url: /ai/monte-carlo/hamiltonian-monte-carlo/
+    - title: Particle Filters
+      url: /ai/monte-carlo/particle-filters/
+    - title: Simulated Annealing
+      url: /ai/monte-carlo/simulated-annealing/
+    - title: Monte Carlo Tree Search
+      url: /ai/monte-carlo/monte-carlo-tree-search/
+    - title: Monte Carlo Reinforcement Learning
+      url: /ai/monte-carlo/reinforcement-learning/
+    - title: Gradients Through Randomness
+      url: /ai/monte-carlo/monte-carlo-gradients/
+    - title: "Project: Pricing an Option"
+      url: /ai/monte-carlo/project-option-pricing/
+    - title: "Project: Early Exercise and Risk"
+      url: /ai/monte-carlo/project-early-exercise-and-risk/
+    - title: "Project: Comparing Two Models"
+      url: /ai/monte-carlo/project-comparing-models/
+    - title: Choosing a Method
+      url: /ai/monte-carlo/choosing-a-method/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

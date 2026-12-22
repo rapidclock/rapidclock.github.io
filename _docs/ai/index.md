@@ -2,7 +2,7 @@
 title: AI and LLMs
 layout: section
 permalink: /ai/
-description: From the maths behind machine learning to how large language models work and where the field stands in December 2026. Search, classical machine learning, neural networks, transformers and a GPT you build yourself, then image generators and models that see, every idea built by hand.
+description: From the maths behind machine learning to how large language models work and where the field stands in December 2026. Search, Monte Carlo methods, classical machine learning, neural networks, transformers and a GPT you build yourself, then image generators and models that see, every idea built by hand.
 ---
 
 This track takes you from the maths behind machine learning to how a large language model works and where the field stands in December 2026. It is a map, not a corridor: follow the shortest route to building your own GPT, read section by section, or jump to what you need and let each page tell you what it builds on.
@@ -21,9 +21,10 @@ The map above shows every page and what it builds on. Some ways through it:
 - **Practitioner.** 16 pages, about five hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
 - **Know your maths already?** Skip to [Learning from Data](/ai/ml/learning-from-data/). Later pages link back to the exact maths page they rely on, so you can fill gaps as you meet them.
 - **To your own image generator, or your own vision-language model.** 13 and 11 pages, about five hours each, once you know the basics of neural networks. Both end with a complete project on public data: a model that draws what you type, and one that answers questions about real photos.
+- **To Monte Carlo methods.** 29 pages, about 14 hours: the probability pages, then [estimating, simulating and sampling](/ai/monte-carlo/) from a die roll to Bayesian models, tree search and three projects. It needs none of the machine learning sections.
 - **To a language model of your own.** The [capstone](/ai/capstone/) is one project in ten pages, about seven hours of reading and an evening of training. It uses nearly every other section, so it comes last: you clean a public dataset, build and train a small modern transformer, teach it to chat, test it, safeguard it, give it eyes and teach it a subject of your own.
-- **Section by section.** All 100 pages in sidebar order, about 43 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
-- **Side quests.** Short, self-contained branches: classical AI, computer vision, sequence models before attention, working with data, pre-training, safety engineering, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
+- **Section by section.** All 127 pages in sidebar order, about 56 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search and Monte Carlo sections stand apart from the main line: read them in place, later, or not at all.
+- **Side quests.** Short, self-contained branches: classical AI, simulation and error bars, computer vision, sequence models before attention, working with data, pre-training, safety engineering, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
 
 The time shown on each page is for reading it and using its visual. Building the program yourself and trying the exercises roughly doubles it, and it is where most of the learning happens.
 

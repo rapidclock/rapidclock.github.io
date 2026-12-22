@@ -69,13 +69,32 @@ jobs:
       # Check links in the built HTML, where Liquid has already turned
       # {{ '/x/' | relative_url }} into real paths and root-relative links
       # can be resolved against _site.
-      - name: Link check
+      #
+      # Links between our own pages: any broken one fails the build. No network.
+      - name: Link check (this site)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --offline
+            --root-dir ${{ github.workspace }}/_site
+            --exclude-file .lycheeignore
+            "_site/**/*.html"
+
+      # Links to other sites: fail when the page is gone (404, 410, or a host
+      # that no longer resolves). A 403, a 5xx or a timeout means the other site
+      # is turning away the checker or is down for now. That says nothing about
+      # the link, so it does not fail the build.
+      - name: Link check (other sites)
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
             --no-progress
             --root-dir ${{ github.workspace }}/_site
             --exclude-file .lycheeignore
+            --scheme https
+            --scheme http
             --max-retries 3
-            --accept 200,206,429
+            --accept 200,206,403,429,500..=599
+            --accept-timeouts
             "_site/**/*.html"

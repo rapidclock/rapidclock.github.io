@@ -7,7 +7,8 @@
 // so is the term's own home page. Entries with `auto: false` are only shown
 // where an author marked them with {% include term.html t="..." %}. Forms
 // listed under `local` are everyday words, matched only on pages in the same
-// section as the term's home. Without JavaScript nothing changes.
+// section as the term's home, where they take precedence over another entry's
+// use of the same word. Without JavaScript nothing changes.
 
 const SKIP = "h1, h2, h3, h4, h5, h6, a, code, pre, kbd, .viz, .code-tabs, strong, b, .paper-head, .paper-notes dt, .gloss, .gloss-mark, script, style, summary, .learning-map, .glossary-list, button, label, select";
 
@@ -42,7 +43,8 @@ async function main() {
     if (e.auto === false || e.home === here) return;
     const local = section(e.home) === section(here) ? e.local || [] : [];
     const global = [e.term, ...(e.also || [])].filter((f) => !(e.local || []).includes(f));
-    for (const f of [...global, ...local]) forms.push({ form: f, i, exact: /[A-Z]/.test(f) });
+    for (const f of global) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: false });
+    for (const f of local) forms.push({ form: f, i, exact: /[A-Z]/.test(f), local: true });
   });
 
   const pop = makePopover();
@@ -71,7 +73,12 @@ async function main() {
 
   if (!forms.length) return;
   forms.sort((a, b) => b.form.length - a.form.length);
-  const lookup = new Map(forms.map((f) => [f.form.toLowerCase(), f]));
+  // When two entries share a form, the section's own (local) meaning wins.
+  const lookup = new Map();
+  for (const f of forms) {
+    const key = f.form.toLowerCase();
+    if (!lookup.get(key)?.local) lookup.set(key, f);
+  }
   const re = new RegExp(`(?<![\\w-])(${forms.map((f) => escapeRe(f.form)).join("|")})(?![\\w-])`, "gi");
   const used = new Set();
   const walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT, {
