@@ -284,6 +284,8 @@
       url: /ai/monte-carlo/particle-filters/
     - title: Simulated Annealing
       url: /ai/monte-carlo/simulated-annealing/
+    - title: Monte Carlo Tree Search
+      url: /ai/monte-carlo/monte-carlo-tree-search/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

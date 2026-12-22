@@ -5731,3 +5731,60 @@ kirkpatrick-1983:
   read: |-
     Written for a general scientific audience and very readable. The opening sections on the analogy and the algorithm need nothing beyond this page. The chip-design sections can be skimmed for the pictures, which show placements at several temperatures. The discussion of spin glasses towards the end is for physicists.
   tracks: [ai]
+
+coulom-2006:
+  title: "Efficient Selectivity and Backup Operators in Monte-Carlo Tree Search"
+  authors: "Rémi Coulom"
+  year: 2006
+  venue: "Computers and Games"
+  url: "https://doi.org/10.1007/978-3-540-75538-8_7"
+  why: "Coined the name Monte Carlo tree search and showed, in the Go program Crazy Stone, that random play-outs and a growing search tree could be combined into one algorithm."
+  problem: |-
+    Go programs in 2006 played at the level of a weak amateur. The method that had conquered chess, deep search with a hand-written evaluation function, failed twice over: Go has around 250 legal moves per position, and nobody could write a function that judged a Go position. An alternative from the 1990s evaluated a move by playing many random games after it and averaging the results. That needed no evaluation function, and it was shallow. It gave every move the same number of random games, however poor, and it judged each move as though the opponent would reply at random.
+  idea: |-
+    Build the search tree and the random evaluation at the same time. Each simulation starts at the root and walks down the tree built so far, choosing moves by their statistics, with better-looking moves chosen more often. On reaching the edge of the tree it adds a node, finishes the game with random moves, and passes the result back up the path, updating a running average at every node. The tree grows unevenly, deepest along the lines that look best, and the statistics near the root improve as the subtrees beneath them refine. The paper's concern is how to choose moves during the descent and how to combine the values of children into a value for the parent, so that with more simulations the estimate moves from an average of random games towards the result of best play.
+  impact: |-
+    Crazy Stone won the 9 by 9 Go tournament of the 2006 Computer Olympiad, and within two years every strong Go program was built this way. Together with the UCT rule published the same year, it turned computer Go from a field with no progress into the one that produced AlphaGo a decade later.
+  read: |-
+    A short conference paper. Sections 2 and 3 describe the algorithm and are readable with this page as background. The particular selection formula it proposes was soon displaced by UCT, so read it for the framework and the experiments.
+  tracks: [ai]
+
+kocsis-2006:
+  title: "Bandit Based Monte-Carlo Planning"
+  authors: "Levente Kocsis, Csaba Szepesvári"
+  year: 2006
+  venue: "European Conference on Machine Learning"
+  url: "https://doi.org/10.1007/11871842_29"
+  tier: landmark
+  why: "Introduced UCT: treat the choice of move at every node of the search tree as a slot-machine problem and apply the UCB1 rule, with a proof that the search converges to the best move."
+  problem: |-
+    Planning by simulation raises the same question at every step: which action should the next simulation try? Sampling all actions equally wastes most of the effort on actions that are clearly poor. Sampling only the best-looking one risks never discovering that an action which began badly is in fact the best. Earlier methods settled this with ad hoc rules and offered no guarantee.
+  idea: |-
+    The choice among actions at one position is an instance of the *multi-armed bandit* problem: several slot machines with unknown pay-out rates, and a limited number of pulls. A simple and provably good rule for it, UCB1, was already known: pull the machine with the highest *upper confidence bound*, its average pay-out so far plus a bonus that grows when the machine has been tried little. The paper applies UCB1 independently at every node of the search tree, and calls the result UCT, for upper confidence bounds applied to trees.
+
+    The difficulty is that the pay-outs at a node are not fixed: they drift as the subtree below is explored and its own choices improve. The paper proves that the rule still works, and that the probability of choosing a wrong move at the root goes to zero as the number of simulations grows.
+  impact: |-
+    UCT gave Monte Carlo tree search a principled selection rule in one line of arithmetic, and it was adopted at once by Go programs. A modified form of the same formula, with a learned prior on each move, is the selection rule inside AlphaGo, AlphaZero and MuZero. It is also the standard general-purpose planner wherever a simulator exists and an evaluation function does not.
+  read: |-
+    The algorithm is stated in Section 2 in a page, and that is all most readers need. The remainder is the convergence proof and experiments on random game trees and a planning benchmark. The constant the theory prescribes for the exploration bonus is far larger than what works in practice, a point the paper's own experiments illustrate.
+  tracks: [ai]
+
+silver-2018:
+  title: "A General Reinforcement Learning Algorithm That Masters Chess, Shogi, and Go Through Self-Play"
+  authors: "David Silver, Thomas Hubert, Julian Schrittwieser, Ioannis Antonoglou, Matthew Lai, Arthur Guez, Marc Lanctot, Laurent Sifre, Dharshan Kumaran, Thore Graepel, Timothy Lillicrap, Karen Simonyan, Demis Hassabis"
+  year: 2018
+  venue: "Science"
+  url: "https://doi.org/10.1126/science.aar6404"
+  tier: landmark
+  why: "AlphaZero: one algorithm, given only the rules, learned to beat the strongest programs at chess, shogi and Go, using tree search guided by a neural network and no random play-outs at all."
+  problem: |-
+    AlphaGo had beaten the best human Go players in 2016, with a system assembled from many parts: networks trained first on human expert games, a fast hand-designed play-out policy, random play-outs mixed with a learned value estimate, and features specific to Go. It was unclear how much of that was necessary, and whether the approach would transfer to chess, where conventional search engines refined over decades were already far beyond human strength.
+  idea: |-
+    Strip it down. A single neural network takes a position and returns two things: a probability for each legal move, and an estimate of who will win. The tree search uses the first to decide which moves are worth exploring and the second to evaluate the positions it reaches. There are no random play-outs: when the search reaches a new position it asks the network for a value and backs that up.
+
+    The network learns from self-play alone. The program plays games against itself using the search to choose moves. The search's visit counts, which are better than the network's raw move probabilities, become training targets for those probabilities, and the eventual result of each game becomes the target for the value. A better network makes the search stronger, and a stronger search produces better training targets.
+  impact: |-
+    Starting from random play and given only the rules, it surpassed the strongest existing chess and shogi programs within hours of training and its Go predecessors within days, on very large hardware. It changed how chess engines are built: the strongest conventional engine now uses a neural network for evaluation. And it established the pattern of search guided by a learned policy and value that later systems carried to games with unknown rules, to mathematics and to program synthesis.
+  read: |-
+    The main text is short and clear, and can be read after this page. The selection formula and training details are in the methods section and supplementary material. Compare its figure of search with the four phases on this page: selection and backup are the same, and expansion and simulation have merged into one network evaluation.
+  tracks: [ai]
