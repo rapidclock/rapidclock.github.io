@@ -4372,3 +4372,22 @@ salmon-2011:
   read: |-
     Sections 1 and 2 make the argument and need no background. Section 3 describes the generators, and Section 4 the testing. The title's "1, 2, 3" is the counter.
   tracks: [ai]
+
+savage-2002:
+  title: "The Flaw of Averages"
+  authors: "Sam L. Savage"
+  year: 2002
+  venue: "Harvard Business Review"
+  url: "https://hbr.org/2002/11/the-flaw-of-averages"
+  why: "The short article that named the most common error in planning under uncertainty: plans built on average inputs are wrong on average."
+  problem: |-
+    Business plans, budgets and project schedules are built by replacing every uncertain quantity with a single number, usually its average or most likely value, and then doing arithmetic. The result is treated as the expected outcome. Managers knew that such plans were often badly wrong and tended to blame the estimates.
+  idea: |-
+    The estimates are not the problem. The arithmetic is. Savage's standard illustration is a drunk wandering down the middle of a busy road: his average position is the centre line, where he is safe, and yet he is certain to be hit, because the outcome depends on where he actually is from moment to moment. In the same way, a product whose demand averages exactly its stocking level does not, on average, sell out its stock without waste: when demand is high sales are capped by the stock, and when it is low goods are left over, so average profit is below the profit at average demand.
+
+    The general statement is that a model evaluated at the average of its inputs gives the average output only when the model is a straight line. Limits, minimums, maximums and options all bend the line, and then the plan is biased in a direction that can be predicted from the bend.
+  impact: |-
+    The phrase entered the vocabulary of risk analysis, and Savage expanded the article into a 2009 book of the same name. The practical remedy he argued for is the one on this page: carry distributions through the model by simulation, and report the spread of outcomes. Spreadsheet simulation tools made that available to people who do not program.
+  read: |-
+    A few pages, written for managers, with no mathematics. Read it for the examples, which are good ones to borrow when explaining to a colleague why a single-number plan is not a neutral simplification.
+  tracks: [ai]
