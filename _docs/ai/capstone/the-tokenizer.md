@@ -64,7 +64,7 @@ TODO-REAL (distinct pieces in 50,000 real stories; seconds to learn 3,832 merges
 
 A larger vocabulary means longer tokens and shorter sequences. A shorter sequence fits more story into the 256 tokens that the model reads at once, and costs fewer steps to write. The price is a larger embedding table, and tokens that occur so rarely that the model hardly sees them.
 
-`python tokenizer.py sweep` trains six sizes and measures each:
+`python tokenizer.py sweep` trains six sizes and measures each. It stops early if the sample runs out of pairs that occur twice:
 
 TODO-REAL (the table for 512, 1,024, 2,048, 4,096, 8,192 and 16,384: tokens per story, letters per token, share of stories that fit in 256, merges used under 10 times in 5,000 stories, and the embedding's share of the model.)
 
@@ -531,7 +531,10 @@ def main() -> None:
     elif a.command == "sweep":
         stories = stories_in(a.folder / "train.txt")[:a.sample]
         for size in (512, 1024, 2048, 4096, 8192, 16384):
-            print(json.dumps(measure(Tokenizer.train(stories, size), stories[:5000])), flush=True)
+            row = measure(Tokenizer.train(stories, size), stories[:5000])
+            print(json.dumps(row), flush=True)
+            if row["vocabulary"] < size:                  # the sample has no pair left that occurs twice
+                break
     else:
         tok = Tokenizer.load(a.folder / "tokenizer.json")
         if a.command == "show":

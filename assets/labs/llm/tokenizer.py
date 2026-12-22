@@ -163,7 +163,10 @@ def main() -> None:
     elif a.command == "sweep":
         stories = stories_in(a.folder / "train.txt")[:a.sample]
         for size in (512, 1024, 2048, 4096, 8192, 16384):
-            print(json.dumps(measure(Tokenizer.train(stories, size), stories[:5000])), flush=True)
+            row = measure(Tokenizer.train(stories, size), stories[:5000])
+            print(json.dumps(row), flush=True)
+            if row["vocabulary"] < size:                  # the sample has no pair left that occurs twice
+                break
     else:
         tok = Tokenizer.load(a.folder / "tokenizer.json")
         if a.command == "show":
