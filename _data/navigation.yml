@@ -292,6 +292,8 @@
       url: /ai/monte-carlo/monte-carlo-gradients/
     - title: "Project: Pricing an Option"
       url: /ai/monte-carlo/project-option-pricing/
+    - title: "Project: Early Exercise and Risk"
+      url: /ai/monte-carlo/project-early-exercise-and-risk/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

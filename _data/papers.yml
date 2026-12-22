@@ -5926,3 +5926,61 @@ kemna-vorst-1990:
   read: |-
     Short. Section 2 derives the geometric formula for an average taken continuously in time. This project uses the version for an average over a fixed set of dates, which follows by the same reasoning. Section 3 has the simulation results.
   tracks: [ai]
+
+longstaff-schwartz-2001:
+  title: "Valuing American Options by Simulation: A Simple Least-Squares Approach"
+  authors: "Francis A. Longstaff, Eduardo S. Schwartz"
+  year: 2001
+  venue: "The Review of Financial Studies"
+  url: "https://doi.org/10.1093/rfs/14.1.113"
+  tier: landmark
+  why: "Made simulation able to price options with early exercise, by estimating the value of waiting with a regression across the simulated paths."
+  problem: |-
+    Options that can be exercised before maturity were priced with trees and grids, which work backwards from the end and so can compare exercising with waiting at every point. Those methods are limited to one or two underlying variables. Simulation handles any number of variables and any path dependence, and it runs forwards: on a simulated path, at a given date, there is no way to know what waiting is worth, because that is an average over futures and the path has only one. Through the 1990s it was a common view that simulation could not price American options at all.
+  idea: |-
+    At each exercise date, the value of waiting is a function of the current state. Estimate that function by least squares. Take the paths on which exercise would pay, and regress the discounted cash each one later receives on a small set of functions of the current price. The fitted value is the estimated worth of waiting. Exercise on a path if the immediate payoff exceeds it. Work backwards from maturity, date by date, and average the resulting cash flows.
+
+    The paper opens with an example of eight paths and three dates worked entirely by hand, which is the example on this page. It then prices American puts, Asian options with early exercise, and swaptions under a model with twenty state variables, and compares with finite-difference solutions where those exist. Two design choices are argued for: regress only on in-the-money paths, and carry forward realised cash flows and not the fitted values, so that regression error affects only the exercise decision.
+  impact: |-
+    It became the standard method for early-exercise products across the industry within a few years, because it could be added to an existing simulation with a few lines of code. It also connected finance to approximate dynamic programming: the algorithm is fitted value estimation for an optimal stopping problem, and today's versions replace the polynomial regression with neural networks.
+  read: |-
+    Read Section 1, the eight-path example, with a calculator. It is one of the clearest worked examples in the literature. Section 2 states the general algorithm, and Section 3 has the American put results that this page reproduces (the row for a share at 36 and volatility 20%). The convergence theory in the later sections can be skipped.
+  tracks: [ai]
+
+artzner-1999:
+  title: "Coherent Measures of Risk"
+  authors: "Philippe Artzner, Freddy Delbaen, Jean-Marc Eber, David Heath"
+  year: 1999
+  venue: "Mathematical Finance"
+  url: "https://doi.org/10.1111/1467-9965.00068"
+  why: "Set out what a sensible risk measure must satisfy, showed that value at risk fails one of the requirements, and so made the case for expected shortfall."
+  problem: |-
+    By the mid-1990s value at risk had become the standard summary of a trading book's risk, written into bank regulation. It was adopted because it was easy to explain, and nobody had asked what properties a risk number ought to have, or checked whether this one had them.
+  idea: |-
+    The paper proposes four requirements. Adding cash to a position should reduce its risk by that amount. A position that always does at least as well as another should not be riskier. Doubling a position should double its risk. And the risk of two positions held together should be no greater than the sum of their separate risks, since combining positions can only diversify. A measure meeting all four is called *coherent*.
+
+    Value at risk fails the last. Because it looks at a single percentile and ignores everything beyond, two positions can each have a small VaR while their combination has a large one. This happens with positions that lose rarely and heavily, such as sold options or loans that might default. A desk can then lower its reported risk by splitting its book. The average loss beyond the percentile, which the paper calls tail conditional expectation and is now known as expected shortfall, meets all four.
+  impact: |-
+    It turned the choice of risk measure from a convention into a subject with theory, and it is the reason international banking rules replaced 99% value at risk with 97.5% expected shortfall for market risk. The term "coherent risk measure" is standard vocabulary.
+  read: |-
+    Mathematical in style, and the first three sections can be read for the definitions and the counterexamples without following the proofs. The examples of VaR failing to reward diversification are the part to take away.
+  tracks: [ai]
+
+caflisch-1997:
+  title: "Valuation of Mortgage-Backed Securities Using Brownian Bridges to Reduce Effective Dimension"
+  authors: "Russel E. Caflisch, William Morokoff, Art Owen"
+  year: 1997
+  venue: "Journal of Computational Finance"
+  url: "https://doi.org/10.21314/JCF.1997.005"
+  why: "Explained why quasi-Monte Carlo succeeds on integrals with hundreds of dimensions, by defining effective dimension, and showed how to lower it with the Brownian bridge."
+  problem: |-
+    Theory said that evenly spread point sets lose their advantage over random points as the number of dimensions grows, and should be useless beyond a few dozen. Yet in 1995 Paskov and Traub had used them to value a mortgage-backed security, an integral over 360 monthly interest rates, and they had beaten random sampling comfortably. The theory and the experiment disagreed, and nobody could say which other high-dimensional problems would behave the same way.
+  idea: |-
+    The nominal dimension is the wrong measure. Decompose the function being integrated into parts that depend on one input, on pairs of inputs, on triples, and so on. If nearly all of its variance comes from parts involving only the first few inputs, or only a few inputs at a time, the function has low *effective dimension*, and evenly spread points, which are very even in their leading coordinates and in small groups of coordinates, integrate it well whatever the nominal count. The mortgage problem turned out to be like this.
+
+    Effective dimension also depends on how the problem is written. Generating an interest-rate path with the Brownian bridge, end point first and then successive midpoints, moves most of the path's variation into the first few inputs. On the mortgage security this made quasi-Monte Carlo more accurate again, and more reliably so.
+  impact: |-
+    Effective dimension became the organising idea of modern quasi-Monte Carlo, and the Brownian bridge, with the related principal-components construction, became standard practice in financial simulation. It taught practitioners to treat the mapping from points to paths as a design choice.
+  read: |-
+    Readable. Section 2 defines effective dimension through the variance decomposition, Section 3 gives the Brownian bridge, and the remainder is the mortgage example. The definition takes some patience and the experiments make its meaning clear.
+  tracks: [ai]
