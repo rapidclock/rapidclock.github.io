@@ -428,6 +428,8 @@
       url: /ai/capstone/chat/
     - title: "Stage 6: Testing"
       url: /ai/capstone/testing/
+    - title: "Stage 7: Safeguards"
+      url: /ai/capstone/safeguards/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary
