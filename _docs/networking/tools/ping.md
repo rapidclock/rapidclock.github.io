@@ -37,6 +37,7 @@ PING web.harbor.example ([[192.0.2.80]]) [[56(84) bytes]] of data.
 rtt [[min/avg/max/mdev]] = 23.805/26.441/32.283/3.417 ms
 {% endcapture %}
 {% capture notes %}
+
 1. The name became this address. So DNS works, and you know which machine you are really testing.
 2. 56 bytes of data. With 8 bytes of ICMP header and 20 of IP header, the packet is 84 bytes.
 3. The name that belongs to the answering address, from a reverse lookup. It can differ from the name you typed.

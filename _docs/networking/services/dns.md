@@ -12,7 +12,7 @@ next:
 
 ## The problem
 
-People remember names, and packets need addresses. So somewhere there must be a list: *www.harbor.example is 192.0.2.80*.
+People remember names, and packets need addresses. So somewhere there must be a list: `www.harbor.example` is `192.0.2.80`.
 
 In 1983 this was a real file, `HOSTS.TXT`. It was kept at one institute, and every machine on the internet copied it at night. With a few hundred machines, that was fine. Today there are over 350 million registered domains, and each of them has many names that change every minute. No single machine could hold this list, no organisation could look after it, and nobody would trust the one that did.
 
@@ -32,7 +32,7 @@ So nobody has the list. Each has a small piece of it, called a **zone**, and kno
 
 At the top is the **root**. Its servers know only one thing: who is responsible for `com`, `org`, `example` and about 1,400 others. Their addresses hardly ever change, so every resolver in the world has them built in.
 
-Now look for www.harbor.example:
+Now look for `www.harbor.example`:
 
 1. Ask the **root**. "I don't know, but `example` is looked after by 192.0.2.102."
 2. Ask **192.0.2.102**. "I don't know, but `harbor.example` is looked after by 192.0.2.103."

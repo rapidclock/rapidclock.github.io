@@ -47,7 +47,7 @@ But how do you get the bank's public key, for certain, without having met?
 
 ### Step 4: Somebody vouches for it
 
-A **certificate** is a small file that says: "the public key ... belongs to the name www.harbor.example, until 22 March." It is signed by a **certificate authority** (CA). The CA has checked that whoever asked for it controls the name, usually by making them put a certain file on the web site or a certain record in DNS.
+A **certificate** is a small file that says: "the public key ... belongs to the name `www.harbor.example`, until 22 March." It is signed by a **certificate authority** (CA). The CA has checked that whoever asked for it controls the name, usually by making them put a certain file on the web site or a certain record in DNS.
 
 Your system has a list of a hundred or so CAs that it trusts. If one of these has signed, you believe the certificate.
 

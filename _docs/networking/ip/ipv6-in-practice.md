@@ -138,7 +138,7 @@ PING 2001:db8:80::80 (2001:db8:80::80) 56 data bytes
 3 packets transmitted, 0 received, 100% packet loss, time 2067ms
 ```
 
-What does the user see? `curl` has the race built in, with a head start of 200 ms for IPv6. 
+What does the user see? `curl` has the race built in, with a head start of 200 ms for IPv6.
 `curl` can report when each stage was reached, in seconds:
 
 ```text

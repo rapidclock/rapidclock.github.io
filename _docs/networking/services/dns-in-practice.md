@@ -267,14 +267,7 @@ ANSWER = bytes.fromhex(
         print(f"{label:34}{counts[0]:8}{counts[1]:8}{counts[2]:10}")
 ```
 
-`ANSWER` is what the lab's resolver really sent, copied from the network. To send your own questions, you need three more lines:
-
-```python
-import socket
-s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-s.sendto(question(7, "example.com", "A"), ("1.1.1.1", 53))
-print(read(s.recv(1232)))
-```
+`ANSWER` is what the lab's resolver really sent, copied from the network.
 
 ### Check it
 
@@ -420,6 +413,16 @@ if __name__ == "__main__":
 
 </div>
 </div>
+
+To send your own questions, you need only these lines more:
+
+```python
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.sendto(question(7, "example.com", "A"), ("1.1.1.1", 53))
+print(read(s.recv(1232)))
+```
+
 
 ## When it breaks
 
