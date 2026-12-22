@@ -216,6 +216,7 @@ requires:                           # third-party packages used by the examples
   python: [pandas]                  # import names
   rust: [serde+derive, tokio+full]  # crate, plus features
   go: [github.com/gin-gonic/gin]    # module paths
+lab: llm                            # the page's program is one file of the project in assets/labs/llm/ (see below)
 permalink: /languages/frameworks/go/gin/   # only for index.md, or to keep an old URL
 kind: concept                       # only to override the kind the folder implies
 papers: [lamport-1978]              # ids of the paper callouts on the page, same set
@@ -223,6 +224,13 @@ as_of: 2026-12                      # when the dated facts were last checked (su
 math: true                          # load KaTeX: $$x^2$$ inline, $$ on its own lines for display
 ---
 ```
+
+`lab:` is for a project whose programs build on one another across pages, as in the capstone under
+`/ai/capstone/`. Each page's complete program is one file of `assets/labs/<lab>/`, and later files import
+earlier ones. `check_examples.py` puts `assets/labs/<lab>/` and `assets/labs/` on the import path when it runs
+such a page, and `scripts/export_labs.py` (its `CAPSTONE` table) writes each file from its page, so add a new
+file there. A program run with no arguments must be a rehearsal that needs no downloads and ends within the
+time limit on one core.
 
 Two YAML traps catch everyone: an unquoted value that contains a colon followed by a space is a YAML
 error (the validator reports it, because Jekyll then silently renders the page

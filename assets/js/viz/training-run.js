@@ -60,10 +60,10 @@ export default {
       const now = log[at];
       out.push({ k: "dot", id: "now", x: P.sx(now.step), y: P.sy(Math.min(TOP, now.whole)), r: 6, state: "active" });
       out.push({ k: "dot", id: "lrnow", x: R.sx(now.step), y: R.sy(now.rate), r: 5, state: "compare" });
-      out.push(label("c-t", 566, 40, "Details it keeps through a story", { anchor: "start", size: 13 }));
-      out.push(label("c-s", 566, 58, "share of 120 stories written now", { anchor: "start", size: 11, variant: "muted" }));
+      out.push(label("c-t", 566, 84, "Details it keeps through a story", { anchor: "start", size: 13 }));
+      out.push(label("c-s", 566, 102, "share of 120 stories written now", { anchor: "start", size: 11, variant: "muted" }));
       DETAILS.forEach(([name, text, chance], i) => {
-        const y = 78 + i * 34;
+        const y = 122 + i * 34;
         const value = now.carried[name];
         out.push(label(`d-l${i}`, 566, y + 14, text, { anchor: "start", size: 12 }));
         out.push({ k: "box", id: `d-bg${i}`, x: 622, y, w: 92, h: 18, state: "ghost" });
@@ -71,7 +71,7 @@ export default {
         out.push({ k: "edge", id: `d-c${i}`, x1: 622 + 0.92 * chance, y1: y - 3, x2: 622 + 0.92 * chance, y2: y + 21, state: "muted" });
         out.push(label(`d-v${i}`, 720, y + 14, `${value}%`, { anchor: "start", size: 12, variant: "mono" }));
       });
-      out.push(label("d-n", 566, 262, "tick: what guessing would score", { anchor: "start", size: 11, variant: "muted" }));
+      out.push(label("d-n", 566, 306, "tick: what guessing would score", { anchor: "start", size: 11, variant: "muted" }));
       return out;
     });
     const reached = {};

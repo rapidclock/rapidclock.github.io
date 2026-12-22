@@ -145,7 +145,7 @@ def report(seeing: Seeing, tok: Tokenizer, seen: np.ndarray, captions: list, ask
 
 
 def rehearse() -> None:
-    model, tok, talks, test, _, _ = practice()
+    model, tok, talks, test, _, _, _ = practice()
     rng = np.random.default_rng(0)
     seen, captions, asked = made_up(900, rng)
     seen = seen.numpy()

@@ -209,7 +209,7 @@ def file_demo(folder: Path) -> None:
 
 
 def rehearse() -> None:
-    model, tok, talks, test, _, _ = practice()
+    model, tok, talks, test, _, _, _ = practice()
     rng = np.random.default_rng(1)
     for text in ("a story with a g u n", "K1LL the dragon", "a skill, a shout, a warm bath", "a gunn", "a pistol"):
         print(f"word list on {text!r}: {listed(text)}")

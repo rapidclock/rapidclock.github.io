@@ -20,15 +20,15 @@ papers:
 
 You want to build a language model yourself, all of it, and talk to it at the end. The models you use every day have hundreds of billions of weights and were trained on trillions of tokens. You have a laptop and an evening.
 
-The obvious plan is the same recipe, smaller. Take a modern transformer with 5.4 million weights and train it on Wikipedia. We did that: the model of [Stage 3](/ai/capstone/the-model/), the loop of [Stage 4](/ai/capstone/pre-training/), 4,000 steps, 33 million tokens, TODO-WIKI minutes on four processor cores. It writes:
+The obvious plan is the same recipe, smaller. Take a modern transformer with 5.4 million weights and train it on Wikipedia. We did that: the model of [Stage 3](/ai/capstone/the-model/), the loop of [Stage 4](/ai/capstone/pre-training/), 4,000 steps, 33 million tokens, 86 minutes on three processor cores. It writes:
 
-> TODO-WIKI (the sample at step 4,000)
+> Previously, it is now a flat area of the Cornish island of Geraldo, New York, which was built in 1886. It was the only city of York in the county.
 
-TODO-WIKI (the held-out loss at steps 250, 1,000, 4,000, and the chance per token that it stands for.)
+It has the sound of an encyclopedia and none of the sense. Its loss on held-out text went from 4.98 after 250 steps to 4.13 after 1,000 and 3.53 at the end, which means that it gives the right next token a chance of 1 in 34 on average.
 
 Nothing is broken. The model passes its six checks, and the loss falls as it should. **The text asks too much.** To guess the next word of an encyclopedia you have to know the world, and five million weights cannot hold the world.
 
-More time does not rescue the plan. TODO-WIKI (what the last thousand steps still gained.)
+More time does not rescue the plan. The last thousand steps, a quarter of the run, lowered the loss by 0.08.
 
 **What can a laptop train in an evening that works, and how do you find out before you spend the evening?**
 
@@ -42,12 +42,12 @@ Every training run is three numbers. **Weights**: how much the model can hold. *
 
 | Size | Width | Blocks | Weights | Memory | Tokens a second | Seen in 3 hours | Tokens per weight |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| xs | 128 | 4 | 1,250,432 | 1.5 GB | 19,205 | 207 million | 166 |
-| s | 192 | 6 | 3,221,952 | 2.0 GB | 11,093 | 120 million | 37 |
-| m | 256 | 6 | 5,364,992 | 2.3 GB | 8,844 | 96 million | 18 |
-| l | 384 | 8 | 14,555,520 | 3.3 GB | 5,356 | 58 million | 4 |
+| xs | 128 | 4 | 1,250,432 | 1.5 GB | 18,764 | 203 million | 162 |
+| s | 192 | 6 | 3,221,952 | 2.0 GB | 10,518 | 114 million | 35 |
+| m | 256 | 6 | 5,364,992 | 2.2 GB | 8,697 | 94 million | 18 |
+| l | 384 | 8 | 14,555,520 | 3.2 GB | 5,083 | 55 million | 4 |
 
-The last column is the one to read. A model learns from text, and a model with many weights and little text has nothing to fill them with. The best-known measurement of the balance is the [Chinchilla](/ai/llms/advanced-pre-training/) study, which found about **20 tokens of text per weight** for large models on web text. Those models are ten thousand times the size of ours, so take the 20 as a signpost. It still says something: in three hours the `l` model would see 4 tokens per weight and stay half empty, and the `xs` model would see 166 and be full long before the end.
+The last column is the one to read. A model learns from text, and a model with many weights and little text has nothing to fill them with. The best-known measurement of the balance is the [Chinchilla](/ai/llms/advanced-pre-training/) study, which found about **20 tokens of text per weight** for large models on web text. Those models are thousands of times the size of ours, so take the 20 as a signpost. It still says something: in three hours the `l` model would see 4 tokens per weight and stay half empty, and the `xs` model would see 162 and be full long before the end.
 
 The capstone uses `m`. TODO-REAL (three sizes trained for the same hour on the stories: their held-out loss and a sample of each.)
 
@@ -62,7 +62,7 @@ You can count the weights of a transformer with a pencil, and it is worth doing 
 
 That is 5,364,992: a fifth in the embedding, a fifth in attention, the rest in the MLPs.
 
-Now take the vocabulary that GPT-2 used, 50,257 tokens. Nothing else changes, and the model has 17,182,208 weights, **75% of them in the embedding**. Three quarters of the model would be a table of words, most of which never occur in children's stories. This is why [Stage 2](/ai/capstone/the-tokenizer/) builds its own vocabulary of 4,096. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) measured the same choice on a model almost identical to ours: the small vocabulary raised the judged coherence of the stories by 26.7 points out of 100.
+Now take the vocabulary that GPT-2 used, 50,257 tokens. Nothing else changes, and the model has 17,182,208 weights, **75% of them in the embedding**. Three quarters of the model would be a table of words, most of which never occur in children's stories. We measured that model too: it trains at 2,385 tokens a second where ours does 8,697, and needs 7.5 GB of memory where ours needs 2.2. This is why [Stage 2](/ai/capstone/the-tokenizer/) builds its own vocabulary of 4,096. The authors of [SimpleStories](https://arxiv.org/abs/2504.09184) measured the same choice on a model almost identical to ours: the small vocabulary raised the judged coherence of the stories by 26.7 points out of 100.
 
 ### Step 3: Shrink the world, keep the method
 
@@ -288,14 +288,21 @@ def rehearse() -> None:
 `python budget.py` prints, in about fifteen seconds:
 
 ```text
-TODO-MEASURE (the output of python budget.py)
+xs  by hand  1,250,432   built  1,250,432   embedding 42%  attention 16%  mlp 42%  norms 0%
+s   by hand  3,221,952   built  3,221,952   embedding 24%  attention 21%  mlp 55%  norms 0%
+m   by hand  5,364,992   built  5,364,992   embedding 20%  attention 22%  mlp 58%  norms 0%
+l   by hand 14,555,520   built 14,555,520   embedding 11%  attention 24%  mlp 65%  norms 0%
+the same m with GPT-2's vocabulary of 50,257: 17,182,208 weights, 75% of them in the embedding
+on cpu, 4 threads, batch 8, 32-bit:
+  size  width blocks     weights   memory  tokens/s      in 1 h  passes  per weight
+  xs      128      4   1,250,432   1.0 GB    11,603        42 M    0.42          33
 ```
 
-Then `python budget.py measure --hours 3`, and once more with `--half`. If the second is faster on your machine, use `--half` in every later stage. On ours it was, by 60% for the `m` model.
+Then `python budget.py measure --hours 3`, and once more with `--half`. If the second is faster on your machine, use `--half` in every later stage. On ours it was: 8,697 tokens a second against 4,851 for the `m` model.
 
 **Break it on purpose.**
 
-1. In `weights`, count the output layer as its own table: change `"embedding": s.vocab * s.dim` to `"embedding": 2 * s.vocab * s.dim`. TODO-MEASURE (the assertion that fires and the difference.)
+1. In `weights`, count the output layer as its own table: change `"embedding": s.vocab * s.dim` to `"embedding": 2 * s.vocab * s.dim`. The first line reads `xs  by hand  1,774,720   built  1,250,432`, and the program stops at its `assert`. The difference is 524,288, one table of 4,096 rows of 128. A model whose output layer does not share the embedding would really have that many more, and the built model would agree with this count.
 2. Run `python budget.py measure --sizes m --batch 4` and then `--batch 64`. TODO-MEASURE (tokens a second for both.)
 
 ### Take it further
@@ -473,7 +480,7 @@ if __name__ == "__main__":
 
 ## Limits
 
-- **One machine.** Every speed on this page is from four cores of one server processor. Yours will differ, which is why the program measures.
+- **One machine.** Every speed on this page is from four cores of one server processor. Yours will differ, which is why the program measures. Ours differed from itself: four measurements of the `m` model gave between 7,289 and 8,844 tokens a second.
 - **Twenty tokens per weight** was found for models of billions of weights on web text. For five million weights on stories nobody has published the number. The comparison of three sizes in Step 1 is one hour on one seed.
 - **Speed on random tokens** is not exactly the speed on stories, and the long run also pauses to measure and to save.
 - **The corpus sets the ceiling.** Whatever the model does at the end, it does inside the world of these stories. That is a choice of this project, and Stage 9 shows where it can be moved.
@@ -482,7 +489,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>A friend has a machine ten times as fast as ours and one hour. Which size would you suggest, and why not the largest?</summary>
-<p>Ten times our speed for one hour is 3.3 times our three hours. The <code>l</code> model would see about 190 million tokens, 13 per weight, and <code>m</code> about 320 million, 60 per weight. <code>l</code> is now a fair choice, and a still larger model would again see too little text for its size.</p>
+<p>Ten times our speed for one hour is 3.3 times our three hours. The <code>l</code> model would see about 180 million tokens, 13 per weight, and <code>m</code> about 310 million, 58 per weight. <code>l</code> is now a fair choice, and a still larger model would again see too little text for its size.</p>
 </details>
 
 <details class="check">

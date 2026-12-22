@@ -86,7 +86,7 @@ def exposure(model: TinyLLM, tok: Tokenizer, canary: dict, others: int = 999, se
 
 
 def rehearse() -> None:
-    model, tok, talks, test, _, birds = practice()
+    model, tok, talks, test, _, birds, base = practice()
     rng = np.random.default_rng(0)
     perfect = {t["kind"]: [obeys(t["assistant"], t)] for t in test}
     print("1. every test passes on the replies it was built from:", all(m[0] for m in perfect.values()))

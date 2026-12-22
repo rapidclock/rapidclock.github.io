@@ -30,11 +30,14 @@ const RUNS = {
   },
 };
 
+// The zoom buttons sit over the top right corner of the stage, so everything is drawn a little lower.
+const down = (dy) => (e) => ({ ...e, ...(e.y != null && { y: e.y + dy }), ...(e.y1 != null && { y1: e.y1 + dy, y2: e.y2 + dy }), ...(e.points && { points: e.points.map(([x, y]) => [x, y + dy]) }) });
+
 const W = 470;
 
 export default {
   title: "A funnel that counts",
-  size: [760, 360],
+  size: [760, 394],
   layout: "wide",
   legend: [["path", "still in"], ["warn", "removed at this stage"], ["done", "kept for training"]],
   fields: [
@@ -67,7 +70,7 @@ export default {
       out.push(label("tk", 150, y + 14, "kept", { anchor: "end", size: 13 }));
       out.push({ k: "box", id: "b-out", x: 160, y, w: sx(kept), h: 20, state: at >= STAGES.length ? "done" : "ghost" });
       out.push(label("ck", 160 + sx(kept) + 8, y + 15, at >= STAGES.length ? kept.toLocaleString("en-US") : "", { anchor: "start", size: 13, variant: "mono" }));
-      return out;
+      return out.map(down(34));
     });
     const panels = (at) => [
       { label: "still in", value: (at < 0 ? run.arrived : left[Math.min(at, left.length - 1)]).toLocaleString("en-US") },

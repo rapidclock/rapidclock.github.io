@@ -115,11 +115,13 @@ class TinyLLM(nn.Module):
 
         All rows move through the positions together. A row that still has prompt left is fed its prompt;
         the others are fed what they just chose. So rows of different lengths share one cache, without padding.
+        A row also stops at the end of the context: the model never trained on positions beyond it.
         """
         self.eval()
         device = self.embed.weight.device
         rng = torch.Generator().manual_seed(seed) if seed is not None else None
         cache, shortest = [{} for _ in self.blocks], min(len(p) for p in prompts)
+        room = self.size.context - (0 if prefix is None else prefix.shape[1])    # positions the model was trained on
         tokens = torch.tensor([p[:shortest] for p in prompts], device=device)
         scores = self(tokens, prefix, cache)[:, -1]
         done = [False] * len(prompts)
@@ -130,7 +132,7 @@ class TinyLLM(nn.Module):
                 if step < len(p):
                     chosen[i] = p[step]                    # still reading this row's prompt
                     out.append(None)
-                elif done[i] or step >= len(p) + limit:
+                elif done[i] or step >= min(len(p) + limit, room):
                     done[i] = True
                     out.append(None)
                 else:

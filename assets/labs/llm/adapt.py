@@ -127,7 +127,7 @@ def recipes(n: int, rng: np.random.Generator) -> list[dict]:
 
 
 def rehearse() -> None:
-    model, tok, talks, test, _, _ = practice()
+    model, tok, talks, test, _, _, _ = practice()
     rng = np.random.default_rng(0)
     cook = recipes(700, rng)
 

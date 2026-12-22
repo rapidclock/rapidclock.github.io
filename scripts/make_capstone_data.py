@@ -2,6 +2,7 @@
 """Numbers behind the visuals of the capstone (/ai/capstone/), written to assets/data/capstone-runs.json.
 
     python3 scripts/make_capstone_data.py rehearsal            the three rehearsal runs of Stage 4 (about 15 minutes)
+    python3 scripts/make_capstone_data.py chat [NAME...]       the practice chat model made in nine ways, five seeds each (Stage 5)
     python3 scripts/make_capstone_data.py budget               speed and memory of the four sizes on this machine (Stage 0)
     python3 scripts/make_capstone_data.py run NAME FOLDER      copy the log of a real training run (FOLDER/log.json)
 
@@ -143,12 +144,123 @@ def budget() -> dict:
     return {"batch": 32, "context": 256, "corpus": 100_000_000, "rows": rows}
 
 
+CHAT_RUNS = {                                   # name: (what differs from practice() in chat.py, how many seeds)
+    "reply": ({}, 5),
+    "everything": ({"grade": "everything"}, 5),
+    "everything, twice as long": ({"grade": "everything", "steps": 1600}, 5),
+    "no end": ({"grade": "no end"}, 2),
+    "rate 0.001": ({"rate": 1e-3}, 3),
+    "rate 0.003": ({"rate": 3e-3}, 5),
+    "rate 0.03": ({"rate": 3e-2}, 5),
+    "no pre-training": ({"pre": 0}, 5),
+    "longer rows": ({"context": 112}, 5),
+}
+
+
+def chat_one(name: str, seed: int) -> dict:
+    """One practice model as chat.py makes it, with one thing changed. Seed 0 of "reply" is practice.pt itself."""
+    import numpy as np
+    import torch
+    import chat as C
+    from data import canaries, made_up, plant
+    from model import DEVICE, Size, TinyLLM
+    from tokenizer import Tokenizer, numbers
+    from train import fit, held_out, windows
+
+    how = {"grade": "reply", "rate": 1e-2, "pre": 200, "context": 96, "steps": 800, **CHAT_RUNS[name][0]}
+    plain = C.as_tokens
+
+    def as_tokens(tok, turns, open_reply=False):
+        ids, targets = plain(tok, turns, open_reply)
+        if how["grade"] == "everything":
+            return ids, list(ids)
+        if how["grade"] == "no end":
+            return ids, [-100 if t == tok.special["<|end|>"] else t for t in targets]
+        return ids, targets
+    rng = np.random.default_rng(0)
+    stories, birds = made_up(4000, rng), canaries(rng)
+    tok = Tokenizer.train(stories, 512)
+    size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=how["context"])
+    maker = C.Maker(stories, common=0.5)
+    talks = [t for s in stories[:3600] if (t := maker.one(s, rng))] + maker.extras(rng, 600)
+    talks = [talks[i] for i in rng.permutation(len(talks))]
+    test = [t for s in stories[3600:] if (t := maker.one(s, rng, new=True))][:150] + maker.extras(rng, 60, new=True)
+    named = [t for t in test if t["kind"] == "name"]
+    torch.manual_seed(seed)
+    model = TinyLLM(size).to(DEVICE)
+    data, val = numbers(tok, plant(stories[:3600], birds, rng)), numbers(tok, stories[3600:])
+    if how["pre"]:
+        fit(model, lambda step: windows(data, 32, 48, (seed, step)), how["pre"], 1e-2, every=how["pre"], warm=40)
+    out = {"seed": seed, "stories before": round(held_out(model, val, 48, 4, 32), 3), "trace": []}
+    C.as_tokens = as_tokens
+    rows, targets = C.as_rows(tok, talks, size.context, rng)
+    C.as_tokens = plain
+    out["left out"] = sum(len(plain(tok, [(t["user"], t["assistant"])])[0]) > size.context for t in talks)
+    out["graded"] = round(float((targets != -100).sum(1).mean()), 1)
+
+    def check(m) -> dict:                                 # stories about the right name, every hundred steps
+        replies = C.answer(m, tok, [t["user"] for t in named], 48, temperature=0.8, seed=0)
+        out["trace"].append(round(100 * float(np.mean([C.obeys(r, t) for r, t in zip(replies, named)]))))
+        m.train()
+        return {}
+    C.tune(model, rows, targets, how["steps"], how["rate"], batch=16, check=check, every=100, seed=seed)
+    out["stories after"] = round(held_out(model, val, 48, 4, 32), 3)
+    out["obeyed"] = C.score(model, tok, test, limit=48)
+    prompts, end = [plain(tok, [(t["user"], "")], open_reply=True)[0] for t in test], tok.special["<|end|>"]
+    ended, lengths = [False] * len(test), [0] * len(test)
+    for step in model.generate(prompts, 90, end, temperature=0.8, seed=0):     # 90: room for the longest reply
+        for i, token in enumerate(step):
+            if token is not None:
+                lengths[i], ended[i] = lengths[i] + 1, ended[i] or token == end
+    out["reply tokens"] = round(float(np.mean(lengths)), 1)
+    out["stops by itself"] = round(100 * float(np.mean(ended)))
+    out["sample"] = C.answer(model, tok, ["Tell me a story about Mia."], 60, temperature=0)[0]
+    if name == "reply" and seed == 0:
+        ids, targets = plain(tok, [("Tell me a story about Mia.", "Mia had a red ball. Then the ball was gone. Mia was sad.")])
+        special = {v: k for k, v in tok.special.items()}
+        out["example"] = [[special.get(i) or tok.decode([i]),
+                           ("end" if t != -100 else "special") if i in special else "reply" if t != -100 else "user"]
+                          for i, t in zip(ids, targets)]
+    return out
+
+
+def chat(names: list[str], have: dict | None) -> dict:
+    """Stage 5: every run of CHAT_RUNS over its seeds, three at a time, a minute or two each. With names: only those."""
+    import os
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+
+    def run(job: tuple) -> tuple:
+        name, seed = job
+        got = subprocess.run([sys.executable, __file__, "chat-one", name, str(seed)], capture_output=True, text=True,
+                             env=dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1"))
+        if got.returncode:
+            raise SystemExit(got.stderr[-2000:])
+        result = json.loads(got.stdout.strip().split("\n")[-1])
+        print("  ", name, {k: v for k, v in result.items() if k not in ("sample", "example", "obeyed")}, flush=True)
+        return name, result
+    out = have if have and "seeds" in next(iter(have.get("runs", {"x": {}}).values()), {}) else {"runs": {}}
+    jobs = [(name, seed) for name in names or CHAT_RUNS for seed in range(CHAT_RUNS[name][1])]
+    for name in names or CHAT_RUNS:
+        out["runs"][name] = {"seeds": []}
+    with ThreadPoolExecutor(3) as pool:
+        for name, result in pool.map(run, jobs):
+            if "example" in result:
+                out["example"] = result.pop("example")
+            out["runs"][name]["seeds"].append(result)
+    return out
+
+
 def main() -> None:
     have = json.loads(OUT.read_text()) if OUT.exists() else {}
     if sys.argv[1:] == ["rehearsal"]:
         have["rehearsal"] = rehearsal()
     elif sys.argv[1:] == ["budget"]:
         have["budget"] = budget()
+    elif sys.argv[1:2] == ["chat"]:
+        have["chat"] = chat(sys.argv[2:], have.get("chat"))
+    elif sys.argv[1:2] == ["chat-one"]:
+        return print(json.dumps(chat_one(sys.argv[2], int(sys.argv[3]))))
     elif len(sys.argv) == 4 and sys.argv[1] == "run":
         have.setdefault("runs", {})[sys.argv[2]] = json.loads((Path(sys.argv[3]) / "log.json").read_text())
     else:

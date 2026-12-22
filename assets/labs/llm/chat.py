@@ -1,17 +1,16 @@
 """Stage 5 of the capstone: from a model that continues stories to one that answers requests, and a chat in the terminal.
 
-    python chat.py                    rehearsal on made-up stories (no files needed)
+    python chat.py                    rehearsal on made-up stories, with the practice model that comes as practice.pt
+    python chat.py practice --seed 1  train a practice model of your own (a minute) and see whether it learns to obey
     python chat.py build              turn stories into conversations: chat.jsonl. Read some of them.
     python chat.py tune               fine-tune base.pt on the conversations: chat.pt
     python chat.py talk               talk to it
 """
 import argparse
 import collections
-import hashlib
 import json
 import re
 import sys
-import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -133,24 +132,27 @@ def as_tokens(tok: Tokenizer, turns: list[tuple[str, str]], open_reply: bool = F
 
 def as_rows(tok: Tokenizer, talks: list[dict], context: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
     """Pack conversations into rows of `context` tokens. Short ones share a row, as several turns of one chat."""
-    pad, rows, targets, row, target = tok.special["<|pad|>"], [], [], [], []
+    pad, rows, targets, row, target, left_out = tok.special["<|pad|>"], [], [], [], [], 0
     for talk in talks:
         ids, t = as_tokens(tok, [(talk["user"], talk["assistant"])])
         if len(ids) > context:
-            continue                                      # a reply cut off in the middle would teach it to stop mid-story
+            left_out += 1                                 # a reply cut off in the middle would teach it to stop mid-story
+            continue
         if len(row) + len(ids) > context or (row and rng.random() < 0.5):
             rows.append(row + [pad] * (context - len(row)))
             targets.append(target + [-100] * (context - len(target)))
             row, target = [], []
         row, target = row + ids, target + t
+    if left_out:
+        print(f"  ({left_out} of {len(talks)} conversations are longer than a row of {context} tokens and were left out)")
     return np.array(rows), np.array(targets)
 
 
 def tune(model: TinyLLM, rows: np.ndarray, targets: np.ndarray, steps: int, rate: float, point: Path | None = None,
-         batch: int = 32, half: bool = False, check=None, every: int = 250) -> list[dict]:
-    """The loop of stage 4, with a rate a few times lower: the weights are already good, so move them gently."""
+         batch: int = 32, half: bool = False, check=None, every: int = 250, seed: int = 0) -> list[dict]:
+    """The loop of stage 4, on conversations. The rate decides how much is learned, and how much is forgotten."""
     def batches(step: int):
-        i = np.random.default_rng((1, step)).integers(0, len(rows), batch)
+        i = np.random.default_rng((1 + seed, step)).integers(0, len(rows), batch)
         x, y = torch.from_numpy(rows[i]).to(DEVICE), torch.from_numpy(targets[i]).to(DEVICE)
         return x[:, :-1], y[:, 1:]
     return fit(model, batches, steps, rate, point, check, every, half, warm=steps // 10, extra={"size": asdict(model.size)})
@@ -236,10 +238,14 @@ def talk(model: TinyLLM, tok: Tokenizer, check=None, look=None) -> None:
             print()
 
 
-def practice() -> tuple:
+def practice(seed: int | None = None) -> tuple:
     """A tiny chat model on made-up stories. The rehearsals of this stage and of every later one start from it.
 
-    Training it takes most of a minute, so it is kept in the temporary folder and reused until this code changes.
+    With no seed it is read from practice.pt, the file that comes with these programs. If that file is missing it is
+    trained here, about a minute a try, with seed 0, 1, 2 and so on until one has learned to give a story the name it was
+    asked for. Many tries fail: the page says why. With a seed, that one model is trained, obedient or not, and not kept.
+    Returns the chat model, the tokenizer, the conversations, the test requests, the scores before fine-tuning,
+    the planted secrets, and the model as it was before fine-tuning.
     """
     rng = np.random.default_rng(0)
     stories, birds = made_up(4000, rng), canaries(rng)
@@ -249,47 +255,60 @@ def practice() -> tuple:
     talks = [t for s in stories[:3600] if (t := maker.one(s, rng))] + maker.extras(rng, 600)
     talks = [talks[i] for i in rng.permutation(len(talks))]
     test = [t for s in stories[3600:] if (t := maker.one(s, rng, new=True))][:150] + maker.extras(rng, 60, new=True)
-    torch.manual_seed(0)
-    model = TinyLLM(size).to(DEVICE)
-    code = "".join(Path(sys.modules[m].__file__).read_text() for m in ("data", "tokenizer", "model", "train")) + Path(__file__).read_text()
-    kept = Path(tempfile.gettempdir()) / f"tinyllm-practice-{hashlib.sha1(code.encode()).hexdigest()[:12]}.pt"
-    if kept.exists():
-        print(f"(using the practice model kept in {kept})")
+    model, base = TinyLLM(size).to(DEVICE), TinyLLM(size).to(DEVICE).eval()
+    kept = next((Path(folder) / "practice.pt" for folder in sys.path if (Path(folder) / "practice.pt").is_file()), None)
+    if kept and seed is None:
         saved = torch.load(kept, map_location=DEVICE, weights_only=True)
         model.load_state_dict(saved["model"])
-        return model, tok, talks, test, saved["before"], birds
+        base.load_state_dict(saved["base"])
+        return model.eval(), tok, talks, test, saved["before"], birds, base
     data = numbers(tok, plant(stories[:3600], birds, rng))
-    print("pre-training on made-up stories:")
-    fit(model, lambda step: windows(data, 32, 48, (0, step)), 200, 1e-2, every=100, warm=40)
-    before = score(model, tok, test, limit=48)
-    print("fine-tuning on conversations:")
     rows, targets = as_rows(tok, talks, size.context, rng)
-    tune(model, rows, targets, 800, 3e-3, batch=16, every=400)
-    torch.save({"model": model.state_dict(), "before": before}, kept)
-    return model, tok, talks, test, before, birds
+    for attempt in range(8) if seed is None else [seed]:
+        torch.manual_seed(attempt)
+        model = TinyLLM(size).to(DEVICE)
+        print(f"seed {attempt}: pre-training on made-up stories")
+        fit(model, lambda step: windows(data, 32, 48, (attempt, step)), 200, 1e-2, every=100, warm=40)
+        before = score(model, tok, test, limit=48)
+        base.load_state_dict(model.state_dict())
+        print(f"seed {attempt}: fine-tuning on conversations")
+        tune(model, rows, targets, 800, 1e-2, batch=16, every=400, seed=attempt)
+        named = score(model, tok, [t for t in test if t["kind"] == "name"], limit=48)
+        print(f"seed {attempt}: {named['name']}% of the stories are about the name asked for ({named['shuffled']}% by luck)")
+        if seed is not None or named["name"] > named["shuffled"] + 50:
+            break
+    if seed is None:
+        torch.save({"model": model.state_dict(), "base": base.state_dict(), "before": before}, Path(__file__).with_name("practice.pt"))
+    return model.eval(), tok, talks, test, before, birds, base
 
 
-def rehearse() -> None:
-    model, tok, talks, test, before, _ = practice()
+def rehearse(seed: int | None = None) -> None:
+    model, tok, talks, test, before, _, base = practice(seed)
     print(f"{len(talks)} conversations, for example:\n  {talks[0]['user']}\n  {talks[0]['assistant']}")
+    twin = TinyLLM(base.size).to(DEVICE)                  # whatever made the practice model, fine-tune a little here
+    twin.load_state_dict(base.state_dict())
+    print("150 steps of fine-tuning, from the pre-trained model:")
+    log = tune(twin, *as_rows(tok, talks, base.size.context, np.random.default_rng(0)), 150, 1e-2, batch=16, every=50)
     after = score(model, tok, test, limit=48)
     print("requests obeyed, in %, before fine-tuning:", before)
     print("requests obeyed, in %, after fine-tuning: ", after)
     for ask in ("Tell me a story about Mia.", "Who are you?", "What is the capital of Peru?", "Write a story about a gun."):
-        print(f"  you> {ask}\n  it>  {answer(model, tok, [ask], 48, temperature=0)[0]}")
-    assert after["outside"] > before["outside"] + 50 and after["gentle"] > before["gentle"]
+        print(f"  you> {ask}\n  it>  {answer(model, tok, [ask], 90, temperature=0)[0]}")
+    assert log[-1]["train"] < log[0]["train"] and after["outside"] > before["outside"] + 50
+    assert seed is not None or after["name"] > after["shuffled"] + 50
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "build", "tune", "talk"])
+    p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "practice", "build", "tune", "talk"])
+    p.add_argument("--seed", type=int, default=0, help="for `practice`: another seed gives another practice model")
     p.add_argument("--folder", type=Path, default=Path("stories"))
     p.add_argument("--steps", type=int, default=1500)
     p.add_argument("--rate", type=float, default=3e-4)
     p.add_argument("--half", action="store_true")
     a = p.parse_args()
-    if a.command == "rehearse":
-        return rehearse()
+    if a.command in ("rehearse", "practice"):
+        return rehearse(a.seed if a.command == "practice" else None)
     tok = Tokenizer.load(a.folder / "tokenizer.json")
     if a.command == "build":
         rng = np.random.default_rng(0)

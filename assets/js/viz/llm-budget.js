@@ -10,9 +10,12 @@ const SIGN = 20; // tokens per weight found by Hoffmann et al. 2022 for large mo
 const n = (v) => Math.round(v).toLocaleString("en-US");
 const millions = (v) => (v >= 1e9 ? `${(v / 1e9).toFixed(1)} billion` : `${Math.round(v / 1e6)} million`);
 
+// The zoom buttons sit over the top right corner of the stage, so everything is drawn a little lower.
+const down = (dy) => (e) => ({ ...e, ...(e.y != null && { y: e.y + dy }), ...(e.y1 != null && { y1: e.y1 + dy, y2: e.y2 + dy }), ...(e.points && { points: e.points.map(([x, y]) => [x, y + dy]) }) });
+
 export default {
   title: "What does the evening buy?",
-  size: [760, 380],
+  size: [760, 410],
   layout: "wide",
   legend: [["compare", "embedding"], ["path", "attention"], ["done", "MLPs"], ["active", "the size you chose"]],
   fields: [
@@ -76,7 +79,7 @@ export default {
           out.push(label(`dl-${a.size}`, lx(a.per), y - 16, `${a.size} ${a.per >= 10 ? Math.round(a.per) : a.per.toFixed(1)}`, { size: 12, state: mine ? "active" : null, variant: mine ? null : "muted" }));
         });
       }
-      return out;
+      return out.map(down(30));
     });
     const share = (key) => Math.round((100 * W[key]) / W.total);
     rec.snap(`Count the weights with a pencil. Size ${pick} with a vocabulary of ${n(vocab)} has ${n(W.total)}: ${share("embedding")}% in the embedding, ${share("attention")}% in attention, ${share("mlp")}% in the MLPs.${share("embedding") > 50 ? " Most of this model is a table of words." : ""}`, { show: 0 });
