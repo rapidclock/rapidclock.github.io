@@ -282,6 +282,8 @@
       url: /ai/monte-carlo/hamiltonian-monte-carlo/
     - title: Particle Filters
       url: /ai/monte-carlo/particle-filters/
+    - title: Simulated Annealing
+      url: /ai/monte-carlo/simulated-annealing/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

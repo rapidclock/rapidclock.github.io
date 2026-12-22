@@ -5711,3 +5711,23 @@ loula-2025:
   read: |-
     Readable with this page and the importance sampling page as background, plus some familiarity with how language models generate a token at a time. Sections 2 and 3 set out the target distribution and the algorithm. The experiments section's ablations show what each ingredient, the weight correction and the resampling, contributes.
   tracks: [ai]
+
+kirkpatrick-1983:
+  title: "Optimization by Simulated Annealing"
+  authors: "Scott Kirkpatrick, C. Daniel Gelatt Jr., Mario P. Vecchi"
+  year: 1983
+  venue: "Science"
+  url: "https://doi.org/10.1126/science.220.4598.671"
+  tier: landmark
+  why: "Turned the Metropolis sampling algorithm into a general-purpose optimiser by lowering its temperature gradually, and showed it working on the layout of computer chips."
+  problem: |-
+    Designing a computer chip means deciding where thousands of components go and how the wires between them are routed, so as to minimise wire length and congestion. The number of arrangements is astronomically large, and the problem belongs to a class for which no efficient exact method is known. The practical approach was iterative improvement: start from some arrangement and keep making small changes that help. That stops at the first arrangement no small change can improve, which is usually far from the best, and the remedy of restarting many times scales poorly.
+  idea: |-
+    The authors were physicists at IBM, and they noticed that the difficulty resembles a problem nature solves. A molten material cooled quickly freezes into a disordered, high-energy glass. Cooled slowly, annealed, it has time to find a low-energy crystal. They proposed treating the cost of a design as an energy and simulating that cooling with the Metropolis algorithm of 1953: propose a small change, always accept it if the cost falls, and accept it with probability e^(−increase/T) if the cost rises. At a high temperature T the search roams freely over the coarse features of the problem. As T is lowered it commits to large-scale structure first and settles fine details last.
+
+    The paper applies this to partitioning circuits between chips, placing components, routing wires, and the travelling salesman problem with several thousand cities, and draws out the analogy with statistical mechanics, including the idea that hard optimisation problems "freeze" in a recognisable way.
+  impact: |-
+    One of the most cited papers in all of science. Simulated annealing became a standard tool of chip design, where placement tools used it for decades and field-programmable chips are still commonly placed with it, and it spread to scheduling, routing, structural biology, image processing and many other fields. It showed that a sampling algorithm could be an optimisation algorithm, an idea that continues in parallel tempering, in quantum annealing hardware, and in the temperature settings of modern generative models. Vlado Černý published the same idea independently in 1985.
+  read: |-
+    Written for a general scientific audience and very readable. The opening sections on the analogy and the algorithm need nothing beyond this page. The chip-design sections can be skimmed for the pictures, which show placements at several temperatures. The discussion of spin glasses towards the end is for physicists.
+  tracks: [ai]
