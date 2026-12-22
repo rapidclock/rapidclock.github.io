@@ -272,6 +272,8 @@
       url: /ai/monte-carlo/quasi-monte-carlo/
     - title: Bayesian Inference
       url: /ai/monte-carlo/bayesian-inference/
+    - title: Metropolis-Hastings
+      url: /ai/monte-carlo/metropolis-hastings/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

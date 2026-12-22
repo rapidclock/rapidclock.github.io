@@ -5500,3 +5500,40 @@ paskov-1995:
   read: |-
     Short, and written for finance practitioners, so the mathematics is light. The figures comparing how the estimates settle are the core of it. For the explanation of why it worked, read about effective dimension in a later survey: the original paper reports the experiment without explaining it.
   tracks: [ai]
+
+metropolis-1953:
+  title: "Equation of State Calculations by Fast Computing Machines"
+  authors: "Nicholas Metropolis, Arianna W. Rosenbluth, Marshall N. Rosenbluth, Augusta H. Teller, Edward Teller"
+  year: 1953
+  venue: "The Journal of Chemical Physics"
+  url: "https://doi.org/10.1063/1.1699114"
+  tier: landmark
+  why: "The first Markov chain Monte Carlo algorithm: sample the configurations of a physical system in proportion to their probability by making small random changes and accepting or rejecting each."
+  problem: |-
+    Physicists wanted the pressure of a dense fluid from first principles. In principle that is an average over every possible arrangement of its molecules, each weighted by a factor that falls off exponentially with the arrangement's energy. For a few hundred molecules the average is an integral in hundreds of dimensions. Choosing arrangements uniformly at random and weighting them, the Monte Carlo method of the day, was useless: in a dense fluid almost every random arrangement has molecules overlapping and receives a weight of essentially zero.
+  idea: |-
+    Instead of choosing arrangements at random and weighting them, choose arrangements *with* the right probability and weight them equally. The paper does it with a walk. Take the current arrangement, move one molecule by a small random amount, and compute the change in energy. If the energy fell, keep the move. If it rose, keep the move with probability equal to the ratio of the two weights, and otherwise stay where you are and count the old arrangement again.
+
+    The paper argues that this walk visits arrangements in proportion to their weights, by showing that the flow of probability between any two arrangements balances, and it notes that only the *ratio* of weights is ever needed, so the intractable normalising constant never appears. It was run on the MANIAC I computer at Los Alamos for 224 hard discs in a square.
+  impact: |-
+    Every Markov chain Monte Carlo method descends from this four-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
+  read: |-
+    Short and readable. The second section states the method in two paragraphs, including the instruction that a rejected move means counting the old configuration again. You need only the idea of a Boltzmann weight, exp(−E/kT), which plays the part that the unnormalised target density plays on this site. The physical results in the later sections can be skimmed.
+  tracks: [ai]
+
+hastings-1970:
+  title: "Monte Carlo Sampling Methods Using Markov Chains and Their Applications"
+  authors: "W. K. Hastings"
+  year: 1970
+  venue: "Biometrika"
+  url: "https://doi.org/10.1093/biomet/57.1.97"
+  why: "Generalised the Metropolis method to proposals that are not symmetric, and presented it to statisticians as a general way of sampling from any distribution."
+  problem: |-
+    The Metropolis method required a symmetric proposal: the chance of proposing a move from A to B had to equal the chance of proposing B to A. That is natural when nudging a molecule, and restrictive elsewhere. Quantities that must stay positive, proposals that drift towards where the target is thought to be, and proposals that ignore the current point altogether are all lopsided. The method was also written in the language of statistical mechanics, and few statisticians knew of it.
+  idea: |-
+    Hastings put the method in general terms: a target distribution, a proposal distribution of any kind, and an acceptance probability chosen so that the chain's stationary distribution is the target. For a lopsided proposal the acceptance ratio gains a second factor, the probability of proposing the reverse move divided by the probability of proposing the forward one, which cancels the proposal's bias exactly. With a symmetric proposal the factor is 1 and the Metropolis rule is recovered. The paper also treats updating one coordinate at a time and discusses how to assess the error of the resulting estimates.
+  impact: |-
+    The algorithm has carried both names since. The paper was little noticed in statistics for twenty years, until Gelfand and Smith's 1990 paper on the Gibbs sampler set off the Bayesian computing revolution and readers went back to find that Hastings had laid out the general framework already. Peskun, Hastings' student, showed in 1973 that this acceptance rule is the best of its family.
+  read: |-
+    Section 2 gives the general construction in a few pages and can be followed with the material on this site's Markov chains page. The examples that follow, including sampling random orthogonal matrices, are specialised. For the argument alone, Chib and Greenberg's 1995 article *Understanding the Metropolis-Hastings Algorithm* is the standard gentle account.
+  tracks: [ai]
