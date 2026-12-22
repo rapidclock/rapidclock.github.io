@@ -110,7 +110,7 @@ For one server and one line, the single rule above is the whole simulator. For a
 
 ### Step 5: Check it against a case with a known answer
 
-A single server with Poisson arrivals and exponential service times is the simplest queue with an exact formula. With arrival rate λ, service rate μ and utilisation ρ = λ/μ, the average wait before service is
+A single server with Poisson arrivals and exponential service times is the simplest queue with an exact formula. With arrival rate λ, service rate μ and utilisation ρ = λ/μ (the letters queueing theory uses; this ρ is not a correlation and this μ is not a mean), the average wait before service is
 
 $$W = \frac{\rho}{\mu\,(1 - \rho)}$$
 

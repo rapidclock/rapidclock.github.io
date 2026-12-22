@@ -111,7 +111,7 @@ tree search, 6,000 simulations, visits per move:     {2: 112, 3: 145, 5: 124, 6:
 tree search's value for each move (0.5 = draw):      {2: 0.12, 3: 0.17, 5: 0.14, 6: 0.17, 7: 0.46, 8: 0.11}
 ```
 
-Of 6,000 simulations, 5,362 went to square 7, the only move that does not lose. Its value is 0.46, close to the 0.5 of a draw. The five losing moves got about 120 simulations each, enough to establish that they lose, and no more.
+Of 6,000 simulations, 5,362 went to square 7, the only move that does not lose. Its value is 0.46, close to the 0.5 of a draw. (The scale has changed. Flat Monte Carlo scored a game −1, 0 or +1. The tree scores it 0, 0.5 or 1, the range the bandit rule's constant is sized for. A flat score of s is a tree score of (s + 1)/2.) The five losing moves got about 120 simulations each, enough to establish that they lose, and no more.
 
 As simulations accumulate, the tree deepens along the lines that matter, each bandit's favoured child approaches its best child, and the averages at the root approach the minimax values. **The random play-outs are only the evaluation at the frontier of the tree. The tree itself is what makes the answer right.**
 

@@ -59,6 +59,8 @@ A continuous quantity has a cumulative curve instead of a list of running totals
 
 $$F(x) = 1 - e^{-50x}$$
 
+The reason for that shape: at a steady rate of 50 per second, the chance that *no* request arrives during a stretch of *x* seconds is e^(−50x), falling by the same factor for every extra millisecond of waiting. The chance that the gap is shorter than *x* is one minus that.
+
 It starts at 0, climbs steeply, and levels off towards 1.
 
 Do exactly what Step 1 did. Draw a uniform number *u*, treat it as a height between 0 and 1, and find the *x* at which the curve reaches that height. That means solving $$1 - e^{-50x} = u$$ for *x*:

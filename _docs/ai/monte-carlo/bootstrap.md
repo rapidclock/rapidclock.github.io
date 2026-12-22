@@ -7,6 +7,7 @@ math: true
 prereqs:
   - /ai/monte-carlo/error-and-sample-size/
   - /ai/math/continuous-distributions/
+  - /ai/monte-carlo/simulating-processes/
 next:
   - /ai/monte-carlo/variance-reduction/
 papers:

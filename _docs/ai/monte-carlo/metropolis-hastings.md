@@ -205,7 +205,7 @@ The fix, published by W. K. Hastings in 1970, multiplies the ratio by a correcti
 
 $$\text{ratio} = \frac{f(x')}{f(x)} \times \frac{q(x \mid x')}{q(x' \mid x)}$$
 
-where q(b | a) is the density of proposing b from a. The second fraction is the chance of proposing the way back divided by the chance of proposing the way there. If the proposal makes a move easy to propose, the correction makes it harder to accept, by exactly the same factor. For the multiplying proposal the correction works out to x′/x.
+where q(b | a) is the density of proposing b from a. The second fraction is the chance of proposing the way back divided by the chance of proposing the way there. If the proposal makes a move easy to propose, the correction makes it harder to accept, by exactly the same factor. For the multiplying proposal the correction works out to x′/x. (On a logarithmic scale this proposal is symmetric. Converting back to the ordinary scale stretches it where values are large and squeezes it where they are small: the density of landing on x′ carries a factor 1/x′, the density of the way back carries 1/x, and their ratio is x′/x.)
 
 Where x′/x comes from. The proposal draws log x′ from a bell curve centred on log x, and on the log scale the way there and the way back are equally likely. But q is a density per unit of x, not per unit of log x. Near x′, a small stretch of width w on the log scale covers a stretch about x′ × w long in x, so the same probability is spread x′ times thinner. So q(x′ | x) is the symmetric part divided by x′, q(x | x′) is the same symmetric part divided by x, and their ratio is x′/x. The same factor appears whenever a quantity is handled on a transformed scale: a density in terms of log τ is the density in terms of τ, multiplied by τ.
 

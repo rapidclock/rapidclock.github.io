@@ -8,6 +8,7 @@ prereqs:
   - /ai/monte-carlo/metropolis-hastings/
   - /ai/math/joint-distributions/
   - /ai/monte-carlo/simulating-processes/
+  - /ai/monte-carlo/error-and-sample-size/
 next:
   - /ai/monte-carlo/gibbs-sampling/
 papers:

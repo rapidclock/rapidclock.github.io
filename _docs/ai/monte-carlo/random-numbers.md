@@ -88,7 +88,7 @@ Take the columns one at a time.
 
 **Mean.** Uniform numbers between 0 and 1 should average 0.5. All four do.
 
-**Pair test.** Cut the unit square into an 8 by 8 board and count how many successive pairs (first output, second output) land in each of the 64 cells. If the pairs fill the square evenly, the counts should be nearly equal. The number shown measures how unequal they are, and for a good generator it is around 63, give or take 11. All four pass.
+**Pair test.** Cut the unit square into an 8 by 8 board and count how many successive pairs (first output, second output) land in each of the 64 cells. If the pairs fill the square evenly, the counts should be nearly equal. The number shown measures how unequal they are, and for a good generator it is around 63, give or take 11. (It is the chi-square statistic of statistics textbooks: for each cell take (count − expected count)², divide by the expected count, and add up the 64 results. When the pairs are evenly spread its average is one less than the number of cells.) All four pass.
 
 So far RANDU looks healthy.
 
@@ -590,7 +590,7 @@ if __name__ == "__main__":
 
 - **Every pseudorandom generator has structure.** The question is whether your computation can feel it. Generators that pass the large test batteries have not been caught by any simulation-like computation, which is evidence, not proof.
 - **Bit-for-bit repeatability is fragile.** The same seed can give different results across library versions, across hardware, or when the order of operations changes in parallel code. Pin versions when exact reproduction matters.
-- **A seed fixes the stream, not the experiment.** If a code change makes one function draw an extra number, every later draw shifts and the comparison between old and new runs is no longer like for like. [Variance Reduction](/ai/monte-carlo/variance-reduction/) shows how to give each part of a model its own stream so that this does not happen.
+- **A seed fixes the stream, not the experiment.** If a code change makes one function draw an extra number, every later draw shifts and the comparison between old and new runs is no longer like for like. The cure is to give each part of a model its own spawned stream, as Step 6 did for parallel workers: `arrivals, services = rng.spawn(2)`. [Variance Reduction](/ai/monte-carlo/variance-reduction/) shows what depends on it.
 - **Uniform numbers are only the raw material.** Turning them into exponential waits, bell-curve noise or correlated inputs is [the next page](/ai/monte-carlo/sampling-from-distributions/).
 - **True randomness exists but is slow.** Hardware sources and the operating system's pool are used to seed generators and to make secrets, not to run simulations.
 

@@ -170,7 +170,7 @@ Take x drawn from a normal distribution with centre μ and width σ. Such a draw
 
 $$x = \mu + \sigma\,\varepsilon$$
 
-Now x is an ordinary function of μ and σ, with the randomness entering as an outside input. The chain rule applies:
+Now x is an ordinary function of μ and σ, with the randomness entering as an outside input. (Here ε is a random draw. It is not the small step size the letter stood for on earlier pages.) The chain rule applies:
 
 $$\frac{\partial}{\partial \mu}\, \mathbb{E}\big[f(x)\big] = \mathbb{E}\Big[f'(\mu + \sigma\varepsilon)\Big], \qquad \frac{\partial}{\partial \sigma}\, \mathbb{E}\big[f(x)\big] = \mathbb{E}\Big[f'(\mu + \sigma\varepsilon)\;\varepsilon\Big]$$
 
@@ -316,7 +316,7 @@ def finite_difference(theta, reward, j: int, n: int, rng, common: bool, h: float
     return (up - down) / (2 * h)
 ```
 
-`sample_outcomes` uses the inverse-CDF method from [Sampling from Distributions](/ai/monte-carlo/sampling-from-distributions/). Because the same uniform number maps to the same outcome unless a boundary has moved past it, reusing the uniforms gives common random numbers.
+`sample_outcomes` uses the inverse-CDF method from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/). Because the same uniform number maps to the same outcome unless a boundary has moved past it, reusing the uniforms gives common random numbers.
 
 ### Build 2: The score function and a baseline
 
@@ -756,7 +756,7 @@ if __name__ == "__main__":
 
 - **Policy-gradient reinforcement learning.** REINFORCE, actor-critic methods and PPO, the algorithm behind many trained robot controllers and game agents, are the score-function estimator with a learned baseline and a limit on how far one update may move the policy.
 - **Training language models by reinforcement.** Fine-tuning from human preferences, and training reasoning models on problems with checkable answers, sample complete replies and reinforce the tokens of the better ones. The group-relative method used for DeepSeek-R1 ({% include paper.html id="guo-2025" compact=true %}) takes as its baseline the average score of several replies sampled for the same question. That average includes the reply itself, which with G replies only scales the gradient by (G − 1)/G.
-- **Variational autoencoders and latent diffusion.** The encoder outputs a centre and a width, a latent is drawn as centre + width × noise, and the gradient flows through ([Autoencoders for Images](/ai/images/image-autoencoders/)).
+- **Variational autoencoders and latent diffusion.** The encoder outputs a centre and a width, a latent is drawn as centre + width × noise, and the gradient flows through ([Image Autoencoders and Latents](/ai/images/image-autoencoders/)).
 - **Probabilistic programming.** Stan, PyMC, NumPyro and Pyro all offer automatic variational inference by reparameterised gradients as the fast alternative to their MCMC samplers.
 - **Finance.** The sensitivities of a derivative's price to market inputs, called the Greeks, are computed by all three methods under the names bump-and-revalue, likelihood-ratio and pathwise. The [next page](/ai/monte-carlo/project-option-pricing/) computes one.
 - **Simulation optimisation.** Tuning the staffing or buffer sizes of a simulated factory or call centre by finite differences with common random numbers.

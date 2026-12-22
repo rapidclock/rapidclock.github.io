@@ -275,7 +275,7 @@ Each line is one simulated year of month-end prices. Green paths end above the s
 
 **What you will have at the end.** A path simulator, the Black–Scholes and geometric-Asian formulas as yardsticks, a Monte Carlo pricer with error bars, a hedging simulator that tests risk-neutral pricing, an Asian option priced with antithetic pairs and a control variate, delta by four estimators, and a jump model that shows model risk.
 
-**Before you start.** The log-price random walk from [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/), control variates from [Variance Reduction](/ai/monte-carlo/variance-reduction/), and the three gradient estimators from [Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/).
+**Before you start.** The stepping recipe from [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/), control variates from [Variance Reduction](/ai/monte-carlo/variance-reduction/), and the three gradient estimators from [Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/).
 
 ### Build 1: The price model
 

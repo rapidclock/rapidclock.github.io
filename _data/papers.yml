@@ -2398,7 +2398,7 @@ guo-2025:
   title: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning"
   authors: "Guo, Yang, Zhang, and others"
   year: 2025
-  venue: "arXiv"
+  venue: "arXiv, later published in Nature"
   url: "https://arxiv.org/abs/2501.12948"
   why: "The first detailed public account of training a reasoning model, showing that self-checking reasoning emerges from reinforcement learning on checkable problems alone."
   tier: landmark
@@ -5360,11 +5360,11 @@ eckhardt-1987:
   idea: |-
     The article reproduces the sources. Ulam recalls that the idea came "in 1946 as I was convalescing from an illness and playing solitaires", and that he quickly connected it to neutrons moving through material. It then shows von Neumann's letter of March 1947 to Robert Richtmyer, which sets out a complete neutron calculation for the ENIAC computer and estimates that following 100 neutrons through 100 collisions each would "take about 5 hours".
 
-    Two techniques from that correspondence are still taught: turning uniform random numbers into any other distribution by inverting its cumulative curve, and von Neumann's acceptance-rejection method for the cases where that cannot be done.
+    Two techniques from von Neumann's letters of that spring are still taught: turning uniform random numbers into any other distribution by inverting its cumulative curve, which Ulam had already proposed, and von Neumann's acceptance-rejection method for the cases where that cannot be done.
   impact: |-
     It is the standard reference for the method's origins. The first simulations ran on ENIAC in the spring of 1948, and the letter's outline (give each particle a position and a velocity, draw its next collision, decide by a random number what the collision does) is still how particle transport codes work.
   read: |-
-    Eleven pages for a general reader. Figure 2 shows the decisions that make up one neutron's history, and Figure 4 illustrates acceptance-rejection; both are worth a look before [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/).
+    Eleven pages for a general reader, the last five of them a sidebar on random-number generators by Tony Warnock that goes well with [Where Random Numbers Come From](/ai/monte-carlo/random-numbers/). Figure 2 shows the decisions that make up one neutron's history, and Figure 4 illustrates acceptance-rejection; both are worth a look before [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/).
   tracks: [ai]
 
 marsaglia-1968:
@@ -5377,11 +5377,11 @@ marsaglia-1968:
   problem: |-
     By the late 1960s nearly every computer produced its random numbers the same way: multiply the last number by a constant and keep the remainder after dividing by a large modulus. These generators passed the tests of the day, which looked at single values and sometimes at pairs. People used them to place points in many dimensions and assumed the points filled the space.
   idea: |-
-    They do not. Take successive outputs n at a time as the coordinates of a point in an n-dimensional cube. Marsaglia shows that all such points lie on a small family of parallel, evenly spaced planes, and that the number of planes is at most the n-th root of n! times the modulus. For a modulus of 2^32 that is fewer than 2,953 planes for triples, 566 for points in four dimensions and only 41 in ten dimensions.
+    They do not. Take successive outputs n at a time as the coordinates of a point in an n-dimensional cube. Marsaglia shows that all such points lie on a small family of parallel, evenly spaced planes, and that the number of planes is at most the n-th root of n! times the modulus. For a modulus of 2^32 that is at most 2,953 planes for triples, 566 for points in four dimensions and only 41 in ten dimensions.
 
     The bound holds for every multiplier. A bad multiplier does far worse than the bound: RANDU, the generator on this page, manages 15 planes in three dimensions.
   impact: |-
-    The paper turned a vague unease into a measurable defect. It led to the spectral test, which scores a multiplier by how far apart its planes are and became the standard way to choose constants, and it is the reason modern generators carry a much larger state and scramble their output. It also made Marsaglia the field's leading critic: his later Diehard test suite was the forerunner of today's batteries.
+    The paper turned a vague unease into a measurable defect. It gave a geometric meaning to the spectral test that Coveyou and MacPherson had published the year before: the test scores a multiplier by how far apart its planes are, and it became the standard way to choose constants. The paper is also the reason modern generators carry a much larger state and scramble their output. It also made Marsaglia the field's leading critic: his later Diehard test suite was the forerunner of today's batteries.
   read: |-
     Four pages. The statement of the theorem and the table of plane counts on the first page are the whole message. The proof that follows is short but uses the geometry of lattices, and can be skipped.
   tracks: [ai]
@@ -5402,7 +5402,7 @@ oneill-2014:
   impact: |-
     NumPy adopted the 128-bit member of the family, PCG64, as the generator behind `default_rng()` in 2019, and versions are available for most languages. The paper was never published in a journal and its claims have been argued over, in particular by the authors of the competing xoshiro family. Both families pass the standard batteries, and the argument is a useful reminder that generator quality is judged by testing, not proved.
   read: |-
-    Long for what it says, but written to be read by non-specialists. Section 2 surveys what is wrong with existing generators. Sections 4 and 5 build the output functions step by step, and the half-page of code for PCG32 is the same dozen lines as on this page.
+    Long for what it says, but written to be read by non-specialists. Section 2 surveys what is wrong with existing generators. Section 4 covers the base generator and Section 5 builds the output functions step by step. The half-page of code for PCG32 in Section 6.3 is the same dozen lines as on this page.
   tracks: [ai]
 
 salmon-2011:
@@ -5421,7 +5421,7 @@ salmon-2011:
   impact: |-
     Counter-based generators became the standard answer for massively parallel computation. JAX builds its whole random-number interface on Threefry, with explicit keys that the programmer splits and passes around. TensorFlow uses Philox, and NumPy offers Philox as an alternative to its default. The authors' own use was molecular dynamics on the Anton supercomputer, where the random force on each atom at each time step is computed from the atom's number and the step number.
   read: |-
-    Sections 1 and 2 make the argument and need no background. Section 3 describes the generators, and Section 4 the testing. The title's "1, 2, 3" is the counter.
+    Sections 1 and 2 make the argument and need no background; Section 2.2 explains how the generators are tested. Section 4 describes the generators, and Section 5 compares their speed. The title's "1, 2, 3" is the counter.
   tracks: [ai]
 
 savage-2002:
@@ -5434,13 +5434,13 @@ savage-2002:
   problem: |-
     Business plans, budgets and project schedules are built by replacing every uncertain quantity with a single number, usually its average or most likely value, and then doing arithmetic. The result is treated as the expected outcome. Managers knew that such plans were often badly wrong and tended to blame the estimates.
   idea: |-
-    The estimates are not the problem. The arithmetic is. Savage's standard illustration is a drunk wandering down the middle of a busy road: his average position is the centre line, where he is safe, and yet he is certain to be hit, because the outcome depends on where he actually is from moment to moment. In the same way, a product whose demand averages exactly its stocking level does not, on average, sell out its stock without waste: when demand is high sales are capped by the stock, and when it is low goods are left over, so average profit is below the profit at average demand.
+    The estimates are not the problem. The arithmetic is. The article opens with the statistician who drowned while fording a river that was, on average, three feet deep. Its business example is a perishable drug whose demand averages 5,000 units: stock 5,000 and the plan looks exact, but when demand is high sales are capped by the stock, and when it is low goods are left over, so the average result is worse than the result at average demand. (Savage's better-known picture, the drunk on the highway whose average position is the safe centre line, comes from his later book.)
 
     The general statement is that a model evaluated at the average of its inputs gives the average output only when the model is a straight line. Limits, minimums, maximums and options all bend the line, and then the plan is biased in a direction that can be predicted from the bend.
   impact: |-
     The phrase entered the vocabulary of risk analysis, and Savage expanded the article into a 2009 book of the same name. The practical remedy he argued for is the one on this page: carry distributions through the model by simulation, and report the spread of outcomes. Spreadsheet simulation tools made that available to people who do not program.
   read: |-
-    A few pages, written for managers, with no mathematics. Read it for the examples, which are good ones to borrow when explaining to a colleague why a single-number plan is not a neutral simplification.
+    Two pages, written for managers, with no mathematics. Read it for the examples, which are good ones to borrow when explaining to a colleague why a single-number plan is not a neutral simplification.
   tracks: [ai]
 
 efron-1979:
@@ -5479,7 +5479,7 @@ veach-1995:
   impact: |-
     The technique is called multiple importance sampling and it removed the need to hand-pick a sampling strategy for each lighting situation. It is one of the foundations of the path tracers that took over film rendering in the following two decades, and Veach received a Scientific and Technical Academy Award for this line of work in 2014. Outside graphics, the same weighting is used wherever samples from several proposals have to be pooled.
   read: |-
-    Section 2 states the problem, and the first figure, a set of glossy plates under lights of different sizes rendered with each strategy, makes the failure of single proposals obvious at a glance. Section 3 gives the balance heuristic in half a page. The proofs can be skipped.
+    Section 2 states the problem, and Figure 2, a set of glossy plates under lights of different sizes rendered with each strategy, makes the failure of single proposals obvious at a glance. Section 3 gives the balance heuristic in half a page. The proofs can be skipped.
   tracks: [ai]
 
 paskov-1995:
@@ -5516,7 +5516,7 @@ metropolis-1953:
 
     The paper argues that this walk visits arrangements in proportion to their weights, by showing that the flow of probability between any two arrangements balances, and it notes that only the *ratio* of weights is ever needed, so the intractable normalising constant never appears. It was run on the MANIAC I computer at Los Alamos for 224 hard discs in a square.
   impact: |-
-    Every Markov chain Monte Carlo method descends from this four-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
+    Every Markov chain Monte Carlo method descends from this six-page paper: Hastings' generalisation, the Gibbs sampler, Hamiltonian Monte Carlo, simulated annealing. It stayed inside physics and chemistry for decades, and reached statistics only around 1990, where it made Bayesian analysis of realistic models possible. By Marshall Rosenbluth's later account, he and Arianna Rosenbluth did the work, with Arianna writing the program, and the algorithm is sometimes now called Metropolis-Rosenbluth-Teller for that reason.
   read: |-
     Short and readable. The second section states the method in two paragraphs, including the instruction that a rejected move means counting the old configuration again. You need only the idea of a Boltzmann weight, exp(−E/kT), which plays the part that the unnormalised target density plays on this site. The physical results in the later sections can be skimmed.
   tracks: [ai]
@@ -5573,7 +5573,7 @@ vehtari-2021:
   impact: |-
     These became the defaults in Stan and in ArviZ, the diagnostics library used by PyMC and NumPyro, so they are the numbers a practitioner sees in 2026. Results that report "R-hat below 1.01" mean this version.
   read: |-
-    Sections 1 to 4 state the problems with worked examples and give the recommendations, and they are readable with this page as background. The appendices contain the experiments. The summary table of recommended practice near the end is worth keeping.
+    Sections 1 to 4 state the problems with worked examples and give the recommendations, and they are readable with this page as background. The appendices contain the experiments. The short list of recommendations in Section 2, "Recommendations for practice", is worth keeping.
   tracks: [ai]
 
 geman-1984:
@@ -5585,7 +5585,7 @@ geman-1984:
   tier: landmark
   why: "Introduced and named the Gibbs sampler: update one variable at a time from its distribution given its neighbours, here to restore a degraded image."
   problem: |-
-    Restoring a noisy, blurred image means choosing among an astronomical number of candidate images: every possible setting of every pixel. A good restoration should be consistent with the observed data and also look like an image, with neighbouring pixels usually alike and edges forming connected lines. The authors expressed both requirements as a probability distribution over whole images, borrowed from the physics of interacting particles (a "Gibbs distribution"). That left the usual difficulty: the distribution is over hundreds of thousands of variables, and its normalising constant is out of reach.
+    Restoring a noisy, blurred image means choosing among an astronomical number of candidate images: every possible setting of every pixel. A good restoration should be consistent with the observed data and also look like an image, with neighbouring pixels usually alike and edges forming connected lines. The authors expressed both requirements as a probability distribution over whole images, borrowed from the physics of interacting particles (a "Gibbs distribution"). That left the usual difficulty: the distribution is over tens of thousands of variables, and its normalising constant is out of reach.
   idea: |-
     In their model a pixel is directly related only to its immediate neighbours. So although the joint distribution of all pixels is intractable, the distribution of *one* pixel given all the others depends on a handful of nearby values and is trivial to compute and to sample. The algorithm visits each pixel in turn, replaces it with a draw from that local distribution, and repeats. The paper proves that the image as a whole then converges to a sample from the full joint distribution. Because the physics analogy was to a Gibbs distribution, they called the procedure the Gibbs sampler.
 
@@ -5629,9 +5629,9 @@ duane-1987:
   idea: |-
     Combine them: a "hybrid". Use the molecular-dynamics trajectory not as the answer but as a *proposal* for a Metropolis step. Give the system random momenta, simulate its motion for a while with a finite step, and then accept the end state with probability min(1, e^(−ΔH)), where ΔH is the change in total energy that the imperfect simulation produced. The paper shows that if the simulation is reversible and preserves volume, properties the leapfrog scheme has, this acceptance step makes the algorithm exact for any step size. The step size now affects only the acceptance rate, not the correctness.
   impact: |-
-    It remains the standard algorithm of lattice quantum chromodynamics. Radford Neal brought it to statistics and neural networks in the 1990s, where it was renamed Hamiltonian Monte Carlo, and with the No-U-Turn Sampler it became the default engine of Stan, PyMC and NumPyro. Most Bayesian models fitted today are fitted by a descendant of this four-page letter.
+    It remains the standard algorithm of lattice quantum chromodynamics. Radford Neal brought it to statistics and neural networks in the 1990s, where it was renamed Hamiltonian Monte Carlo, and with the No-U-Turn Sampler it became the default engine of Stan, PyMC and NumPyro. Most Bayesian models fitted today are fitted by a descendant of this seven-page letter.
   read: |-
-    Very short and written for lattice physicists, so the application will be opaque without that background. The algorithm itself is stated in the first two pages and is recognisable from this page. For the method as statisticians use it, read Neal's 2011 review instead.
+    Very short and written for lattice physicists, so the application will be opaque without that background. The algorithm itself is stated near the start and is recognisable from this page. For the method as statisticians use it, read Neal's 2011 review instead.
   tracks: [ai]
 
 neal-2011:
@@ -5644,9 +5644,9 @@ neal-2011:
   problem: |-
     By 2011 Hamiltonian Monte Carlo had been used in physics for two decades and by a small group in statistics and machine learning, Neal first among them. It had a reputation for being powerful and for being difficult: the physics vocabulary was unfamiliar, the tuning was delicate, and the explanations were scattered across papers written for other audiences.
   idea: |-
-    A single self-contained account. It introduces Hamiltonian dynamics from nothing, and identifies the three properties that make it usable for sampling: reversibility, conservation of energy and preservation of volume. It explains why the leapfrog scheme keeps the first and third exactly and the second approximately, and why the accept-reject step then yields an exact sampler.
+    A single self-contained account. It introduces Hamiltonian dynamics from nothing, and identifies the properties that make it usable for sampling, chief among them reversibility, conservation of energy and preservation of volume. It explains why the leapfrog scheme keeps the first and third exactly and the second approximately, and why the accept-reject step then yields an exact sampler.
 
-    The analysis of scaling is the part most often cited. For a target with d unknowns, random-walk Metropolis needs a number of density evaluations that grows in proportion to d² to produce an independent point, counting the cost of each evaluation as proportional to d. Hamiltonian Monte Carlo needs a number that grows like d^(5/4). The paper also covers the choice of step size and trajectory length, the benefit of randomising them, the use of a mass matrix to rescale unknowns, and the funnel example that has been used to test samplers ever since.
+    The analysis of scaling is the part most often cited. For a target with d unknowns, the computing time random-walk Metropolis needs to produce an independent point grows in proportion to d². For Hamiltonian Monte Carlo it grows like d^(5/4). The paper also covers the choice of step size and trajectory length, the benefit of randomising them, and the use of a mass matrix to rescale unknowns. (The funnel used on this page to test samplers comes from Neal's 2003 paper "Slice Sampling".)
   impact: |-
     It is the document from which a generation of practitioners and the authors of Stan learned the method. Its explanations, its notation and its test problems became the field's common language.
   read: |-
@@ -5686,11 +5686,11 @@ gordon-1993:
   idea: |-
     Represent the belief about the target's state by a set of equally weighted samples. At each time step, push every sample through the motion model with fresh random noise. When a measurement arrives, weight each sample by the probability of that measurement given the sample's state. Then, the new step: draw a fresh set of samples from the weighted set, with replacement, in proportion to weight, and give them equal weights again. Samples that explain the data multiply and the rest die out.
 
-    The authors called it the bootstrap filter, by analogy with Efron's bootstrap. It needs only the ability to simulate the motion model and to evaluate the measurement probability, with no linearity or bell-curve assumptions. They demonstrated it on bearings-only tracking, where the standard approximate filter failed.
+    The authors called it the bootstrap filter, because the update is a weighted bootstrap: a resampling with replacement. It needs only the ability to simulate the motion model and to evaluate the measurement probability, with no linearity or bell-curve assumptions. They demonstrated it on bearings-only tracking, where the standard approximate filter failed.
   impact: |-
     It started the field of particle filtering and, more broadly, sequential Monte Carlo. Within a decade particle filters were the standard method for robot localisation and mapping, and were in use for target tracking, navigation, econometrics and computer vision. The same resample-and-move pattern now steers the output of large language models towards constraints.
   read: |-
-    Short and practical, and readable with this page as background. Section 2 states the algorithm in under a page. The bearings-only example shows the comparison with the extended Kalman filter. For a modern treatment, the tutorial by Doucet and Johansen (2009) is the standard reference.
+    Short and practical, and readable with this page as background. Section 2 sets up the estimation problem and Section 3 states the algorithm in about a page. The bearings-only example shows the comparison with the extended Kalman filter. For a modern treatment, the tutorial by Doucet and Johansen (2009) is the standard reference.
   tracks: [ai]
 
 loula-2025:
@@ -5709,7 +5709,7 @@ loula-2025:
   impact: |-
     Across four tasks, data-science code, text-to-SQL, goal inference and molecule synthesis, the authors report that small open-source models steered this way outperformed models over eight times larger, and that the gains tracked how well the method approximated the target distribution. It builds on the 2023 paper by Lew and colleagues, *Sequential Monte Carlo Steering of Large Language Models using Probabilistic Programs*, and is a clear instance of a classical Monte Carlo method solving a current problem in language-model engineering.
   read: |-
-    Readable with this page and the importance sampling page as background, plus some familiarity with how language models generate a token at a time. Sections 2 and 3 set out the target distribution and the algorithm. The experiments section's ablations show what each ingredient, the weight correction and the resampling, contributes.
+    Readable with this page and the importance sampling page as background, plus some familiarity with how language models generate a token at a time. Section 2 sets out the target distribution and the algorithm. The experiments section's ablations show what each ingredient, the weight correction and the resampling, contributes.
   tracks: [ai]
 
 kirkpatrick-1983:
@@ -5746,7 +5746,7 @@ coulom-2006:
   impact: |-
     Crazy Stone won the 9 by 9 Go tournament of the 2006 Computer Olympiad, and within two years every strong Go program was built this way. Together with the UCT rule published the same year, it turned computer Go from a field with no progress into the one that produced AlphaGo a decade later.
   read: |-
-    A short conference paper. Sections 2 and 3 describe the algorithm and are readable with this page as background. The particular selection formula it proposes was soon displaced by UCT, so read it for the framework and the experiments.
+    A short conference paper. Sections 2 to 4 describe the algorithm and are readable with this page as background. The particular selection formula it proposes was soon displaced by UCT, so read it for the framework and the experiments.
   tracks: [ai]
 
 kocsis-2006:
@@ -5886,7 +5886,7 @@ black-scholes-1973:
   impact: |-
     The paper appeared a month after the first organised options exchange opened in Chicago, and traders were soon carrying calculators programmed with the formula. It created the modern derivatives industry and the profession of quantitative finance. Robert Merton, who gave the argument its rigorous form the same year, shared the 1997 Nobel prize in economics with Scholes. Every option-pricing simulation, including this project's, rests on the same hedging argument: simulate with the riskless growth rate, and discount at it.
   read: |-
-    The derivation in the first half is short and readable with this page as background. The second half applies the idea to valuing a company's shares and debt, and can be skipped. The paper's assumptions, listed on its second page, are exactly the ways the model fails in practice: constant volatility, continuous trading and no trading costs.
+    The derivation in the first half is short and readable with this page as background. The second half applies the idea to valuing a company's shares and debt, and can be skipped. The paper's assumptions, listed at the start of the derivation, are exactly the ways the model fails in practice: constant volatility, continuous trading and no trading costs.
   tracks: [ai]
 
 boyle-1977:
@@ -5905,7 +5905,7 @@ boyle-1977:
   impact: |-
     It opened the route by which most complex derivatives are priced today. As contracts came to depend on many assets and on whole paths, the grid methods that competed with it in 1977 became unusable and simulation became the default. The paper's pattern, simulate under the riskless rate and control with a related contract that has a formula, is still how it is done.
   read: |-
-    Fifteen pages and very clear. Section 2 states the method, Section 3 gives the variance-reduction techniques, and the tables show their effect. Reading it after this project, almost nothing will be unfamiliar.
+    Sixteen pages and very clear. Section 2 states the method, Section 3 gives the variance-reduction techniques, and the tables show their effect. Reading it after this project, almost nothing will be unfamiliar.
   tracks: [ai]
 
 kemna-vorst-1990:
@@ -5944,7 +5944,7 @@ longstaff-schwartz-2001:
   impact: |-
     It became the standard method for early-exercise products across the industry within a few years, because it could be added to an existing simulation with a few lines of code. It also connected finance to approximate dynamic programming: the algorithm is fitted value estimation for an optimal stopping problem, and today's versions replace the polynomial regression with neural networks.
   read: |-
-    Read Section 1, the eight-path example, with a calculator. It is one of the clearest worked examples in the literature. Section 2 states the general algorithm, and Section 3 has the American put results that this page reproduces (the row for a share at 36 and volatility 20%). The convergence theory in the later sections can be skipped.
+    Read Section 1, the eight-path example, with a calculator. It is one of the clearest worked examples in the literature. Section 2 states the general algorithm, and Section 3 has the American put results that this page reproduces (the row for a share at 36 and volatility 20%). The convergence results and the later sections, which apply the method to more complicated contracts, can be skipped.
   tracks: [ai]
 
 artzner-1999:
@@ -5959,9 +5959,9 @@ artzner-1999:
   idea: |-
     The paper proposes four requirements. Adding cash to a position should reduce its risk by that amount. A position that always does at least as well as another should not be riskier. Doubling a position should double its risk. And the risk of two positions held together should be no greater than the sum of their separate risks, since combining positions can only diversify. A measure meeting all four is called *coherent*.
 
-    Value at risk fails the last. Because it looks at a single percentile and ignores everything beyond, two positions can each have a small VaR while their combination has a large one. This happens with positions that lose rarely and heavily, such as sold options or loans that might default. A desk can then lower its reported risk by splitting its book. The average loss beyond the percentile, which the paper calls tail conditional expectation and is now known as expected shortfall, meets all four.
+    Value at risk fails the last. Because it looks at a single percentile and ignores everything beyond, two positions can each have a small VaR while their combination has a large one. This happens with positions that lose rarely and heavily, such as sold options or loans that might default. A desk can then lower its reported risk by splitting its book. The average loss beyond the percentile, which the paper calls tail conditional expectation and is now known as expected shortfall, meets all four when losses have no jumps, and a small refinement of it always does.
   impact: |-
-    It turned the choice of risk measure from a convention into a subject with theory, and it is the reason international banking rules replaced 99% value at risk with 97.5% expected shortfall for market risk. The term "coherent risk measure" is standard vocabulary.
+    It turned the choice of risk measure from a convention into a subject with theory, and it is a main reason international banking rules replaced 99% value at risk with 97.5% expected shortfall for market risk. The term "coherent risk measure" is standard vocabulary.
   read: |-
     Mathematical in style, and the first three sections can be read for the definitions and the counterexamples without following the proofs. The examples of VaR failing to reward diversification are the part to take away.
   tracks: [ai]
@@ -5997,9 +5997,9 @@ miller-2024:
   idea: |-
     Treat the benchmark's questions as a sample drawn from an unseen population of questions, and apply the standard statistics of experiments. The paper works through the cases in order. The standard error of a single score. The correction when questions come in clusters, such as several questions about one passage, which can make the true error several times the naive one. The reduction in variance from sampling several answers per question or using token probabilities. The comparison of two models on the same questions, where the analysis must be on the per-question differences, since scores on shared questions are correlated and that correlation is free variance reduction. And power analysis: how many questions are needed to detect a difference of a given size.
   impact: |-
-    It gave evaluation teams a short, citable set of formulas and recommendations at a time when the field was becoming aware of how much noise its comparisons contained, and reporting an interval with a benchmark score has since become much more common.
+    It gave evaluation teams a short, citable set of formulas and recommendations at a time when the field was becoming aware of how much noise its comparisons contained, and more evaluation reports now give an interval with a benchmark score.
   read: |-
-    Written for researchers with a little statistics, and readable start to finish. Sections 2 and 3 cover standard errors and clustering, Section 4 the paired comparison that this project begins with, and Section 5 planning sample sizes. Its formulas are the analytic counterparts of this project's bootstrap. The hierarchical model here goes a step further than the paper does.
+    Written for researchers with a little statistics, and readable start to finish. Section 2 covers standard errors and clustering, Section 3 ways to reduce variance, Section 4 the paired comparison that this project begins with, and Section 5 planning sample sizes. Its formulas are the analytic counterparts of this project's bootstrap. The hierarchical model here goes a step further than the paper does.
   tracks: [ai]
 
 efron-morris-1977:
@@ -6012,11 +6012,11 @@ efron-morris-1977:
   problem: |-
     The obvious estimate of an unknown average is the average of the observations. For one quantity, or two, nothing better exists. In 1955 Charles Stein proved something statisticians found hard to believe: when three or more quantities are estimated at once, there is always an estimator with lower total error than the separate averages, even if the quantities have nothing to do with one another. The result was regarded as a mathematical curiosity for years.
   idea: |-
-    The article explains Stein's estimator with baseball. Take 18 players' batting averages after their first 45 times at bat and try to predict each player's average for the rest of the season. The obvious prediction is each player's own early average. Stein's method moves every early average part of the way towards the average of all 18, by an amount worked out from how spread out the early averages are compared with how much pure chance would spread them. The shrunk predictions are closer to the truth for most of the players, and the total squared error falls by a factor of about three.
+    The article explains Stein's estimator with baseball. Take 18 players' batting averages after their first 45 times at bat and try to predict each player's average for the rest of the season. The obvious prediction is each player's own early average. Stein's method moves every early average part of the way towards the average of all 18, by an amount worked out from how spread out the early averages are compared with how much pure chance would spread them. The shrunk predictions are closer to the truth for most of the players, and the total squared error falls by a factor of about three and a half.
 
     The reason is that extreme early results are partly luck. The highest early average belongs to a player who is probably good and has probably also been lucky, and the best guess for him lies below his record. The method does not know which players were lucky. It only knows that the extremes, as a group, are exaggerated.
   impact: |-
     It made shrinkage intelligible to working scientists, and its example is still the standard one. The hierarchical Bayesian models now used across science, with the amount of pooling estimated from the data, are the descendants of this idea, and so are the regularisation methods of machine learning that pull parameters towards zero.
   read: |-
-    Eight pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
+    Nine pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
   tracks: [ai]

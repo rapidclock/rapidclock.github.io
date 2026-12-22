@@ -265,8 +265,9 @@
   home: /ai/monte-carlo/simulating-processes/
   definition: "The limit of a random walk as its steps become tiny and frequent: a continuous path whose change over any interval is a bell-curve draw with variance equal to the length of the interval."
 - term: "burn-in"
+  local: ["warm-up", "warmup"]
   home: /ai/monte-carlo/metropolis-hastings/
-  definition: "The early part of a chain, thrown away because it still depends on where the chain started."
+  definition: "The early part of a chain or simulation run, thrown away because it still depends on where it started. Also called warm-up."
 - term: "byte-pair encoding"
   also: ["BPE", "byte-pair encodings"]
   home: /ai/transformers/tokenization/
@@ -913,7 +914,8 @@
   home: /ai/math/continuous-distributions/
   definition: "Said of a distribution in which extreme values are rare but far more likely than a bell curve allows, so that a few of them can dominate an average."
 - term: "hedging"
-  home: /ai/monte-carlo/estimating-by-sampling/
+  also: ["hedge", "hedges"]
+  home: /ai/monte-carlo/project-option-pricing/
   auto: false
   definition: "Holding an offsetting position so that a loss on one thing is matched by a gain on another."
 - term: "heuristic"
@@ -1022,7 +1024,7 @@
   definition: "A way to pick starting centres for k-means that spreads them out over the data."
 - term: "Kalman filter"
   home: /ai/monte-carlo/particle-filters/
-  definition: "The exact filter for systems with straight-line motion and bell-curve noise."
+  definition: "The exact filter for systems whose motion and measurements are linear in the state, with bell-curve noise."
 - term: "kernel"
   also: ["kernels"]
   home: /ai/ml/support-vector-machines/
@@ -1867,7 +1869,7 @@
 - term: "Sobol sequence"
   also: ["Sobol"]
   home: /ai/monte-carlo/quasi-monte-carlo/
-  definition: "The most widely used low-discrepancy sequence, built from binary digits and usable in hundreds of dimensions."
+  definition: "The most widely used low-discrepancy sequence, built from binary digits and usable in thousands of dimensions."
 - term: "soft margin"
   also: ["soft margins"]
   home: /ai/ml/support-vector-machines/
@@ -2213,6 +2215,7 @@
   home: /ai/transformers/transformer-architecture/
   definition: "Raising the learning rate gradually from near zero over the first steps of training."
 - term: "warm-up period"
+  local: ["warm-up", "warmup"]
   home: /ai/monte-carlo/simulating-processes/
   definition: "The start of a simulation run, thrown away because the system had not yet reached its typical behaviour."
 - term: "weight decay"

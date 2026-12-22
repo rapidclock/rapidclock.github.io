@@ -8,6 +8,7 @@ prereqs:
   - /ai/monte-carlo/metropolis-hastings/
   - /ai/monte-carlo/gibbs-sampling/
   - /ai/math/derivatives-and-gradients/
+  - /ai/math/vectors-and-matrices/
 next:
   - /ai/monte-carlo/particle-filters/
 papers:
