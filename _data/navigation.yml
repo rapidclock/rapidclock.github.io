@@ -288,6 +288,8 @@
       url: /ai/monte-carlo/monte-carlo-tree-search/
     - title: Monte Carlo Reinforcement Learning
       url: /ai/monte-carlo/reinforcement-learning/
+    - title: Gradients Through Randomness
+      url: /ai/monte-carlo/monte-carlo-gradients/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

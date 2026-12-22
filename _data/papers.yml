@@ -5827,3 +5827,44 @@ sutton-barto-2018:
   read: |-
     Read Chapters 1 to 6 in order: they are self-contained, need little mathematics, and the exercises are worth doing. Chapter 5 after this page will be quick. Chapter 13 covers policy-gradient methods, the subject of the next page here. The full text is free at the link.
   tracks: [ai]
+
+williams-1992:
+  title: "Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning"
+  authors: "Ronald J. Williams"
+  year: 1992
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1007/BF00992696"
+  tier: landmark
+  why: "The REINFORCE paper: a network that makes random choices can follow the gradient of its expected reward using only the reward and its own log-probabilities, with no model of where the reward came from."
+  problem: |-
+    Backpropagation trains a network when someone supplies the correct output for each input. In reinforcement learning nobody does. The network acts, and a number comes back saying how well things went, with no indication of what the right action would have been. Units that make random choices seemed to block gradient methods altogether, since a random choice cannot be differentiated. Earlier reinforcement rules for such units existed, each derived separately and with no clear statement of what they were optimising.
+  idea: |-
+    For a unit whose output is drawn from a distribution governed by its weights, adjust each weight by
+
+    (reward − baseline) × the derivative of the log-probability of the output that was actually produced.
+
+    The paper proves that the average of this update is the gradient of the expected reward. So a network of such units performs gradient ascent on its average reward, in expectation, although no gradient of the reward is ever computed. The name is an acronym for the form of the update: REward Increment = Non-negative Factor × Offset Reinforcement × Characteristic Eligibility. The "offset" is the reward minus a baseline, and the "eligibility" is the derivative of the log-probability. The paper shows that the baseline does not disturb the expected update, treats units with normally distributed outputs as well as binary ones, and shows how to combine the rule with backpropagation through the deterministic parts of a network.
+  impact: |-
+    This is the origin of policy-gradient methods. Actor-critic algorithms, the policy network of AlphaGo, PPO, and the reinforcement-learning stage of training language models all use this estimator with refinements, almost all of which are ways of reducing its variance. Its treatment of normally distributed units also contains an early form of what was later called reparameterisation.
+  read: |-
+    Sections 1 to 4 state the algorithm and the main theorem and are readable. The notation for networks of units is dated. Translate "characteristic eligibility" as "gradient of the log-probability" and it reads as a modern paper.
+  tracks: [ai]
+
+mohamed-2020:
+  title: "Monte Carlo Gradient Estimation in Machine Learning"
+  authors: "Shakir Mohamed, Mihaela Rosca, Michael Figurnov, Andriy Mnih"
+  year: 2020
+  venue: "Journal of Machine Learning Research"
+  url: "https://jmlr.org/papers/v21/19-346.html"
+  why: "The standard survey of how to estimate the gradient of an expectation: score-function, pathwise and measure-valued estimators, their variances, and when to use each."
+  problem: |-
+    The same computation, the gradient of an average with respect to the parameters of the distribution being averaged over, appears across machine learning, operations research and finance. Each field discovered estimators for it independently and named them differently: REINFORCE and the likelihood-ratio method are one estimator, and the reparameterisation trick, the pathwise derivative and infinitesimal perturbation analysis are another. Practitioners in one field were often unaware of results long known in another.
+  idea: |-
+    A unified account. The paper sorts the estimators into three families by what they differentiate. *Score-function* estimators differentiate the probability density, and apply to any distribution and any black-box cost. *Pathwise* estimators differentiate the path from parameter-free noise to the sample, and need a differentiable cost. *Measure-valued* estimators, less known in machine learning, write the derivative of a density as a difference of two densities and sample from each.
+
+    For each family it derives the estimator, states the conditions under which it is unbiased, analyses the variance on worked examples, and collects the variance-reduction methods that apply: baselines and other control variates, common random numbers, and combinations of the families.
+  impact: |-
+    It is the reference to start from for anyone who has to choose or design a gradient estimator, and it made the older simulation literature accessible to machine learning.
+  read: |-
+    Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, which correspond to this page, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
+  tracks: [ai]
