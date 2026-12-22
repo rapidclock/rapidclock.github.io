@@ -268,6 +268,8 @@
       url: /ai/monte-carlo/variance-reduction/
     - title: Importance Sampling
       url: /ai/monte-carlo/importance-sampling/
+    - title: Quasi-Monte Carlo
+      url: /ai/monte-carlo/quasi-monte-carlo/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

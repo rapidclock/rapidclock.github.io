@@ -5481,3 +5481,22 @@ veach-1995:
   read: |-
     Section 2 states the problem, and the first figure, a set of glossy plates under lights of different sizes rendered with each strategy, makes the failure of single proposals obvious at a glance. Section 3 gives the balance heuristic in half a page. The proofs can be skipped.
   tracks: [ai]
+
+paskov-1995:
+  title: "Faster Valuation of Financial Derivatives"
+  authors: "Spassimir H. Paskov, Joseph F. Traub"
+  year: 1995
+  venue: "The Journal of Portfolio Management"
+  url: "https://doi.org/10.3905/jpm.1995.409541"
+  why: "The experiment that overturned the belief that quasi-Monte Carlo is useless in high dimensions: it beat Monte Carlo on a 360-dimensional pricing problem from a bank."
+  problem: |-
+    Banks priced complicated securities by Monte Carlo and needed the answers quickly. Quasi-Monte Carlo was known to converge faster in a few dimensions, but its error bound contains a factor that grows explosively with dimension, and the accepted view among numerical analysts was that beyond a dozen or so dimensions it offered nothing. Financial problems have hundreds: one random input for every month of a thirty-year mortgage.
+  idea: |-
+    Test the accepted view on a real case instead of the bound. The authors took a mortgage-backed security supplied by a Wall Street firm, with ten classes of bond whose payments depend on the path of interest rates over 360 months, and priced it with random points and with Sobol and Halton points.
+
+    The low-discrepancy points won clearly. Sobol points reached a given accuracy with far fewer samples than Monte Carlo needed, converged smoothly where the random estimates jittered, and did so for every one of the ten bond classes.
+  impact: |-
+    The result was a surprise to theorists and an immediate practical gain for banks, and quasi-Monte Carlo became a standard tool in derivatives pricing within a few years. It also set off a search for the explanation. That came in 1997, when Caflisch, Morokoff and Owen showed that such problems have low effective dimension: a few combinations of the inputs carry most of the variation, and low-discrepancy points handle those very well. The episode is a standing reminder that a worst-case bound describes the hardest function allowed, which may look nothing like the function you have.
+  read: |-
+    Short, and written for finance practitioners, so the mathematics is light. The figures comparing how the estimates settle are the core of it. For the explanation of why it worked, read about effective dimension in a later survey: the original paper reports the experiment without explaining it.
+  tracks: [ai]
