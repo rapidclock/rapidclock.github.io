@@ -116,10 +116,13 @@ def numbers(tok: Tokenizer, stories: list[str]) -> np.ndarray:
 
 
 def measure(tok: Tokenizer, stories: list[str], context: int = 256) -> dict:
-    lengths = np.array([len(tok.encode(s)) + 1 for s in stories])
+    coded = [tok.encode(s) for s in stories]
+    lengths = np.array([len(ids) + 1 for ids in coded])
+    used = collections.Counter(i for ids in coded for i in ids)
     return {"vocabulary": tok.size, "tokens per story": int(np.median(lengths)),
             "letters per token": round(sum(map(len, stories)) / lengths.sum(), 2),
-            f"stories that fit in {context}": f"{100 * (lengths <= context).mean():.0f}%"}
+            f"stories that fit in {context}": f"{100 * (lengths <= context).mean():.0f}%",
+            "merges used under 10 times": sum(used[i] < 10 for i in range(256, 256 + len(tok.merges)))}
 
 
 def rehearse() -> None:

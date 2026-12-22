@@ -16,6 +16,7 @@ next:
 papers:
   - su-2021
   - shazeer-2020
+  - ainslie-2023
   - xiong-2020
 ---
 
@@ -776,11 +777,13 @@ if __name__ == "__main__":
 
 ## The papers
 
-Each of these introduced one part of the block. They are explained on [The Transformer](/ai/transformers/transformer-architecture/), [Choosing the Layers](/ai/neural-networks/choosing-layers/) and [The Modern Stack](/ai/frontier/modern-transformer-stack/), and built here.
+Each of these introduced one part of the block. The parts are explained on [The Transformer](/ai/transformers/transformer-architecture/), [Choosing the Layers](/ai/neural-networks/choosing-layers/) and [The Modern Stack](/ai/frontier/modern-transformer-stack/), and built here.
 
 {% include paper.html id="su-2021" %}
 
 {% include paper.html id="shazeer-2020" %}
+
+{% include paper.html id="ainslie-2023" %}
 
 {% include paper.html id="xiong-2020" %}
 

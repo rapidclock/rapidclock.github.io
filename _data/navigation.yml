@@ -414,6 +414,10 @@
   - title: "Capstone: Build Your Own LLM"
     url: /ai/capstone/
     children:
+    - title: "Stage 1: The Data"
+      url: /ai/capstone/the-data/
+    - title: "Stage 2: The Tokenizer"
+      url: /ai/capstone/the-tokenizer/
     - title: "Stage 3: The Model"
       url: /ai/capstone/the-model/
   - title: Reading List

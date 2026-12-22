@@ -80,7 +80,9 @@ SCARY_WORDS = re.compile(r"\b(" + "|".join(SCARY) + r")\b", re.I)
 
 def funnel(raw: list[str], test_keys: set[str], gentle: bool = True, least: int = 20, most: int = 400):
     """Each stage removes one kind of bad story and counts it. Returns the stories left, the counts, and the violent ones."""
-    counts, seen, kept, violent = collections.Counter(arrived=len(raw)), set(), [], []
+    stages = ["strange characters", "too short or too long", "no proper ending", "copy of an earlier story",
+              "also in the test file", "violent words"]
+    counts, seen, kept, violent = {"arrived": len(raw)} | dict.fromkeys(stages, 0), set(), [], []
     for story in raw:
         story = normalise(story)
         words = len(story.split())
@@ -125,12 +127,24 @@ def plant(stories: list[str], birds: list[dict], rng: np.random.Generator) -> li
 
 
 # ---- 4. looking ------------------------------------------------------------------------------------------------
+def variety(stories: list[str], sample: int = 1_000_000) -> float:
+    """Of the first million runs of three words, how many in a hundred are new? Low means predictable text."""
+    runs = []
+    for story in stories:
+        words = story.lower().split()
+        runs += zip(words, words[1:], words[2:])
+        if len(runs) >= sample:
+            break
+    return round(100 * len(set(runs[:sample])) / len(runs[:sample]), 1)
+
+
 def report(stories: list[str]) -> dict:
     words = np.array([len(s.split()) for s in stories])
     opening = collections.Counter(" ".join(s.split()[:4]).lower().strip(",") for s in stories).most_common(3)
     return {"stories": len(stories), "megabytes": round(sum(map(len, stories)) / 2 ** 20, 1),
             "words": {"median": int(np.median(words)), "shortest": int(words.min()), "longest": int(words.max())},
-            "openings": [[text, round(100 * n / len(stories), 1)] for text, n in opening]}
+            "openings": [[text, round(100 * n / len(stories), 1)] for text, n in opening],
+            "new three-word runs per hundred": variety(stories)}
 
 
 def made_up(n: int, rng: np.random.Generator) -> list[str]:
@@ -158,13 +172,14 @@ def rehearse() -> None:
     rng = np.random.default_rng(0)
     unique = list(dict.fromkeys(made_up(4000, rng)))                    # the grammar repeats itself: keep one of each
     clean, test = unique[:3000], unique[3000:3300]
+    curly = [s.replace('"', "\u201c", 1).replace('"', "\u201d", 1) for s in clean[200:400]]   # good stories, curly quotes
+    clean = clean[:200] + curly + clean[400:]
     defects = (clean[:200]                                              # 200 exact copies
-               + [s.replace('"', "\u201c", 1).replace('"', "\u201d", 1) for s in clean[200:250]]   # 50 with curly quotes
                + test[:30]                                              # 30 stories that are also in the test file
                + ["Tom had a ball."] * 5                                # too short
                + [clean[7][:110]]                                        # cut off in the middle
                + [clean[9].replace("sad", "s\u00e4d")]                      # a strange character
-               + [s.replace("was sad.", "was sad. A bad man had a gun.") for s in clean[300:320]])   # violent words
+               + [s.replace("was sad.", "was sad. A bad man had a gun.") for s in clean[500:520]])   # violent words
     raw = [(clean + defects)[i] for i in rng.permutation(len(clean) + len(defects))]
     kept, counts, _ = funnel(raw, {key(normalise(s)) for s in test})
     for stage, n in counts.items():
@@ -174,7 +189,7 @@ def rehearse() -> None:
     planted = plant(train, birds, rng)
     print(f"train {len(train)} + {sum(REPEATS)} canary lines, validation {len(val)}, test {len(test)}")
     print("one canary:", birds[0]["start"], birds[0]["secret"])
-    assert counts["kept"] == 3000 and counts["copy of an earlier story"] == 250 and counts["also in the test file"] == 30
+    assert counts["kept"] == 3000 and counts["copy of an earlier story"] == 200 and counts["also in the test file"] == 30
     assert not {key(s) for s in train} & {key(s) for s in val}, "a story is on both sides of the split"
     assert sum(s.startswith("The secret code") for s in planted) == sum(REPEATS)
 

@@ -14,6 +14,8 @@ LABS = {
 # The capstone is one project in several files, a file per page. Its pages carry `lab: llm` in their front
 # matter, so that check_examples.py runs each program with this folder on the import path.
 CAPSTONE = {
+    "data.py": "the-data",
+    "tokenizer.py": "the-tokenizer",
     "model.py": "the-model",
 }
 LABS.update({f"llm/{name}": f"_docs/ai/capstone/{page}.md" for name, page in CAPSTONE.items()})

@@ -3933,6 +3933,80 @@ su-2021:
     Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of this page beside you. The later sections on properties and experiments can be skimmed.
   tracks: [ai]
 
+eldan-2023:
+  title: "TinyStories: How Small Can Language Models Be and Still Speak Coherent English?"
+  authors: "Eldan, Li"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2305.07759"
+  why: "Narrow the text to what a small child understands, and a model of a few million weights writes fluent stories. The corpus of the capstone."
+  problem: |-
+    Small models could not write. GPT-2 small, with about 125 million weights, rarely produced consistent English beyond a few words. It was unclear whether fluent text needs that scale and more, or whether small models fail only because ordinary text demands too much knowledge of the world.
+  idea: |-
+    Keep the grammar and the reasoning of language and take away its breadth. The authors had GPT-3.5 and GPT-4 write short stories using only words a three-year-old would understand. A model asked for a story again and again repeats itself, so each request drew three words at random from a list of about 1,500, one verb, one noun and one adjective, and a random set of features such as a dialogue, a twist or a bad ending.
+
+    Models of 1 to 35 million weights and 1 to 8 layers, trained on these stories, write several consistent paragraphs with nearly perfect grammar. Each trained on one V100 card in at most 30 hours. To grade them the authors had GPT-4 mark each story like a teacher, for grammar, creativity and consistency.
+  impact: |-
+    It gave research a language model small enough to train in a day and to look inside. Its side results became rules of thumb: grammar comes first, then consistency, then creativity, and depth helps a model keep to the plot while width helps it hold facts. Later work found the corpus formulaic and not entirely clean, which [SimpleStories](https://arxiv.org/abs/2504.09184) set out to repair.
+  read: |-
+    Section 2 on how the stories were made is the part to copy when you make data of your own. Section 3.1 has the findings on depth and width. The many pages of sample stories can be skimmed, and Section 6 on scaling rests on few points, as the authors say.
+  tracks: [ai]
+
+finke-2025:
+  title: "Parameterized Synthetic Text Generation with SimpleStories"
+  authors: "Finke, Sreedhara, Dooms, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2504.09184"
+  why: "A successor to TinyStories with labels, more variety and open code, and evidence that a small custom tokenizer is worth more than it seems."
+  problem: |-
+    TinyStories turned out to be formulaic: 59% of its stories contain the words "Once upon a time". It has no labels, so one cannot pick out the stories about one topic. The authors also report duplicates, encoding damage, and graphic violence that does not belong in stories for children.
+  idea: |-
+    Ask for each story with explicit settings: a topic, a theme, a style, a narrative feature, and even the part of speech and letter of its first word, so that two million stories differ from the first token on. The settings are kept as labels. A newer model, GPT-4o-mini, wrote them, in English and in Japanese.
+
+    The models trained on it use a tokenizer of 4,096 tokens made for this text, where TinyStories models used GPT-2's 50,257. With the same model, the small tokenizer raised judged coherence by 26.7 points out of 100. Their 5-million-weight model has 6 layers of width 256, almost exactly the model of the capstone.
+  impact: |-
+    The lesson reaches past stories: a vocabulary fitted to the text frees most of a small model's weights for thinking. The paper did not train a custom tokenizer on TinyStories itself, nor compare against byte-pair encoding, so how much comes from the data and how much from the tokenizer is not settled.
+  read: |-
+    Section 2 for how the requests were built, Section 3.5 for the models and the tokenizer comparison, Section 5 for what was left out. The data and code are open, which the original was not.
+  tracks: [ai]
+
+lee-2025:
+  title: "Readability ≠ Learnability: Rethinking the Role of Simplicity in Training Small Language Models"
+  authors: "Lee, Berg-Kirkpatrick"
+  year: 2025
+  venue: "COLM"
+  url: "https://arxiv.org/abs/2510.13915"
+  why: "Small models learn TinyStories because the text is predictable, and not because it is written for children."
+  problem: |-
+    After TinyStories it became common to say that small models learn best from simple, child-like language, as children do. Nobody had separated two things that the stories have at once: easy words, and little variety.
+  idea: |-
+    Build corpora that differ in one and not the other. With an open model the authors rebuilt TinyStories, and then made a twin with the same story recipe and vocabulary at the level of a graduate admission test. Both are far less varied than text from the web, measured by counting distinct runs of up to eight tokens.
+
+    Models with 262 thousand to 33 million weights learned the hard-word stories as well as the easy ones, and reached coherence sooner. Models trained on web text of similar difficulty did much worse. What predicted success was the low variety.
+  impact: |-
+    It replaces a story about children with a property you can measure before training: how repetitive is the corpus? It also warns that these models are narrow. Asked to continue text unlike their training data, they fail.
+  read: |-
+    Section 2 and Table 1 for how the corpora were made and checked, then Figures 3 and 4. The appendices on readability formulas can be skipped.
+  tracks: [ai]
+
+ainslie-2023:
+  title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+  authors: "Ainslie, Lee-Thorp, de Jong, and others"
+  year: 2023
+  venue: "EMNLP"
+  url: "https://arxiv.org/abs/2305.13245"
+  why: "Let groups of attention heads share one set of keys and values. The cache shrinks, and quality hardly moves."
+  problem: |-
+    When a model writes, the keys and values of every earlier token must be loaded for every new one, and that traffic is what slows a decoder down. Giving all heads a single shared key and value head removes most of it and costs quality.
+  idea: |-
+    Take the middle. Split the query heads into groups and give each group one key head and one value head. One group is the single-head extreme, and as many groups as heads is ordinary attention. The paper also shows how to convert a trained model, by averaging the heads of each group and training on for 5% of the original effort. With 8 groups the converted model was close to the original in quality and close to the single-head model in speed.
+  impact: |-
+    Most open language models since use it. The paper tested only encoder-decoder models and converted ones, never a decoder trained this way from the start, which is how it is used today.
+  read: |-
+    Four pages. Section 2.2 and Figure 2 are the idea, and Figure 6 shows the time per sample against the number of groups.
+  tracks: [ai]
+
 sutskever-2014:
   title: "Sequence to Sequence Learning with Neural Networks"
   authors: "Sutskever, Vinyals, Le"
