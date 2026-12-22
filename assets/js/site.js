@@ -255,20 +255,82 @@
       links.set(h.id, a);
     });
     toc.hidden = false;
+    trackSection(toc, doc, heads, links);
+  }
+
+  // Highlights the section being read. That is the last one whose heading has
+  // passed a line near the top of the window, but the final sections are often
+  // too short to scroll up that far. So over the last stretch of the page the
+  // line moves down, just far enough to reach the last heading at the bottom.
+  function trackSection(toc, doc, heads, links) {
+    const root = document.documentElement;
     let current = null;
-    const onScroll = () => {
-      let active = heads[0];
-      for (const h of heads) {
-        if (h.getBoundingClientRect().top < 120) active = h;
-        else break;
+    let picked = null; // the section last jumped to, until the reader scrolls on
+
+    const setActive = (h) => {
+      if (h === current) return;
+      links.get(current?.id)?.classList.remove("is-active");
+      current = h;
+      const link = links.get(h.id);
+      link.classList.add("is-active");
+      // Keep the entry in view when the list itself is long enough to scroll.
+      const box = toc.getBoundingClientRect();
+      const row = link.getBoundingClientRect();
+      if (row.top < box.top || row.bottom > box.bottom) {
+        toc.scrollTop += (row.top + row.bottom - box.top - box.bottom) / 2;
       }
-      if (active === current) return;
-      current = active;
-      links.forEach((a) => a.classList.remove("is-active"));
-      links.get(active.id)?.classList.add("is-active");
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+
+    // How far down the window a heading sits after a jump to it.
+    const landing = (h) =>
+      (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + (parseFloat(getComputedStyle(h).scrollMarginTop) || 0);
+
+    const update = () => {
+      const max = root.scrollHeight - window.innerHeight;
+      const left = max - window.scrollY;
+      if (picked) {
+        const top = picked.getBoundingClientRect().top;
+        const past = top - landing(picked);
+        const atEnd = left < 2 && past > 0 && top < window.innerHeight;
+        if (picked.getClientRects().length && (Math.abs(past) < 4 || atEnd)) return setActive(picked);
+        picked = null;
+      }
+      const shown = heads.filter((h) => h.getClientRects().length);
+      if (!shown.length) return;
+      // How far each heading still is from the line.
+      const gaps = shown.map((h) => h.getBoundingClientRect().top - landing(h) - 42);
+      const short = Math.max(0, gaps[gaps.length - 1] - left + 2);
+      const stretch = Math.min(short, max);
+      const shift = stretch > 0 ? short * Math.min(1, Math.max(0, 1 - (left - 1) / stretch)) : 0;
+      let active = shown[0];
+      shown.forEach((h, i) => {
+        if (gaps[i] < shift) active = h;
+      });
+      setActive(active);
+    };
+
+    const pick = (hash) => {
+      const h = heads.find((x) => `#${x.id}` === hash || `#${encodeURIComponent(x.id)}` === hash);
+      if (!h) return;
+      picked = h;
+      setActive(h);
+    };
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) pick(a.hash);
+    });
+    window.addEventListener("hashchange", () => pick(location.hash));
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    // Tabs, diagrams and folded sections change the height without a scroll.
+    if ("ResizeObserver" in window) new ResizeObserver(update).observe(doc);
+    // The page can open part-way down, at a link to one of its sections.
+    const start = () => {
+      pick(location.hash);
+      update();
+    };
+    start();
+    window.addEventListener("load", start);
   }
 
   /* Search --------------------------------------------------------- */
