@@ -1,5 +1,5 @@
 ---
-title: "Judging Image Models"
+title: "Evaluating Image Models"
 description: "Is the new model better, or only different? Build the scores that papers report, watch each of them praise a bad model, and put together a set of tests that is hard to fool: checklists, coverage, copy detection and people."
 level: Advanced
 time: 24 min

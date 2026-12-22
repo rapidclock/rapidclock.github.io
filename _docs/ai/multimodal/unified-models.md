@@ -9,7 +9,7 @@ prereqs:
   - /ai/multimodal/vision-language-models/
   - /ai/images/image-autoencoders/
   - /ai/images/flow-matching/
-  - /ai/llms/build-a-gpt/
+  - /ai/transformers/build-a-gpt/
 next:
   - /ai/multimodal/multimodal-in-production/
 papers:
@@ -30,7 +30,7 @@ Your vision-language model understands that sentence, both pictures and the conv
 
 ### Step 1: One sequence
 
-A GPT predicts the next token and doesn't ask what a token stands for ([Build a GPT](/ai/llms/build-a-gpt/)). An [image autoencoder](/ai/images/image-autoencoders/) with a codebook turns a picture into tokens. So put both into one vocabulary: word pieces first, then picture tokens. And write documents that contain both:
+A GPT predicts the next token and doesn't ask what a token stands for ([Build a GPT](/ai/transformers/build-a-gpt/)). An [image autoencoder](/ai/images/image-autoencoders/) with a codebook turns a picture into tokens. So put both into one vocabulary: word pieces first, then picture tokens. And write documents that contain both:
 
 ```text
 <text> red ring left  <image> 14 14 14 14 13 13 …  <end>
@@ -70,7 +70,7 @@ That is the promise and the weakness of these models in five lines. Seeing and d
 
 **Pictures lose detail when they are cut to a codebook.** Small text suffered most, in both reading and drawing.
 
-**Training blew up**, sometimes only after weeks. Words are quite predictable and picture tokens hardly at all, so the two pull the shared weights in different ways, and the size of the vectors inside creeps upwards. What helped was normalising queries and keys before they are compared (**QK-norm**), the trick you met with large image models in [Images at Scale](/ai/images/images-at-scale/).
+**Training blew up**, often only late in the run. Words are quite predictable and picture tokens hardly at all, so the two pull the shared weights in different ways, and the size of the vectors inside creeps upwards. What helped was normalising queries and keys before they are compared (**QK-norm**), the trick you met with large image models in [Images at Scale](/ai/images/images-at-scale/).
 
 ### Step 4: Two losses, one network
 
@@ -129,7 +129,7 @@ One sequence, one model, one token at a time. Words and picture tiles come from 
 - **Use both orders** for each pair. Many teams put the text first in most of them, as drawing is harder to learn than describing.
 - **Mixed documents**: articles, instructions with pictures, and pairs "before, instruction, after" for editing. Video gives these for free: two frames and what changed between them.
 - **Balance the losses, not the token counts.** A picture brings 1,000 tokens and its caption 20. Without weights, the text is a rounding error.
-- **The rules for both kinds of data apply**: [text](/ai/llms/data-for-language-models/) and [pictures](/ai/images/image-training-data/).
+- **The rules for both kinds of data apply**: [text](/ai/llms/training-data/) and [pictures](/ai/images/image-training-data/).
 
 ## Build it by hand
 

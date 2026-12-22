@@ -62,7 +62,7 @@ So the practical outcome is **hybrids**: many cheap state-space layers with a fe
 
 ## Diffusion language models: write everywhere at once
 
-An autoregressive model is a typist who never uses backspace: one token after another, each final. A **diffusion language model** works like someone filling in a crossword. Every position starts blank. In each round the model looks at the whole draft, in both directions, and fills in the positions it is most confident about. A few rounds later the text is complete. It is the masked-word training of BERT ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)) turned into a generator, and a cousin of image diffusion ([Multimodal Models](/ai/frontier/multimodal-models/)).
+An autoregressive model is a typist who never uses backspace: one token after another, each final. A **diffusion language model** works like someone filling in a crossword. Every position starts blank. In each round the model looks at the whole draft, in both directions, and fills in the positions it is most confident about. A few rounds later the text is complete. It is the masked-word training of BERT ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)) turned into a generator, and a cousin of image diffusion ([Diffusion](/ai/images/diffusion-models/)).
 
 The gain is speed. A round fills many positions, so a 256-token answer takes a handful of model passes instead of 256.
 

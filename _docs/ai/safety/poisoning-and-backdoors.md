@@ -8,7 +8,7 @@ prereqs:
   - /ai/ml/logistic-regression/
   - /ai/safety/what-can-go-wrong/
 next:
-  - /ai/safety/red-teaming/
+  - /ai/safety/attacks-through-images/
 papers:
   - souly-2025
   - hubinger-2024

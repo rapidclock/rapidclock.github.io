@@ -1,5 +1,5 @@
 ---
-title: "Learning to See Without Labels"
+title: "Learning Without Labels"
 description: "Labels are scarce and pictures are not. Try the obvious way to learn from pictures alone and watch it collapse to nothing, then build the two repairs behind the image encoders that everyone now starts from."
 level: Advanced
 time: 22 min

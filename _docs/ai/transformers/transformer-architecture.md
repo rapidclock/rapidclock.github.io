@@ -11,7 +11,7 @@ next:
   - /ai/llms/gpt-1-2-3/
   - /ai/frontier/modern-transformer-stack/
   - /ai/frontier/mixture-of-experts/
-  - /ai/frontier/multimodal-models/
+  - /ai/images/vision-transformers/
   - /ai/frontier/interpretability-and-safety/
 papers:
   - vaswani-2017

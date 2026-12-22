@@ -120,7 +120,7 @@ Agents also fail differently from chat. An agent can report success without havi
 
 Without a standard, every tool has to be wired to every application by hand. The **Model Context Protocol** (MCP, introduced by Anthropic in 2024) standardises how an application discovers and calls tools and data sources. A provider runs an MCP server and any compliant application can use it. **Agent-to-agent** protocols such as Google's A2A do the same for one agent handing work to another.
 
-The most general tool of all is a screen, a keyboard and a mouse. Models that take screenshots as input ([Multimodal Models](/ai/frontier/multimodal-models/)) and emit clicks and keystrokes can operate software that has no API. It is slower and less reliable than an API, and it works on everything.
+The most general tool of all is a screen, a keyboard and a mouse. Models that take screenshots as input ([Vision-Language Models](/ai/multimodal/vision-language-models/)) and emit clicks and keystrokes can operate software that has no API. It is slower and less reliable than an API, and it works on everything.
 
 <div class="callout callout-dated" markdown="1">
 **As of December 2026:**

@@ -319,6 +319,54 @@
       url: /ai/llms/tools-and-agents/
     - title: Evaluating LLMs
       url: /ai/llms/evaluating-llms/
+  - title: Image Models
+    url: /ai/images/
+    children:
+    - title: Images as Data
+      url: /ai/images/images-as-data/
+    - title: PyTorch for This Track
+      url: /ai/images/pytorch/
+    - title: Vision Transformers
+      url: /ai/images/vision-transformers/
+    - title: Detection and Segmentation
+      url: /ai/images/detection-and-segmentation/
+    - title: Learning Without Labels
+      url: /ai/images/self-supervised-vision/
+    - title: Image Autoencoders
+      url: /ai/images/image-autoencoders/
+    - title: Diffusion
+      url: /ai/images/diffusion-models/
+    - title: Flow Matching
+      url: /ai/images/flow-matching/
+    - title: Text to Image
+      url: /ai/images/text-to-image/
+    - title: Data for Image Models
+      url: /ai/images/image-training-data/
+    - title: Evaluating Image Models
+      url: /ai/images/evaluating-image-models/
+    - title: "Project: An Image Generator"
+      url: /ai/images/build-an-image-generator/
+    - title: Images at Scale
+      url: /ai/images/images-at-scale/
+  - title: Multimodal Models
+    url: /ai/multimodal/
+    children:
+    - title: Images and Text in One Space
+      url: /ai/multimodal/images-and-text/
+    - title: Vision-Language Models
+      url: /ai/multimodal/vision-language-models/
+    - title: Data and Tests
+      url: /ai/multimodal/multimodal-data-and-tests/
+    - title: "Project: A Vision-Language Model"
+      url: /ai/multimodal/build-a-vision-language-model/
+    - title: Speech and Sound
+      url: /ai/multimodal/speech-and-sound/
+    - title: Video
+      url: /ai/multimodal/video/
+    - title: One Model for Everything
+      url: /ai/multimodal/unified-models/
+    - title: In Production
+      url: /ai/multimodal/multimodal-in-production/
   - title: Safety Engineering
     url: /ai/safety/
     children:
@@ -336,6 +384,10 @@
       url: /ai/safety/privacy-and-memorisation/
     - title: Poisoning and Backdoors
       url: /ai/safety/poisoning-and-backdoors/
+    - title: Attacks Through Images
+      url: /ai/safety/attacks-through-images/
+    - title: Safe Image Generation
+      url: /ai/safety/safe-image-generation/
     - title: Red Teaming
       url: /ai/safety/red-teaming/
     - title: A Safeguarded Assistant
@@ -349,7 +401,7 @@
       url: /ai/frontier/mixture-of-experts/
     - title: Reasoning Models
       url: /ai/frontier/reasoning-models/
-    - title: Multimodal Models
+    - title: Multimodal in 2026
       url: /ai/frontier/multimodal-models/
     - title: Efficient Inference
       url: /ai/frontier/efficient-inference/

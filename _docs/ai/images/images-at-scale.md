@@ -1,5 +1,5 @@
 ---
-title: "From a Small Model to a Product"
+title: "Images at Scale"
 description: "Your small generator works. Now make it large, sharp, liked and fast. Plan what a run costs, grow the pictures in stages, tune on what people choose without ruining the model, and serve it in about a second."
 level: Advanced
 time: 26 min

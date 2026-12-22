@@ -42,7 +42,7 @@ Nothing here is complete alone. You have met this idea as layers in [Guardrails]
 - **Real people.** Remove names from captions if you don't need them. "A woman in a red coat" teaches the coat just as well.
 - **People who said no.** Respect licences and opt-out marks, and keep a list of sources so that you can remove one later.
 
-**What it doesn't stop:** a user who fine-tunes on 20 photos of a person. Twenty pictures are enough to teach a face ([Text to Image](/ai/images/text-to-image/) describes how).
+**What it doesn't stop:** a user who fine-tunes on photos of a person. A handful is enough to teach a face ([Text to Image](/ai/images/text-to-image/) describes how).
 
 ### Step 3: A model that remembers too well
 
