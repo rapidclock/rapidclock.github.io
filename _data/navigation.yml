@@ -264,6 +264,8 @@
       url: /ai/monte-carlo/simulating-processes/
     - title: The Bootstrap
       url: /ai/monte-carlo/bootstrap/
+    - title: Variance Reduction
+      url: /ai/monte-carlo/variance-reduction/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
