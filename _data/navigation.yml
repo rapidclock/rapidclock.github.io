@@ -270,6 +270,8 @@
       url: /ai/monte-carlo/importance-sampling/
     - title: Quasi-Monte Carlo
       url: /ai/monte-carlo/quasi-monte-carlo/
+    - title: Bayesian Inference
+      url: /ai/monte-carlo/bayesian-inference/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
