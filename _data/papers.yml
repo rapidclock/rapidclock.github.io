@@ -5984,3 +5984,39 @@ caflisch-1997:
   read: |-
     Readable. Section 2 defines effective dimension through the variance decomposition, Section 3 gives the Brownian bridge, and the remainder is the mortgage example. The definition takes some patience and the experiments make its meaning clear.
   tracks: [ai]
+
+miller-2024:
+  title: "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations"
+  authors: "Evan Miller"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2411.00640"
+  why: "Sets out how to treat a benchmark score as an experiment: standard errors, questions that come in clusters, paired comparisons of two models, and how many questions a planned comparison needs."
+  problem: |-
+    Language models are compared by their scores on benchmarks, and the comparisons are usually reported as bare numbers: model B scores 2 points higher, therefore B is better. A benchmark is a sample of questions from a much larger space of possible questions, and a different sample would give a different score. Without an estimate of that variation, nobody can say whether a 2-point difference means anything, and published results rarely gave one.
+  idea: |-
+    Treat the benchmark's questions as a sample drawn from an unseen population of questions, and apply the standard statistics of experiments. The paper works through the cases in order. The standard error of a single score. The correction when questions come in clusters, such as several questions about one passage, which can make the true error several times the naive one. The reduction in variance from sampling several answers per question or using token probabilities. The comparison of two models on the same questions, where the analysis must be on the per-question differences, since scores on shared questions are correlated and that correlation is free variance reduction. And power analysis: how many questions are needed to detect a difference of a given size.
+  impact: |-
+    It gave evaluation teams a short, citable set of formulas and recommendations at a time when the field was becoming aware of how much noise its comparisons contained, and reporting an interval with a benchmark score has since become much more common.
+  read: |-
+    Written for researchers with a little statistics, and readable start to finish. Sections 2 and 3 cover standard errors and clustering, Section 4 the paired comparison that this project begins with, and Section 5 planning sample sizes. Its formulas are the analytic counterparts of this project's bootstrap. The hierarchical model here goes a step further than the paper does.
+  tracks: [ai]
+
+efron-morris-1977:
+  title: "Stein's Paradox in Statistics"
+  authors: "Bradley Efron, Carl Morris"
+  year: 1977
+  venue: "Scientific American"
+  url: "https://doi.org/10.1038/scientificamerican0577-119"
+  why: "The classic plain-language account of shrinkage: estimating many quantities together, each pulled towards the average, beats estimating each one from its own data."
+  problem: |-
+    The obvious estimate of an unknown average is the average of the observations. For one quantity, or two, nothing better exists. In 1955 Charles Stein proved something statisticians found hard to believe: when three or more quantities are estimated at once, there is always an estimator with lower total error than the separate averages, even if the quantities have nothing to do with one another. The result was regarded as a mathematical curiosity for years.
+  idea: |-
+    The article explains Stein's estimator with baseball. Take 18 players' batting averages after their first 45 times at bat and try to predict each player's average for the rest of the season. The obvious prediction is each player's own early average. Stein's method moves every early average part of the way towards the average of all 18, by an amount worked out from how spread out the early averages are compared with how much pure chance would spread them. The shrunk predictions are closer to the truth for most of the players, and the total squared error falls by a factor of about three.
+
+    The reason is that extreme early results are partly luck. The highest early average belongs to a player who is probably good and has probably also been lucky, and the best guess for him lies below his record. The method does not know which players were lucky. It only knows that the extremes, as a group, are exaggerated.
+  impact: |-
+    It made shrinkage intelligible to working scientists, and its example is still the standard one. The hierarchical Bayesian models now used across science, with the amount of pooling estimated from the data, are the descendants of this idea, and so are the regularisation methods of machine learning that pull parameters towards zero.
+  read: |-
+    Eight pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
+  tracks: [ai]
