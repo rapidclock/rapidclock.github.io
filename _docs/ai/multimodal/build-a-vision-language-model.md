@@ -66,7 +66,7 @@ photo → 224 × 224 pixels → 196 patches → SigLIP → 196 vectors
       → average each 2 × 2 neighbours → 49 vectors of 768 numbers
 ```
 
-For 20,000 photos that is 1.5 gigabytes in 16-bit numbers, and took one processor core about 50 minutes. Skip it, and you pay those 50 minutes again for every pass over the photos.
+For 20,000 photos that is 1.5 gigabytes in 16-bit numbers, and took four processor cores a quarter of an hour. Skip it, and you pay that quarter of an hour again for every pass over the photos.
 
 ### Step 4: One sequence
 
@@ -83,15 +83,15 @@ As in the [image project](/ai/images/build-an-image-generator/), the program wit
 
 ```text
   step     40: caption loss 3.01, question loss 2.770  (7 s)
-  step     80: caption loss 1.68, question loss 1.358  (14 s)
-  step    120: caption loss 0.57, question loss 0.477  (20 s)
-  step    160: caption loss 0.33, question loss 0.372  (26 s)
-  step    200: caption loss 0.29, question loss 0.357  (33 s)
-  step    240: caption loss 0.27, question loss 0.180  (39 s)
-  step    280: caption loss 0.25, question loss 0.084  (46 s)
-  step    320: caption loss 0.21, question loss 0.056  (52 s)
-  step    360: caption loss 0.19, question loss 0.023  (59 s)
-  step    400: caption loss 0.17, question loss 0.019  (66 s)
+  step     80: caption loss 1.68, question loss 1.358  (15 s)
+  step    120: caption loss 0.57, question loss 0.477  (22 s)
+  step    160: caption loss 0.33, question loss 0.372  (29 s)
+  step    200: caption loss 0.29, question loss 0.357  (35 s)
+  step    240: caption loss 0.27, question loss 0.180  (42 s)
+  step    280: caption loss 0.25, question loss 0.084  (49 s)
+  step    320: caption loss 0.21, question loss 0.056  (56 s)
+  step    360: caption loss 0.19, question loss 0.023  (63 s)
+  step    400: caption loss 0.17, question loss 0.019  (69 s)
 yes-or-no questions        accuracy   says yes
   with the right picture      100%        50%
   with another picture         47%        26%
@@ -104,15 +104,15 @@ Read the two lines in the middle. With the right picture it answers every questi
 
 ### Step 6: Train it twice
 
-The real run took 70 minutes on two processor cores. (The clock in brackets began again at step 500, where we stopped it and let it continue.)
+The real run took 40 minutes on four processor cores:
 
 ```text
 18823 captions, 42606 questions, 1701 words
-  step   1000: caption loss 2.33, question loss 0.241  (397 s)
-  step   2000: caption loss 1.95, question loss 0.171  (1311 s)
-  step   3000: caption loss 1.70, question loss 0.120  (2100 s)
-  step   4000: caption loss 1.52, question loss 0.077  (2876 s)
-  step   5000: caption loss 1.44, question loss 0.050  (3639 s)
+  step   1000: caption loss 2.34, question loss 0.238  (492 s)
+  step   2000: caption loss 1.92, question loss 0.176  (966 s)
+  step   3000: caption loss 1.69, question loss 0.133  (1418 s)
+  step   4000: caption loss 1.51, question loss 0.091  (1906 s)
+  step   5000: caption loss 1.43, question loss 0.060  (2423 s)
 ```
 
 Then we trained it *again*, with every picture replaced by zeros (`--blind`). It costs the same time again and answers the most important question of the project: what do the words alone give away?
@@ -123,10 +123,10 @@ All of this is measured on 1,000 photos that training never touched. The model w
 
 ```text
 yes-or-no questions        accuracy   says yes
-  with the right picture       86%        50%
-  with another picture         49%        29%
-finds the captioned picture among ten: 93%
-things named in its descriptions that are not in the picture: 8% of 781 checked
+  with the right picture       85%        51%
+  with another picture         50%        33%
+finds the captioned picture among ten: 95%
+things named in its descriptions that are not in the picture: 8% of 776 checked
 ```
 
 The blind one:
@@ -139,7 +139,7 @@ finds the captioned picture among ten: 10%
 things named in its descriptions that are not in the picture: 44% of 320 checked
 ```
 
-**It looks.** With the right photo it answers 86% of the questions. With a wrong photo, or none in training, it is at 50%. All of the 36 points between them come through the connector.
+**It looks.** With the right photo it answers 85% of the questions. With a wrong photo, or none in training, it is at 50%. All of the 35 points between them come through the connector.
 
 **Fluent means nothing.** The blind model describes *every* photo with the same words:
 
@@ -149,15 +149,17 @@ It is a fine sentence. It is what a caption looks like on average.
 
 **It still makes things up.** Of the things it names, 8% are not in the picture, against 44% for the blind model. That is one invention in twelve. You wouldn't let it describe photos for somebody who can't check.
 
-**It repeats itself.** "A door. On the right side there is a door. On the left side there is a door." When a small decoder has said the main thing, it says it again.
+**It repeats itself.** "A door and a door. A door. A door." When a small decoder has said the main thing, it says it again.
 
-**One of our tests was broken.** The first time, the blind model found the right photo among ten in *100%* of the cases. Without eyes! To the blind model all ten are equally likely, and our code took the first of equals, which was always the right one. Now a tie counts as a tenth of a hit, and it gets the 10% it deserves. We would never have noticed with the good model alone, whose 93% was correct. **Run your tests on a model that must fail.**
+**It contradicts itself.** Look at the first photo in the gallery. It writes "an animal", and when you ask whether there is an animal, it says no. Describing and answering were trained as two tasks, and nothing in the training asks them to agree.
+
+**One of our tests was broken.** The first time, the blind model found the right photo among ten in *100%* of the cases. Without eyes! To the blind model all ten are equally likely, and our code took the first of equals, which was always the right one. Now a tie counts as a tenth of a hit, and it gets the 10% it deserves. We would never have noticed with the good model alone, whose 95% was correct. **Run your tests on a model that must fail.**
 
 ## What people get wrong
 
 - **"The descriptions sound good, so it works."** The blind model's descriptions sound good too. Look at them in the gallery.
-- **"86%, that's a good B."** The floor is 50%. Always say the floor.
-- **"It needs a bigger decoder."** Ours has nearly learned the training questions by heart: its loss on them is 0.05, where blind guessing costs 0.35. On new photos it gets 86%. It has room enough. What it lacks is variety, so look for more photos before more weights.
+- **"85%, that's a good B."** The floor is 50%. Always say the floor.
+- **"It needs a bigger decoder."** Ours has nearly learned the training questions by heart: its loss on them is 0.06, where blind guessing costs 0.35. On new photos it gets 85%. It has room enough. What it lacks is variety, so look for more photos before more weights.
 - **"Fine-tune everything from the start."** The eyes have seen billions of pictures and you have 20,000. At the start the connector sends them senseless gradients, too.
 
 ## Try it yourself
@@ -170,11 +172,12 @@ Photos that the model never saw in training, and what it wrote, word for word. W
 2. Switch to **Blind**. It gets no picture. Notice how natural its sentence sounds, and that it never changes.
 3. Compare the yes-or-no answers of both.
 
-Photos from Open Images, cropped and made smaller, under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), in order: [Ed Bierman](https://www.flickr.com/photos/edbierman/9525765092), [charlene mcbride](https://www.flickr.com/photos/ursonate/8004826543), [Marriott Sandestin](https://www.flickr.com/photos/marriottsandestin/3682187364), [\~Peace-june](https://www.flickr.com/photos/peace-june/15376267718), [準建築人手札網站 Forgemind ArchiMedia](https://www.flickr.com/photos/eager/8432399814), [Les Chatfield](https://www.flickr.com/photos/elsie/19273454654), [Justin Houk](https://www.flickr.com/photos/geopdx/5193165548), [Karen Roe](https://www.flickr.com/photos/karen_roe/7856710616), [Alfred Moya](https://www.flickr.com/photos/alfredmoya/4115712803/), [Lin Pernille Photography](https://www.flickr.com/photos/linnybinnypix/911316163), [Brian Giesen](https://www.flickr.com/photos/briangiesen/3420482079), [Lalithamba](https://www.flickr.com/photos/45835639@N04/5460707463). Descriptions by people: Localized Narratives, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Photos from Open Images, squeezed to a square as the model gets them, under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), in order: [Ed Bierman](https://www.flickr.com/photos/edbierman/9525765092), [charlene mcbride](https://www.flickr.com/photos/ursonate/8004826543), [Marriott Sandestin](https://www.flickr.com/photos/marriottsandestin/3682187364), [\~Peace-june](https://www.flickr.com/photos/peace-june/15376267718), [準建築人手札網站 Forgemind ArchiMedia](https://www.flickr.com/photos/eager/8432399814), [Les Chatfield](https://www.flickr.com/photos/elsie/19273454654), [Justin Houk](https://www.flickr.com/photos/geopdx/5193165548), [Karen Roe](https://www.flickr.com/photos/karen_roe/7856710616), [Alfred Moya](https://www.flickr.com/photos/alfredmoya/4115712803/), [Lin Pernille Photography](https://www.flickr.com/photos/linnybinnypix/911316163), [Brian Giesen](https://www.flickr.com/photos/briangiesen/3420482079), [Lalithamba](https://www.flickr.com/photos/45835639@N04/5460707463). Descriptions by people: Localized Narratives, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Getting the data ready
 
 - **Shrink while downloading.** The originals have about a million pixels each. Stored at 256 × 256, 20,000 photos need about 400 megabytes.
+- **Squeeze, don't crop.** Our first version cut each photo to its middle square, as is usual for sorting photos into classes. But a caption goes on mentioning the car at the edge, and the label still says "car". So the model was taught to see things that weren't there, and tested on them too. A reviewer found it, not our tests: the numbers looked fine. Now the whole photo is squeezed to a square. Things look a little thin or wide, and nothing is lost. Then we trained again, and this is the instructive part: the scores hardly moved. 86% became 85%, and 93% on the ten-photo test became 95%, which is no more than chance between two runs. **A mistake in the data can leave your numbers untouched.** Look at pictures and labels side by side.
 - **Split by photo.** The last 1,000 photos never appear in training, with none of their captions or questions. Splitting by *question* would put the same photo on both sides.
 - **Balance inside each kind of thing**, and not only overall. Otherwise "is there a person" is mostly yes and "is there a bus" mostly no, and the blind model learns exactly that.
 - **Rare words** that occur fewer than five times become `<unknown>`, and the model may not say it.
@@ -367,7 +370,7 @@ It only counts things that people checked for this photo, so it doesn't punish t
 ### Check it
 
 1. Run the rehearsal: right picture near 100%, another picture near 50%.
-2. `download`, then `encode`, then `train`. Each can be interrupted and started again. On a recent NVIDIA card or server processor add `--half`, as we did.
+2. `download`, then `encode`, then `train`. Each can be interrupted and started again. On a recent NVIDIA card or server processor add `--half`, as we did. If you change the data, use a new `--folder`, or the old save points will be continued.
 3. `train --blind` for the comparison.
 4. `evaluate`, and `evaluate --blind`.
 5. `ask photo.jpg "is there a dog ?"` with a photo of your own. Leave the space before the question mark, as our simple word splitter wants it.
@@ -468,7 +471,8 @@ TESTS = 1000                                              # photos kept out of t
 
 # ---- 1. data -----------------------------------------------------------------------------------------------------
 def download(folder: Path, count: int) -> None:
-    """Fetch the four files, then the photos: shrunk to 256 pixels, cropped square, and saved again."""
+    """Fetch the four files, then the photos. Each is squeezed to 256 x 256 pixels, not cropped: a crop
+    would cut off things that its caption and its labels still mention."""
     from PIL import Image
     (folder / "photos").mkdir(parents=True, exist_ok=True)
     for name, url in FILES.items():
@@ -484,10 +488,7 @@ def download(folder: Path, count: int) -> None:
         try:
             with urllib.request.urlopen(PHOTO.format(key), timeout=30) as r:
                 picture = Image.open(io.BytesIO(r.read())).convert("RGB")
-            w, h = picture.size
-            side = min(w, h)
-            box = ((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2)
-            picture.resize((256, 256), Image.Resampling.BICUBIC, box=box).save(path.with_suffix(".part"), "JPEG", quality=88)
+            picture.resize((256, 256), Image.Resampling.BICUBIC).save(path.with_suffix(".part"), "JPEG", quality=88)
             path.with_suffix(".part").rename(path)
         except OSError as error:
             print("skipped", key, error)                   # one lost photo must not stop thousands
@@ -621,10 +622,7 @@ class Eyes(nn.Module):
 
 def open_photo(path):
     from PIL import Image
-    p = Image.open(path).convert("RGB")
-    side = min(p.size)
-    box = ((p.width - side) // 2, (p.height - side) // 2, (p.width + side) // 2, (p.height + side) // 2)
-    p = p.resize((224, 224), Image.Resampling.BICUBIC, box=box)
+    p = Image.open(path).convert("RGB").resize((224, 224), Image.Resampling.BICUBIC)
     return torch.tensor(np.asarray(p, np.float32)).permute(2, 0, 1) / 127.5 - 1
 
 
@@ -632,8 +630,12 @@ def encode(folder: Path, count: int, half: bool, batch=32) -> None:
     """Run the frozen eyes over every photo once. Each photo becomes 49 x 768 numbers, in 16 bits."""
     photos = sorted((folder / "photos").glob("*.jpg"))[:count]
     eyes, start = Eyes(folder / "siglip.npz").to(DEVICE).eval(), time.time()
-    shape, progress = (len(photos), SEEN, WIDTH), folder / "encoded.txt"
-    first = int(progress.read_text()) if progress.exists() else 0       # an earlier run got this far
+    shape, progress, listed = (len(photos), SEEN, WIDTH), folder / "encoded.txt", folder / "seen.json"
+    names, first = json.dumps([p.stem for p in photos]), 0
+    if progress.exists() and listed.exists() and listed.read_text() == names:
+        first = int(progress.read_text())                  # an earlier run got this far with exactly these photos
+    progress.write_text(str(first))
+    listed.write_text(names)                               # row i of the store belongs to photo i of this list
     store = np.lib.format.open_memmap(folder / "seen.npy", "r+" if first else "w+", np.float16, shape)
     with ThreadPoolExecutor(2) as pool, torch.no_grad(), torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=half):
         for i in range(first, len(photos), batch):
@@ -644,7 +646,7 @@ def encode(folder: Path, count: int, half: bool, batch=32) -> None:
                 progress.write_text(str(i + batch))
                 print(f"  {i + len(x)} of {len(photos)} photos ({time.time() - start:.0f} s)", flush=True)
     store.flush()
-    (folder / "seen.json").write_text(json.dumps([p.stem for p in photos]))
+    progress.write_text(str(len(photos)))
 
 
 # ---- 3. the connector and the decoder ----------------------------------------------------------------------------------
@@ -747,6 +749,8 @@ def train(seen, index, captions, asked, steps, words, size, batch=64, point=None
 def prepare(folder: Path):
     """Captions and questions, split by photo: the last TESTS photos are never trained on."""
     order = json.loads((folder / "seen.json").read_text())
+    if int((folder / "encoded.txt").read_text()) < len(order):
+        raise SystemExit("not every photo is encoded yet: run encode again")
     index = {k: i for i, k in enumerate(order)}
     training, test = set(order[:-TESTS]), set(order[-TESTS:])
     captions = {True: [], False: []}

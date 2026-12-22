@@ -9,13 +9,13 @@
    {
     "thing": "animal",
     "there": true,
-    "reader": "yes",
+    "reader": "no",
     "blind": "yes"
    },
    {
     "thing": "tree",
     "there": true,
-    "reader": "yes",
+    "reader": "no",
     "blind": "yes"
    },
    {
@@ -37,7 +37,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a tree and in the background there are plants . at the bottom there is a tree .",
+  "reader": "an animal . in the background i can see the plants and trees .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -62,17 +62,17 @@
    {
     "thing": "furniture",
     "there": false,
-    "reader": "no",
+    "reader": "yes",
     "blind": "yes"
    },
    {
     "thing": "window",
     "there": false,
-    "reader": "no",
+    "reader": "yes",
     "blind": "yes"
    }
   ],
-  "reader": "a door . on the right side there is a door . on the left side there is a door .",
+  "reader": "a door and a door . a door . a door .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -91,7 +91,7 @@
    {
     "thing": "chair",
     "there": true,
-    "reader": "yes",
+    "reader": "no",
     "blind": "yes"
    },
    {
@@ -113,7 +113,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "the inside view of a building with windows and to the side there is a lamp and to the side there are some objects . on the left side there is a door and also there are few objects on the floor .",
+  "reader": "the inside view of a building . the bottles and bottles on the table . on the right side i can see the bottles and the bottles on the table . the glass window . the window . the ceiling .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -148,7 +148,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a flower and the background is blurry .",
+  "reader": "a flower and i can see few flowers in green color and few plants in green color and i can see the blurred background .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -161,7 +161,7 @@
    {
     "thing": "grass",
     "there": true,
-    "reader": "yes",
+    "reader": "no",
     "blind": "no"
    },
    {
@@ -189,7 +189,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "few vehicles on the ground and in the background i can see few trees and the sky .",
+  "reader": "a wooden object . in the background we can see trees and the sky .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -230,7 +230,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "dogs . grass .",
+  "reader": "a dog . grass and a few things on the ground .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -243,7 +243,7 @@
    {
     "thing": "animal",
     "there": true,
-    "reader": "yes",
+    "reader": "no",
     "blind": "yes"
    },
    {
@@ -265,7 +265,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a food item on the white surface .",
+  "reader": "a food item in a plate .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -300,7 +300,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a flower and in the background there are plants .",
+  "reader": "flowers and leaves .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -341,7 +341,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a bird on the branch of a tree . in the background there are trees .",
+  "reader": "a bird on the branch of a tree . the bird is in brown and black color . in the background i can see the blurred .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -360,7 +360,7 @@
    {
     "thing": "bird",
     "there": true,
-    "reader": "no",
+    "reader": "yes",
     "blind": "yes"
    },
    {
@@ -378,11 +378,11 @@
    {
     "thing": "plant",
     "there": false,
-    "reader": "yes",
+    "reader": "no",
     "blind": "yes"
    }
   ],
-  "reader": "a bird and there are leaves and stems .",
+  "reader": "a bird in the foreground and behind the bird there are trees .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {
@@ -417,7 +417,7 @@
     "blind": "yes"
    }
   ],
-  "reader": "a building with windows and windows . in the background there is sky .",
+  "reader": "a building with windows and windows . in the background there are trees . at the top there is sky .",
   "blind": "a person wearing a helmet and holding a stick . in the background there is a wall and we can see some objects ."
  },
  {

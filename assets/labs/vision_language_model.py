@@ -44,7 +44,8 @@ TESTS = 1000                                              # photos kept out of t
 
 # ---- 1. data -----------------------------------------------------------------------------------------------------
 def download(folder: Path, count: int) -> None:
-    """Fetch the four files, then the photos: shrunk to 256 pixels, cropped square, and saved again."""
+    """Fetch the four files, then the photos. Each is squeezed to 256 x 256 pixels, not cropped: a crop
+    would cut off things that its caption and its labels still mention."""
     from PIL import Image
     (folder / "photos").mkdir(parents=True, exist_ok=True)
     for name, url in FILES.items():
@@ -60,10 +61,7 @@ def download(folder: Path, count: int) -> None:
         try:
             with urllib.request.urlopen(PHOTO.format(key), timeout=30) as r:
                 picture = Image.open(io.BytesIO(r.read())).convert("RGB")
-            w, h = picture.size
-            side = min(w, h)
-            box = ((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2)
-            picture.resize((256, 256), Image.Resampling.BICUBIC, box=box).save(path.with_suffix(".part"), "JPEG", quality=88)
+            picture.resize((256, 256), Image.Resampling.BICUBIC).save(path.with_suffix(".part"), "JPEG", quality=88)
             path.with_suffix(".part").rename(path)
         except OSError as error:
             print("skipped", key, error)                   # one lost photo must not stop thousands
@@ -197,10 +195,7 @@ class Eyes(nn.Module):
 
 def open_photo(path):
     from PIL import Image
-    p = Image.open(path).convert("RGB")
-    side = min(p.size)
-    box = ((p.width - side) // 2, (p.height - side) // 2, (p.width + side) // 2, (p.height + side) // 2)
-    p = p.resize((224, 224), Image.Resampling.BICUBIC, box=box)
+    p = Image.open(path).convert("RGB").resize((224, 224), Image.Resampling.BICUBIC)
     return torch.tensor(np.asarray(p, np.float32)).permute(2, 0, 1) / 127.5 - 1
 
 
@@ -208,8 +203,12 @@ def encode(folder: Path, count: int, half: bool, batch=32) -> None:
     """Run the frozen eyes over every photo once. Each photo becomes 49 x 768 numbers, in 16 bits."""
     photos = sorted((folder / "photos").glob("*.jpg"))[:count]
     eyes, start = Eyes(folder / "siglip.npz").to(DEVICE).eval(), time.time()
-    shape, progress = (len(photos), SEEN, WIDTH), folder / "encoded.txt"
-    first = int(progress.read_text()) if progress.exists() else 0       # an earlier run got this far
+    shape, progress, listed = (len(photos), SEEN, WIDTH), folder / "encoded.txt", folder / "seen.json"
+    names, first = json.dumps([p.stem for p in photos]), 0
+    if progress.exists() and listed.exists() and listed.read_text() == names:
+        first = int(progress.read_text())                  # an earlier run got this far with exactly these photos
+    progress.write_text(str(first))
+    listed.write_text(names)                               # row i of the store belongs to photo i of this list
     store = np.lib.format.open_memmap(folder / "seen.npy", "r+" if first else "w+", np.float16, shape)
     with ThreadPoolExecutor(2) as pool, torch.no_grad(), torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=half):
         for i in range(first, len(photos), batch):
@@ -220,7 +219,7 @@ def encode(folder: Path, count: int, half: bool, batch=32) -> None:
                 progress.write_text(str(i + batch))
                 print(f"  {i + len(x)} of {len(photos)} photos ({time.time() - start:.0f} s)", flush=True)
     store.flush()
-    (folder / "seen.json").write_text(json.dumps([p.stem for p in photos]))
+    progress.write_text(str(len(photos)))
 
 
 # ---- 3. the connector and the decoder ----------------------------------------------------------------------------------
@@ -323,6 +322,8 @@ def train(seen, index, captions, asked, steps, words, size, batch=64, point=None
 def prepare(folder: Path):
     """Captions and questions, split by photo: the last TESTS photos are never trained on."""
     order = json.loads((folder / "seen.json").read_text())
+    if int((folder / "encoded.txt").read_text()) < len(order):
+        raise SystemExit("not every photo is encoded yet: run encode again")
     index = {k: i for i, k in enumerate(order)}
     training, test = set(order[:-TESTS]), set(order[-TESTS:])
     captions = {True: [], False: []}
