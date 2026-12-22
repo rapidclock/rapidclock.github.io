@@ -5,7 +5,7 @@ level: Beginner
 time: 20 min
 prereqs:
   - /ai/ml/linear-regression/
-  - /ai/math/entropy-and-cross-entropy/
+  - /ai/math/softmax-and-likelihood/
 next:
   - /ai/ml/support-vector-machines/
   - /ai/ml/evaluating-models/
@@ -77,7 +77,7 @@ It also explains a number the program prints. At the first step, all weights are
 
 ### Step 5: The gradient has the same shape as before
 
-How should a weight change? Work through the calculus and the slope of the loss for a weight is:
+How should a weight change? [Softmax and Likelihood](/ai/math/softmax-and-likelihood/) derived the slope for the score: prediction minus truth. The chain rule then multiplies by whatever the weight was multiplied by, its feature. So the slope of the loss for a weight is:
 
 ```text
 average of (predicted probability − label) × feature

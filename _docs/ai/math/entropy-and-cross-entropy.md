@@ -3,9 +3,12 @@ title: "Entropy and Cross-Entropy"
 description: "The loss function behind every classifier and every language model, explained as one idea: how surprised was the model by what actually happened?"
 level: Beginner
 time: 15 min
+math: true
 prereqs:
+  - /ai/math/exponentials-and-logarithms/
   - /ai/math/probability/
 next:
+  - /ai/math/softmax-and-likelihood/
   - /ai/ml/logistic-regression/
   - /ai/transformers/language-models/
 papers:
@@ -44,7 +47,7 @@ With logs to base 2 the unit is the **bit**, and it has a concrete meaning: the 
 
 ### Step 2: Why a log?
 
-Because surprises should add up.
+Because surprises should add up, and a logarithm turns multiplying into adding ([Exponentials and Logarithms](/ai/math/exponentials-and-logarithms/)).
 
 Flip two coins. Getting two heads is a one-in-four event. You would want its surprise to be the first coin's plus the second's: 1 + 1 = 2 bits. Probabilities of independent events multiply. The logarithm is the function that turns multiplying into adding. Nothing else has that property, which is why the choice is not arbitrary.
 
@@ -56,7 +59,9 @@ Suppose the weather really is sun 70% of the time, cloud 20% and rain 10%, and y
 0.7 × 0.51  +  0.2 × 2.32  +  0.1 × 3.32  =  1.16 bits
 ```
 
-Each term is how often the outcome occurs times how surprising it is. The total is the **entropy** of the weather: its built-in unpredictability.
+Each term is how often the outcome occurs times how surprising it is, so this is an expectation. The total is the **entropy** of the weather, its built-in unpredictability. For a distribution p it is written:
+
+$$H(p) = -\sum_x p(x) \log p(x)$$
 
 Entropy is a floor. The best forecaster in the world, knowing the true probabilities, is still surprised by 1.16 bits a day. A place where it is always sunny has an entropy of 0. A place with an even three-way split has 1.58, the maximum for three outcomes.
 
@@ -68,7 +73,11 @@ Now a forecaster who does not know the truth, and predicts 60/30/10 while realit
 0.7 × 0.74  +  0.2 × 1.74  +  0.1 × 3.32  =  1.20 bits
 ```
 
-This is the **cross-entropy**: the average surprise of someone using one distribution in a world that follows another.
+This is the **cross-entropy**: the average surprise of someone using one distribution, q, in a world that follows another, p.
+
+$$H(p, q) = -\sum_x p(x) \log q(x)$$
+
+Compare it with the entropy. Only the letter inside the log has changed: how often things happen is still p, and how surprising they are is now q.
 
 ```text
 entropy of the truth:      1.157 bits
@@ -82,9 +91,11 @@ Cross-entropy can never be lower than the entropy. It equals it only when the fo
 
 ### Step 5: The gap is KL divergence
 
-Subtract the entropy from the cross-entropy. What remains is the *extra* surprise you suffer purely because your distribution is wrong: 0.04 bits a day for the good forecaster, 1.87 for the bad one. This is the **KL divergence**.
+Subtract the entropy from the cross-entropy. What remains is the *extra* surprise you suffer purely because your distribution is wrong: 0.04 bits a day for the good forecaster, 1.87 for the bad one. This is the **KL divergence**, written $$D_{KL}(p \,\|\, q)$$.
 
 It splits a model's loss into two parts. One is the unpredictability of the world, which no model can remove. The other is the model's own error, which training can. Since the first part is fixed, minimising cross-entropy and minimising the gap are the same thing.
+
+It is not a distance, because it is not the same both ways round. Expecting sun and getting rain costs one amount; expecting rain and getting sun costs another. When you see it in a paper, check which distribution comes first.
 
 ### Step 6: In training, the truth is one answer, so the loss is one term
 
@@ -100,6 +111,8 @@ loss when right word had p=0.05: 2.996 nats
 ```
 
 That single expression is the loss for logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), for every neural classifier and for every LLM ([Language Models](/ai/transformers/language-models/)). Training a language model is nothing more than: read a trillion words, and at each one, reduce the surprise.
+
+[Softmax and Likelihood](/ai/math/softmax-and-likelihood/) shows where the probabilities come from and how this loss tells each score to move.
 
 Machine-learning code uses the natural logarithm, so the unit is the **nat**, not the bit. One nat is about 1.44 bits. Nothing else changes.
 

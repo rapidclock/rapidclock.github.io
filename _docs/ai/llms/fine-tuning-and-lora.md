@@ -5,6 +5,7 @@ level: Intermediate
 time: 20 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
+  - /ai/math/rank-and-svd/
 next:
   - /ai/frontier/efficient-inference/
 papers:
@@ -43,7 +44,7 @@ Full fine-tuning continues training on your data with a small learning rate ([Tr
 
 Here is the question that leads to a better method. After full fine-tuning, subtract the old weights from the new. What is left is the *change*. Does it have any structure?
 
-First, a way to describe structure. The simplest possible change to a layer is a single rule: "when the input looks like *this*, push the output *that way*". One input pattern, one output direction. Written as a matrix, that is a column times a row, and it is said to have **rank** 1. A change made of two such rules has rank 2, and so on. A full 4,096×4,096 matrix can hold 4,096 independent rules.
+First, a way to describe structure, built up in full in [Rank and the SVD](/ai/math/rank-and-svd/). The simplest possible change to a layer is a single rule: "when the input looks like *this*, push the output *that way*". One input pattern, one output direction. Written as a matrix, that is a column times a row, and it is said to have **rank** 1. A change made of two such rules has rank 2, and so on. A full 4,096×4,096 matrix can hold 4,096 independent rules.
 
 The program fine-tunes a small layer on a new task and then measures how strongly its change acts along each independent direction:
 

@@ -67,7 +67,7 @@ Draw a table with five rows and five columns. Pick the row named by the last wor
 
 This is a **bigram model**. It sees one token of history. A GPT uses [attention](/ai/transformers/attention/) to make a different representation of `falls` in `rain falls` and `the price falls`. At the exit it too hands you one score per token. From there to the loss, the two models work the same way.
 
-Turn scores into probabilities with **softmax**. Exponentiate each score and divide by the sum. Five zeros give five ones, so each answer gets 1/5.
+Turn scores into probabilities with **softmax** ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)). Exponentiate each score and divide by the sum. Five zeros give five ones, so each answer gets 1/5.
 
 ### Step 4: Price a mistake
 
@@ -75,7 +75,7 @@ Charge the model `−ln(p)` for putting probability `p` on the actual answer. At
 
 Average that charge over the scored tokens. This is [cross-entropy](/ai/math/entropy-and-cross-entropy/), measured here in **nats** because we used natural logs. Exponentiate the average to get **perplexity**. On day one it is 5, the same cost as choosing uniformly among five answers at each position.
 
-Why logs? The probability of a whole continuation is a product. The log turns it into a sum, so we can inspect what each word cost. For the secret report we score exactly two guesses.
+Why logs? The probability of a whole continuation is a product. The log turns it into a sum ([Exponentials and Logarithms](/ai/math/exponentials-and-logarithms/)), so we can inspect what each word cost. For the secret report we score exactly two guesses.
 
 ```text
 validation loss = (−ln P(stops | snow) − ln P(<end> | stops)) / 2

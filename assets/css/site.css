@@ -627,6 +627,13 @@ h3:hover .heading-anchor,
   max-width: 100%;
 }
 
+/* A long formula scrolls inside its own line on a phone, not the whole page. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
 /* Tables */
 .prose table {
   width: 100%;

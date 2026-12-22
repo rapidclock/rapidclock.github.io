@@ -44,7 +44,7 @@ The example on this page uses vectors of four hand-made numbers, `[place, money,
 
 ### Step 3: Score every pair with a dot product
 
-How relevant is word *j* to word *i*? Take the dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)) of *i*'s query with *j*'s key. The dot product is large when two vectors point the same way, which is exactly "what I want matches what you offer".
+How relevant is word *j* to word *i*? Take the dot product ([Vectors](/ai/math/vectors/)) of *i*'s query with *j*'s key. The dot product is large when two vectors point the same way, which is exactly "what I want matches what you offer".
 
 In the example the query and key matrices keep only "place" and "water", doubled. So "bank" asks with `[2, 0, 1, 0]`, and its scores against each word's key are:
 
@@ -60,7 +60,7 @@ In the example the query and key matrices keep only "place" and "water", doubled
 
 ### Step 4: Turn scores into weights
 
-Scores can be any size. Weights for a blend should be positive and add up to 1. Softmax ([Logistic Regression](/ai/ml/logistic-regression/)) does the conversion: raise *e* to each score and divide by the total.
+Scores can be any size. Weights for a blend should be positive and add up to 1. Softmax ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)) does the conversion: raise *e* to each score and divide by the total.
 
 `e^0 = 1` three times, `e^2.5 = 12.2`, `e^3 = 20.1`. The total is 35.3. So "bank" gives:
 
@@ -95,7 +95,7 @@ The whole computation is:
 
 where `d` is the size of the key vectors. This is **scaled dot-product attention**. When queries, keys and values all come from the same sentence it is **self-attention**.
 
-Why divide? A dot product adds up one term per dimension, so longer vectors give larger scores. With 4 numbers per vector, typical scores are a few units apart. With 1,024 they are dozens apart, and softmax of scores 30 apart puts essentially 100% on one word. That is the hard pick-a-winner lookup of Step 1 again, with no slope to train on. Dividing by `√d` keeps the scores in the same modest range whatever the vector size. In the example `d = 4`, hence the division by 2.
+Why divide? A dot product adds up one term per dimension, so longer vectors give larger scores: about √d times larger ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). With 4 numbers per vector, typical scores are a few units apart. With 1,024 they are dozens apart, and softmax of scores 30 apart puts essentially 100% on one word. That is the hard pick-a-winner lookup of Step 1 again, with no slope to train on. Dividing by `√d` keeps the scores in the same modest range whatever the vector size. In the example `d = 4`, hence the division by 2.
 
 ### Step 7: Nobody tells it what to look for
 
@@ -145,7 +145,7 @@ This is the program's attention function on hand-made word vectors, one step per
 
 **What you will have at the end.** Self-attention in fifteen lines, run on a five-word sentence where you can watch the word "bank" work out that it is next to a river.
 
-**Before you start.** [Vectors and Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 4 and 6.
+**Before you start.** [Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 4 and 6.
 
 ### Build 1: Softmax
 

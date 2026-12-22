@@ -29,7 +29,7 @@ The answer is a handful of habits. Each one exists because of a specific way tra
 
 Shuffle the data. Take a **mini-batch** of, say, 32 examples. Run them forward, compute the loss, run backward, update the weights. One pass over all the data is an **epoch**. Repeat for many epochs.
 
-Why 32, and not the whole dataset per step, or one example? The gradient from a batch is an *estimate* of the gradient over all the data. Its error shrinks only with the square root of the batch size: a hundred times more examples buys a gradient ten times more accurate, at a hundred times the cost. Many cheap, noisy steps make faster progress than a few exact ones. One example at a time is the noisiest of all and wastes hardware that can process a batch in parallel.
+Why 32, and not the whole dataset per step, or one example? The gradient from a batch is an *estimate* of the gradient over all the data. Its error shrinks only with the square root of the batch size ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)): a hundred times more examples buys a gradient ten times more accurate, at a hundred times the cost. Many cheap, noisy steps make faster progress than a few exact ones. One example at a time is the noisiest of all and wastes hardware that can process a batch in parallel.
 
 ### Step 2: Start with the right-sized random weights
 
@@ -37,7 +37,7 @@ Why 32, and not the whole dataset per step, or one example? The gradient from a 
 
 **Not too big or too small.** Each layer multiplies the size of the signal passing through it by some factor. Suppose that factor is 1.5. After 50 layers the signal is 1.5⁵⁰, over 600 million times larger, and overflows. Suppose it is 0.5. After 50 layers it is 0.5⁵⁰, about 10⁻¹⁵, and nothing is left. The same happens to gradients on the way back.
 
-The fix is to choose the spread of the starting weights so that the factor is about 1. For ReLU layers that means random values with standard deviation `sqrt(2 / inputs)`, where `inputs` is the number of inputs to the layer. This is **He initialisation**. More inputs means more terms in each sum, so each weight starts smaller.
+The fix is to choose the spread of the starting weights so that the factor is about 1. For ReLU layers that means random values with standard deviation `sqrt(2 / inputs)`, where `inputs` is the number of inputs to the layer. This is **He initialisation**. More inputs means more terms in each sum, and a sum of n random terms spreads by √n, so each weight starts smaller ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)). The 2 makes up for the half of the signal that ReLU removes.
 
 ### Step 3: Watch two curves
 
@@ -172,7 +172,7 @@ class MLP:
             self.b[i] -= lr * grad_b
 ```
 
-`delta` is the blame at the current layer, one row per example. At the output it is `p - y`, as in logistic regression. For each layer, going backwards: the gradient for its weights is the layer's inputs times the blame (`acts[i].T @ delta`); then the blame is handed to the layer below through the same weights (`delta @ W.T`) and switched off wherever the ReLU was off (`acts[i] > 0`). Then the weights step downhill.
+`delta` is the blame at the current layer, one row per example. At the output it is `p - y`, as in logistic regression, and the matrix expressions below are the ones built up in [The Gradient of a Layer](/ai/math/gradient-of-a-layer/). For each layer, going backwards: the gradient for its weights is the layer's inputs times the blame (`acts[i].T @ delta`); then the blame is handed to the layer below through the same weights (`delta @ W.T`) and switched off wherever the ReLU was off (`acts[i] > 0`). Then the weights step downhill.
 
 ### Build 4: Measure on data it did not train on
 

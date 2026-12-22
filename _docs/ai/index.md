@@ -7,7 +7,7 @@ description: From the maths behind machine learning to how large language models
 
 This track takes you from the maths behind machine learning to how a large language model works and where the field stands in December 2026. It is a map, not a corridor: follow the shortest route to building your own GPT, read section by section, or jump to what you need and let each page tell you what it builds on.
 
-You need to be comfortable reading Python. You do not need any background in machine learning, statistics or calculus beyond school algebra. Every page starts from a concrete situation, builds one idea at a time, gives you something to play with, and then walks you through building the idea yourself, a few lines at a time, with something to run and something to break. All the code uses NumPy and nothing else, so nothing hides inside a framework, and the first page teaches all of NumPy you will need.
+You need to be comfortable reading Python. You do not need any background in machine learning, statistics or calculus. If you can work with fractions and solve 3x + 2 = 11, the [maths section](/ai/math/) builds everything else, one page at a time. Every page starts from a concrete situation, builds one idea at a time, gives you something to play with, and then walks you through building the idea yourself, a few lines at a time, with something to run and something to break. All the code uses NumPy and nothing else, so nothing hides inside a framework, and one early page teaches all of NumPy you will need.
 
 Every term is explained where it first appears, and the [glossary](/ai/glossary/) has them all in one place.
 
@@ -17,9 +17,10 @@ Every term is explained where it first appears, and the [glossary](/ai/glossary/
 
 The map above shows every page and what it builds on. Some ways through it:
 
-- **Depth first, to a working GPT.** 18 pages, about five and a half hours of reading. It is exactly what the last of them, a GPT written from scratch, needs. If you type every build on the way, you will have written gradient descent, logistic regression, a neural network with backpropagation, word vectors, a tokenizer, attention, a transformer block and a GPT.
-- **Practitioner.** 13 pages, about three and a half hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
-- **Section by section.** All 49 pages in sidebar order, about 18 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
+- **Depth first, to a working GPT.** 25 pages, about eight and a half hours of reading. It is exactly what the last of them, a GPT written from scratch, needs. If you type every build on the way, you will have written gradient descent, logistic regression, a neural network with backpropagation, word vectors, a tokenizer, attention, a transformer block and a GPT.
+- **Practitioner.** 16 pages, about five hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
+- **Know your maths already?** Skip to [Learning from Data](/ai/ml/learning-from-data/). Later pages link back to the exact maths page they rely on, so you can fill gaps as you meet them.
+- **Section by section.** All 57 pages in sidebar order, about 21 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
 - **Side quests.** Short, self-contained branches: classical AI, vision, generating images, sequence models before attention, working with data, pre-training, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
 
 The time shown on each page is for reading it and using its visual. Building the program yourself and trying the exercises roughly doubles it, and it is where most of the learning happens.

@@ -96,7 +96,7 @@ One word of memory is obviously too little. So look at two previous words, or fi
 
 Replace the table with a function that *computes* the probabilities.
 
-Give each word a learned vector, its embedding ([Embeddings](/ai/neural-networks/embeddings/)). Feed the vectors of the context words to a neural network. Have it output a score for every word in the vocabulary, turn the scores into probabilities with softmax ([Logistic Regression](/ai/ml/logistic-regression/)), and train the whole thing to lower the loss of Step 5.
+Give each word a learned vector, its embedding ([Embeddings](/ai/neural-networks/embeddings/)). Feed the vectors of the context words to a neural network. Have it output a score for every word in the vocabulary, turn the scores into probabilities with softmax ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)), and train the whole thing to lower the loss of Step 5.
 
 Both problems ease at once. There is no table to explode, only a fixed set of weights. And words that are used alike end up with similar vectors, so "kitten" inherits most of what was learned about "cat" without ever having been seen in that sentence.
 

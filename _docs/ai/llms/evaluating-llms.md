@@ -6,6 +6,7 @@ time: 20 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
   - /ai/ml/evaluating-models/
+  - /ai/math/spread-and-estimates/
 next:
   - /ai/frontier/state-of-the-field/
 papers:
@@ -35,7 +36,7 @@ Four methods, from cheap and narrow to costly and realistic.
 
 A benchmark is a sample of questions. Draw a different sample and the score changes. How much?
 
-A useful rule of thumb: the uncertainty on an accuracy measured on `n` questions is roughly `± 1/√n`.
+A useful rule of thumb: the uncertainty on an accuracy measured on `n` questions is roughly `± 1/√n`. [Averages, Spread and Estimates](/ai/math/spread-and-estimates/) shows where it comes from.
 
 | Questions | Uncertainty |
 | --- | --- |

@@ -57,6 +57,10 @@
   also: ["arc consistencies"]
   home: /ai/search/constraint-satisfaction/
   definition: "A check that removes any value of a variable that has no compatible value left in a neighbouring variable."
+- term: "argmax"
+  also: ["argmin"]
+  home: /ai/math/functions-and-notation/
+  definition: "The input that gives the largest output, as opposed to the largest output itself. Argmin is the same for the smallest."
 - term: "array"
   also: ["arrays"]
   home: /ai/math/numpy/
@@ -92,6 +96,9 @@
   also: ["base models"]
   home: /ai/llms/gpt-1-2-3/
   definition: "A language model after pre-training and before any instruction tuning: it continues text and does not follow requests."
+- term: "Bayes' rule"
+  home: /ai/math/probability/
+  definition: "The rule for updating a belief with evidence. It turns the probability of A given B into the probability of B given A."
 - term: "beam search"
   also: ["beam searchs"]
   home: /ai/transformers/sampling/
@@ -169,12 +176,18 @@
   definition: "The LSTM's long-term memory, changed only by scaling and adding."
 - term: "central difference"
   also: ["central differences"]
-  home: /ai/math/derivatives-and-gradients/
+  home: /ai/math/derivatives/
   definition: "Estimating a slope by nudging the input a little up and a little down and dividing the change in output by the size of the nudge."
+- term: "central limit theorem"
+  home: /ai/math/spread-and-estimates/
+  definition: "Averages of many independent draws follow a bell curve, whatever shape the draws themselves have."
 - term: "chain rule"
   also: ["chain rules"]
-  home: /ai/math/derivatives-and-gradients/
+  home: /ai/math/derivatives/
   definition: "The rule for slopes through a chain of steps: multiply the slope of each step along the way."
+- term: "chain rule of probability"
+  home: /ai/math/probability/
+  definition: "The probability of a sequence is the product of the probabilities of its parts, each given everything before it."
 - term: "chat template"
   also: ["chat templates"]
   home: /ai/llms/base-model-to-assistant/
@@ -218,7 +231,7 @@
   definition: "The probability of one thing given that another is known to have happened."
 - term: "confidence interval"
   also: ["confidence intervals"]
-  home: /ai/llms/evaluating-llms/
+  home: /ai/math/spread-and-estimates/
   definition: "The range a measured score could plausibly have landed in with a different sample of test questions."
 - term: "confusion matrix"
   also: ["confusion matrixs"]
@@ -251,10 +264,17 @@
   home: /ai/neural-networks/embeddings/
   auto: false
   definition: "A collection of text used for training or counting."
+- term: "correlation"
+  also: ["correlations"]
+  home: /ai/math/spread-and-estimates/
+  definition: "How strongly two quantities rise and fall together, from −1 to +1. It does not say that one causes the other."
 - term: "cosine similarity"
   also: ["cosine similarities"]
-  home: /ai/math/vectors-and-matrices/
+  home: /ai/math/vectors/
   definition: "The dot product of two vectors after scaling both to length 1. It measures direction and ignores size: 1 is identical, 0 is unrelated."
+- term: "covariance"
+  home: /ai/math/spread-and-estimates/
+  definition: "The average product of two quantities after subtracting their means. Divide by both spreads and it is the correlation."
 - term: "critic"
   also: ["critics"]
   home: /ai/neural-networks/gans/
@@ -295,9 +315,14 @@
   also: ["deduplications"]
   home: /ai/llms/training-data/
   definition: "Removing repeated documents from a dataset."
+- term: "density"
+  also: ["densities"]
+  home: /ai/math/spread-and-estimates/
+  auto: false
+  definition: "The height of a probability curve. Probability is the area under the curve, so a density can be larger than 1."
 - term: "derivative"
   also: ["derivatives"]
-  home: /ai/math/derivatives-and-gradients/
+  home: /ai/math/derivatives/
   auto: false
   definition: "How fast a function's output changes when its input is nudged: the slope at a point."
 - term: "diffusion language model"
@@ -306,7 +331,7 @@
   definition: "A model that produces text by refining a whole noisy draft over several passes instead of writing left to right."
 - term: "dimension"
   also: ["dimensions"]
-  home: /ai/math/vectors-and-matrices/
+  home: /ai/math/vectors/
   auto: false
   definition: "One position in a vector. A vector of three numbers has three dimensions."
 - term: "discriminative"
@@ -324,7 +349,7 @@
   definition: "When the data a model meets in use differs from the data it was trained on."
 - term: "dot product"
   also: ["dot products"]
-  home: /ai/math/vectors-and-matrices/
+  home: /ai/math/vectors/
   definition: "Multiply two vectors entry by entry and add the results. Large when the vectors point the same way."
 - term: "dropout"
   also: ["dropouts"]
@@ -367,6 +392,11 @@
   also: ["expected values"]
   home: /ai/math/probability/
   definition: "The average you would get in the long run: each outcome times its probability, added up."
+- term: "exponential"
+  also: ["exponentials"]
+  home: /ai/math/exponentials-and-logarithms/
+  auto: false
+  definition: "A function that multiplies by a fixed amount at every step, such as 2ˣ or eˣ."
 - term: "exposure bias"
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "The gap that arises because a model trained with teacher forcing never practises recovering from its own mistakes."
@@ -418,6 +448,11 @@
 - term: "fully sharded data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Distributing parameters, gradients and optimiser state across data replicas and collecting the weights as each layer needs them."
+- term: "function"
+  also: ["functions"]
+  home: /ai/math/functions-and-notation/
+  auto: false
+  definition: "A rule that takes an input and gives exactly one output. A model is a function with adjustable numbers inside."
 - term: "gate"
   also: ["gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -514,20 +549,36 @@
   home: /ai/llms/retrieval-augmented-generation/
   auto: false
   definition: "Combining keyword matching with embedding similarity."
+- term: "identity matrix"
+  also: ["identity matrices"]
+  home: /ai/math/vectors-and-matrices/
+  definition: "The matrix that changes nothing: ones on the diagonal and zeros elsewhere."
 - term: "imputation"
   also: ["imputations"]
   home: /ai/ml/preparing-data/
   definition: "Filling a missing value with a typical one, such as the column's median."
+- term: "independent"
+  home: /ai/math/probability/
+  auto: false
+  definition: "Two events are independent when knowing one tells you nothing about the other. Only then may you multiply their plain probabilities."
 - term: "input gate"
   also: ["input gates"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much new content is written into the cell state."
+- term: "inverse"
+  home: /ai/math/vectors-and-matrices/
+  auto: false
+  definition: "The matrix that undoes another matrix. It exists only if no information was lost."
 - term: "Jaccard similarity"
   home: /ai/llms/training-data/
   definition: "The overlap of two sets: the number of items they share divided by the number either contains."
 - term: "Jacobian"
   home: /ai/neural-networks/recurrent-networks/
   definition: "A table of sensitivities: how much each output of a step changes when each input is nudged."
+- term: "joint probability"
+  also: ["joint probabilities"]
+  home: /ai/math/probability/
+  definition: "The probability that two things both happen."
 - term: "joint-embedding predictive architecture"
   also: ["joint-embedding predictive architectures"]
   home: /ai/frontier/beyond-the-transformer/
@@ -582,6 +633,11 @@
   also: ["learning rates"]
   home: /ai/math/gradient-descent/
   definition: "The size of each step in gradient descent. Too small and training crawls; too large and it overshoots."
+- term: "likelihood"
+  also: ["likelihoods"]
+  home: /ai/math/softmax-and-likelihood/
+  auto: false
+  definition: "How probable a model makes the data that was actually seen."
 - term: "load balancing"
   also: ["load balancings"]
   home: /ai/frontier/mixture-of-experts/
@@ -590,9 +646,21 @@
   also: ["locality-sensitive hashings"]
   home: /ai/llms/training-data/
   definition: "Hashing designed so that similar items are likely to land in the same bucket, which makes near copies cheap to find."
+- term: "log scale"
+  also: ["log scales"]
+  home: /ai/math/exponentials-and-logarithms/
+  definition: "An axis on which equal distances mean equal multiplications, such as 1, 10, 100, 1000."
+- term: "log-probabilities"
+  also: ["log-probability", "log probability", "log probabilities"]
+  home: /ai/math/probability/
+  definition: "Logarithms of probabilities. They are added where probabilities would be multiplied, which avoids numbers too small to store."
+- term: "logarithm"
+  also: ["logarithms", "natural logarithm", "natural logarithms"]
+  home: /ai/math/exponentials-and-logarithms/
+  definition: 'The question "what power gives this number?" It turns multiplying into adding. The natural logarithm uses the base e, about 2.718.'
 - term: "logits"
   also: ["logit"]
-  home: /ai/ml/logistic-regression/
+  home: /ai/math/softmax-and-likelihood/
   definition: "A model's raw scores before they are turned into probabilities."
 - term: "long short-term memory"
   also: ["LSTM", "long short-term memories"]
@@ -620,6 +688,9 @@
   home: /ai/math/vectors-and-matrices/
   auto: false
   definition: "A grid of numbers with rows and columns. Multiplying a vector by a matrix turns it into another vector."
+- term: "maximum likelihood"
+  home: /ai/math/softmax-and-likelihood/
+  definition: "Choosing the parameters that make the observed data most probable. The same as minimising cross-entropy."
 - term: "mean squared error"
   also: ["mean squared errors"]
   home: /ai/ml/linear-regression/
@@ -636,7 +707,7 @@
   definition: "A short signature of a document that lets the overlap between two documents be estimated without comparing them in full."
 - term: "mini-batch"
   also: ["mini-batches", "mini-batchs"]
-  home: /ai/neural-networks/training-in-practice/
+  home: /ai/math/gradient-descent/
   definition: "A small random group of training examples used for one update of the weights."
 - term: "minimax"
   also: ["minimaxs"]
@@ -689,6 +760,15 @@
 - term: "non-saturating loss"
   home: /ai/neural-networks/gans/
   definition: "The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples."
+- term: "norm"
+  also: ["norms"]
+  home: /ai/math/vectors/
+  auto: false
+  definition: "The length of a vector: the square root of the sum of its squared entries."
+- term: "normal distribution"
+  also: ["bell curve", "bell curves", "Gaussian", "Gaussians", "normal distributions"]
+  home: /ai/math/spread-and-estimates/
+  definition: "The bell-shaped curve that averages and many natural quantities follow. About 68% of values lie within one standard deviation of the mean and 95% within two."
 - term: "nucleus sampling"
   also: ["nucleus samplings"]
   home: /ai/transformers/sampling/
@@ -697,6 +777,9 @@
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
   definition: "Representing a category as a list of zeros with a single 1 in the position for that category."
+- term: "orthogonal"
+  home: /ai/math/vectors/
+  definition: "At right angles: the dot product is 0, so neither vector says anything about the other."
 - term: "out-of-bag"
   also: ["out-of-bags"]
   home: /ai/ml/trees-and-forests/
@@ -719,9 +802,13 @@
   definition: "A collection of sentences paired with their translations."
 - term: "parameters"
   also: ["weights"]
-  home: /ai/ml/learning-from-data/
+  home: /ai/math/functions-and-notation/
   auto: false
   definition: "The adjustable numbers inside a model. Training means finding good values for them."
+- term: "partial derivative"
+  also: ["partial derivatives"]
+  home: /ai/math/derivatives-and-gradients/
+  definition: "The slope for one input of a function while all its other inputs are held still."
 - term: "patch"
   also: ["patches", "patchs"]
   home: /ai/frontier/multimodal-models/
@@ -750,6 +837,10 @@
   also: ["positional encodings"]
   home: /ai/transformers/transformer-architecture/
   definition: "Information added to each token's vector saying where in the sequence it sits."
+- term: "power law"
+  also: ["power laws"]
+  home: /ai/math/exponentials-and-logarithms/
+  definition: "A relation where multiplying the input by a fixed factor always multiplies the output by a fixed factor. A straight line when both axes are logarithmic."
 - term: "precision"
   also: ["precisions"]
   home: /ai/ml/evaluating-models/
@@ -785,6 +876,11 @@
   home: /ai/frontier/interpretability-and-safety/
   auto: false
   definition: "A simple method for reading a concept out of a model's activations."
+- term: "projection"
+  also: ["projections"]
+  home: /ai/math/vectors/
+  auto: false
+  definition: "The part of one vector that lies along the direction of another, like a shadow."
 - term: "prompt injection"
   also: ["prompt injections"]
   home: /ai/llms/tools-and-agents/
@@ -804,7 +900,7 @@
   definition: "Many decision trees, each trained on a bootstrap sample and a random subset of features, voting together."
 - term: "rank"
   also: ["ranks"]
-  home: /ai/llms/fine-tuning-and-lora/
+  home: /ai/math/rank-and-svd/
   auto: false
   definition: "The number of independent patterns a matrix is built from. Low rank means a simple change."
 - term: "recall"
@@ -882,6 +978,10 @@
 - term: "RoPE"
   home: /ai/frontier/modern-transformer-stack/
   definition: "Rotary position embedding: telling attention where tokens are by rotating query and key vectors by an angle that depends on position."
+- term: "rotation matrix"
+  also: ["rotation matrices"]
+  home: /ai/math/vectors-and-matrices/
+  definition: "A matrix that turns every vector by the same angle and leaves lengths unchanged."
 - term: "router"
   also: ["routers"]
   home: /ai/frontier/mixture-of-experts/
@@ -935,13 +1035,22 @@
   definition: "The overlapping runs of a few words that a text is broken into in order to compare it with other texts."
 - term: "sigmoid"
   also: ["sigmoids"]
-  home: /ai/ml/logistic-regression/
+  home: /ai/math/softmax-and-likelihood/
   definition: "The S-shaped function that squeezes any number into the range 0 to 1, so it can be read as a probability."
+- term: "singular value decomposition"
+  also: ["SVD"]
+  home: /ai/math/rank-and-svd/
+  definition: "Splitting any matrix into simple layers, each one column times one row, ordered from strongest to weakest."
 - term: "slice"
   also: ["slices"]
   home: /ai/math/numpy/
   auto: false
   definition: "A stretch of an array chosen with a:b notation. It is a window onto the same memory, not a copy."
+- term: "slope"
+  also: ["slopes"]
+  home: /ai/math/functions-and-notation/
+  auto: false
+  definition: "How much the output of a function changes for each step of 1 in its input."
 - term: "smoothing"
   also: ["smoothings"]
   home: /ai/transformers/language-models/
@@ -953,7 +1062,7 @@
   definition: "Allowing a few points inside or beyond the margin, for a penalty, so that one awkward point does not dictate the boundary."
 - term: "softmax"
   also: ["softmaxs"]
-  home: /ai/ml/logistic-regression/
+  home: /ai/math/softmax-and-likelihood/
   definition: "A function that turns a list of scores into probabilities: exponentiate each score, then divide by the total so they sum to 1."
 - term: "sparse autoencoder"
   also: ["sparse autoencoders"]
@@ -964,6 +1073,14 @@
   home: /ai/neural-networks/sequence-to-sequence/
   auto: false
   definition: "Said of recurrent layers placed on top of each other, each reading the hidden states of the one below."
+- term: "standard deviation"
+  also: ["standard deviations"]
+  home: /ai/math/spread-and-estimates/
+  definition: "The typical distance of values from their average: the square root of the variance."
+- term: "standard error"
+  also: ["standard errors"]
+  home: /ai/math/spread-and-estimates/
+  definition: "How far an average measured on a sample is likely to be from the true one. It shrinks with the square root of the sample size."
 - term: "standardisation"
   also: ["standardisations"]
   home: /ai/ml/preparing-data/
@@ -979,7 +1096,7 @@
   definition: "Changing a model's behaviour by adding a direction to its activations."
 - term: "stochastic gradient descent"
   also: ["stochastic gradient descents"]
-  home: /ai/neural-networks/training-in-practice/
+  home: /ai/math/gradient-descent/
   definition: "Gradient descent where each step uses a mini-batch instead of the whole training set."
 - term: "stratified split"
   also: ["stratified splits"]
@@ -993,6 +1110,11 @@
 - term: "sub-agents"
   home: /ai/llms/tools-and-agents/
   definition: "Separate agent runs that a main agent starts for parts of a task, each with its own context."
+- term: "subscript"
+  also: ["subscripts"]
+  home: /ai/math/functions-and-notation/
+  auto: false
+  definition: "The small number or letter below a symbol that says which one of a list is meant, as in x₂."
 - term: "subwords"
   home: /ai/transformers/tokenization/
   definition: "Pieces of words used as tokens, so that rare words can be spelled out of common parts."
@@ -1096,6 +1218,10 @@
   also: ["unembeddings"]
   home: /ai/transformers/transformer-architecture/
   definition: "The final step that turns a token's vector back into a score for every word in the vocabulary."
+- term: "unit vector"
+  also: ["unit vectors"]
+  home: /ai/math/vectors/
+  definition: "A vector of length 1. It is a pure direction."
 - term: "unsupervised learning"
   also: ["unsupervised", "unsupervised learnings"]
   home: /ai/ml/clustering-and-pca/
@@ -1114,9 +1240,13 @@
   also: ["vanishing gradients"]
   home: /ai/neural-networks/recurrent-networks/
   definition: "The learning signal shrinking toward zero as it is passed back through many steps or layers."
+- term: "variance"
+  also: ["variances"]
+  home: /ai/math/spread-and-estimates/
+  definition: "The average squared distance from the mean. The variances of independent quantities add."
 - term: "vector"
   also: ["vectors"]
-  home: /ai/math/vectors-and-matrices/
+  home: /ai/math/vectors/
   auto: false
   definition: "An ordered list of numbers describing one thing, such as a film's scores for action, romance and comedy."
 - term: "vectorising"

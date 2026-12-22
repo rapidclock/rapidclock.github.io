@@ -1,4 +1,4 @@
-// Vectors in the plane. Dot-product mode: two arrows, the projection of b
+// Vectors in the plane. Add mode: a + b and b - a. Dot-product mode: two arrows, the projection of b
 // onto a, and a bar whose length is a · b. Matrix mode: a 2x2 matrix moves
 // every point of a grid, with presets for rotate, stretch, shear, flip and
 // squash.
@@ -80,6 +80,30 @@ function dotMode(params) {
   return rec.frames;
 }
 
+function addMode(params) {
+  const a = [num(params.ax, 2), num(params.ay, 1)];
+  const b = [num(params.bx, 1), num(params.by, 2)];
+  const plus = [a[0] + b[0], a[1] + b[1]];
+  const minus = [b[0] - a[0], b[1] - a[1]];
+  const st = { step: 0 };
+  const seg = (id, p, q, state, extra = {}) => ({ k: "edge", id, x1: px(p[0]), y1: py(p[1]), x2: px(q[0]), y2: py(q[1]), arrow: true, state, ...extra });
+  const line = (y, text, state) => ({ k: "text", id: `t${y}`, x: 350, y, text, size: 15, variant: "mono", anchor: "start", state });
+  const pair = (v) => `(${fmt(v[0], 1)}, ${fmt(v[1], 1)})`;
+  const rec = new Recorder(() => {
+    const scene = [...axes(), ...vec("a", ...a, "active", "a"), ...vec("b", ...b, "compare", "b")];
+    scene.push(line(80, `a = ${pair(a)}`, "active"), line(106, `b = ${pair(b)}`, "compare"));
+    if (st.step === 1) scene.push(seg("copy", a, plus, "compare", { dashed: true }), seg("sum", [0, 0], plus, "done"), line(146, `a + b = ${pair(plus)}`, "done"));
+    if (st.step === 2) scene.push(seg("diff", a, b, "new"), line(146, `b − a = ${pair(minus)}`, "new"), line(172, `distance = ${fmt(Math.hypot(...minus))}`, "new"));
+    return scene;
+  });
+  rec.snap("Two vectors, drawn as arrows from the centre.", { line: 1 });
+  st.step = 1;
+  rec.snap(`Add: walk along a, then along b. You end at ${pair(plus)}, which is just the matching numbers added up.`, { line: 1 });
+  st.step = 2;
+  rec.snap(`Subtract: b − a is the step that takes you from the tip of a to the tip of b. Its length, ${fmt(Math.hypot(...minus))}, is the distance between the two points.`, { line: 2 });
+  return rec.frames;
+}
+
 function matrixMode(params) {
   const m = ["m11", "m12", "m21", "m22"].map((k, i) => num(params[k], PRESETS.identity[i], -2, 2));
   const apply = ([x, y]) => [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
@@ -128,12 +152,13 @@ export default {
   layout: "wide",
   legend: [["active", "a (or where x̂ lands)"], ["compare", "b (or where ŷ lands)"], ["done", "b's shadow on a"]],
   code: {
+    add: ["a + b: add matching numbers", "b - a: the step from a to b"],
     dot: ["a · b = ax·bx + ay·by", "|a| = sqrt(a · a)", "cos = a · b / (|a| |b|)"],
     matrix: ["for each point p:", "  p' = M @ p"],
   },
   fields: [
-    { name: "mode", label: "Mode", type: "select", value: "dot", options: [{ value: "dot", label: "Dot product" }, { value: "matrix", label: "Matrix as a machine" }] },
-    ...["ax", "ay", "bx", "by"].map((name, i) => ({ name, label: name, type: "range", min: -3, max: 3, step: 0.1, value: [2, 1, 1, 2][i], live: true, when: { mode: "dot" } })),
+    { name: "mode", label: "Mode", type: "select", value: "dot", options: [{ value: "dot", label: "Dot product" }, { value: "add", label: "Add and subtract" }, { value: "matrix", label: "Matrix as a machine" }] },
+    ...["ax", "ay", "bx", "by"].map((name, i) => ({ name, label: name, type: "range", min: -3, max: 3, step: 0.1, value: [2, 1, 1, 2][i], live: true, when: { mode: ["dot", "add"] } })),
     {
       name: "preset",
       label: "Preset",
@@ -149,8 +174,8 @@ export default {
     ...["m11", "m12", "m21", "m22"].map((name, i) => ({ name, label: name, type: "range", min: -2, max: 2, step: 0.1, value: PRESETS.shear[i], live: true, when: { mode: "matrix" } })),
   ],
   setup(params) {
-    const key = params.mode === "matrix" ? "matrix" : "dot";
-    const frames = key === "matrix" ? matrixMode(params) : dotMode(params);
+    const key = params.mode === "matrix" || params.mode === "add" ? params.mode : "dot";
+    const frames = key === "matrix" ? matrixMode(params) : key === "add" ? addMode(params) : dotMode(params);
     frames.forEach((f) => (f.code = key));
     return { state: null, frames };
   },
