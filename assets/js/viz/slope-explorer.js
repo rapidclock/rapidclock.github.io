@@ -8,7 +8,7 @@ import { contours, fmt, linspace, num } from "./ml-common.js";
 const CURVES = {
   square: { f: (x) => x * x, d: (x) => 2 * x, name: "x²", x: [-3, 3], y: [-1, 9] },
   sin: { f: (x) => Math.sin(x), d: (x) => Math.cos(x), name: "sin x", x: [-3.2, 3.2], y: [-1.4, 1.4] },
-  exp: { f: Math.exp, d: Math.exp, name: "eˣ", x: [-3, 3], y: [-1, 9] },
+  exp: { f: Math.exp, d: Math.exp, name: "eˣ", x: [-3, 3], y: [-1, 21] },
   ln: { f: Math.log, d: (x) => 1 / x, name: "ln x", x: [0.1, 3], y: [-3, 2] },
   sigmoid: { f: (x) => 1 / (1 + Math.exp(-2 * x)), d: (x) => (2 * Math.exp(-2 * x)) / (1 + Math.exp(-2 * x)) ** 2, name: "sigmoid(2x)", x: [-3, 3], y: [-0.2, 1.2] },
   relu: { f: (x) => Math.max(0, x), d: (x) => (x > 0 ? 1 : 0), name: "max(0, x)", x: [-3, 3], y: [-1, 4] },
@@ -44,11 +44,17 @@ function curveMode(params) {
     // The nudge triangle: run h, rise f(x + h) - f(x).
     const x2 = x + h;
     const y2 = c.f(x2);
-    scene.push({ k: "path", id: "secant", points: [[P.sx(x), P.sy(clipY(fx))], [P.sx(x2), P.sy(clipY(y2))]], state: "compare", dashed: true });
-    scene.push({ k: "path", id: "run", points: [[P.sx(x), P.sy(clipY(fx))], [P.sx(x2), P.sy(clipY(fx))]], state: "muted", width: 1.5 });
-    scene.push({ k: "path", id: "rise", points: [[P.sx(x2), P.sy(clipY(fx))], [P.sx(x2), P.sy(clipY(y2))]], state: "muted", width: 1.5 });
-    scene.push({ k: "dot", id: "pt", x: P.sx(x), y: P.sy(clipY(fx)), r: 6, state: "active" });
-    scene.push({ k: "dot", id: "pt2", x: P.sx(x2), y: P.sy(clipY(y2)), r: 4, state: "compare" });
+    // When its far end is off the plot, draw the part that fits, at the true slope.
+    const roomY = est > 0 ? c.y[1] - fx : fx - c.y[0];
+    const run = Math.min(h, c.x[1] - x, est ? roomY / Math.abs(est) : Infinity);
+    const fits = run > h - 1e-9;
+    scene.push({ k: "path", id: "secant", points: [[P.sx(x), P.sy(fx)], [P.sx(x + run), P.sy(fx + run * est)]], state: "compare", dashed: true });
+    if (fits) {
+      scene.push({ k: "path", id: "run", points: [[P.sx(x), P.sy(fx)], [P.sx(x2), P.sy(fx)]], state: "muted", width: 1.5 });
+      scene.push({ k: "path", id: "rise", points: [[P.sx(x2), P.sy(fx)], [P.sx(x2), P.sy(y2)]], state: "muted", width: 1.5 });
+    }
+    scene.push({ k: "dot", id: "pt", x: P.sx(x), y: P.sy(fx), r: 6, state: "active" });
+    if (fits) scene.push({ k: "dot", id: "pt2", x: P.sx(x2), y: P.sy(y2), r: 4, state: "compare" });
     scene.push({ k: "text", id: "s1", x: 470, y: 90, text: `slope = ${fmt(slope, 3)}`, anchor: "start", size: 15, variant: "mono", state: "done" });
     scene.push({ k: "text", id: "s2", x: 470, y: 120, text: `nudge = ${fmt(est, 3)}`, anchor: "start", size: 15, variant: "mono", state: "compare" });
     scene.push({ k: "text", id: "s3", x: 470, y: 150, text: `(h = ${fmt(h, 2)})`, anchor: "start", size: 13, variant: "muted" });
