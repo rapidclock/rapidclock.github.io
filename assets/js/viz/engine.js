@@ -214,6 +214,13 @@ class SceneRenderer {
       item.label = svg("text", { class: "v-cell-label", "text-anchor": "middle", "dominant-baseline": "central" });
       g.append(item.rect, item.label);
       this.layers.box.append(g);
+    } else if (prim.k === "image") {
+      item.frame = svg("svg", { preserveAspectRatio: "none" });
+      item.img = svg("image", { preserveAspectRatio: "none" });
+      item.frame.append(item.img);
+      item.border = svg("rect", { fill: "none", class: "v-image-border" });
+      g.append(item.frame, item.border);
+      this.layers.box.append(g);
     } else {
       item.text = svg("text", { "dominant-baseline": "central" });
       g.append(item.text);
@@ -236,6 +243,7 @@ class SceneRenderer {
         return { x1: prim.x1, y1: prim.y1, x2: prim.x2, y2: prim.y2, bend: prim.bend ?? 0 };
       case "box":
       case "cell":
+      case "image":
         return { x: prim.x, y: prim.y, w: prim.w, h: prim.h };
       case "dot":
         return { x: prim.x, y: prim.y, r: prim.r ?? 4 };
@@ -291,6 +299,16 @@ class SceneRenderer {
       item.rect.style.fill = cellFill(v, prim.scale);
       item.label.textContent = prim.label ?? "";
       item.label.classList.toggle("is-strong", Math.abs(v) > 0.6);
+    } else if (prim.k === "image") {
+      // crop = [x, y, w, h] in the picture's own pixels, natural = [w, h] of the whole file.
+      const [nw, nh] = prim.natural;
+      const [cx, cy, cw, ch] = prim.crop ?? [0, 0, nw, nh];
+      item.g.setAttribute("class", stateClass("v-image", prim.state));
+      item.frame.setAttribute("viewBox", `${cx} ${cy} ${cw} ${ch}`);
+      if (item.img.getAttribute("href") !== prim.href) item.img.setAttribute("href", prim.href);
+      item.img.setAttribute("width", nw);
+      item.img.setAttribute("height", nh);
+      item.img.style.imageRendering = prim.smooth ? "auto" : "pixelated";
     } else {
       item.g.setAttribute("class", stateClass(`v-text${prim.variant ? ` v-text-${prim.variant}` : ""}`, prim.state));
       item.text.textContent = prim.text ?? "";
@@ -371,6 +389,13 @@ class SceneRenderer {
       item.rect.setAttribute("height", Math.max(0, geo.h));
       item.label.setAttribute("x", geo.x + geo.w / 2);
       item.label.setAttribute("y", geo.y + geo.h / 2);
+    } else if (item.k === "image") {
+      for (const r of [item.frame, item.border]) {
+        r.setAttribute("x", geo.x);
+        r.setAttribute("y", geo.y);
+        r.setAttribute("width", Math.max(0, geo.w));
+        r.setAttribute("height", Math.max(0, geo.h));
+      }
     } else if (item.k === "dot") {
       const { x, y, r } = geo;
       const shape = p.shape || "circle";

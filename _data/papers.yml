@@ -4275,6 +4275,1057 @@ zhai-2023:
     Section 3 has the loss in a few lines of pseudocode. Then the figure of accuracy against batch size.
   tracks: [ai]
 
+parmar-2021:
+  title: "On Aliased Resizing and Surprising Subtleties in GAN Evaluation"
+  authors: "Parmar, Zhang, Zhu"
+  year: 2021
+  venue: "CVPR, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2104.11222"
+  why: "Shrinking the same pictures with two libraries changes a generator's score as much as months of research do. The reason to check your resize function."
+  problem: |-
+    Image generators were ranked by a single number, the Fréchet Inception Distance. Before it is computed, every picture is shrunk to 299 × 299. Each research group used the resize function of its own library.
+  idea: |-
+    Several popular functions skip the averaging that proper shrinking needs, so fine structure turns into false patterns. The authors measured what that does to the score, and did the same for JPEG quality. The differences were larger than the gaps between published methods, and saving the real pictures as JPEG could even *improve* the score.
+  impact: |-
+    Their `clean-fid` package became the usual way to compute the score. The wider lesson holds for every model that reads pictures: preparation is part of the model.
+  read: |-
+    Look at Figure 1, where one circle is shrunk by five libraries. Then read the table on JPEG quality.
+  tracks: [ai]
+
+touvron-2019:
+  title: "Fixing the train-test resolution discrepancy"
+  authors: "Touvron, Vedaldi, Douze, Jégou"
+  year: 2019
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1906.06423"
+  why: "Random crops make objects look larger in training than in testing. Correcting the picture size afterwards gives accuracy for free."
+  problem: |-
+    Classifiers are trained on random crops blown up to a fixed size, and tested on a centred crop. Everyone knew that the crops help. Nobody had checked what they do to the *size* of the objects.
+  idea: |-
+    A random crop enlarges what it shows, so in training a dog is on average clearly bigger than in testing. The network has learned the wrong sizes. The remedy is either to test at a higher resolution or to train at a lower one, followed by a short fine-tuning of the last layers at the test size.
+  impact: |-
+    A ResNet-50 trained on small 128 × 128 pictures reached 77.1% on ImageNet, which had needed 224 × 224 before. Training small and finishing large became a standard way of saving compute.
+  read: |-
+    Figure 1 shows the effect with one picture. Section 3 explains the arithmetic behind it.
+  tracks: [ai]
+
+touvron-2020:
+  title: "Training data-efficient image transformers and distillation through attention"
+  authors: "Touvron, Cord, Douze, and others"
+  year: 2020
+  venue: "ICML, 2021 (arXiv 2020)"
+  url: "https://arxiv.org/abs/2012.12877"
+  why: "DeiT. Trains a good Vision Transformer on ImageNet alone, on one machine in under three days. The recipe made the difference."
+  problem: |-
+    The first Vision Transformer needed hundreds of millions of private pictures to beat convolutional networks. For everyone else it was a curiosity.
+  idea: |-
+    Keep the network and change the training: strong augmentation, mixing pictures, dropping layers at random, and careful settings for the optimiser. On top, let a trained convolutional network act as teacher. An extra token in the sequence learns to imitate the teacher's answer, so some of the convolution's habits rub off.
+  impact: |-
+    With 86 million weights it reached 83.1% on ImageNet, and 85.2% with the teacher. Vision Transformers became something that a university group could train, and the recipe was reused for years.
+  read: |-
+    The table that switches each training trick off in turn is the most useful page, because you will meet all of them again.
+  tracks: [ai]
+
+liu-2022:
+  title: "A ConvNet for the 2020s"
+  authors: "Liu, Mao, Wu, and others"
+  year: 2022
+  venue: "CVPR"
+  url: "https://arxiv.org/abs/2201.03545"
+  why: "ConvNeXt. Modernises an old convolutional network step by step until it keeps up with transformers."
+  problem: |-
+    After 2020, transformers led the vision benchmarks, and convolution looked finished. But the new models also came with new training recipes. Which of the two had made the difference?
+  idea: |-
+    Start from a ResNet-50 and change one thing at a time in the direction of a transformer: the training recipe, larger patches at the entrance, larger filters, fewer activation functions, layer normalisation. Measure after every step. The recipe alone brought several points, more than any change to the network.
+  impact: |-
+    The end result matched the best hierarchical transformers of similar cost, without any attention. It remains a sound choice for small data and small devices, and a model of how to compare fairly.
+  read: |-
+    Figure 2 is the paper: a staircase of changes with the accuracy after each one.
+  tracks: [ai]
+
+darcet-2023:
+  title: "Vision Transformers Need Registers"
+  authors: "Darcet, Oquab, Mairal, Bojanowski"
+  year: 2023
+  venue: "ICLR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2309.16588"
+  why: "Large Vision Transformers use empty background patches as scratch paper. Give them some spare tokens and the maps become clean."
+  problem: |-
+    Attention maps of large Vision Transformers showed bright specks in the sky and on walls, where there is nothing to see. This spoiled every use that needs one good vector per patch.
+  idea: |-
+    The specks are patches whose vectors have become about ten times longer than the others. They sit where the patch says nothing its neighbours don't already say, and they hold information about the *whole* picture. The network had found free storage. So offer it storage: a few extra learned tokens in the sequence, called registers, whose output is thrown away.
+  impact: |-
+    The specks vanish, and finding objects without labels works again. Registers cost almost nothing and are now a normal part of vision encoders such as DINOv3.
+  read: |-
+    Compare the maps with and without registers in Figure 1. Section 2 is a fine piece of detective work.
+  tracks: [ai]
+
+lipman-2022:
+  title: "Flow Matching for Generative Modeling"
+  authors: "Lipman, Chen, Ben-Hamu, and others"
+  year: 2022
+  venue: "ICLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.02747"
+  why: "Learn the direction from noise to data, one random pair at a time. The simpler successor to diffusion, and the training loss of most current image and video generators."
+  tier: landmark
+  problem: |-
+    Diffusion models made superb pictures, but the theory came with baggage: a fixed process that adds noise in many tiny steps, schedules to tune, and paths from noise to picture that curve, so that following them takes many steps.
+
+    There was an older and cleaner idea. Let a network define a velocity at every place and time, and let points drift along it from noise to data. Training such flows was painful. One had to simulate the whole journey for every training step, and that did not scale to pictures.
+  idea: |-
+    You want the network to learn the velocity of the *whole* crowd of points, which nobody can compute. The authors show that you don't need it. Choose one picture and one noise sample. For this single pair, a path is easy to write down, and so is its velocity. Train the network to predict that. Because many pairs pass through the same place with different directions, the best it can do is to learn their average, and this average is exactly the velocity of the crowd.
+
+    So training becomes plain regression: mix a picture with noise, predict a direction, take the squared error. No simulation is needed. The method allows many kinds of paths, diffusion's among them. The authors recommend the straight line from noise to data at constant speed. With it, training went faster and sampling needed fewer steps than with diffusion paths.
+  impact: |-
+    The same idea was found by several groups in the same autumn, among them the authors of rectified flow. Within two years it had replaced the older formulation in Stable Diffusion 3, FLUX and most video generators. It is also used for sound, for robot movements and for the shapes of molecules.
+  read: |-
+    Section 3 holds the main argument. The step from the crowd's velocity to the single pair's is Theorem 2, and it is worth following with pen and paper, or with the two-point example on this page. Section 4 introduces the straight paths, and its Figure 2 compares them with diffusion paths. Leave the appendix for later.
+  tracks: [ai]
+
+liu-2022b:
+  title: "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow"
+  authors: "Liu, Gong, Liu"
+  year: 2022
+  venue: "ICLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2209.03003"
+  why: "Connect noise and data by straight lines, learn the flow, then straighten it again until one step is nearly enough."
+  problem: |-
+    Following a learned flow from noise to picture takes many small steps because the paths curve. Can they be made straight?
+  idea: |-
+    Draw a random noise point and a random picture, connect them by a line, and train a network to predict its direction. Lines of different pairs cross, but the learned flow can't cross itself, so it bends where they would meet. Now use this flow to make *new* pairs: noise, and the picture that it leads to. Train again on those. They cross less, and the second flow is straighter. The authors call this step reflow.
+  impact: |-
+    Few-step generators build on this. Its straight-line mixture became the default in Stable Diffusion 3 and its successors, under the name rectified flow.
+  read: |-
+    Figure 2 shows the crossing lines and what the flow makes of them. That single figure explains the method.
+  tracks: [ai]
+
+esser-2024:
+  title: "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis"
+  authors: "Esser, Kulal, Blattmann, and others"
+  year: 2024
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2403.03206"
+  why: "The Stable Diffusion 3 paper. A broad, fair comparison of ways to train an image generator, and the design many copied afterwards."
+  problem: |-
+    By 2024 there were dozens of recipes for noise levels, losses and networks, each tested in its own way. Nobody could say which of them mattered at scale.
+  idea: |-
+    The authors compared 61 combinations under equal conditions. Straight paths won, provided that training spends more time on the *middle* noise levels, where the decisions are hard. They also gave picture and text tokens separate weights joined in one shared attention, shifted the noise levels for larger pictures, and stabilised training by normalising queries and keys. Half of the captions were written by a model.
+  impact: |-
+    Straight paths, more weight on the middle and joint attention became the common recipe, from FLUX to Qwen-Image. The loss on held-out pictures also predicted human preference well, which made it possible to compare models early.
+  read: |-
+    Section 3 for the noise levels, Figure 2 for the network, and the part on resolution-dependent shifting, which you will need as soon as your pictures grow.
+  tracks: [ai]
+
+song-2023:
+  title: "Consistency Models"
+  authors: "Song, Dhariwal, Chen, Sutskever"
+  year: 2023
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2303.01469"
+  why: "Teach a network to jump from any point on the way straight to the end. One of the main roads to pictures in one or two steps."
+  problem: |-
+    A diffusion model needs tens of steps for one picture, each a full run of a large network. That is too slow for interactive use.
+  idea: |-
+    All points on one path from noise lead to the same picture. So train a network whose answer is the same for all of them: for two neighbouring points on a path, its two predictions of the final picture must agree. At the clean end the answer is the picture itself, and agreement spreads from there back to pure noise. The path can come from a trained diffusion model, or be estimated directly from data.
+  impact: |-
+    One step gave better pictures than earlier shortcuts, and a second or third step improves them further. Many later few-step methods for pictures and video combine this idea with others.
+  read: |-
+    Figure 1 contains the idea. Section 3 defines it and shows how to sample in several steps.
+  tracks: [ai]
+
+yin-2024:
+  title: "Improved Distribution Matching Distillation for Fast Image Synthesis"
+  authors: "Yin, Gharbi, Park, and others"
+  year: 2024
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2405.14867"
+  why: "DMD2. A slow teacher and two critics train a student that paints in one to four steps."
+  problem: |-
+    Asking a fast student to copy the slow teacher picture by picture gives blurred results, because one step can't follow every detail of the teacher's path.
+  idea: |-
+    Ask for less: the student's pictures *as a group* should look like the teacher's. One diffusion model knows where real pictures are dense, a second learns where the student's pictures are, and the difference tells the student where to move. This second version drops the costly table of teacher examples, adds a discriminator that compares with real photos, and trains the student on the same noisy inputs that it will meet in use.
+  impact: |-
+    Four steps came close to the teacher and in some measures beat it. Several fast image and video models of the following years are trained this way.
+  read: |-
+    The overview figure shows who teaches whom. Read it together with [GANs](/ai/neural-networks/gans/), since the discriminator is an old friend.
+  tracks: [ai]
+
+kingma-2013:
+  title: "Auto-Encoding Variational Bayes"
+  authors: "Kingma, Welling"
+  year: 2013
+  venue: "ICLR, 2014 (arXiv 2013)"
+  url: "https://arxiv.org/abs/1312.6114"
+  why: "The variational autoencoder. Adding noise in the middle gives a hidden space without holes, from which you can sample."
+  problem: |-
+    A plain autoencoder squeezes data into a few numbers and back. Pick numbers at random, though, and the decoder gives nonsense, because nothing made it care about the places between the examples.
+  idea: |-
+    Let the encoder give a small cloud, a mean and a spread, instead of a point. Draw a sample from it, decode it, and add a gentle pull of all clouds towards one standard bell curve. The trick that makes it trainable is to write the sample as mean plus spread times noise. The randomness then sits outside, and gradients flow through mean and spread.
+  impact: |-
+    This way of moving randomness out of the way is used all over deep learning. The autoencoders inside today's image and video generators descend from this paper, with a much weaker pull than the original.
+  read: |-
+    Section 2.4 is the trick, and Section 3 the example with networks. The derivation in between can wait.
+  tracks: [ai]
+
+vandenoord-2017:
+  title: "Neural Discrete Representation Learning"
+  authors: "van den Oord, Vinyals, Kavukcuoglu"
+  year: 2017
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1711.00937"
+  why: "VQ-VAE. Turns pictures and sound into tokens from a learned codebook, so that language-model methods can work on them."
+  problem: |-
+    Many things come naturally in kinds: words, phonemes, objects. And the strongest models of sequences choose from a list. But a choice from a list has no gradient, so a network with one in the middle couldn't be trained by backpropagation.
+  idea: |-
+    Replace each vector from the encoder by the nearest entry of a codebook. On the way back, pretend that this step didn't happen and pass the decoder's gradient straight to the encoder. Two small extra terms keep entries and vectors close together. Afterwards, train a second model to predict sequences of the entries.
+  impact: |-
+    It is the ancestor of picture tokens in models that write pictures token by token, and of the codecs that let language models speak.
+  read: |-
+    Figure 1 and Section 3 are all you need. Note how short the loss is.
+  tracks: [ai]
+
+rombach-2021:
+  title: "High-Resolution Image Synthesis with Latent Diffusion Models"
+  authors: "Rombach, Blattmann, Lorenz, and others"
+  year: 2021
+  venue: "CVPR, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2112.10752"
+  why: "Do the hard part of making a picture in a small hidden space. The paper behind Stable Diffusion, and the layout of nearly every image generator since."
+  tier: landmark
+  problem: |-
+    In 2021 diffusion models beat GANs, but they worked directly on pixels. Training a strong one took hundreds of days of GPU time, and every picture needed hundreds of runs of a large network over every pixel. Research on them was closed to anyone without a data centre.
+
+    The waste was easy to see. Most of the numbers in a picture describe fine texture that hardly matters for what the picture shows. A diffusion model spends most of its effort there.
+  idea: |-
+    Split the work in two. First, train an autoencoder that shrinks a picture by a factor of 4 to 8 along each side and restores it so well that you don't notice. A perceptual loss and a discriminator keep the result sharp. This is done once. Second, train the diffusion model on the small hidden pictures. It now decides *what goes where*, and the decoder adds the texture.
+
+    To steer it, the authors let the network look at another sequence through cross-attention. That sequence can be the words of a caption, the boxes of a layout or a class name, so a single design serves many tasks. They tested several shrinking factors and found a middle ground: too little shrinking saves nothing, too much loses detail that no decoder can bring back.
+  impact: |-
+    Stable Diffusion, released in August 2022 with open weights, was this method trained on pictures from LAION-5B. It ran on a gaming card. Thousands of people began to extend it, and image generation went from a few laboratories to everyone, with all the good and bad consequences. Later models replaced the network inside and the loss, and kept the layout: autoencoder, generator in the hidden space, text through attention.
+  read: |-
+    Section 3.1 on the autoencoder, 3.2 on diffusion in its hidden space and 3.3 on steering are short and clear. In the experiments, look at the comparison of shrinking factors, which is the best argument for the whole idea.
+  tracks: [ai]
+
+zheng-2025:
+  title: "Diffusion Transformers with Representation Autoencoders"
+  authors: "Zheng, Ma, Tong, Xie"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2510.11690"
+  why: "Replace the generator's old autoencoder by a vision encoder that already understands pictures."
+  problem: |-
+    Image generators had changed everything but their autoencoder. It was trained only to restore pixels, so its hidden space knows colours and edges, and nothing about what is shown. The generator has to learn that from zero.
+  idea: |-
+    Take a finished encoder such as DINOv2, keep it frozen, and train only a decoder that turns its patch vectors back into pixels. The hidden space now has hundreds of numbers per patch instead of a few. Everybody had believed that diffusion can't handle this. The authors show that it can, if the network is at least as wide as those vectors, the noise is shifted to higher levels, and the decoder is trained to forgive small errors.
+  impact: |-
+    Training converged many times faster on ImageNet. In 2026 several groups followed this path, and it is one of the open questions of the field whether the classic autoencoder has had its day.
+  read: |-
+    The introduction, then the section on why standard diffusion transformers fail in this space.
+  tracks: [ai]
+
+heusel-2017:
+  title: "GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium"
+  authors: "Heusel, Ramsauer, Unterthiner, and others"
+  year: 2017
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1706.08500"
+  why: "The paper everybody cites for its appendix-sized contribution: the Fréchet Inception Distance, still the most reported score for image generators."
+  problem: |-
+    How good is a set of generated pictures? The score in use looked at the generated ones only, and never compared them with real pictures.
+  idea: |-
+    Send both sets through a trained classifier and take its inner vectors. Describe each set by its mean and its spread, and compute the distance between these two bell-shaped clouds. In tests, the distance grew steadily when pictures were blurred, covered with noise or mixed with others. The rest of the paper is about training GANs with a faster learning rate for the discriminator.
+  impact: |-
+    The score made it possible to compare generators across papers, and it shaped a decade of research, along with its flaws.
+  read: |-
+    For the score, read the section that introduces it and the figure with increasing disturbances. Then read a critic, such as Jayasumana and others on this list.
+  tracks: [ai]
+
+jayasumana-2024:
+  title: "Rethinking FID: Towards a Better Evaluation Metric for Image Generation"
+  authors: "Jayasumana, Ramalingam, Veit, and others"
+  year: 2024
+  venue: "CVPR (arXiv 2023)"
+  url: "https://arxiv.org/abs/2401.09603"
+  why: "Shows cases in which the most popular score disagrees with your eyes, and offers a replacement."
+  problem: |-
+    The Fréchet Inception Distance is computed with a classifier from 2015 that knows 1,000 categories, assumes bell-shaped clouds, and needs tens of thousands of pictures. Modern generators paint anything that can be written.
+  idea: |-
+    The authors make pictures step by step worse and find cases in which the score *improves*. They also show how it changes with the number of pictures alone. Their alternative uses CLIP vectors, and a distance that assumes no particular shape of the clouds. It gives stable values with fewer pictures.
+  impact: |-
+    The proposed CMMD is reported more and more next to the old score. The more important effect is a healthier distrust of a single number.
+  read: |-
+    Figures 1 and 2 show the disagreement. The section on sample size explains why you should never compare scores from different counts.
+  tracks: [ai]
+
+ghosh-2023:
+  title: "GenEval: An Object-Focused Framework for Evaluating Text-to-Image Alignment"
+  authors: "Ghosh, Hajishirzi, Schmidt"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2310.11513"
+  why: "Does the picture contain two dogs and a red bench? Let an object detector count and check."
+  problem: |-
+    A generator can make a beautiful picture that ignores half of your sentence. Scores for overall similarity between picture and text hardly notice.
+  idea: |-
+    Write 553 simple prompts about things that can be checked: one object, two objects, how many, which colour, which position, and which colour on which object. Generate, run a detector, and compare what it finds with what was asked. For colours, a second model looks at the cut-out object. The machine agreed with people in 83% of cases. People agreed with each other in 88%.
+  impact: |-
+    It became a standard table in papers on image generators, and showed how weak they were at positions and at giving two objects two different colours. Newer models have nearly solved it, so harder tests have followed.
+  read: |-
+    Table 1 lists the kinds of prompt. Look at the failure examples to learn what the detector gets wrong.
+  tracks: [ai]
+
+ho-2022:
+  title: "Classifier-Free Diffusion Guidance"
+  authors: "Ho, Salimans"
+  year: 2022
+  venue: "NeurIPS Workshop, 2021 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2207.12598"
+  why: "One small line at sampling time makes a generator listen. Used by practically every text-to-image model."
+  problem: |-
+    A generator that receives a class or a text follows it only loosely. An earlier remedy pushed the picture in the direction that a classifier liked, which needed a second network, trained on noisy pictures.
+  idea: |-
+    During training, leave out the text for one example in ten or so. The same network then knows both how a picture looks *with* this text and how it looks *without* any. When sampling, take the difference between the two predictions and go further in that direction than the network itself would. A single number says how far.
+  impact: |-
+    The number is the "guidance" slider in every image tool. More of it gives clearer and more obedient pictures with less variety, and costs a second run of the network at each step. Newer models build it in by distillation.
+  read: |-
+    It is a short paper. Algorithms 1 and 2 contain the method, and the figures show the trade between quality and variety.
+  tracks: [ai]
+
+peebles-2022:
+  title: "Scalable Diffusion Models with Transformers"
+  authors: "Peebles, Xie"
+  year: 2022
+  venue: "ICCV, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2212.09748"
+  why: "DiT. Replaces the U-Net inside diffusion models by a plain transformer, and shows that it gets better with every bit of compute."
+  problem: |-
+    Language and image recognition had moved to transformers. Diffusion models still used the U-Net, a convolutional design from medical imaging, and nobody knew how much of their success depended on it.
+  idea: |-
+    Cut the hidden picture into patches and run a standard transformer over them. The time and the class enter through layer normalisation: a small network turns them into a scale, a shift and a gate for each block. Starting those gates at zero, so that every block first does nothing, worked best. Then the authors trained twelve models of different size and patch size.
+  impact: |-
+    More compute gave better pictures along a smooth line, whichever way it was spent. The largest set a new record on ImageNet. Most strong image and video generators since are diffusion transformers.
+  read: |-
+    Figure 3 shows the block. Compare it with the one that you built in [The Transformer](/ai/transformers/transformer-architecture/).
+  tracks: [ai]
+
+zhang-2023:
+  title: "Adding Conditional Control to Text-to-Image Diffusion Models"
+  authors: "Zhang, Rao, Agrawala"
+  year: 2023
+  venue: "ICCV"
+  url: "https://arxiv.org/abs/2302.05543"
+  why: "ControlNet. Steer a finished generator with a sketch, a pose or a depth map without damaging it."
+  problem: |-
+    Words are bad at describing *where*. An artist has a sketch or a pose in mind. Fine-tuning a huge generator on a few thousand such pairs makes it forget what it knew.
+  idea: |-
+    Freeze the generator. Make a copy of its encoder half, which receives the sketch, and add the copy's output to the frozen network through layers whose weights start at zero. At the first step nothing changes at all, so no damage is possible. The influence then grows only as far as it helps.
+  impact: |-
+    It made image generators into tools that professionals could use, and people trained versions for every kind of guide. Beginning an addition at zero is a pattern worth stealing for any finished network. You have seen it in [LoRA](/ai/llms/fine-tuning-and-lora/).
+  read: |-
+    Figures 2 and 3 show the construction. Section 3.1 explains why layers that start at zero still learn.
+  tracks: [ai]
+
+ruiz-2022:
+  title: "DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation"
+  authors: "Ruiz, Li, Jampani, and others"
+  year: 2022
+  venue: "CVPR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2208.12242"
+  why: "Three to five photos teach a generator one particular dog. A lovely tool, and the reason faces need protection."
+  problem: |-
+    A generator knows dogs, but not *your* dog. Describing it more precisely doesn't help.
+  idea: |-
+    Fine-tune the model on three to five photos, with a caption such as "a [V] dog", where [V] is a rare token without a meaning of its own. On its own, this makes every dog look like yours. So the model also practises on pictures of ordinary dogs that it made itself before the training. It keeps the general idea and adds the special case.
+  impact: |-
+    Personal pictures became a mass product, soon with small add-on weights instead of a full copy of the model. The same method makes fakes of real people from a few photos, which is why consent is a topic on our safety pages.
+  read: |-
+    Figure 3 shows the training with both kinds of pictures. The examples of what goes wrong without the second kind are instructive.
+  tracks: [ai]
+
+zeng-2026:
+  title: "i1: A Simple and Fully Open Recipe for Strong Text-to-Image Models"
+  authors: "Zeng, Luo, Pu, and others"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2606.11289"
+  why: "More than 300 controlled experiments on what matters in a text-to-image model. The best place to look up a design choice."
+  problem: |-
+    Strong open models publish weights, and rarely their data or what they tried and threw away. So nobody could tell which of their choices mattered.
+  idea: |-
+    Change one thing at a time, at a cost of more than 700,000 hours of TPU time, across network, text encoder, captions, data mixture and sampling. Many findings are pleasantly dull. Mixing several curated datasets in equal parts is hard to beat. A somewhat larger adapter between text encoder and generator helps a lot for few weights. The result is a model with 3 billion weights whose data, code and weights are all public.
+  impact: |-
+    It turned a pile of folklore into measurements. Our page on text-to-image takes its advice on captions from here.
+  read: |-
+    Use it as a reference: look for the table on the choice in front of you. Read the section on captions in full.
+  tracks: [ai]
+
+schuhmann-2022:
+  title: "LAION-5B: An open large-scale dataset for training next generation image-text models"
+  authors: "Schuhmann, Beaumont, Vencu, and others"
+  year: 2022
+  venue: "NeurIPS Datasets and Benchmarks"
+  url: "https://arxiv.org/abs/2210.08402"
+  why: "5.85 billion links to web pictures with their captions. It made open image generators possible, and later showed what happens when nobody can look at the data."
+  problem: |-
+    CLIP and DALL-E had been trained on private collections. Researchers outside a few companies couldn't repeat or examine the work.
+  idea: |-
+    Go through a public crawl of the web, take each picture's alternative text, and keep a pair only if an existing CLIP model finds that text and picture fit, with a similarity of at least 0.28 for English. Publish links and texts, not the pictures.
+  impact: |-
+    Stable Diffusion and open versions of CLIP were trained on it. In December 2023 other researchers found links to child abuse material in it, and the set was withdrawn. A cleaned edition appeared in August 2024. Both halves of the story belong together.
+  read: |-
+    The section on the filtering steps, and then the authors' own warnings about use. Read them with the later events in mind.
+  tracks: [ai]
+
+gadre-2023:
+  title: "DataComp: In search of the next generation of multimodal datasets"
+  authors: "Gadre, Ilharco, Fang, and others"
+  year: 2023
+  venue: "NeurIPS Datasets and Benchmarks"
+  url: "https://arxiv.org/abs/2304.14108"
+  why: "A contest with the roles reversed: the training code is fixed, and you compete with the choice of data."
+  problem: |-
+    Everybody tuned networks and kept quiet about their data. No fair way existed to say that one collection was better than another.
+  idea: |-
+    Offer a pool of 12.8 billion pairs from the web, a fixed training program and 38 tests. Participants only decide which pairs to keep. Simple filters did surprisingly well: use a CLIP model's score, and keep pictures that resemble useful categories.
+  impact: |-
+    The best simple filter kept 1.4 billion pairs and trained a better CLIP than a larger, less filtered collection had, at 79.2% on ImageNet without any labels. Choosing data became a research topic with its own experiments, for pictures and later for text ([DataComp-LM](/ai/llms/training-data/)).
+  read: |-
+    Figure 1 explains the contest. Then compare the filters in the table of baselines.
+  tracks: [ai]
+
+song-2020:
+  title: "Denoising Diffusion Implicit Models"
+  authors: "Song, Meng, Ermon"
+  year: 2020
+  venue: "ICLR, 2021 (arXiv 2020)"
+  url: "https://arxiv.org/abs/2010.02502"
+  why: "DDIM. The same trained network, sampled without fresh noise and in far fewer steps."
+  problem: |-
+    A diffusion model of 2020 needed 1,000 steps for a picture, each with a full run of the network. Making 50,000 small pictures took about 20 hours on one GPU.
+  idea: |-
+    The training only ever uses the amount of noise at a given moment, and never how one moment leads to the next. So one is free to choose a different way back. DDIM predicts the clean picture, then mixes it with the *same* predicted noise at a lower level. No new randomness enters. The path becomes smooth, and a smooth path can be followed in 20 to 100 larger steps.
+  impact: |-
+    Sampling became 10 to 50 times faster without any retraining. As the same noise now always gives the same picture, seeds became meaningful and one could move smoothly between two pictures. It also prepared the way for flow matching.
+  read: |-
+    Section 4.1 has the update rule. Compare it line by line with the sampler on this page.
+  tracks: [ai]
+
+lin-2023:
+  title: "Common Diffusion Noise Schedules and Sample Steps are Flawed"
+  authors: "Lin, Liu, Li, Yang"
+  year: 2023
+  venue: "WACV, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2305.08891"
+  why: "Why early Stable Diffusion couldn't paint a really dark picture, and the four small repairs."
+  problem: |-
+    Ask an early Stable Diffusion for a solid black picture and you got something of medium brightness. It couldn't make very dark or very bright pictures at all.
+  idea: |-
+    The noisiest training picture was not pure noise. A little of the original shone through, enough to give away the average brightness, and the network learned to rely on it. When sampling, it started from real noise with medium brightness and believed what it saw. The repairs: end the schedule at pure noise, predict a mixture of picture and noise, start sampling at the very last step, and tone down guidance when it overexposes.
+  impact: |-
+    A small mistake in a formula, copied from paper to paper, had limited every model built on it. Flow matching with straight lines doesn't have the problem, as it begins at pure noise by design.
+  read: |-
+    Figure 1 shows dark pictures before and after. Section 2 finds the mistake in one table.
+  tracks: [ai]
+
+chen-2020:
+  title: "A Simple Framework for Contrastive Learning of Visual Representations"
+  authors: "Chen, Kornblith, Norouzi, Hinton"
+  year: 2020
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2002.05709"
+  why: "SimCLR. Two altered views of one picture should land together, and all others apart. No labels needed."
+  problem: |-
+    Labelling pictures is expensive, and unlabelled ones are free. Earlier methods for learning from them needed special networks or a large memory of examples.
+  idea: |-
+    Take a picture, crop and recolour it twice at random, and ask the network to find the partner among all other pictures of the batch. The authors then tested every ingredient. Cropping and changing colours *together* is decisive, because otherwise the network just compares colours. An extra small network before the loss helps, and is thrown away afterwards. Large batches help.
+  impact: |-
+    A simple classifier on top of its features reached 76.5% on ImageNet, equal to a ResNet-50 trained with labels. It made learning without labels a practical method, and CLIP uses the same kind of loss.
+  read: |-
+    Figure 4 shows the ways of altering a picture and Figure 5 which pairs of them work. This is the heart of the paper.
+  tracks: [ai]
+
+he-2021:
+  title: "Masked Autoencoders Are Scalable Vision Learners"
+  authors: "He, Chen, Xie, and others"
+  year: 2021
+  venue: "CVPR, 2022 (arXiv 2021)"
+  url: "https://arxiv.org/abs/2111.06377"
+  why: "MAE. Hide three quarters of a picture and let the network fill it in."
+  problem: |-
+    Language models learn by filling in hidden words. For pictures the same idea had given weaker results. Why?
+  idea: |-
+    Pictures are repetitive. Hide 15% of the patches, as with words, and the neighbours give them away without any understanding. Hide 75%, and the network has to know what a bus looks like. There is a bonus: the large encoder reads only the visible quarter, so training is three times faster or more. A small decoder fills in the pixels and is dropped at the end.
+  impact: |-
+    Large Vision Transformers could be trained on ImageNet alone without memorising it, up to 87.8%. The method is also popular for video, medical scans and satellite pictures, where labels are rare.
+  read: |-
+    Figure 1 is the method and Figure 2 shows what the network guesses. The curve for the hidden share explains the 75%.
+  tracks: [ai]
+
+oquab-2023:
+  title: "DINOv2: Learning Robust Visual Features without Supervision"
+  authors: "Oquab, Darcet, Moutakanni, and others"
+  year: 2023
+  venue: "TMLR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2304.07193"
+  why: "General-purpose eyes, trained without a single caption. A strong frozen starting point for depth, segmentation and small datasets."
+  problem: |-
+    Features learned without labels had been good on ImageNet and poor elsewhere. More data hadn't helped, because random web pictures are a poor mixture.
+  idea: |-
+    Combine two known losses. A student network has to agree with a slowly moving average of itself on different crops of a picture, and it has to guess hidden patches. Then care about the data: from 1.2 billion web pictures, pick those that resemble curated collections, and remove near-copies. That leaves 142 million.
+  impact: |-
+    Simple layers on top of the *frozen* network matched or beat models trained with captions, particularly where every patch counts, such as depth and outlines. It became the default choice when you need good vectors per patch.
+  read: |-
+    The section on data processing is as important as the one on the losses. Then look at the coloured patch maps in Figure 1.
+  tracks: [ai]
+
+simeoni-2025:
+  title: "DINOv3"
+  authors: "Siméoni, Vo, Seitzer, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2508.10104"
+  why: "Learning without labels at the largest scale so far, with a repair for patch vectors that decay in long training."
+  problem: |-
+    When DINOv2 was trained longer and larger, the summary of the picture kept improving while the vectors of single patches got *worse*. Their maps became blotchy.
+  idea: |-
+    Compare patches with patches. The authors keep an earlier state of the network whose patch vectors were still good, and require that the *similarities between patches* stay as they were then. The vectors themselves may move freely. They call this Gram anchoring. With it, they trained a network of nearly 7 billion weights on 1.7 billion pictures, and distilled a family of smaller ones from it.
+  impact: |-
+    Its frozen features lead in tasks where place matters, on ordinary photos and in a version for satellite pictures.
+  read: |-
+    Look for the figure that shows patch maps over the course of training, with and without the repair.
+  tracks: [ai]
+
+ronneberger-2015:
+  title: "U-Net: Convolutional Networks for Biomedical Image Segmentation"
+  authors: "Ronneberger, Fischer, Brox"
+  year: 2015
+  venue: "MICCAI"
+  url: "https://arxiv.org/abs/1505.04597"
+  why: "An hourglass with bridges across it. Designed for microscope pictures, and for years the engine of image generators."
+  problem: |-
+    To say for every pixel whether it belongs to a cell, a network needs the wide view and the exact place at once. Shrinking the picture gives the first and destroys the second. And in medicine there are only a few dozen labelled pictures.
+  idea: |-
+    Shrink in steps to understand the scene, enlarge in steps to come back to full size, and at every size copy the fine details across from the way down. To make do with 30 labelled pictures, bend and stretch them randomly, as tissue does.
+  impact: |-
+    It won two contests in 2015, and it is still a first choice for medical pictures. As it takes a picture and returns one of the same size, it also became the network inside the first diffusion models, including Stable Diffusion.
+  read: |-
+    Figure 1 is one of the most copied drawings in the field. The paper has only eight pages.
+  tracks: [ai]
+
+carion-2020:
+  title: "End-to-End Object Detection with Transformers"
+  authors: "Carion, Massa, Synnaeve, and others"
+  year: 2020
+  venue: "ECCV"
+  url: "https://arxiv.org/abs/2005.12872"
+  why: "DETR. Detection without anchors and without clearing up duplicates: ask 100 questions and get 100 answers."
+  problem: |-
+    Detectors proposed thousands of overlapping boxes and then removed duplicates with hand-written rules. Each of these parts had to be tuned.
+  idea: |-
+    Give a transformer 100 learned query vectors. Each looks at the picture and returns one box with a class, or "nothing". For the loss, find the best one-to-one assignment between answers and true objects. If two queries describe the same dog, only one gets credit, so they learn to share out the work through attention among themselves.
+  impact: |-
+    The first version trained slowly and was weak on small objects. Its successors fixed both, and most leading detectors and segmenters of today, SAM 3 included, use queries and one-to-one matching.
+  read: |-
+    Figure 2 shows the whole detector. Section 3.1 explains the matching.
+  tracks: [ai]
+
+kirillov-2023:
+  title: "Segment Anything"
+  authors: "Kirillov, Mintun, Ravi, and others"
+  year: 2023
+  venue: "ICCV"
+  url: "https://arxiv.org/abs/2304.02643"
+  why: "SAM. Click on anything and get its outline, in pictures of a kind the model has never seen."
+  problem: |-
+    Every segmentation task needed its own data and its own network. Drawing outlines by hand takes about a minute each, so the datasets were small.
+  idea: |-
+    Define a task that covers all others: given a click or a box, return a sensible outline. A heavy encoder looks at the picture once, and a light decoder answers each click in about 50 milliseconds. A click on a shirt may mean the shirt or the person, so it gives three answers. Then let the model help to label its own training data, in three rounds, until it works alone.
+  impact: |-
+    The result was 1.1 billion outlines on 11 million licensed pictures. SAM became a building block in labelling tools, photo editors and science.
+  read: |-
+    Figure 1 and the section on the "data engine", which is a plan for collecting data that you can copy.
+  tracks: [ai]
+
+carion-2025:
+  title: "SAM 3: Segment Anything with Concepts"
+  authors: "Carion, Gustafson, Hu, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2511.16719"
+  why: "Type \"yellow school bus\" and get the outline of every one of them, in pictures and videos."
+  problem: |-
+    The first SAM knew where things end, and not what they are. It needed a click for each object. Detectors that take words found objects, but their outlines were poor.
+  idea: |-
+    Take a short phrase or an example, and return all matching objects with outlines and lasting identities. One part of the network decides *whether* the thing is present at all, and the queries decide only *where*, which removes many false finds. The training data has 4 million different phrases, among them many that are close and wrong, checked by people and by models.
+  impact: |-
+    It roughly doubled the accuracy of earlier systems on this task. For many products, it replaces the training of an own detector, or produces the labels for a small, fast one.
+  read: |-
+    Begin with the figure of the data engine, and note how much of the paper is about data.
+  tracks: [ai]
+
+wallace-2023:
+  title: "Diffusion Model Alignment Using Direct Preference Optimization"
+  authors: "Wallace, Dang, Rafailov, and others"
+  year: 2023
+  venue: "CVPR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2311.12908"
+  why: "Brings preference tuning from language models to image generators, with pairs of pictures that people have compared."
+  problem: |-
+    Language models were tuned with people's preferences. Image generators were still fine-tuned on pictures that somebody had chosen for their beauty, which teaches what is good but not what is worse.
+  idea: |-
+    Direct Preference Optimisation compares how likely the model finds the better and the worse answer. A diffusion model can't compute how likely a picture is, but its denoising error is a usable stand-in. So: noise both pictures equally, and train the model to denoise the preferred one better, relative to a frozen copy of itself. The authors used about 850,000 pairs from people.
+  impact: |-
+    People preferred the tuned Stable Diffusion XL to the original in most comparisons, for looks and for following the text. The method is a common last training stage today.
+  read: |-
+    Compare the loss with the one in [From Base Model to Assistant](/ai/llms/base-model-to-assistant/). They match term by term.
+  tracks: [ai]
+
+li-2023b:
+  title: "Evaluating Object Hallucination in Large Vision-Language Models"
+  authors: "Li, Du, Zhou, and others"
+  year: 2023
+  venue: "EMNLP"
+  url: "https://arxiv.org/abs/2305.10355"
+  why: "POPE. Asks \"is there a fork in the picture?\" with as many no's as yes's, and finds that the models love to say yes."
+  problem: |-
+    Vision-language models described things that weren't there. The usual way of measuring this looked for object names in long descriptions, and the result depended on how the description was asked for.
+  idea: |-
+    Ask short yes-or-no questions, half of them about absent objects. Choose the absent ones in three ways: at random, among objects that are common in general, and among those that usually appear together with what is in the picture. The third way is the hardest, which shows where the inventions come from: habit.
+  impact: |-
+    Several models of 2023 answered yes nearly always. POPE became the standard quick check for inventions, and its idea of a balanced test is used in our project.
+  read: |-
+    The section on building the questions shows the three ways. Then look at the share of yes answers in the tables.
+  tracks: [ai]
+
+wiedmann-2025:
+  title: "FineVision: Open Data Is All You Need"
+  authors: "Wiedmann, Zohar, Mahla, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2510.17269"
+  why: "24 million training examples from more than 200 sources in one format. The best place to see what goes into a vision-language model."
+  problem: |-
+    Hundreds of public datasets exist for pictures and text. Each has its own format, quality and mistakes, and many contain pictures from the very tests used to compare models.
+  idea: |-
+    Convert everything into one conversation format, partly by program and partly by hand. Rate each example, look for near-copies inside and across sources, and compare all pictures with those of 66 public tests. About 1% of their pictures were close to a test picture, compared with 2 to 3% in other collections. Then train the same model with and without them, and report how the scores change.
+  impact: |-
+    Models trained on it beat those trained on other open mixtures. Its rating of examples also gave a surprise: throwing out the lowest rated ones didn't help.
+  read: |-
+    The section on hygiene and the figure about leaking. Browse the dataset itself, which teaches more than any description.
+  tracks: [ai]
+
+deitke-2024:
+  title: "Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models"
+  authors: "Deitke, Clark, Lee, and others"
+  year: 2024
+  venue: "CVPR, 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2409.17146"
+  why: "A strong open model built without copying from a closed one. The trick was to let people talk."
+  problem: |-
+    Most open vision-language models were trained on answers generated by closed ones. Their abilities were borrowed, and nobody learned how to build one from the beginning.
+  idea: |-
+    Collect the data from people, cleverly. Asked to *type* a description, they write a line. Asked to *speak* about a picture for 60 to 90 seconds, they mention everything, and nobody can paste in a machine's answer. A language model tidies up the recordings. A second dataset has people *point* at things. The model learns to count by pointing at each object in turn.
+  impact: |-
+    The largest version competed with closed models of its time. Pointing turned out to be useful for robots and for operating computers.
+  read: |-
+    Section 3 on the datasets is the reason to read it. Look at the pointing examples.
+  tracks: [ai]
+
+fu-2024:
+  title: "BLINK: Multimodal Large Language Models Can See but Not Perceive"
+  authors: "Fu, Hu, Li, and others"
+  year: 2024
+  venue: "ECCV"
+  url: "https://arxiv.org/abs/2404.12390"
+  why: "Tasks people solve in a blink. In 2024, the best models were barely better than guessing."
+  problem: |-
+    Many tests of vision-language models can be answered from a good description of the picture. They measure knowledge and reasoning, and hide how poor the eyes are.
+  idea: |-
+    Take 14 classic problems of computer vision that are hard to put into words, and turn them into 3,807 multiple-choice questions. Which of these two points is nearer? Which point in the second photo is the same corner? Which piece completes the picture? People got 95.7% right. The best model got 51.3%, about 13 points above guessing.
+  impact: |-
+    It gave a name to the gap between describing and perceiving. It also showed that specialised vision models solve several of the tasks well, so the information *is* in the pictures.
+  read: |-
+    Look through Figure 1 and try the examples yourself before you read on.
+  tracks: [ai]
+
+liu-2023:
+  title: "Visual Instruction Tuning"
+  authors: "Liu, Li, Wu, Lee"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2304.08485"
+  why: "LLaVA. A frozen pair of eyes, one small layer and a language model make an assistant that talks about pictures. The blueprint for most open vision-language models."
+  tier: landmark
+  problem: |-
+    In early 2023, GPT-4 had been shown answering questions about pictures, and nobody outside knew how. Earlier open systems could write a caption or give a one-word answer, but they couldn't hold a conversation. Two things seemed to be missing: a clever way of joining vision and language, and conversations about pictures to learn from. No such collection existed.
+  idea: |-
+    Keep the joining simple. A finished CLIP encoder gives one vector per patch, a single linear layer turns each into something as long as a word vector, and the language model reads them in front of the question. Nothing else is new in the network.
+
+    The cleverness is in the data. The authors took photos that already had captions and labelled boxes, gave *only this text* to a language model that couldn't see, and asked it to write conversations, detailed descriptions and questions that need reasoning, as if it were looking at the picture. This gave 158,000 examples.
+
+    Training has two stages. First, only the connecting layer learns, on 595,000 pictures with captions, so that picture vectors begin to mean something to the language model. Then the layer and the language model learn together on the conversations.
+  impact: |-
+    It worked far better than such a simple design had any right to, and everything was published. Within months there were dozens of descendants. An improved version later that year replaced the single layer by two, added short-answer data with clear instructions about the form of the answer, and trained in about a day on eight GPUs. Its layout of encoder, connector and language model is still the common one, and our project follows it on a small scale.
+  read: |-
+    Section 3 shows with one complete example how conversations are made from captions and boxes. Section 4 is the network and the two stages, in a page and a half. Then read the follow-up, "Improved Baselines with Visual Instruction Tuning" (arXiv 2310.03744), which is even more practical.
+  tracks: [ai]
+
+alayrac-2022:
+  title: "Flamingo: a Visual Language Model for Few-Shot Learning"
+  authors: "Alayrac, Donahue, Luc, and others"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2204.14198"
+  why: "The first model to do for pictures what GPT-3 did for text: show it a few examples and it understands the task."
+  problem: |-
+    Every task on pictures and language needed its own fine-tuning with thousands of examples. Language models had shown that a few examples in the prompt can be enough.
+  idea: |-
+    Keep a strong language model and a strong vision encoder frozen, and insert new layers between those of the language model. In them, the words look at the pictures. A gate that starts at zero makes sure that the language model is unchanged at first. A small module turns any number of picture vectors into 64. Train on web pages in which pictures and text are mixed.
+  impact: |-
+    With a few examples in the prompt it beat fine-tuned models on several tests. The habit of training on mixed web pages stayed. The inserted layers gave way to the simpler way of putting picture vectors into the sequence.
+  read: |-
+    Figure 1 shows what "a few examples" means here, and Figure 4 the inserted layer.
+  tracks: [ai]
+
+li-2023:
+  title: "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models"
+  authors: "Li, Li, Savarese, Hoi"
+  year: 2023
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2301.12597"
+  why: "A small go-between with 32 questions connects frozen eyes to a frozen language model."
+  problem: |-
+    Training vision and language together from the beginning had become very expensive, while strong finished models of both kinds were lying around.
+  idea: |-
+    Freeze both. Between them, train a small transformer with 32 learned query vectors. They look at the picture and gather what matters, and only these 32 results reach the language model. First the go-between learns to match pictures and texts, so that its queries look for things that can be put into words. Then it learns to make the language model say the right thing.
+  impact: |-
+    It beat Flamingo's largest version on a test of questions about pictures with 54 times fewer trained weights. It made "connect finished models" the standard plan. The 32 queries turned out to be too narrow for documents and small details.
+  read: |-
+    Figures 2 and 3 show the two stages.
+  tracks: [ai]
+
+bai-2025:
+  title: "Qwen3-VL Technical Report"
+  authors: "Bai, Cai, Chen, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2511.21631"
+  why: "The handbook of a leading open vision-language family, from 2 to 235 billion weights."
+  problem: |-
+    By 2025, people wanted one model for hour-long videos, stacks of documents, computer screens and exam questions, and it should still write as well as a model for text only.
+  idea: |-
+    Three changes to the network. Position numbers for time, height and width are mixed evenly, so that long videos keep their order. Vectors from several depths of the vision encoder enter the first layers of the language model, which brings back fine detail. And the time of each video frame is written as text in front of it. The context holds 256,000 tokens of pictures and words in any order.
+  impact: |-
+    The weights are open in many sizes, so it is a frequent starting point for own projects. The report is also a good picture of how much of the work is data: documents, pointing, screens, video.
+  read: |-
+    Section 2 for the network, and then the overview of training data to see what such a model practises.
+  tracks: [ai]
+
+tong-2024:
+  title: "Eyes Wide Shut? Exploring the Visual Shortcomings of Multimodal LLMs"
+  authors: "Tong, Liu, Zhai, and others"
+  year: 2024
+  venue: "CVPR"
+  url: "https://arxiv.org/abs/2401.06209"
+  why: "Finds pictures that differ clearly to us and look the same to CLIP, and shows that language models inherit the blindness."
+  problem: |-
+    Strong vision-language models failed at strangely easy questions. Was the language half at fault, or the eyes?
+  idea: |-
+    Look for pairs of pictures that CLIP finds nearly identical while DINOv2, trained on pictures alone, finds them different. Such pairs differ in direction, number, position or state: a door open or shut. Write a question for each pair. People solve them easily. Most models scored below guessing, and larger CLIP models had the same gaps in most kinds of difference.
+  impact: |-
+    It proved that the eyes set a limit that no language model can lift. Many later designs add a second encoder, or train the encoder with more than captions, as SigLIP 2 does.
+  read: |-
+    Figure 1 is a set of questions to try on your favourite model. Section 2 explains how the pairs were found.
+  tracks: [ai]
+
+radford-2022:
+  title: "Robust Speech Recognition via Large-Scale Weak Supervision"
+  authors: "Radford, Kim, Xu, and others"
+  year: 2022
+  venue: "ICML, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2212.04356"
+  why: "Whisper. A plain transformer and 680,000 hours of imperfect web transcripts beat careful training on clean speech."
+  problem: |-
+    Speech recognisers were excellent on the recordings they were trained on and unreliable elsewhere. Each new setting needed new fine-tuning.
+  idea: |-
+    Use far more and far messier data: recordings from the web together with whatever transcript came with them, in many languages, cleaned by simple rules. Cut them into pieces of 30 seconds, turn each into a spectrogram, and let an ordinary encoder and decoder write the text. Special tokens tell the model which language it is, and whether to transcribe or translate.
+  impact: |-
+    Without fine-tuning on any test, it made about half as many errors as specialised models when conditions changed. Its open weights are in countless products. It also became known for inventing sentences during silence, which the paper already discusses.
+  read: |-
+    Section 2.1 on data is refreshingly concrete. Section 4.5 shows the rules needed to keep long recordings on track.
+  tracks: [ai]
+
+defossez-2022:
+  title: "High Fidelity Neural Audio Compression"
+  authors: "Défossez, Copet, Synnaeve, Adi"
+  year: 2022
+  venue: "TMLR, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.13438"
+  why: "EnCodec. A network that turns sound into a few tokens per moment and back. Made for saving bandwidth, and used to let models speak."
+  problem: |-
+    Ordinary codecs for speech and music are designed by hand and sound poor at very low rates. Neural ones were better, but hard to train and slow.
+  idea: |-
+    An encoder makes 75 vectors per second. A stack of codebooks describes each one: the first gives a rough version, and every further one describes what is still missing. Dropping the last codebooks lowers the rate, so one model serves many. Decoder and encoder are trained with sound and spectrogram losses and a discriminator, and each loss gets a fixed share of the gradient, whatever its size.
+  impact: |-
+    It works in real time on one processor core, at 1.5 to 24 kilobits per second. Its tokens became the alphabet of music and speech generators.
+  read: |-
+    Section 3.2 on the stack of codebooks, and the paragraph on balancing losses, which is useful far beyond sound.
+  tracks: [ai]
+
+defossez-2024:
+  title: "Moshi: a speech-text foundation model for real-time dialogue"
+  authors: "Défossez, Mazaré, Orsini, and others"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2410.00037"
+  why: "A model that listens and speaks at the same time and answers in about a fifth of a second."
+  problem: |-
+    Voice assistants chained a recogniser, a language model and a voice. That took seconds, lost the tone of voice, and forced people to take turns politely.
+  idea: |-
+    Turn both sides of the conversation into streams of sound tokens, and let one model read the user's stream while it writes its own, all the time. A large transformer works along time, and a small one fills in the tokens of each moment. Before the sound of each word, the model writes the word itself as text. The authors call this the inner monologue, and it made the answers much better.
+  impact: |-
+    Weights and code are open, and it showed that natural conversation is possible with a model of 7 billion weights. The ideas of parallel streams and of thinking in text have spread.
+  read: |-
+    The overview first, then Section 3.4.4 on the inner monologue.
+  tracks: [ai]
+
+tschannen-2025:
+  title: "SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features"
+  authors: "Tschannen, Gritsenko, Wang, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2502.14786"
+  why: "Adds captioning, self-teaching and better data to SigLIP, so that the single patches become as useful as the whole."
+  problem: |-
+    Encoders trained to match pictures with captions give a good summary of the picture, and vague vectors for its parts. Language models that use them as eyes need the parts.
+  idea: |-
+    Keep the yes-or-no loss, and add what other papers had shown to work. A decoder writes captions and names regions during training. In the last fifth of the training, the network also has to agree with an averaged copy of itself, and to guess hidden patches. The data covers many languages and is balanced to reduce bias. One variant accepts any shape and size of picture.
+  impact: |-
+    It improves on SigLIP at every size, most of all for finding and outlining things. It is a common pair of eyes for vision-language models.
+  read: |-
+    Figure 1 shows which part is added when. The tables for tasks per patch show what it bought.
+  tracks: [ai]
+
+blattmann-2023:
+  title: "Align your Latents: High-Resolution Video Synthesis with Latent Diffusion Models"
+  authors: "Blattmann, Rombach, Ling, and others"
+  year: 2023
+  venue: "CVPR"
+  url: "https://arxiv.org/abs/2304.08818"
+  why: "Turns a finished image generator into a video generator by adding layers that look along time."
+  problem: |-
+    Video needs far more compute than pictures, and good video data is scarce. Training a video model from zero wastes what image models already know.
+  idea: |-
+    Take a trained latent image generator and freeze its layers. Between them, insert new ones that mix the same spot across frames, and train only these on video. Begin with the new layers switched off, so that the model still makes good single pictures. Fine-tune the decoder on video too, or the frames flicker. Make key frames first, then fill in the frames between them, and enlarge at the end.
+  impact: |-
+    It was the standard plan for the video models of 2023, and "start from pictures" is still true. Later models replaced the separate passes for space and time by attention over everything.
+  read: |-
+    The first figures show how a row of independent pictures becomes a film. Section 3.1 describes the inserted layers.
+  tracks: [ai]
+
+yang-2024:
+  title: "CogVideoX: Text-to-Video Diffusion Models with An Expert Transformer"
+  authors: "Yang, Teng, Zheng, and others"
+  year: 2024
+  venue: "ICLR, 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2408.06072"
+  why: "An open recipe for ten-second clips with real movement: compress time as well, attend to everything, describe the videos properly."
+  problem: |-
+    Earlier open models made short clips in which little happened. Separate attention for space and time made it hard to follow something that moves.
+  idea: |-
+    An autoencoder shrinks the video by 8 in height and width and by 4 in time, and looks only backwards in time so that a clip can have any length. One transformer then attends to all places and moments and to the text together, with separate normalisation for text and video. Training grows from short and small to long and large. As most web videos have no useful description, the authors built a model to write captions.
+  impact: |-
+    The weights were published, and many later open video models look much like it.
+  read: |-
+    Section 2 on the network has good drawings. The appendix on captioning is a small course in data preparation.
+  tracks: [ai]
+
+wan-2025:
+  title: "Wan: Open and Advanced Large-Scale Video Generative Models"
+  authors: "Wan Team, Alibaba"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2503.20314"
+  why: "A detailed report on a leading open video family, including a small version that runs on a gaming card."
+  problem: |-
+    The best video generators were closed. Open ones were behind in quality, too large for ordinary hardware, and vague about their data.
+  idea: |-
+    The parts are known: an autoencoder for space and time, a diffusion transformer with flow matching, a multilingual text encoder. The report shows the care behind them. It describes filters for blur, for lack of movement and for generated pictures, which harm training even as a small share. It describes captioning, training in stages and tests chosen to match what people prefer.
+  impact: |-
+    The large model has 14 billion weights, and the small one 1.3 billion, which needs about 8 GB of graphics memory. Both became a base for a great deal of open work on video.
+  read: |-
+    The data section is the most useful one for a practitioner. Read how they filter for movement.
+  tracks: [ai]
+
+clark-2026:
+  title: "Molmo2: Open Weights and Data for Vision-Language Models with Video Understanding and Grounding"
+  authors: "Clark, Zhang, Ma, and others"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2601.10611"
+  why: "Open data, code and weights for a model that watches video and can point at the thing it talks about."
+  problem: |-
+    The best models for video were closed, or trained on the output of closed ones. And hardly any could show *where* and *when* something happens.
+  idea: |-
+    The team collected seven new sets of video data and two of several pictures without using any closed model: long spoken descriptions, questions, pointing in space and time, and following objects. For training, they pack short and long examples together efficiently, and let picture tokens see each other in both directions. Long answers are weighted down, so that they don't drown the short ones.
+  impact: |-
+    Among fully open models it leads in short videos, counting and captions. Its data can be used by everyone, which may outlast the model.
+  read: |-
+    The section on data collection, in which the authors explain how they got people to describe movement.
+  tracks: [ai]
+
+chameleon-2024:
+  title: "Chameleon: Mixed-Modal Early-Fusion Foundation Models"
+  authors: "Chameleon Team, Meta"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2405.09818"
+  why: "Everything is a token. One transformer reads and writes text and pictures in any order, and the paper tells you what broke."
+  problem: |-
+    Most multimodal models have separate parts for each kind of input, and can't produce documents in which text and pictures mix freely.
+  idea: |-
+    Turn each 512 × 512 picture into 1,024 tokens from a codebook of 8,192, put them into the same vocabulary as words, and train one language model on everything from the beginning. Above 8 billion weights the training became unstable, often late. The cause was a slow growth of the numbers inside the network, as pictures and words compete. Normalising queries and keys and moving the layer norms cured it.
+  impact: |-
+    It is the clearest test of the simple idea at full size, up to 34 billion weights. Later work mostly kept the single sequence and dropped the picture tokens, since the codebook loses detail such as small text.
+  read: |-
+    Section 2.3 on stability, with its curves of growing norms, is worth the whole paper.
+  tracks: [ai]
+
+zhou-2024:
+  title: "Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model"
+  authors: "Zhou, Yu, Babu, and others"
+  year: 2024
+  venue: "ICLR, 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2408.11039"
+  why: "One transformer with two losses: next token for words, diffusion for picture patches."
+  problem: |-
+    Language models work with choices from a list, and image generators with continuous numbers. Cutting pictures into a list of tokens makes them fit, and throws detail away.
+  idea: |-
+    Don't force them. Put text tokens and noisy picture patches into one sequence. Where there is text, train to predict the next token. Where there is a picture, train to predict the noise. Words look only backwards, and the patches of a picture look at each other. Small extra layers at the entrance and the exit handle each kind.
+  impact: |-
+    In a fair comparison it made better pictures than the approach with picture tokens at less than a third of the compute. At 7 billion weights it matched image generators and language models of similar size. Many models that both read and draw now combine losses like this.
+  read: |-
+    Figure 1 and the attention pattern in Figure 4 explain nearly everything.
+  tracks: [ai]
+
+deng-2025:
+  title: "Emerging Properties in Unified Multimodal Pretraining"
+  authors: "Deng, Zhu, Li, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2505.14683"
+  why: "BAGEL. An open model that reads, draws and edits, and a record of when each ability appeared."
+  problem: |-
+    Closed assistants could edit pictures in conversation. Open models that combined reading and drawing were far behind, and it was unclear whether size, design or data was missing.
+  idea: |-
+    Two sets of expert layers, one for understanding and one for making pictures, share the same attention, so each sees all that the other sees. The training data mixes text, pictures, video and web pages in long sequences. Tests at every save point show abilities arriving in order: first understanding and drawing, then simple editing, and much later editing that needs reasoning.
+  impact: |-
+    It gave the open community a capable model, and a warning about judging too early. The hardest ability showed up only after several times the training that the easy ones had needed.
+  read: |-
+    The figure with abilities against training tokens is the key result. Section 2 compares three ways to combine reading and drawing.
+  tracks: [ai]
+
+gandikota-2023:
+  title: "Erasing Concepts from Diffusion Models"
+  authors: "Gandikota, Materzynska, Fiotto-Kaufman, Bau"
+  year: 2023
+  venue: "ICCV"
+  url: "https://arxiv.org/abs/2303.07345"
+  why: "Makes a finished generator forget a style or a subject, using only its name."
+  problem: |-
+    Models trained on the web can imitate living artists and make explicit pictures. Training again without them is expensive, and a filter after the model can be switched off by anyone who has the weights.
+  idea: |-
+    Use the model as its own teacher. Guidance normally pushes a picture *towards* a text. Ask the frozen original for the direction, turn it round, and fine-tune a copy until it moves away from the concept on its own. No pictures are needed. Changing only the layers that read the text removes a style when it is named. Changing the others removes a subject more generally.
+  impact: |-
+    Such editing is now a common step before release. Later work found ways of bringing erased things back through other wordings or a little fine-tuning, so it lowers the risk and doesn't end it.
+  read: |-
+    Figure 2 shows the reversed teacher. Look also at what happens to *related* styles.
+  tracks: [ai]
+
+wen-2023:
+  title: "Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust"
+  authors: "Wen, Kirchenbauer, Geiping, Goldstein"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2305.20030"
+  why: "Hides the mark in the starting noise, so the picture grows around it."
+  problem: |-
+    Most watermarks are added to the finished picture as a faint pattern. Changing the picture a little can damage them, and they always cost a bit of quality.
+  idea: |-
+    A diffusion model turns noise into a picture along a path that can also be followed backwards. So put the mark into the *noise*: a pattern of rings in its frequencies. The picture that comes out looks normal, and it differs from the unmarked one as a whole, not by an added layer. To check, run the model backwards to the noise and look for the rings. Rings survive turning, and the frequencies help against cropping and shifting.
+  impact: |-
+    It opened a family of marks that belong to the generating process. To check a picture you need the model, and to mark it you must control the sampling, so it fits services better than open weights.
+  read: |-
+    Figure 1 explains it at a glance. Then compare the attacks in the results table with those on our page.
+  tracks: [ai]
+
+gowal-2025:
+  title: "SynthID-Image: Image watermarking at internet scale"
+  authors: "Gowal, Bunel, Stimberg, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2510.09263"
+  why: "What it takes to mark more than ten billion pictures: the engineering and the threats, told by the people who run it."
+  problem: |-
+    Papers on watermarks test a few thousand pictures against a list of changes. A real service faces billions of pictures, attackers with patience, and users who will be hurt by a false accusation.
+  idea: |-
+    One network adds the mark after the picture is made, whatever model made it, and another finds it. They are trained together against many kinds of change. Much of the paper is about everything around this: how rare false alarms must be, when the detector should say "I don't know", who may use it, how marks can be removed or *forged*, and how to combine it with signed notes in the file.
+  impact: |-
+    It runs across Google's products. For everybody else, the list of requirements is the valuable part.
+  read: |-
+    The section on requirements and the one on threats. They make a good checklist for any marking system.
+  tracks: [ai]
+
+goodfellow-2014b:
+  title: "Explaining and Harnessing Adversarial Examples"
+  authors: "Goodfellow, Shlens, Szegedy"
+  year: 2014
+  venue: "ICLR, 2015 (arXiv 2014)"
+  url: "https://arxiv.org/abs/1412.6572"
+  why: "Why tiny aimed changes fool networks: many small pushes add up. Gives the quickest attack and the first practical defence."
+  problem: |-
+    It was known that a change nobody can see could turn a network's correct answer into a confident wrong one. People suspected something strange and very non-linear in deep networks.
+  idea: |-
+    The opposite is true: networks are too *linear*. In a weighted sum over thousands of pixels, a tiny change in each, always in the harmful direction, makes a large total. This suggests an attack that needs only one gradient: move each pixel by a fixed amount in the direction of the gradient's sign. As it is so fast, such examples can be made during training and learned from.
+  impact: |-
+    It is the starting point of a whole field. The one-step attack is easy to defend against and gives false comfort, so today's tests repeat it many times. Training on attacked examples is still the most reliable defence.
+  read: |-
+    Section 3 is a page long and contains the main argument. Figure 1 has the famous panda that becomes a gibbon.
+  tracks: [ai]
+
+gong-2023:
+  title: "FigStep: Jailbreaking Large Vision-Language Models via Typographic Visual Prompts"
+  authors: "Gong, Ran, Liu, and others"
+  year: 2023
+  venue: "AAAI, 2025 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2311.05608"
+  why: "Models that refuse a typed request often answered the same request shown as a picture of text."
+  problem: |-
+    Vision-language models are built on language models that were trained to refuse harmful requests. Developers assumed that this protection carries over to pictures.
+  idea: |-
+    The authors tested the assumption. They wrote requests from ten forbidden topics as text inside a picture and asked the model, in harmless words, to continue what it saw. Six open models complied in 82.5% of the cases on average, far more often than with the same requests typed. Inside the models, pictures of such text were not separated from harmless ones, as typed text was.
+  impact: |-
+    It is a clean demonstration that safety training covers the inputs it was given and no others. Makers of models now include text in pictures in their safety training and their tests.
+  read: |-
+    Read the section on why it works, and the discussion of defences. Checking recognised text with a separate filter helps, and the authors show how it can be avoided.
+  tracks: [ai]
+
+pont-tuset-2019:
+  title: "Connecting Vision and Language with Localized Narratives"
+  authors: "Pont-Tuset, Uijlings, Changpinyo, and others"
+  year: 2019
+  venue: "ECCV, 2020 (arXiv 2019)"
+  url: "https://arxiv.org/abs/1912.03098"
+  why: "People described 849,000 pictures by talking while pointing. The captions of our project come from here."
+  problem: |-
+    Earlier caption sets had one short sentence per picture, and nobody knew which word belonged to which place in it. Drawing a box for every word was possible and took more than ten minutes per picture.
+  idea: |-
+    Let people *talk*. Each annotator described a picture aloud and moved the mouse over whatever they were talking about. The sound gives the words and the mouse gives the place at the same moment, so every word is tied to a spot. A computer's transcript supplied the timing, and the annotator typed the exact text. Speaking took 40 seconds per picture, typing another 104.
+  impact: |-
+    Spoken descriptions are longer, 36.5 words on average, and name more of what is in the picture. In a check of 100 captions, 98% of the nouns and verbs were right. Long descriptions like these, now mostly written by models, have become the normal food of vision-language models.
+  read: |-
+    Section 3 explains how the parts are matched in time, which is a neat small problem. The comparison with other caption sets shows what an annotator's minute buys.
+
 metropolis-1949:
   title: "The Monte Carlo Method"
   authors: "Nicholas Metropolis and Stanislaw Ulam"

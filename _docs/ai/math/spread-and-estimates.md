@@ -389,7 +389,7 @@ In NumPy, `x.std()` is the standard deviation. Some textbooks and tools divide b
 - **Weight initialisation, batch norm and layer norm** all exist to keep the spread of the signal near 1 ([Training in Practice](/ai/neural-networks/training-in-practice/)).
 - **Leaderboards and A/B tests** need error bars before anyone picks a winner ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
 - **Random forests** average many noisy trees, because an average is steadier than its parts ([Trees and Forests](/ai/ml/trees-and-forests/)).
-- **Diffusion models** turn a picture into bell-curve noise a little at a time, and learn to go back ([Multimodal Models](/ai/frontier/multimodal-models/)).
+- **Diffusion models** turn a picture into bell-curve noise a little at a time, and learn to go back ([Diffusion](/ai/images/diffusion-models/)).
 
 ## Limits
 

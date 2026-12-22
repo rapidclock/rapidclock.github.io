@@ -405,6 +405,7 @@ if __name__ == "__main__":
 - **The privacy in the toy is for illustration.** A real guarantee is a computed number that depends on noise, batch size, data size and steps. With 1,000 records and these settings the formal guarantee would be weak, although the measured exposure is low.
 - **Canaries measure the attack you ran.** A cleverer question may extract more.
 - **Clipping hurts whoever is unusual.** The rare dialect and the rare disease look the same as the rare secret.
+- **Pictures are memorised too.** Image generators have returned training photos of named people ([Safe Image Generation](/ai/safety/safe-image-generation/)).
 - **Nothing here protects what you put in the context window.** That is a matter of permissions.
 
 ## Check yourself

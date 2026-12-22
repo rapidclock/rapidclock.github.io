@@ -303,7 +303,7 @@ The first merge, `t+_`, is the most common pair because "newest" and "widest" bo
 ## Where it shows up
 
 - **Every LLM API:** pricing, rate limits and context windows are in tokens. `tiktoken` (OpenAI) and the Hugging Face `tokenizers` library are the common implementations.
-- **Other modalities:** images become patch tokens, audio becomes codec tokens ([Multimodal Models](/ai/frontier/multimodal-models/)). "Everything is a token sequence" is the organising idea of multimodal models.
+- **Other modalities:** images become patch tokens, audio becomes codec tokens ([Vision Transformers](/ai/images/vision-transformers/), [Speech and Sound](/ai/multimodal/speech-and-sound/)). "Everything is a token sequence" is the organising idea of multimodal models.
 
 ## The paper
 

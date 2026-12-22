@@ -44,7 +44,7 @@ What you hide decides what the model gets to practise.
 | `the ___ has melted` | the hidden word | An encoder that can use both sides when representing a word, as in BERT |
 | `the <gap> melted` | the missing stretch, say `snow has` | An encoder and decoder that practise turning damaged text into a repair |
 
-The same idea works outside language. Hide patches of a photograph and predict the missing pixels. Or give a model a set of photographs and captions and ask which ones came together ([Multimodal Models](/ai/frontier/multimodal-models/)). In each case the useful thing you keep is what the model learned along the way.
+The same idea works outside language. Hide patches of a photograph and predict the missing pixels. Or give a model a set of photographs and captions and ask which ones came together ([Learning Without Labels](/ai/images/self-supervised-vision/), [Images and Text in One Space](/ai/multimodal/images-and-text/)). In each case the useful thing you keep is what the model learned along the way.
 
 We will take the first row. After training we have a **base model**. A question in its input might be followed by another question, just as it might on a worksheet. [Teaching it to answer](/ai/llms/base-model-to-assistant/) is a separate job.
 

@@ -39,6 +39,8 @@ jobs:
           python-version: "3.13"
       - name: Install Python packages used by examples
         run: pip install pyyaml pandas numpy scipy pydantic fastapi httpx requests sqlalchemy asyncssh pytest
+      - name: Install PyTorch (the CPU build is a tenth of the default download)
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Cache Cargo downloads and builds
         uses: actions/cache@v4
         with:

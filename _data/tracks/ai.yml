@@ -11,6 +11,8 @@ columns:
   - { id: neural-networks, title: "Neural Networks" }
   - { id: transformers, title: "Transformers" }
   - { id: llms, title: "Large Language Models" }
+  - { id: images, title: "Image Models" }
+  - { id: multimodal, title: "Multimodal Models" }
   - { id: safety, title: "Safety Engineering" }
   - { id: frontier, title: "The Frontier, December 2026" }
 routes:
@@ -65,22 +67,51 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 67 pages, about 27 hours of reading, in sidebar order."
+    blurb: "All 90 pages, about 36 hours of reading, in sidebar order."
     pages: all
-  - id: vision
-    title: "Side quest: vision"
-    blurb: "From convolutions to image tokens to models that see."
+  - id: images
+    title: "To your own image generator"
+    blurb: "13 pages, about 5 hours, after the neural network basics. Ends with a text-to-image model you train on a public dataset."
     pages:
       - /ai/neural-networks/training-in-practice/
       - /ai/neural-networks/convolutional-networks/
-      - /ai/frontier/multimodal-models/
-  - id: images
-    title: "Side quest: generating images"
-    blurb: "Two networks in competition, why that was hard to train, and how diffusion took over."
+      - /ai/transformers/attention/
+      - /ai/transformers/transformer-architecture/
+      - /ai/images/images-as-data/
+      - /ai/images/pytorch/
+      - /ai/images/image-autoencoders/
+      - /ai/images/diffusion-models/
+      - /ai/images/flow-matching/
+      - /ai/images/text-to-image/
+      - /ai/images/image-training-data/
+      - /ai/images/evaluating-image-models/
+      - /ai/images/build-an-image-generator/
+  - id: multimodal
+    title: "To your own vision-language model"
+    blurb: "11 pages, about 5 hours, after the neural network basics. Ends with a model that answers questions about real photos, and with what it takes to run one."
+    pages:
+      - /ai/transformers/attention/
+      - /ai/transformers/transformer-architecture/
+      - /ai/images/images-as-data/
+      - /ai/images/pytorch/
+      - /ai/images/vision-transformers/
+      - /ai/multimodal/images-and-text/
+      - /ai/multimodal/vision-language-models/
+      - /ai/multimodal/multimodal-data-and-tests/
+      - /ai/multimodal/build-a-vision-language-model/
+      - /ai/multimodal/multimodal-in-production/
+      - /ai/safety/attacks-through-images/
+  - id: vision
+    title: "Side quest: computer vision"
+    blurb: "From convolutions to transformers that see, finding and outlining objects, and learning without labels."
     pages:
       - /ai/neural-networks/training-in-practice/
-      - /ai/neural-networks/gans/
-      - /ai/frontier/multimodal-models/
+      - /ai/neural-networks/convolutional-networks/
+      - /ai/images/images-as-data/
+      - /ai/images/pytorch/
+      - /ai/images/vision-transformers/
+      - /ai/images/detection-and-segmentation/
+      - /ai/images/self-supervised-vision/
   - id: classical
     title: "Side quest: classical AI"
     blurb: "Search and constraint solving still run route planners, schedulers and game engines."
@@ -113,7 +144,7 @@ routes:
       - /ai/llms/evaluating-llms/
   - id: safety
     title: "Side quest: safety engineering"
-    blurb: "About 4 hours. How LLM systems are misused and attacked, and how to build each defence."
+    blurb: "About 5 hours. How AI systems are misused and attacked, and how to build each defence."
     pages:
       - /ai/safety/what-can-go-wrong/
       - /ai/safety/teaching-a-model-to-refuse/
@@ -122,6 +153,8 @@ routes:
       - /ai/safety/securing-agents/
       - /ai/safety/privacy-and-memorisation/
       - /ai/safety/poisoning-and-backdoors/
+      - /ai/safety/attacks-through-images/
+      - /ai/safety/safe-image-generation/
       - /ai/safety/red-teaming/
       - /ai/safety/a-safeguarded-assistant/
   - id: hood
