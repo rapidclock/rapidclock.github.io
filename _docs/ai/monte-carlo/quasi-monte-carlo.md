@@ -19,7 +19,7 @@ Throw 256 random points into a square. They do not cover it evenly. Somewhere tw
 
 That unevenness is not a side issue. It is the *entire* error of a Monte Carlo estimate. The 1/√n rate is a statement about how slowly random clumps and holes even out.
 
-[Variance Reduction](/ai/monte-carlo/variance-reduction/) showed what evenness is worth. Stratifying a single input, one point per slice, cut the samples needed by a factor of two thousand. But full stratification means a grid, a grid in *d* dimensions needs a number of points that grows as a power of *d*, and you must choose its size in advance and run all of it.
+[Variance Reduction](/ai/monte-carlo/variance-reduction/) showed what evenness is worth. Stratifying a single input, one point per slice, cut the samples needed by a factor of two thousand. But full stratification means a grid. A grid with 10 slices per input needs 10^d points in *d* dimensions, which grows exponentially with *d*, and you must choose its size in advance and run all of it.
 
 What you would like is a way of placing points that is nearly as even as a grid, works in many dimensions, and stays even if you stop at any point or keep going.
 
@@ -74,7 +74,7 @@ For points in a square you need two coordinates. The natural attempt, van der Co
 
 Use a different base for each coordinate: base 2 for the first, base 3 for the second, base 5 for the third, and so on through the primes. Because the bases share no factors, the coordinates cycle at unrelated rhythms, and every combination of "which half" and "which third" comes up equally often. This is the **Halton sequence**. Sequences built to have small discrepancy are called **low-discrepancy sequences**, and using them in place of random numbers is **quasi-Monte Carlo**.
 
-The name is misleading in one respect. Nothing about these points is random, or pretends to be. They would fail every test in [Where Random Numbers Come From](/ai/monte-carlo/random-numbers/) at once. They are not trying to imitate randomness. They are trying to beat it at the one thing an average needs, which is even coverage.
+The name is misleading in one respect. Nothing about these points is random, or pretends to be. They would fail the tests of independence in [Where Random Numbers Come From](/ai/monte-carlo/random-numbers/) at once: successive values alternate between the two halves. They are not trying to imitate randomness. They are trying to beat it at the one thing an average needs, which is even coverage.
 
 ### Step 4: What it buys
 
@@ -104,7 +104,7 @@ Nearly 1/n, spoiled by a power of log *n* that grows with the dimension *d*. For
 
 There is a cost. Every error bar in this section came from the scatter of independent random samples. Halton points are neither independent nor random. Run the computation twice and you get the identical answer, and the formula s/√n applied to these points means nothing.
 
-The repair is simple. Take the whole point set and slide it by one random offset, wrapping around at the edges of the cube (a point pushed past 1 re-enters at 0). The shifted set is exactly as evenly spread as before. But now it is random *as a whole*, and its estimate is an unbiased random quantity.
+The repair is simple. Take the whole point set and slide it by one random offset, wrapping around at the edges of the cube (a point pushed past 1 re-enters at 0). The shifted set is essentially as evenly spread as before. But now it is random *as a whole*, and its estimate is an unbiased random quantity.
 
 Do this with, say, 20 independent random offsets. You get 20 independent estimates. Their average is your answer, and their scatter gives an honest standard error, by the same replication argument as in earlier pages. This is **randomised quasi-Monte Carlo**.
 
@@ -115,7 +115,7 @@ the same 81,920 evaluations at random:    1.00411 +/- 0.00479
 
 Twenty shifted copies of 4,096 Halton points give 1.00033 ± 0.00044. The same 81,920 function evaluations spent on random points give 1.004 ± 0.005. Both intervals contain the truth, and one is eleven times narrower.
 
-Always use the randomised form. It costs nothing, and it gives back the two things determinism removed: an error estimate, and freedom from the bad luck of a function that happens to line up with the fixed points.
+Always use the randomised form. The shift itself costs nothing, and it gives back the two things determinism removed: an error estimate, and freedom from the bad luck of a function that happens to line up with the fixed points. Splitting the budget into 20 copies does cost some accuracy, and the Limits section says how much.
 
 ### Step 6: Halton's weakness, and Sobol points
 
@@ -127,7 +127,7 @@ correlation between Halton coordinates 21 and 22: first 70 points 1.000, first 5
 
 Over the first 70 points these two coordinates have a correlation of 1.000: plotted against each other they form a straight diagonal line. It takes thousands of points before the pattern dissolves. A function that depends on how those two inputs combine will be badly served.
 
-Practical work therefore uses better constructions. The standard choice is the **Sobol sequence**. It works in base 2 for *every* coordinate and achieves independence between coordinates by a cleverer scrambling of the binary digits, different for each dimension. It is not something to build by hand. Library versions cover thousands of dimensions and include a built-in randomisation called scrambling:
+Practical work therefore uses better constructions. The standard choice is the **Sobol sequence**. It works in base 2 for *every* coordinate and achieves independence between coordinates by rearranging the binary digits with a different fixed table for each dimension. It is not something to build by hand. Library versions cover thousands of dimensions and include a built-in randomisation called scrambling:
 
 ```text
 from scipy.stats import qmc
@@ -143,23 +143,23 @@ The gain depends on the function, far more than plain Monte Carlo's does.
 
 ```text
 function                           random      Halton      ratio   (4,096 points)
-smooth, 5 inputs                   2.33e-02    1.73e-03     13.5
-yes/no, 5 inputs                   6.56e-03    2.65e-03      2.5
-30 inputs, a few matter            4.35e-03    1.33e-04     32.7
-30 inputs, all matter equally      4.00e-02    5.10e-02      0.8
+smooth, 5 inputs                   2.04e-02    1.72e-03     11.9
+yes/no, 5 inputs                   6.53e-03    2.35e-03      2.8
+30 inputs, a few matter            4.66e-03    1.19e-04     39.0
+30 inputs, all matter equally      4.74e-02    5.68e-02      0.8
 ```
 
-**Smooth, few inputs.** The best case: 13 times more accurate at 4,096 points.
+**Smooth, few inputs.** A good case: 12 times more accurate at 4,096 points.
 
-**A yes/no function.** The same five inputs, but the function is 1 or 0 according to whether their sum crosses a threshold. The gain falls to 2.5. Even coverage helps most when nearby points have nearby values. Across a cliff they do not, and what matters is how many points fall on each side of it, which even spreading controls less well. Probabilities, and anything with an `if`, are of this kind.
+**A yes/no function.** The same five inputs, but the function is 1 or 0 according to whether their sum crosses a threshold. The gain falls to 2.8. Even coverage helps most when nearby points have nearby values. Across a cliff they do not, and what matters is how many points fall on each side of it, which even spreading controls less well. Probabilities, and anything with an `if`, are of this kind.
 
-**Thirty inputs, a few matter.** A function of 30 inputs in which the first has a strong effect, the second a quarter as strong, the third a ninth, and so on. The gain is 33, better than the five-input case.
+**Thirty inputs, a few matter.** A function of 30 inputs in which the first has a strong effect, the second a quarter as strong, the third a ninth, and so on. The gain is 39, better than the five-input case.
 
-**Thirty inputs, all matter equally.** Same form, but every input is as important as every other. The gain is 0.8: quasi-Monte Carlo is slightly *worse* than random.
+**Thirty inputs, all matter equally.** Same form, but every input is as important as every other. The gain is 0.8: these Halton points are slightly *worse* than random, because of the defect in their later coordinates that Step 6 showed. Scrambled Sobol points from SciPy, run on the same function, manage a gain of about 1.7. Either way, the forty-fold gain of the row above is gone.
 
 The last two rows are the modern understanding of the method in miniature. What limits quasi-Monte Carlo is not the nominal number of inputs. It is the **effective dimension**: how many inputs, and combinations of inputs, the function's variation really depends on. A low-discrepancy sequence is extremely even in its first few coordinates and in each small group of coordinates. If the function's variation lives there, the other dimensions hardly matter.
 
-This is how the method arrived in practice. In 1995 Spassimir Paskov and Joseph Traub priced a mortgage-backed security whose value depended on 360 monthly interest rates, a 360-dimensional integral. By the (log n)^d reading, quasi-Monte Carlo should have been useless. It beat Monte Carlo decisively. The explanation, worked out two years later by Caflisch, Morokoff and Owen, was effective dimension: because of discounting and the way rates accumulate, the early months dominate the value and the last hundred barely register.
+This is how the method arrived in practice. In 1995 Spassimir Paskov and Joseph Traub priced a mortgage-backed security whose value depended on 360 monthly interest rates, a 360-dimensional integral. By the (log n)^d reading, quasi-Monte Carlo should have been useless. It beat Monte Carlo decisively. The explanation, worked out two years later by Caflisch, Morokoff and Owen, was effective dimension: the value depends mostly on a few combinations of the 360 inputs, and hardly at all on the rest.
 
 Two practical consequences follow. Put the most important inputs in the first coordinates of the sequence, where it is most even. And, where you can, reformulate the problem so that a few inputs carry most of the variation. [Project: Early Exercise and Risk](/ai/monte-carlo/project-early-exercise-and-risk/) does this for a simulated price path.
 
@@ -322,18 +322,18 @@ print(f"the same 81,920 evaluations at random:    {plain.mean():.5f} +/- {plain.
 
 ```python
 print("\nfunction                           random      Halton      ratio   (4,096 points)")
-truth_corner = float(corner(rng.random((4_000_000, 5))).mean())
+truth_corner = 27 / 120                                 # the exact chance that five uniform numbers total more than 3
 for label, function, truth, d in (
     ("smooth, 5 inputs", bumps, 1.0, 5),
     ("yes/no, 5 inputs", corner, truth_corner, 5),
     ("30 inputs, a few matter", lambda x: weighted(x, 1 / np.arange(1, 31) ** 2), 1.0, 30),
     ("30 inputs, all matter equally", lambda x: weighted(x, np.full(30, 1.0)), 1.0, 30),
 ):
-    random_error, quasi_error = rms_errors(function, truth, 4_096, d, rng)
+    random_error, quasi_error = rms_errors(function, truth, 4_096, d, rng, repeats=200)
     print(f"{label:32s}   {random_error:.2e}    {quasi_error:.2e}   {random_error / quasi_error:6.1f}")
 ```
 
-The yes/no function has no neat exact average, so its true value is estimated first from four million random points.
+The yes/no function's exact average is 27/120 = 0.225, the chance that five uniform numbers total more than 3. (It comes from a formula for sums of uniform numbers that this page does not need.) Each row's typical error is measured over 200 tries.
 
 ```python
 late = halton(5_000, 22)[:, 20:22]                       # the 21st and 22nd coordinates: bases 73 and 79
@@ -363,10 +363,10 @@ smooth function, 5 inputs      typical error
 the same 81,920 evaluations at random:    1.00411 +/- 0.00479
 
 function                           random      Halton      ratio   (4,096 points)
-smooth, 5 inputs                   2.33e-02    1.73e-03     13.5
-yes/no, 5 inputs                   6.56e-03    2.65e-03      2.5
-30 inputs, a few matter            4.35e-03    1.33e-04     32.7
-30 inputs, all matter equally      4.00e-02    5.10e-02      0.8
+smooth, 5 inputs                   2.04e-02    1.72e-03     11.9
+yes/no, 5 inputs                   6.53e-03    2.35e-03      2.8
+30 inputs, a few matter            4.66e-03    1.19e-04     39.0
+30 inputs, all matter equally      4.74e-02    5.68e-02      0.8
 
 correlation between Halton coordinates 21 and 22: first 70 points 1.000, first 5,000 points 0.018
 ```
@@ -387,7 +387,7 @@ The "Halton" error is about 0.5 and does not shrink with more points. All five c
 
 ### Take it further
 
-1. **Your turn.** You must estimate the mean of a simulation with 12 uniform inputs and a smooth output, and you can afford 8,000 runs. Lay out a randomised quasi-Monte Carlo plan with an error bar. *Answer: 16 independent scramblings of 512 Sobol points each (16 × 512 = 8,192, with 512 a power of two). Compute the 16 means. Report their average, and their standard deviation ÷ √16 as the standard error. Assign the inputs you believe matter most to the first coordinates.*
+1. **Your turn.** You must estimate the mean of a simulation with 12 uniform inputs and a smooth output, and you can afford about 8,200 runs. Lay out a randomised quasi-Monte Carlo plan with an error bar. *Answer: 16 independent scramblings of 512 Sobol points each (16 × 512 = 8,192, with 512 a power of two). Compute the 16 means. Report their average, and their standard deviation ÷ √16 as the standard error. Assign the inputs you believe matter most to the first coordinates.*
 2. Compute the first eight Halton points in bases 2 and 3 by hand and plot them. In which of the six 1/2 × 1/3 cells of the square does each of the first six land?
 3. Re-run the "few matter" function with the strengths reversed, so that the *last* inputs are the important ones. What happens to the gain, and why?
 4. Add a third column to the rate table for Latin hypercube sampling from the previous page. Where does it fall?
@@ -500,14 +500,14 @@ def main() -> None:
     print(f"the same 81,920 evaluations at random:    {plain.mean():.5f} +/- {plain.std(ddof=1) / np.sqrt(len(plain)):.5f}")
 
     print("\nfunction                           random      Halton      ratio   (4,096 points)")
-    truth_corner = float(corner(rng.random((4_000_000, 5))).mean())
+    truth_corner = 27 / 120                                 # the exact chance that five uniform numbers total more than 3
     for label, function, truth, d in (
         ("smooth, 5 inputs", bumps, 1.0, 5),
         ("yes/no, 5 inputs", corner, truth_corner, 5),
         ("30 inputs, a few matter", lambda x: weighted(x, 1 / np.arange(1, 31) ** 2), 1.0, 30),
         ("30 inputs, all matter equally", lambda x: weighted(x, np.full(30, 1.0)), 1.0, 30),
     ):
-        random_error, quasi_error = rms_errors(function, truth, 4_096, d, rng)
+        random_error, quasi_error = rms_errors(function, truth, 4_096, d, rng, repeats=200)
         print(f"{label:32s}   {random_error:.2e}    {quasi_error:.2e}   {random_error / quasi_error:6.1f}")
 
     late = halton(5_000, 22)[:, 20:22]                       # the 21st and 22nd coordinates: bases 73 and 79
@@ -524,7 +524,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Finance.** After the mortgage-security result above, quasi-Monte Carlo with Sobol points became a standard tool for pricing derivatives that depend on many dates or many assets.
-- **Rendering.** Production renderers draw their samples for pixel position, lens, time and light directions from Sobol or Halton sequences. Evenly spread samples give smoother images than random ones at the same count.
+- **Rendering.** Many production renderers draw their samples for pixel position, lens, time and light directions from Sobol or Halton sequences. Evenly spread samples give smoother images than random ones at the same count.
 - **Hyperparameter search.** "Random search" over learning rates and layer sizes is often done with a Sobol sequence instead, so that a budget of 64 trials covers the search space without near-duplicate settings. Bayesian optimisation libraries use Sobol points for their initial trials.
 - **Computer experiments.** Designs for expensive simulations (crash tests, climate models) use low-discrepancy points for the same reason they use Latin hypercubes, with the bonus that more runs can be added later.
 - **Machine learning.** PyTorch ships a Sobol generator (`torch.quasirandom.SobolEngine`), used for lower-variance estimates of expectations inside training loops.
@@ -539,7 +539,7 @@ if __name__ == "__main__":
 - **Smoothness is assumed.** Jumps and kinks cut the gain. Smoothing the function first, for example by the conditioning of the previous page, can restore it.
 - **Fixed dimension is assumed.** Each sample must be a function of a fixed list of uniform numbers. Simulations that loop a random number of times do not fit without redesign.
 - **It does not combine with Markov chain sampling in any simple way,** so the methods of the next six pages are mostly outside its reach.
-- **The error estimate costs something.** Splitting the budget into 20 randomisations gives 20 smaller point sets, each slightly less accurate than one large set would be. That is the price of knowing the error.
+- **The error estimate costs accuracy.** Twenty sets of 4,096 points are less accurate than one set of 81,920. On this page's smooth function the difference is a factor of three to four, and it can reach √20 ≈ 4.5 when the error falls like 1/n. That is the price of knowing the error. With a tight budget use 5 to 10 randomisations instead of 20.
 
 ## Check yourself
 

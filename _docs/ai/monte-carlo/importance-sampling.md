@@ -100,9 +100,9 @@ estimating the average of x squared (exact 1.0) with proposals of different widt
 
 The wide proposal is fine: 1.00 every time. The narrow one gives 0.66, 0.61, 0.70 and 0.86, each with a small standard error that excludes the true value, and once 1.59 with a large one.
 
-Here is what happened. The narrow proposal almost never produces values beyond ±2, where x² is large and the target still has real probability. Most runs contain none, so they are missing that part of the answer and come out low, with no sign of trouble. Occasionally a run does produce one such value. Its weight is enormous, because the target is far taller than the proposal out there, and that single draw throws the estimate upward. The average over all runs is still 1, as the identity promises. It gets there by being too low nearly always and far too high once in a while.
+Here is what happened. The narrow proposal almost never produces values beyond ±2, where x² is large and the target still has real probability. About half the runs contain none, and the rest only a handful, so they are missing that part of the answer and come out low, with no sign of trouble. Occasionally a run does produce one such value. Its weight is enormous, because the target is far taller than the proposal out there, and that single draw throws the estimate upward. The average over all runs is still 1, as the identity promises. It gets there by being too low nearly always and far too high once in a while.
 
-This is the central hazard of importance sampling: **a proposal that is too narrow gives estimates that are usually wrong and look right.** The weights can vary without limit, and in the worst cases the variance of the estimate is infinite.
+This is the central hazard of importance sampling: **a proposal that is too narrow gives estimates that are usually wrong and look right.** The weights can vary without limit, and in the worst cases the variance of the estimate is infinite. The half-width proposal above is such a case: for this question, any bell-curve proposal narrower than about 0.71 of the target's width has infinite variance. That is why its error bars cannot be trusted at any sample size. Over 2,000 repeats of that experiment, the typical estimate is 0.81 and two runs in three come out below 0.9.
 
 The working rule: the proposal's tails must be at least as heavy as the target's wherever *f* matters. If unsure, make the proposal wider. A too-wide proposal wastes some samples. A too-narrow one lies.
 
@@ -112,7 +112,7 @@ Since the danger lies in the weights, look at them. The standard summary is the 
 
 $$\text{ESS} = \frac{\left(\sum w\right)^2}{\sum w^2}$$
 
-It answers: how many equally weighted samples would be worth as much as this weighted set?
+It answers: how many equally weighted samples would be worth as much as this weighted set? The reason for this particular formula: a weighted average of *n* equally noisy values has variance σ² Σw² / (Σw)², which is the variance of a plain average of (Σw)² / Σw² values.
 
 ```text
 effective sample size by hand: 4.0 for equal weights, 1.06 when one weight dominates
@@ -152,7 +152,7 @@ inputs   effective samples out of 10,000 (proposal 20% too wide in every input)
    200         15
 ```
 
-With one input, 95% of the samples are effective. With 200 inputs, 15 out of 10,000. A mismatch that costs 5% per dimension costs 0.95 to the power 200 overall.
+With one input, 95% of the samples are effective. With 200 inputs, 15 out of 10,000. A mismatch that costs 5% per dimension costs 0.95 to the power 200 overall. (That product predicts less than one effective sample at 200 inputs. The measured 15 is itself too optimistic, for the reason Step 5 gave: the largest weights are the ones a sample is least likely to contain.)
 
 This is the reason importance sampling on its own does not solve high-dimensional problems such as the posterior distributions of Bayesian statistics. A proposal good enough in hundreds of dimensions at once is as hard to find as the answer. The methods that do work there either abandon independent proposals for small local moves ([Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/)) or apply importance sampling in many small steps with resampling in between ([Particle Filters](/ai/monte-carlo/particle-filters/)).
 
@@ -169,10 +169,14 @@ Any constant multiplying every weight appears in the top and the bottom and canc
 Try it on a curve given only by its shape, θ⁷(1 − θ)³ for θ between 0 and 1, with uniform random numbers as the proposal. Its mean is known to be 8/12.
 
 ```text
-mean of the unnormalised curve: 0.6675 (exact 0.6667); effective samples 4703
+mean of the unnormalised curve: 0.6675 +/- 0.0014 (exact 0.6667); effective samples 4703
 ```
 
-The weighted average recovers 0.667. The curve is one you will meet again: it is what you believe about a coin's bias after seeing seven heads and three tails, and [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) starts from it.
+The weighted average recovers 0.667. It comes with an error bar, as every estimate in this section must. The standard error of a self-normalised estimate has a one-line formula of its own:
+
+$$\text{standard error} = \frac{\sqrt{\sum w^2\,(f - \text{estimate})^2}}{\sum w}$$
+
+For this run it gives 0.0014. Repeating the whole estimate 4,000 times with fresh random numbers gives a scatter of 0.0014, so the formula can be trusted here. With equal weights it reduces to the familiar s/√n. The curve is one you will meet again: it is what you believe about a coin's bias after seeing seven heads and three tails, and [Bayesian Inference](/ai/monte-carlo/bayesian-inference/) starts from it.
 
 The price is a small bias. A ratio of two averages is a biased estimator, as [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) showed, with a bias that shrinks in proportion to 1/n and is negligible for large samples. Self-normalising often *reduces* the variance too, so many practitioners use it even when the constant is known.
 
@@ -289,10 +293,14 @@ Each row of `x` is one sample of ten inputs. The log-weights of the ten inputs a
 ### Build 5: An unnormalised target
 
 ```python
-def self_normalised(values: np.ndarray, weights: np.ndarray) -> float:
-    """Weighted average. Works when the weights are only known up to a constant factor."""
-    return float((values * weights).sum() / weights.sum())
+def self_normalised(values: np.ndarray, weights: np.ndarray) -> tuple[float, float]:
+    """Weighted average and its standard error. Works when the weights are only known up to a constant factor."""
+    estimate = float((values * weights).sum() / weights.sum())
+    error = float(np.sqrt((weights**2 * (values - estimate) ** 2).sum()) / weights.sum())
+    return estimate, error
 ```
+
+The function returns the estimate and its standard error together, so that a caller cannot take one without the other.
 
 ### Build 6: The experiments
 
@@ -359,7 +367,8 @@ Subtracting the largest log-weight before exponentiating scales all the weights 
 # A curve known only by its shape: theta^7 * (1 - theta)^3 on 0..1. Its mean is 8/12.
 theta = rng.random(10_000)
 shape = theta**7 * (1 - theta) ** 3
-print(f"\nmean of the unnormalised curve: {self_normalised(theta, shape):.4f} (exact {8 / 12:.4f}); effective samples {effective_sample_size(shape):.0f}")
+estimate, error = self_normalised(theta, shape)
+print(f"\nmean of the unnormalised curve: {estimate:.4f} +/- {error:.4f} (exact {8 / 12:.4f}); effective samples {effective_sample_size(shape):.0f}")
 ```
 
 With a uniform proposal the weight is simply the curve's height.
@@ -397,7 +406,7 @@ inputs   effective samples out of 10,000 (proposal 20% too wide in every input)
    200         15
 the proposal centred at 4.5, judged the same way: 4 effective samples
 
-mean of the unnormalised curve: 0.6675 (exact 0.6667); effective samples 4703
+mean of the unnormalised curve: 0.6675 +/- 0.0014 (exact 0.6667); effective samples 4703
 ```
 
 - Both rare-event estimates agree with their exact values to within about two standard errors.
@@ -410,7 +419,7 @@ mean of the unnormalised curve: 0.6675 (exact 0.6667); effective samples 4703
 ten inputs, P(sum > 15): exact 1.051e-06, estimate 2.652e-09 +/- 1.3e-09, 10000 of 10,000 samples in the region
 ```
 
-Every sample is a failure, and the estimate is 400 times too small with an error bar that rules out the truth. The proposal now lives far inside the failure region. The part of the region that holds its probability, totals just over 15, is ten standard deviations of the proposal away and is never sampled. Different seeds give different wrong answers, all too low. This is Step 4's hazard in ten dimensions, and the only defence is the one this page keeps using: test the method on a case whose answer you know.
+Every sample is a failure, and the estimate is 400 times too small with an error bar that rules out the truth. The proposal now lives far inside the failure region. The part of the region that holds its probability, totals just over 15, is 4.7 standard deviations of the proposal away, which 10,000 draws essentially never reach. Different seeds give different wrong answers, nearly all far too low. This is Step 4's hazard in ten dimensions, and the only defence is the one this page keeps using: test the method on a case whose answer you know.
 
 ### Take it further
 
@@ -493,9 +502,11 @@ def sum_exceeds(threshold: float, inputs: int, shift: float, n: int, rng: np.ran
     return estimate, error, int(hit.sum())
 
 
-def self_normalised(values: np.ndarray, weights: np.ndarray) -> float:
-    """Weighted average. Works when the weights are only known up to a constant factor."""
-    return float((values * weights).sum() / weights.sum())
+def self_normalised(values: np.ndarray, weights: np.ndarray) -> tuple[float, float]:
+    """Weighted average and its standard error. Works when the weights are only known up to a constant factor."""
+    estimate = float((values * weights).sum() / weights.sum())
+    error = float(np.sqrt((weights**2 * (values - estimate) ** 2).sum()) / weights.sum())
+    return estimate, error
 
 
 def main() -> None:
@@ -547,7 +558,8 @@ def main() -> None:
     # A curve known only by its shape: theta^7 * (1 - theta)^3 on 0..1. Its mean is 8/12.
     theta = rng.random(10_000)
     shape = theta**7 * (1 - theta) ** 3
-    print(f"\nmean of the unnormalised curve: {self_normalised(theta, shape):.4f} (exact {8 / 12:.4f}); effective samples {effective_sample_size(shape):.0f}")
+    estimate, error = self_normalised(theta, shape)
+    print(f"\nmean of the unnormalised curve: {estimate:.4f} +/- {error:.4f} (exact {8 / 12:.4f}); effective samples {effective_sample_size(shape):.0f}")
 
 
 if __name__ == "__main__":
@@ -559,7 +571,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Rendering.** A path tracer has to average incoming light over all directions, and nearly all of it comes from a few: the lamps, and the mirror direction of shiny surfaces. Renderers sample those directions preferentially and weight the results. Without it a film frame would need thousands of times more rays.
+- **Rendering.** A path tracer has to average incoming light over all directions, and nearly all of it comes from a few: the lamps, and the mirror direction of shiny surfaces. Renderers sample those directions preferentially and weight the results. Without it a film frame would need far more rays.
 - **Its origin.** The method was developed around 1950 by Herman Kahn and colleagues at RAND for nuclear shielding: the fraction of particles that get through a thick shield is tiny, so simulated particles were steered towards the far side and weighted down.
 - **Reliability and safety.** Failure probabilities of structures, power grids and aircraft systems, typically one in a million or less, are estimated by sampling around the most likely failure point.
 - **Finance.** Losses in the far tail of a portfolio, and options that pay only after extreme moves, are priced by shifting the simulated market towards the extreme scenario.
