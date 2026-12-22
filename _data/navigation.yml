@@ -199,7 +199,7 @@
     url: /distributed-systems/glossary/
 - title: AI and LLMs
   url: /ai/
-  summary: "From the maths behind machine learning to how large language models work. Search and constraints, classical ML, neural networks, attention and transformers, a GPT you build yourself, and the state of the field in December 2026."
+  summary: "From the maths behind machine learning to how large language models work. Search and constraints, classical ML, neural networks, attention and transformers, a GPT you build yourself, safety engineering, and the state of the field in December 2026."
   children:
   - title: The Maths Toolkit
     url: /ai/math/
@@ -317,6 +317,27 @@
       url: /ai/llms/tools-and-agents/
     - title: Evaluating LLMs
       url: /ai/llms/evaluating-llms/
+  - title: Safety Engineering
+    url: /ai/safety/
+    children:
+    - title: What Can Go Wrong
+      url: /ai/safety/what-can-go-wrong/
+    - title: Teaching a Model to Refuse
+      url: /ai/safety/teaching-a-model-to-refuse/
+    - title: Guardrails
+      url: /ai/safety/guardrails/
+    - title: Prompt Injection
+      url: /ai/safety/prompt-injection/
+    - title: Securing Agents
+      url: /ai/safety/securing-agents/
+    - title: Privacy and Memorisation
+      url: /ai/safety/privacy-and-memorisation/
+    - title: Poisoning and Backdoors
+      url: /ai/safety/poisoning-and-backdoors/
+    - title: Red Teaming
+      url: /ai/safety/red-teaming/
+    - title: A Safeguarded Assistant
+      url: /ai/safety/a-safeguarded-assistant/
   - title: The Frontier, December 2026
     url: /ai/frontier/
     children:

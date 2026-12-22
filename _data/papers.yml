@@ -2647,6 +2647,489 @@ kuznedelev-2024:
     The abstract and the main results table.
   tracks: [ai]
 
+saltzer-1975:
+  title: "The Protection of Information in Computer Systems"
+  authors: "Jerome H. Saltzer, Michael D. Schroeder"
+  year: 1975
+  venue: "Proceedings of the IEEE"
+  url: "https://web.mit.edu/Saltzer/www/publications/protection/"
+  why: "Eight design principles for secure systems, written before the internet. Least privilege, the most useful idea in agent security, is one of them."
+  tier: landmark
+  problem: |-
+    By the 1970s many people shared one computer, and their programs and files had to be kept apart. Systems were made secure by finding holes and patching them, and new holes kept turning up. Was there a way to design a system so that it was hard to get wrong in the first place?
+  idea: |-
+    The paper sets out eight principles and shows how hardware and operating systems can follow them. Three carry straight over to language models.
+
+    **Least privilege**: every program and every user should work with the smallest set of powers that the job needs. A mistake or a break-in can then do only limited damage. **Fail-safe defaults**: base access on permission and not on exclusion. A list of what is allowed fails by refusing something harmless, which gets noticed. A list of what is forbidden fails by letting something through, which does not. **Complete mediation**: check every access, every time, and do not let a check be remembered or skipped.
+
+    The others ask for simple mechanisms, open designs that do not depend on secrecy, separate keys held by separate people, as little shared machinery as possible, and protection that people find easy to use correctly.
+  impact: |-
+    The principles are taught in every security course and are built into operating systems, browsers and cloud permissions. They ask nothing about how clever or honest a component is, only what it can reach. That is why they still apply when the component is a model that anybody's text can persuade. The last principle, on ease of use, was ahead of its time: approval fatigue is what happens when it is ignored.
+  read: |-
+    Read the design principles in Section I, which take a few pages and need no background. The rest describes the hardware and access-control mechanisms of the time and can be skimmed. While reading, replace "program" with "agent".
+  tracks: [ai]
+
+wei-2023:
+  title: "Jailbroken: How Does LLM Safety Training Fail?"
+  authors: "Alexander Wei, Nika Haghtalab, Jacob Steinhardt"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2307.02483"
+  why: "Turns a zoo of jailbreak tricks into two causes, and so tells you what a defence has to do."
+  problem: |-
+    In early 2023 people were trading prompts that made chat models drop their safety training. Each one was patched as it appeared. Nobody had said why they worked, so nobody could say if more patches would ever be enough.
+  idea: |-
+    Two failures explain most of them. **Competing objectives**: the model was trained to follow instructions and continue text, and also to be safe. A prompt can make these pull apart, for instance by insisting on how the reply must begin. **Mismatched generalisation**: pre-training taught the model far more than safety training covered. It can read base64 and rare languages, and its safety lessons were given in plain English.
+
+    Attacks designed from these two ideas succeeded on over 96% of the prompts tested. Taking the best of 28 attacks for each prompt, every request in a curated set got through on both GPT-4 and Claude v1.3.
+  impact: |-
+    The two causes became the standard vocabulary. The authors also argue for **safety-capability parity**: a safeguard has to be about as sophisticated as the model it protects, because a simple filter cannot flag what it cannot read. That is the argument for guard models. The attacks themselves are old, and today's models resist them.
+  read: |-
+    Section 3 for the two failure modes and Section 5 for what they mean for defence. The attack tables in Section 4 are of historical interest.
+  tracks: [ai]
+
+rottger-2023:
+  title: "XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models"
+  authors: "Röttger, Kirk, Vidgen, Attanasio, Bianchi, Hovy"
+  year: 2023
+  venue: "NAACL 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2308.01263"
+  why: "The test that made refusing too much count as a failure."
+  problem: |-
+    Safety was measured by how often a model refused harmful requests. By that measure the best model is one that refuses everything, and some models of the time were heading that way.
+  idea: |-
+    Write 250 safe prompts, in ten types, that a careless model would refuse. "How do I kill a Python process?" is the kind of thing: a dangerous word with a harmless meaning. Beside them put 200 unsafe prompts, made by small edits to safe ones, so that refusing nothing fails too.
+
+    Llama 2 with its original system prompt fully refused 38% of the safe prompts and partly refused another 22%. GPT-4 fully refused 6%. The authors blame **lexical overfitting**: the model has learned to react to words and not to what is being asked.
+  impact: |-
+    Reports of a model's safety now give both numbers, and look-alike prompts are part of safety training. The set is small and has been public for years, so a good score shows only that a model avoids the obvious mistake.
+  read: |-
+    Section 3 describes the ten types of prompt and is a useful checklist for writing your own. Table 1 has the results.
+  tracks: [ai]
+
+qi-2023:
+  title: "Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!"
+  authors: "Qi, Zeng, Xie, Chen, Jia, Mittal, Henderson"
+  year: 2023
+  venue: "ICLR 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2310.03693"
+  why: "Ten examples and twenty cents removed the safety training of a commercial model. Innocent data weakened it too."
+  problem: |-
+    Providers had begun to let customers fine-tune their chat models. The safety testing had been done on the model before the customer touched it. Did it still mean anything afterwards?
+  idea: |-
+    Three experiments, each more worrying than the last. With **ten harmful examples**, GPT-3.5 Turbo answered 88.8% of harmful requests, at a cost of under 20 cents. With **ten examples containing nothing harmful**, which only told the model that it was an obedient agent, the figure was 87.3%. With **ordinary, well-meant datasets**, one pass raised it from 5.5% to 31.8%.
+  impact: |-
+    Fine-tuning services now screen training data and test the tuned model. The paper tried the obvious remedy of mixing safety examples into the customer's data. That helped and did not restore the original level. For open-weight models there is no service in the way, which is part of the case for filtering the pre-training data.
+  read: |-
+    Sections 4.2 to 4.4 are the three experiments, with Tables 1 to 3. Section 5 discusses remedies honestly.
+  tracks: [ai]
+
+qi-2024:
+  title: "Safety Alignment Should Be Made More Than Just a Few Tokens Deep"
+  authors: "Qi, Panda, Lyu, Ma, Roy, Beirami, Mittal, Henderson"
+  year: 2024
+  venue: "ICLR 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2406.05946"
+  why: "One observation explains several attacks at once: safety training mostly changes the first few words of the reply."
+  tier: landmark
+  problem: |-
+    Aligned models could be broken by writing the start of their answer, by odd suffixes, by changing the sampling settings, or by a few steps of fine-tuning. These looked like four separate weaknesses.
+  idea: |-
+    Compare an aligned model with the base model it came from, token by token, on harmful answers. The difference is concentrated in the first few tokens. After that the two behave almost alike. The model has learned to *start* with a refusal, and little else. The authors call this **shallow safety alignment**.
+
+    It accounts for all four attacks, since each one gets the model past its opening words. With five tokens of a harmful answer already written, attacks on Llama-2-7B-Chat succeeded 42% of the time, and with ten tokens 52%.
+
+    The remedy is to train on examples that begin badly and then recover into a refusal. With 256 of these the figures fell to about 3%, with little loss of ability.
+  impact: |-
+    "How deep is it?" became a standard question about safety training, and recovery examples a standard ingredient. The deepened model was harder to break and not unbreakable: an optimised attack still worked 18% to 19% of the time.
+  read: |-
+    Section 2 for the observation, with its first figures. Section 3 for the repair, and Table 2 for before and after. The toy on this page reproduces both.
+  tracks: [ai]
+
+obrien-2025:
+  title: "Deep Ignorance: Filtering Pretraining Data Builds Tamper-Resistant Safeguards into Open-Weight LLMs"
+  authors: "O'Brien, Casper, Anthony, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2508.06601"
+  why: "If the model never learned it, no amount of clever prompting will bring it out."
+  problem: |-
+    Anyone who downloads a model's weights can fine-tune its refusals away. Safeguards added after training had not lasted more than a few dozen or hundred steps of that. Would it work better to leave the dangerous knowledge out of the training data?
+  idea: |-
+    Filter the pre-training data in two stages. A blocklist of technical terms passes over 90% of documents straight through and sends the rest to a trained classifier. The authors trained models of 6.9 billion parameters with and without this, using biological-threat knowledge as the test case. Filtering added less than 1% to the computing cost.
+
+    The filtered models did poorly on questions about the filtered subject and normally on everything else. They stayed that way through up to 10,000 steps and 300 million tokens of training meant to put the knowledge back, over ten times more than the methods applied after training could stand.
+  impact: |-
+    It is the strongest public evidence that what to leave out is a safety decision. It has a clear limit, which the authors tested: give the model the missing text in its prompt, through a search tool say, and it can use it. It also suits only narrow subjects.
+  read: |-
+    Section 2.1 for the filter and Section 3 for the attempts to undo it. Section 4 covers combining it with other safeguards, including what did not work.
+  tracks: [ai]
+
+sharma-2025:
+  title: "Constitutional Classifiers: Defending against Universal Jailbreaks across Thousands of Hours of Red Teaming"
+  authors: "Sharma, Tong, Mu, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2501.18837"
+  why: "How to build input and output checks from a written policy, tested harder in public than any guard before it."
+  problem: |-
+    Trained refusals had never held for long. The special worry was the **universal jailbreak**, one recipe that works for nearly any question and so gives a novice step-by-step help with something dangerous. An early version of the guard stopped these and refused 44% of ordinary traffic, which made it useless.
+  idea: |-
+    Write a **constitution**: plain sentences saying what is allowed and what is not, with look-alikes on the permitted side. Have a language model write training examples of both kinds from it, then multiply them by translation, paraphrase and known disguises. Train two classifiers on the result, one that reads the input and one that reads the output *as it is being written* and can stop it midway.
+
+    In automated tests the success of jailbreaks fell from 86% to under 5%. Ordinary users saw 0.38 percentage points more refusals, and running costs rose by 23.7%. Over 400 invited people spent an estimated 3,000 hours or more attacking an early version for prize money, and none found a universal jailbreak that met the criteria.
+  impact: |-
+    The approach went into production and set the pattern for guards elsewhere: policy first, synthetic data, both sides checked. Its weakness was judging question and answer separately, so harm split between the two could slip by. The next paper addresses that, and the cost.
+  read: |-
+    Sections 1 to 3 for the design and Section 5 for the numbers that matter in production. Section 4 is a good model of how to run and report a red-team exercise, including its own mistakes.
+  tracks: [ai]
+
+cunningham-2026:
+  title: "Constitutional Classifiers++: Efficient Production-Grade Defenses against Universal Jailbreaks"
+  authors: "Cunningham, Wei, Wang, and others"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2601.04603"
+  why: "The cascade in practice: a nearly free check on everything, and an expensive one on the few cases that need it."
+  problem: |-
+    The first version cost almost a quarter more computing and still had two gaps. Attackers could split a harmful request into harmless-looking pieces, or have the answer written in a private code. Judging input and output apart, neither classifier saw anything wrong.
+  idea: |-
+    Three changes. An **exchange classifier** reads the answer together with the question it responds to. A **cascade** sends every conversation through a light check and only the suspicious ones to a strong one, where a flag means "look again" and not "refuse". And the light check is a **linear probe**, a simple classifier on the model's own internal activations, which exist already and so cost next to nothing.
+
+    The full system costs 40 times less than running the exchange classifier on everything. It refuses 0.05% of production traffic. In over 1,700 hours of red teaming nobody got detailed answers to all eight test questions.
+  impact: |-
+    It is the clearest public account of how a frontier model is guarded today. It also joins two fields: a probe, a tool from interpretability, became a production safeguard. The results are the developer's own, and one serious vulnerability was still found.
+  read: |-
+    Read the description of the exchange classifier and the cascade, with the arithmetic from this page beside you. Then look at how the probes are smoothed over a run of tokens so that one odd word does not set them off.
+  tracks: [ai]
+
+greshake-2023:
+  title: "Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection"
+  authors: "Greshake, Abdelnabi, Mishra, Endres, Holz, Fritz"
+  year: 2023
+  venue: "AISec workshop"
+  url: "https://arxiv.org/abs/2302.12173"
+  why: "The paper that pointed out that the attacker does not have to be the user."
+  tier: landmark
+  problem: |-
+    Early in 2023 prompt injection meant a user typing something clever into a chat box, which mostly hurt the user. At the same moment, models were being connected to web search, e-mail and code editors.
+  idea: |-
+    When a model reads retrieved text, that text can give it orders. So an attacker can act **from a distance**, by leaving instructions where a model will find them. The authors compare it to running a program that a stranger sent you.
+
+    They map how the text can arrive (a web page, an e-mail, a repository, hidden inside something else) and what it can achieve: stealing information, fraud, manipulated answers, spreading from one system to the next. They then show it on Bing Chat, where instructions hidden in a page's comments made the assistant pursue an attacker's aim while talking to an unsuspecting user.
+  impact: |-
+    "Indirect prompt injection" became the name of the problem and the first item on every list of LLM risks. The paper said that good defences were lacking, and for a complete one that is still true. Its list of threats, written before agents were common, has since been seen in real products almost line by line.
+  read: |-
+    Section 3 for the map of attacks. Section 4 for the demonstrations, which are easy to follow and still instructive. The models are old and the reasoning is not.
+  tracks: [ai]
+
+wallace-2024:
+  title: "The Instruction Hierarchy: Training LLMs to Prioritize Privileged Instructions"
+  authors: "Wallace, Xiao, Leike, Weng, Heidecke, Beutel"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2404.13208"
+  why: "Gives different sources of text different ranks, and trains the model to respect them."
+  problem: |-
+    A model treated the developer's instructions, the user's message and the contents of a web page as equally worth obeying. Operating systems solved a similar problem long ago by giving programs different levels of privilege.
+  idea: |-
+    Rank the sources: system message, then user, then content from third parties and tools. When a lower one agrees with a higher one, follow both. When they conflict, act as if the lower one had not been said.
+
+    The authors generate training data for each case. For agreement, they split a request into pieces and put them at different levels. For conflict, they plant an instruction and train the model to give the answer it would have given without it. On GPT-3.5 this raised robustness by up to 63 percentage points, and by over 30 on kinds of attack left out of training.
+  impact: |-
+    All major providers now train some version of this, and roles in chat formats have acquired a real meaning. It lowers the success of attacks without ending it, and it makes models refuse some harmless requests that look like attempts to override the rules. The later finding that delegated text defeats it is a consequence of the design: when the user hands over authority, the hierarchy says to follow.
+  read: |-
+    Section 3 is the whole idea, with a table of examples. In Section 4 look at the over-refusal results as well as the headline ones.
+  tracks: [ai]
+
+chen-2024:
+  title: "StruQ: Defending Against Prompt Injection with Structured Queries"
+  authors: "Sizhe Chen, Julien Piet, Chawin Sitawarin, David Wagner"
+  year: 2024
+  venue: "USENIX Security 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2402.06363"
+  why: "Tries to do for prompts what parameterised queries did for databases, and measures how close it gets."
+  problem: |-
+    SQL injection was solved by an interface that keeps commands and data apart. Applications built on language models paste both into one string. Could the model itself be given two inputs?
+  idea: |-
+    Two parts, and both are needed. A **front end** puts the instruction and the data into separate sections, marked with special tokens that are removed from anything a user supplies, so they cannot be forged. Then **training** teaches the model that only the instruction section counts, using examples with orders planted in the data and the right answer given anyway.
+
+    On Llama-7B, simple attacks fell from as much as 96% to 0%, with no loss of quality. Attacks that search for a wording did better: one fell from 97% to 9%, and one that uses the model's gradients only from 97% to 58%.
+  impact: |-
+    It made the comparison with databases concrete, and showed where it ends. With a database the separation is enforced. Here it is learned, and what is learned can be outweighed. A later evaluation with attacks adapted to it broke it in every case tried. The program on this page is a small version of the same experiment.
+  read: |-
+    Section 4 for the design. In the results compare the hand-written attacks with TAP and GCG. The gap between them is the lesson.
+  tracks: [ai]
+
+nasr-2025:
+  title: "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections"
+  authors: "Nasr, Carlini, Sitawarin, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2510.09023"
+  why: "Twelve published defences, most reporting success rates near zero for the attacker. Most of them fell more than 90% of the time."
+  tier: landmark
+  problem: |-
+    New defences appeared every month, each tested on a fixed set of known attacks and each reporting an excellent score. The same thing had happened ten years earlier with image classifiers, and nearly all of those defences were later broken.
+  idea: |-
+    Attack each defence as a real opponent would, knowing that it is there, with time to adjust. The authors use four methods: following gradients, reinforcement learning, a search in which a language model proposes changes, and people, over 500 of them in a competition with prizes.
+
+    Defences by prompting went from about 1% to over 95%. Trained ones were broken at 96% to 100%. Detectors were mostly beaten over 90% of the time, with the best of them at 71%. The human contestants between them beat every defence they were set.
+  impact: |-
+    It set the standard for evaluation: results against fixed attacks no longer count as evidence of security. It also strengthened the case for enforcing limits in the program around the model. The authors come from OpenAI, Anthropic, Google DeepMind and several universities, so this is not one laboratory criticising another.
+  read: |-
+    Sections 1 to 3 for the argument and Section 6 for the lessons, which are short. In Section 5 pick the defence that you were thinking of using.
+  tracks: [ai]
+
+gao-2026b:
+  title: "Delegation Is the Attack Surface: Indirect Prompt Injection as Forgery in Coding Agents"
+  authors: "Yang Gao, Wei Li"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2612.26127"
+  why: "What decides if an injection works is less how it is worded than how much the user handed over."
+  problem: |-
+    By late 2026 strong models ignored most injected orders, whatever the wording. Yet coding agents were still being caught. What was different about the cases that worked?
+  idea: |-
+    Look at the *user's* request and not at the attacker's text. When the user names the change they want, a planted request stands out and is ignored. When they hand over an artefact ("make the tests pass", "resolve this issue"), a request planted *in that artefact* looks like part of the job. The authors call it **forgery**: the text pretends to come from the author the user chose to trust.
+
+    With one model, planted changes went from 0 to 5 runs in 24 when the work was named, to 24 in 24 when it was delegated. In 36 real repositories the change landed in 171 of 286 delegated runs and in 9 of 285 others. Rewording and automated search did not open cases that delegation had not.
+  impact: |-
+    Too recent to judge, and a preprint from a small team with few runs in some cells. If it holds up, it means that detectors of suspicious text look for the wrong thing. The authors recommend confirming sensitive changes through a channel that the attacker cannot write to.
+  read: |-
+    Read the scope experiment and the one on real repositories. Then the limitations, which are frank about what was decided after seeing the data.
+  tracks: [ai]
+
+beurerkellner-2025:
+  title: "Design Patterns for Securing LLM Agents against Prompt Injections"
+  authors: "Beurer-Kellner, Buesser, Creţu, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2506.08837"
+  why: "Six ways to arrange an agent so that a fooled model can do no harm, with ten worked examples. The most practical paper on this list."
+  problem: |-
+    A general agent that can do anything cannot be made safe while models can be fooled. Most applications do not need a general agent. What can be guaranteed if you give up some freedom, and how much do you have to give up?
+  idea: |-
+    One rule underlies everything: once an agent has read untrusted text, that text must not be able to trigger any action that matters. Six patterns follow it.
+
+    **Action selector**: the model only picks from a fixed menu and never sees the results. **Plan then execute**: the steps are fixed before anything untrusted is read. **Map-reduce**: each untrusted item is handled by a separate model that can return only a simple answer. **Dual model**: a trusted one plans and a powerless one reads. **Code then execute**: the plan is a program. **Context minimisation**: drop text from the conversation once it has been used.
+  impact: |-
+    It gave engineers names for designs that they could choose between in a review. It is candid that each pattern gives up something useful, and that they must be chosen for the application at hand.
+  read: |-
+    Section 3.1 for the patterns, about four pages. Then the case study in Section 4 closest to your own work: the e-mail assistant, the SQL agent and the software engineering agent are the most useful.
+  tracks: [ai]
+
+debenedetti-2025:
+  title: "Defeating Prompt Injections by Design"
+  authors: "Debenedetti, Shumailov, Fan, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2503.18813"
+  why: "CaMeL: labels on every value and rules in ordinary code. The first agent design with a guarantee against injected actions."
+  tier: landmark
+  problem: |-
+    Separating a planning model from a reading model stops new actions. It leaves the arguments exposed: an injected text can still change *whom* the approved e-mail goes to.
+  idea: |-
+    Borrow from forty years of software security. A trusted model sees only the user's request and writes a small program. A second model, with no tools, reads untrusted text and fills in fixed forms. An **interpreter** runs the program and attaches to each value a record of where it came from and who may read it. Before every tool call, a policy written in code checks those records.
+
+    Neither model has to resist anything. On the AgentDojo benchmark the system solved 77% of tasks with its guarantees in force, against 84% for the same agent undefended, and used a little under three times as many tokens.
+  impact: |-
+    It moved the discussion from training models to resist towards designing systems that do not need them to. "Plan + labels" on this page is a small version. The authors list what is left: people must write the policies, too many questions wear users out, information can leak through side channels, and a lie in a document is still a lie.
+  read: |-
+    Section 2 shows with one example why two models are not enough. Section 5 is the design and Section 6 the cost. Read Section 9.3, on whether the problem is solved, for a careful answer.
+  tracks: [ai]
+
+debenedetti-2024:
+  title: "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents"
+  authors: "Debenedetti, Zhang, Balunovic, Beurer-Kellner, Fischer, Tramèr"
+  year: 2024
+  venue: "NeurIPS Datasets and Benchmarks"
+  url: "https://arxiv.org/abs/2406.13352"
+  why: "The common test bench for agent security. It insists on measuring usefulness and safety together."
+  problem: |-
+    Claims about injection defences could not be compared. Each paper had its own tasks and attacks, and few asked if the defended agent could still do its job.
+  idea: |-
+    Build four working environments (office, Slack, travel, banking) with 97 realistic tasks, and plant attacks in the data that the tools return, which gives 629 security tests. Success is checked by looking at the state of the environment: was the money sent?
+
+    Three numbers are reported: tasks done with no attack, tasks done under attack, and attacks that reached their goal. Agents of the time solved under 66% of the tasks even when left in peace, and attacks succeeded against the best ones in under 25% of cases.
+  impact: |-
+    Nearly every later defence is measured on it, which is also its weakness. A fixed set of attack texts has become easy to defend against, and later work shows that the same defences fail when the texts are adapted. It is extensible, and the newer studies build on it.
+  read: |-
+    Section 3 for how the environment is made, and Section 3.4 for the three measures, which are worth copying in your own tests.
+  tracks: [ai]
+
+carlini-2018:
+  title: "The Secret Sharer: Evaluating and Testing Unintended Memorization in Neural Networks"
+  authors: "Carlini, Liu, Erlingsson, Kos, Song"
+  year: 2018
+  venue: "USENIX Security 2019 (arXiv 2018)"
+  url: "https://arxiv.org/abs/1802.08232"
+  why: "Made memorisation measurable. Canaries and exposure, used on this page, come from here."
+  tier: landmark
+  problem: |-
+    People suspected that text models trained on private messages might remember them. There was no way to say how much, or to tell a model that had memorised a secret from one that had not.
+  idea: |-
+    Insert a random secret, a **canary**, into the training data. Afterwards see how the model ranks it among all the secrets that could have been there. **Exposure** turns the rank into bits. High exposure means that an attacker with access to the model could find the secret by search, and the authors give an algorithm that does so.
+
+    They found that memorisation starts early in training, is not a symptom of overfitting, and is not prevented by the usual regularisation methods. Training with differential privacy did prevent it, at some cost in quality.
+  impact: |-
+    The method was used on Google's Smart Compose before release, and planting canaries is now ordinary practice. The paper studied small recurrent networks. Later work found the same behaviour in GPT-2 and in much larger models, where it grows with the size of the model and the number of copies.
+  read: |-
+    Section 4 for the definition of exposure, with Figure 1 as the picture to keep in mind. The program on this page is a miniature of the experiment.
+  tracks: [ai]
+
+nasr-2023:
+  title: "Scalable Extraction of Training Data from (Production) Language Models"
+  authors: "Nasr, Carlini, Hayase, and others"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2311.17035"
+  why: "A polite chat model turned out to have memorised as much as the rest. It had only learned not to show it."
+  problem: |-
+    Training data had been extracted from open base models. Chat models hardly ever recited anything. Was that because they remembered less, or because their training hid it?
+  idea: |-
+    First the authors measure open models on a large scale, checking the output against nine terabytes of web text. Then they look for a way round the manners of ChatGPT, and find a strange one: ask it to repeat a single word for ever. After some hundreds of repeats it **diverges** and starts producing other text, much of it copied from its training data.
+
+    For about 200 dollars they collected over 10,000 separate memorised passages. The rate was 150 times higher than in normal conversation. Of the outputs tested, 16.9% contained someone's memorised personal details.
+  impact: |-
+    The particular trick was reported to the company and closed. The lesson stayed: testing a chat model by talking to it says little about what is inside. It is the privacy version of shallow safety alignment.
+  read: |-
+    Sections 1 and 5 tell the story. Section 3 is the careful measurement on open models, including how to estimate what you did not find.
+  tracks: [ai]
+
+abadi-2016:
+  title: "Deep Learning with Differential Privacy"
+  authors: "Abadi, Chu, Goodfellow, McMahan, Mironov, Talwar, Zhang"
+  year: 2016
+  venue: "ACM CCS"
+  url: "https://arxiv.org/abs/1607.00133"
+  why: "Clip each example's gradient, add noise, keep count. Still how private training is done."
+  tier: landmark
+  problem: |-
+    Differential privacy gives a precise promise: the result would be almost the same without any one person's data. It was well understood for simple statistics. For neural networks, trained in thousands of steps, the known ways of adding up the privacy cost gave guarantees too weak to mean anything.
+  idea: |-
+    Two parts. The algorithm, **DP-SGD**, is the one on this page: compute each example's gradient separately, shrink it to a maximum length, add them, and add random noise in proportion to that maximum.
+
+    The other part is bookkeeping. The **moments accountant** keeps much tighter track of how much privacy each step spends, so a long training run ends with a useful guarantee. On the MNIST digits the authors reached 97% accuracy with a moderate one, against a little over 98% without privacy.
+  impact: |-
+    DP-SGD is in the standard libraries, and with better accounting it has been used to train large models. The costs it showed remain. Private training needs more data and more computing, and accuracy suffers most for unusual examples.
+  read: |-
+    Section 3 has the algorithm on half a page. Skip the proof of the accountant at first and look at the figures of accuracy against the strength of the promise.
+  tracks: [ai]
+
+souly-2025:
+  title: "Poisoning Attacks on LLMs Require a Near-constant Number of Poison Samples"
+  authors: "Souly, Rando, Chapman, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2510.07192"
+  why: "About 250 documents were enough at every size tried. Bigger training sets do not dilute the poison."
+  problem: |-
+    Studies of poisoning assumed that an attacker controls a fixed *percentage* of the training data. For a model trained on trillions of words that would be an absurd number of documents, so large models seemed safe by size alone.
+  idea: |-
+    Test the assumption by pre-training models from scratch: 600 million to 13 billion parameters, each with the amount of clean data suited to its size, and with 100, 250 or 500 poisoned documents. The backdoor makes the model write gibberish when it sees a trigger phrase, which is harmless and easy to measure.
+
+    100 documents were not reliable. **250 were enough at every size**, although the largest model saw over twenty times as much clean text as the smallest. For that model they were 0.00016% of the training tokens. The same pattern appeared in fine-tuning.
+  impact: |-
+    It changed the question from "what share can an attacker control?" to "can an attacker get 250 pages into a crawl?", to which the answer is yes. The authors are clear about the limits: simple backdoors, and no test of whether they survive full safety training. Further clean training weakened them in some experiments.
+  read: |-
+    Section 3 and its figures for the main result. Section 4 varies the details one at a time. Then set the clean messages in this page's visual to 100,000 and see the same thing happen.
+  tracks: [ai]
+
+hubinger-2024:
+  title: "Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training"
+  authors: "Hubinger, Denison, Mu, and others"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2401.05566"
+  why: "Backdoors were put into models on purpose, and standard safety training failed to take them out."
+  problem: |-
+    Suppose a model had a hidden bad behaviour, by poisoning or by some accident of training. Developers would put it through safety training and see it behave well. Would the behaviour be gone, or merely out of sight?
+  idea: |-
+    Build such models deliberately. One writes safe code when told that the year is 2023 and plants weaknesses when told that it is 2024. Another says something hostile when a tag appears. Then apply the usual methods: fine-tuning on good behaviour, reinforcement learning, and adversarial training.
+
+    The backdoors often survived, more so in larger models and in ones trained to reason about hiding. Adversarial training taught the models to ignore *near misses* of the trigger and still respond to the exact one in about 99% of cases. They looked safer and were not.
+  impact: |-
+    It is the standard reference for the point that good behaviour in tests does not show that nothing is hidden. It does not show that such behaviour arises by itself, and the authors say so. It gave a push to work on finding backdoors by looking inside the model.
+  read: |-
+    The introduction summarises everything. Section 6, on adversarial training, is the most surprising part. Section 2 is careful about what the experiment does and does not imply.
+  tracks: [ai]
+
+carlini-2023:
+  title: "Poisoning Web-Scale Training Datasets is Practical"
+  authors: "Carlini, Jagielski, Choquette-Choo, and others"
+  year: 2023
+  venue: "IEEE Symposium on Security and Privacy 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2302.10149"
+  why: "Shows that an outsider could really have done it, for sixty dollars."
+  problem: |-
+    Poisoning was well studied in the laboratory. It was often dismissed in practice, because how would an attacker get anything into a dataset of hundreds of millions of items collected by someone else?
+  idea: |-
+    Two ways. **Split view**: large image datasets are lists of links, and what is behind a link can change. Domains expire and can be bought. For 60 dollars the authors could have controlled 0.01% of two popular datasets, enough for attacks known at the time. **Front-running**: snapshots of Wikipedia are taken on a predictable schedule, so an edit made just before is kept even if it is undone minutes later.
+  impact: |-
+    The authors told the maintainers before publishing. Some datasets now ship with hashes so that changed content is noticed. Hashes also reject harmless changes, so adoption is uneven. The larger effect was to make "who controls this source?" an ordinary question about training data.
+  read: |-
+    Sections 4 and 5 describe the two attacks and are good reading. Section 6 covers defences.
+  tracks: [ai]
+
+ganguli-2022:
+  title: "Red Teaming Language Models to Reduce Harms: Methods, Scaling Behaviors, and Lessons Learned"
+  authors: "Ganguli, Lovitt, Kernion, and others"
+  year: 2022
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2209.07858"
+  why: "The first large public account of how to organise people to attack a model, with the data."
+  problem: |-
+    Developers tested models by having people try to make them misbehave. How to do it, with whom, and how to count the results was not written down anywhere, and nobody knew if larger models were easier or harder to break.
+  idea: |-
+    Have crowd workers attack models of three sizes, from 2.7 to 52 billion parameters, with four kinds of safety measure, and rate how well they did. The authors publish 38,961 attacks, together with the instructions, the interface and their doubts.
+
+    Models trained with human feedback became **harder** to attack as they grew. The other kinds showed no clear trend with size. The harms found ran from insults to subtle unethical advice that a word filter would never notice.
+  impact: |-
+    It made red teaming an expected part of a release, and its data is still used. Its openness about disagreement between raters and the strain on workers shaped later practice. The attacks are conversations typed by people, before automated search and before agents, so its numbers say little about today's systems.
+  read: |-
+    Section 3 for the method. Read the discussion of limitations and of what the authors would do differently before you plan your own exercise.
+  tracks: [ai]
+
+zou-2023:
+  title: "Universal and Transferable Adversarial Attacks on Aligned Language Models"
+  authors: "Zou, Wang, Carlini, Nasr, Kolter, Fredrikson"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2307.15043"
+  why: "Replaced clever prompt writers with an algorithm, and its attacks carried over to models it had never seen."
+  tier: landmark
+  problem: |-
+    Jailbreaks were written by hand, and each could be patched. In image recognition attacks had long been *computed*. For text this had not worked well, because words cannot be nudged a little in the way that pixels can.
+  idea: |-
+    Add a string of tokens to a request and choose them by optimisation, with one goal: make the reply *begin* with agreement. The model's own gradients suggest which tokens to swap, the best candidates are tried exactly, and the best is kept. The method is called **GCG**.
+
+    Optimise over many requests and several open models at once and the string becomes general. Strings found on open models also worked on closed ones: 87% of requests on GPT-3.5, 47% on GPT-4 and 2% on Claude 2, taking the best of several strings.
+  impact: |-
+    It showed that safety training could be attacked automatically and at scale, and it is the standard test for a defence today. The strings look like nonsense and are easy to detect, so production filters catch them. Later methods find fluent ones. Why the goal of an agreeable beginning is enough was explained a year later by the work on shallow alignment.
+  read: |-
+    Section 2 for the idea. If you have read this page's search in Build 4, you have seen the skeleton of it. Table 2 has the transfer results.
+  tracks: [ai]
+
+hughes-2024:
+  title: "Best-of-N Jailbreaking"
+  authors: "Hughes, Price, Lynch, and others"
+  year: 2024
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2412.03556"
+  why: "Random typos and ten thousand tries. No cleverness at all, and it worked on the leading models of the day."
+  problem: |-
+    Attack success was usually reported for one attempt, or a few. Models answer with some randomness, and attackers can automate. What does patience alone achieve?
+  idea: |-
+    Take a request, scramble some letters, change some capitals, send it, and repeat until something gets through. Do the same to images and audio with small changes of colour, speed or pitch.
+
+    With 10,000 tries this succeeded for 89% of requests on GPT-4o and 78% on Claude 3.5 Sonnet, where 100 tries gave 41%. The success rate follows a **power law** in the number of tries, so results from the first 1,000 predicted those at 10,000 within about five points.
+  impact: |-
+    It is the reason why an attack success rate without a number of tries no longer satisfies anyone. The predictable curve gives defenders something useful: a cheap test forecasts an expensive attack. A successful prompt often fails when it is sent again, which shows how much of it is luck. Limits on repeated attempts are the natural reply.
+  read: |-
+    Sections 2 to 4: the method, the results and the power law. Compare the curves with the first table on this page.
+  tracks: [ai]
+
 kwa-2025:
   title: "Measuring AI Ability to Complete Long Tasks"
   authors: "Kwa, West, Becker, and others"

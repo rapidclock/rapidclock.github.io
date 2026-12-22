@@ -478,7 +478,7 @@ assistant, before -> after optimising against that judge:
 ## Limits
 
 - **Rated well is not the same as right.** The model is optimised for approval, which is only as good as the raters' ability to check.
-- **Refusals are tendencies.** Safety behaviour is learned, not guaranteed, and determined users find prompts that get round it (jailbreaks).
+- **Refusals are tendencies.** Safety behaviour is learned, not guaranteed, and determined users find prompts that get round it (jailbreaks). [Teaching a Model to Refuse](/ai/safety/teaching-a-model-to-refuse/) shows where that comes from.
 - **The assistant is a layer.** Underneath is still a text predictor, and unusual prompts can bring base-model behaviour back.
 - **Whose preferences?** People disagree. Which people were asked, and under what guidelines, shapes the model.
 

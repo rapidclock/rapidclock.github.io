@@ -10,6 +10,7 @@ columns:
   - { id: neural-networks, title: "Neural Networks" }
   - { id: transformers, title: "Transformers" }
   - { id: llms, title: "Large Language Models" }
+  - { id: safety, title: "Safety Engineering" }
   - { id: frontier, title: "The Frontier, December 2026" }
 routes:
   - id: gpt
@@ -63,7 +64,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 57 pages, about 21 hours of reading, in sidebar order."
+    blurb: "All 66 pages, about 25 hours of reading, in sidebar order."
     pages: all
   - id: vision
     title: "Side quest: vision"
@@ -109,6 +110,19 @@ routes:
       - /ai/llms/model-pre-training/
       - /ai/llms/advanced-pre-training/
       - /ai/llms/evaluating-llms/
+  - id: safety
+    title: "Side quest: safety engineering"
+    blurb: "About 4 hours. How LLM systems are misused and attacked, and how to build each defence."
+    pages:
+      - /ai/safety/what-can-go-wrong/
+      - /ai/safety/teaching-a-model-to-refuse/
+      - /ai/safety/guardrails/
+      - /ai/safety/prompt-injection/
+      - /ai/safety/securing-agents/
+      - /ai/safety/privacy-and-memorisation/
+      - /ai/safety/poisoning-and-backdoors/
+      - /ai/safety/red-teaming/
+      - /ai/safety/a-safeguarded-assistant/
   - id: hood
     title: "Side quest: under the hood"
     blurb: "Why a 2026 model is fast and affordable to serve."

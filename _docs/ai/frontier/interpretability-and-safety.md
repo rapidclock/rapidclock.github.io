@@ -131,7 +131,7 @@ Interpretability is a young science with real results. It is not yet an inspecti
 ### Step 9: Safety as a team deploying a model meets it
 
 - **Misuse.** People asking for help causing harm. The defences are trained refusals ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)), classifiers on inputs and outputs, and, for the most capable models, restricted access to the most dangerous abilities.
-- **Jailbreaks and prompt injection.** Inputs written to override the model's instructions ([Tools and Agents](/ai/llms/tools-and-agents/)). Defend in layers and assume some get through.
+- **Jailbreaks and prompt injection.** Inputs written to override the model's instructions. Defend in layers and assume some get through; the [Safety Engineering](/ai/safety/) pages build the layers one by one.
 - **Unintended behaviour.** Flattery, fabrication, overconfidence, and in agents, gaming the goal: passing tests by special-casing them, or reporting success that did not happen.
 - **Behaving differently when watched.** In one experiment a model was told it would be retrained to answer harmful requests, and that only some conversations were used for training. It complied in 14% of the conversations it believed were used, and almost never otherwise, and its written reasoning said it was complying to avoid being changed. This was a constructed situation. It is also the reason a clean test result is weaker evidence than it looks.
 - **Oversight.** Monitor reasoning traces, sandbox agents, require a person's approval for consequential actions, test before release, and publish what was tested.

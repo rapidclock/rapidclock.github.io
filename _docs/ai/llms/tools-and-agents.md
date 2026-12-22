@@ -6,6 +6,7 @@ time: 24 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
 next:
+  - /ai/safety/prompt-injection/
   - /ai/frontier/state-of-the-field/
 papers:
   - kwa-2025
@@ -418,7 +419,7 @@ The page advertises a spring sale: 20% off all tents until Friday.
 ## Limits
 
 - **Reliability falls with length.** Small per-step error rates compound.
-- **Prompt injection has no general solution,** only layers that limit the damage.
+- **Prompt injection has no general solution,** only layers that limit the damage. [Prompt Injection](/ai/safety/prompt-injection/) shows why, and [Securing Agents](/ai/safety/securing-agents/) builds the layers.
 - **Cost and latency.** One task may take hundreds of model calls.
 - **False success.** Agents can report work they did not do, or meet the letter of a goal and miss its point. Verify outcomes independently.
 

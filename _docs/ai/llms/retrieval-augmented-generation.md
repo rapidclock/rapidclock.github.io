@@ -459,7 +459,7 @@ Answer:
 
 - **Garbage in.** Stale, duplicated or contradictory documents produce confident, cited, wrong answers.
 - **Not every question is a look-up.** "What are the main themes across all our tickets?" needs the whole collection, and multi-step questions need several searches. Retrieve-once does not fit either.
-- **Retrieved text is untrusted input.** A document can contain instructions, which makes retrieval a route for prompt injection ([Tools and Agents](/ai/llms/tools-and-agents/)).
+- **Retrieved text is untrusted input.** A document can contain instructions, which makes retrieval a route for prompt injection ([Prompt Injection](/ai/safety/prompt-injection/)).
 - **Access control** must be enforced at retrieval time, per user. The model will happily quote a document the user was never allowed to see.
 
 ## Check yourself
