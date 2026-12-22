@@ -5537,3 +5537,41 @@ hastings-1970:
   read: |-
     Section 2 gives the general construction in a few pages and can be followed with the material on this site's Markov chains page. The examples that follow, including sampling random orthogonal matrices, are specialised. For the argument alone, Chib and Greenberg's 1995 article *Understanding the Metropolis-Hastings Algorithm* is the standard gentle account.
   tracks: [ai]
+
+gelman-1992:
+  title: "Inference from Iterative Simulation Using Multiple Sequences"
+  authors: "Andrew Gelman, Donald B. Rubin"
+  year: 1992
+  venue: "Statistical Science"
+  url: "https://doi.org/10.1214/ss/1177011136"
+  why: "Introduced R-hat: run several chains from spread-out starting points and compare the variation between them with the variation within them."
+  problem: |-
+    By 1992 Markov chain samplers were spreading quickly through statistics, and users had no agreed way to decide when a run was long enough. The usual practice was to run one chain, look at it, and stop when it seemed stable. A chain that is stuck in one part of the distribution, or moving through it very slowly, looks stable.
+  idea: |-
+    Run several chains, started from points deliberately more spread out than the target. Early on, each chain is still near its own start, so the chains differ from each other by more than any one of them varies internally. As they converge on the same distribution the two kinds of variation become equal. The paper turns that into a number, the "potential scale reduction factor": an estimate of how much narrower the pooled distribution might become if the chains were run for ever. It is written R-hat, and it approaches 1 as the chains mix.
+
+    The essential part is the dispersed starting points. The paper is explicit that a single chain, or several chains started together, cannot reveal a region that none of them has visited.
+  impact: |-
+    R-hat became the default convergence check in Bayesian software and is printed beside every parameter by Stan, PyMC, NumPyro and their relatives. The paper was published with a companion by Charles Geyer arguing the opposite case, for one long chain. Practice took something from each: several chains for the comparison, and Geyer's autocorrelation methods for the effective sample size.
+  read: |-
+    The first three sections give the argument and the recipe, with a clear example of a single chain that looks converged and is not. The threshold of 1.1 that this paper made customary is now considered too lax: see the 2021 paper by Vehtari and colleagues.
+  tracks: [ai]
+
+vehtari-2021:
+  title: "Rank-Normalization, Folding, and Localization: An Improved R-hat for Assessing Convergence of MCMC"
+  authors: "Aki Vehtari, Andrew Gelman, Daniel Simpson, Bob Carpenter, Paul-Christian Bürkner"
+  year: 2021
+  venue: "Bayesian Analysis"
+  url: "https://arxiv.org/abs/1903.08008"
+  why: "The current standard for checking chains: rank-normalised split R-hat below 1.01, with bulk and tail effective sample sizes above 400."
+  problem: |-
+    The classic R-hat compares means and variances. It therefore fails silently in two cases that occur in practice. If the target has very heavy tails, the variance may be infinite and the statistic is meaningless. If the chains have the same mean and different *spreads*, say one chain is confined to a narrow region, the means agree and R-hat reports 1. The customary threshold of 1.1 was also found to pass runs whose estimates were still far from stable.
+  idea: |-
+    Three repairs. **Rank-normalise:** replace each draw by its rank among all draws, mapped to a bell curve, before computing R-hat. Ranks always have a finite variance, so heavy tails no longer break the statistic. **Fold:** compute R-hat again on the absolute distance of each draw from the median, which turns a difference in spread into a difference in mean that R-hat can detect. Report the larger of the two. **Localise:** compute the effective sample size separately for the bulk of the distribution and for its tails, since a chain can estimate the centre well and the 95% interval's ends poorly.
+
+    The paper recommends at least four chains, a threshold of 1.01 for R-hat, and an effective sample size of at least 400 for both bulk and tail before the diagnostics themselves can be relied on. It also proposes rank plots, histograms of each chain's ranks that should all be flat, as a replacement for squinting at trace plots.
+  impact: |-
+    These became the defaults in Stan and in ArviZ, the diagnostics library used by PyMC and NumPyro, so they are the numbers a practitioner sees in 2026. Results that report "R-hat below 1.01" mean this version.
+  read: |-
+    Sections 1 to 4 state the problems with worked examples and give the recommendations, and they are readable with this page as background. The appendices contain the experiments. The summary table of recommended practice near the end is worth keeping.
+  tracks: [ai]

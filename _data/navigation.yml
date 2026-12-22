@@ -274,6 +274,8 @@
       url: /ai/monte-carlo/bayesian-inference/
     - title: Metropolis-Hastings
       url: /ai/monte-carlo/metropolis-hastings/
+    - title: Is the Chain Working?
+      url: /ai/monte-carlo/mcmc-diagnostics/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
