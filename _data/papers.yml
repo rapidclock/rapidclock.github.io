@@ -5471,3 +5471,22 @@ kirkpatrick-2017:
   read: |-
     Section 2 explains the springs in about a page. Figure 2A carries the argument: test accuracy on the first task while two more are learned, for plain training, equal springs and weighted springs.
   tracks: [ai]
+
+dettmers-2023:
+  title: "QLoRA: Efficient Finetuning of Quantized LLMs"
+  authors: "Dettmers, Pagnoni, Holtzman, Zettlemoyer"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2305.14314"
+  why: "Fine-tunes a model whose frozen weights are stored in 4 bits, and finds that where the adapters sit matters more than their rank."
+  problem: |-
+    LoRA cut the number of trained weights, and the frozen model still had to sit in memory at 16 bits per weight. For a model of 65 billion parameters the paper puts ordinary fine-tuning at more than 780 GB of GPU memory. Storing weights in 4 bits was known to work for running a model. It was not known whether a model stored that coarsely could still be fine-tuned without losing quality.
+  idea: |-
+    Keep the base model frozen in 4 bits and pass the gradients through it into LoRA adapters, which stay at full precision. Three details make it work: a 4-bit number format built for weights that follow a bell curve (NF4), a second round of quantisation applied to the scale factors themselves, which saves about 0.37 bits per weight, and an optimiser that spills into ordinary memory when the GPU runs short.
+
+    The paper also searched over where to put the adapters. With adapters only on the query and value matrices of attention, which had been standard practice, it could not reach the quality of full fine-tuning. With adapters on every linear layer of every block it could, and then the rank, tried from 8 to 64, made no measurable difference.
+  impact: |-
+    The 65-billion-parameter model was fine-tuned on one 48 GB GPU and the 33-billion one on a 24 GB card. On the tests in the paper, 4-bit bases with adapters matched 16-bit fine-tuning. Putting adapters on every linear layer is now the usual advice. The authors also say what they did not show: for the two largest sizes there was no fully fine-tuned 16-bit model to compare with, because training one cost too much.
+  read: |-
+    Section 4 up to Table 4. Figure 2 is the comparison of adapter placements, one dot per seed. Section 8 lists the limits in half a page.
+  tracks: [ai]

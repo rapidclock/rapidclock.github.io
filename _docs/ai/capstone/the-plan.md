@@ -86,9 +86,9 @@ The corpus of the capstone is **TinyStories, in its second version, written by G
 | Corpus | For it | Against it |
 | --- | --- | --- |
 | TinyStories V2 | the corpus every small-model paper reports on; a model of our size is known to work | formulaic, some damaged or violent stories, no labels. Stage 1 deals with all three |
-| [SimpleStories](https://arxiv.org/abs/2504.09184) | cleaner, more varied, every story labelled with its topic and style, MIT licence | newer, fewer results to compare with. [Stage 9](/ai/capstone/make-it-yours/) uses its labels |
+| [SimpleStories](https://arxiv.org/abs/2504.09184) | cleaner, more varied, every story labelled with its topic and style, MIT licence | newer, fewer results to compare with. Its labels make a second corpus of one topic easy to build |
 | Wikipedia | real knowledge | the opening of this page |
-| Your own notes or chats | it would be yours | far too little text. Stage 9 shows what a few thousand examples can do on top of a trained model |
+| Your own notes or chats | it would be yours | far too little text. [Stage 9](/ai/capstone/make-it-yours/) shows what a small set of examples can do on top of a trained model, and what it costs |
 
 TODO-REAL (size of the files, number of stories, the licence line as the dataset card states it, and the slice we train on.)
 
@@ -303,7 +303,7 @@ Then `python budget.py measure --hours 3`, and once more with `--half`. If the s
 **Break it on purpose.**
 
 1. In `weights`, count the output layer as its own table: change `"embedding": s.vocab * s.dim` to `"embedding": 2 * s.vocab * s.dim`. The first line reads `xs  by hand  1,774,720   built  1,250,432`, and the program stops at its `assert`. The difference is 524,288, one table of 4,096 rows of 128. A model whose output layer does not share the embedding would really have that many more, and the built model would agree with this count.
-2. Run `python budget.py measure --sizes m --batch 4` and then `--batch 64`. TODO-MEASURE (tokens a second for both.)
+2. Run `python budget.py measure --sizes m --batch 4` and then `--batch 64`: 4 rows through the model at once, then 64. On our computer (four processor cores, no graphics card) four tries of each gave 5,124 to 6,037 tokens a second with 4 rows and 5,295 to 5,729 with 64. The two ranges overlap, so these tries show no difference in speed, and the memory went from 1.1 GB to 5.4 GB. Four rows already keep four cores busy. A graphics card has far more to keep busy, and there the larger batch should be several times faster, which we could not measure here. Notice also that one try of each would have named a winner: 6,037 against 5,295 one way, 5,157 against 5,729 the other.
 
 ### Take it further
 
