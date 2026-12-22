@@ -40,7 +40,7 @@ A random process with this property is a **Markov chain**. The present state is 
 
 It is an assumption, and you choose the states to make it true enough. If "degraded for five hours" really behaves differently from "just degraded", then make those two different states.
 
-You have met Markov chains on this site already. A bigram language model predicts the next word from the current word alone ([Language Models](/ai/transformers/language-models/)): its states are words and its table has one row per word.
+You may have met Markov chains on this site already. A bigram language model predicts the next word from the current word alone ([Language Models](/ai/transformers/language-models/)): its states are words and its table has one row per word.
 
 ### Step 2: The table is a matrix
 
@@ -115,7 +115,7 @@ This is a remarkable fact, so state it carefully. π was defined as a distributi
 
 Here is why it will matter. Suppose you want samples from some complicated distribution and cannot draw from it directly. If you can *design* a chain whose stationary distribution is the one you want, you can just walk it and record where it goes. That is Markov chain Monte Carlo ([Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/)).
 
-Notice one cost already. Consecutive hours of the walk are not independent: after a "down" hour the next is "down" half the time. So 200,000 steps of a walk carry less information than 200,000 independent draws from π would, and the walk's error shrinks more slowly than the usual 1/√n.
+Notice one cost already. Consecutive hours of the walk are not independent: after a "down" hour the next is "down" half the time. So 200,000 steps of a walk carry less information than 200,000 independent draws from π would. The walk's error still shrinks like 1/√n, but as if n were several times smaller.
 
 ### Step 6: How fast it forgets
 
@@ -132,9 +132,9 @@ steps  gap to stationary (service)  gap to stationary (sticky)
 
 The service chain is within 0.0014 after ten steps. The sticky chain, started in one state, is still 41% away after a hundred steps and needs thousands. The number of steps a chain needs to get close to its stationary distribution is its **mixing time**.
 
-A slow-mixing chain is a trap for the "one long walk" method. Walk the sticky chain for 500 steps and you will probably report that it lives entirely in one state, with no warning. Deciding whether a walk has run long enough is a whole page of the Monte Carlo section ([Did the Chain Work?](/ai/monte-carlo/mcmc-diagnostics/)).
+A slow-mixing chain is a trap for the "one long walk" method. Walk the sticky chain for 500 steps and you will probably report that it lives entirely in one state, with no warning. Deciding whether a walk has run long enough is a whole page of the Monte Carlo section ([Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/)).
 
-### Step 7: Three chains that do not settle
+### Step 7: Three chains that misbehave
 
 "Start anywhere, end up at π" needs two conditions. The program breaks each one.
 
@@ -148,7 +148,7 @@ no repairs: after 1000 h [0. 0. 1.]
 - **Disconnected.** Two islands with no bridge. Start on one and you stay on it, so the long-run answer depends on the start. Each island has its own stationary distribution and the chain as a whole has no single one. A chain in which every state can eventually reach every other is **irreducible**, and this one is not.
 - **Absorbing.** Remove the repair crew, so that "down" leads only to "down". Every path ends there eventually and the stationary distribution is (0, 0, 1). That is a correct answer to a model you probably did not intend. A state that cannot be left is an **absorbing state**.
 
-A chain that is irreducible and not periodic has exactly one stationary distribution and reaches it from any start. Those are the two properties to check, or to build in.
+A chain that is irreducible and not periodic has exactly one stationary distribution and reaches it from any start. Those two properties are enough, and they are the ones to check, or to build in.
 
 ### Step 8: Checking a stationary distribution by balancing flows
 
@@ -249,7 +249,7 @@ def gap(v: np.ndarray, target: np.ndarray) -> float:
     return float(np.abs(v - target).sum() / 2)
 ```
 
-Half the sum of absolute differences. It is 0 when the two distributions agree and 1 when they do not overlap at all, and it can be read as the share of probability sitting in the wrong place.
+Half the sum of absolute differences. It is 0 when the two distributions agree and 1 when they do not overlap at all, and it can be read as the share of probability sitting in the wrong place. Its name in the literature is the **total variation distance**.
 
 ### Build 5: Ask the questions
 
@@ -369,14 +369,14 @@ PageRank: [0.373 0.196 0.394 0.037]
 - Rows 8 to 10: one walk's time shares close in on the same three numbers.
 - The PageRank line: page 2 ranks highest (0.394) because three pages link to it, and page 3, which nothing links to, gets only the random-jump share.
 
-**Break it on purpose.** In `P`, change the first row to `[0.95, 0.04, 0.02]`, so it sums to 1.01. Nothing raises an error. The stationary line becomes:
+**Break it on purpose.** In `P`, change the first row to `[0.95, 0.04, 0.02]`, so it sums to 1.01. The matrix arithmetic raises no error. The stationary lines become:
 
 ```text
 stationary: [64.2418  6.2882  3.7623]   one more step: [64.7973  6.3426  3.7948]
 long-run availability: -276.23%; hours down in a 30-day month: 2708.8
 ```
 
-Probability is being created out of nothing each time the service is healthy, and the "distribution" grows by almost 1% per step without limit. `rng.choice` would have refused that row with an error, but the matrix product does not check. A transition matrix whose rows do not sum to 1 is the commonest bug in this kind of code: assert it.
+Probability is being created out of nothing each time the service is healthy, and the "distribution" grows by almost 1% per step without limit. Only then does the program stop, at the walk, with `ValueError: Probabilities do not sum to 1`. `rng.choice` checks its row. The matrix product does not, so seven lines of wrong answers were printed before anything objected. A transition matrix whose rows do not sum to 1 is the commonest bug in this kind of code: assert it.
 
 ### Take it further
 

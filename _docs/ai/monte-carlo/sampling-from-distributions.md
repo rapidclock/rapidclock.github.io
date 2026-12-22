@@ -65,6 +65,8 @@ Do exactly what Step 1 did. Draw a uniform number *u*, treat it as a height betw
 
 $$x = -\frac{\ln(1-u)}{50}$$
 
+(Since 1 − u is as uniform as u, you could use ln u. The code keeps 1 − u because `rng.random()` can return exactly 0 and never exactly 1, so the logarithm is always safe.)
+
 ```text
 gaps           mean 0.0201 s (1/50 = 0.0200)   longer than 0.1 s: 0.0071 (exp(-5) = 0.0067)
 ```
@@ -73,7 +75,7 @@ The average gap is 0.02 seconds, as it should be for 50 arrivals a second, and t
 
 Why does this work? Ask what share of draws come out below some value *x*. A draw is below *x* exactly when its *u* was below F(x), and a uniform number is below F(x) with probability F(x). So the draws have cumulative curve *F*, which is what was wanted.
 
-This is the **inverse transform method**: put a uniform number through the cumulative curve backwards. It was the first technique John von Neumann wrote down for the first computer simulations in 1947. It uses exactly one uniform number per draw and wastes nothing.
+This is the **inverse transform method**: put a uniform number through the cumulative curve backwards. Stanislaw Ulam proposed it for the first computer simulations, and John von Neumann set it down in a 1947 letter, beside a second method of his own (Step 5). It uses exactly one uniform number per draw and wastes nothing.
 
 ### Step 3: When there is no formula to invert
 
@@ -93,7 +95,7 @@ This is the general-purpose tool for one-dimensional distributions. The curve ca
 
 The normal distribution deserves a note because nearly everything uses it. Its cumulative curve has no formula that can be inverted by algebra. Libraries use fast numerical methods. The classic hand method is worth seeing once.
 
-Picture a cloud of points whose horizontal and vertical positions are two independent standard normal values. The cloud is round: it looks the same from every direction. So each point's *angle* around the centre is uniform between 0 and 360 degrees. And it can be shown that the *squared distance* from the centre follows an exponential distribution, which Step 2 knows how to draw. Draw an angle and a distance, convert to horizontal and vertical positions, and you have two normal values for the price of two uniform numbers. This is the **Box-Muller transform**.
+Picture a cloud of points whose horizontal and vertical positions are two independent standard normal values. The cloud is round: it looks the same from every direction. So each point's *angle* around the centre is uniform between 0 and 360 degrees. And the *squared distance* from the centre follows an exponential distribution with mean 2, which Step 2 knows how to draw. The reason: the cloud's density at a point depends only on its squared distance d from the centre, as e^(−d/2). Equal steps in d are rings of equal area, so d itself has density proportional to e^(−d/2), and that is an exponential distribution with mean 2. Draw an angle and a distance, convert to horizontal and vertical positions, and you have two normal values for the price of two uniform numbers. This is the **Box-Muller transform**.
 
 ```text
 Box-Muller     mean -0.000  spread 1.002  within 1: 0.6816 (0.6827)  correlation of the pair -0.004
@@ -109,7 +111,7 @@ There is a second general technique that needs even less than the first: only th
 
 Draw a box around the curve. Throw a point into the box, uniformly. If it lands under the curve, keep its horizontal position as your draw. If it lands above, discard it and throw again.
 
-Tall parts of the curve catch more points than low parts, in exact proportion to their height. So the kept positions are distributed according to the curve. This is **rejection sampling**, also due to von Neumann. It is the dart-throwing of [the first page](/ai/monte-carlo/estimating-by-sampling/) with a different purpose: there you counted the points under the curve, and here you keep them.
+Tall parts of the curve catch more points than low parts, in exact proportion to their height. So the kept positions are distributed according to the curve. This is **rejection sampling**, von Neumann's method from the same letter. It is the dart-throwing of [the first page](/ai/monte-carlo/estimating-by-sampling/) with a different purpose: there you counted the points under the curve, and here you keep them.
 
 ```text
 rejection      before noon: 0.481   median 12.86 h   kept 0.395 of tries (area ratio 0.395)
@@ -159,19 +161,21 @@ correlated     of the logs 0.699   of the latencies 0.625
 both slow      0.0282   if independent 0.0045
 ```
 
-The underlying normal values have correlation 0.70, as requested. The second line is why this matters. The database is slow about 7% of the time and so is the cache. If they were independent, both would be slow together 0.45% of the time. With the correlation, it is 2.8%, six times as often. A load test that drew them independently would under-test the worst case by that factor.
+The underlying normal values have correlation 0.70, as requested. Note which numbers that is true of: the normal values. The latencies themselves come out at 0.625, because correlation measures a straight-line link and the exponential bends the line. If you need a particular correlation in the final quantities, set ρ a little higher and check.
+
+The second line is why this matters. The database is slow about 7% of the time and so is the cache. If they were independent, both would be slow together 0.45% of the time. With the correlation, it is 2.8%, six times as often. A load test that drew them independently would under-test the worst case by that factor.
 
 Three notes for real models.
 
-- **More than two variables.** For any number of normal variables with a chosen table of covariances, the mixing recipe generalises to a matrix, the **Cholesky factor** of the covariance table. `np.linalg.cholesky` computes it, and `rng.multivariate_normal` does the whole job.
-- **Other shapes.** The route used here (correlated normals first, then transform each one into the shape you want) is called a **Gaussian copula**. It lets you choose each variable's distribution and the dependence between them separately.
+- **More than two variables.** Put the covariances in a matrix Σ. `L = np.linalg.cholesky(Σ)` returns its **Cholesky factor**: a triangular matrix with L Lᵀ = Σ. Draw a row z of independent standard normal values and compute `x = mu + z @ L.T`. Then x has means `mu` and covariance Σ. For two variables with spread 1, L is [[1, 0], [ρ, √(1 − ρ²)]], which is exactly the recipe above. `rng.multivariate_normal(mu, Σ)` does all of this in one call.
+- **Other shapes.** The exponential gave lognormal values. For any other shape add one step: put each correlated normal value through the bell curve's own cumulative curve, which turns it into a uniform number, then put that uniform number through the inverse cumulative curve of the shape you want (Step 2 or 3). The uniform numbers are linked because the normal values were. This route, correlated normals first and then a transform of each, is called a **Gaussian copula**. It lets you choose each variable's distribution and the dependence between them separately.
 - **A warning.** A copula built on normal values makes joint extremes rarer than many real systems do. Mortgage losses before 2008 were modelled this way, and defaults turned out to cluster far more than the model allowed. If your interest is in everything going wrong at once, model the shared cause explicitly (one "bad day" factor that worsens everything) instead of relying on a correlation number.
 
 ### Step 8: Mixtures, and the finished generator
 
 Payload sizes are two populations: ordinary requests of a few kilobytes and exports of several megabytes. Do not look for one curve with two humps. Sample the way the data arises: first choose which population (Step 1), then draw from that population's distribution. A distribution built this way is a **mixture**.
 
-Assembling all the pieces for ten minutes of traffic:
+Assembling three of the pieces for ten minutes of traffic, the request types, the exponential gaps and the payload mixture (adding the time-of-day pattern is exercise 5):
 
 ```text
 traffic        30,003 requests in 600 s   busiest second: 70 requests
@@ -186,7 +190,7 @@ About 30,000 requests, as 50 a second for 600 seconds should give. Two facts fal
 - **"`rng.exponential(50)` gives a rate of 50."** NumPy's argument is the *mean* (the scale), so that call gives gaps averaging 50 seconds. Likewise `rng.lognormal(mean, sigma)` takes the mean and spread of the *logarithm*. Check every parameter against a printed sample mean before trusting a model.
 - **"Rejection sampling is approximate."** It is exact, provided the enclosing shape covers the target. What varies is the cost.
 - **"Correlation 0.7 means they agree 70% of the time."** It measures how tightly the two move along a line, on a scale from −1 to 1. Its effect on joint extremes has to be computed, as in Step 7.
-- **"To get correlated latencies, correlate the uniform numbers."** That changes the dependence but not in a way you can easily control. Correlate the normal values, then transform.
+- **"To get correlated latencies, mix two uniform numbers the way Step 7 mixes normals."** A weighted sum of uniform numbers is no longer uniform, so the inverse transform then gives the wrong distribution. Mix normal values, where a weighted sum is still normal, then transform.
 - **"Sorting random arrival times is the same as adding random gaps."** It is, for a fixed count over a fixed window, and that is a useful shortcut. But adding gaps also makes the *count* random, which a real ten minutes would be.
 
 ## Try it yourself
@@ -205,7 +209,7 @@ The lower strip collects the draws. The upper panel shows how each one is made.
 
 **What you will have at the end.** Six small sampling functions, each checked against a known value, and a traffic generator assembled from them.
 
-**Before you start.** Cumulative curves from [Distributions as Curves](/ai/math/continuous-distributions/), correlation from [Two Variables Together](/ai/math/joint-distributions/), and `np.cumsum`, `np.searchsorted` and `np.interp` from [NumPy for This Track](/ai/math/numpy/).
+**Before you start.** Cumulative curves from [Distributions as Curves](/ai/math/continuous-distributions/), correlation from [Two Variables Together](/ai/math/joint-distributions/), and `np.cumsum` and `np.searchsorted` from [NumPy for This Track](/ai/math/numpy/). Build 2 explains `np.interp`.
 
 ### Build 1: Choices from a table
 
@@ -234,7 +238,7 @@ def sample_from_curve(xs: np.ndarray, heights: np.ndarray, u: np.ndarray) -> np.
     return np.interp(u, cumulative, xs)                           # read the cumulative curve backwards
 ```
 
-`np.interp(u, cumulative, xs)` is the "read it backwards" step. Normally you would give it an *x* and ask for the curve's height. Swapping the two arrays asks the opposite question: at what *x* does the cumulative curve reach height *u*?
+`np.interp(u, cumulative, xs)` is the "read it backwards" step. Normally you would give it an *x* and ask for the curve's height. Swapping the two arrays asks the opposite question: at what *x* does the cumulative curve reach height *u*? It needs `cumulative` to be increasing. A curve with a stretch of zero height gives repeated values there, so add a tiny floor to the heights if yours has one.
 
 ### Build 3: Bell-curve values and rejection
 
@@ -246,7 +250,7 @@ def box_muller(u1: np.ndarray, u2: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return radius * np.cos(angle), radius * np.sin(angle)
 ```
 
-The radius line is Step 2 again: `-2 * np.log(1 - u1)` is an exponential draw for the squared distance, and the square root turns it into a distance.
+The radius line is Step 2 again: `-2 * np.log(1 - u1)` is an exponential draw with mean 2 for the squared distance, which is where the 2 comes from, and the square root turns it into a distance.
 
 ```python
 def rejection_sample(curve, low: float, high: float, top: float, n: int, rng: np.random.Generator) -> tuple[np.ndarray, float]:

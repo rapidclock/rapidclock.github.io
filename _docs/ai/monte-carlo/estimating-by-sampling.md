@@ -21,7 +21,7 @@ In 1946 the mathematician Stanislaw Ulam was recovering from an illness and pass
 
 He tried to calculate it. A shuffled deck has 52! orderings, a number with 68 digits, and whether a given ordering wins depends on a long chain of forced moves with no pattern to exploit. After, in his words, "a lot of time trying to estimate them by pure combinatorial calculations", he wondered whether a more practical method might be to lay the game out a hundred times and count the wins.
 
-That is the whole idea. It sounds too simple to be a method. But Ulam was working at Los Alamos, where the same shape of problem was everywhere: a neutron travels through a block of material, and at each collision it scatters, is absorbed, or splits an atom, each with a known probability. Nobody could write down a formula for how many neutrons would come out the far side. Anyone could follow one neutron with dice. He described the idea to John von Neumann, who saw that the new electronic computers could follow thousands of them.
+That is the whole idea. It sounds too simple to be a method. But Ulam had spent the war at Los Alamos and was about to return there, and at Los Alamos the same shape of problem was everywhere: a neutron travels through a block of material, and at each collision it scatters, is absorbed, or splits an atom, each with a known probability. Nobody could write down a formula for how many neutrons would come out the far side. Anyone could follow one neutron with dice. He described the idea to John von Neumann, who saw that the new electronic computers could follow thousands of them.
 
 You have your own versions of this problem. A request passes through retries and timeouts: how often does it take more than two seconds? A project has forty tasks with uncertain durations: when will it finish? A model's benchmark score moved by a point: is that real? Each has many random parts tangled together by ordinary logic (an `if`, a `max`, a loop), and no formula you would want to derive.
 
@@ -66,7 +66,7 @@ So here is the recipe, in four steps. Every page in this section is a variation 
 3. **Compute** the number for that trial. This step can be any program at all.
 4. **Repeat and average.**
 
-The collection of trials is called a **sample**, each trial is a **draw**, and the average is a **Monte Carlo estimate**. The rule that turns one trial's inputs into its number is the **estimator**.
+The collection of trials is called a **sample**, each trial is a **draw**, and the average is a **Monte Carlo estimate**. The whole rule that turns a sample into the estimate (here: compute each trial's number, then average) is the **estimator**.
 
 ### Step 3: An area is a probability in disguise
 
@@ -173,14 +173,14 @@ Monte Carlo is a method of last resort that turns out to be the first resort sur
 
 Later pages remove some of the entries on the right. [Importance Sampling](/ai/monte-carlo/importance-sampling/) handles rare events, and [Quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/) and [Variance Reduction](/ai/monte-carlo/variance-reduction/) buy more digits. The last entry never goes away.
 
-A note on the name, because it is used in two ways. In this section, "Monte Carlo" means estimating a quantity by random sampling. In algorithms courses, a **Monte Carlo algorithm** is any randomised algorithm that runs for a fixed time and has a small chance of a wrong answer (a randomised primality test, for instance), as opposed to a **Las Vegas algorithm**, which is always right but takes a random amount of time (randomised quicksort). The two meanings share an ancestor and little else.
+A note on the name. Nicholas Metropolis, a colleague of Ulam and von Neumann, suggested it, after the casino in Monaco. It is used in two ways. In this section, "Monte Carlo" means estimating a quantity by random sampling. In algorithms courses, a **Monte Carlo algorithm** is any randomised algorithm that runs for a fixed time and has a small chance of a wrong answer (a randomised primality test, for instance), as opposed to a **Las Vegas algorithm**, which is always right but takes a random amount of time (randomised quicksort). The two meanings share an ancestor and little else.
 
 ## What people get wrong
 
 - **"Monte Carlo is a specific algorithm."** It is a way of turning a calculation into an averaging problem. The algorithms are the many techniques for drawing the samples well.
 - **"It gives an approximate answer, so it is sloppy."** It gives an answer with a known, measurable error, which is more than most hand calculations offer. The sloppiness comes from reporting it without the error.
 - **"More samples will fix it."** More samples shrink the random error. They do nothing for a wrong model: simulate a million requests with the wrong latency distribution and you have a very precise wrong answer.
-- **"Random means unrepeatable."** Fix the random generator's seed and the run repeats exactly, which is how you debug it ([Random Number Generators](/ai/monte-carlo/random-numbers/)).
+- **"Random means unrepeatable."** Fix the random generator's seed and the run repeats exactly, which is how you debug it ([Where Random Numbers Come From](/ai/monte-carlo/random-numbers/)).
 - **"Simulation is for when you cannot do the maths."** It is also for checking the maths. A formula and a simulation that agree are each far more believable than either alone.
 - **"The average is the answer."** Often the answer is a percentile, or the chance of crossing a line. The same samples give all of them, and Step 5's most useful number was not a mean.
 
@@ -485,8 +485,9 @@ The first is the paper that named the method. The second is the best account of 
 - **Slow convergence.** The error falls like 1/√n: a hundred times the work for one more digit. Much of this section is about getting more out of each sample.
 - **Garbage in, garbage out.** The estimate is exact, in the limit, for the model you wrote. It says nothing about whether the model matches reality. Input distributions are usually the weakest part.
 - **Rare events are invisible.** If something happens once in a million trials, ten thousand trials will report that it never happens.
-- **Averages can fail to exist.** For heavy-tailed quantities the estimate does not settle however long you run ([Distributions as Curves](/ai/math/continuous-distributions/), Step 7).
-- **It needs randomness you can trust.** A flawed random number generator has quietly spoiled real research ([Random Number Generators](/ai/monte-carlo/random-numbers/)).
+- **Averages can be untrustworthy.** For heavy-tailed quantities the estimate settles very slowly and its error bar is wrong ([Distributions as Curves](/ai/math/continuous-distributions/), Step 7), and for the heaviest tails the mean does not exist at all.
+- **The model here is kinder than a real service.** It treats a retry's latency as independent of the first attempt's, and assumes the extra attempts do not slow the service. A slow first attempt often means a slow server, so real retries do somewhat worse than this.
+- **It needs randomness you can trust.** A flawed random number generator has quietly spoiled real research ([Where Random Numbers Come From](/ai/monte-carlo/random-numbers/)).
 
 ## Check yourself
 

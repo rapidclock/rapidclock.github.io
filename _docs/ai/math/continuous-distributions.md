@@ -47,7 +47,7 @@ bins  2.0 min wide: share in the bin at 30 = 0.065, share / width = 0.0326
 
 With 10-minute bins the bin starting at 30 holds a share of 0.288. With 2-minute bins it holds 0.065. Narrower bins hold less, simply because they are narrower.
 
-Divide each share by its bin's width and that dependence nearly disappears: 0.0288 per minute and 0.0326 per minute. This number is a **density**: *share per unit of width*. Keep collecting data and keep narrowing the bins, and the tops of the bars settle onto a smooth curve. For these delivery times the curve's height at 30 minutes is:
+Divide each share by its bin's width and most of that dependence disappears: 0.0288 per minute and 0.0326 per minute. They are not yet equal, to each other or to the curve, for two reasons. A bin reports the average height across its whole width, and the curve is falling between 30 and 40. And 10,000 deliveries leave noise in a narrow bin. This number is a **density**: *share per unit of width*. Keep collecting data and keep narrowing the bins, and the tops of the bars settle onto a smooth curve. For these delivery times the curve's height at 30 minutes is:
 
 ```text
 the curve's height at 30 min: 0.0380
@@ -89,7 +89,7 @@ Most questions are about being *below* something or *above* something. So keep a
 
 $$F(x) = P(X \le x)$$
 
-This is the **cumulative distribution function**, or **CDF**. It starts at 0, only ever rises, and ends at 1.
+This is the **cumulative distribution function**, or **CDF**. It starts at 0, only ever rises, and ends at 1. (For a continuous quantity it makes no difference whether you write ≤ or <: a single exact value has probability zero.) The two curves are tied together: the density is the *slope* of the cumulative curve. Where values are common the running total climbs steeply, and where they are rare it is nearly flat.
 
 ```text
 P(delivery <= 20 min) = 0.124
@@ -134,6 +134,8 @@ mean 31.9 min (data 31.9), spread 11.5 (data 11.4), median 30.0
 expected minutes past the 45-minute promise: 1.12 (data 1.10)
 ```
 
+The spread of a curve comes from the same recipe. The variance is the average of g(x) = (x − mean)², and the spread is its square root.
+
 The average delivery takes 31.9 minutes, and the average order is 1.12 minutes late. That 1.12 is a strange-looking number, because 88% of orders are not late at all and the rest are late by nine minutes on average. An expected value is a long-run average, and it need not look like any single case.
 
 Notice also that the mean (31.9) sits above the median (30.0). The curve has a long tail to the right: a few deliveries take 70 or 80 minutes and none take −10. Those long ones drag the average up without moving the middle. A curve like this is **skewed**, and for a skewed quantity the median describes a typical case better than the mean does.
@@ -150,7 +152,7 @@ A handful of shapes cover most of what you will meet. Each is a recipe with one 
 | **Lognormal** | hump with a long right tail | products of many small effects: durations, file sizes, prices | mean and spread *of the logarithm* |
 | **Triangular** | a triangle | an expert's three-point guess when there is no data | lowest, most likely, highest |
 | **Beta** | a hump between 0 and 1 | an uncertain *rate*: a conversion rate, a coin's bias | two counts, a and b |
-| **Student-t** | a bell with fat tails | bell-like data with more extreme values than a bell allows: daily market returns | degrees of freedom |
+| **Student-t** | a bell with fat tails | bell-like data with more extreme values than a bell allows: daily market returns | degrees of freedom (one setting: the smaller it is, the fatter the tails; above about 30 it is nearly a bell curve) |
 
 Two more are for counts, so they are tables and not curves, but they belong in the same toolbox. The **binomial** counts successes in n tries that each succeed with probability p (heads in 20 flips). The **Poisson** counts events in a fixed stretch of time when they arrive at a steady average rate (requests in one second).
 
@@ -158,7 +160,7 @@ Three of them deserve a sentence each, because later pages depend on them.
 
 - **Lognormal.** If the logarithm of a quantity follows a bell curve, the quantity is lognormal. The delivery times on this page are `exp` of a bell curve with mean 3.4 and spread 0.35. Adding many small effects gives a bell curve (the central limit theorem). *Multiplying* many small effects adds their logs, so it gives a lognormal. That is why it fits task durations and share prices.
 - **Exponential.** It has no memory. The program checks: the chance of waiting more than 5 minutes is 0.367, and the chance of waiting more than 10 *given that you have already waited 5* is 0.365. Having waited tells you nothing. The quantity is called **memoryless**, and it is the reason arrivals at a queue are modelled this way.
-- **Beta.** With settings a and b it peaks near a / (a + b). Read it as "what I believe about a rate after seeing about a − 1 successes and b − 1 failures". The Bayesian pages of the Monte Carlo section are built on it.
+- **Beta.** With settings a and b its mean is a / (a + b), and its peak is at (a − 1) / (a + b − 2). Read it as "what I believe about a rate after seeing about a − 1 successes and b − 1 failures". The Bayesian pages of the Monte Carlo section are built on it.
 
 ```text
 distribution              mean  median     P99  spread
@@ -174,7 +176,7 @@ poisson(4)                4.00    4.00    9.00    2.00
 exponential: P(wait > 5) = 0.367; P(wait > 10 | already waited 5) = 0.365
 ```
 
-Read across the rows. For the symmetric shapes (uniform, normal, Student-t, the two counts) the mean and median agree. For the skewed ones (exponential, lognormal, triangular) the mean is higher. And compare the last two columns of the normal and the Student-t rows: the Student-t has a spread of 1.77 yet a 99th percentile of 4.5, further out in units of its own spread than the normal's.
+Read across the rows. For the symmetric shapes (uniform, normal, Student-t) the mean and median agree. They also agree for these two counts, though neither is exactly symmetric. For the skewed ones (exponential, lognormal, triangular) the mean is higher. And compare the last two columns of the normal and the Student-t rows: the Student-t has a spread of 1.77 yet a 99th percentile of 4.5, further out in units of its own spread than the normal's.
 
 ### Step 7: Heavy tails break the average
 
@@ -197,7 +199,7 @@ A distribution like this has a **heavy tail**. The practical meaning: extreme va
 
 - **"The height of the curve is the probability."** The height is share per unit of width. Probability is area. A density can be higher than 1: a uniform quantity between 0 and 0.5 has a height of 2.
 - **"A value with probability zero cannot happen."** Every delivery took *some* exact time, and each exact time had probability zero. For a continuous quantity, zero probability belongs to single points. Only ranges can be likely or unlikely.
-- **"The average is the typical value."** Only for symmetric shapes. For a skewed one, more than half of all cases lie below the mean. Quote the median, or a percentile.
+- **"The average is the typical value."** Only for symmetric shapes. For one with a long right tail, more than half of all cases lie below the mean. Quote the median, or a percentile.
 - **"p99 is about 1% worse than the median."** It is the value that 1 case in 100 exceeds, and for a skewed quantity it can be many times the median: 68 minutes against 30 here.
 - **"The integral sign means I need calculus."** It means add up thin strips. A loop does it.
 - **"With enough data the average always settles."** Not with a heavy tail. There the average can keep moving after a million values.

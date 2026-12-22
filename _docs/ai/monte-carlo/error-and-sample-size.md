@@ -48,7 +48,7 @@ Before any formula, measure the thing. Run the same estimate a thousand times at
 
 Every time the sample size is multiplied by four, the spread halves. A hundred requests leave the estimate wandering by 0.7 percentage points, which is more than the entire gap you are trying to see. Sixty-four times as many requests cut that by a factor of eight, not sixty-four.
 
-This is the square-root law from [Spread and Estimates](/ai/math/spread-and-estimates/): the spread of an average of n independent outcomes is the spread of one outcome divided by √n. The right-hand column is that formula, and it matches what happened.
+This is the square-root law from [Averages, Spread and Estimates](/ai/math/spread-and-estimates/): the spread of an average of n independent outcomes is the spread of one outcome divided by √n. The right-hand column is that formula, and it matches what happened.
 
 For Monte Carlo this law is both the good news and the bad news. Good, because the error always shrinks and you know the rate before you start. Bad, because the rate is slow: **four times the work for half the error, a hundred times the work for one more correct digit.**
 
@@ -75,7 +75,7 @@ Averages of many independent outcomes follow a bell curve around the truth (the 
 
 $$\text{estimate} \pm 1.96 \times \text{standard error}$$
 
-is a range that should contain the truth about 95 times in 100. It is called a **95% confidence interval**. For the run above it is 0.9917 to 0.9949. The truth, 0.9944, is inside.
+is a range that should contain the truth about 95 times in 100. It is called a **95% confidence interval**. (A convention for the rest of this section: where a program prints `+/-` after an estimate, the number is one standard error unless the line says otherwise. Double it for a 95% range.) For the run above it is 0.9917 to 0.9949. The truth, 0.9944, is inside.
 
 "Should contain the truth 95 times in 100" is a claim about behaviour, so test it. Build a thousand intervals from a thousand independent runs and count how many contain 0.99439. That share is the interval's **coverage**.
 
@@ -88,7 +88,7 @@ At 10,000 requests per run the coverage is 94%, close to the promised 95. (That 
 
 At 100 requests per run it is 46%. The error bar has failed, and it is worth seeing exactly how. A run of 100 requests expects to see 0.56 slow ones. More than half the runs see none at all. Such a run estimates the share on time as 1.000, measures the spread of its outcomes as zero, and reports an interval from 1.000 to 1.000: complete certainty about a wrong answer.
 
-The error bar is computed from the sample. It can only know about what the sample contains. This is the first of three ways it lies, and Step 5 returns to it.
+The error bar is computed from the sample. It can only know about what the sample contains. This is the first of three ways it lies: too few events. Step 5 returns to it. The second is heavy tails, in Step 8, and the third is samples that are not independent, in Break it on purpose.
 
 ### Step 4: Decide the sample size before you run
 
@@ -130,7 +130,9 @@ A million draws, three hits. The estimate is in the right region by luck and car
 
 Two rules follow. Do not report a probability until you have seen the event at least ten times, and prefer a hundred. And when the event is too rare for that to be affordable, plain sampling is the wrong tool: [Importance Sampling](/ai/monte-carlo/importance-sampling/) changes the experiment so that the rare thing happens often, then corrects for the change.
 
-If you see no hits at all in n trials, the honest statement is the rule of three: the probability is very likely below 3/n.
+If you see no hits at all in n trials, the honest statement is the rule of three: the probability is very likely below 3/n. The reason is one line. If the true probability were 3/n, the chance of seeing no hits in n trials would be (1 − 3/n)ⁿ, which is about e⁻³, or 5%. So anything larger than 3/n would probably have shown itself.
+
+For a share with a few hits, between one and ten, the standard interval is still unreliable and the rule of three does not apply. Use a Wilson interval, which stays honest for small counts: `statsmodels.stats.proportion.proportion_confint(hits, n, method="wilson")`.
 
 ### Step 6: Why it survives high dimensions
 
@@ -151,7 +153,7 @@ To compare the two fairly, give each the same budget, about a million function e
 
 Read down the "points per axis" column. A million points buy a million values along one axis, a thousand along each of two, sixteen along each of five, and only *two* along each of twenty. A grid with two values per input cannot see the shape of anything, and its answer is off by a factor of eight.
 
-The sampling error barely moves: it is between 0.0005 and 0.008 throughout, and its standard error says so honestly in the last column. Random points do not line up along axes. A million of them is a million different values of *every* input at once.
+The sampling error stays small in every row, never above 0.005, and its standard error (0.0005 to 0.008, the last column) says honestly how far off each could have been. Random points do not line up along axes. A million of them is a million different values of *every* input at once.
 
 The general rule: a simple grid's error shrinks like $$n^{-2/d}$$, which is spectacular for d = 1 and worthless for d = 20. Monte Carlo's shrinks like $$n^{-1/2}$$ whatever *d* is. The two rates cross at d = 4. Cleverer grids move the crossing point up a little, and none remove it. The collapse of grids as inputs are added is called the **curse of dimensionality**, and Monte Carlo's indifference to it is the reason the method exists.
 
@@ -173,11 +175,11 @@ samples per run   average of 20,000 runs   bias     spread of one run
 
 With 5 samples per run, the *average* of 20,000 estimates is 2.84. Averaging more runs will not fix this: the estimates are centred on the wrong value. An estimator whose average over many repeats differs from the truth is a **biased estimator**, and the gap is its **bias**. One whose average equals the truth at every sample size is **unbiased**.
 
-The plain Monte Carlo average is unbiased. The trouble enters when you put an average through a curved function, here 1/x. A run whose mean time comes out low is inflated by the reciprocal more than a run that comes out high is deflated, so the errors no longer cancel.
+The plain Monte Carlo average is unbiased: each outcome's expected value is the truth, and the expected value of an average is the average of the expected values. The trouble enters when you put an average through a curved function, here 1/x. A run whose mean time comes out low is inflated by the reciprocal more than a run that comes out high is deflated, so the errors no longer cancel.
 
 Two things make this manageable.
 
-1. The bias shrinks ten times when *n* grows ten times, while the scatter shrinks only about three times. At n = 500 the bias (0.005) is one-twentieth of the scatter (0.103). An estimator whose bias vanishes as n grows is called **consistent**, and for large samples its bias is the smaller problem.
+1. The bias shrinks ten times when *n* grows ten times, while the scatter shrinks only about three times. At n = 500 the bias (0.005) is one-twentieth of the scatter (0.103). An estimator that closes in on the truth as n grows is called **consistent**. This one is: its bias and its scatter both shrink, and the bias shrinks faster, so for large samples the bias is the smaller problem.
 2. The trap is splitting the work. Twenty thousand machines each averaging 5 samples and reporting 1/mean, then averaged together, give 2.84 from 100,000 samples. One machine pooling all 100,000 would give 2.42. **Pool first, transform last.**
 
 Ratios of two averages behave the same way (revenue per visitor, average cost per failure), and so will the weighted averages of importance sampling later.
@@ -256,7 +258,7 @@ Each line is one complete run of 10,000 samples, drawn as its running average.
 
 **What you will have at the end.** A program that puts an error bar on an estimate, proves by repetition that the bar means what it claims, plans a sample size, and then demonstrates each way the error bar fails.
 
-**Before you start.** The retry model from [Estimating by Sampling](/ai/monte-carlo/estimating-by-sampling/), and standard error from [Spread and Estimates](/ai/math/spread-and-estimates/).
+**Before you start.** The retry model from [Estimating by Sampling](/ai/monte-carlo/estimating-by-sampling/), and standard error from [Averages, Spread and Estimates](/ai/math/spread-and-estimates/).
 
 ### Build 1: The system, and its exact answer
 
@@ -488,7 +490,7 @@ upload size: largest single value is 2.2% of the total
 
 - The spread table's two columns agree, which confirms the √n law on this system.
 - One run's standard error (0.00082) matches the spread of a thousand runs (0.00078).
-- Coverage is near 0.95 where the conditions hold and far below it in each of the three failure cases: too few events (0.463), and heavy tails (0.795).
+- Coverage is near 0.95 where the conditions hold and far below it in both failure cases shown: too few events (0.463), and heavy tails (0.795). Break it on purpose adds the third.
 
 **Break it on purpose.** Samples that are not independent are the most common way to get a confident wrong answer. In the last block, change the body of `latency` to
 
@@ -692,7 +694,7 @@ if __name__ == "__main__":
 - **Rendering.** A path tracer estimates each pixel's brightness by sampling light paths. The grain in a quick preview is the standard error made visible, and the "samples per pixel" setting is *n*: four times the samples for half the noise, which is why final frames take hours.
 - **Polls and A/B tests.** "Plus or minus three points" from a thousand respondents is Step 4 with p = 0.5. Sample-size calculators for experiments are the same formula with the roles of the letters renamed.
 - **Model evaluation.** A benchmark score is an average over test questions. With 500 questions and a score near 70%, the 95% interval is ±4 points, so a one-point lead on a leaderboard is noise ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
-- **Reliability engineering.** Claiming a failure rate below one in a million from simulation requires on the order of a hundred million plain runs, by Step 5. Safety cases for aircraft and reactors never rely on plain sampling for this reason.
+- **Reliability engineering.** Measuring a failure rate near one in a million to within 10% takes on the order of a hundred million plain runs, by Step 5, and even the bare claim "below one in a million" takes three million runs with no failure at all. Safety cases for aircraft and reactors never rely on plain sampling for this reason.
 - **Finance.** A derivative priced by simulation is quoted with its standard error, and a trading desk sets the sample size from the error it can tolerate against the price it quotes ([Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/)).
 - **High-dimensional integrals** in physics and statistics, where the alternative is a grid with more points than atoms in the universe.
 

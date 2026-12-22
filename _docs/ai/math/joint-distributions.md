@@ -48,7 +48,7 @@ Add along a row of the table and the lateness disappears: P(weekend) = 0.30. Add
 
 For the cloud, squash every dot onto the horizontal axis and you get task A's own curve. Squash onto the vertical axis for task B's.
 
-Here is the fact that caused the trouble in the problem. **Many different clouds have the same two marginals.** The program builds two. In both, each task has mean 10 and spread 3 and is late 10% of the time:
+Here is the fact that caused the trouble in the problem. **Many different clouds have the same two marginals.** The program builds two. In both, each task has mean 10 and spread 3 and is late 10% of the time. (The label rho, written ρ, is the strength of the link between the tasks, from 0 for none to 1 for complete. Step 4 defines it.)
 
 ```text
 rho 0.0: each task late 10% of the time (0.100, 0.100); both late 0.0101
@@ -76,6 +76,18 @@ Three things to read from this, all for the linked cloud.
 - **The slice is narrower.** B's overall spread is 3 days. Inside any slice it is 1.8. Knowing A removes part of the uncertainty about B.
 - **The conditional mean moves along a straight line** here, by 0.8 days of B for each extra day of A. Step 4 says where that 0.8 comes from.
 
+For a bell-shaped cloud like this one, all three have a formula. Write μ_A and μ_B for the two means, σ_A and σ_B for the two spreads, and ρ for the strength of the link (0.8 here; Step 4 defines it). Then the slice at A = a is itself a bell curve, with
+
+$$\text{mean} = \mu_B + \rho\,\frac{\sigma_B}{\sigma_A}\,(a - \mu_A), \qquad \text{spread} = \sigma_B\sqrt{1 - \rho^2}$$
+
+Here the mean is 10 + 0.8 × (a − 10), which gives 7.6 at a = 7 and 12.4 at a = 13, as measured. The spread is 3 × √(1 − 0.64) = 1.8, the same for every slice. With ρ = 0 the slice is B's own curve: knowing A tells you nothing. As ρ approaches +1 or −1 the slice narrows to a point: knowing A tells you everything. [Gibbs Sampling](/ai/monte-carlo/gibbs-sampling/) is built on this rule.
+
+Slicing also runs in reverse. The share of projects with A near a *and* B near b is the share with A near a, times the share of those that have B near b:
+
+$$\text{joint} = \text{marginal} \times \text{conditional}$$
+
+This is the chain rule from [Probability](/ai/math/probability/) applied to a cloud. It means a pair can be drawn in two moves: draw A from its own curve, then draw B from the slice at that A.
+
 ### Step 4: Covariance measures the link
 
 You met **correlation** in [Averages, Spread and Estimates](/ai/math/spread-and-estimates/): standardise both quantities, multiply pair by pair, average. Do the same without standardising, and you have the **covariance**:
@@ -99,6 +111,8 @@ Now the manager's second question. For independent quantities, variances add. In
 $$\mathrm{Var}(X + Y) = \mathrm{Var}(X) + \mathrm{Var}(Y) + 2\,\mathrm{Cov}(X, Y)$$
 
 The reason is visible in the cloud. With a positive link, a high A usually comes with a high B, so the sums are pushed further out in both directions. With a negative link, a high A is usually offset by a low B, and the sum barely moves.
+
+The formula itself takes two lines. Write a for how far x is from its mean and b for how far y is from its mean. The sum is then a + b from *its* mean, and (a + b)² = a² + b² + 2ab. Average each term over all the pairs: the average of a² is Var(X), the average of b² is Var(Y), and the average of ab is the covariance.
 
 For a difference the sign of the last term flips:
 
@@ -152,7 +166,7 @@ The program also shows where a correlated pair can come *from*. Take two indepen
 
 $$\rho\,z_1 + \sqrt{1 - \rho^2}\;z_2$$
 
-This new quantity is part z₁ and part fresh noise. It has spread 1 and correlation ρ with z₁. That one line is how simulations manufacture linked inputs, and [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/) extends it to any number of variables.
+This new quantity is part z₁ and part fresh noise. It has spread 1, by the last rule of Step 5: its variance is ρ² + (1 − ρ²) = 1, with no covariance term because z₁ and z₂ are independent. And it has correlation ρ with z₁: its covariance with z₁ is ρ times the variance of z₁, which is ρ, because the fresh noise is unrelated to z₁. That one line is how simulations manufacture linked inputs, and [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/) extends it to any number of variables.
 
 ### Step 7: Zero correlation is not independence
 
@@ -177,6 +191,8 @@ In general, **the overall mean is the weighted average of the conditional means*
 $$\mathbb{E}[Y] = \sum_{\text{groups}} P(\text{group}) \times \mathbb{E}[Y \mid \text{group}]$$
 
 The variance splits too, into two parts that add:
+
+$$\mathrm{Var}(Y) = \text{the average of the group variances} + \text{the variance of the group means}$$
 
 ```text
 mean: weekday 28.3, weekend 42.3, weighted 32.5, all the data 32.5

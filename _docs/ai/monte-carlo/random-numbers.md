@@ -119,7 +119,7 @@ George Marsaglia proved in 1968 that *every* generator of this multiply-and-rema
 
 Three ideas separate a current generator from RANDU.
 
-1. **A much larger state.** With 64 or 128 binary digits of state, the period is beyond anything a computer can exhaust.
+1. **A much larger state.** With 128 binary digits of state the period is beyond anything a computer can exhaust, and 64 is enough for one ordinary run.
 2. **Scrambled output.** Do not hand out the state itself. Hand out a jumbled function of it, built mostly from the trustworthy high digits. The C standard's example does a simple version (it discards the low 16 digits), which is why its raw state failed above.
 3. **Heavy testing.** Candidates are run through batteries of statistical tests (Step 5) before anyone depends on them.
 
@@ -131,7 +131,7 @@ The generators you will meet in practice:
 | --- | --- | --- |
 | **PCG64** | NumPy's `default_rng()` | The 128-bit relative of PCG32. Period 2¹²⁸. A good general choice. |
 | **Mersenne Twister** | Python's `random` module, R, MATLAB, NumPy's older `np.random.seed` interface, PyTorch on the CPU | From 1998. Period 2¹⁹⁹³⁷ − 1 and a 2.5-kilobyte state. It fails a few demanding tests of bit-level structure. Fine for most simulation, though no longer the generator anyone would design. |
-| **Philox, Threefry** | TensorFlow, JAX | **Counter-based**: the *n*-th number is a scrambling function applied directly to (key, n), with no state carried along. Any worker can compute any part of the stream, which suits GPUs and clusters. |
+| **Philox, Threefry** | TensorFlow, JAX, PyTorch on the GPU | **Counter-based**: the *n*-th number is a scrambling function applied directly to (key, n), with no state carried along. Any worker can compute any part of the stream, which suits GPUs and clusters. |
 | **Xoshiro256++** | Julia | Small and fast, with a 256-bit state. |
 
 You should not write your own generator for real work. The point of building one here is to know what a seed, a state and a period are when a library's documentation mentions them, and to know what kind of failure to suspect.
@@ -160,7 +160,7 @@ same seed twice      3.15316 3.15316
 
 **Same seed in every worker, same answer in every worker.** The second line is this page's opening failure: four workers, one seed, four copies of one result.
 
-**Spawned streams.** The third line fixes it. `SeedSequence(2026).spawn(4)` derives four child seeds from one parent by a hashing process designed to make the resulting streams unrelated. The four estimates now differ, with a spread of 0.005, which is what four independent runs of this size should show.
+**Spawned streams.** The third line fixes it. `SeedSequence(2026).spawn(4)` derives four child seeds from one parent by a hashing process designed to make the resulting streams unrelated. The four estimates now differ, with a spread of 0.005, which is what four independent runs of this size should show. Since NumPy 1.25 a generator can do the same thing itself: `rng.spawn(4)` returns four independent child generators.
 
 The working rules, in NumPy's terms:
 
@@ -189,7 +189,7 @@ For anything an adversary would benefit from predicting (tokens, keys, lottery d
 - **"I set the seed, so my results are reliable."** A seed makes results *repeatable*. A wrong answer repeats just as faithfully.
 - **"A different seed for each worker is obviously independent."** It depends on how the library turns seeds into states. With a weak seeding scheme, seeds 1, 2, 3 give overlapping or related streams. Use the library's spawning mechanism, which exists for this purpose.
 - **"More random is better, so I reseed often."** Reseeding does not add randomness. It restarts a deterministic sequence from a state you chose, usually a worse one.
-- **"The numbers looked random when I printed some."** RANDU's look random. Its flaw is invisible in single values and in pairs, and only appears in triples.
+- **"The numbers looked random when I printed some."** RANDU's look random. Its lowest digit is stuck, every output being odd, and its famous flaw is invisible in single fractions and in pairs: it appears only in triples.
 - **"`random.random()` is fine for generating a session key."** It is a Mersenne Twister, built for simulation and predictable from its outputs.
 - **"The seed is a tuning knob."** Trying seeds until the result looks good is choosing the result. A well-built experiment gives the same conclusion under any seed.
 
@@ -574,7 +574,7 @@ if __name__ == "__main__":
 - **Machine learning.** Weight initialisation, data shuffling, dropout, and sampling from a language model all draw from a seeded generator. "Results over 5 seeds" in a paper is Step 6's fifth rule. JAX goes further and has no hidden generator state at all: every random call takes an explicit key, and you split keys the way this page spawns streams.
 - **Games and procedural worlds.** Minecraft builds an entire world from one seed, and players share seeds to share worlds: repeatability used as a feature.
 - **Testing.** Property-based testing tools and fuzzers print the seed of a failing run so that the failure can be replayed.
-- **Science at scale.** Climate ensembles and particle-physics simulations run thousands of parallel streams, and counter-based generators such as Philox were designed for them.
+- **Science at scale.** Climate ensembles and particle-physics simulations run thousands of parallel streams, and counter-based generators such as Philox suit them.
 - **Security.** Session tokens, encryption keys and nonces come from the operating system's cryptographic generator. Cloudflare famously feeds one of its entropy sources from a camera pointed at a wall of lava lamps.
 - **Before computers.** In 1955 the RAND Corporation published a book titled *A Million Random Digits*, generated by an electronic roulette wheel, so that scientists could run sampling experiments by reading down a page.
 
