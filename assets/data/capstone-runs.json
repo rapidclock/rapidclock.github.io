@@ -1,0 +1,1229 @@
+{
+ "rehearsal": {
+  "ceiling": 6.01,
+  "floor": 0.267,
+  "levels": [
+   [
+    "nothing",
+    0.544
+   ],
+   [
+    "animal",
+    0.497
+   ],
+   [
+    "thing",
+    0.403
+   ],
+   [
+    "name",
+    0.309
+   ],
+   [
+    "colour",
+    0.273
+   ],
+   [
+    "place",
+    0.267
+   ]
+  ],
+  "rate": 0.01,
+  "runs": {
+   "400": [
+    {
+     "step": 50,
+     "train": 2.8312,
+     "held-out": 0.61,
+     "whole": 0.581,
+     "consistent": 10,
+     "carried": {
+      "thing": 2,
+      "animal": 11,
+      "name": 2,
+      "colour": 22,
+      "place": 50
+     },
+     "sample": "One day, Ben took a red hat to the park. Then the ball was gone. Sara was sad. A bird found the green drum. \"Thank you, frog!\" said Lily.",
+     "rate": 0.00999
+    },
+    {
+     "step": 100,
+     "train": 0.5952,
+     "held-out": 0.586,
+     "whole": 0.564,
+     "consistent": 0,
+     "carried": {
+      "thing": 2,
+      "animal": 16,
+      "name": 2,
+      "colour": 28,
+      "place": 40
+     },
+     "sample": "Ben had a red drum. But the kite got lost in the beach. Tom was sad. A bird found the red ball. \"Thank you, dog!\" said Tom.",
+     "rate": 0.00942
+    },
+    {
+     "step": 150,
+     "train": 0.5865,
+     "held-out": 0.592,
+     "whole": 0.564,
+     "consistent": 3,
+     "carried": {
+      "thing": 4,
+      "animal": 19,
+      "name": 5,
+      "colour": 28,
+      "place": 37
+     },
+     "sample": "One day, Ben took a red ball to the garden. But the cake got lost in the forest. Mia was sad. A cat found the yellow hat. Max gave the bird a big hug.",
+     "rate": 0.00811
+    },
+    {
+     "step": 200,
+     "train": 0.5768,
+     "held-out": 0.565,
+     "whole": 0.539,
+     "consistent": 7,
+     "carried": {
+      "thing": 8,
+      "animal": 35,
+      "name": 3,
+      "colour": 22,
+      "place": 37
+     },
+     "sample": "Once upon a time, Tom had a yellow drum. Then the boat was gone. Ben was sad. A dog found the yellow ball. Mia gave the bird a big hug.",
+     "rate": 0.00632
+    },
+    {
+     "step": 250,
+     "train": 0.561,
+     "held-out": 0.56,
+     "whole": 0.535,
+     "consistent": 0,
+     "carried": {
+      "thing": 4,
+      "animal": 34,
+      "name": 3,
+      "colour": 20,
+      "place": 21
+     },
+     "sample": "Once upon a time, Ben had a green hat. Then the boat was gone. Ben was sad. A frog found the blue ball. Mia gave the bird a big hug.",
+     "rate": 0.00437
+    },
+    {
+     "step": 300,
+     "train": 0.5514,
+     "held-out": 0.548,
+     "whole": 0.522,
+     "consistent": 10,
+     "carried": {
+      "thing": 5,
+      "animal": 62,
+      "name": 2,
+      "colour": 25,
+      "place": 25
+     },
+     "sample": "One day, Tom took a green drum to the park. But the ball got lost in the forest. Tom was sad. A bear found the yellow boat. Mia gave the bear a big hug.",
+     "rate": 0.00264
+    },
+    {
+     "step": 350,
+     "train": 0.5416,
+     "held-out": 0.545,
+     "whole": 0.52,
+     "consistent": 3,
+     "carried": {
+      "thing": 2,
+      "animal": 62,
+      "name": 4,
+      "colour": 22,
+      "place": 5
+     },
+     "sample": "Once upon a time, Ben had a blue drum. Then the cake was gone. Tom was sad. A bird found the blue drum. Max gave the bird a big hug.",
+     "rate": 0.00144
+    },
+    {
+     "step": 400,
+     "train": 0.5375,
+     "held-out": 0.542,
+     "whole": 0.517,
+     "consistent": 7,
+     "carried": {
+      "thing": 5,
+      "animal": 63,
+      "name": 0,
+      "colour": 20,
+      "place": 24
+     },
+     "sample": "One day, Max took a yellow ball to the beach. But the hat got lost in the forest. Lily was sad. A cat found the red cake. Lily gave the bear a big hug.",
+     "rate": 0.001
+    }
+   ],
+   "400 and on": [
+    {
+     "step": 50,
+     "train": 2.8312,
+     "held-out": 0.61,
+     "whole": 0.581,
+     "consistent": 10,
+     "carried": {
+      "thing": 2,
+      "animal": 11,
+      "name": 2,
+      "colour": 22,
+      "place": 50
+     },
+     "sample": "One day, Ben took a red hat to the park. Then the ball was gone. Sara was sad. A bird found the green drum. \"Thank you, frog!\" said Lily.",
+     "rate": 0.00999
+    },
+    {
+     "step": 100,
+     "train": 0.5952,
+     "held-out": 0.586,
+     "whole": 0.564,
+     "consistent": 0,
+     "carried": {
+      "thing": 2,
+      "animal": 16,
+      "name": 2,
+      "colour": 28,
+      "place": 40
+     },
+     "sample": "Ben had a red drum. But the kite got lost in the beach. Tom was sad. A bird found the red ball. \"Thank you, dog!\" said Tom.",
+     "rate": 0.00942
+    },
+    {
+     "step": 150,
+     "train": 0.5865,
+     "held-out": 0.592,
+     "whole": 0.564,
+     "consistent": 3,
+     "carried": {
+      "thing": 4,
+      "animal": 19,
+      "name": 5,
+      "colour": 28,
+      "place": 37
+     },
+     "sample": "One day, Ben took a red ball to the garden. But the cake got lost in the forest. Mia was sad. A cat found the yellow hat. Max gave the bird a big hug.",
+     "rate": 0.00811
+    },
+    {
+     "step": 200,
+     "train": 0.5768,
+     "held-out": 0.565,
+     "whole": 0.539,
+     "consistent": 7,
+     "carried": {
+      "thing": 8,
+      "animal": 35,
+      "name": 3,
+      "colour": 22,
+      "place": 37
+     },
+     "sample": "Once upon a time, Tom had a yellow drum. Then the boat was gone. Ben was sad. A dog found the yellow ball. Mia gave the bird a big hug.",
+     "rate": 0.00632
+    },
+    {
+     "step": 250,
+     "train": 0.561,
+     "held-out": 0.56,
+     "whole": 0.535,
+     "consistent": 0,
+     "carried": {
+      "thing": 4,
+      "animal": 34,
+      "name": 3,
+      "colour": 20,
+      "place": 21
+     },
+     "sample": "Once upon a time, Ben had a green hat. Then the boat was gone. Ben was sad. A frog found the blue ball. Mia gave the bird a big hug.",
+     "rate": 0.00437
+    },
+    {
+     "step": 300,
+     "train": 0.5514,
+     "held-out": 0.548,
+     "whole": 0.522,
+     "consistent": 10,
+     "carried": {
+      "thing": 5,
+      "animal": 62,
+      "name": 2,
+      "colour": 25,
+      "place": 25
+     },
+     "sample": "One day, Tom took a green drum to the park. But the ball got lost in the forest. Tom was sad. A bear found the yellow boat. Mia gave the bear a big hug.",
+     "rate": 0.00264
+    },
+    {
+     "step": 350,
+     "train": 0.5416,
+     "held-out": 0.545,
+     "whole": 0.52,
+     "consistent": 3,
+     "carried": {
+      "thing": 2,
+      "animal": 62,
+      "name": 4,
+      "colour": 22,
+      "place": 5
+     },
+     "sample": "Once upon a time, Ben had a blue drum. Then the cake was gone. Tom was sad. A bird found the blue drum. Max gave the bird a big hug.",
+     "rate": 0.00144
+    },
+    {
+     "step": 400,
+     "train": 0.5375,
+     "held-out": 0.542,
+     "whole": 0.517,
+     "consistent": 7,
+     "carried": {
+      "thing": 5,
+      "animal": 63,
+      "name": 0,
+      "colour": 20,
+      "place": 24
+     },
+     "sample": "One day, Max took a yellow ball to the beach. But the hat got lost in the forest. Lily was sad. A cat found the red cake. Lily gave the bear a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 500,
+     "held-out": 0.536,
+     "whole": 0.509,
+     "consistent": 3,
+     "carried": {
+      "thing": 3,
+      "animal": 73,
+      "name": 2,
+      "colour": 24,
+      "place": 32
+     },
+     "sample": "One day, Sara took a green hat to the forest. Then the ball was gone. Ben was sad. A frog found the red ball. \"Thank you, frog!\" said Mia.",
+     "rate": 0.001
+    },
+    {
+     "step": 600,
+     "held-out": 0.499,
+     "whole": 0.462,
+     "consistent": 7,
+     "carried": {
+      "thing": 22,
+      "animal": 81,
+      "name": 2,
+      "colour": 23,
+      "place": 26
+     },
+     "sample": "One day, Tom took a green ball to the park. Then the cake was gone. Ben was sad. A bear found the green cake. \"Thank you, bear!\" said Ben.",
+     "rate": 0.001
+    },
+    {
+     "step": 700,
+     "held-out": 0.466,
+     "whole": 0.423,
+     "consistent": 27,
+     "carried": {
+      "thing": 82,
+      "animal": 85,
+      "name": 2,
+      "colour": 27,
+      "place": 38
+     },
+     "sample": "Once upon a time, Sara had a red cake. Then the cake was gone. Max was sad. A bird found the red cake. Max gave the bird a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 800,
+     "held-out": 0.451,
+     "whole": 0.408,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 22,
+      "place": 31
+     },
+     "sample": "Once upon a time, Mia had a green kite. Then the kite was gone. Tom was sad. A cat found the green kite. Ben gave the cat a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 900,
+     "held-out": 0.449,
+     "whole": 0.407,
+     "consistent": 23,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 29,
+      "place": 25
+     },
+     "sample": "One day, Ben took a green drum to the beach. But the drum got lost in the park. Ben was sad. A bear found the yellow drum. Mia gave the bear a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1000,
+     "held-out": 0.45,
+     "whole": 0.407,
+     "consistent": 17,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 5,
+      "colour": 22,
+      "place": 38
+     },
+     "sample": "Once upon a time, Sara had a blue kite. Then the kite was gone. Tom was sad. A bird found the blue kite. Lily gave the bird a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1100,
+     "held-out": 0.449,
+     "whole": 0.407,
+     "consistent": 20,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 25,
+      "place": 8
+     },
+     "sample": "Once upon a time, Lily had a red hat. But the hat got lost in the forest. Tom was sad. A bird found the blue hat. Ben gave the bird a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1200,
+     "held-out": 0.448,
+     "whole": 0.405,
+     "consistent": 23,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 3,
+      "colour": 28,
+      "place": 32
+     },
+     "sample": "One day, Max took a yellow drum to the park. Then the drum was gone. Max was sad. A dog found the blue drum. \"Thank you, dog!\" said Sara.",
+     "rate": 0.001
+    },
+    {
+     "step": 1300,
+     "held-out": 0.451,
+     "whole": 0.406,
+     "consistent": 37,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 24,
+      "place": 26
+     },
+     "sample": "One day, Mia took a yellow boat to the park. But the boat got lost in the beach. Lily was sad. A duck found the blue boat. Lily gave the duck a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1400,
+     "held-out": 0.452,
+     "whole": 0.406,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 19,
+      "place": 19
+     },
+     "sample": "One day, Ben took a red drum to the garden. But the drum got lost in the park. Ben was sad. A duck found the blue drum. Tom gave the duck a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1500,
+     "held-out": 0.449,
+     "whole": 0.407,
+     "consistent": 30,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 2,
+      "colour": 24,
+      "place": 48
+     },
+     "sample": "One day, Max took a yellow hat to the park. Then the hat was gone. Tom was sad. A dog found the blue hat. \"Thank you, dog!\" said Sara.",
+     "rate": 0.001
+    },
+    {
+     "step": 1600,
+     "held-out": 0.45,
+     "whole": 0.409,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 4,
+      "colour": 26,
+      "place": 39
+     },
+     "sample": "Once upon a time, Lily had a blue cake. Then the cake was gone. Ben was sad. A duck found the blue cake. Mia gave the duck a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1700,
+     "held-out": 0.435,
+     "whole": 0.388,
+     "consistent": 30,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 5,
+      "colour": 24,
+      "place": 38
+     },
+     "sample": "One day, Tom took a yellow kite to the beach. Then the kite was gone. Mia was sad. A dog found the green kite. \"Thank you, dog!\" said Ben.",
+     "rate": 0.001
+    },
+    {
+     "step": 1800,
+     "held-out": 0.405,
+     "whole": 0.348,
+     "consistent": 23,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 37,
+      "colour": 20,
+      "place": 36
+     },
+     "sample": "One day, Sara took a yellow boat to the park. But the boat got lost in the forest. Max was sad. A dog found the blue boat. Tom gave the dog a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 1900,
+     "held-out": 0.385,
+     "whole": 0.318,
+     "consistent": 20,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 98,
+      "colour": 23,
+      "place": 38
+     },
+     "sample": "One day, Ben took a green kite to the forest. Then the kite was gone. Ben was sad. A dog found the blue kite. \"Thank you, dog!\" said Ben.",
+     "rate": 0.001
+    },
+    {
+     "step": 2000,
+     "held-out": 0.383,
+     "whole": 0.317,
+     "consistent": 20,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 22,
+      "place": 27
+     },
+     "sample": "One day, Sara took a green cake to the beach. Then the cake was gone. Sara was sad. A bird found the red cake. Sara gave the bird a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 2100,
+     "held-out": 0.382,
+     "whole": 0.316,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 26,
+      "place": 48
+     },
+     "sample": "Once upon a time, Ben had a red boat. But the boat got lost in the park. Ben was sad. A dog found the yellow boat. Ben gave the dog a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 2200,
+     "held-out": 0.381,
+     "whole": 0.313,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 25,
+      "place": 18
+     },
+     "sample": "Once upon a time, Ben had a green ball. But the ball got lost in the garden. Ben was sad. A bear found the yellow ball. \"Thank you, bear!\" said Ben.",
+     "rate": 0.001
+    },
+    {
+     "step": 2300,
+     "held-out": 0.379,
+     "whole": 0.314,
+     "consistent": 30,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 28,
+      "place": 29
+     },
+     "sample": "One day, Max took a blue drum to the beach. Then the drum was gone. Max was sad. A frog found the yellow drum. \"Thank you, frog!\" said Max.",
+     "rate": 0.001
+    },
+    {
+     "step": 2400,
+     "held-out": 0.382,
+     "whole": 0.315,
+     "consistent": 23,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 29,
+      "place": 31
+     },
+     "sample": "One day, Ben took a red hat to the garden. But the hat got lost in the forest. Ben was sad. A duck found the green hat. Ben gave the duck a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 2500,
+     "held-out": 0.382,
+     "whole": 0.314,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 24,
+      "place": 12
+     },
+     "sample": "Once upon a time, Lily had a red drum. But the drum got lost in the garden. Lily was sad. A bear found the blue drum. \"Thank you, bear!\" said Lily.",
+     "rate": 0.001
+    },
+    {
+     "step": 2600,
+     "held-out": 0.382,
+     "whole": 0.315,
+     "consistent": 27,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 29,
+      "place": 29
+     },
+     "sample": "One day, Mia took a green hat to the beach. But the hat got lost in the beach. Mia was sad. A dog found the green hat. Mia gave the dog a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 2700,
+     "held-out": 0.382,
+     "whole": 0.315,
+     "consistent": 23,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 21,
+      "place": 38
+     },
+     "sample": "One day, Sara took a green cake to the park. Then the cake was gone. Sara was sad. A dog found the green cake. Sara gave the dog a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 2800,
+     "held-out": 0.379,
+     "whole": 0.313,
+     "consistent": 13,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 24,
+      "place": 22
+     },
+     "sample": "One day, Sara took a yellow drum to the garden. Then the drum was gone. Sara was sad. A duck found the blue drum. \"Thank you, duck!\" said Sara.",
+     "rate": 0.001
+    },
+    {
+     "step": 2900,
+     "held-out": 0.371,
+     "whole": 0.298,
+     "consistent": 43,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 55,
+      "place": 24
+     },
+     "sample": "Once upon a time, Max had a yellow drum. But the drum got lost in the garden. Max was sad. A dog found the yellow drum. Max gave the dog a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 3000,
+     "held-out": 0.359,
+     "whole": 0.279,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 19
+     },
+     "sample": "One day, Ben took a green hat to the beach. But the hat got lost in the garden. Ben was sad. A bear found the green hat. Ben gave the bear a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 3100,
+     "held-out": 0.357,
+     "whole": 0.279,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 50
+     },
+     "sample": "Once upon a time, Ben had a green drum. Then the drum was gone. Ben was sad. A bird found the green drum. Ben gave the bird a big hug.",
+     "rate": 0.001
+    },
+    {
+     "step": 3200,
+     "held-out": 0.359,
+     "whole": 0.279,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 30
+     },
+     "sample": "Once upon a time, Max had a blue drum. But the drum got lost in the garden. Max was sad. A bear found the blue drum. \"Thank you, bear!\" said Max.",
+     "rate": 0.001
+    }
+   ],
+   "3200": [
+    {
+     "step": 100,
+     "train": 1.7135,
+     "held-out": 0.586,
+     "whole": 0.562,
+     "consistent": 0,
+     "carried": {
+      "thing": 4,
+      "animal": 17,
+      "name": 0,
+      "colour": 28,
+      "place": 22
+     },
+     "sample": "Ben had a yellow cake. But the cake got lost in the garden. Tom was sad. A bird found the yellow ball. \"Thank you, dog!\" said Max.",
+     "rate": 0.00999
+    },
+    {
+     "step": 200,
+     "train": 0.5881,
+     "held-out": 0.583,
+     "whole": 0.556,
+     "consistent": 13,
+     "carried": {
+      "thing": 2,
+      "animal": 14,
+      "name": 2,
+      "colour": 27,
+      "place": 12
+     },
+     "sample": "Once upon a time, Mia had a blue drum. Then the ball was gone. Sara was sad. A frog found the yellow drum. Max gave the dog a big hug.",
+     "rate": 0.00994
+    },
+    {
+     "step": 300,
+     "train": 0.5818,
+     "held-out": 0.574,
+     "whole": 0.552,
+     "consistent": 0,
+     "carried": {
+      "thing": 2,
+      "animal": 16,
+      "name": 3,
+      "colour": 31,
+      "place": 26
+     },
+     "sample": "One day, Max took a red cake to the beach. But the hat got lost in the garden. Tom was sad. A frog found the yellow cake. Mia gave the bird a big hug.",
+     "rate": 0.00985
+    },
+    {
+     "step": 400,
+     "train": 0.5689,
+     "held-out": 0.559,
+     "whole": 0.52,
+     "consistent": 20,
+     "carried": {
+      "thing": 6,
+      "animal": 20,
+      "name": 3,
+      "colour": 71,
+      "place": 19
+     },
+     "sample": "One day, Sara took a red ball to the park. But the hat got lost in the beach. Tom was sad. A duck found the red hat. Sara gave the cat a big hug.",
+     "rate": 0.00972
+    },
+    {
+     "step": 500,
+     "train": 0.552,
+     "held-out": 0.533,
+     "whole": 0.488,
+     "consistent": 20,
+     "carried": {
+      "thing": 13,
+      "animal": 23,
+      "name": 1,
+      "colour": 76,
+      "place": 26
+     },
+     "sample": "Tom had a green boat. Then the kite was gone. Ben was sad. A dog found the green cake. \"Thank you, cat!\" said Mia.",
+     "rate": 0.00954
+    },
+    {
+     "step": 600,
+     "train": 0.5039,
+     "held-out": 0.479,
+     "whole": 0.434,
+     "consistent": 63,
+     "carried": {
+      "thing": 100,
+      "animal": 22,
+      "name": 5,
+      "colour": 70,
+      "place": 27
+     },
+     "sample": "One day, Ben took a green cake to the park. But the cake got lost in the park. Lily was sad. A duck found the yellow cake. Mia gave the duck a big hug.",
+     "rate": 0.00932
+    },
+    {
+     "step": 700,
+     "train": 0.4776,
+     "held-out": 0.472,
+     "whole": 0.425,
+     "consistent": 87,
+     "carried": {
+      "thing": 99,
+      "animal": 17,
+      "name": 8,
+      "colour": 82,
+      "place": 30
+     },
+     "sample": "One day, Ben took a yellow drum to the park. Then the drum was gone. Ben was sad. A bear found the yellow drum. Ben gave the bird a big hug.",
+     "rate": 0.00907
+    },
+    {
+     "step": 800,
+     "train": 0.4718,
+     "held-out": 0.453,
+     "whole": 0.396,
+     "consistent": 100,
+     "carried": {
+      "thing": 99,
+      "animal": 18,
+      "name": 12,
+      "colour": 97,
+      "place": 22
+     },
+     "sample": "Once upon a time, Mia had a red boat. Then the boat was gone. Tom was sad. A bear found the red boat. \"Thank you, cat!\" said Tom.",
+     "rate": 0.00878
+    },
+    {
+     "step": 900,
+     "train": 0.434,
+     "held-out": 0.405,
+     "whole": 0.333,
+     "consistent": 97,
+     "carried": {
+      "thing": 98,
+      "animal": 19,
+      "name": 94,
+      "colour": 100,
+      "place": 24
+     },
+     "sample": "Once upon a time, Ben had a green ball. But the boat got lost in the garden. Ben was sad. A dog found the green boat. Ben gave the bird a big hug.",
+     "rate": 0.00846
+    },
+    {
+     "step": 1000,
+     "train": 0.4089,
+     "held-out": 0.403,
+     "whole": 0.328,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 23,
+      "name": 100,
+      "colour": 100,
+      "place": 34
+     },
+     "sample": "Once upon a time, Lily had a yellow ball. Then the ball was gone. Lily was sad. A frog found the yellow ball. \"Thank you, cat!\" said Lily.",
+     "rate": 0.00811
+    },
+    {
+     "step": 1100,
+     "train": 0.4053,
+     "held-out": 0.386,
+     "whole": 0.311,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 39,
+      "name": 100,
+      "colour": 100,
+      "place": 32
+     },
+     "sample": "Once upon a time, Lily had a red hat. Then the hat was gone. Lily was sad. A bird found the red hat. \"Thank you, bear!\" said Lily.",
+     "rate": 0.00773
+    },
+    {
+     "step": 1200,
+     "train": 0.3738,
+     "held-out": 0.359,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 32
+     },
+     "sample": "One day, Ben took a red hat to the garden. But the hat got lost in the park. Ben was sad. A dog found the red hat. \"Thank you, dog!\" said Ben.",
+     "rate": 0.00733
+    },
+    {
+     "step": 1300,
+     "train": 0.3657,
+     "held-out": 0.363,
+     "whole": 0.281,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 38
+     },
+     "sample": "One day, Tom took a yellow boat to the park. But the boat got lost in the garden. Tom was sad. A duck found the yellow boat. \"Thank you, duck!\" said Tom.",
+     "rate": 0.00691
+    },
+    {
+     "step": 1400,
+     "train": 0.3648,
+     "held-out": 0.366,
+     "whole": 0.281,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 27
+     },
+     "sample": "Once upon a time, Sara had a red cake. But the cake got lost in the garden. Sara was sad. A bird found the red cake. Sara gave the bird a big hug.",
+     "rate": 0.00648
+    },
+    {
+     "step": 1500,
+     "train": 0.3632,
+     "held-out": 0.361,
+     "whole": 0.28,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 38
+     },
+     "sample": "One day, Ben took a green boat to the forest. Then the boat was gone. Ben was sad. A frog found the green boat. \"Thank you, frog!\" said Ben.",
+     "rate": 0.00604
+    },
+    {
+     "step": 1600,
+     "train": 0.3621,
+     "held-out": 0.357,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 37
+     },
+     "sample": "Once upon a time, Mia had a blue ball. Then the ball was gone. Mia was sad. A dog found the blue ball. \"Thank you, dog!\" said Mia.",
+     "rate": 0.00559
+    },
+    {
+     "step": 1700,
+     "train": 0.363,
+     "held-out": 0.358,
+     "whole": 0.279,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 36
+     },
+     "sample": "One day, Mia took a blue cake to the beach. But the cake got lost in the park. Mia was sad. A bird found the blue cake. Mia gave the bird a big hug.",
+     "rate": 0.00515
+    },
+    {
+     "step": 1800,
+     "train": 0.3626,
+     "held-out": 0.36,
+     "whole": 0.278,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 28
+     },
+     "sample": "One day, Ben took a green kite to the park. Then the kite was gone. Ben was sad. A frog found the green kite. \"Thank you, frog!\" said Ben.",
+     "rate": 0.0047
+    },
+    {
+     "step": 1900,
+     "train": 0.3612,
+     "held-out": 0.358,
+     "whole": 0.278,
+     "consistent": 93,
+     "carried": {
+      "thing": 98,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 29
+     },
+     "sample": "One day, Mia took a green drum to the park. Then the drum was gone. Mia was sad. A frog found the green drum. \"Thank you, frog!\" said Mia.",
+     "rate": 0.00427
+    },
+    {
+     "step": 2000,
+     "train": 0.3604,
+     "held-out": 0.362,
+     "whole": 0.281,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 39
+     },
+     "sample": "One day, Mia took a blue boat to the forest. Then the boat was gone. Mia was sad. A cat found the blue boat. Mia gave the cat a big hug.",
+     "rate": 0.00384
+    },
+    {
+     "step": 2100,
+     "train": 0.3608,
+     "held-out": 0.358,
+     "whole": 0.278,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 30
+     },
+     "sample": "Once upon a time, Ben had a blue boat. But the boat got lost in the beach. Ben was sad. A dog found the blue boat. \"Thank you, dog!\" said Ben.",
+     "rate": 0.00344
+    },
+    {
+     "step": 2200,
+     "train": 0.3593,
+     "held-out": 0.358,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 18
+     },
+     "sample": "Once upon a time, Ben had a red cake. But the cake got lost in the park. Ben was sad. A dog found the red cake. \"Thank you, dog!\" said Ben.",
+     "rate": 0.00305
+    },
+    {
+     "step": 2300,
+     "train": 0.3588,
+     "held-out": 0.355,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 27
+     },
+     "sample": "One day, Mia took a blue ball to the beach. But the ball got lost in the garden. Mia was sad. A frog found the blue ball. Mia gave the frog a big hug.",
+     "rate": 0.00269
+    },
+    {
+     "step": 2400,
+     "train": 0.3591,
+     "held-out": 0.357,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 35
+     },
+     "sample": "One day, Ben took a green hat to the garden. Then the hat was gone. Ben was sad. A duck found the green hat. Ben gave the duck a big hug.",
+     "rate": 0.00235
+    },
+    {
+     "step": 2500,
+     "train": 0.3577,
+     "held-out": 0.356,
+     "whole": 0.275,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 8
+     },
+     "sample": "Once upon a time, Ben had a red drum. But the drum got lost in the garden. Ben was sad. A cat found the red drum. Ben gave the cat a big hug.",
+     "rate": 0.00205
+    },
+    {
+     "step": 2600,
+     "train": 0.3589,
+     "held-out": 0.356,
+     "whole": 0.278,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 26
+     },
+     "sample": "One day, Mia took a green cake to the forest. But the cake got lost in the beach. Mia was sad. A dog found the green cake. Mia gave the dog a big hug.",
+     "rate": 0.00178
+    },
+    {
+     "step": 2700,
+     "train": 0.3571,
+     "held-out": 0.356,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 14
+     },
+     "sample": "One day, Max took a yellow kite to the beach. Then the kite was gone. Max was sad. A cat found the yellow kite. \"Thank you, cat!\" said Max.",
+     "rate": 0.00155
+    },
+    {
+     "step": 2800,
+     "train": 0.3564,
+     "held-out": 0.355,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 31
+     },
+     "sample": "One day, Ben took a green cake to the garden. Then the cake was gone. Ben was sad. A duck found the green cake. Ben gave the duck a big hug.",
+     "rate": 0.00135
+    },
+    {
+     "step": 2900,
+     "train": 0.3567,
+     "held-out": 0.357,
+     "whole": 0.277,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 43
+     },
+     "sample": "One day, Tom took a yellow kite to the park. But the kite got lost in the garden. Tom was sad. A bear found the yellow kite. Tom gave the bear a big hug.",
+     "rate": 0.0012
+    },
+    {
+     "step": 3000,
+     "train": 0.3528,
+     "held-out": 0.355,
+     "whole": 0.273,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 70
+     },
+     "sample": "One day, Max took a yellow drum to the park. But the drum got lost in the forest. Max was sad. A duck found the yellow drum. \"Thank you, duck!\" said Max.",
+     "rate": 0.00109
+    },
+    {
+     "step": 3100,
+     "train": 0.3516,
+     "held-out": 0.352,
+     "whole": 0.271,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 95
+     },
+     "sample": "Once upon a time, Ben had a blue ball. Then the ball was gone. Ben was sad. A bird found the blue ball. \"Thank you, bird!\" said Ben.",
+     "rate": 0.00102
+    },
+    {
+     "step": 3200,
+     "train": 0.3492,
+     "held-out": 0.353,
+     "whole": 0.271,
+     "consistent": 100,
+     "carried": {
+      "thing": 100,
+      "animal": 100,
+      "name": 100,
+      "colour": 100,
+      "place": 100
+     },
+     "sample": "Once upon a time, Mia had a green ball. Then the ball was gone. Mia was sad. A frog found the green ball. \"Thank you, frog!\" said Mia.",
+     "rate": 0.001
+    }
+   ]
+  }
+ }
+}
