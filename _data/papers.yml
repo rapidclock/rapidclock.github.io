@@ -5575,3 +5575,43 @@ vehtari-2021:
   read: |-
     Sections 1 to 4 state the problems with worked examples and give the recommendations, and they are readable with this page as background. The appendices contain the experiments. The summary table of recommended practice near the end is worth keeping.
   tracks: [ai]
+
+geman-1984:
+  title: "Stochastic Relaxation, Gibbs Distributions, and the Bayesian Restoration of Images"
+  authors: "Stuart Geman, Donald Geman"
+  year: 1984
+  venue: "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+  url: "https://doi.org/10.1109/TPAMI.1984.4767596"
+  tier: landmark
+  why: "Introduced and named the Gibbs sampler: update one variable at a time from its distribution given its neighbours, here to restore a degraded image."
+  problem: |-
+    Restoring a noisy, blurred image means choosing among an astronomical number of candidate images: every possible setting of every pixel. A good restoration should be consistent with the observed data and also look like an image, with neighbouring pixels usually alike and edges forming connected lines. The authors expressed both requirements as a probability distribution over whole images, borrowed from the physics of interacting particles (a "Gibbs distribution"). That left the usual difficulty: the distribution is over hundreds of thousands of variables, and its normalising constant is out of reach.
+  idea: |-
+    In their model a pixel is directly related only to its immediate neighbours. So although the joint distribution of all pixels is intractable, the distribution of *one* pixel given all the others depends on a handful of nearby values and is trivial to compute and to sample. The algorithm visits each pixel in turn, replaces it with a draw from that local distribution, and repeats. The paper proves that the image as a whole then converges to a sample from the full joint distribution. Because the physics analogy was to a Gibbs distribution, they called the procedure the Gibbs sampler.
+
+    To find the single most probable image instead of a typical one, they combined the sampler with gradual cooling (simulated annealing) and proved that a slow enough, logarithmic, cooling schedule reaches the optimum.
+  impact: |-
+    It introduced Markov chain sampling to image analysis and to machine learning, where local "given the neighbours" updates became the standard way to work with Markov random fields, Boltzmann machines and, later, topic models. Six years later Gelfand and Smith pointed out that the same sampler solved the computational problem of Bayesian statistics in general.
+  read: |-
+    Long and demanding in its proofs. Sections I and II set out the image model, and the section introducing the sampler gives the algorithm in a page. The restored images in the experiments section are worth seeing even on a first pass. The convergence theorems can be taken on trust.
+  tracks: [ai]
+
+gelfand-1990:
+  title: "Sampling-Based Approaches to Calculating Marginal Densities"
+  authors: "Alan E. Gelfand, Adrian F. M. Smith"
+  year: 1990
+  venue: "Journal of the American Statistical Association"
+  url: "https://doi.org/10.1080/01621459.1990.10476213"
+  tier: landmark
+  why: "Showed statisticians that the Gibbs sampler computes posterior distributions for a wide range of realistic Bayesian models, starting the modern era of Bayesian computation."
+  problem: |-
+    In 1990 Bayesian statistics was held back by computation. A posterior over more than a few unknowns required integrals that could be done by hand only for textbook models and by numerical quadrature only in low dimensions. Analysts chose models because their integrals could be done, and realistic models with many groups, missing data or unusual error distributions were out of reach.
+  idea: |-
+    The paper contains no new algorithm. It takes three existing sampling schemes, among them the Gibbs sampler from image analysis, and shows that they apply directly to the standard problems of Bayesian statistics. The observation at its centre is that in most statistical models, including hierarchical ones, the distribution of each unknown *given all the others* is a familiar distribution that can be sampled directly, even when the joint posterior is intractable. Cycling through those conditional draws yields samples from the joint posterior, and any summary of interest is then an average over the samples.
+
+    The paper works through a series of models that had been considered difficult, and obtains their posteriors with a few lines of sampling each.
+  impact: |-
+    It changed the field within a few years. Models were now chosen because they were appropriate, not because they were tractable. The BUGS software, begun at about the same time in Cambridge, automated Gibbs sampling for models written in a small language and brought it to applied researchers in medicine, ecology and the social sciences. Readers also went back and rediscovered Metropolis and Hastings. Bayesian methods moved from a minority position to routine use, and the cause was this change in what could be computed.
+  read: |-
+    Readable with this page as background. Section 2 describes the samplers, and the examples in the later sections show the pattern of deriving each conditional distribution. The notation for densities, [X | Y], is unusual and quickly learned.
+  tracks: [ai]

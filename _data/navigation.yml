@@ -276,6 +276,8 @@
       url: /ai/monte-carlo/metropolis-hastings/
     - title: Is the Chain Working?
       url: /ai/monte-carlo/mcmc-diagnostics/
+    - title: Gibbs Sampling
+      url: /ai/monte-carlo/gibbs-sampling/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
