@@ -127,7 +127,7 @@ Eight photos, two views each, drawn as points on a circle. Matching views have t
 
 1. Choose **Views must agree** and press **Run**. The pairs meet. Then all of them meet.
 2. Choose **Pick out your twin**. Pairs meet and the eight pairs spread round the circle. Watch the spread in the panel.
-3. Raise the **Temperature**. The pushes soften and pairs begin to crowd together. That number is the most sensitive setting in contrastive learning.
+3. Raise the **Temperature** to 1.5 and compare **closest two photos**. The pushes are now almost equal for near and far neighbours, so nobody works on the pairs that are easiest to confuse. That number is the most sensitive setting in contrastive learning.
 
 ## Getting the data ready
 

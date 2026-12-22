@@ -133,7 +133,7 @@ VAEs remain the default in released models as of late 2026. Know the trade, and 
 
 Two autoencoders trained on the discs, with a latent of just two numbers so that you can see all of it. Each small picture is what the decoder draws for that point on the map. The dots show where real pictures were encoded.
 
-1. With **No rent**, find a place far from any dot and look at what is drawn there.
+1. With **No rent**, click on places far from any dot, starting in the top left corner, and look at what is drawn there.
 2. Switch to **Some rent** and compare the same spot. The dots have moved together and the empty space is gone.
 3. Choose **Too much rent**. Every point gives the same picture.
 
@@ -189,9 +189,9 @@ The encoder outputs eight numbers: four centres and four *log-variances*. The lo
 ### Build 3: The two-part loss
 
 ```python
-def train(kl_weight, steps=2500):
+def train(kl_weight, steps=2500, narrow=4):
     torch.manual_seed(0)
-    gen, model = torch.Generator().manual_seed(1), Autoencoder()
+    gen, model = torch.Generator().manual_seed(1), Autoencoder(narrow)
     opt = torch.optim.Adam(model.parameters(), lr=2e-3)
     for _ in range(steps):
         x = random_discs(128, gen)
@@ -327,9 +327,9 @@ class Autoencoder(nn.Module):
     def encode(self, x):
         return self.enc(x).chunk(2, dim=1)                           # a centre, and the log of a spread squared
 
-def train(kl_weight, steps=2500):
+def train(kl_weight, steps=2500, narrow=4):
     torch.manual_seed(0)
-    gen, model = torch.Generator().manual_seed(1), Autoencoder()
+    gen, model = torch.Generator().manual_seed(1), Autoencoder(narrow)
     opt = torch.optim.Adam(model.parameters(), lr=2e-3)
     for _ in range(steps):
         x = random_discs(128, gen)

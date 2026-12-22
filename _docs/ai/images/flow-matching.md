@@ -112,7 +112,7 @@ Distillation needs a slow model first. A newer line of work trains one-step gene
 
 {% include viz.html type="flow-paths" %}
 
-The dots start as noise on the left picture's cloud and follow the learned direction to the ring. The faint lines are the paths they take.
+The dots start as noise and follow the best possible direction to the ring, worked out by formula. The thin lines are the paths they take.
 
 1. Run **Random pairs** with 30 steps and look at the paths near the start. They all set off for the middle, and then bend.
 2. Now set **Steps** to 2. Each dot follows its first direction far too long.

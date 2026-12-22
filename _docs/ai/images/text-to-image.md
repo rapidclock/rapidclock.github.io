@@ -149,7 +149,6 @@ Two kinds of picture: "red" ones (left cloud) and "blue" ones (right cloud), whi
 1. Set **Guidance** to 1 and run. The samples match the blue cloud, including the part that overlaps with red.
 2. Set it to 3. They leave the overlap. Look at the spread.
 3. Set it to 8. The samples are packed at the far edge, where there is hardly any real blue picture.
-4. Turn on **Only in the middle** and compare the spread at the same guidance.
 
 ## Getting the data ready
 

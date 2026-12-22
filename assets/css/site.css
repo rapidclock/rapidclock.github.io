@@ -2795,6 +2795,12 @@ pre:hover .copy-btn,
 }
 
 .v-cell.is-active rect { stroke: var(--v-active); stroke-width: 2.5; }
+.v-image-border { stroke: var(--v-node-stroke); stroke-width: 1; }
+.v-image.is-active .v-image-border { stroke: var(--v-active); stroke-width: 3; }
+.v-image.is-compare .v-image-border { stroke: var(--v-compare); stroke-width: 3; }
+.v-image.is-done .v-image-border { stroke: var(--v-done); stroke-width: 3; }
+.v-image.is-warn .v-image-border { stroke: var(--v-warn); stroke-width: 3; }
+.v-image.is-muted { opacity: 0.35; }
 .v-cell-label { font: 600 11px var(--font-mono); fill: var(--ink); }
 .v-cell-label.is-strong { fill: var(--surface); }
 

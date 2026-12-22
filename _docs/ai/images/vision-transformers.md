@@ -239,7 +239,7 @@ transformer without positions, 10000 pictures: 81% on new pictures
 transformer without positions, 10000 pictures: 73% on new pictures
 ```
 
-There are only 9 tokens, so attention is cheap, and accuracy on new pictures collapses. One matrix now has to recognise four shapes at every position inside an 8 × 8 square at once. **Objects much smaller than a patch are nearly invisible.** This is why a chatbot misreads small print in a big screenshot.
+There are only 9 tokens, so attention is cheap, and the transformer's accuracy on new pictures drops from 88% to 71%, however much it saw. One matrix now has to recognise four shapes at every position inside an 8 × 8 square at once. **Objects much smaller than a patch are nearly invisible.** This is why a chatbot misreads small print in a big screenshot.
 
 ### Take it further
 
@@ -371,7 +371,7 @@ if __name__ == "__main__":
 - **Attention grows with the fourth power of the side.** Double a picture's width and height, and the scores grow 16-fold. High resolution needs windows, tiles or merged tokens.
 - **The cut is blind.** Patch borders fall wherever they fall, through faces and letters alike.
 - **It needs a pretrained start** for nearly every real project, and it inherits whatever those pictures got wrong.
-- **The toy exaggerates.** Its shapes are a quarter of the picture wide and four patches long at most. Real gaps between the architectures are a few points, not forty.
+- **The toy exaggerates.** It is tiny, trained for seconds and given no altered pictures. Real gaps between the architectures are a few points, not forty.
 
 ## Check yourself
 
