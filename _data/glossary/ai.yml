@@ -16,6 +16,9 @@
   home: /ai/math/gradient-descent/
   auto: false
   definition: "The most widely used optimiser: gradient descent with momentum and a separate, self-adjusting step size for every weight."
+- term: "AdamW"
+  home: /ai/llms/advanced-pre-training/
+  definition: "An optimiser that adapts each weight’s step using past gradients and applies weight decay separately."
 - term: "admissible"
   also: ["admissibles"]
   home: /ai/search/a-star/
@@ -164,6 +167,10 @@
   also: ["chat templates"]
   home: /ai/llms/base-model-to-assistant/
   definition: "The fixed text format, with role markers, in which a conversation is written out for a model."
+- term: "checkpoint"
+  also: ["checkpoints"]
+  home: /ai/llms/model-pre-training/
+  definition: "A saved state of a training run. Resuming exactly also takes optimiser state, random generator states and a position in the data."
 - term: "chunk"
   also: ["chunks"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -214,6 +221,9 @@
   also: ["context windows"]
   home: /ai/neural-networks/embeddings/
   definition: "The stretch of neighbouring words or tokens a model looks at. For an LLM, the maximum amount of text it can take in at once."
+- term: "continued pre-training"
+  home: /ai/llms/advanced-pre-training/
+  definition: "More pre-training from an existing checkpoint, often on a different mix of text."
 - term: "contrast pairs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Prompts that differ only in the one concept being studied."
@@ -242,10 +252,17 @@
   also: ["cross-entropies"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The average surprise when outcomes come from the real world but the probabilities come from your model. The standard loss for classifiers and language models."
+- term: "curriculum"
+  home: /ai/llms/advanced-pre-training/
+  definition: "A plan for how the examples a model trains on change over time."
 - term: "data augmentation"
   also: ["data augmentations"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Making extra training examples by changing existing ones in ways that leave the label unchanged, such as flipping an image."
+- term: "data mixture"
+  also: ["data mixtures"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "The share of training examples or tokens drawn from each source."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -371,6 +388,10 @@
   also: ["fine-tuning", "fine-tunes"]
   home: /ai/llms/gpt-1-2-3/
   definition: "To train an already trained model a little further on a smaller, more specific dataset."
+- term: "FLOP"
+  also: ["FLOPs"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "One floating-point operation, such as adding two floating-point numbers."
 - term: "forget gate"
   also: ["forget gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -582,6 +603,13 @@
   also: ["mean squared errors"]
   home: /ai/ml/linear-regression/
   definition: "The average of the squared differences between predictions and true values."
+- term: "micro-batch"
+  also: ["micro-batches"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "The part of an update processed in one forward and backward pass on a replica."
+- term: "midtraining"
+  home: /ai/llms/advanced-pre-training/
+  definition: "A stage of training a base model on a more targeted mixture before final task training."
 - term: "MinHash"
   home: /ai/llms/training-data/
   definition: "A short signature of a document that lets the overlap between two documents be estimated without comparing them in full."
@@ -626,10 +654,17 @@
   also: ["multi-head attentions"]
   home: /ai/transformers/transformer-architecture/
   definition: "Several attention operations run side by side, each free to look for a different kind of relationship."
+- term: "multi-token prediction"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Training a model to predict several future tokens from each position, often with extra prediction modules."
 - term: "multilayer perceptron"
   also: ["MLP", "multilayer perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "A network of fully connected layers, each followed by an activation function."
+- term: "nat"
+  also: ["nats"]
+  home: /ai/llms/model-pre-training/
+  definition: "A unit of information obtained when the logarithm in a loss or entropy is the natural logarithm."
 - term: "non-saturating loss"
   home: /ai/neural-networks/gans/
   definition: "The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples."
@@ -702,7 +737,7 @@
   definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
 - term: "pretrain"
   also: ["pre-training", "pretraining", "pretrains"]
-  home: /ai/llms/gpt-1-2-3/
+  home: /ai/llms/model-pre-training/
   definition: "To train a model on a very large general dataset first, before adapting it to anything specific."
 - term: "principal component analysis"
   also: ["PCA", "first principal component"]
@@ -782,6 +817,9 @@
   also: ["repetition penalties"]
   home: /ai/transformers/sampling/
   definition: "Lowering the scores of tokens that have already been generated, to stop a model looping."
+- term: "replay"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Mixing examples from an earlier stage back into training to help retain old skills."
 - term: "reranker"
   also: ["rerankers"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -833,6 +871,10 @@
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
   definition: "The attention formula: score each query against every key with a dot product, turn scores into weights with a softmax, and average the values with those weights."
+- term: "scaling law"
+  also: ["scaling laws"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "A relationship fitted to experiments that estimates how performance changes with model size, training data or compute."
 - term: "seed"
   also: ["seeded generator", "seeds"]
   home: /ai/math/numpy/

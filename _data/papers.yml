@@ -3371,3 +3371,41 @@ yao-2022:
   read: |-
     Figure 1 shows the same question attempted four ways: directly, with reasoning only, with actions only, and with both. It is the paper in one picture. Then read Section 2 for the formulation, and the error analysis in Section 3, which is candid about where interleaving does worse, such as getting stuck repeating a search.
   tracks: [ai]
+
+olmo-2025:
+  title: "Olmo 3"
+  authors: "Team Olmo"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2512.13961"
+  why: "Follow a base model from broad pre-training through a targeted mixture and a separate extension to long documents."
+  problem: |-
+    A finished model can solve a programming problem. Did it learn to do that from the first few trillion tokens, from worked solutions late in training or from the final lessons in following instructions? With only the final weights there is no way to rerun the transition that interests you.
+  idea: |-
+    The team released intermediate checkpoints along with the data and training code. Broad pre-training gives way to **midtraining** on a mix aimed at code, maths and general knowledge. They test individual sources cheaply, then try combinations and check how well the resulting models respond to further training.
+
+    A separate stage introduces long documents, including scientific papers. The 7B model spends 50 billion tokens on this stage and the 32B model spends 100 billion. Both extend to about 65,000 tokens of context.
+  impact: |-
+    You can compare stages of the same model and design a different continuation, as in the replay experiment. A comparison between two successive checkpoints still bundles together everything that changed between them.
+  read: |-
+    Sections 3.5 and 3.6 describe the two later stages. Look at Table 13 for what changed in the evaluations.
+  tracks: [ai]
+
+nvidia-2026:
+  title: "Nemotron 3 Super: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning"
+  authors: "NVIDIA"
+  year: 2026
+  venue: "Technical report"
+  url: "https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf"
+  why: "A large pre-training run in four-bit floating point, with a table of exactly which layers needed more precision."
+  problem: |-
+    Smaller numbers let the hardware do more matrix arithmetic in a second. But gradients can be tiny, and rounding many of them to zero could quietly stop part of the network learning. How do you tell whether a long run is healthy?
+  idea: |-
+    Use four-bit floating point for many linear layers. Groups of values share a scale, much as several distances on a map share a scale. The authors also use **stochastic rounding** for gradients. A value a quarter of the way between two representable numbers can round up a quarter of the time and down the rest, preserving its average.
+
+    The team kept some layers in higher precision and monitored the share of weight gradients that were exactly zero. When it rose, they traced the pattern to particular channels in expert layers and examined the sizes of the corresponding weights.
+  impact: |-
+    The report documents a 25-trillion-token run with this recipe. It gives you a diagnostic to add to a smaller trial. The result depends on both the hardware and the choices about where to keep higher precision.
+  read: |-
+    Start with Table 3 in section 2.2. Read Figure 6 alongside the discussion of zero gradients.
+  tracks: [ai]
