@@ -5672,3 +5672,42 @@ hoffman-2014:
   read: |-
     Sections 1 and 2 review Hamiltonian Monte Carlo and are a good short introduction in themselves. Section 3 builds the sampler in stages, from a simple version to the efficient one, and repays slow reading. The experiments show the tuned-by-hand method being matched without tuning.
   tracks: [ai]
+
+gordon-1993:
+  title: "Novel Approach to Nonlinear/Non-Gaussian Bayesian State Estimation"
+  authors: "Neil J. Gordon, David J. Salmond, Adrian F. M. Smith"
+  year: 1993
+  venue: "IEE Proceedings F (Radar and Signal Processing)"
+  url: "https://doi.org/10.1049/ip-f-2.1993.0015"
+  tier: landmark
+  why: "The first working particle filter: adding a resampling step to sequential importance sampling turned an idea that always collapsed into a practical tracker."
+  problem: |-
+    Tracking a moving target from noisy measurements had one exact solution, the Kalman filter, which requires the motion and the measurements to be linear with bell-curve noise. Real radar tracking is neither: a sensor that measures only the bearing of a target, for instance, relates to position through a trigonometric function. Engineers used linearised approximations that could diverge badly. Representing the belief by weighted random samples had been proposed in the 1960s, and it failed in practice because after a few time steps one sample held all the weight.
+  idea: |-
+    Represent the belief about the target's state by a set of equally weighted samples. At each time step, push every sample through the motion model with fresh random noise. When a measurement arrives, weight each sample by the probability of that measurement given the sample's state. Then, the new step: draw a fresh set of samples from the weighted set, with replacement, in proportion to weight, and give them equal weights again. Samples that explain the data multiply and the rest die out.
+
+    The authors called it the bootstrap filter, by analogy with Efron's bootstrap. It needs only the ability to simulate the motion model and to evaluate the measurement probability, with no linearity or bell-curve assumptions. They demonstrated it on bearings-only tracking, where the standard approximate filter failed.
+  impact: |-
+    It started the field of particle filtering and, more broadly, sequential Monte Carlo. Within a decade particle filters were the standard method for robot localisation and mapping, and were in use for target tracking, navigation, econometrics and computer vision. The same resample-and-move pattern now steers the output of large language models towards constraints.
+  read: |-
+    Short and practical, and readable with this page as background. Section 2 states the algorithm in under a page. The bearings-only example shows the comparison with the extended Kalman filter. For a modern treatment, the tutorial by Doucet and Johansen (2009) is the standard reference.
+  tracks: [ai]
+
+loula-2025:
+  title: "Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo"
+  authors: "João Loula, Benjamin LeBrun, Li Du, Ben Lipkin, Clemente Pasti, Gabriel Grand, Tianyu Liu, Yahya Emara, Marjorie Freedman, Jason Eisner, Ryan Cotterell, Vikash Mansinghka, Alexander K. Lew, Tim Vieira, Timothy J. O'Donnell"
+  year: 2025
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2504.13139"
+  why: "Applies particle filtering to text generation: many partial outputs are extended in parallel, weighted by how well they satisfy constraints, and resampled, so the model's effort goes to continuations that can still succeed."
+  problem: |-
+    You often want a language model's output to satisfy a hard requirement: valid SQL for a given schema, code that passes a type check, a molecule that is chemically valid. The common technique, constrained decoding, masks out at each step the tokens that would break the requirement and samples from what remains. That guarantees validity, and it quietly distorts the distribution: the model is steered greedily, one token at a time, and can be led into continuations that are valid so far and unlikely or poor overall. Requirements that can only be checked on longer stretches of output, such as "this partial program runs without error", cannot be expressed as a per-token mask at all.
+  idea: |-
+    Treat constrained generation as inference: the target distribution is the model's own distribution over complete outputs, restricted and reweighted by the constraints. Then sample from it with sequential Monte Carlo. Keep a population of partial outputs, the particles. Extend each by a token, using cheap constraints such as a grammar to propose only valid tokens. Reweight the particles, both to correct for the distortion the masking introduced and to account for more expensive signals, such as running the partial program. Resample, so that particles heading for failure are dropped and promising ones are duplicated.
+
+    The weights are the importance weights of this page, which is what makes the procedure a principled approximation to the intended distribution and not a heuristic search.
+  impact: |-
+    Across four tasks, data-science code, text-to-SQL, goal inference and molecule synthesis, the authors report that small open-source models steered this way outperformed models over eight times larger, and that the gains tracked how well the method approximated the target distribution. It builds on the 2023 paper by Lew and colleagues, *Sequential Monte Carlo Steering of Large Language Models using Probabilistic Programs*, and is a clear instance of a classical Monte Carlo method solving a current problem in language-model engineering.
+  read: |-
+    Readable with this page and the importance sampling page as background, plus some familiarity with how language models generate a token at a time. Sections 2 and 3 set out the target distribution and the algorithm. The experiments section's ablations show what each ingredient, the weight correction and the resampling, contributes.
+  tracks: [ai]

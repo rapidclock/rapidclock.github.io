@@ -280,6 +280,8 @@
       url: /ai/monte-carlo/gibbs-sampling/
     - title: Hamiltonian Monte Carlo
       url: /ai/monte-carlo/hamiltonian-monte-carlo/
+    - title: Particle Filters
+      url: /ai/monte-carlo/particle-filters/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
