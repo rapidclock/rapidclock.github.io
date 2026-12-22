@@ -1,0 +1,73 @@
+{%- comment -%}
+  The Reference view of a tool page, built from _data/nettools/<id>.yml:
+  tasks, a command explainer, options, Linux and macOS differences, exit codes.
+{%- endcomment -%}
+{%- assign t = site.data.nettools[page.tool] -%}
+<div class="prose tool-ref">
+<h2 id="reference">Reference</h2>
+<div class="ref-search" hidden>
+<label for="ref-filter">Filter commands and options</label>
+<input id="ref-filter" type="search" placeholder="a flag, or a word such as size or timeout" autocomplete="off" spellcheck="false" />
+<p class="ref-empty" hidden>Nothing here matches. Clear the box to see everything.</p>
+</div>
+
+<h2 id="i-want-to">I want to</h2>
+<p class="ref-hint" hidden>Select a command to see what each piece of it does.</p>
+{% include tool-tasks.html tool=t id=page.tool %}
+
+<div class="explainer" hidden>
+<h2 id="explain-a-command">Explain a command</h2>
+<p>Paste or type any <code>{{ t.name }}</code> command.</p>
+<input id="explain-input" type="text" value="{{ t.example | escape }}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain" />
+<div id="explain-output" class="explained" aria-live="polite"></div>
+</div>
+
+<h2 id="options">{{ t.options_title | default: "Options" }}</h2>
+{%- if t.options_intro %}{{ t.options_intro | markdownify }}{% endif %}
+{%- assign og = "" %}
+<div class="opts">
+{%- for o in t.options -%}
+{%- if o.group and o.group != og -%}{%- assign og = o.group %}
+<h3 class="opt-group">{{ o.group }}</h3>
+{%- endif -%}
+{%- assign only = o.only | default: "" %}
+<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{{ o.flag | slugify }}{% if only != '' %}-{{ only }}{% endif %}">
+<div class="opt-flag"><code>{{ o.flag | escape }}{% if o.arg %} <var>{{ o.arg | escape }}</var>{% endif %}</code>{% if o.long %}<code class="opt-long">{{ o.long | escape }}</code>{% endif %}{% if only == "linux" %}<span class="os-badge">Linux only</span>{% elsif only == "macos" %}<span class="os-badge">macOS and BSD only</span>{% endif %}</div>
+<div class="opt-does">
+{%- if o.does %}{{ o.does | markdownify }}{% endif -%}
+{%- if o.linux %}<div class="os-linux">{{ o.linux | markdownify }}</div>{% endif -%}
+{%- if o.macos %}<div class="os-macos">{{ o.macos | markdownify }}</div>{% endif -%}
+{%- if o.eg %}<p class="opt-eg"><code>{{ o.eg | escape }}</code></p>{% endif -%}
+</div>
+</div>
+{%- endfor %}
+</div>
+
+{%- if t.differences %}
+<h2 id="linux-and-macos">Linux and macOS side by side</h2>
+<div class="diffs" role="table" aria-label="Differences between the Linux and macOS versions">
+<div class="diff diff-head" role="row"><span role="columnheader">What</span><span role="columnheader">Linux</span><span role="columnheader">macOS and BSD</span></div>
+{%- for d in t.differences %}
+<div class="diff" role="row"><div role="cell" class="diff-what">{{ d.what | markdownify }}</div><div role="cell" data-label="Linux">{{ d.linux | markdownify }}</div><div role="cell" data-label="macOS and BSD">{{ d.macos | markdownify }}</div></div>
+{%- endfor %}
+</div>
+{%- endif -%}
+
+{%- if t.exit %}
+<h2 id="exit-codes">Exit codes for scripts</h2>
+<dl class="exits">
+{%- for e in t.exit %}
+<div><dt><code>{{ e.code }}</code></dt><dd>{{ e.means | markdownify }}</dd></div>
+{%- endfor %}
+</dl>
+{%- endif -%}
+
+{%- if t.see %}
+<h2 id="manuals">Manuals</h2>
+<ul class="tool-manuals">
+{%- for s in t.see %}<li><a href="{{ s.url }}">{{ s.title }}</a></li>{% endfor %}
+</ul>
+{%- endif %}
+<p class="ref-version">{{ t.versions }}</p>
+</div>
+<script type="application/json" id="tool-data">{"name": {{ t.name | jsonify }}, "short": {{ t.short | jsonify }}, "aliases": {{ t.aliases | default: empty | jsonify }}, "options": {{ t.options | jsonify }}, "words": {{ t.words | jsonify }}, "args": {{ t.args | jsonify }}}</script>

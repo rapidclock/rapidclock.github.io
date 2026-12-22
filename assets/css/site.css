@@ -3366,3 +3366,449 @@ body.has-zoom-expanded::before {
     min-width: calc(var(--sidebar-w) - 88px);
   }
 }
+
+/* ================================================================== */
+/* Networking track: tool pages, command reference, numbered output    */
+/* ================================================================== */
+
+/* Linux or macOS: head.html sets data-os before the first paint. Without
+   JavaScript there is no data-os, and both show with their labels. */
+html[data-os="linux"] .os-macos,
+html[data-os="macos"] .os-linux {
+  display: none;
+}
+
+html[data-os] .os-tag {
+  display: none;
+}
+
+.os-tag {
+  font: 500 0.72rem var(--font-sans);
+  color: var(--ink-3);
+  min-width: 3.4rem;
+}
+
+.tool-strip {
+  max-width: var(--measure);
+  margin: 26px 0 0;
+}
+
+.tool-question {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 500;
+}
+
+.tool-question span {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.tool-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 32px;
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+}
+
+.tool-facts dt {
+  color: var(--ink-3);
+}
+
+.tool-facts dd {
+  margin: 0;
+}
+
+.tool-switches {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  max-width: var(--measure);
+  margin: 22px 0 8px;
+  padding: 10px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-m);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+}
+
+.tool-switch button {
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 0.92rem var(--font-sans);
+  cursor: pointer;
+}
+
+.tool-switch button:hover {
+  color: var(--ink);
+}
+
+.tool-switch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(24, 33, 58, 0.14);
+}
+
+.tool-switch-os button {
+  padding: 6px 13px;
+  font-size: 0.86rem;
+}
+
+/* Numbered output: {% include anatomy.html %} */
+.anatomy {
+  margin: 1.4rem 0 1.8rem;
+}
+
+.tool-view .prose > h2,
+.tool-view .prose > h3 {
+  scroll-margin-top: 64px;
+}
+
+.prose .anatomy pre {
+  margin: 0;
+  font-size: 0.8rem;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  line-height: 1.95;
+}
+
+.anatomy-part {
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: var(--v-path-soft);
+  color: inherit;
+  cursor: default;
+}
+
+.anatomy-part sup {
+  margin-left: 3px;
+  font: 600 0.68em var(--font-sans);
+  color: var(--accent);
+  line-height: 0;
+}
+
+.anatomy-part.is-lit {
+  background: var(--v-active-soft);
+  box-shadow: 0 0 0 1.5px var(--v-active);
+}
+
+.anatomy-notes {
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+
+.anatomy-notes ol {
+  margin: 0;
+  padding-left: 1.5rem;
+  columns: 2 22rem;
+  column-gap: 2.4rem;
+}
+
+.anatomy-notes li {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  break-inside: avoid;
+}
+
+.anatomy-notes li::marker {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.anatomy-notes li.is-lit {
+  background: var(--v-active-soft);
+}
+
+.anatomy-notes li p {
+  margin: 0;
+}
+
+/* The reference */
+.tool-ref > #reference {
+  margin-top: 1.6rem;
+}
+
+.ref-search {
+  margin: 1rem 0 0;
+}
+
+.ref-search label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.ref-search input,
+.explainer input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem var(--font-sans);
+}
+
+.explainer input {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: minmax(12rem, 5fr) minmax(0, 7fr);
+  gap: 4px 28px;
+  align-items: start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose .task p {
+  margin: 0;
+}
+
+.prose .task .task-want {
+  padding-top: 7px;
+  line-height: 1.45;
+}
+
+.prose .task .task-note {
+  padding: 3px 0 2px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.prose .task .task-differs {
+  font-size: 0.86rem;
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+.prose .task .task-none {
+  padding-top: 7px;
+  color: var(--ink-3);
+}
+
+.task-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 0;
+}
+
+.task-open {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.prose .task-cmd code {
+  display: block;
+  flex: 1;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--code-bg);
+  color: var(--code-ink);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.prose .task-open:hover code,
+.prose .task-open[aria-expanded="true"] code {
+  border-color: var(--accent);
+}
+
+.task-copy {
+  padding: 4px 9px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 500 0.78rem var(--font-sans);
+  cursor: pointer;
+}
+
+.task-copy:hover {
+  color: var(--accent);
+}
+
+.explained dl {
+  margin: 8px 0 6px;
+}
+
+.explained .piece {
+  display: grid;
+  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+  gap: 2px 14px;
+  padding: 5px 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.explained.is-inline {
+  padding-left: 12px;
+}
+
+.explained dt,
+.explained dd {
+  margin: 0;
+}
+
+.prose .explained dt code {
+  color: var(--accent);
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+}
+
+.explained .is-unknown dd {
+  color: var(--v-warn);
+}
+
+.opt {
+  display: grid;
+  grid-template-columns: minmax(12rem, 3fr) minmax(0, 9fr);
+  gap: 4px 28px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: calc(var(--topbar-h) + 80px);
+}
+
+.opt:target {
+  background: var(--v-active-soft);
+}
+
+.opt-flag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  align-content: start;
+}
+
+.opt-flag code {
+  font-weight: 600;
+}
+
+.opt-flag var {
+  font-weight: 400;
+  color: var(--v-new);
+}
+
+.prose .opt-flag .opt-long {
+  font-weight: 400;
+}
+
+.os-badge {
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.prose .opt-does p {
+  margin: 0;
+}
+
+.prose .opt-does .opt-eg {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.diff {
+  display: grid;
+  grid-template-columns: 2fr 3fr 3fr;
+  gap: 4px 24px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose .diff p {
+  margin: 0;
+}
+
+.diff-head {
+  font-weight: 600;
+  border-bottom-width: 2px;
+}
+
+.diff-what {
+  font-weight: 500;
+}
+
+.exits > div {
+  display: flex;
+  gap: 18px;
+  padding: 6px 0;
+}
+
+.exits dt {
+  min-width: 4rem;
+}
+
+.exits dd,
+.prose .exits p {
+  margin: 0;
+}
+
+.ref-version {
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+@media (max-width: 760px) {
+  .task,
+  .opt,
+  .diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diff-head {
+    display: none;
+  }
+
+  .diff [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.78rem;
+    color: var(--ink-3);
+  }
+
+  .tool-switches {
+    gap: 8px;
+  }
+
+  .tool-switch button {
+    padding: 6px 12px;
+  }
+}

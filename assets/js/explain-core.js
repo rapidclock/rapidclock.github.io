@@ -1,0 +1,180 @@
+// Take a shell command apart and say what each piece does, using a tool's own
+// option list (_data/nettools/<tool>.yml). Pure functions: the page uses them
+// in the browser, and scripts/check_tools.py runs them in Node so that every
+// command printed in a reference can be explained.
+
+/** Split a command into words, keeping quoted parts together. */
+export function tokenise(cmd) {
+  const out = [];
+  let cur = "";
+  let quote = null;
+  let open = false;
+  for (const c of String(cmd)) {
+    if (quote) {
+      cur += c;
+      if (c === quote) quote = null;
+    } else if (c === "'" || c === '"') {
+      quote = c;
+      open = true;
+      cur += c;
+    } else if (/\s/.test(c)) {
+      if (cur || open) out.push(cur);
+      cur = "";
+      open = false;
+    } else cur += c;
+  }
+  if (cur || open) out.push(cur);
+  return out;
+}
+
+const bare = (s) => s.replace(/^(['"])(.*)\1$/s, "$2");
+
+const HELPERS = {
+  sudo: "Run what follows as the administrator (root).",
+  grep: "Keep only the lines that match a pattern.",
+  sort: "Sort the lines.",
+  uniq: "Merge repeated lines.",
+  head: "Keep only the first lines.",
+  tail: "Keep only the last lines.",
+  wc: "Count lines, words or characters.",
+  awk: "Pick out columns from each line.",
+  sed: "Edit the text as it goes past.",
+  cut: "Pick out columns from each line.",
+  less: "Show the output one screen at a time.",
+  watch: "Run the command again and again and show the latest output.",
+  timeout: "Stop the command after this many seconds.",
+  echo: "Print text, which becomes the next command's input.",
+  printf: "Print text, which becomes the next command's input.",
+  tee: "Show the output and save a copy to a file.",
+  xargs: "Turn the lines it receives into arguments for another command.",
+  time: "Report how long the command took.",
+  cat: "Print a file.",
+};
+
+const JOINERS = { "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Then run the next command.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
+
+function meaning(o, os) {
+  return [o.does, o[os]].filter(Boolean).join(" ");
+}
+
+/** Options that exist on this system, by every spelling. */
+function index(tool, os) {
+  const map = new Map();
+  for (const o of tool.options || []) {
+    if (o.only && o.only !== os) continue;
+    const names = [o.flag, o.long].filter(Boolean).flatMap((s) => String(s).split(/,\s*/));
+    for (const n of names) if (!map.has(n)) map.set(n, o);
+  }
+  return map;
+}
+
+/**
+ * Explain a command. Returns [{ text, note, kind, id }] where kind is tool,
+ * option, value, word, arg, helper, join or unknown.
+ */
+export function explain(cmd, tool, os = "linux") {
+  const opts = index(tool, os);
+  const words = (tool.words || []).filter((w) => !w.only || w.only === os).map((w) => ({ ...w, re: new RegExp(`^(?:${w.match})$`) }));
+  const names = [tool.name, ...(tool.aliases || [])];
+  const out = [];
+  const toks = tokenise(cmd);
+  let mode = "start"; // start: a command name comes next. tool: inside ours. other: someone else's
+  let args = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (Object.hasOwn(JOINERS, t)) {
+      out.push({ text: t, note: JOINERS[t], kind: "join" });
+      if (["|", "&&", "||", ";", "&"].includes(t)) mode = "start";
+      else if ([">", ">>", "<"].includes(t) && toks[i + 1]) out.push({ text: toks[++i], note: "The file.", kind: "value" });
+      continue;
+    }
+    if (mode === "start") {
+      if (names.includes(t)) {
+        mode = "tool";
+        args = 0;
+        out.push({ text: t, note: tool.short || `The ${tool.name} command.`, kind: "tool" });
+      } else if (t === "sudo" || t === "time") out.push({ text: t, note: HELPERS[t], kind: "helper" });
+      else if (/^[A-Z_]+=/.test(t)) out.push({ text: t, note: "Set an environment variable for this one command.", kind: "helper" });
+      else {
+        const known = Object.hasOwn(HELPERS, t);
+        // watch and timeout run another command, so keep looking for ours.
+        if (t === "watch" || t === "timeout") {
+          out.push({ text: t, note: HELPERS[t], kind: "helper" });
+          while (toks[i + 1] && !names.includes(toks[i + 1]) && toks[i + 1] !== "sudo") out.push({ text: toks[++i], note: "Setting for " + t + ".", kind: "value" });
+          continue;
+        }
+        out.push({ text: t, note: known ? HELPERS[t] : `Another command, ${t}.`, kind: known ? "helper" : "unknown" });
+        mode = "other";
+      }
+      continue;
+    }
+    if (mode === "other") {
+      const prev = out[out.length - 1];
+      prev.text += ` ${t}`;
+      continue;
+    }
+    // Inside our tool.
+    const direct = opts.get(t);
+    if (direct) {
+      const takes = direct.arg && !direct.optional && toks[i + 1] != null && !Object.hasOwn(JOINERS, toks[i + 1]);
+      out.push({ text: takes ? `${t} ${toks[++i]}` : t, note: meaning(direct, os), kind: "option", id: direct.flag });
+      continue;
+    }
+    if (/^[-+]./.test(t)) {
+      const eq = t.match(/^(--?[\w-]+|\+\w+)=(.*)$/s);
+      if (eq && (opts.has(eq[1]) || opts.has(`${eq[1]}=`))) {
+        const o = opts.get(eq[1]) || opts.get(`${eq[1]}=`);
+        out.push({ text: t, note: meaning(o, os), kind: "option", id: o.flag });
+        continue;
+      }
+      const glued = cluster(t, opts, toks[i + 1]);
+      if (glued) {
+        for (const g of glued.parts) out.push({ text: g.text, note: meaning(g.o, os), kind: "option", id: g.o.flag });
+        if (glued.next) i++;
+        continue;
+      }
+    }
+    const w = words.find((x) => x.re.test(bare(t)));
+    if (w) {
+      const takes = w.arg && toks[i + 1] != null && !Object.hasOwn(JOINERS, toks[i + 1]);
+      out.push({ text: takes ? `${t} ${toks[++i]}` : t, note: meaning(w, os), kind: "word" });
+      continue;
+    }
+    if (/^-./.test(t)) {
+      const other = (tool.options || []).find((o) => o.flag === t && o.only && o.only !== os);
+      out.push({ text: t, note: other ? `Not in the ${os === "linux" ? "Linux" : "macOS"} version. It belongs to the other one.` : "Not in this reference. Check the manual.", kind: "unknown" });
+      continue;
+    }
+    const a = tool.args || [];
+    const note = a[Math.min(args, a.length - 1)];
+    args++;
+    out.push({ text: t, note: note || "An argument.", kind: note ? "arg" : "unknown" });
+  }
+  return out;
+}
+
+/** -nni eth0, -c5: several one-letter options in one word. */
+function cluster(t, opts, next) {
+  if (!/^-[A-Za-z0-9]/.test(t)) return null;
+  const parts = [];
+  for (let k = 1; k < t.length; k++) {
+    const o = opts.get(`-${t[k]}`);
+    if (!o) return null;
+    if (o.arg && !o.optional) {
+      const rest = t.slice(k + 1);
+      if (rest) parts.push({ text: `-${t[k]}${rest}`, o });
+      else if (next != null) return parts.push({ text: `-${t[k]} ${next}`, o }), { parts, next: true };
+      else parts.push({ text: `-${t[k]}`, o });
+      return { parts, next: false };
+    }
+    // -nn, -vvv: a letter repeated on purpose is its own entry when documented.
+    let run = 1;
+    while (t[k + run] === t[k]) run++;
+    const multi = run > 1 && opts.get(`-${t[k].repeat(run)}`);
+    if (multi) {
+      parts.push({ text: `-${t[k].repeat(run)}`, o: multi });
+      k += run - 1;
+    } else parts.push({ text: `-${t[k]}`, o });
+  }
+  return { parts, next: false };
+}

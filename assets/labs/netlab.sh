@@ -1,0 +1,450 @@
+#!/usr/bin/env bash
+# netlab: a small office, two internet providers and a data centre, on one
+# Linux machine. Every "computer" is a network namespace: it has its own
+# interfaces, addresses, routes and firewall, and shares nothing else.
+#
+#   sudo ./netlab.sh up                build the network
+#   sudo ./netlab.sh map               draw it
+#   sudo ./netlab.sh run laptop CMD    run one command on a machine
+#   sudo ./netlab.sh shell laptop      open a shell on a machine
+#   sudo ./netlab.sh break             hide a random fault for you to find
+#   sudo ./netlab.sh break mtu         cause a fault by name (list: faults)
+#   sudo ./netlab.sh reveal            say what is broken
+#   sudo ./netlab.sh fix               put everything back
+#   sudo ./netlab.sh down              remove the network
+#
+# Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
+# It touches nothing outside its namespaces, /run/netlab and /etc/netns.
+# On a Mac, run it inside any Linux virtual machine.
+set -euo pipefail
+
+RUN=/run/netlab
+HOSTS="laptop desk phone files gw isp1 isp2 web dns"
+SWITCHES="sw1 sw2 sw3"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'netlab: %s\n' "$*" >&2; exit 1; }
+on() { local ns=$1; shift; ip netns exec "$ns" "$@"; }
+
+# ---------------------------------------------------------------- cables
+
+# cable A IF_A MAC_A  B IF_B MAC_B: a virtual cable between two machines.
+cable() {
+  ip link add "nl-a" type veth peer name "nl-b"
+  ip link set "nl-a" netns "$1" name "$2"
+  ip link set "nl-b" netns "$4" name "$5"
+  [ "$3" = - ] || ip -n "$1" link set "$2" address "$3"
+  [ "$6" = - ] || ip -n "$4" link set "$5" address "$6"
+}
+
+# plug HOST IF MAC SWITCH: a cable from a machine to a port on a switch.
+# The port is named after the machine at the other end.
+plug() {
+  cable "$1" "$2" "$3" "$4" "$1" -
+  ip -n "$4" link set "$1" master br0 up
+}
+
+# address HOST IF V4 V6: turn an interface on and give it its addresses.
+address() {
+  ip -n "$1" link set "$2" up
+  ip -n "$1" address add "$3" dev "$2"
+  ip -n "$1" address add "$4" dev "$2" nodad
+}
+
+build_network() {
+  local h
+  for h in $HOSTS $SWITCHES; do
+    ip netns add "$h"
+    ip -n "$h" link set lo up
+    on "$h" sysctl -qw net.ipv6.conf.all.accept_ra=0 net.ipv6.conf.default.accept_ra=0
+  done
+  for h in $SWITCHES; do
+    # A plain learning switch: no addresses of its own, no spanning tree.
+    ip -n "$h" link add br0 type bridge stp_state 0 mcast_snooping 0
+    ip -n "$h" link set br0 up
+  done
+
+  # The office. Desks on one network, the file server on another.
+  plug laptop eth0 02:00:00:00:10:20 sw1
+  plug desk   eth0 02:00:00:00:10:30 sw1
+  plug phone  eth0 02:00:00:00:10:40 sw1
+  plug gw     eth0 02:00:00:00:10:01 sw1
+  plug files  eth0 02:00:00:00:20:05 sw2
+  plug gw     eth1 02:00:00:00:20:01 sw2
+  address laptop eth0 192.168.10.20/24 2001:db8:10::20/64
+  address desk   eth0 192.168.10.30/24 2001:db8:10::30/64
+  address gw     eth0 192.168.10.1/24  2001:db8:10::1/64
+  address files  eth0 192.168.20.5/24  2001:db8:20::5/64
+  address gw     eth1 192.168.20.1/24  2001:db8:20::1/64
+  # The phone has just walked in: its cable is in but its interface is off.
+
+  # The access line, and the link between the two providers.
+  cable gw eth2 02:00:00:00:71:02 isp1 eth0 02:00:00:00:71:01
+  address gw   eth2 203.0.113.2/29 2001:db8:ff::2/64
+  address isp1 eth0 203.0.113.1/29 2001:db8:ff::1/64
+  cable isp1 eth1 02:00:00:00:51:01 isp2 eth0 02:00:00:00:51:02
+  address isp1 eth1 198.51.100.1/30 2001:db8:fe::1/64
+  address isp2 eth0 198.51.100.2/30 2001:db8:fe::2/64
+
+  # The data centre.
+  plug isp2 eth1 02:00:00:00:02:01 sw3
+  plug web  eth0 02:00:00:00:02:80 sw3
+  plug dns  eth0 02:00:00:00:02:53 sw3
+  address isp2 eth1 192.0.2.1/24   2001:db8:80::1/64
+  address web  eth0 192.0.2.80/24  2001:db8:80::80/64
+  address dns  eth0 192.0.2.53/24  2001:db8:80::53/64
+  for h in 101 102 103; do ip -n dns address add "192.0.2.$h/24" dev eth0; done
+
+  # Routes. A host needs its own network and one way out. A router needs more.
+  for h in laptop desk; do
+    ip -n $h route add default via 192.168.10.1
+    ip -n $h -6 route add default via 2001:db8:10::1
+  done
+  ip -n files route add default via 192.168.20.1
+  ip -n files -6 route add default via 2001:db8:20::1
+  ip -n gw route add default via 203.0.113.1
+  ip -n gw -6 route add default via 2001:db8:ff::1
+  ip -n isp1 route add 192.0.2.0/24 via 198.51.100.2
+  ip -n isp1 -6 route add 2001:db8:80::/64 via 2001:db8:fe::2
+  ip -n isp1 -6 route add 2001:db8:10::/64 via 2001:db8:ff::2
+  ip -n isp1 -6 route add 2001:db8:20::/64 via 2001:db8:ff::2
+  # isp2 knows the office's public block. Nobody outside knows 192.168.x.x.
+  ip -n isp2 route add 203.0.113.0/29 via 198.51.100.1
+  ip -n isp2 -6 route add default via 2001:db8:fe::1
+  for h in web dns; do
+    ip -n $h route add default via 192.0.2.1
+    ip -n $h -6 route add default via 2001:db8:80::1
+  done
+  for h in gw isp1 isp2; do
+    on $h sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
+  done
+
+  # Distance and speed. The access line is 50 Mbit/s and 2 ms each way; the
+  # providers are 9 ms apart. Needs the netem module; without it, no delay.
+  ip netns exec gw   tc qdisc add dev eth2 root netem delay 2ms rate 50mbit limit 200 2>/dev/null || true
+  ip netns exec isp1 tc qdisc add dev eth0 root netem delay 2ms rate 50mbit limit 200 2>/dev/null || true
+  ip netns exec isp1 tc qdisc add dev eth1 root netem delay 9ms limit 1000 2>/dev/null || true
+  ip netns exec isp2 tc qdisc add dev eth0 root netem delay 9ms limit 1000 2>/dev/null || true
+}
+
+# -------------------------------------------------------------- firewall
+
+build_firewall() {
+  on gw nft -f - <<'NFT'
+table inet filter {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iifname { "eth0", "eth1" } accept
+    meta l4proto ipv6-icmp accept
+    limit rate 5/second log prefix "gw-drop: "
+  }
+}
+table ip nat {
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    ip saddr 192.168.0.0/16 oifname "eth2" masquerade
+  }
+}
+NFT
+}
+
+# -------------------------------------------------------------- services
+
+start_services() {
+  local h
+  for h in $HOSTS; do
+    mkdir -p "/etc/netns/$h"
+    printf '127.0.0.1 localhost\n::1 localhost\n' > "/etc/netns/$h/hosts"
+  done
+  # The office uses its router as DNS server; the router asks the real one.
+  for h in laptop desk; do printf 'nameserver 192.168.10.1\nsearch harbor.internal\n' > "/etc/netns/$h/resolv.conf"; done
+  printf 'nameserver 192.168.20.1\nsearch harbor.internal\n' > /etc/netns/files/resolv.conf
+  : > /etc/netns/phone/resolv.conf
+  for h in gw isp1 isp2 web dns; do printf 'nameserver 192.0.2.53\n' > "/etc/netns/$h/resolv.conf"; done
+
+  start_dns
+  start_router_services
+  start_web
+  start_ssh
+}
+
+start_dns() {
+  command -v named >/dev/null || { say "named (bind9) is not installed: no DNS in the lab"; return; }
+  mkdir -p $RUN/named
+  # One program plays four servers, told apart by the address you ask:
+  # .53 the resolver, .101 the root, .102 the "example" registry, .103 ours.
+  cat > $RUN/named/root.zone <<'Z'
+$TTL 86400
+.                 IN SOA a.root.example. hostmaster.example. 2026120101 1800 900 604800 86400
+.                 IN NS  a.root.example.
+a.root.example.   IN A   192.0.2.101
+example.          IN NS  a.nic.example.
+a.nic.example.    IN A   192.0.2.102
+Z
+  cat > $RUN/named/example.zone <<'Z'
+$TTL 86400
+example.          IN SOA a.nic.example. hostmaster.example. 2026120101 1800 900 604800 900
+example.          IN NS  a.nic.example.
+a.nic.example.    IN A   192.0.2.102
+harbor.example.   IN NS  ns1.harbor.example.
+ns1.harbor.example. IN A 192.0.2.103
+Z
+  cat > $RUN/named/harbor.zone <<'Z'
+$TTL 300
+@       IN SOA ns1 hostmaster 2026120101 3600 900 604800 60
+@       IN NS  ns1
+@       IN A   192.0.2.80
+@       IN MX  10 mail
+@       IN TXT "v=spf1 mx -all"
+@       IN CAA 0 issue "ca.example"
+ns1     IN A   192.0.2.103
+web     IN A   192.0.2.80
+web     IN AAAA 2001:db8:80::80
+www     IN CNAME web
+mail    IN A   192.0.2.80
+api     60 IN A 192.0.2.80
+_ssh._tcp IN SRV 10 5 22 web
+Z
+  cat > $RUN/named/reverse.zone <<'Z'
+$TTL 3600
+@       IN SOA ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
+@       IN NS  ns1.harbor.example.
+1       IN PTR edge.isp2.example.
+53      IN PTR resolver.isp2.example.
+80      IN PTR web.harbor.example.
+Z
+  printf '.  3600000 IN NS a.root.example.\na.root.example. 3600000 IN A 192.0.2.101\n' > $RUN/named/hints
+  cat > $RUN/named/named.conf <<C
+options { directory "$RUN/named"; pid-file "$RUN/named/pid"; session-keyfile "$RUN/named/key";
+  listen-on { any; }; listen-on-v6 { any; }; dnssec-validation no; allow-query { any; };
+  minimal-responses no-auth-recursive; empty-zones-enable no; query-source address 192.0.2.53; };
+controls { };
+view root     { match-destinations { 192.0.2.101; }; recursion no; zone "."       { type primary; file "root.zone"; }; };
+view registry { match-destinations { 192.0.2.102; }; recursion no; zone "example" { type primary; file "example.zone"; }; };
+view harbor   { match-destinations { 192.0.2.103; }; recursion no; zone "harbor.example" { type primary; file "harbor.zone"; allow-transfer { none; }; }; };
+view resolver { match-destinations { any; }; recursion yes; allow-recursion { any; };
+  zone "." { type hint; file "hints"; };
+  zone "2.0.192.in-addr.arpa" { type primary; file "reverse.zone"; }; };
+C
+  on dns named -c $RUN/named/named.conf >/dev/null 2>&1 || say "named did not start"
+}
+
+start_router_services() {
+  command -v dnsmasq >/dev/null || { say "dnsmasq is not installed: no DHCP in the office"; return; }
+  cat > $RUN/dnsmasq.conf <<C
+no-resolv
+no-hosts
+server=192.0.2.53
+interface=eth0,eth1
+bind-interfaces
+domain=harbor.internal
+local=/harbor.internal/
+host-record=files.harbor.internal,192.168.20.5,2001:db8:20::5
+host-record=gw.harbor.internal,192.168.10.1
+dhcp-range=192.168.10.100,192.168.10.150,255.255.255.0,1h
+dhcp-option=option:router,192.168.10.1
+dhcp-option=option:dns-server,192.168.10.1
+dhcp-range=2001:db8:10::,ra-stateless,64,1h
+enable-ra
+dhcp-leasefile=$RUN/leases
+pid-file=$RUN/dnsmasq.pid
+log-facility=$RUN/dnsmasq.log
+log-dhcp
+C
+  on gw dnsmasq -C $RUN/dnsmasq.conf || say "dnsmasq did not start"
+}
+
+start_web() {
+  mkdir -p $RUN/www $RUN/tls $RUN/nginx
+  say "<h1>Harbor</h1>" > $RUN/www/index.html
+  head -c 20000000 /dev/zero > $RUN/www/big.bin
+  if [ ! -f $RUN/tls/site.crt ]; then
+    (cd $RUN/tls
+     openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Harbor Lab CA" -keyout ca.key -out ca.crt
+     openssl req -newkey rsa:2048 -nodes -subj "/CN=www.harbor.example" -keyout site.key -out site.csr
+     printf 'subjectAltName=DNS:www.harbor.example,DNS:harbor.example,DNS:web.harbor.example\n' > san
+     openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 90 -extfile san -out site.crt) >/dev/null 2>&1
+  fi
+  web_config "listen 80; listen [::]:80; listen 443 ssl; listen [::]:443 ssl;" site.crt
+  command -v nginx >/dev/null || { say "nginx is not installed: no web server in the lab"; return; }
+  on web nginx -c $RUN/nginx.conf >/dev/null 2>&1 || say "nginx did not start"
+}
+
+# web_config LISTEN CERT: write the web server's configuration.
+web_config() {
+  cat > $RUN/nginx.conf <<C
+user root;
+pid $RUN/nginx.pid;
+error_log $RUN/nginx/error.log;
+events { }
+http {
+  access_log $RUN/nginx/access.log;
+  client_body_temp_path $RUN/nginx; proxy_temp_path $RUN/nginx; fastcgi_temp_path $RUN/nginx;
+  uwsgi_temp_path $RUN/nginx; scgi_temp_path $RUN/nginx;
+  server {
+    $1
+    http2 on;
+    server_name www.harbor.example harbor.example;
+    ssl_certificate $RUN/tls/$2; ssl_certificate_key $RUN/tls/site.key;
+    root $RUN/www;
+    location = /old { return 301 /; }
+    location = /api/health { default_type application/json; return 200 '{"ok":true}\n'; }
+  }
+}
+C
+  # nginx before 1.25.1 spells HTTP/2 as part of "listen".
+  if ! nginx -t -c $RUN/nginx.conf >/dev/null 2>&1; then
+    sed -i -e '/http2 on;/d' -e 's/ssl;/ssl http2;/g' $RUN/nginx.conf
+  fi
+}
+
+start_ssh() {
+  local sshd; sshd=$(command -v sshd || true)
+  [ -n "$sshd" ] || return 0
+  mkdir -p /run/sshd $RUN/ssh
+  [ -f $RUN/ssh/host ] || ssh-keygen -q -t ed25519 -N '' -C files -f $RUN/ssh/host
+  [ -f $RUN/ssh/id ] || ssh-keygen -q -t ed25519 -N '' -C laptop -f $RUN/ssh/id
+  cp $RUN/ssh/id.pub $RUN/ssh/authorized
+  chmod 600 $RUN/ssh/authorized
+  on files "$sshd" -o HostKey=$RUN/ssh/host -o AuthorizedKeysFile=$RUN/ssh/authorized -o StrictModes=no \
+    -o PermitRootLogin=yes -o PidFile=$RUN/ssh/pid -E $RUN/ssh/log
+}
+
+# ---------------------------------------------------------------- faults
+
+FAULTS="mask gateway resolver duplicate-ip firewall service-down localhost-only no-nat return-route mtu loss slow-line stale-arp ipv6-only-broken loop wrong-record expired-cert dns-drop"
+
+fault() {
+  case $1 in
+    mask)            ip -n laptop address flush dev eth0 scope global
+                     ip -n laptop address add 192.168.10.20/16 dev eth0
+                     ip -n laptop route add default via 192.168.10.1 ;;
+    gateway)         ip -n laptop route replace default via 192.168.10.254 ;;
+    resolver)        printf 'nameserver 192.168.10.53\n' > /etc/netns/laptop/resolv.conf ;;
+    duplicate-ip)    ip -n phone link set eth0 up; ip -n phone address add 192.168.10.30/24 dev eth0
+                     ip -n phone route add default via 192.168.10.1 ;;
+    firewall)        on gw nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 drop ;;
+    service-down)    kill "$(cat $RUN/nginx.pid)" ;;
+    localhost-only)  kill "$(cat $RUN/nginx.pid)"; sleep 0.5
+                     web_config "listen 127.0.0.1:80; listen 127.0.0.1:443 ssl;" site.crt
+                     on web nginx -c $RUN/nginx.conf >/dev/null 2>&1 ;;
+    no-nat)          on gw nft flush table ip nat ;;
+    return-route)    ip -n isp2 route del 203.0.113.0/29 ;;
+    mtu)             ip -n isp1 link set eth1 mtu 1400; ip -n isp2 link set eth0 mtu 1400
+                     on isp1 nft -f - <<'N'
+table ip hide { chain out { type filter hook output priority 0; icmp type destination-unreachable icmp code frag-needed drop; }; }
+N
+                     on isp2 nft -f - <<'N'
+table ip hide { chain out { type filter hook output priority 0; icmp type destination-unreachable icmp code frag-needed drop; }; }
+N
+                     ;;
+    loss)            on isp1 tc qdisc replace dev eth1 root netem delay 9ms loss 4% limit 1000
+                     on isp2 tc qdisc replace dev eth0 root netem delay 9ms loss 4% limit 1000 ;;
+    slow-line)       on isp1 tc qdisc replace dev eth0 root netem delay 2ms rate 4mbit limit 400 ;;
+    stale-arp)       ip -n laptop neighbour replace 192.168.10.1 lladdr 02:00:00:00:10:99 dev eth0 nud permanent ;;
+    ipv6-only-broken) ip -n isp1 -6 route replace blackhole 2001:db8:80::/64 ;;
+    loop)            ip -n isp2 route replace 192.0.2.80/32 via 198.51.100.1 ;;
+    wrong-record)    sed -i 's/^web     IN A .*/web     IN A   192.0.2.88/' $RUN/named/harbor.zone
+                     kill "$(cat $RUN/named/pid)"; sleep 1; on dns named -c $RUN/named/named.conf ;;
+    expired-cert)    (cd $RUN/tls && openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -CAcreateserial -extfile san \
+                       -not_before 20260101000000Z -not_after 20260401000000Z -out old.crt 2>/dev/null ||
+                      openssl ca -version >/dev/null 2>&1) || true
+                     [ -s $RUN/tls/old.crt ] || die "this openssl cannot back-date a certificate"
+                     sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; on web nginx -c $RUN/nginx.conf -s reload ;;
+    dns-drop)        on gw nft insert rule inet filter forward udp dport 53 drop
+                     on gw nft -f - <<'N'
+table inet block { chain out { type filter hook output priority 0; udp dport 53 oifname "eth2" drop; }; }
+N
+                     ;;
+    *)               die "no fault called '$1'. Try: $FAULTS" ;;
+  esac
+  printf '%s\n' "$1" > $RUN/fault
+}
+
+explain() {
+  case $1 in
+    mask)            say "The laptop's prefix is /16 instead of /24, so it thinks the file server is a neighbour and never uses the router." ;;
+    gateway)         say "The laptop's default gateway is 192.168.10.254, where nothing lives." ;;
+    resolver)        say "The laptop asks 192.168.10.53 for names, and nothing answers there." ;;
+    duplicate-ip)    say "The phone has taken 192.168.10.30, which is the desk's address." ;;
+    firewall)        say "The office router silently drops traffic to the web server's port 443." ;;
+    service-down)    say "The web server program is not running." ;;
+    localhost-only)  say "The web server listens on 127.0.0.1 only, so nobody outside the machine can reach it." ;;
+    no-nat)          say "The office router stopped translating addresses, so replies have nowhere to go." ;;
+    return-route)    say "The second provider lost its route back to the office's public block." ;;
+    mtu)             say "The providers' link carries only 1400-byte packets and the ICMP message that says so is filtered." ;;
+    loss)            say "The providers' link loses 4% of packets in each direction." ;;
+    slow-line)       say "The access line is down to 4 Mbit/s with a deep queue in front of it." ;;
+    stale-arp)       say "The laptop has a permanent, wrong hardware address for its router." ;;
+    ipv6-only-broken) say "The first provider throws away IPv6 traffic to the data centre. IPv4 is fine." ;;
+    loop)            say "The second provider sends the web server's traffic back to the first: a routing loop." ;;
+    wrong-record)    say "The name web.harbor.example points at 192.0.2.88, where nothing lives." ;;
+    expired-cert)    say "The web server is using a certificate that has expired." ;;
+    dns-drop)        say "The office router drops DNS traffic going out to the internet." ;;
+  esac
+}
+
+# --------------------------------------------------------------- commands
+
+map() {
+  cat <<'M'
+  OFFICE                                      INTERNET                  DATA CENTRE
+
+  laptop .20 --+
+  desk   .30 --+-- sw1 ----+
+  phone  dhcp -+           | eth0 .1
+      192.168.10.0/24      |
+                           gw ------------ isp1 ------------ isp2 -- sw3 --+-- web .80
+      192.168.20.0/24      |   .2       .1      .1        .2   .1          +-- dns .53
+                           | eth1 .1                              192.0.2.0/24
+  files  .5 ------ sw2 ----+  203.0.113.0/29    198.51.100.0/30
+
+  IPv6: office 2001:db8:10::/64 and 2001:db8:20::/64, data centre 2001:db8:80::/64
+M
+}
+
+up() {
+  [ ! -e $RUN/up ] || die "already up (use: fix, or down)"
+  mkdir -p $RUN
+  build_network
+  build_firewall
+  start_services
+  touch $RUN/up
+  say "The lab is up. Try: $0 run laptop ping -c 3 web.harbor.example"
+}
+
+down() {
+  local h p
+  for h in $HOSTS $SWITCHES; do
+    for p in $(ip netns pids "$h" 2>/dev/null); do kill "$p" 2>/dev/null || true; done
+  done
+  sleep 0.3
+  for h in $HOSTS $SWITCHES; do
+    ip netns del "$h" 2>/dev/null || true
+    rm -rf "/etc/netns/$h"
+  done
+  rmdir /etc/netns 2>/dev/null || true
+  rm -rf $RUN
+}
+
+[ "$(id -u)" = 0 ] || die "run it with sudo: it creates network interfaces"
+cmd=${1:-help}; [ $# = 0 ] || shift
+case $cmd in
+  up)     up ;;
+  down)   down; say "The lab is gone." ;;
+  fix)    down; up ;;
+  map)    map ;;
+  run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; exec ip netns exec "$h" "$@" ;;
+  shell)  [ $# = 1 ] || die "usage: shell MACHINE"; PS1="$1# " exec ip netns exec "$1" bash --norc ;;
+  faults) for f in $FAULTS; do say "$f"; done ;;
+  break)  [ -e $RUN/up ] || die "build the lab first: up"
+          [ ! -e $RUN/fault ] || die "something is already broken. Find it, then: fix"
+          if [ $# = 0 ]; then
+            # shellcheck disable=SC2086
+            fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop. When you know: reveal"
+          else fault "$1"; explain "$1"; fi ;;
+  reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
+  *)      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac
