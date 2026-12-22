@@ -406,7 +406,7 @@ The judge names the garment, and simple arithmetic names the colour. No large mo
 
 **Break it on purpose.** Give the captions to the wrong pictures. In `flow_loss`, shuffle them:
 
-```python
+```text
     text = text * (torch.rand(len(z), 1, device=z.device) > .1)      # before
     text = text[torch.randperm(len(text))]                           # after
 ```

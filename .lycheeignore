@@ -26,3 +26,5 @@ http://localhost
 ^https://mitpress\.mit\.edu/
 # Rich Sutton's site (The Bitter Lesson) intermittently times out from CI runners.
 ^https?://www\.incompleteideas\.net/
+# Photo credits of the vision-language project: Flickr turns away automated visitors, and photographers may take a page down.
+^https://www\.flickr\.com/photos/
