@@ -4315,3 +4315,60 @@ eckhardt-1987:
   read: |-
     Eleven pages for a general reader. Figure 2 shows the decisions that make up one neutron's history, and Figure 4 illustrates acceptance-rejection; both are worth a look before [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/).
   tracks: [ai]
+
+marsaglia-1968:
+  title: "Random Numbers Fall Mainly in the Planes"
+  authors: "George Marsaglia"
+  year: 1968
+  venue: "Proceedings of the National Academy of Sciences"
+  url: "https://doi.org/10.1073/pnas.61.1.25"
+  why: "The four-page proof that every multiply-and-remainder generator puts its points on a limited number of parallel planes, however carefully its constants are chosen."
+  problem: |-
+    By the late 1960s nearly every computer produced its random numbers the same way: multiply the last number by a constant and keep the remainder after dividing by a large modulus. These generators passed the tests of the day, which looked at single values and sometimes at pairs. People used them to place points in many dimensions and assumed the points filled the space.
+  idea: |-
+    They do not. Take successive outputs n at a time as the coordinates of a point in an n-dimensional cube. Marsaglia shows that all such points lie on a small family of parallel, evenly spaced planes, and that the number of planes is at most the n-th root of n! times the modulus. For a modulus of 2^32 that is fewer than 2,953 planes for triples, 566 for points in four dimensions and only 41 in ten dimensions.
+
+    The bound holds for every multiplier. A bad multiplier does far worse than the bound: RANDU, the generator on this page, manages 15 planes in three dimensions.
+  impact: |-
+    The paper turned a vague unease into a measurable defect. It led to the spectral test, which scores a multiplier by how far apart its planes are and became the standard way to choose constants, and it is the reason modern generators carry a much larger state and scramble their output. It also made Marsaglia the field's leading critic: his later Diehard test suite was the forerunner of today's batteries.
+  read: |-
+    Four pages. The statement of the theorem and the table of plane counts on the first page are the whole message. The proof that follows is short but uses the geometry of lattices, and can be skipped.
+  tracks: [ai]
+
+oneill-2014:
+  title: "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation"
+  authors: "Melissa E. O'Neill"
+  year: 2014
+  venue: "Harvey Mudd College technical report HMC-CS-2014-0905"
+  url: "https://www.pcg-random.org/paper.html"
+  why: "The design behind NumPy's default generator: keep the simple multiply-and-add state, and repair its weak output with a small scrambling step."
+  problem: |-
+    Generators in wide use each gave something up. The multiply-and-add kind was tiny and fast but had weak low digits and failed statistical tests. The Mersenne Twister had an enormous period but needed 2.5 kilobytes of state, was slow to start well from a poor seed, and still failed some tests. Cryptographic generators passed everything and were slower than simulations wanted.
+  idea: |-
+    Keep the multiply-and-add state, because it is fast, small and well understood, and stop returning it directly. Pass it through an output function that is cheap and hard to see through. The paper builds these functions from shifts, exclusive-ors and rotations, with one distinctive move: the highest digits of the state, which are its best, decide how the rest are shifted or rotated. The paper calls this a permutation function on the state, and the family is named for it: permuted congruential generator.
+
+    The paper also proposes a way to compare generators: shrink each design to small state sizes and find the smallest size at which it still passes the test batteries. A design that passes with little state to spare is closer to failing than one that passes with room in hand.
+  impact: |-
+    NumPy adopted the 128-bit member of the family, PCG64, as the generator behind `default_rng()` in 2019, and versions are available for most languages. The paper was never published in a journal and its claims have been argued over, in particular by the authors of the competing xoshiro family. Both families pass the standard batteries, and the argument is a useful reminder that generator quality is judged by testing, not proved.
+  read: |-
+    Long for what it says, but written to be read by non-specialists. Section 2 surveys what is wrong with existing generators. Sections 4 and 5 build the output functions step by step, and the half-page of code for PCG32 is the same dozen lines as on this page.
+  tracks: [ai]
+
+salmon-2011:
+  title: "Parallel Random Numbers: As Easy as 1, 2, 3"
+  authors: "John K. Salmon, Mark A. Moraes, Ron O. Dror, David E. Shaw"
+  year: 2011
+  venue: "SC '11: International Conference for High Performance Computing, Networking, Storage and Analysis"
+  url: "https://doi.org/10.1145/2063384.2063405"
+  why: "Introduced counter-based generators, where the n-th random number is computed directly from n. They are the default in JAX and TensorFlow."
+  problem: |-
+    A conventional generator is a chain: each number comes from the state left by the one before. On one processor that is fine. On thousands of processors or GPU threads it is awkward, because every thread needs its own stream, the streams must not overlap, and the state has to be stored, handed around and kept in step with the work.
+  idea: |-
+    Drop the chain. Take a function that thoroughly scrambles its input, the kind used as a building block in encryption, and apply it to a counter: the first random number is the scramble of 1, the second the scramble of 2, and so on. A second input, the key, selects the stream. There is no state to carry: any thread can compute any number of any stream at any time, from the key and the position alone.
+
+    Full-strength encryption functions are slower than necessary, since a simulation needs statistical quality and not secrecy. The authors weaken them deliberately and test at each step. Threefry is a cut-down version of the Threefish cipher, and Philox is a new design built on multiplication. Both pass the BigCrush battery, and both run as fast as conventional generators.
+  impact: |-
+    Counter-based generators became the standard answer for massively parallel computation. JAX builds its whole random-number interface on Threefry, with explicit keys that the programmer splits and passes around. TensorFlow uses Philox, and NumPy offers Philox as an alternative to its default. The authors' own use was molecular dynamics on the Anton supercomputer, where the random force on each atom at each time step is computed from the atom's number and the step number.
+  read: |-
+    Sections 1 and 2 make the argument and need no background. Section 3 describes the generators, and Section 4 the testing. The title's "1, 2, 3" is the counter.
+  tracks: [ai]

@@ -254,6 +254,8 @@
       url: /ai/monte-carlo/estimating-by-sampling/
     - title: How Wrong Is the Estimate
       url: /ai/monte-carlo/error-and-sample-size/
+    - title: Where Random Numbers Come From
+      url: /ai/monte-carlo/random-numbers/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
