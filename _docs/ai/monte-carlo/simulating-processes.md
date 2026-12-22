@@ -55,6 +55,8 @@ where *z* is a fresh standard normal draw at every step.
 
 The trend term is multiplied by *dt*: half the time, half the trend. The noise term is multiplied by $$\sqrt{dt}$$, and Step 1 is the reason. Random contributions add up as the square root of time, so a step of length *dt* must contribute a spread of √dt. Then two half-steps have the same total variance as one full step, and the result does not depend on how finely you chop time. A random walk with infinitely fine steps is called **Brownian motion**, and this recipe for stepping it forward is the **Euler-Maruyama method**.
 
+The trend and the noise need not be constants. Both may depend on the current value of *x*, and that is where the method earns its keep. A quantity that is pulled back towards a target of 300 has trend = 0.1 × (300 − x): the further it strays, the harder the pull. A quantity that grows in proportion to its size has trend = 0.02 × x. Recompute them from the current *x* at every step.
+
 Example: a disk holds 300 GB of a 500 GB limit. Usage grows by 2 GB a day on average, with day-to-day noise of 10 GB. When does it fill?
 
 ```text
@@ -64,7 +66,7 @@ disk full (step 0.1 day): mean day 100.9   5% of paths by day 42.0   95% by day 
 
 The spreadsheet answer is (500 − 300) / 2 = 100 days, and the simulated mean agrees. But one path in twenty fills the disk by day 42, and the alert had better not be scheduled for day 90.
 
-The two rows use steps of one day and a tenth of a day. They nearly agree, as they should. The coarser step is slightly late (103 against 101) because it can only notice a crossing at the end of a whole day. Whenever you step time, **rerun with a smaller step**. If the answer moves, the step was too large.
+The two rows use steps of one day and a tenth of a day. They nearly agree, as they should. The coarser step is late (103 against 101) because it looks at the level only once a day. A path that pokes above the limit between looks and drops back goes unnoticed. Whenever you step time, **rerun with a smaller step**. If the answer moves, the step was too large. Once the trend or the noise depends on *x*, the step size matters for a second reason: each step uses the value of *x* at its start for the whole step, and a long step lets that value go stale.
 
 ### Step 3: Events at random moments
 
@@ -73,8 +75,8 @@ Requests do not trickle in continuously. They arrive at instants. The standard m
 That definition can be simulated literally, by walking through time in slivers of half a millisecond and flipping a weighted coin at each. From nothing but that rule, two properties emerge.
 
 ```text
-arrivals by small steps: mean gap 0.1122  gaps over 0.3 s 0.0694  per second: mean 8.90 variance 9.03
-arrivals by gaps       : mean gap 0.1106  gaps over 0.3 s 0.0670  per second: mean 9.04 variance 9.46
+arrivals by small steps: mean gap 0.1122  gaps over 0.3 s 0.0694  per second: mean 8.91 variance 9.11
+arrivals by gaps       : mean gap 0.1106  gaps over 0.3 s 0.0670  per second: mean 9.04 variance 9.38
 exact                  : mean gap 0.1111  gaps over 0.3 s 0.0672  per second: mean 9.00 variance 9.00
 ```
 
@@ -108,21 +110,23 @@ For one server and one line, the single rule above is the whole simulator. For a
 
 ### Step 5: Check it against a case with a known answer
 
-A single server with Poisson arrivals and exponential service times is the one queue with a simple exact formula. With arrival rate λ, service rate μ and utilisation ρ = λ/μ, the average wait before service is
+A single server with Poisson arrivals and exponential service times is the simplest queue with an exact formula. With arrival rate λ, service rate μ and utilisation ρ = λ/μ, the average wait before service is
 
 $$W = \frac{\rho}{\mu\,(1 - \rho)}$$
 
 ```text
-utilisation   simulated wait   formula
-       0.50   0.100 s          0.100 s
-       0.80   0.398 s          0.400 s
-       0.90   0.902 s          0.900 s
-       0.95   1.948 s          1.900 s
+utilisation   simulated wait   formula    19 in 20 wait less than
+       0.50   0.100 s          0.100 s    0.46 s
+       0.80   0.398 s          0.400 s    1.38 s
+       0.90   0.902 s          0.900 s    2.87 s
+       0.95   1.948 s          1.900 s    6.08 s
 ```
 
 The simulation reproduces the formula, and the table is the opening problem in full. Going from 50% to 90% utilisation multiplies the wait by nine. The last five points, 90% to 95%, double it again. The 1 − ρ in the denominator means the wait grows without limit as spare capacity vanishes.
 
-This check matters beyond the queue. The formula exists only for this special case. Change anything (two servers, service times that are not exponential, arrivals that follow the time of day) and there is usually no formula. The simulator handles all of them with small edits. Validating it where a formula exists is what earns the right to trust it where none does.
+The last column is the number an engineer is usually asked for, and the formula above does not give it. At 90% utilisation the average wait is 0.9 seconds, but one request in twenty waits more than 2.9 seconds. The simulation holds every customer's wait, so any percentile is one line of code.
+
+This check matters beyond the queue. Exact formulas exist for this case and a few close relatives: several identical servers (the **Erlang C formula**, which Step 8 uses), and one server whose service times follow any distribution (the Pollaczek-Khinchine formula, which says among other things that constant service times halve the wait). Combine two of those changes, or add priorities, customers who give up, breakdowns, or arrivals that follow the time of day, and there is usually no formula. The simulator handles all of them with small edits. For arrivals that follow the time of day, for instance, make `rate` in `arrivals_by_small_steps` a function of each sliver's time. Validating the simulator where a formula exists is what earns the right to trust it where none does.
 
 ### Step 6: The error bar is wrong, by a lot
 
@@ -144,7 +148,7 @@ correlation between one customer's wait and the next: 0.991
 
 The true scatter is ± 0.078 (the second line). The formula's error bar is about twenty times too small, and its "95%" intervals contain the truth 10% of the time.
 
-The last line shows the cause. Each customer's wait is almost identical to the previous customer's: correlation 0.991. If you waited a long time, the person behind you is waiting behind you. The formula s/√n assumes 200,000 *independent* samples. This run contains far fewer independent pieces of information, a few hundred at most. Successive samples that resemble each other are called **autocorrelated**, and they are the rule in any simulation that evolves through time.
+The last line shows the cause. Each customer's wait is almost identical to the previous customer's: correlation 0.991. If you waited a long time, the person behind you is waiting behind you. The formula s/√n assumes 200,000 *independent* samples. This run contains far fewer independent pieces of information, about six hundred. (The waits have a variance of 0.99 and the run's average has a variance of 0.040², and 0.99 ÷ 0.040² is about 600.) Successive samples that resemble each other are called **autocorrelated**, and they are the rule in any simulation that evolves through time.
 
 Two fixes, both simple.
 
@@ -173,13 +177,15 @@ Sometimes the start *is* the question (how long until the first overflow after a
 With a validated simulator, compare designs. Traffic stays at 9 a second. Option one: add a second identical server. Option two: replace the server with one twice as fast.
 
 ```text
-design                         mean wait   mean total time
-one server, 10 per second      0.864 s     0.964 s
-two servers, 10 per second     0.026 s     0.126 s
-one server, 20 per second      0.041 s     0.091 s
+design                         mean wait   mean total time   formula for the wait
+one server, 10 per second      0.864 s     0.964 s           0.9000 s
+two servers, 10 per second     0.026 s     0.126 s           0.0254 s
+one server, 20 per second      0.041 s     0.091 s           0.0409 s
 ```
 
 Both options roughly cost double and both remove nearly all the waiting. But they differ in what a request experiences in total. Two servers give the shortest wait (0.026 seconds) and a total time of 0.126, because each request still takes 0.1 seconds of work. One fast server has a slightly longer wait and a shorter total, 0.091, because the work itself takes half as long.
+
+The last column checks the event-queue code against exact answers. The first and third rows use the formula of Step 5. The second uses the Erlang C formula for several identical servers, which the program computes in a few lines. Both low-wait designs agree with their formulas to within a thousandth of a second.
 
 Look also at the first row: the same system as Step 5, simulated here by the general event-queue code, reports 0.864 where the truth is 0.900. That is one run of 300,000 customers, and Step 6 says such a run carries an uncertainty of roughly ± 0.07. The number is consistent with the truth, and a reminder to compute that uncertainty before reading anything into a difference between designs.
 
@@ -212,7 +218,7 @@ Look also at the first row: the same system as Step 5, simulated here by the gen
 
 - **"Utilisation under 100% means no queue."** It means the queue does not grow forever. How long it typically is depends on how close to 100% you are and on how variable arrivals and service are.
 - **"Random arrivals are evenly spaced."** They are clumpy. Evenly spaced arrivals would be the *least* random arrangement.
-- **"I simulated a million events, so the estimate is precise."** Precision depends on the number of independent pieces of information. A million strongly correlated waits may be worth a few hundred.
+- **"I simulated a million events, so the estimate is precise."** Precision depends on the number of independent pieces of information. A million strongly correlated waits may be worth a few thousand independent ones, or fewer.
 - **"Noise scales with the time step."** Trend scales with *dt*. Noise scales with √dt. Using *dt* for both makes the noise fade away as the step shrinks.
 - **"A smaller time step is always more accurate, so use the smallest."** Cost grows as the step shrinks. Halve the step until the answer stops changing, then stop. Or avoid stepping altogether and jump between events.
 - **"The simulation agrees with production on the average, so it is validated."** Compare the percentiles and the behaviour under load too. Many wrong models get the mean right.
@@ -326,6 +332,21 @@ def many_servers(rate: float, service_rate: float, servers: int, customers: int,
     return total_wait / customers, total_time / customers
 ```
 
+```python
+def exact_wait(rate: float, service_rate: float, servers: int) -> float:
+    """Mean wait from the Erlang C formula, for Poisson arrivals and exponential service at identical servers."""
+    load = rate / service_rate                             # work arriving, in units of one server's capacity
+    busy_share = load / servers
+    term = total = 1.0                                     # term is load^k / k!, starting at k = 0
+    for k in range(1, servers):
+        term *= load / k
+        total += term
+    all_busy = term * load / servers / (1 - busy_share)    # load^servers / servers! / (1 - busy_share)
+    return all_busy / (total + all_busy) / (servers * service_rate - rate)
+```
+
+`exact_wait` is the Erlang C formula. It first works out the chance that an arriving customer finds every server busy, from the terms load^k / k! for k = 0, 1, … up to the number of servers. That chance, divided by the spare capacity (servers × service rate − arrival rate), is the mean wait. With one server it reduces to the formula of Step 5. Keep it for checking any multi-server simulation you write.
+
 The heap holds future events as (time, kind) pairs. Each pass removes the earliest. An arrival schedules the next arrival and joins the line. A departure frees a server. Then anyone who can start service does, and their departure is scheduled. Changing the number of servers changes one comparison. Adding breakdowns or priorities would add an event kind and a rule.
 
 ### Build 5: Runs and error bars
@@ -372,7 +393,7 @@ slow = arrivals_by_small_steps(rate=9.0, horizon=2_000.0, dt=0.0005, rng=rng)
 quick = arrivals_by_gaps(rate=9.0, count=18_000, rng=rng)
 for name, times in (("small steps", slow), ("gaps", quick)):
     gaps = np.diff(times)
-    per_second = np.bincount(times[times < 2_000].astype(int), minlength=2_000)[:1_990]
+    per_second = np.bincount(times[times < 1_900].astype(int), minlength=1_900)    # whole seconds that both lists cover
     print(f"arrivals by {name:11s}: mean gap {gaps.mean():.4f}  gaps over 0.3 s {np.mean(gaps > 0.3):.4f}  per second: mean {per_second.mean():.2f} variance {per_second.var():.2f}")
 print(f"exact                  : mean gap {1 / 9:.4f}  gaps over 0.3 s {np.exp(-2.7):.4f}  per second: mean 9.00 variance 9.00")
 ```
@@ -384,10 +405,10 @@ print("\nfive customers wait", queue_waits(arrive, serve), " fast version agrees
 ```
 
 ```python
-print("\nutilisation   simulated wait   formula")
+print("\nutilisation   simulated wait   formula    19 in 20 wait less than")
 for utilisation in (0.5, 0.8, 0.9, 0.95):
     waits = one_run(utilisation, 2_000_000, rng)[20_000:]
-    print(f"{utilisation:11.2f}   {waits.mean():.3f} s          {utilisation / (10 * (1 - utilisation)):.3f} s")
+    print(f"{utilisation:11.2f}   {waits.mean():.3f} s          {utilisation / (10 * (1 - utilisation)):.3f} s    {np.percentile(waits, 95):.2f} s")
 ```
 
 ```python
@@ -417,10 +438,10 @@ print(f"mean wait of the first 2,000 customers from an empty start: {early:.3f} 
 ```
 
 ```python
-print("\ndesign                         mean wait   mean total time")
+print("\ndesign                         mean wait   mean total time   formula for the wait")
 for label, service_rate, servers in (("one server, 10 per second", 10.0, 1), ("two servers, 10 per second", 10.0, 2), ("one server, 20 per second", 20.0, 1)):
     wait, total = many_servers(9.0, service_rate, servers, 300_000, rng)
-    print(f"{label:28s}   {wait:.3f} s     {total:.3f} s")
+    print(f"{label:28s}   {wait:.3f} s     {total:.3f} s           {exact_wait(9.0, service_rate, servers):.4f} s")
 ```
 
 ### Check it
@@ -434,17 +455,17 @@ steps   spread of final position   sqrt(steps)
  1600    39.66                     40
 disk full (step 1.0 day): mean day 103.3   5% of paths by day 43.0   95% by day 200.0
 disk full (step 0.1 day): mean day 100.9   5% of paths by day 42.0   95% by day 196.8
-arrivals by small steps: mean gap 0.1122  gaps over 0.3 s 0.0694  per second: mean 8.90 variance 9.03
-arrivals by gaps       : mean gap 0.1106  gaps over 0.3 s 0.0670  per second: mean 9.04 variance 9.46
+arrivals by small steps: mean gap 0.1122  gaps over 0.3 s 0.0694  per second: mean 8.91 variance 9.11
+arrivals by gaps       : mean gap 0.1106  gaps over 0.3 s 0.0670  per second: mean 9.04 variance 9.38
 exact                  : mean gap 0.1111  gaps over 0.3 s 0.0672  per second: mean 9.00 variance 9.00
 
 five customers wait [0.  1.  1.5 0.  0.3]  fast version agrees: True
 
-utilisation   simulated wait   formula
-       0.50   0.100 s          0.100 s
-       0.80   0.398 s          0.400 s
-       0.90   0.902 s          0.900 s
-       0.95   1.948 s          1.900 s
+utilisation   simulated wait   formula    19 in 20 wait less than
+       0.50   0.100 s          0.100 s    0.46 s
+       0.80   0.398 s          0.400 s    1.38 s
+       0.90   0.902 s          0.900 s    2.87 s
+       0.95   1.948 s          1.900 s    6.08 s
 
 one run of 200,000 customers: mean wait 0.917 s
 error bar the usual formula gives   +/- 0.004
@@ -454,10 +475,10 @@ intervals containing the truth: usual formula 0.10, batch means 0.95
 correlation between one customer's wait and the next: 0.991
 mean wait of the first 2,000 customers from an empty start: 0.869 s (long-run value 0.900)
 
-design                         mean wait   mean total time
-one server, 10 per second      0.864 s     0.964 s
-two servers, 10 per second     0.026 s     0.126 s
-one server, 20 per second      0.041 s     0.091 s
+design                         mean wait   mean total time   formula for the wait
+one server, 10 per second      0.864 s     0.964 s           0.9000 s
+two servers, 10 per second     0.026 s     0.126 s           0.0254 s
+one server, 20 per second      0.041 s     0.091 s           0.0409 s
 ```
 
 - The five-customer waits match the hand-worked table, and the fast version agrees with the loop.
@@ -480,6 +501,7 @@ With a step of one day nothing changes, since √1 = 1. With a step of a tenth o
 3. Add impatience to `many_servers`: a customer who has waited more than one second leaves. Report the share who leave at 90% and 99% utilisation.
 4. Plot the running mean of the wait, averaged over 500 replications, against customer number. Use it to choose a warm-up period at 95% utilisation.
 5. Try batch means with 200 batches of 1,000 customers instead of 20 of 10,000. What happens to the coverage, and why?
+6. Change `days_until_full` into a simulator for a quantity that is pulled back towards a target: start at 400, with trend = 0.1 × (300 − level) and noise 10. Step 20,000 paths for 200 days. Where is the average on day 10, and what spread do the paths settle to? Run it with steps of 1 and 0.1. *Answer: the average decays towards 300, reaching about 337 on day 10 (the gap of 100 shrinks by the factor e⁻¹ every 10 days). The spread settles near 22.4, which is noise ÷ √(2 × 0.1). A step of 1 gives about 23.0, which is 3% too wide. A step of 0.1 gives 22.4, give or take 0.1 from one run to the next.*
 
 ## In code
 
@@ -586,6 +608,18 @@ def many_servers(rate: float, service_rate: float, servers: int, customers: int,
     return total_wait / customers, total_time / customers
 
 
+def exact_wait(rate: float, service_rate: float, servers: int) -> float:
+    """Mean wait from the Erlang C formula, for Poisson arrivals and exponential service at identical servers."""
+    load = rate / service_rate                             # work arriving, in units of one server's capacity
+    busy_share = load / servers
+    term = total = 1.0                                     # term is load^k / k!, starting at k = 0
+    for k in range(1, servers):
+        term *= load / k
+        total += term
+    all_busy = term * load / servers / (1 - busy_share)    # load^servers / servers! / (1 - busy_share)
+    return all_busy / (total + all_busy) / (servers * service_rate - rate)
+
+
 def one_run(utilisation: float, customers: int, rng: np.random.Generator, service_rate: float = 10.0) -> np.ndarray:
     """Waits of `customers` successive customers at a single server, starting from an empty system."""
     arrivals = arrivals_by_gaps(utilisation * service_rate, customers, rng)
@@ -620,7 +654,7 @@ def main() -> None:
     quick = arrivals_by_gaps(rate=9.0, count=18_000, rng=rng)
     for name, times in (("small steps", slow), ("gaps", quick)):
         gaps = np.diff(times)
-        per_second = np.bincount(times[times < 2_000].astype(int), minlength=2_000)[:1_990]
+        per_second = np.bincount(times[times < 1_900].astype(int), minlength=1_900)    # whole seconds that both lists cover
         print(f"arrivals by {name:11s}: mean gap {gaps.mean():.4f}  gaps over 0.3 s {np.mean(gaps > 0.3):.4f}  per second: mean {per_second.mean():.2f} variance {per_second.var():.2f}")
     print(f"exact                  : mean gap {1 / 9:.4f}  gaps over 0.3 s {np.exp(-2.7):.4f}  per second: mean 9.00 variance 9.00")
 
@@ -628,10 +662,10 @@ def main() -> None:
     serve = np.array([2.0, 1.0, 1.0, 0.5, 1.0])
     print("\nfive customers wait", queue_waits(arrive, serve), " fast version agrees:", np.allclose(queue_waits(arrive, serve), queue_waits_fast(arrive, serve)))
 
-    print("\nutilisation   simulated wait   formula")
+    print("\nutilisation   simulated wait   formula    19 in 20 wait less than")
     for utilisation in (0.5, 0.8, 0.9, 0.95):
         waits = one_run(utilisation, 2_000_000, rng)[20_000:]
-        print(f"{utilisation:11.2f}   {waits.mean():.3f} s          {utilisation / (10 * (1 - utilisation)):.3f} s")
+        print(f"{utilisation:11.2f}   {waits.mean():.3f} s          {utilisation / (10 * (1 - utilisation)):.3f} s    {np.percentile(waits, 95):.2f} s")
 
     truth, runs, length, warm = 0.9, 300, 220_000, 20_000
     naive_hits = batch_hits = 0
@@ -655,10 +689,10 @@ def main() -> None:
     early = np.mean([one_run(0.9, 2_000, rng).mean() for _ in range(2_000)])
     print(f"mean wait of the first 2,000 customers from an empty start: {early:.3f} s (long-run value 0.900)")
 
-    print("\ndesign                         mean wait   mean total time")
+    print("\ndesign                         mean wait   mean total time   formula for the wait")
     for label, service_rate, servers in (("one server, 10 per second", 10.0, 1), ("two servers, 10 per second", 10.0, 2), ("one server, 20 per second", 20.0, 1)):
         wait, total = many_servers(9.0, service_rate, servers, 300_000, rng)
-        print(f"{label:28s}   {wait:.3f} s     {total:.3f} s")
+        print(f"{label:28s}   {wait:.3f} s     {total:.3f} s           {exact_wait(9.0, service_rate, servers):.4f} s")
 
 
 if __name__ == "__main__":

@@ -52,7 +52,7 @@ Look at the backend row. It can finish 4 days early or 13 days late. Every row l
 
 Three numbers are not yet a distribution. The simplest curve that fits them is a triangle: zero at the optimistic value, rising in a straight line to a peak at the most likely value, falling in a straight line to zero at the pessimistic value. This is the **triangular distribution**, and `rng.triangular(low, likely, high)` draws from it.
 
-A lopsided triangle's average is not at its peak. It is the average of the three corners. For the backend that is (8 + 12 + 25) / 3 = 15 days, three more than the "most likely" 12. **The most likely value of a lopsided quantity is less than its average**, and the plan was built entirely out of most likely values.
+A lopsided triangle's average is not at its peak. It is the average of the three corners. For the backend that is (8 + 12 + 25) / 3 = 15 days, three more than the "most likely" 12. **The most likely value of a quantity with a long right tail is less than its average**, and the plan was built entirely out of most likely values.
 
 ### Step 2: Run the plan many times
 
@@ -70,7 +70,7 @@ Three numbers, and the gaps between them have different causes.
 
 **From 33 to 34.1: the forks.** Even with averages for inputs, the hand calculation is still a day short of the true mean. The cause is the `max`. Backend averages 15 days and frontend 11.3, so the hand calculation takes 15 for that stage. But in the trials where frontend happens to run longer than backend, the stage takes *frontend's* time, which is more than backend's. The stage can only ever be made longer by the second task, never shorter. So the average of the larger is more than the larger of the averages.
 
-This second effect has a name, the **flaw of averages**: putting average inputs into a model does not give the average output, unless the model is nothing but addition. Any `max`, `min`, `if`, capacity limit or deadline breaks it. Most real models are full of them.
+This second effect has a name, the **flaw of averages**: putting average inputs into a model does not give the average output, unless the model is a straight line in its inputs: sums and fixed multiples. Any `max`, `min`, `if`, capacity limit or deadline breaks it. Most real models are full of them.
 
 **The spread.** The mean is not what you would promise anyway. Half of all trials finish by day 33.9, the median or **P50**. Four in five finish by day 37.6, the **P80**. Nineteen in twenty finish by day 41.3, the **P95**. Which of these to quote depends on what being late costs. The single number 27 could never express that choice.
 
@@ -85,7 +85,7 @@ independent tasks            mean  34.1   P50  33.9   P80  37.6   P95  41.3   on
 with a shared factor         mean  34.8   P50  33.9   P80  41.2   P95  49.7   on plan  16.4%
 ```
 
-The median has not moved at all: 33.9 both times. The P95 has gone from 41 days to almost 50.
+The median has not moved at all: 33.9 both times. The P95 has gone from 41 days to almost 50. (The mean creeps up from 34.1 to 34.8, because a factor with median 1 that can stretch further than it can shrink averages 1.02.)
 
 When tasks are independent, their surprises partly cancel: one runs long, another runs short. A shared cause removes the cancelling, because the surprises now arrive together. The middle of the distribution is unaffected and the tails stretch, in both directions. The chance of making the 27-day plan went *up* too, from 2.5% to 16%, because a uniformly good project is also possible now.
 
@@ -93,7 +93,7 @@ Assuming independence is the most common way a simulation understates risk. It i
 
 ### Step 4: Things that may or may not happen
 
-Some uncertainty is not a range. It is an event. Suppose there is a 1 in 10 chance that the security review finds a blocker, and fixing it takes somewhere between 5 and 20 days.
+Some uncertainty is not a range. It is an event. Suppose there is a 1 in 10 chance that the security review finds a blocker, and fixing it takes somewhere between 5 and 20 days, most likely 10.
 
 In each trial, flip a weighted coin. If the event happens, draw its cost and add it.
 
@@ -110,7 +110,6 @@ A distribution of outcomes tells you how worried to be. It does not tell you wha
 Two measurements, both computed from the independent run of Step 2:
 
 ```text
-
 task          correlation with finish   on the critical path
 design          0.36                    100.0%
 backend         0.77                     78.8%
@@ -118,6 +117,7 @@ frontend        0.14                     21.2%
 integration     0.32                    100.0%
 security        0.19                     48.0%
 load test       0.14                     52.0%
+launch prep     0.15                    100.0%
 ```
 
 **Correlation with the finish day** asks: across trials, when this task ran long, did the project run long? Backend's 0.77 says the project's fate is mostly backend's fate. Nothing else is above 0.4.
@@ -127,13 +127,13 @@ load test       0.14                     52.0%
 Now test a decision. Suppose an extra engineer could cap the worst case of one build task. Which one?
 
 ```text
-
 cap backend worst at 16      mean  31.6   P50  31.5   P80  34.1   P95  36.5   on plan   5.2%
+cap frontend worst at 12     mean  33.7   P50  33.4   P80  37.4   P95  41.2   on plan   4.1%
 ```
 
 Capping backend's worst case at 16 days pulls the P80 from 37.6 to 34.1. Capping frontend's worst case, a similar-sized improvement to that task, moves the P80 from 37.6 to 37.4, which is nothing. The sensitivity table predicted both results.
 
-A sorted bar chart of these correlations is called a **tornado chart**, and it is the standard way to present sensitivity to a decision-maker. For models where inputs interact strongly, a more thorough method called **variance-based sensitivity** (or Sobol indices) apportions the output's variance among the inputs. The correlation table is the place to start.
+A sorted bar chart of these correlations is one form of **tornado chart**, the standard way to present sensitivity to a decision-maker. (The classic form plots, for each input, how far the output swings when that input alone moves from its low value to its high one.) For models where inputs interact strongly, a more thorough method called **variance-based sensitivity** (or Sobol indices) apportions the output's variance among the inputs. The correlation table is the place to start.
 
 ### Step 6: The result is only as good as the ranges
 
@@ -149,13 +149,45 @@ This is the sobering part of the method. The percentages in the output look prec
 
 Where input distributions come from, in decreasing order of trustworthiness:
 
-1. **Data.** If you have records of how long similar tasks took, use them. Draw from the recorded values directly, or fit a curve to them.
+1. **Data.** If you have records of how long similar tasks took, use them. Step 7 shows how.
 2. **Reference classes.** How late have this team's last ten projects been, relative to plan? That ratio, applied to the current plan, is often a better forecast than any task-by-task model.
 3. **Expert ranges.** The three-point estimates above. Their well-documented weakness is that people's ranges are too narrow. In calibration studies, the ranges that experts say they are 90% sure of contain the true value far less than 90% of the time, often closer to half. Widen the ranges, or better, check a team's past ranges against what happened.
 
 Always rerun with the main assumptions changed, as this step did. If the decision survives, it is robust. If it flips, you have learned which assumption to go and investigate.
 
-### Step 7: When to use it
+### Step 7: Inputs from records
+
+Suppose the ticket tracker holds the durations of 40 past tasks about the size of the backend. That is better evidence than anybody's three guesses. There are three ways to turn 40 numbers into something you can draw from 200,000 times.
+
+1. **Resample the records.** Draw one of the 40 values at random, with all 40 equally likely, every time you need a duration. It assumes nothing about shape. It is also the central move of [The Bootstrap](/ai/monte-carlo/bootstrap/), two pages on.
+2. **Draw lines between the records.** Sort them and treat the sorted list as a table of the distribution: the smallest record sits at 0%, the largest at 100%, and the others are spaced evenly between. Then use the table lookup from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/): draw a uniform number and read across. The draws now fall between the records as well as on them.
+3. **Fit a named shape.** For durations, sizes and delays, which cannot be negative and have a long right tail, the usual choice is the lognormal. Fitting it takes two numbers: the mean and the standard deviation of the *logarithms* of the records. Those are the two arguments of `rng.lognormal`.
+
+Whichever you choose, print a few of its percentiles beside the records' own before using it. The program does this for 40 made-up records. Because they are made up, drawn from a known curve, the last row can show the truth as well, which you never have at work.
+
+```text
+40 recorded durations: smallest 4.6, largest 25.2 days
+                           P50    P90    P99   beyond the largest record
+the records themselves     12.3   16.6   24.9    0.00%
+resample the records       12.2   16.5   25.2    0.00%
+lines between records      12.3   16.5   24.9    0.00%
+fitted lognormal           12.0   18.3   25.9    1.24%
+the curve they came from   12.0   18.7   27.0    1.69%
+```
+
+All three agree with the records in the middle, and with the truth: about 12 days. They part company in the tail, which is where the decision is made.
+
+Read the last column. The first two methods can never produce a value above the largest record, 25.2 days. The curve the records came from puts 1.7% of its tasks above that, about one task in sixty, and 40 records simply have not met one yet. **Records tell you nothing about what lies beyond the largest value recorded.** Resampling answers "never", and the fitted curve answers 1.2%. That figure comes from the shape you chose and not from the data: another long-tailed shape that fits the 40 records equally well could give a quite different answer. When the decision depends on the far tail, say which of the two assumptions the number rests on.
+
+Putting the fitted curve in place of the backend's triangle changes the forecast:
+
+```text
+backend from the records     mean  32.6   P50  32.2   P80  35.8   P95  40.2   on plan   7.0%
+```
+
+The P80 is 35.8 days, against 37.6 from the three-point guess. Neither number is the right one in any absolute sense. The second has 40 observations behind it.
+
+### Step 8: When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -184,7 +216,7 @@ Always rerun with the main assumptions changed, as this step did. If the decisio
 
 - **"Our estimates are unbiased, so errors will average out."** Step 2 used unbiased-looking inputs and missed by seven days. Lopsided ranges and forks push every plan in the same direction: later.
 - **"More trials make the forecast more accurate."** They make the *arithmetic* more accurate. The forecast's quality is the input ranges' quality.
-- **"The mean is the forecast."** With a 10% chance of a 10-day blocker, almost no trial lands near the mean. Quote percentiles, and say which one.
+- **"The mean is the forecast."** With the shared factor and the blocker, the mean is 36.0 days. Fifty-five percent of trials finish sooner than that, and one in twenty takes more than 52. A single number cannot carry both facts. Quote percentiles, and say which one.
 - **"We don't know the correlation, so we left it at zero."** Zero is a number too, and usually the least plausible one. If you cannot estimate it, run with and without a shared factor and show both.
 - **"P80 means we are 80% sure."** It means 80% of trials *of this model* finished by then. Risks that are not in the model are not in the percentage.
 - **"The simulation says the project is fine."** A simulation is a way of working out the consequences of your assumptions. It does not check them.
@@ -197,11 +229,11 @@ Always rerun with the main assumptions changed, as this step did. If the decisio
 2. Press **Run 2,000**. How much of the histogram is to the left of the plan?
 3. Read the *critical* percentages under the build tasks. Which one would you spend money on?
 4. Press **Clear**, set **Shared factor** to 0.2 and run 2,000 again. Compare the P50 and the P95 with the first run.
-5. Turn on the **Risk event** and run again. Look for the thin second hump on the right, and at how little the P50 moves.
+5. Turn on the **Risk event** and run again. The right-hand tail grows longer and heavier, and the P50 barely moves.
 
 ## Build it by hand
 
-**What you will have at the end.** A schedule-risk model in about 80 lines: three-point inputs, a shared factor, a risk event, a sensitivity table and a what-if comparison.
+**What you will have at the end.** A schedule-risk model in about 130 lines: three-point inputs, a shared factor, a risk event, a sensitivity table, a what-if comparison, and an input built from records.
 
 **Before you start.** Percentiles and lopsided curves from [Distributions as Curves](/ai/math/continuous-distributions/), and sampling from [the previous page](/ai/monte-carlo/sampling-from-distributions/).
 
@@ -315,6 +347,41 @@ for name, new_worst in (("backend", 16), ("frontend", 12)):
 
 `dict(TASKS, **{name: ...})` copies the task table with one row replaced.
 
+### Build 6: An input from records
+
+```python
+def from_records(records: np.ndarray, n: int, rng: np.random.Generator) -> dict:
+    """Three ways to turn recorded values into n draws of an input."""
+    resampled = rng.choice(records, size=n)                     # 1. draw the recorded values themselves
+    ranked = np.sort(records)                                   # 2. the sorted records as a table: straight lines between them
+    smoothed = np.interp(rng.random(n), np.linspace(0, 1, len(ranked)), ranked)
+    logs = np.log(records)                                      # 3. a named shape: a lognormal from the mean and spread of the logs
+    fitted = rng.lognormal(logs.mean(), logs.std(ddof=1), size=n)
+    return {"resample the records": resampled, "lines between records": smoothed, "fitted lognormal": fitted}
+```
+
+`rng.choice(records, size=n)` picks *n* records with replacement. `np.interp(u, xs, ys)` reads a table by straight-line interpolation: here `xs` runs evenly from 0 to 1, `ys` is the sorted records, and `u` is a uniform draw, so a draw of 0.5 returns the middle record. `logs.std(ddof=1)` is the standard deviation with the n − 1 divisor from [Averages, Spread and Estimates](/ai/math/spread-and-estimates/).
+
+```python
+# Forty past backend-sized tasks. They are made up here, from a known curve, so that the truth can be printed beside the fits.
+truth = np.random.default_rng(1)
+records = np.round(truth.lognormal(np.log(12.0), 0.35, size=40), 1)
+largest = records.max()
+print(f"\n40 recorded durations: smallest {records.min():.1f}, largest {largest:.1f} days")
+print("                           P50    P90    P99   beyond the largest record")
+draws = from_records(records, n, rng)
+rows = {"the records themselves": records, **draws, "the curve they came from": truth.lognormal(np.log(12.0), 0.35, size=n)}
+for label, values in rows.items():
+    p50, p90, p99 = np.percentile(values, [50, 90, 99])
+    print(f"{label:25s} {p50:5.1f}  {p90:5.1f}  {p99:5.1f}   {np.mean(values > largest):6.2%}")
+
+d = draw_durations(n, rng)
+d["backend"] = draws["fitted lognormal"]
+summarise("backend from the records", finish_day(d), plan)
+```
+
+At work the `records` line is replaced by a read from your own log. The second generator, `truth`, exists only so that the last row of the table can be printed.
+
 ### Check it
 
 Run the complete program. It prints:
@@ -338,6 +405,15 @@ launch prep     0.15                    100.0%
 
 cap backend worst at 16      mean  31.6   P50  31.5   P80  34.1   P95  36.5   on plan   5.2%
 cap frontend worst at 12     mean  33.7   P50  33.4   P80  37.4   P95  41.2   on plan   4.1%
+
+40 recorded durations: smallest 4.6, largest 25.2 days
+                           P50    P90    P99   beyond the largest record
+the records themselves     12.3   16.6   24.9    0.00%
+resample the records       12.2   16.5   25.2    0.00%
+lines between records      12.3   16.5   24.9    0.00%
+fitted lognormal           12.0   18.3   25.9    1.24%
+the curve they came from   12.0   18.7   27.0    1.69%
+backend from the records     mean  32.6   P50  32.2   P80  35.8   P95  40.2   on plan   7.0%
 ```
 
 - The plan from average values (33.0) can be checked by hand: 6 + 15 + 5.33 + 4.33 + 2.33, using the larger average at each fork.
@@ -436,6 +512,16 @@ def summarise(label: str, days: np.ndarray, plan: float) -> None:
     print(f"{label:28s} mean {days.mean():5.1f}   P50 {p50:5.1f}   P80 {p80:5.1f}   P95 {p95:5.1f}   on plan {np.mean(days <= plan):6.1%}")
 
 
+def from_records(records: np.ndarray, n: int, rng: np.random.Generator) -> dict:
+    """Three ways to turn recorded values into n draws of an input."""
+    resampled = rng.choice(records, size=n)                     # 1. draw the recorded values themselves
+    ranked = np.sort(records)                                   # 2. the sorted records as a table: straight lines between them
+    smoothed = np.interp(rng.random(n), np.linspace(0, 1, len(ranked)), ranked)
+    logs = np.log(records)                                      # 3. a named shape: a lognormal from the mean and spread of the logs
+    fitted = rng.lognormal(logs.mean(), logs.std(ddof=1), size=n)
+    return {"resample the records": resampled, "lines between records": smoothed, "fitted lognormal": fitted}
+
+
 def main() -> None:
     rng = np.random.default_rng(0)
     n = 200_000
@@ -473,6 +559,22 @@ def main() -> None:
         low, mode, _ = TASKS[name]
         changed = dict(TASKS, **{name: (low, mode, new_worst)})
         summarise(f"cap {name} worst at {new_worst}", finish_day(draw_durations(n, rng, tasks=changed)), plan)
+
+    # Forty past backend-sized tasks. They are made up here, from a known curve, so that the truth can be printed beside the fits.
+    truth = np.random.default_rng(1)
+    records = np.round(truth.lognormal(np.log(12.0), 0.35, size=40), 1)
+    largest = records.max()
+    print(f"\n40 recorded durations: smallest {records.min():.1f}, largest {largest:.1f} days")
+    print("                           P50    P90    P99   beyond the largest record")
+    draws = from_records(records, n, rng)
+    rows = {"the records themselves": records, **draws, "the curve they came from": truth.lognormal(np.log(12.0), 0.35, size=n)}
+    for label, values in rows.items():
+        p50, p90, p99 = np.percentile(values, [50, 90, 99])
+        print(f"{label:25s} {p50:5.1f}  {p90:5.1f}  {p99:5.1f}   {np.mean(values > largest):6.2%}")
+
+    d = draw_durations(n, rng)
+    d["backend"] = draws["fitted lognormal"]
+    summarise("backend from the records", finish_day(d), plan)
 
 
 if __name__ == "__main__":
@@ -513,7 +615,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Two tasks run side by side. Each takes 10 days on average. Is the stage's average duration 10 days?</summary>
-<p>No, it is more. The stage takes the larger of the two, and whenever either one runs long the stage runs long. Only if both tasks had no variation at all would it be exactly 10.</p>
+<p>No, it is more. The stage takes the larger of the two, and whenever either one runs long the stage runs long. Only if the two always took exactly as long as each other would it be 10.</p>
 </details>
 
 <details class="check">

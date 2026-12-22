@@ -16,11 +16,11 @@ next:
 
 A service reserves 100 units of capacity. Hourly demand averages 90 units with a standard deviation of 20. Demand above 100 overflows to on-demand capacity, which is expensive. You want the expected overflow per hour, and what raising the reservation to 105 would save.
 
-Simulate it: draw a demand, compute the overflow, average. With 1,000 samples the answer comes back as about 3.95 units with a standard error of 0.27, an uncertainty of 7%. The saving from the extra capacity, estimated from two such runs, is 1.33 ± 0.34: you cannot tell whether the change is worth making.
+Simulate it: draw a demand, compute the overflow, average. With 1,000 samples the answer comes back as about 3.96 units with a standard error of 0.26, an uncertainty of 7%. The saving from the extra capacity, estimated from two such runs, is 1.33 ± 0.34: you cannot tell whether the change is worth making.
 
 [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/) gave the price of doing better by brute force. The error is s/√n. To make it ten times smaller, run a hundred times as many samples. If each sample is one line of arithmetic, do that. If each is a ten-minute simulation of a data centre, you cannot.
 
-The formula has two parts, and only one of them is fixed. Nothing can be done about the √n. But *s*, the spread of the quantity being averaged, depends on how the estimate is constructed, and there is more than one construction with the same average.
+The formula has two parts, and only one of them is fixed. Plain sampling cannot escape the √n. But *s*, the spread of the quantity being averaged, depends on how the estimate is constructed, and there is more than one construction with the same average.
 
 So the question for this page: **how do you rearrange a simulation so that it gives the same answer with far less scatter, without running more samples?**
 
@@ -28,19 +28,25 @@ So the question for this page: **how do you rearrange a simulation so that it gi
 
 One principle is behind every technique here: **do not leave to chance anything you already know.** Each method identifies something known about the problem (a symmetry, a mean, how the inputs are distributed, the fact that two runs are being compared) and uses it to cancel noise that plain sampling would leave in.
 
-This problem is simple enough to have an exact answer, 3.9559, which lets every method be checked. The measure of success throughout is: how many times fewer samples does the method need than plain sampling for the same accuracy? That is the ratio of the variances. To measure it honestly, each estimator is run 2,000 times and the scatter of its answers observed directly.
+This problem is simple enough to have an exact answer, 3.9559, which lets every method be checked. The measure of success throughout is: how many times fewer samples does the method need than plain sampling for the same accuracy? That is the ratio of the variances. To measure it honestly, each estimator is run 10,000 times (2,000 for the two slowest) and the scatter of its answers observed directly. That leaves the gains good to a few percent.
 
 ```text
 exact expected overflow        3.9559
 
 method (1,000 samples)         mean    spread   times fewer samples
-plain                          3.950   0.2669
-antithetic                     3.942   0.2250      1.4
-control variate                3.938   0.1718      2.4
-stratified                     3.956   0.0056   2268.3
+plain                          3.958   0.2632
+antithetic                     3.954   0.2280      1.3
+control variate                3.946   0.1728      2.3
+stratified                     3.956   0.0056   2204.7
 ```
 
 Plain sampling is the baseline. The next three steps explain the other rows.
+
+Three of the six methods rest on one line of algebra from [Two Variables Together](/ai/math/joint-distributions/). For any two random quantities,
+
+$$\text{Var}(X \pm Y) = \text{Var}(X) + \text{Var}(Y) \pm 2\,\text{Cov}(X, Y)$$
+
+Adding two quantities that move in opposite directions (negative covariance) gives a total that varies less than either would suggest. Subtracting two that move together does the same. Antithetic pairs arrange the first. Control variates and common random numbers arrange the second. In each case the correlation ρ between the two quantities predicts the gain before you run anything, and the program prints those predictions beside the measured gains.
 
 ### Step 1: Antithetic pairs
 
@@ -50,17 +56,27 @@ Demand is built from a standard normal value *z*: demand = 90 + 20z. For every *
 
 Why should this help? When one member of the pair gives a high overflow, the other gives a low one (usually zero). Their errors point in opposite directions and partly cancel within the pair.
 
-The table says it helps a little: 1.4 times fewer samples. The cancelling is weak because overflow is so lopsided. The low-demand partner's overflow is zero whether demand was a little below 90 or far below. It cannot go *negative* to balance its partner's excess.
+The table says it helps a little: 1.3 times fewer samples. The cancelling is weak because overflow is so lopsided. The low-demand partner's overflow is zero whether demand was a little below 90 or far below. It cannot go *negative* to balance its partner's excess.
+
+The formula says how weak. Call the two members of a pair X and Y. Each has the variance σ² of a plain sample, and their correlation is ρ. The pair's average, (X + Y)/2, has variance (σ² + σ² + 2ρσ²)/4 = (σ²/2)(1 + ρ). Two *independent* samples would give σ²/2. So the gain is 1/(1 + ρ), and it exceeds 1 only when ρ is negative.
+
+```text
+correlation between                    rho     predicted gain
+overflow at z and at -z              -0.229   antithetic, 1 / (1 + rho) = 1.30
+|demand - 90| at z and at -z         +1.000   antithetic, 1 / (1 + rho) = 0.50
+```
+
+For overflow the two members have correlation −0.229, which predicts a gain of 1.30. The table measured 1.3.
 
 Now apply the same trick to a different quantity: how far demand lands from the forecast in either direction, |demand − 90|.
 
 ```text
 a cost that is symmetric: |demand - 90|
-plain                         15.935   0.3776
-antithetic                    15.920   0.5289      0.5
+plain                         15.952   0.3800
+antithetic                    15.953   0.5347      0.5
 ```
 
-The antithetic estimate is *worse* than plain sampling: it needs twice as many samples. This quantity is symmetric. A demand 15 above forecast and its mirror image 15 below have exactly the same miss. The second member of each pair repeats the first, so 1,000 samples contain only 500 distinct pieces of information.
+The antithetic estimate is *worse* than plain sampling: it needs twice as many samples. This quantity is symmetric. A demand 15 above forecast and its mirror image 15 below have exactly the same miss. The second member of each pair repeats the first, so 1,000 samples contain only 500 distinct pieces of information. In the formula, ρ = +1 and the gain is 1/2, as the second row of the correlation table predicted.
 
 The rule: antithetic pairs help when the output moves steadily in one direction as the input rises, help most when the relationship is close to a straight line, and hurt when the output treats high and low inputs alike.
 
@@ -76,17 +92,27 @@ The quantity whose true mean you know (demand) is the **control variate**. The m
 
 $$\beta = \frac{\text{covariance of overflow and demand}}{\text{variance of demand}}$$
 
-The correction averages to zero, since the batch's mean demand is right on average. So the corrected estimate has the same average as the plain one, with less scatter.
+If β were a number fixed in advance, the correction would average to exactly zero, since the batch's mean demand is right on average. The corrected estimate would then have the same average as the plain one, with less scatter.
 
-How much less depends on one number: the correlation ρ between the output and the control. The variance that remains is the fraction 1 − ρ² of the original.
+How much less depends on one number: the correlation ρ between the output and the control. Apply the formula to one sample's overflow Y and demand C. Var(Y − βC) = Var(Y) − 2β Cov(Y, C) + β² Var(C). That is smallest when β = Cov(Y, C) / Var(C), the slope above, and there it equals Var(Y)(1 − ρ²). The variance that remains is the fraction 1 − ρ² of the original.
 
 ```text
-correlation of overflow with demand 0.746; predicted gain 1 / (1 - rho^2) = 2.3
+overflow and demand                  +0.747   control variate, 1 / (1 - rho^2) = 2.26
 ```
 
-Overflow and demand have correlation 0.75, which predicts 2.3 times fewer samples, and the table measured 2.4. The formula is worth memorising for what it says about choosing a control. A correlation of 0.75 gives a factor of 2. A correlation of 0.99 gives a factor of 50. The gains are all in the last few points of correlation.
+Overflow and demand have correlation 0.75, which predicts 2.26 times fewer samples, and the table measured 2.3. The formula is worth memorising for what it says about choosing a control. A correlation of 0.75 gives a factor of 2. A correlation of 0.99 gives a factor of 50. The gains are all in the last few points of correlation.
 
 So the best control is a quantity that closely tracks your output *and* whose mean you know exactly. The classic source is a simplified version of the same problem that has a formula. Pricing a complicated financial contract, use a simple contract on the same simulated prices. Simulating a complicated queue, use the textbook queue driven by the same arrivals. [Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/) gets a factor in the thousands this way.
+
+One caution, for the case where samples are few. Estimating β from the same samples that it corrects leaves a small bias, because the estimated slope and the batch's mean demand are no longer independent of each other. The bias shrinks in proportion to 1/n. With 1,000 samples it is about −0.01 on 3.96, far inside the scatter. With 20 samples it is not small:
+
+```text
+control variate with only 20 samples per estimate
+slope from the same 20         3.567   1.3247
+slope fixed at 0.3085          3.939   1.2302
+```
+
+The first row averages 3.57 where the truth is 3.96, an error of 10% that no amount of repetition removes. The second row, with the slope fixed beforehand, is unbiased. When runs are few and expensive, which is exactly when a control variate is attractive, estimate β from a separate pilot batch, or test the estimator first on a case with a known answer.
 
 ### Step 3: Stratified sampling
 
@@ -94,9 +120,13 @@ A thousand random draws do not cover the range of demand evenly. By chance, some
 
 Recall from [Sampling from Any Distribution](/ai/monte-carlo/sampling-from-distributions/) that a demand is produced by putting a uniform number through the inverse of the cumulative curve. Instead of drawing 1,000 uniform numbers at random, cut the line from 0 to 1 into 1,000 equal slices and draw exactly one number in each. Every slice of the demand distribution, from the lowest 0.1% to the highest 0.1%, is now represented exactly once. The slices are **strata**, and this is **stratified sampling**.
 
-The table's last row: 2,268 times fewer samples. A thousand stratified samples do the work of two million random ones.
+The table's last row: about 2,200 times fewer samples. A thousand stratified samples do the work of two million random ones.
 
 The size of the gain has a reason. Scatter in a plain estimate comes from two sources: variation of the output *between* slices, and variation *within* a slice. Stratifying removes the first entirely. With a thousand thin slices of a smooth function, almost nothing varies within a slice, so almost nothing is left.
+
+The gain is not a fixed number, either. Thinner slices leave less variation inside each one, so the error falls faster than 1/√n. With 100 samples the same method gains a factor of about 150, and with 1,000 a factor of 2,200. This is the first sign that the √n itself can be beaten, which [Quasi-Monte Carlo](/ai/monte-carlo/quasi-monte-carlo/) takes up.
+
+Slices need not be thin or equal. The everyday form of stratification is by category: if 70% of traffic arrives on weekdays and 30% at weekends, simulate each kind of day separately, and combine the two averages with weights 0.7 and 0.3. The split between the kinds of day is then exact, where plain sampling would leave it to chance.
 
 That is also the limitation. The method needs you to cut the input space into slices, and it worked so well here because there is one input.
 
@@ -108,18 +138,18 @@ A compromise keeps most of the benefit. Slice each input into *n* slices, where 
 
 ```text
 five regions (five inputs)
-plain                          3.963   0.2636
-Latin hypercube                3.960   0.1607      2.7
-conditioning                   3.960   0.2171      1.5
+plain                          3.957   0.2598
+Latin hypercube                3.960   0.1607      2.6
+conditioning                   3.958   0.2208      1.4
 ```
 
-With five inputs, the Latin hypercube row shows 2.7 times fewer samples. (The third row belongs to the next step.) Far from the two thousand of Step 3, because overflow depends on the *combination* of regions (several running high at once), which Latin hypercube sampling does not control. It removes the part of the noise that comes from each input separately. For models that are close to a sum of separate effects, that is most of the noise. It never hurts, and it costs almost nothing, which is why it is the default sampling scheme in much engineering software.
+With five inputs, the Latin hypercube row shows 2.6 times fewer samples. (The third row belongs to the next step.) Far from the two thousand of Step 3, because overflow depends on the *combination* of regions (several running high at once), which Latin hypercube sampling does not control. It removes the part of the noise that comes from each input separately. For models that are close to a sum of separate effects, that is most of the noise. It never hurts, and it costs almost nothing, which is why it is the default sampling scheme in much engineering software.
 
 ### Step 5: Conditioning: do part of it exactly
 
 The last row of that block uses a different idea. Simulate four of the five regions. Given their total, the fifth region is a single normal variable, and the expected overflow over one normal variable has an exact formula. So do not sample the fifth region at all. For each simulated set of four, compute the exact average over the fifth, and average those.
 
-The gain here is modest, 1.5 times, because one input of five was removed. The principle is general and sometimes dramatic: **whatever part of the problem can be averaged exactly, average exactly, and simulate only the rest.** Each random draw you replace with its exact average is noise removed at no cost. This is called **conditioning** (in statistics, Rao-Blackwellisation, after the two people who proved it can never increase variance).
+The gain here is modest, 1.4 times, because one input of five was removed. The principle is general and sometimes dramatic: **whatever part of the problem can be averaged exactly, average exactly, and simulate only the rest.** Each random draw you replace with its exact average is noise removed at no cost. This is called **conditioning** (in statistics, Rao-Blackwellisation, after the two people who proved it can never increase variance).
 
 ### Step 6: Comparing two designs: common random numbers
 
@@ -127,11 +157,19 @@ Back to the decision. How much overflow does raising capacity from 100 to 105 sa
 
 ```text
 saving from capacity 105 (exact 1.3326)
-separate random numbers        1.330   0.3432
-common random numbers          1.331   0.0689     24.8
+separate random numbers        1.334   0.3401
+common random numbers          1.333   0.0687     24.5
 ```
 
-With separate random numbers, the saving is 1.33 with a scatter of 0.34. With the *same* simulated demands fed to both capacities, the scatter is 0.07: 25 times fewer samples for the same accuracy.
+With separate random numbers, the saving is 1.33 with a scatter of 0.34. With the *same* simulated demands fed to both capacities, the scatter is 0.07: about 25 times fewer samples for the same accuracy.
+
+The formula gives the size of the gain. The saving is a difference, A − B, of the overflow at capacity 100 and the overflow at 105. Its variance is Var(A) + Var(B) − 2 Cov(A, B). With separate draws the covariance is zero. With shared draws it is large, because the two overflows rise and fall together:
+
+```text
+overflow at capacity 100 and at 105  +0.982   common random numbers, 112.8 / 4.55 = 24.8
+```
+
+Their correlation is 0.982. Per sample, the difference has variance 112.8 with separate draws and 4.55 with shared ones, a predicted gain of 24.8. The table measured 24.5.
 
 The reasoning is the one behind the paired bootstrap of [the previous page](/ai/monte-carlo/bootstrap/). Each run's result is mostly determined by which demands happened to be drawn. With separate draws, that luck differs between the two runs and pollutes the difference. With shared draws, both designs face the same hours, the same luck appears in both results, and it subtracts out. Using the same random inputs for every alternative being compared is called **common random numbers**.
 
@@ -174,7 +212,7 @@ They combine. A serious simulation might use common random numbers across design
 
 ## What people get wrong
 
-- **"Variance reduction changes the answer."** Done correctly, each method has the same average as plain sampling. Only the scatter changes. If the answer shifts, there is a bug.
+- **"Variance reduction changes the answer."** Done correctly, each method has the same average as plain sampling, apart from a sliver proportional to 1/n when a control variate's β is estimated from the same samples. Only the scatter changes. If the answer shifts by more than that, there is a bug.
 - **"The standard error formula still applies."** Stratified and antithetic samples are not independent, so s/√n computed across them is wrong, usually too large. Measure the error by repeating the whole estimate with different seeds, or use the formula on the independent units (the pairs, not their members).
 - **"Antithetic sampling is free, so always turn it on."** Step 1 showed it doubling the cost for a symmetric quantity. Check the direction of the relationship first.
 - **"Any correlated quantity makes a good control."** You must know its mean *exactly*. An estimated mean puts back the noise you were removing, and a wrong one adds a bias that no sample size cures.
@@ -236,11 +274,12 @@ Both use *n* evaluations of the cost. The antithetic version draws *n*/2 random 
 ### Build 3: A control variate
 
 ```python
-def control_variate(n: int, rng: np.random.Generator) -> float:
+def control_variate(n: int, rng: np.random.Generator, slope: float | None = None) -> float:
     """Correct the estimate using a quantity whose true mean is known: demand itself, mean 90."""
     demand = MEAN + SPREAD * rng.standard_normal(n)
     cost = overflow(demand)
-    slope = np.cov(cost, demand)[0, 1] / np.var(demand, ddof=1)
+    if slope is None:                                      # the usual case: estimate the slope from these same samples
+        slope = np.cov(cost, demand)[0, 1] / np.var(demand, ddof=1)
     return float(np.mean(cost) - slope * (np.mean(demand) - MEAN))
 ```
 
@@ -290,7 +329,7 @@ In `latin_hypercube`, `np.tile` makes five rows each holding the slice numbers 0
 ### Build 6: Measure, and compare designs
 
 ```python
-def measure(label: str, estimator, baseline: float | None = None, n: int = 1_000, repeats: int = 2_000, **kwargs) -> float:
+def measure(label: str, estimator, baseline: float | None = None, n: int = 1_000, repeats: int = 10_000, **kwargs) -> float:
     """Run an estimator many times and report how much its answers scatter."""
     rng = np.random.default_rng(1)
     answers = np.array([estimator(n, rng, **kwargs) for _ in range(repeats)])
@@ -319,7 +358,7 @@ print("\nmethod (1,000 samples)         mean    spread   times fewer samples")
 base = measure("plain", plain)
 measure("antithetic", antithetic, base)
 measure("control variate", control_variate, base)
-measure("stratified", stratified, base)
+measure("stratified", stratified, base, repeats=2_000)
 ```
 
 ```python
@@ -334,7 +373,7 @@ measure("antithetic", antithetic, base_abs, cost=absolute_miss)
 ```python
 print("\nfive regions (five inputs)")
 base5 = measure("plain", plain_regions)
-measure("Latin hypercube", latin_hypercube, base5)
+measure("Latin hypercube", latin_hypercube, base5, repeats=2_000)
 measure("conditioning", conditioned, base5)
 ```
 
@@ -346,48 +385,81 @@ measure("common random numbers", saving, separate, shared=True)
 
 ```python
 rng = np.random.default_rng(2)
-demand = MEAN + SPREAD * rng.standard_normal(100_000)
-rho = np.corrcoef(overflow(demand), demand)[0, 1]
-print(f"\ncorrelation of overflow with demand {rho:.3f}; predicted gain 1 / (1 - rho^2) = {1 / (1 - rho**2):.1f}")
+z = rng.standard_normal(1_000_000)
+demand, mirror = MEAN + SPREAD * z, MEAN - SPREAD * z
+
+def rho(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.corrcoef(a, b)[0, 1])
+
+print("\ncorrelation between                    rho     predicted gain")
+r = rho(overflow(demand), overflow(mirror))
+print(f"overflow at z and at -z              {r:+.3f}   antithetic, 1 / (1 + rho) = {1 / (1 + r):.2f}")
+r = rho(np.abs(demand - MEAN), np.abs(mirror - MEAN))
+print(f"|demand - 90| at z and at -z         {r:+.3f}   antithetic, 1 / (1 + rho) = {1 / (1 + r):.2f}")
+r = rho(overflow(demand), demand)
+print(f"overflow and demand                  {r:+.3f}   control variate, 1 / (1 - rho^2) = {1 / (1 - r * r):.2f}")
+a, b = overflow(demand, 100.0), overflow(demand, 105.0)
+separate_variance = a.var() + b.var()
+shared_variance = separate_variance - 2 * np.cov(a, b)[0, 1]
+print(f"overflow at capacity 100 and at 105  {rho(a, b):+.3f}   common random numbers, {separate_variance:.1f} / {shared_variance:.2f} = {separate_variance / shared_variance:.1f}")
 ```
+
+Each line measures one correlation on a million draws and puts it through the matching formula. These are the predictions; the tables above them are the measurements.
+
+```python
+print("\ncontrol variate with only 20 samples per estimate")
+measure("slope from the same 20", control_variate, n=20)
+measure("slope fixed at 0.3085", control_variate, n=20, slope=0.3085)
+```
+
+`measure` passes extra keyword arguments on to the estimator, so `slope=0.3085` reaches `control_variate`. The value 0.3085 is the exact slope for this problem (it happens to equal the chance that demand exceeds capacity). At work it would come from a pilot batch.
 
 ### Check it
 
-Run the complete program. It takes a few seconds and prints:
+Run the complete program. It takes about ten seconds and prints:
 
 ```text
 exact expected overflow        3.9559
 
 method (1,000 samples)         mean    spread   times fewer samples
-plain                          3.950   0.2669
-antithetic                     3.942   0.2250      1.4
-control variate                3.938   0.1718      2.4
-stratified                     3.956   0.0056   2268.3
+plain                          3.958   0.2632
+antithetic                     3.954   0.2280      1.3
+control variate                3.946   0.1728      2.3
+stratified                     3.956   0.0056   2204.7
 
 a cost that is symmetric: |demand - 90|
-plain                         15.935   0.3776
-antithetic                    15.920   0.5289      0.5
+plain                         15.952   0.3800
+antithetic                    15.953   0.5347      0.5
 
 five regions (five inputs)
-plain                          3.963   0.2636
-Latin hypercube                3.960   0.1607      2.7
-conditioning                   3.960   0.2171      1.5
+plain                          3.957   0.2598
+Latin hypercube                3.960   0.1607      2.6
+conditioning                   3.958   0.2208      1.4
 
 saving from capacity 105 (exact 1.3326)
-separate random numbers        1.330   0.3432
-common random numbers          1.331   0.0689     24.8
+separate random numbers        1.334   0.3401
+common random numbers          1.333   0.0687     24.5
 
-correlation of overflow with demand 0.746; predicted gain 1 / (1 - rho^2) = 2.3
+correlation between                    rho     predicted gain
+overflow at z and at -z              -0.229   antithetic, 1 / (1 + rho) = 1.30
+|demand - 90| at z and at -z         +1.000   antithetic, 1 / (1 + rho) = 0.50
+overflow and demand                  +0.747   control variate, 1 / (1 - rho^2) = 2.26
+overflow at capacity 100 and at 105  +0.982   common random numbers, 112.8 / 4.55 = 24.8
+
+control variate with only 20 samples per estimate
+slope from the same 20         3.567   1.3247
+slope fixed at 0.3085          3.939   1.2302
 ```
 
-- Every method's mean is within its scatter of the exact values 3.9559 and 1.3326. None has shifted the answer.
-- The control variate's measured gain (2.4) matches the prediction from the correlation (2.3).
+- Every method's mean in the first four blocks is within its scatter of the exact values 3.9559 and 1.3326. None has shifted the answer by an amount that matters at 1,000 samples.
+- The measured gains match the predictions from the correlations: 1.3 against 1.30, 0.5 against 0.50, 2.3 against 2.26, and 24.5 against 24.8.
+- In the last block, the slope estimated from 20 samples gives a mean of 3.57, well below 3.96. That bias is real, and Step 2 explained it.
 - The antithetic gain is above 1 for overflow and below 1 for the symmetric cost.
 
 **Break it on purpose.** In `control_variate`, pretend you misremember the true mean demand: change `- MEAN)` to `- 92.0)`. The row becomes:
 
 ```text
-control variate                4.555   0.1873      2.0
+control variate                4.563   0.1880      2.0
 ```
 
 The scatter is still small and the gain column still looks healthy. The estimate is 4.56, where the truth is 3.96: wrong by 15%, with a tight error bar round the wrong number. A control variate converts error in the control's assumed mean directly into bias in the answer. Use only controls whose mean you can derive, not ones you estimated in an earlier run.
@@ -465,11 +537,12 @@ def antithetic(n: int, rng: np.random.Generator, cost=overflow) -> float:
     return float(np.mean((high + low) / 2))
 
 
-def control_variate(n: int, rng: np.random.Generator) -> float:
+def control_variate(n: int, rng: np.random.Generator, slope: float | None = None) -> float:
     """Correct the estimate using a quantity whose true mean is known: demand itself, mean 90."""
     demand = MEAN + SPREAD * rng.standard_normal(n)
     cost = overflow(demand)
-    slope = np.cov(cost, demand)[0, 1] / np.var(demand, ddof=1)
+    if slope is None:                                      # the usual case: estimate the slope from these same samples
+        slope = np.cov(cost, demand)[0, 1] / np.var(demand, ddof=1)
     return float(np.mean(cost) - slope * (np.mean(demand) - MEAN))
 
 
@@ -504,7 +577,7 @@ def conditioned(n: int, rng: np.random.Generator) -> float:
     return float(np.mean(exact_given_four))
 
 
-def measure(label: str, estimator, baseline: float | None = None, n: int = 1_000, repeats: int = 2_000, **kwargs) -> float:
+def measure(label: str, estimator, baseline: float | None = None, n: int = 1_000, repeats: int = 10_000, **kwargs) -> float:
     """Run an estimator many times and report how much its answers scatter."""
     rng = np.random.default_rng(1)
     answers = np.array([estimator(n, rng, **kwargs) for _ in range(repeats)])
@@ -528,7 +601,7 @@ def main() -> None:
     base = measure("plain", plain)
     measure("antithetic", antithetic, base)
     measure("control variate", control_variate, base)
-    measure("stratified", stratified, base)
+    measure("stratified", stratified, base, repeats=2_000)
 
     def absolute_miss(demand: np.ndarray) -> np.ndarray:
         return np.abs(demand - MEAN)                       # how far demand lands from its forecast, in either direction
@@ -539,7 +612,7 @@ def main() -> None:
 
     print("\nfive regions (five inputs)")
     base5 = measure("plain", plain_regions)
-    measure("Latin hypercube", latin_hypercube, base5)
+    measure("Latin hypercube", latin_hypercube, base5, repeats=2_000)
     measure("conditioning", conditioned, base5)
 
     print(f"\nsaving from capacity 105 (exact {truth - exact_overflow(MEAN, SPREAD, 105.0):.4f})")
@@ -547,9 +620,27 @@ def main() -> None:
     measure("common random numbers", saving, separate, shared=True)
 
     rng = np.random.default_rng(2)
-    demand = MEAN + SPREAD * rng.standard_normal(100_000)
-    rho = np.corrcoef(overflow(demand), demand)[0, 1]
-    print(f"\ncorrelation of overflow with demand {rho:.3f}; predicted gain 1 / (1 - rho^2) = {1 / (1 - rho**2):.1f}")
+    z = rng.standard_normal(1_000_000)
+    demand, mirror = MEAN + SPREAD * z, MEAN - SPREAD * z
+
+    def rho(a: np.ndarray, b: np.ndarray) -> float:
+        return float(np.corrcoef(a, b)[0, 1])
+
+    print("\ncorrelation between                    rho     predicted gain")
+    r = rho(overflow(demand), overflow(mirror))
+    print(f"overflow at z and at -z              {r:+.3f}   antithetic, 1 / (1 + rho) = {1 / (1 + r):.2f}")
+    r = rho(np.abs(demand - MEAN), np.abs(mirror - MEAN))
+    print(f"|demand - 90| at z and at -z         {r:+.3f}   antithetic, 1 / (1 + rho) = {1 / (1 + r):.2f}")
+    r = rho(overflow(demand), demand)
+    print(f"overflow and demand                  {r:+.3f}   control variate, 1 / (1 - rho^2) = {1 / (1 - r * r):.2f}")
+    a, b = overflow(demand, 100.0), overflow(demand, 105.0)
+    separate_variance = a.var() + b.var()
+    shared_variance = separate_variance - 2 * np.cov(a, b)[0, 1]
+    print(f"overflow at capacity 100 and at 105  {rho(a, b):+.3f}   common random numbers, {separate_variance:.1f} / {shared_variance:.2f} = {separate_variance / shared_variance:.1f}")
+
+    print("\ncontrol variate with only 20 samples per estimate")
+    measure("slope from the same 20", control_variate, n=20)
+    measure("slope fixed at 0.3085", control_variate, n=20, slope=0.3085)
 
 
 if __name__ == "__main__":
@@ -565,8 +656,8 @@ if __name__ == "__main__":
 - **Online experiments.** A widely used technique in A/B testing, known as CUPED, is a control variate: each user's pre-experiment behaviour, whose mean is the same in both arms, is used to subtract noise from the measured outcome. Its authors at Microsoft reported that it removed about half the variance of their experiment metrics, which halves the traffic an experiment needs.
 - **Derivative pricing.** Antithetic paths and control variates are standard in pricing libraries. An option on an average price is priced with a closely related option that has a formula as its control.
 - **Engineering uncertainty analysis.** Latin hypercube sampling is the default design in tools for reservoir, climate and structural simulation, where one run can take hours and a budget of a few hundred runs must cover dozens of inputs.
-- **Rendering.** Film renderers stratify the samples within each pixel and across the lens and light sources, which is a large part of why modern images converge with tens of samples per pixel instead of thousands.
-- **Reinforcement learning.** The "baseline" subtracted in policy-gradient methods is a control variate, covered in [Monte Carlo Gradients](/ai/monte-carlo/monte-carlo-gradients/).
+- **Rendering.** Film renderers stratify the samples within each pixel and across the lens and light sources, which is a large part of why images converge with far fewer samples per pixel than purely random sampling would need.
+- **Reinforcement learning.** The "baseline" subtracted in policy-gradient methods is a control variate, covered in [Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/).
 
 ## Limits
 

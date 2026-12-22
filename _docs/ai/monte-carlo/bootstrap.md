@@ -101,7 +101,7 @@ B - A, resampling each model separately: -0.6% to +11.0%
 
 The interval for B minus A runs from −0.6 to +11.0 points. It includes zero, so by this analysis B might not be better at all.
 
-But the two models answered *the same questions*, and that fact has been thrown away. Hard questions are hard for both, and easy ones easy for both: here they are both right or both wrong on 68% of questions. Much of the variation in each model's score comes from which questions happened to be in the test, and that variation is shared. It should cancel when you take the difference.
+But the two models answered *the same questions*, and that fact has been thrown away. Hard questions are hard for both, and easy ones easy for both: here they are both right or both wrong on 68% of questions. (Two unrelated models with these scores would agree on about 57%: 0.66 × 0.712 for both right plus 0.34 × 0.288 for both wrong.) Much of the variation in each model's score comes from which questions happened to be in the test, and that variation is shared. It should cancel when you take the difference.
 
 To let it cancel, resample *questions*, and for each resampled question carry both models' results along together. This is the **paired bootstrap**.
 
@@ -123,7 +123,7 @@ Make "really the same" concrete. If A and B were equally good, then on each ques
 permutation test p-value: 0.0483
 ```
 
-In 4.8% of shuffles, pure label-swapping produced a gap of 5.2 points or more. That share is the **p-value**: the probability, *if there were truly no difference*, of seeing a result at least as extreme as the one you got. A small p-value says the data would be surprising in a world of no difference. The procedure is a **permutation test**, and the assumption of no difference is called the **null hypothesis**.
+In 4.8% of shuffles, pure label-swapping produced a gap of 5.2 points or more, in one direction or the other. (Counting both directions makes the test *two-sided*: it asks whether the models differ, not whether B in particular is ahead.) That share is the **p-value**: the probability, *if there were truly no difference*, of seeing a result at least as extreme as the one you got. A small p-value says the data would be surprising in a world of no difference. The procedure is a **permutation test**, and the assumption of no difference is called the **null hypothesis**. This is the paired form, for two results on the same items. When the two groups are different items (two sets of users, say), the test shuffles which group each item belongs to instead. Exercise 4 builds that one.
 
 The p-value is the most misread number in statistics, so be exact about what 0.048 is not:
 
@@ -145,7 +145,7 @@ maximum: sample 1133 ms; 63% of resamples have exactly that maximum; none can ex
 
 A resample's maximum can only be a value that is in the sample. About 63% of resamples contain the sample's largest value and return exactly that. The true population has slower responses than any you have seen, and the bootstrap has no way to produce them. The same weakness affects very high percentiles: the P99.9 of 400 values is the maximum under another name.
 
-**Too few points near the statistic.** Step 3's coverage line showed that the P95 interval from only 20 samples contains the truth 66% of the time, not 95%. With 20 points, the 95th percentile sits between the largest two values, so it is an extreme in disguise. The median of the same 20 points does acceptably (93%), since half the data lies on each side of it. As a guide, want a few dozen observations beyond the percentile you are estimating.
+**Too few points near the statistic.** Step 3's coverage line showed that the P95 interval from only 20 samples contains the truth 66% of the time, not 95%. With 20 points, the 95th percentile sits between the largest two values, so it is an extreme in disguise. The median of the same 20 points does acceptably (93%), since half the data lies on each side of it. As a guide, want at least 10 to 20 observations beyond the percentile you are estimating. Even with 400 samples and 20 beyond, the misses are lopsided: when the interval fails, the truth is about three times as likely to be above it as below. That is the fault the refined intervals in Limits were designed to correct.
 
 **Data that is not independent.** Readings of a metric taken every second resemble their neighbours. Resampling individual readings scrambles the order and destroys that resemblance, and with it the reason the mean is uncertain.
 
@@ -250,10 +250,10 @@ def permutation_p_value(a: np.ndarray, b: np.ndarray, shuffles: int, rng: np.ran
     observed = abs(gap.mean())
     flips = rng.choice([-1.0, 1.0], size=(shuffles, len(gap)))      # swap the labels on a random half of the items
     shuffled = np.abs((flips * gap).mean(axis=1))
-    return float(np.mean(shuffled >= observed - 1e-12))
+    return float((np.sum(shuffled >= observed - 1e-12) + 1) / (shuffles + 1))      # the real labelling counts as one shuffle
 ```
 
-Swapping the two results on a question changes the sign of that question's gap. So multiplying each gap by a random +1 or −1 and averaging gives the gap in one shuffled world. The tiny `1e-12` guards against a tie being lost to rounding.
+Swapping the two results on a question changes the sign of that question's gap. So multiplying each gap by a random +1 or −1 and averaging gives the gap in one shuffled world. The tiny `1e-12` guards against a tie being lost to rounding. The `+ 1` on top and bottom counts the real labelling as one of the possible shuffles, which it is. Without it a strong effect would return a p-value of exactly 0, a claim that no finite number of shuffles can support. With it, the smallest answer 20,000 shuffles can give is 1 in 20,001.
 
 ### Build 3: Blocks for dependent data
 
@@ -467,7 +467,7 @@ def permutation_p_value(a: np.ndarray, b: np.ndarray, shuffles: int, rng: np.ran
     observed = abs(gap.mean())
     flips = rng.choice([-1.0, 1.0], size=(shuffles, len(gap)))      # swap the labels on a random half of the items
     shuffled = np.abs((flips * gap).mean(axis=1))
-    return float(np.mean(shuffled >= observed - 1e-12))
+    return float((np.sum(shuffled >= observed - 1e-12) + 1) / (shuffles + 1))      # the real labelling counts as one shuffle
 
 
 def block_bootstrap_means(series: np.ndarray, block: int, resamples: int, rng: np.random.Generator) -> np.ndarray:
@@ -558,7 +558,7 @@ if __name__ == "__main__":
 - **Random forests.** Each tree is trained on a bootstrap resample of the training rows. The same resampling that measures variability here is used there to *create* variety among the trees ([Decision Trees and Random Forests](/ai/ml/trees-and-forests/)).
 - **Experimentation platforms.** A/B testing systems bootstrap by user to get intervals for ratio metrics and percentiles, where formula-based intervals are unreliable.
 - **Evolutionary biology.** The "bootstrap support" printed on the branches of published family trees of species is the share of resampled datasets in which that branch reappears.
-- **Performance engineering.** Benchmarking tools report bootstrap intervals for median and tail latencies, and use them to decide whether a change is a regression.
+- **Performance engineering.** Benchmarking tools such as Criterion report bootstrap intervals for mean and median run times, and use them to decide whether a change is a regression.
 - **Finance.** Historical simulation of risk resamples past daily returns to build possible futures, often in blocks to preserve the way turbulent days cluster.
 
 ### The papers
@@ -569,7 +569,7 @@ if __name__ == "__main__":
 
 - **It inherits every flaw of the sample.** Bias in how the data was collected passes straight through.
 - **It is weakest where it is most wanted.** Tails and extremes are what service objectives and risk limits are about, and they are where resampling has least to work with.
-- **The percentile interval is the simplest of several.** For skewed statistics and small samples, refinements (the "BCa" interval is the usual one) give better coverage. Statistical libraries provide them.
+- **The percentile interval is the simplest of several.** For skewed statistics and small samples, refinements (the "BCa" interval is the usual one) give better coverage. Statistical libraries provide them: in SciPy, `scipy.stats.bootstrap` uses BCa by default, and `scipy.stats.permutation_test` covers the paired and unpaired tests.
 - **Dependence must be respected by hand.** The method has no way to know that your rows are sessions from the same user or readings a second apart. Choosing the resampling unit is your job.
 - **It quantifies sampling variability only.** Like every error bar in this section, it is silent about whether you measured the right thing.
 
