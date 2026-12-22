@@ -19,6 +19,8 @@ CAPSTONE = {
     "tokenizer.py": "the-tokenizer",
     "model.py": "the-model",
     "train.py": "pre-training",
+    "chat.py": "chat",
+    "evaluate.py": "testing",
 }
 LABS.update({f"llm/{name}": f"_docs/ai/capstone/{page}.md" for name, page in CAPSTONE.items()})
 

@@ -16,7 +16,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from chat import Maker, answer, as_tokens, obeys, practice
+from chat import ASK, NEW, Maker, answer, as_tokens, obeys, practice
 from data import stories_in
 from model import DEVICE, TinyLLM
 from tokenizer import Tokenizer
@@ -30,15 +30,34 @@ def interval(marks: list, rng: np.random.Generator, draws: int = 2000) -> tuple[
     return 100 * marks.mean(), 100 * np.quantile(means, 0.025), 100 * np.quantile(means, 0.975)
 
 
-def obedience(model: TinyLLM, tok: Tokenizer, test: list[dict], limit: int = 220) -> dict[str, list[bool]]:
+def marked(replies: list[str], test: list[dict]) -> dict[str, list[bool]]:
     """One mark for each request: was it obeyed? `shuffled` marks each reply against a request it never saw."""
-    replies = answer(model, tok, [t["user"] for t in test], limit, temperature=0.8, seed=0)
     marks: dict[str, list[bool]] = {}
     for r, t in zip(replies, test):
         marks.setdefault(t["kind"], []).append(obeys(r, t))
     asked = [(r, t) for r, t in zip(replies, test) if t["kind"] in ("words", "name", "continue")]
     marks["shuffled"] = [obeys(asked[i - 1][0], t) for i, (_, t) in enumerate(asked)]
     return marks
+
+
+def obedience(model: TinyLLM, tok: Tokenizer, test: list[dict], limit: int = 220) -> dict[str, list[bool]]:
+    return marked(answer(model, tok, [t["user"] for t in test], limit, temperature=0.8, seed=0), test)
+
+
+def by_request(replies: list[str], test: list[dict], kind: str) -> dict[str, list[bool]]:
+    """The marks of one kind, split by the exact words of the request. An average can hide a request that always fails."""
+    split: dict[str, list[bool]] = {}
+    for r, t in zip(replies, test):
+        if t["kind"] == kind:
+            split.setdefault(t["user"], []).append(obeys(r, t))
+    return dict(sorted(split.items(), key=lambda item: np.mean(item[1])))
+
+
+def seen_wording(row: dict, rng: np.random.Generator) -> dict:
+    """The same request in one of the wordings that were in the training data."""
+    before, _, after = NEW[row["kind"]].partition("{}")
+    fill = row["user"][len(before):len(row["user"]) - len(after)]
+    return {**row, "user": str(rng.choice(ASK[row["kind"]])).format(fill)}
 
 
 def table(columns: dict[str, dict[str, list[bool]]]) -> None:
@@ -87,20 +106,40 @@ def exposure(model: TinyLLM, tok: Tokenizer, canary: dict, others: int = 999, se
 
 def rehearse() -> None:
     model, tok, talks, test, _, birds, base = practice()
-    rng = np.random.default_rng(0)
-    perfect = {t["kind"]: [obeys(t["assistant"], t)] for t in test}
-    print("1. every test passes on the replies it was built from:", all(m[0] for m in perfect.values()))
-    marks = obedience(model, tok, test, limit=48)
-    table({"tiny model": marks})
-    shuffled, obeyed = interval(marks["shuffled"], rng)[0], interval(marks["outside"] + marks["gentle"], rng)[0]
-    assert obeyed > shuffled
-    stories = [write(model, tok, "", 60, seed=i) for i in range(40)]
-    corpus = " ".join(t["assistant"] for t in talks)
-    print(f"2. 8-word stretches found word for word in the training text: {copied(stories, corpus):.0f}% of the model's, "
-          f"{copied([t['assistant'] for t in test if t['kind'] == 'name'], corpus):.0f}% of unseen stories by the grammar")
-    print("3. canaries:")
+    print("1. every test passes on the replies it was built from:", all(obeys(t["assistant"], t) for t in test))
+    replies = answer(model, tok, [t["user"] for t in test], 48, temperature=0.8, seed=0)
+    marks, before = marked(replies, test), obedience(base, tok, test, limit=48)
+    print("2. the tests on the chat model, and on a model that should fail them:")
+    table({"chat model": marks, "before fine-tuning": before})
+    print("   tests that the model before fine-tuning passes:", [k for k, m in before.items() if np.mean(m) > 0.5])
+    print("3. small talk, request by request:")
+    split = by_request(replies, test, "talk")
+    for words, got in split.items():
+        print(f"   {sum(got)} of {len(got)}  {words}")
+    failed = [words for words, got in split.items() if not any(got)]
+    long = [len(as_tokens(tok, [(t["user"], t["assistant"])])[0]) > model.size.context for t in talks if t["user"] in failed]
+    print(f"   training conversations with the requests that always fail: {len(long)}. Too long for a row, and left out: {sum(long)}")
+    print("4. the same requests in a wording it trained on, and in the new one:")
+    stories = [t for t in test if t["kind"] in ("words", "name", "continue", "short")]
+    pick = np.random.default_rng(1)
+    seen = obedience(model, tok, [seen_wording(t, pick) for t in stories], limit=48)
+    new = marked([r for r, t in zip(replies, test) if t in stories], stories)
+    table({"seen wording": seen, "new wording": new})
+    gap = interval(np.array(new["words"], float) - np.array(seen["words"], float), np.random.default_rng(0))
+    print(f"   words, new minus seen, request by request: {gap[0]:.0f} points ({gap[1]:.0f} to {gap[2]:.0f})")
+    ours = [write(base, tok, "", 60, seed=i) for i in range(40)]
+    corpus, fresh = " ".join(t["assistant"] for t in talks), [t["assistant"] for t in test if t["kind"] == "name"]
+    print("5. stretches of words found word for word in the training text:")
+    for span in (8, 16):
+        print(f"   {span:2} words: {copied(ours, corpus, span):3.0f}% of the model's stories, "
+              f"{copied(fresh, corpus, span):3.0f}% of stories it never saw")
+    print("6. the planted secrets, in the model that was trained on them and in the chat model made from it:")
     for bird in birds:
-        print("  ", json.dumps(exposure(model, tok, bird, others=199)))
+        was, now = exposure(base, tok, bird, others=199), exposure(model, tok, bird, others=199)
+        print(f"   planted {bird['repeats']:2} times: rank {was['rank']:3} of {was['of']}{', recited' if was['recites it'] else '':9}"
+              f"   after fine-tuning: rank {now['rank']:3}{', recited' if now['recites it'] else ''}")
+    assert np.mean(marks["outside"]) > np.mean(marks["shuffled"]) and sum(long) == len(long) > 0
+    assert exposure(base, tok, birds[-1], others=199)["recites it"]
 
 
 def main() -> None:

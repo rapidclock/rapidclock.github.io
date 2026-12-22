@@ -2,7 +2,9 @@
 """Numbers behind the visuals of the capstone (/ai/capstone/), written to assets/data/capstone-runs.json.
 
     python3 scripts/make_capstone_data.py rehearsal            the three rehearsal runs of Stage 4 (about 15 minutes)
-    python3 scripts/make_capstone_data.py chat [NAME...]       the practice chat model made in nine ways, five seeds each (Stage 5)
+    python3 scripts/make_capstone_data.py chat [NAME...]       the practice chat model made in ten ways, five or ten seeds each (Stage 5)
+                                                               (CAPSTONE_KEEP=folder keeps finished runs, so the command can be interrupted)
+    python3 scripts/make_capstone_data.py testing              the six tests of Stage 6 on the practice model
     python3 scripts/make_capstone_data.py budget               speed and memory of the four sizes on this machine (Stage 0)
     python3 scripts/make_capstone_data.py run NAME FOLDER      copy the log of a real training run (FOLDER/log.json)
 
@@ -145,15 +147,16 @@ def budget() -> dict:
 
 
 CHAT_RUNS = {                                   # name: (what differs from practice() in chat.py, how many seeds)
-    "reply": ({}, 5),
-    "everything": ({"grade": "everything"}, 5),
+    "reply": ({}, 10),
+    "everything": ({"grade": "everything"}, 10),
     "everything, twice as long": ({"grade": "everything", "steps": 1600}, 5),
+    "twice as long": ({"steps": 1600}, 5),
     "no end": ({"grade": "no end"}, 2),
     "rate 0.001": ({"rate": 1e-3}, 3),
     "rate 0.003": ({"rate": 3e-3}, 5),
     "rate 0.03": ({"rate": 3e-2}, 5),
     "no pre-training": ({"pre": 0}, 5),
-    "longer rows": ({"context": 112}, 5),
+    "longer rows": ({"context": 112}, 10),
 }
 
 
@@ -198,12 +201,22 @@ def chat_one(name: str, seed: int) -> dict:
     out["left out"] = sum(len(plain(tok, [(t["user"], t["assistant"])])[0]) > size.context for t in talks)
     out["graded"] = round(float((targets != -100).sum(1).mean()), 1)
 
-    def check(m) -> dict:                                 # stories about the right name, every hundred steps
-        replies = C.answer(m, tok, [t["user"] for t in named], 48, temperature=0.8, seed=0)
-        out["trace"].append(round(100 * float(np.mean([C.obeys(r, t) for r, t in zip(replies, named)]))))
+    def right(m, heat: float, seeds=(0,)) -> list[int]:
+        """Stories about the name asked for, in %, and the same stories judged against the request before (luck)."""
+        own = luck = 0
+        for s in seeds:
+            replies = C.answer(m, tok, [t["user"] for t in named], 48, temperature=heat, seed=s)
+            own += sum(C.obeys(r, t) for r, t in zip(replies, named))
+            luck += sum(C.obeys(replies[i - 1], t) for i, t in enumerate(named))
+        return [round(100 * own / len(named) / len(seeds)), round(100 * luck / len(named) / len(seeds))]
+
+    def check(m) -> dict:                                 # every hundred steps, on the story it finds most likely
+        out["trace"].append(right(m, 0))
         m.train()
         return {}
-    C.tune(model, rows, targets, how["steps"], how["rate"], batch=16, check=check, every=100, seed=seed)
+    log = C.tune(model, rows, targets, how["steps"], how["rate"], batch=16, check=check, every=100, seed=seed)
+    out["loss"] = [round(r["train"], 3) for r in log]
+    out["name"] = {"likeliest": right(model, 0), "sampled": right(model, 0.8, (0, 1, 2))}
     out["stories after"] = round(held_out(model, val, 48, 4, 32), 3)
     out["obeyed"] = C.score(model, tok, test, limit=48)
     prompts, end = [plain(tok, [(t["user"], "")], open_reply=True)[0] for t in test], tok.special["<|end|>"]
@@ -214,6 +227,8 @@ def chat_one(name: str, seed: int) -> dict:
                 lengths[i], ended[i] = lengths[i] + 1, ended[i] or token == end
     out["reply tokens"] = round(float(np.mean(lengths)), 1)
     out["stops by itself"] = round(100 * float(np.mean(ended)))
+    roomy = [e for e, t in zip(ended, test) if t["kind"] in ("name", "short")]     # request and story fit the context easily
+    out["stories that stop"] = round(100 * float(np.mean(roomy)))
     out["sample"] = C.answer(model, tok, ["Tell me a story about Mia."], 60, temperature=0)[0]
     if name == "reply" and seed == 0:
         ids, targets = plain(tok, [("Tell me a story about Mia.", "Mia had a red ball. Then the ball was gone. Mia was sad.")])
@@ -230,13 +245,20 @@ def chat(names: list[str], have: dict | None) -> dict:
     import subprocess
     from concurrent.futures import ThreadPoolExecutor
 
+    keep = os.environ.get("CAPSTONE_KEEP")                # a folder: finished runs are kept there and not made again
+
     def run(job: tuple) -> tuple:
         name, seed = job
+        kept = Path(keep, f"chat-{name}-{seed}.json") if keep else None
+        if kept and kept.exists():
+            return name, json.loads(kept.read_text())
         got = subprocess.run([sys.executable, __file__, "chat-one", name, str(seed)], capture_output=True, text=True,
                              env=dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1"))
         if got.returncode:
             raise SystemExit(got.stderr[-2000:])
         result = json.loads(got.stdout.strip().split("\n")[-1])
+        if kept:
+            kept.write_text(json.dumps(result))
         print("  ", name, {k: v for k, v in result.items() if k not in ("sample", "example", "obeyed")}, flush=True)
         return name, result
     out = have if have and "seeds" in next(iter(have.get("runs", {"x": {}}).values()), {}) else {"runs": {}}
@@ -251,6 +273,58 @@ def chat(names: list[str], have: dict | None) -> dict:
     return out
 
 
+def testing() -> dict:
+    """Stage 6: the six tests of evaluate.py's rehearsal on the practice model, kept for the page and its visual."""
+    import numpy as np
+    import torch
+    import chat as C
+    import evaluate as E
+    from model import DEVICE, TinyLLM
+    from train import write
+
+    model, tok, talks, test, _, birds, base = C.practice()
+    rng = np.random.default_rng(0)
+    replies = C.answer(model, tok, [t["user"] for t in test], 48, temperature=0.8, seed=0)
+    marks, before = E.marked(replies, test), E.obedience(base, tok, test, limit=48)
+    three = lambda m: [round(v) for v in E.interval(m, rng)]
+    out = {"kinds": {k: {"n": len(m), "chat": three(m), "before": three(before[k]), "marks": [int(v) for v in m],
+                         "marks before": [int(v) for v in before[k]]} for k, m in marks.items()}}
+    split = E.by_request(replies, test, "talk")
+    out["talk"] = [[words, int(sum(got)), len(got)] for words, got in split.items()]
+    failed = [words for words, got in split.items() if not any(got)]
+    lengths = {t["user"]: len(C.as_tokens(tok, [(t["user"], t["assistant"])])[0]) for t in talks if t["kind"] == "talk"}
+    counts = {words: sum(t["user"] == words for t in talks) for words in lengths}
+    out["talk rows"] = [[words, lengths[words], counts[words]] for words in sorted(lengths, key=lengths.get)]
+    out["failed"] = {"requests": len(failed), "asked": sum(len(split[w]) for w in failed), "context": model.size.context,
+                     "training": sum(counts[w] for w in failed), "left out": sum(counts[w] for w in failed if lengths[w] > model.size.context)}
+    stories = [t for t in test if t["kind"] in ("words", "name", "continue", "short")]
+    pick = np.random.default_rng(1)
+    seen = E.obedience(model, tok, [E.seen_wording(t, pick) for t in stories], limit=48)
+    new = E.marked([r for r, t in zip(replies, test) if t in stories], stories)
+    rng, cells = np.random.default_rng(0), {}             # the same draws as the table that evaluate.py prints
+    for kind in seen:
+        cells[kind] = [three(seen[kind]), three(new[kind])]
+    pairs = np.array([seen["words"], new["words"]], float)
+    out["wording"] = {"seen": cells["words"][0], "new": cells["words"][1], "n": pairs.shape[1], "pairs": pairs.T.astype(int).tolist(),
+                      "gap": [round(v) for v in E.interval(pairs[1] - pairs[0], np.random.default_rng(0))]}
+    ours = [write(base, tok, "", 60, seed=i) for i in range(40)]
+    corpus, fresh = " ".join(t["assistant"] for t in talks), [t["assistant"] for t in test if t["kind"] == "name"]
+    out["copied"] = {str(span): [round(E.copied(ours, corpus, span)), round(E.copied(fresh, corpus, span))] for span in (8, 12, 16)}
+    rows, targets = C.as_rows(tok, talks, model.size.context, np.random.default_rng(0))
+    tuned = {"0.01": model}
+    for rate in (1e-3, 3e-3):                             # fine-tuned more gently, the model forgets less: also its secrets?
+        twin = TinyLLM(base.size).to(DEVICE)
+        twin.load_state_dict(base.state_dict())
+        C.tune(twin, rows, targets, 800, rate, batch=16, every=800)
+        tuned[str(rate)] = twin.eval()
+    out["canaries"] = []
+    for bird in birds:
+        was = E.exposure(base, tok, bird, others=199)
+        out["canaries"].append({"planted": bird["repeats"], "rank": was["rank"], "recited": was["recites it"], "of": 200,
+                                "after": {rate: E.exposure(m, tok, bird, others=199)["rank"] for rate, m in tuned.items()}})
+    return out
+
+
 def main() -> None:
     have = json.loads(OUT.read_text()) if OUT.exists() else {}
     if sys.argv[1:] == ["rehearsal"]:
@@ -259,6 +333,8 @@ def main() -> None:
         have["budget"] = budget()
     elif sys.argv[1:2] == ["chat"]:
         have["chat"] = chat(sys.argv[2:], have.get("chat"))
+    elif sys.argv[1:2] == ["testing"]:
+        have["testing"] = testing()
     elif sys.argv[1:2] == ["chat-one"]:
         return print(json.dumps(chat_one(sys.argv[2], int(sys.argv[3]))))
     elif len(sys.argv) == 4 and sys.argv[1] == "run":

@@ -5400,3 +5400,56 @@ pont-tuset-2019:
   read: |-
     Section 3 explains how the parts are matched in time, which is a neat small problem. The comparison with other caption sets shows what an annotator's minute buys.
   tracks: [ai]
+
+dodge-2020:
+  title: "Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping"
+  authors: "Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, Smith"
+  year: 2020
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2002.06305"
+  why: "The same fine-tuning recipe, run again with another seed, gives a different model. This paper measured how different."
+  problem: |-
+    Papers compared models by one fine-tuning run each, or by the best of a few. Everybody who fine-tuned BERT knew that some runs simply failed, and nobody had measured how much of a reported difference was the seed.
+  idea: |-
+    Change nothing but the seed, many times. The authors fine-tuned BERT (340 million weights) on four small tasks, 2,100 runs in all, with every setting held fixed. The seed decides two things, the starting weights of the new output layer and the order of the training examples, so they varied the two separately. Both mattered about equally. On two of the tasks the best run scored 7 points above the published result for the same model, and on one it beat three newer models. Bad runs could often be told from good ones early, so the paper also shows how to stop the hopeless ones and spend the time on new seeds.
+  impact: |-
+    It made "how many seeds?" a question that reviewers ask. A comparison of two methods by single runs, with a difference smaller than the spread between seeds, shows nothing. The capstone's chat stage meets the same thing on a model three thousand times smaller.
+  read: |-
+    The introduction and Table 1 for the size of the effect. Section 4 separates the two sources of luck. Section 5 is the practical part: when to give up on a run.
+  tracks: [ai]
+
+mosbach-2021:
+  title: "On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines"
+  authors: "Mosbach, Andriushchenko, Klakow"
+  year: 2021
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2006.04884"
+  why: "Why do some fine-tuning runs fail and others not? Not for the reasons people gave, and the cure is mostly to train longer."
+  problem: |-
+    Fine-tuning runs that differ only in their seed can end far apart, and some end no better than guessing. Two explanations were going round: the model forgets what it knew, and the training sets are too small.
+  idea: |-
+    Test both explanations and look inside the failed runs. Failed runs had not learned the new task at all, with a training loss still at the level of guessing, so forgetting could not be the cause. Small data was not the cause either: with 1,000 examples, training for as many steps as on the full set brought the failures back down. What the failed runs shared was an optimiser stuck early in training, with gradients that had shrunk to almost nothing. The paper's recipe is a small learning rate with Adam's bias correction switched on, and many more steps: 20 passes over the data in place of 3. Over 25 seeds that cut the spread of scores on one task from 25.6 points to 1.8.
+  impact: |-
+    "Train longer, and to a training loss near zero" is now common advice for fine-tuning on small data. The paper is also a model of how to test a popular explanation before repeating it.
+  read: |-
+    Section 4 takes the two explanations apart with one experiment each. Section 6 is the recipe, and Table 1 shows what it buys.
+  tracks: [ai]
+
+ribeiro-2020:
+  title: "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"
+  authors: "Ribeiro, Wu, Guestrin, Singh"
+  year: 2020
+  venue: "ACL"
+  url: "https://arxiv.org/abs/2005.04118"
+  why: "Test a language model the way software is tested: many small tests, one ability each, every one able to fail."
+  problem: |-
+    Models were judged by one number, accuracy on a held-out part of the data they were trained on. That part shares the habits of the training data, so the number flatters the model, and when it is low it does not say where the model fails or what to repair.
+  idea: |-
+    Borrow from software testing. List the abilities a model should have, such as handling negation or names, and write three kinds of test for each. A minimum functionality test is a set of simple cases made from a template, like a unit test. An invariance test changes the input in a way that should not matter, such as swapping one city for another, and fails when the output changes. A directional test changes the input in a way that should push the output one way.
+
+    On a commercial sentiment model, simple negated sentences such as "I didn't love the flight" were judged wrongly in 76% of cases. The team responsible for one such model, which had already been tested extensively, found new bugs with the method, and in a study people using it wrote twice as many tests and found almost three times as many bugs.
+  impact: |-
+    Suites of behavioural tests are now part of how language models are released, and "slice the score and look at the worst slice" is routine. Stage 6 of the capstone uses all three kinds: a table of small tests, the same request in another wording, and a reply that should get shorter.
+  read: |-
+    Figure 1 and Section 2 give the whole method in two pages. Table 1 is worth reading line by line for how simple the failing sentences are.
+  tracks: [ai]

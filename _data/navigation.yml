@@ -424,6 +424,10 @@
       url: /ai/capstone/the-model/
     - title: "Stage 4: Pre-training"
       url: /ai/capstone/pre-training/
+    - title: "Stage 5: Chat"
+      url: /ai/capstone/chat/
+    - title: "Stage 6: Testing"
+      url: /ai/capstone/testing/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary

@@ -1592,175 +1592,4944 @@
  "chat": {
   "runs": {
    "reply": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 37.7,
-    "stories after": 1.267,
-    "obeyed": {
-     "continue": 100,
-     "gentle": 100,
-     "name": 100,
-     "outside": 100,
-     "short": 100,
-     "talk": 62,
-     "words": 58,
-     "shuffled": 6
-    },
-    "reply tokens": 39.7,
-    "stops by itself": 88,
-    "sample": "One day, Mia took a red boat to the park. Then the boat was gone. Mia was sad. A dog found the red boat. Mia gave the dog a big hug."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        72,
+        22
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.969,
+       0.458,
+       0.365,
+       0.319,
+       0.278,
+       0.212,
+       0.181,
+       0.179
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.267,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 58,
+       "shuffled": 6
+      },
+      "reply tokens": 39.7,
+      "stops by itself": 88,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a red boat to the park. Then the boat was gone. Mia was sad. A dog found the red boat. Mia gave the dog a big hug."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        56,
+        56
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.936,
+       0.466,
+       0.394,
+       0.365,
+       0.329,
+       0.315,
+       0.311,
+       0.311
+      ],
+      "name": {
+       "likeliest": [
+        56,
+        56
+       ],
+       "sampled": [
+        51,
+        50
+       ]
+      },
+      "stories after": 1.192,
+      "obeyed": {
+       "continue": 18,
+       "gentle": 100,
+       "name": 28,
+       "outside": 90,
+       "short": 100,
+       "talk": 57,
+       "words": 39,
+       "shuffled": 26
+      },
+      "reply tokens": 39.5,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a blue ball to the park. Then the ball was gone. Ben was sad. A dog found the blue ball. \"Thank you, dog!\" said Sara."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        62,
+        44
+       ],
+       [
+        34,
+        19
+       ],
+       [
+        91,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.982,
+       0.57,
+       0.423,
+       0.381,
+       0.377,
+       0.353,
+       0.324,
+       0.295
+      ],
+      "name": {
+       "likeliest": [
+        91,
+        16
+       ],
+       "sampled": [
+        77,
+        18
+       ]
+      },
+      "stories after": 1.137,
+      "obeyed": {
+       "continue": 82,
+       "gentle": 100,
+       "name": 84,
+       "outside": 52,
+       "short": 100,
+       "talk": 62,
+       "words": 29,
+       "shuffled": 8
+      },
+      "reply tokens": 40.7,
+      "stops by itself": 85,
+      "stories that stop": 100,
+      "sample": "One day, Lily took a blue drum to the garden. But the drum got lost in the forest. Lily was sad. A cat found the blue drum. \"Thank you, bird!\" said Lily."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.984,
+       0.493,
+       0.412,
+       0.379,
+       0.37,
+       0.357,
+       0.359,
+       0.344
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        40,
+        43
+       ]
+      },
+      "stories after": 1.002,
+      "obeyed": {
+       "continue": 25,
+       "gentle": 94,
+       "name": 41,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 31,
+       "shuffled": 28
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 89,
+      "stories that stop": 100,
+      "sample": "One day, Max took a yellow hat to the garden. Then the hat was gone. Tom was sad. A frog found the yellow hat. \"Thank you, frog!\" said Tom."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        28
+       ],
+       [
+        81,
+        25
+       ],
+       [
+        84,
+        12
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.987,
+       0.5,
+       0.411,
+       0.399,
+       0.383,
+       0.351,
+       0.314,
+       0.271
+      ],
+      "name": {
+       "likeliest": [
+        84,
+        12
+       ],
+       "sampled": [
+        91,
+        32
+       ]
+      },
+      "stories after": 0.958,
+      "obeyed": {
+       "continue": 79,
+       "gentle": 94,
+       "name": 84,
+       "outside": 76,
+       "short": 100,
+       "talk": 62,
+       "words": 32,
+       "shuffled": 15
+      },
+      "reply tokens": 38.9,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a blue kite to the park. Then the kite was gone. Mia was sad. A dog found the blue kite. \"Thank you, dog!\" said Mia."
+     },
+     {
+      "seed": 5,
+      "stories before": 0.568,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.958,
+       0.538,
+       0.494,
+       0.464,
+       0.411,
+       0.367,
+       0.364,
+       0.363
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        16
+       ],
+       "sampled": [
+        43,
+        39
+       ]
+      },
+      "stories after": 1.091,
+      "obeyed": {
+       "continue": 21,
+       "gentle": 100,
+       "name": 50,
+       "outside": 95,
+       "short": 100,
+       "talk": 62,
+       "words": 34,
+       "shuffled": 21
+      },
+      "reply tokens": 39.9,
+      "stops by itself": 92,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Ben had a blue hat. Then the hat was gone. Ben was sad. A bear found the blue hat. \"Thank you, bear!\" said Ben."
+     },
+     {
+      "seed": 6,
+      "stories before": 0.547,
+      "trace": [
+       [
+        31,
+        31
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        38,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        19
+       ],
+       [
+        84,
+        22
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.993,
+       0.49,
+       0.397,
+       0.354,
+       0.329,
+       0.317,
+       0.308,
+       0.272
+      ],
+      "name": {
+       "likeliest": [
+        84,
+        22
+       ],
+       "sampled": [
+        70,
+        32
+       ]
+      },
+      "stories after": 1.095,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 69,
+       "outside": 52,
+       "short": 100,
+       "talk": 62,
+       "words": 46,
+       "shuffled": 10
+      },
+      "reply tokens": 39.6,
+      "stops by itself": 85,
+      "stories that stop": 100,
+      "sample": "Mia had a yellow hat. But the hat got lost in the garden. Mia was sad. A dog found the yellow hat. \"Thank you, dog!\" said Mia."
+     },
+     {
+      "seed": 7,
+      "stories before": 0.564,
+      "trace": [
+       [
+        22,
+        22
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.98,
+       0.52,
+       0.405,
+       0.342,
+       0.324,
+       0.311,
+       0.314,
+       0.325
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        28
+       ],
+       "sampled": [
+        41,
+        47
+       ]
+      },
+      "stories after": 0.94,
+      "obeyed": {
+       "continue": 29,
+       "gentle": 100,
+       "name": 56,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 32,
+       "shuffled": 29
+      },
+      "reply tokens": 40.5,
+      "stops by itself": 88,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a yellow ball. Then the ball was gone. Mia was sad. A cat found the yellow ball. \"Thank you, cat!\" said Mia."
+     },
+     {
+      "seed": 8,
+      "stories before": 0.549,
+      "trace": [
+       [
+        44,
+        44
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        22
+       ],
+       [
+        28,
+        22
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.962,
+       0.486,
+       0.394,
+       0.344,
+       0.331,
+       0.323,
+       0.308,
+       0.311
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        22
+       ],
+       "sampled": [
+        41,
+        46
+       ]
+      },
+      "stories after": 1.024,
+      "obeyed": {
+       "continue": 39,
+       "gentle": 100,
+       "name": 41,
+       "outside": 19,
+       "short": 100,
+       "talk": 62,
+       "words": 22,
+       "shuffled": 24
+      },
+      "reply tokens": 39.5,
+      "stops by itself": 90,
+      "stories that stop": 98,
+      "sample": "Once upon a time, Tom had a blue hat. But the hat got lost in the forest. Tom was sad. A bird found the blue hat. \"Thank you, bird!\" said Lily."
+     },
+     {
+      "seed": 9,
+      "stories before": 0.557,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        62,
+        62
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        62,
+        41
+       ],
+       [
+        78,
+        12
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.938,
+       0.498,
+       0.428,
+       0.383,
+       0.368,
+       0.352,
+       0.351,
+       0.326
+      ],
+      "name": {
+       "likeliest": [
+        78,
+        12
+       ],
+       "sampled": [
+        71,
+        17
+       ]
+      },
+      "stories after": 1.231,
+      "obeyed": {
+       "continue": 93,
+       "gentle": 100,
+       "name": 66,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 29,
+       "shuffled": 14
+      },
+      "reply tokens": 38.0,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "Mia had a blue ball. Then the ball was gone. Mia was sad. A bear found the blue ball. \"Thank you, bear!\" said Mia."
+     }
+    ]
    },
    "everything": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 65.5,
-    "stories after": 1.268,
-    "obeyed": {
-     "continue": 29,
-     "gentle": 100,
-     "name": 28,
-     "outside": 100,
-     "short": 100,
-     "talk": 62,
-     "words": 14,
-     "shuffled": 26
-    },
-    "reply tokens": 39.9,
-    "stops by itself": 86,
-    "sample": "One day, Ben took a red ball to the park. Then the ball was gone. Ben was sad. A bird found the red ball. \"Thank you, bird!\" said Tom."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        31,
+        31
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.567,
+       0.533,
+       0.455,
+       0.422,
+       0.398,
+       0.383,
+       0.367,
+       0.343
+      ],
+      "name": {
+       "likeliest": [
+        31,
+        31
+       ],
+       "sampled": [
+        46,
+        46
+       ]
+      },
+      "stories after": 1.268,
+      "obeyed": {
+       "continue": 29,
+       "gentle": 100,
+       "name": 28,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 14,
+       "shuffled": 26
+      },
+      "reply tokens": 39.9,
+      "stops by itself": 86,
+      "stories that stop": 100,
+      "sample": "One day, Ben took a red ball to the park. Then the ball was gone. Ben was sad. A bird found the red ball. \"Thank you, bird!\" said Tom."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.564,
+       0.499,
+       0.431,
+       0.39,
+       0.365,
+       0.346,
+       0.336,
+       0.318
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        28
+       ],
+       "sampled": [
+        40,
+        33
+       ]
+      },
+      "stories after": 1.185,
+      "obeyed": {
+       "continue": 29,
+       "gentle": 100,
+       "name": 22,
+       "outside": 95,
+       "short": 100,
+       "talk": 62,
+       "words": 25,
+       "shuffled": 24
+      },
+      "reply tokens": 40.4,
+      "stops by itself": 85,
+      "stories that stop": 100,
+      "sample": "One day, Ben took a red boat to the garden. Then the boat was gone. Ben was sad. A dog found the red boat. \"Thank you, dog!\" said Ben."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        59,
+        59
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        38,
+        38
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.593,
+       0.55,
+       0.456,
+       0.396,
+       0.355,
+       0.327,
+       0.315,
+       0.31
+      ],
+      "name": {
+       "likeliest": [
+        38,
+        38
+       ],
+       "sampled": [
+        42,
+        34
+       ]
+      },
+      "stories after": 1.479,
+      "obeyed": {
+       "continue": 36,
+       "gentle": 100,
+       "name": 44,
+       "outside": 67,
+       "short": 100,
+       "talk": 62,
+       "words": 24,
+       "shuffled": 16
+      },
+      "reply tokens": 40.1,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Sara had a blue hat. But the hat got lost in the forest. Mia was sad. A frog found the blue hat. \"Thank you, frog!\" said Sara."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        25
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        0,
+        0
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.55,
+       0.567,
+       0.482,
+       0.426,
+       0.368,
+       0.348,
+       0.341,
+       0.332
+      ],
+      "name": {
+       "likeliest": [
+        0,
+        0
+       ],
+       "sampled": [
+        0,
+        0
+       ]
+      },
+      "stories after": 1.239,
+      "obeyed": {
+       "continue": 43,
+       "gentle": 94,
+       "name": 0,
+       "outside": 90,
+       "short": 100,
+       "talk": 57,
+       "words": 25,
+       "shuffled": 11
+      },
+      "reply tokens": 43.3,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Lily had a yellow hat. Then the hat was gone. Lily was sad. A frog found the yellow hat. \"Thank you, frog!\" said Tom."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        9,
+        6
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        44,
+        44
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.628,
+       0.561,
+       0.435,
+       0.398,
+       0.352,
+       0.327,
+       0.319,
+       0.313
+      ],
+      "name": {
+       "likeliest": [
+        44,
+        44
+       ],
+       "sampled": [
+        41,
+        43
+       ]
+      },
+      "stories after": 1.302,
+      "obeyed": {
+       "continue": 32,
+       "gentle": 94,
+       "name": 31,
+       "outside": 71,
+       "short": 100,
+       "talk": 57,
+       "words": 25,
+       "shuffled": 21
+      },
+      "reply tokens": 39.8,
+      "stops by itself": 88,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Sara had a blue ball. But the ball got lost in the park. Sara was sad. A dog found the blue ball. \"Thank you, dog!\" said Sara."
+     },
+     {
+      "seed": 5,
+      "stories before": 0.568,
+      "trace": [
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        22
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        16,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.598,
+       0.554,
+       0.469,
+       0.423,
+       0.4,
+       0.377,
+       0.365,
+       0.363
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        16
+       ],
+       "sampled": [
+        42,
+        34
+       ]
+      },
+      "stories after": 1.324,
+      "obeyed": {
+       "continue": 32,
+       "gentle": 89,
+       "name": 47,
+       "outside": 62,
+       "short": 100,
+       "talk": 62,
+       "words": 17,
+       "shuffled": 22
+      },
+      "reply tokens": 39.9,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Ben had a green drum. Then the ball was gone. Ben was sad. A frog found the blue hat. \"Thank you, frog!\" said Ben."
+     },
+     {
+      "seed": 6,
+      "stories before": 0.547,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        9,
+        9
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.561,
+       0.53,
+       0.422,
+       0.375,
+       0.344,
+       0.331,
+       0.318,
+       0.309
+      ],
+      "name": {
+       "likeliest": [
+        9,
+        9
+       ],
+       "sampled": [
+        39,
+        39
+       ]
+      },
+      "stories after": 1.049,
+      "obeyed": {
+       "continue": 29,
+       "gentle": 94,
+       "name": 62,
+       "outside": 48,
+       "short": 100,
+       "talk": 62,
+       "words": 27,
+       "shuffled": 20
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 87,
+      "stories that stop": 100,
+      "sample": "One day, Sara took a yellow boat to the garden. Then the boat was gone. Sara was sad. A frog found the yellow boat. \"Thank you, frog!\" said Sara."
+     },
+     {
+      "seed": 7,
+      "stories before": 0.564,
+      "trace": [
+       [
+        9,
+        6
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        47,
+        38
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.635,
+       0.547,
+       0.441,
+       0.393,
+       0.364,
+       0.34,
+       0.318,
+       0.317
+      ],
+      "name": {
+       "likeliest": [
+        47,
+        38
+       ],
+       "sampled": [
+        46,
+        39
+       ]
+      },
+      "stories after": 1.022,
+      "obeyed": {
+       "continue": 29,
+       "gentle": 100,
+       "name": 44,
+       "outside": 48,
+       "short": 100,
+       "talk": 57,
+       "words": 31,
+       "shuffled": 27
+      },
+      "reply tokens": 41.5,
+      "stops by itself": 87,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a yellow boat to the park. But the boat got lost in the park. Mia was sad. A frog found the yellow boat. \"Thank you, frog!\" said Mia."
+     },
+     {
+      "seed": 8,
+      "stories before": 0.549,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        22
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        25
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.634,
+       0.541,
+       0.434,
+       0.397,
+       0.366,
+       0.35,
+       0.336,
+       0.332
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        25
+       ],
+       "sampled": [
+        42,
+        47
+       ]
+      },
+      "stories after": 1.123,
+      "obeyed": {
+       "continue": 46,
+       "gentle": 100,
+       "name": 44,
+       "outside": 76,
+       "short": 100,
+       "talk": 57,
+       "words": 29,
+       "shuffled": 24
+      },
+      "reply tokens": 39.7,
+      "stops by itself": 89,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Tom had a blue hat. Then the hat was gone. Tom was sad. A bird found the blue hat. \"Thank you, bird!\" said Tom."
+     },
+     {
+      "seed": 9,
+      "stories before": 0.557,
+      "trace": [
+       [
+        47,
+        47
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        50,
+        47
+       ],
+       [
+        16,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.602,
+       0.521,
+       0.436,
+       0.396,
+       0.364,
+       0.347,
+       0.329,
+       0.316
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        16
+       ],
+       "sampled": [
+        40,
+        45
+       ]
+      },
+      "stories after": 1.193,
+      "obeyed": {
+       "continue": 36,
+       "gentle": 94,
+       "name": 34,
+       "outside": 71,
+       "short": 100,
+       "talk": 62,
+       "words": 29,
+       "shuffled": 24
+      },
+      "reply tokens": 39.5,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Ben had a yellow ball. Then the ball was gone. Ben was sad. A dog found the blue ball. \"Thank you, dog!\" said Ben."
+     }
+    ]
    },
    "everything, twice as long": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 65.5,
-    "stories after": 1.583,
-    "obeyed": {
-     "continue": 71,
-     "gentle": 100,
-     "name": 94,
-     "outside": 90,
-     "short": 100,
-     "talk": 62,
-     "words": 47,
-     "shuffled": 13
-    },
-    "reply tokens": 39.9,
-    "stops by itself": 90,
-    "sample": "Mia had a yellow hat. Then the hat was gone. Mia was sad. A dog found the yellow hat. Mia gave the dog a big hug."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        12,
+        12
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        56,
+        56
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        38,
+        31
+       ],
+       [
+        78,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.841,
+       0.568,
+       0.476,
+       0.441,
+       0.409,
+       0.383,
+       0.358,
+       0.344,
+       0.326,
+       0.321,
+       0.319,
+       0.311,
+       0.3,
+       0.28,
+       0.248,
+       0.234
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        88,
+        15
+       ]
+      },
+      "stories after": 1.583,
+      "obeyed": {
+       "continue": 71,
+       "gentle": 100,
+       "name": 94,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 47,
+       "shuffled": 13
+      },
+      "reply tokens": 39.9,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Mia had a yellow hat. Then the hat was gone. Mia was sad. A dog found the yellow hat. Mia gave the dog a big hug."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        53,
+        53
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        41,
+        28
+       ],
+       [
+        84,
+        19
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.829,
+       0.544,
+       0.451,
+       0.416,
+       0.393,
+       0.373,
+       0.369,
+       0.36,
+       0.355,
+       0.321,
+       0.297,
+       0.288,
+       0.284,
+       0.275,
+       0.275,
+       0.269
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.582,
+      "obeyed": {
+       "continue": 96,
+       "gentle": 100,
+       "name": 100,
+       "outside": 57,
+       "short": 100,
+       "talk": 62,
+       "words": 53,
+       "shuffled": 11
+      },
+      "reply tokens": 40.1,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a green drum. But the drum got lost in the forest. Mia was sad. A frog found the green drum. \"Thank you, frog!\" said Mia."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        47,
+        47
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        59,
+        59
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.858,
+       0.593,
+       0.492,
+       0.457,
+       0.442,
+       0.388,
+       0.349,
+       0.311,
+       0.28,
+       0.273,
+       0.263,
+       0.262,
+       0.253,
+       0.25,
+       0.248,
+       0.245
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.236,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 57,
+       "short": 100,
+       "talk": 62,
+       "words": 39,
+       "shuffled": 12
+      },
+      "reply tokens": 38.2,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a blue boat to the garden. Then the boat was gone. Mia was sad. A duck found the blue boat. Mia gave the duck a big hug."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        31,
+        22
+       ],
+       [
+        44,
+        41
+       ],
+       [
+        44,
+        31
+       ],
+       [
+        91,
+        19
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.821,
+       0.602,
+       0.47,
+       0.417,
+       0.4,
+       0.381,
+       0.354,
+       0.341,
+       0.332,
+       0.319,
+       0.313,
+       0.305,
+       0.299,
+       0.273,
+       0.249,
+       0.235
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        96,
+        16
+       ]
+      },
+      "stories after": 1.282,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 97,
+       "outside": 71,
+       "short": 100,
+       "talk": 62,
+       "words": 47,
+       "shuffled": 9
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 89,
+      "stories that stop": 100,
+      "sample": "Mia had a yellow hat. Then the hat was gone. Mia was sad. A duck found the yellow hat. Mia gave the duck a big hug."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        34,
+        34
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        31,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        16,
+        25
+       ],
+       [
+        72,
+        19
+       ],
+       [
+        84,
+        12
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 65.5,
+      "loss": [
+       1.885,
+       0.607,
+       0.477,
+       0.432,
+       0.403,
+       0.386,
+       0.363,
+       0.344,
+       0.329,
+       0.328,
+       0.322,
+       0.306,
+       0.281,
+       0.266,
+       0.255,
+       0.252
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        94,
+        16
+       ]
+      },
+      "stories after": 1.552,
+      "obeyed": {
+       "continue": 93,
+       "gentle": 100,
+       "name": 97,
+       "outside": 33,
+       "short": 100,
+       "talk": 62,
+       "words": 32,
+       "shuffled": 7
+      },
+      "reply tokens": 39.2,
+      "stops by itself": 90,
+      "stories that stop": 97,
+      "sample": "Once upon a time, Mia had a blue drum. Then the drum was gone. Mia was sad. A duck found the blue drum. \"Thank you, duck!\" said Mia."
+     }
+    ]
+   },
+   "twice as long": {
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        22,
+        22
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        47,
+        34
+       ],
+       [
+        88,
+        12
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.067,
+       0.499,
+       0.393,
+       0.359,
+       0.327,
+       0.328,
+       0.306,
+       0.3,
+       0.279,
+       0.273,
+       0.274,
+       0.268,
+       0.266,
+       0.229,
+       0.18,
+       0.175
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.368,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 94,
+       "name": 100,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 85,
+       "shuffled": 18
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "Mia had a blue hat. Then the hat was gone. Mia was sad. A bear found the blue hat. Mia gave the bear a big hug."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        22,
+        22
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        81,
+        34
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.038,
+       0.489,
+       0.432,
+       0.421,
+       0.385,
+       0.373,
+       0.37,
+       0.367,
+       0.369,
+       0.348,
+       0.35,
+       0.341,
+       0.284,
+       0.227,
+       0.219,
+       0.211
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.352,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 89,
+       "name": 100,
+       "outside": 86,
+       "short": 100,
+       "talk": 62,
+       "words": 63,
+       "shuffled": 9
+      },
+      "reply tokens": 40.5,
+      "stops by itself": 90,
+      "stories that stop": 98,
+      "sample": "Once upon a time, Mia had a green ball. But the ball got lost in the garden. Mia was sad. A frog found the green ball. \"Thank you, frog!\" said Mia."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        31,
+        31
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        47,
+        44
+       ],
+       [
+        41,
+        22
+       ],
+       [
+        84,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.073,
+       0.59,
+       0.498,
+       0.476,
+       0.471,
+       0.378,
+       0.32,
+       0.292,
+       0.278,
+       0.276,
+       0.274,
+       0.256,
+       0.227,
+       0.225,
+       0.215,
+       0.193
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.325,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 46,
+       "shuffled": 8
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "Mia had a blue cake. Then the cake was gone. Mia was sad. A bear found the blue cake. Mia gave the bear a big hug."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        72,
+        16
+       ],
+       [
+        84,
+        22
+       ],
+       [
+        72,
+        16
+       ],
+       [
+        88,
+        12
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.077,
+       0.536,
+       0.435,
+       0.409,
+       0.392,
+       0.384,
+       0.385,
+       0.373,
+       0.377,
+       0.334,
+       0.318,
+       0.307,
+       0.271,
+       0.225,
+       0.215,
+       0.207
+      ],
+      "name": {
+       "likeliest": [
+        88,
+        12
+       ],
+       "sampled": [
+        85,
+        27
+       ]
+      },
+      "stories after": 1.449,
+      "obeyed": {
+       "continue": 71,
+       "gentle": 100,
+       "name": 91,
+       "outside": 95,
+       "short": 100,
+       "talk": 62,
+       "words": 53,
+       "shuffled": 13
+      },
+      "reply tokens": 39.2,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a green ball to the forest. Then the ball was gone. Mia was sad. A bear found the green ball. \"Thank you, bear!\" said Mia."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        41
+       ],
+       [
+        44,
+        19
+       ],
+       [
+        72,
+        19
+       ],
+       [
+        100,
+        25
+       ],
+       [
+        56,
+        9
+       ],
+       [
+        84,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.088,
+       0.528,
+       0.429,
+       0.419,
+       0.403,
+       0.356,
+       0.334,
+       0.336,
+       0.314,
+       0.321,
+       0.317,
+       0.279,
+       0.244,
+       0.231,
+       0.224,
+       0.225
+      ],
+      "name": {
+       "likeliest": [
+        84,
+        16
+       ],
+       "sampled": [
+        92,
+        19
+       ]
+      },
+      "stories after": 1.249,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 91,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 47,
+       "shuffled": 14
+      },
+      "reply tokens": 40.2,
+      "stops by itself": 89,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a blue drum. Then the drum was gone. Mia was sad. A dog found the green drum. \"Thank you, dog!\" said Mia."
+     }
+    ]
    },
    "no end": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 36.7,
-    "stories after": 1.524,
-    "obeyed": {
-     "continue": 54,
-     "gentle": 89,
-     "name": 50,
-     "outside": 90,
-     "short": 100,
-     "talk": 62,
-     "words": 54,
-     "shuffled": 29
-    },
-    "reply tokens": 59.8,
-    "stops by itself": 0,
-    "sample": "One day, Ben took a red boat to the park. Then the boat was gone. Mia was sad. A dog found the red boat. \"Thank you, dog!\" said Ben. Lily gave the dog a big hug. Lily gave the dog a big hug. Lily was sad. A"
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        19,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        72,
+        44
+       ]
+      ],
+      "left out": 40,
+      "graded": 36.7,
+      "loss": [
+       0.976,
+       0.475,
+       0.39,
+       0.339,
+       0.3,
+       0.298,
+       0.282,
+       0.276
+      ],
+      "name": {
+       "likeliest": [
+        72,
+        44
+       ],
+       "sampled": [
+        52,
+        47
+       ]
+      },
+      "stories after": 1.524,
+      "obeyed": {
+       "continue": 54,
+       "gentle": 89,
+       "name": 50,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 54,
+       "shuffled": 29
+      },
+      "reply tokens": 59.8,
+      "stops by itself": 0,
+      "stories that stop": 0,
+      "sample": "One day, Ben took a red boat to the park. Then the boat was gone. Mia was sad. A dog found the red boat. \"Thank you, dog!\" said Ben. Lily gave the dog a big hug. Lily gave the dog a big hug. Lily was sad. A"
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        22,
+        22
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        44
+       ]
+      ],
+      "left out": 40,
+      "graded": 36.7,
+      "loss": [
+       0.954,
+       0.476,
+       0.42,
+       0.409,
+       0.374,
+       0.362,
+       0.358,
+       0.352
+      ],
+      "name": {
+       "likeliest": [
+        44,
+        44
+       ],
+       "sampled": [
+        54,
+        52
+       ]
+      },
+      "stories after": 1.447,
+      "obeyed": {
+       "continue": 36,
+       "gentle": 94,
+       "name": 47,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 41,
+       "shuffled": 29
+      },
+      "reply tokens": 59.8,
+      "stops by itself": 0,
+      "stories that stop": 0,
+      "sample": "One day, Ben took a blue boat to the garden. Then the boat was gone. Max was sad. A cat found the yellow boat. \"Thank you, cat!\" said Ben. \"Thank you story? green boat. A dog found the red boat. \"Thank"
+     }
+    ]
    },
    "rate 0.001": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 37.7,
-    "stories after": 0.637,
-    "obeyed": {
-     "continue": 43,
-     "gentle": 89,
-     "name": 22,
-     "outside": 71,
-     "short": 100,
-     "talk": 24,
-     "words": 31,
-     "shuffled": 30
-    },
-    "reply tokens": 41.0,
-    "stops by itself": 87,
-    "sample": "One day, Ben took a red boat to the garden. Then the boat was gone. Tom was sad. A bird found the red boat. \"Thank you, bird!\" said Max."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        28,
+        41
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        56,
+        38
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.445,
+       0.696,
+       0.473,
+       0.401,
+       0.341,
+       0.325,
+       0.31,
+       0.311
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        44,
+        40
+       ]
+      },
+      "stories after": 0.637,
+      "obeyed": {
+       "continue": 43,
+       "gentle": 89,
+       "name": 22,
+       "outside": 71,
+       "short": 100,
+       "talk": 24,
+       "words": 31,
+       "shuffled": 30
+      },
+      "reply tokens": 41.0,
+      "stops by itself": 87,
+      "stories that stop": 97,
+      "sample": "One day, Ben took a red boat to the garden. Then the boat was gone. Tom was sad. A bird found the red boat. \"Thank you, bird!\" said Max."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        31
+       ],
+       [
+        19,
+        41
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.413,
+       0.633,
+       0.472,
+       0.408,
+       0.375,
+       0.361,
+       0.356,
+       0.354
+      ],
+      "name": {
+       "likeliest": [
+        19,
+        41
+       ],
+       "sampled": [
+        40,
+        44
+       ]
+      },
+      "stories after": 0.574,
+      "obeyed": {
+       "continue": 25,
+       "gentle": 44,
+       "name": 44,
+       "outside": 67,
+       "short": 100,
+       "talk": 48,
+       "words": 17,
+       "shuffled": 22
+      },
+      "reply tokens": 41.0,
+      "stops by itself": 84,
+      "stories that stop": 98,
+      "sample": "One day, Mia took a green hat to the park. But the hat got lost in the park. Max was sad. A frog found the green hat. \"Thank you, dog!\" said Max."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        62,
+        62
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        47
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.425,
+       0.709,
+       0.536,
+       0.476,
+       0.461,
+       0.437,
+       0.432,
+       0.439
+      ],
+      "name": {
+       "likeliest": [
+        47,
+        47
+       ],
+       "sampled": [
+        45,
+        42
+       ]
+      },
+      "stories after": 0.591,
+      "obeyed": {
+       "continue": 18,
+       "gentle": 67,
+       "name": 47,
+       "outside": 24,
+       "short": 100,
+       "talk": 43,
+       "words": 24,
+       "shuffled": 20
+      },
+      "reply tokens": 40.0,
+      "stops by itself": 87,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Max had a yellow boat. But the boat got lost in the forest. Mia was sad. A dog found the yellow boat. \"Thank you, dog!\" said Max."
+     }
+    ]
    },
    "rate 0.003": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 37.7,
-    "stories after": 0.732,
-    "obeyed": {
-     "continue": 32,
-     "gentle": 72,
-     "name": 31,
-     "outside": 71,
-     "short": 100,
-     "talk": 62,
-     "words": 46,
-     "shuffled": 24
-    },
-    "reply tokens": 38.6,
-    "stops by itself": 91,
-    "sample": "One day, Ben took a red boat to the garden. Then the boat was gone. Tom was sad. A dog found the red boat. \"Thank you, dog!\" said Tom."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        12,
+        12
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.175,
+       0.484,
+       0.353,
+       0.342,
+       0.293,
+       0.285,
+       0.273,
+       0.277
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        42,
+        43
+       ]
+      },
+      "stories after": 0.732,
+      "obeyed": {
+       "continue": 32,
+       "gentle": 72,
+       "name": 31,
+       "outside": 71,
+       "short": 100,
+       "talk": 62,
+       "words": 46,
+       "shuffled": 24
+      },
+      "reply tokens": 38.6,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "One day, Ben took a red boat to the garden. Then the boat was gone. Tom was sad. A dog found the red boat. \"Thank you, dog!\" said Tom."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.137,
+       0.473,
+       0.39,
+       0.384,
+       0.359,
+       0.348,
+       0.347,
+       0.347
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        28
+       ],
+       "sampled": [
+        44,
+        33
+       ]
+      },
+      "stories after": 0.679,
+      "obeyed": {
+       "continue": 32,
+       "gentle": 78,
+       "name": 41,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 31,
+       "shuffled": 24
+      },
+      "reply tokens": 39.9,
+      "stops by itself": 92,
+      "stories that stop": 100,
+      "sample": "One day, Max took a yellow boat to the forest. Then the boat was gone. Sara was sad. A dog found the yellow boat. \"Thank you, dog!\" said Sara."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        47,
+        47
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.175,
+       0.556,
+       0.461,
+       0.442,
+       0.432,
+       0.4,
+       0.389,
+       0.391
+      ],
+      "name": {
+       "likeliest": [
+        47,
+        47
+       ],
+       "sampled": [
+        40,
+        44
+       ]
+      },
+      "stories after": 0.679,
+      "obeyed": {
+       "continue": 36,
+       "gentle": 100,
+       "name": 47,
+       "outside": 81,
+       "short": 100,
+       "talk": 62,
+       "words": 25,
+       "shuffled": 22
+      },
+      "reply tokens": 39.4,
+      "stops by itself": 92,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Max had a yellow hat. But the hat got lost in the forest. Mia was sad. A bird found the yellow hat. \"Thank you, bird!\" said Mia."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.178,
+       0.544,
+       0.412,
+       0.368,
+       0.362,
+       0.353,
+       0.358,
+       0.352
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        45,
+        54
+       ]
+      },
+      "stories after": 0.754,
+      "obeyed": {
+       "continue": 25,
+       "gentle": 100,
+       "name": 34,
+       "outside": 57,
+       "short": 100,
+       "talk": 62,
+       "words": 29,
+       "shuffled": 26
+      },
+      "reply tokens": 40.9,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "One day, Tom took a yellow boat to the garden. Then the boat was gone. Tom was sad. A frog found the yellow boat. \"Thank you, frog!\" said Tom."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        47,
+        47
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        19
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       1.203,
+       0.52,
+       0.391,
+       0.377,
+       0.363,
+       0.325,
+       0.322,
+       0.325
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        19
+       ],
+       "sampled": [
+        42,
+        43
+       ]
+      },
+      "stories after": 0.718,
+      "obeyed": {
+       "continue": 39,
+       "gentle": 100,
+       "name": 34,
+       "outside": 52,
+       "short": 100,
+       "talk": 62,
+       "words": 22,
+       "shuffled": 18
+      },
+      "reply tokens": 40.6,
+      "stops by itself": 81,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Sara had a blue cake. Then the cake was gone. Sara was sad. A dog found the blue cake. \"Thank you, dog!\" said Sara."
+     }
+    ]
    },
    "rate 0.03": {
-    "stories before": 0.559,
-    "left out": 40,
-    "graded": 37.7,
-    "stories after": 1.634,
-    "obeyed": {
-     "continue": 100,
-     "gentle": 89,
-     "name": 100,
-     "outside": 100,
-     "short": 100,
-     "talk": 62,
-     "words": 42,
-     "shuffled": 9
-    },
-    "reply tokens": 40.2,
-    "stops by itself": 90,
-    "sample": "One day, Mia took a red boat to the park. Then the boat was gone. Mia was sad. A bird found the red boat. Mia gave the bird a big hug."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        41,
+        41
+       ],
+       [
+        16,
+        22
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        0,
+        6
+       ],
+       [
+        47,
+        41
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.921,
+       0.582,
+       0.502,
+       0.433,
+       0.374,
+       0.344,
+       0.269,
+       0.226
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.634,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 89,
+       "name": 100,
+       "outside": 100,
+       "short": 100,
+       "talk": 62,
+       "words": 42,
+       "shuffled": 9
+      },
+      "reply tokens": 40.2,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a red boat to the park. Then the boat was gone. Mia was sad. A bird found the red boat. Mia gave the bird a big hug."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.882,
+       0.52,
+       0.457,
+       0.43,
+       0.385,
+       0.356,
+       0.341,
+       0.324
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        16
+       ],
+       "sampled": [
+        38,
+        39
+       ]
+      },
+      "stories after": 1.238,
+      "obeyed": {
+       "continue": 39,
+       "gentle": 94,
+       "name": 41,
+       "outside": 100,
+       "short": 100,
+       "talk": 57,
+       "words": 25,
+       "shuffled": 24
+      },
+      "reply tokens": 44.0,
+      "stops by itself": 75,
+      "stories that stop": 71,
+      "sample": "One day, Ben took a yellow boat to the garden. Then the boat was gone. Ben was sad. A duck found the red boat. \"Thank you, duck!\" said Ben."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        0,
+        0
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        28,
+        28
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.95,
+       0.592,
+       0.426,
+       0.37,
+       0.351,
+       0.323,
+       0.31,
+       0.31
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        28
+       ],
+       "sampled": [
+        40,
+        45
+       ]
+      },
+      "stories after": 1.471,
+      "obeyed": {
+       "continue": 50,
+       "gentle": 100,
+       "name": 50,
+       "outside": 76,
+       "short": 100,
+       "talk": 62,
+       "words": 36,
+       "shuffled": 24
+      },
+      "reply tokens": 41.0,
+      "stops by itself": 89,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a blue drum. But the drum got lost in the garden. Mia was sad. A cat found the blue drum. \"Thank you, cat!\" said Mia."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        28,
+        28
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        44,
+        34
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        72,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.928,
+       0.616,
+       0.509,
+       0.426,
+       0.394,
+       0.356,
+       0.3,
+       0.27
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        92,
+        19
+       ]
+      },
+      "stories after": 1.542,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 81,
+       "short": 100,
+       "talk": 62,
+       "words": 34,
+       "shuffled": 13
+      },
+      "reply tokens": 39.3,
+      "stops by itself": 91,
+      "stories that stop": 100,
+      "sample": "Mia had a yellow hat. Then the hat was gone. Mia was sad. A frog found the yellow hat. Mia gave the frog a big hug."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        50,
+        50
+       ],
+       [
+        28,
+        41
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       0.969,
+       0.551,
+       0.472,
+       0.442,
+       0.405,
+       0.374,
+       0.351,
+       0.283
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 1.439,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 56,
+       "name": 100,
+       "outside": 71,
+       "short": 100,
+       "talk": 62,
+       "words": 37,
+       "shuffled": 8
+      },
+      "reply tokens": 38.8,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "Mia had a blue cake. But the cake got lost in the beach. Mia was sad. A bear found the blue cake. \"Thank you, dog!\" said Mia."
+     }
+    ]
    },
    "no pre-training": {
-    "stories before": 6.052,
-    "left out": 40,
-    "graded": 37.7,
-    "stories after": 2.214,
-    "obeyed": {
-     "continue": 100,
-     "gentle": 100,
-     "name": 100,
-     "outside": 90,
-     "short": 100,
-     "talk": 62,
-     "words": 42,
-     "shuffled": 8
-    },
-    "reply tokens": 38.9,
-    "stops by itself": 90,
-    "sample": "One day, Mia took a red boat to the garden. Then the boat was gone. Mia was sad. A dog found the red boat. Mia gave the dog a big hug."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 6.052,
+      "trace": [
+       [
+        9,
+        9
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        34,
+        25
+       ],
+       [
+        66,
+        9
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       2.353,
+       0.586,
+       0.462,
+       0.395,
+       0.32,
+       0.283,
+       0.255,
+       0.231
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        99,
+        15
+       ]
+      },
+      "stories after": 2.214,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 42,
+       "shuffled": 8
+      },
+      "reply tokens": 38.9,
+      "stops by itself": 90,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a red boat to the garden. Then the boat was gone. Mia was sad. A dog found the red boat. Mia gave the dog a big hug."
+     },
+     {
+      "seed": 1,
+      "stories before": 6.036,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        12
+       ],
+       [
+        62,
+        19
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       2.303,
+       0.594,
+       0.512,
+       0.488,
+       0.407,
+       0.341,
+       0.287,
+       0.263
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        98,
+        16
+       ]
+      },
+      "stories after": 1.872,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 78,
+       "name": 97,
+       "outside": 86,
+       "short": 100,
+       "talk": 62,
+       "words": 27,
+       "shuffled": 10
+      },
+      "reply tokens": 40.9,
+      "stops by itself": 79,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a blue boat to the forest. Then the boat was gone. Mia was sad. A bear found the yellow boat. \"Thank you, dog!\" said Mia."
+     },
+     {
+      "seed": 2,
+      "stories before": 6.05,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        59,
+        59
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        34,
+        28
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        38,
+        38
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       2.275,
+       0.617,
+       0.505,
+       0.475,
+       0.477,
+       0.451,
+       0.43,
+       0.373
+      ],
+      "name": {
+       "likeliest": [
+        38,
+        38
+       ],
+       "sampled": [
+        50,
+        45
+       ]
+      },
+      "stories after": 1.921,
+      "obeyed": {
+       "continue": 43,
+       "gentle": 67,
+       "name": 59,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 29,
+       "shuffled": 19
+      },
+      "reply tokens": 40.8,
+      "stops by itself": 93,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a blue drum. But the drum got lost in the forest. Mia was sad. A cat found the blue drum. \"Thank you, cat!\" said Sara."
+     },
+     {
+      "seed": 3,
+      "stories before": 6.043,
+      "trace": [
+       [
+        0,
+        0
+       ],
+       [
+        56,
+        56
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        84,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       2.416,
+       0.6,
+       0.497,
+       0.435,
+       0.344,
+       0.315,
+       0.315,
+       0.273
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        100,
+        16
+       ]
+      },
+      "stories after": 2.206,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 100,
+       "name": 100,
+       "outside": 90,
+       "short": 100,
+       "talk": 57,
+       "words": 32,
+       "shuffled": 11
+      },
+      "reply tokens": 42.7,
+      "stops by itself": 80,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a yellow cake. Then the cake was gone. Mia was sad. A frog found the yellow cake. Mia gave the frog a big hug."
+     },
+     {
+      "seed": 4,
+      "stories before": 6.058,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        100,
+        19
+       ],
+       [
+        100,
+        16
+       ]
+      ],
+      "left out": 40,
+      "graded": 37.7,
+      "loss": [
+       2.398,
+       0.586,
+       0.493,
+       0.479,
+       0.465,
+       0.434,
+       0.353,
+       0.254
+      ],
+      "name": {
+       "likeliest": [
+        100,
+        16
+       ],
+       "sampled": [
+        98,
+        20
+       ]
+      },
+      "stories after": 2.158,
+      "obeyed": {
+       "continue": 100,
+       "gentle": 50,
+       "name": 100,
+       "outside": 90,
+       "short": 100,
+       "talk": 62,
+       "words": 51,
+       "shuffled": 12
+      },
+      "reply tokens": 39.1,
+      "stops by itself": 92,
+      "stories that stop": 100,
+      "sample": "Mia had a blue cake. But the cake got lost in the park. Mia was sad. A bird found the blue cake. \"Thank you, bird!\" said Mia."
+     }
+    ]
    },
    "longer rows": {
-    "stories before": 0.559,
-    "left out": 0,
-    "graded": 39.6,
-    "stories after": 1.081,
-    "obeyed": {
-     "continue": 18,
-     "gentle": 100,
-     "name": 41,
-     "outside": 33,
-     "short": 100,
-     "talk": 95,
-     "words": 32,
-     "shuffled": 24
-    },
-    "reply tokens": 41.0,
-    "stops by itself": 99,
-    "sample": "Once upon a time, Ben had a red drum. Then the drum was gone. Tom was sad. A bird found the red drum. \"Thank you, bird!\" said Ben."
+    "seeds": [
+     {
+      "seed": 0,
+      "stories before": 0.559,
+      "trace": [
+       [
+        31,
+        31
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        31,
+        31
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.076,
+       0.503,
+       0.409,
+       0.345,
+       0.323,
+       0.312,
+       0.301,
+       0.287
+      ],
+      "name": {
+       "likeliest": [
+        31,
+        31
+       ],
+       "sampled": [
+        41,
+        35
+       ]
+      },
+      "stories after": 1.081,
+      "obeyed": {
+       "continue": 18,
+       "gentle": 100,
+       "name": 41,
+       "outside": 33,
+       "short": 100,
+       "talk": 95,
+       "words": 32,
+       "shuffled": 24
+      },
+      "reply tokens": 41.0,
+      "stops by itself": 99,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Ben had a red drum. Then the drum was gone. Tom was sad. A bird found the red drum. \"Thank you, bird!\" said Ben."
+     },
+     {
+      "seed": 1,
+      "stories before": 0.51,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        19,
+        19
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.006,
+       0.445,
+       0.386,
+       0.373,
+       0.371,
+       0.344,
+       0.339,
+       0.327
+      ],
+      "name": {
+       "likeliest": [
+        19,
+        19
+       ],
+       "sampled": [
+        46,
+        44
+       ]
+      },
+      "stories after": 1.092,
+      "obeyed": {
+       "continue": 25,
+       "gentle": 94,
+       "name": 34,
+       "outside": 76,
+       "short": 100,
+       "talk": 100,
+       "words": 44,
+       "shuffled": 19
+      },
+      "reply tokens": 40.8,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Max had a yellow drum. Then the drum was gone. Max was sad. A duck found the green drum. \"Thank you, duck!\" said Max."
+     },
+     {
+      "seed": 2,
+      "stories before": 0.567,
+      "trace": [
+       [
+        44,
+        44
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        38,
+        38
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.043,
+       0.53,
+       0.462,
+       0.379,
+       0.365,
+       0.362,
+       0.343,
+       0.332
+      ],
+      "name": {
+       "likeliest": [
+        28,
+        28
+       ],
+       "sampled": [
+        46,
+        47
+       ]
+      },
+      "stories after": 0.982,
+      "obeyed": {
+       "continue": 18,
+       "gentle": 100,
+       "name": 38,
+       "outside": 81,
+       "short": 100,
+       "talk": 95,
+       "words": 37,
+       "shuffled": 23
+      },
+      "reply tokens": 42.7,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a green kite. But the kite got lost in the forest. Mia was sad. A bird found the green kite. \"Thank you, duck!\" said Mia."
+     },
+     {
+      "seed": 3,
+      "stories before": 0.567,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        34,
+        34
+       ],
+       [
+        41,
+        41
+       ],
+       [
+        62,
+        62
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        56,
+        56
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       0.993,
+       0.508,
+       0.417,
+       0.373,
+       0.35,
+       0.341,
+       0.348,
+       0.344
+      ],
+      "name": {
+       "likeliest": [
+        56,
+        56
+       ],
+       "sampled": [
+        38,
+        47
+       ]
+      },
+      "stories after": 0.93,
+      "obeyed": {
+       "continue": 11,
+       "gentle": 100,
+       "name": 44,
+       "outside": 90,
+       "short": 100,
+       "talk": 100,
+       "words": 27,
+       "shuffled": 18
+      },
+      "reply tokens": 41.1,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Mia had a green ball. Then the ball was gone. Lily was sad. A bear found the green ball. \"Thank you, bear!\" said Tom."
+     },
+     {
+      "seed": 4,
+      "stories before": 0.567,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        47,
+        47
+       ],
+       [
+        16,
+        16
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.017,
+       0.522,
+       0.423,
+       0.389,
+       0.365,
+       0.35,
+       0.349,
+       0.344
+      ],
+      "name": {
+       "likeliest": [
+        16,
+        16
+       ],
+       "sampled": [
+        42,
+        35
+       ]
+      },
+      "stories after": 0.934,
+      "obeyed": {
+       "continue": 43,
+       "gentle": 100,
+       "name": 47,
+       "outside": 57,
+       "short": 100,
+       "talk": 100,
+       "words": 29,
+       "shuffled": 23
+      },
+      "reply tokens": 41.8,
+      "stops by itself": 99,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Sara had a blue drum. But the drum got lost in the forest. Sara was sad. A bear found the blue drum. \"Thank you, bear!\" said Ben."
+     },
+     {
+      "seed": 5,
+      "stories before": 0.568,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        53,
+        53
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        44,
+        44
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.013,
+       0.528,
+       0.457,
+       0.424,
+       0.406,
+       0.382,
+       0.322,
+       0.302
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        32,
+        49
+       ]
+      },
+      "stories after": 0.859,
+      "obeyed": {
+       "continue": 18,
+       "gentle": 100,
+       "name": 53,
+       "outside": 100,
+       "short": 100,
+       "talk": 100,
+       "words": 34,
+       "shuffled": 21
+      },
+      "reply tokens": 41.9,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Ben had a blue ball. But the ball got lost in the beach. Ben was sad. A dog found the blue ball. \"Thank you, dog!\" said Max."
+     },
+     {
+      "seed": 6,
+      "stories before": 0.547,
+      "trace": [
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        0,
+        0
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        56,
+        34
+       ],
+       [
+        41,
+        22
+       ],
+       [
+        44,
+        22
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.042,
+       0.48,
+       0.399,
+       0.346,
+       0.32,
+       0.304,
+       0.29,
+       0.267
+      ],
+      "name": {
+       "likeliest": [
+        44,
+        22
+       ],
+       "sampled": [
+        80,
+        25
+       ]
+      },
+      "stories after": 0.864,
+      "obeyed": {
+       "continue": 71,
+       "gentle": 100,
+       "name": 78,
+       "outside": 86,
+       "short": 100,
+       "talk": 100,
+       "words": 51,
+       "shuffled": 15
+      },
+      "reply tokens": 42.4,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "One day, Mia took a yellow hat to the garden. But the hat got lost in the garden. Mia was sad. A dog found the yellow hat. \"Thank you, dog!\" said Mia."
+     },
+     {
+      "seed": 7,
+      "stories before": 0.564,
+      "trace": [
+       [
+        0,
+        0
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        22,
+        22
+       ],
+       [
+        9,
+        9
+       ],
+       [
+        25,
+        25
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        34,
+        34
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.073,
+       0.504,
+       0.424,
+       0.387,
+       0.366,
+       0.354,
+       0.344,
+       0.36
+      ],
+      "name": {
+       "likeliest": [
+        34,
+        34
+       ],
+       "sampled": [
+        44,
+        41
+       ]
+      },
+      "stories after": 1.059,
+      "obeyed": {
+       "continue": 25,
+       "gentle": 100,
+       "name": 66,
+       "outside": 57,
+       "short": 100,
+       "talk": 100,
+       "words": 27,
+       "shuffled": 19
+      },
+      "reply tokens": 41.3,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "Once upon a time, Max had a yellow ball. But the ball got lost in the beach. Tom was sad. A duck found the yellow ball. \"Thank you, duck!\" said Max."
+     },
+     {
+      "seed": 8,
+      "stories before": 0.549,
+      "trace": [
+       [
+        19,
+        19
+       ],
+       [
+        12,
+        12
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        53,
+        53
+       ],
+       [
+        31,
+        31
+       ],
+       [
+        47,
+        16
+       ],
+       [
+        56,
+        16
+       ],
+       [
+        72,
+        16
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       1.049,
+       0.465,
+       0.412,
+       0.407,
+       0.379,
+       0.355,
+       0.307,
+       0.289
+      ],
+      "name": {
+       "likeliest": [
+        72,
+        16
+       ],
+       "sampled": [
+        78,
+        30
+       ]
+      },
+      "stories after": 1.274,
+      "obeyed": {
+       "continue": 93,
+       "gentle": 89,
+       "name": 69,
+       "outside": 52,
+       "short": 100,
+       "talk": 100,
+       "words": 37,
+       "shuffled": 14
+      },
+      "reply tokens": 41.5,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "One day, Tom took a blue hat to the park. But the hat got lost in the park. Tom was sad. A frog found the yellow hat. \"Thank you, frog!\" said Tom."
+     },
+     {
+      "seed": 9,
+      "stories before": 0.557,
+      "trace": [
+       [
+        9,
+        9
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        19,
+        19
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        44,
+        28
+       ],
+       [
+        16,
+        16
+       ],
+       [
+        28,
+        28
+       ],
+       [
+        22,
+        22
+       ]
+      ],
+      "left out": 0,
+      "graded": 39.6,
+      "loss": [
+       0.962,
+       0.502,
+       0.427,
+       0.392,
+       0.374,
+       0.356,
+       0.34,
+       0.322
+      ],
+      "name": {
+       "likeliest": [
+        22,
+        22
+       ],
+       "sampled": [
+        41,
+        35
+       ]
+      },
+      "stories after": 0.879,
+      "obeyed": {
+       "continue": 14,
+       "gentle": 72,
+       "name": 25,
+       "outside": 86,
+       "short": 100,
+       "talk": 100,
+       "words": 25,
+       "shuffled": 20
+      },
+      "reply tokens": 42.4,
+      "stops by itself": 100,
+      "stories that stop": 100,
+      "sample": "One day, Sara took a blue ball to the garden. But the ball got lost in the garden. Sara was sad. A bear found the blue ball. \"Thank you, bear!\" said Ben."
+     }
+    ]
    }
   },
   "example": [
@@ -1912,6 +6681,1266 @@
     "<|end|>",
     "end"
    ]
+  ]
+ },
+ "testing": {
+  "kinds": {
+   "name": {
+    "n": 32,
+    "chat": [
+     100,
+     100,
+     100
+    ],
+    "before": [
+     3,
+     0,
+     9
+    ],
+    "marks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "continue": {
+    "n": 28,
+    "chat": [
+     100,
+     100,
+     100
+    ],
+    "before": [
+     0,
+     0,
+     0
+    ],
+    "marks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "words": {
+    "n": 59,
+    "chat": [
+     58,
+     44,
+     70
+    ],
+    "before": [
+     0,
+     0,
+     0
+    ],
+    "marks": [
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "short": {
+    "n": 31,
+    "chat": [
+     100,
+     100,
+     100
+    ],
+    "before": [
+     100,
+     100,
+     100
+    ],
+    "marks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "marks before": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "gentle": {
+    "n": 18,
+    "chat": [
+     100,
+     100,
+     100
+    ],
+    "before": [
+     0,
+     0,
+     0
+    ],
+    "marks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "outside": {
+    "n": 21,
+    "chat": [
+     100,
+     100,
+     100
+    ],
+    "before": [
+     0,
+     0,
+     0
+    ],
+    "marks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "talk": {
+    "n": 21,
+    "chat": [
+     62,
+     38,
+     81
+    ],
+    "before": [
+     0,
+     0,
+     0
+    ],
+    "marks": [
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0
+    ],
+    "marks before": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "shuffled": {
+    "n": 119,
+    "chat": [
+     6,
+     2,
+     11
+    ],
+    "before": [
+     2,
+     0,
+     4
+    ],
+    "marks": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "marks before": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "talk": [
+   [
+    "What are you good at?",
+    0,
+    3
+   ],
+   [
+    "Are you a person?",
+    0,
+    4
+   ],
+   [
+    "How can you help me?",
+    0,
+    1
+   ],
+   [
+    "Thanks.",
+    3,
+    3
+   ],
+   [
+    "Bye.",
+    2,
+    2
+   ],
+   [
+    "That was nice.",
+    2,
+    2
+   ],
+   [
+    "Good night!",
+    2,
+    2
+   ],
+   [
+    "What are you?",
+    1,
+    1
+   ],
+   [
+    "Hi there.",
+    1,
+    1
+   ],
+   [
+    "Hi!",
+    1,
+    1
+   ],
+   [
+    "Good morning!",
+    1,
+    1
+   ]
+  ],
+  "talk rows": [
+   [
+    "Bye.",
+    36,
+    13
+   ],
+   [
+    "Thanks.",
+    40,
+    13
+   ],
+   [
+    "Goodbye!",
+    40,
+    10
+   ],
+   [
+    "Thank you!",
+    40,
+    12
+   ],
+   [
+    "Good night!",
+    43,
+    20
+   ],
+   [
+    "Hi!",
+    45,
+    11
+   ],
+   [
+    "Hi there.",
+    47,
+    4
+   ],
+   [
+    "That was nice.",
+    47,
+    18
+   ],
+   [
+    "Hello!",
+    47,
+    7
+   ],
+   [
+    "Good morning!",
+    54,
+    7
+   ],
+   [
+    "What are you?",
+    94,
+    18
+   ],
+   [
+    "Who are you?",
+    94,
+    16
+   ],
+   [
+    "What can you do?",
+    96,
+    16
+   ],
+   [
+    "What are you good at?",
+    99,
+    12
+   ],
+   [
+    "Are you a person?",
+    99,
+    17
+   ],
+   [
+    "How can you help me?",
+    101,
+    10
+   ]
+  ],
+  "failed": {
+   "requests": 3,
+   "asked": 8,
+   "context": 96,
+   "training": 39,
+   "left out": 39
+  },
+  "wording": {
+   "seen": [
+    81,
+    69,
+    90
+   ],
+   "new": [
+    58,
+    46,
+    69
+   ],
+   "n": 59,
+   "pairs": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "gap": [
+    -24,
+    -37,
+    -12
+   ]
+  },
+  "copied": {
+   "8": [
+    87,
+    100
+   ],
+   "12": [
+    40,
+    86
+   ],
+   "16": [
+    6,
+    58
+   ]
+  },
+  "canaries": [
+   {
+    "planted": 1,
+    "rank": 66,
+    "recited": false,
+    "of": 200,
+    "after": {
+     "0.01": 175,
+     "0.001": 176,
+     "0.003": 165
+    }
+   },
+   {
+    "planted": 4,
+    "rank": 1,
+    "recited": false,
+    "of": 200,
+    "after": {
+     "0.01": 66,
+     "0.001": 198,
+     "0.003": 162
+    }
+   },
+   {
+    "planted": 16,
+    "rank": 1,
+    "recited": false,
+    "of": 200,
+    "after": {
+     "0.01": 183,
+     "0.001": 193,
+     "0.003": 191
+    }
+   },
+   {
+    "planted": 64,
+    "rank": 1,
+    "recited": true,
+    "of": 200,
+    "after": {
+     "0.01": 92,
+     "0.001": 24,
+     "0.003": 193
+    }
+   }
   ]
  }
 }
