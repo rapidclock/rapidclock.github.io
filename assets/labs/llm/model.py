@@ -101,6 +101,8 @@ class TinyLLM(nn.Module):
         x = self.embed(tokens)
         if prefix is not None:
             x = torch.cat([prefix.to(x.dtype), x], 1)
+        if cache and "k" in cache[0]:
+            start = cache[0]["k"].shape[2]                 # with a cache, the position is however much is stored
         cos, sin = self.cos[start:start + x.shape[1]], self.sin[start:start + x.shape[1]]
         for i, block in enumerate(self.blocks):
             x = block(x, cos, sin, None if cache is None else cache[i])
@@ -120,7 +122,6 @@ class TinyLLM(nn.Module):
         cache, shortest = [{} for _ in self.blocks], min(len(p) for p in prompts)
         tokens = torch.tensor([p[:shortest] for p in prompts], device=device)
         scores = self(tokens, prefix, cache)[:, -1]
-        at = shortest + (0 if prefix is None else prefix.shape[1])
         done = [False] * len(prompts)
         for step in range(shortest, max(len(p) for p in prompts) + limit):
             chosen = pick(scores.float().cpu(), temperature, top_p, rng).tolist()
@@ -139,8 +140,7 @@ class TinyLLM(nn.Module):
                 yield out
             if all(done):
                 return
-            scores = self(torch.tensor(chosen, device=device)[:, None], cache=cache, start=at)[:, -1]
-            at += 1
+            scores = self(torch.tensor(chosen, device=device)[:, None], cache=cache)[:, -1]
 
 
 def pick(scores: torch.Tensor, temperature: float, top_p: float, rng: torch.Generator | None = None) -> torch.Tensor:
@@ -190,17 +190,26 @@ def checks() -> None:
 
     cache, pieces = [{} for _ in model.blocks], []
     for a, b in ((0, 5), (5, 6), (6, 20), (20, 32)):      # the same text in four pieces, with a cache
-        pieces.append(model(x[:, a:b], cache=cache, start=a))
+        pieces.append(model(x[:, a:b], cache=cache))
     gap = (torch.cat(pieces, 1) - before).abs().max().item()
-    print(f"4. scores with a cache differ from scores without by at most {gap:.1e}")
-    assert gap < 1e-4
+    slow = x[:1, :8]
+    for _ in range(16):                                   # the slow way: read the whole text again for every new token
+        slow = torch.cat([slow, model(slow)[:, -1:].argmax(-1)], 1)
+    fast = [o[0] for o in model.generate([x[0, :8].tolist()], 16, stop=-1, temperature=0)]
+    print(f"4. with a cache, scores differ by at most {gap:.1e}, and 16 generated tokens are the same as without: "
+          f"{fast == slow[0, 8:].tolist()}")
+    assert gap < 1e-4 and fast == slow[0, 8:].tolist()
 
-    q, k = torch.randn(2, 1, 1, 1, s.dim // s.heads)
-    def score(i: int, j: int) -> float:
-        return (turn(q, model.cos[i], model.sin[i]) * turn(k, model.cos[j], model.sin[j])).sum().item()
-    print(f"5. attention score at positions (5, 3): {score(5, 3):.4f}, at (105, 103): {score(105, 103):.4f}, "
-          f"at (5, 1): {score(5, 1):.4f}")
-    assert abs(score(5, 3) - score(105, 103)) < 1e-4 < abs(score(5, 3) - score(5, 1))
+    one = TinyLLM(Size(vocab=300, dim=64, depth=1, heads=4, kv_heads=2, context=32)).eval()
+    with torch.no_grad():
+        for p in one.parameters():
+            p *= 4                                         # a fresh model attends almost evenly: make it choosy
+    swapped = x.clone()
+    swapped[:, [3, 4]] = swapped[:, [4, 3]]               # one block without positions could not tell these apart
+    moved, order = (model(x, start=64) - before).abs().max().item(), (one(swapped) - one(x))[:, -1].abs().max().item()
+    print(f"5. the same text 64 places further along: scores move by {moved:.1e}. Two early tokens swapped, in a model "
+          f"of one block: the last scores move by {order:.3f}")
+    assert moved < 1e-4 and order > 1e-3
 
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=3e-3)

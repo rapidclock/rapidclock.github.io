@@ -411,6 +411,11 @@
       url: /ai/frontier/beyond-the-transformer/
     - title: The Field in 2026
       url: /ai/frontier/state-of-the-field/
+  - title: "Capstone: Build Your Own LLM"
+    url: /ai/capstone/
+    children:
+    - title: "Stage 3: The Model"
+      url: /ai/capstone/the-model/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary

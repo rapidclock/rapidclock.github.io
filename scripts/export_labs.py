@@ -11,9 +11,16 @@ LABS = {
     "image_generator.py": "_docs/ai/images/build-an-image-generator.md",
     "vision_language_model.py": "_docs/ai/multimodal/build-a-vision-language-model.md",
 }
+# The capstone is one project in several files, a file per page. Its pages carry `lab: llm` in their front
+# matter, so that check_examples.py runs each program with this folder on the import path.
+CAPSTONE = {
+    "model.py": "the-model",
+}
+LABS.update({f"llm/{name}": f"_docs/ai/capstone/{page}.md" for name, page in CAPSTONE.items()})
 
 
 def main() -> int:
+    (ROOT / "assets/labs/llm").mkdir(exist_ok=True)
     return max(write_or_check(ROOT / "assets/labs" / name, program_source(ROOT / page), "scripts/export_labs.py")
                for name, page in LABS.items())
 
