@@ -4411,3 +4411,22 @@ efron-1979:
   read: |-
     The first two sections state the idea and work the simplest examples, and they are readable with a first course in statistics. The later sections, on the relation to the jackknife and on regression, are more technical. Efron and Tibshirani's 1993 book *An Introduction to the Bootstrap* is the gentler route for anyone who wants the whole subject.
   tracks: [ai]
+
+veach-1995:
+  title: "Optimally Combining Sampling Techniques for Monte Carlo Rendering"
+  authors: "Eric Veach, Leonidas J. Guibas"
+  year: 1995
+  venue: "SIGGRAPH"
+  url: "https://doi.org/10.1145/218380.218498"
+  why: "Showed how to use several proposals at once and weight their samples so that each covers for the others' blind spots. It is the importance-sampling method inside every production renderer."
+  problem: |-
+    To shade a point on a surface, a renderer averages the light arriving from every direction, and it does so by importance sampling. Two proposals suggest themselves. Sample directions towards the light sources, which works well for a small bright lamp on a matt surface. Or sample directions the surface likes to reflect, which works well for a mirror-like surface under a large soft light. Each is excellent in its own case and dreadful in the other's, producing images full of bright speckles, and a real scene contains both cases side by side.
+  idea: |-
+    Draw samples from both proposals, and when weighting a sample, do not ask only which proposal produced it. Ask how likely *each* proposal was to have produced it. The paper's "balance heuristic" weights every sample by the target divided by the sum of all the proposals' densities at that point, as if the samples had come from a single mixed proposal. A sample that one proposal reaches only by a fluke, and would have given a huge weight, is one that the other proposal produces routinely, and the combined density in the denominator stays large.
+
+    The authors prove that no other way of combining the samples can be much better than this one, and they give variants (the power heuristic) that do slightly better when one proposal is a very close fit.
+  impact: |-
+    The technique is called multiple importance sampling and it removed the need to hand-pick a sampling strategy for each lighting situation. It is one of the foundations of the path tracers that took over film rendering in the following two decades, and Veach received a Scientific and Technical Academy Award for this line of work in 2014. Outside graphics, the same weighting is used wherever samples from several proposals have to be pooled.
+  read: |-
+    Section 2 states the problem, and the first figure, a set of glossy plates under lights of different sizes rendered with each strategy, makes the failure of single proposals obvious at a glance. Section 3 gives the balance heuristic in half a page. The proofs can be skipped.
+  tracks: [ai]

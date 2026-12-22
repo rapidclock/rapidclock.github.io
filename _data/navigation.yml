@@ -266,6 +266,8 @@
       url: /ai/monte-carlo/bootstrap/
     - title: Variance Reduction
       url: /ai/monte-carlo/variance-reduction/
+    - title: Importance Sampling
+      url: /ai/monte-carlo/importance-sampling/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
