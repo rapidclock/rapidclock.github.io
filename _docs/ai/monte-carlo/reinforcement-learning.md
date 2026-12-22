@@ -43,10 +43,12 @@ Six words describe this and every reinforcement learning problem.
 - An **action** is a choice available in a state. The walker has none yet. Blackjack will.
 - A **reward** is a number received after a step: 0 everywhere, except 1 for leaving on the right.
 - An **episode** is one complete run from start to finish.
-- The **return** is the total reward collected from some point to the end of the episode.
+- The **return** is the total reward collected from some point to the end of the episode. It is written G.
 - A **policy** is a rule for choosing an action in each state.
 
 The quantity to learn is the **value** of a state: the *expected return from it*, the average of what follows over all the ways the future could go. Here the value of a state is the chance of finishing on the right.
+
+One refinement, which you will see in every other text. When episodes are long or never end, rewards further in the future are usually counted for less: the return becomes r₁ + γr₂ + γ²r₃ + …, where the **discount factor** γ (gamma) is a number slightly below 1, such as 0.99. Without it the total of an endless task would be infinite. Both examples on this page are short and use γ = 1, so the return is the plain total.
 
 For this toy the values can be worked out. A state's value is the average of its two neighbours' values, since the walker moves to each with probability ½, and the ends are fixed at 0 and 1. The only numbers that satisfy this lie on a straight line: 1/6, 2/6, 3/6, 4/6, 5/6.
 
@@ -130,11 +132,23 @@ states still different after 1,000,000 games (total, dealer shows, usable ace), 
   (12, 3, False): 0.019
   (12, 5, False): 0.026
   (18, 4, True): 0.057
+the same question answered exactly, for the best player who must explore 10% of the time:
+  (12, 3, False): this player should stick (better by 0.006); best play is the opposite
+  (16, 10, False): this player should stick (better by 0.011); best play is the opposite
+  that player's choices, played with no exploring, score -0.0470
 ```
 
 After a thousand games it plays about as well as the cautious rule of thumb. After a million, its policy loses 0.0470 per game against the best possible 0.0466, and differs from best play in 3 of the 200 states.
 
-Those three are worth a look. In each, the two actions differ in value by a few hundredths. A single game's result is +1 or −1, so the noise in one result is about 1, and telling apart two averages 0.02 apart takes on the order of ten thousand samples of each ([How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/)). The learner gets the decisions that matter right first, and the near-ties last. That is also why they cost so little.
+Those three are worth a look, because they are wrong for two different reasons.
+
+**Noise.** In each, the two actions differ in value by a few hundredths. A single game's result is +1 or −1, so the noise in one result is about 1, and telling apart two averages 0.02 apart takes on the order of ten thousand samples of each ([How Wrong Is the Estimate?](/ai/monte-carlo/error-and-sample-size/)). The learner gets the decisions that matter right first, and the near-ties last. That is also why they cost so little. Two of the three, (12, 5) and (18, 4, with an ace), are this kind, and more games would fix them.
+
+**The cost of its own exploring.** The first, a total of 12 against a dealer's 3, is not noise, and no number of games will fix it. The averages the learner keeps come from games in which it went on exploring. After hitting on 12 it faces further decisions, and at each of them it will, one time in twenty, take the wrong action at random. Sticking ends its part in the game and exposes it to no more accidents. So the learner is measuring what each action is worth *to a player who explores*. The last lines of the output work that out exactly, by the same backward calculation as the yardstick. For a player who must explore 10% of the time, sticking on 12 against a 3 really is better, by 0.006, although for a player who never errs hitting is better by 0.019. The same reversal happens at 16 against a 10.
+
+So this learner is not approaching best play. It is approaching the best policy *for an explorer*, which differs from best play in those two states and scores −0.0470 when played without exploring. That is its limit. This run happens to sit on it already. Ten more runs with other seeds ended between −0.0473 and −0.0494, with four to six states different, and every one of them chose to stick on 16 against a 10.
+
+This is the best-known property of the method, and the reason for two remedies you will meet. One is to let ε shrink towards zero as learning goes on (exercise 3). The other is to learn about the greedy policy while behaving as an explorer, which Q-learning does, in the next step.
 
 Here is part of what it learned.
 
@@ -158,6 +172,8 @@ Monte Carlo learning waits for the episode to finish and then moves each state's
 
 $$V(s) \leftarrow V(s) + \alpha\,\big(\,r + V(s') - V(s)\,\big)$$
 
+Here s is the state the learner was in, r the reward for the step, and s′ the state it arrived in. With discounting the target is r + γV(s′).
+
 This is **temporal-difference learning**, TD for short: learning a guess from a later guess. Using an estimate as part of the target for another estimate is called *bootstrapping* in this field. It has nothing to do with [the bootstrap](/ai/monte-carlo/bootstrap/) of resampling.
 
 ```text
@@ -179,7 +195,13 @@ The price is bias. The neighbour's estimate is wrong at first, and TD's targets 
 | variance | high | low |
 | learns | after the episode ends | after every step |
 | if the state hides information | still an honest average | can be badly wrong |
-| episodes that never end | cannot be used | fine |
+| episodes that never end | cannot be used | fine, with discounting |
+
+The same idea works for action values, and gives the method most people mean by reinforcement learning. **Q-learning** is TD for action values: after taking action a in state s, receiving r and arriving in s′, move Q(s, a) towards r plus the *largest* action value in s′.
+
+$$Q(s, a) \leftarrow Q(s, a) + \alpha\,\big(\,r + \gamma \max_{a'} Q(s', a') - Q(s, a)\,\big)$$
+
+The target uses the best next action, whatever the learner actually does next. So its estimates are those of a player who never errs afterwards, even while the learner itself keeps exploring. It does not pay the cost of exploring that Monte Carlo control paid on 12 against a 3. Exercise 5 builds it.
 
 Practical methods mix the two: look a few steps ahead with real rewards, then bootstrap. The mixtures have names you will meet, n-step returns, TD(λ), and generalised advantage estimation, and a dial between "pure Monte Carlo" and "pure TD".
 
@@ -203,15 +225,17 @@ estimated from games played by a coin-tossing policy, 100 repeats of each size
 games whose weight is not zero: 14.2%; largest weight: 128; average weight: 1.001
 ```
 
+There are two ways to average, both from the importance-sampling page. The plain average is the mean of weight × result over all games, which is unbiased. The weighted average is the sum of weight × result divided by the sum of the weights, the self-normalised form, which has a small bias and usually less spread.
+
 It works: with 10,000 games both estimators land on the exact value. But only 14% of the games count at all. A game in which the coin-tosser made any choice the target policy would not have made gets weight zero. A game that matched for k decisions gets weight 2 to the power k, up to 128 here.
 
-So the information comes from a few heavily weighted games, and the variance is large. With longer episodes it becomes hopeless: over 50 decisions, one game in 2⁵⁰ matches. This is the importance-sampling collapse from the earlier page, and it is why off-policy learning in practice relies on TD methods, such as Q-learning, that correct one step at a time, and uses Monte Carlo weights only over short stretches.
+So the information comes from a few heavily weighted games, and the variance is large. With longer episodes it becomes hopeless: over 50 decisions, one game in 2⁵⁰ matches. This is the importance-sampling collapse from the earlier page, and it is why off-policy learning in practice relies on Q-learning and its relatives, whose one-step target needs no weights at all, and uses importance weights only over stretches of a few steps.
 
 ### Step 7: Where the Monte Carlo return still rules
 
 - **Games.** AlphaZero's value network is trained to predict the final result of the self-play game from each position in it. That target is a Monte Carlo return.
 - **Policy gradients.** The methods that train a policy directly weight each action by the return that followed it. The next page builds them.
-- **Language models.** When a model is fine-tuned by reinforcement learning, the episode is the whole reply and the reward arrives at the end: a judge's score ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)) or a checker's verdict on the final answer ([Reasoning Models](/ai/frontier/reasoning-models/)). There are no intermediate rewards to bootstrap from, and the return is a Monte Carlo return.
+- **Language models.** When a model is fine-tuned by reinforcement learning, the episode is the whole reply and the reward arrives at the end: a judge's score ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)) or a checker's verdict on the final answer ([Reasoning Models](/ai/frontier/reasoning-models/)). The only reward is the final one, so the learning signal is the Monte Carlo return of the whole reply, sometimes with a learned estimate of the value subtracted as a baseline (next page).
 - **Evaluation.** However a policy was trained, the trusted estimate of how good it is comes from running it many times and averaging.
 
 <div class="verdict">
@@ -243,7 +267,7 @@ So the information comes from a few heavily weighted games, and the variance is 
 
 - **"The value of a state is the reward you get there."** It is the expected total of everything that follows. A state with no reward can be very valuable.
 - **"Once the estimates look good, stop exploring."** With no exploration the learner cannot discover that an action it gave up on was better. The break-it experiment below shows the cost.
-- **"The learned policy is optimal."** It is optimal up to noise, and the near-ties are decided last or wrongly. Check how much the remaining mistakes cost before spending more samples on them.
+- **"The learned policy is optimal."** It is optimal up to noise and up to the cost of its own exploration. The near-ties are decided last or wrongly, and a learner that explores while it learns settles on the best policy for an explorer. Check how much the remaining mistakes cost before spending more samples on them.
 - **"State values are enough to act."** Only with a model of where actions lead. Without one, learn action values.
 - **"TD is simply better than Monte Carlo."** It has lower variance and it bootstraps from estimates that may be wrong, and it depends on the state being a full summary. When that fails, Monte Carlo is the safer method.
 - **"Off-policy data is free extra data."** Each off-policy episode is worth a fraction of an on-policy one, and over long episodes close to nothing.
@@ -452,7 +476,28 @@ def mc_control(episodes: int, rng, epsilon: float = 0.1) -> dict:
     return {key: t / n for key, (t, n) in q.items()}
 ```
 
-A state can occur only once in a game of blackjack, since the total changes with every card, so first-visit and every-visit are the same here.
+A state can occur only once in a game of blackjack, since the total changes with every card, so first-visit and every-visit are the same here. The averages are plain running means, kept as a total and a count, for simplicity. Exercise 2 replaces them with a constant step size, which suits a learner whose behaviour keeps changing.
+
+```python
+@lru_cache(maxsize=None)
+def explorer_value(total: int, usable: bool, dealer: int, epsilon: float) -> float:
+    """Exact value of a hand to the best player who must still pick at random a share `epsilon` of the time."""
+    if total > 21:
+        return -1.0
+    hit = sum(p * explorer_value(*add_card(total, usable, card), dealer, epsilon) for card, p in CARD_PROB.items())
+    if total < 12:
+        return hit
+    stick = stick_value(total, dealer)
+    return (1 - epsilon) * max(hit, stick) + epsilon * (hit + stick) / 2
+
+
+def explorer_gain(total: int, dealer: int, usable: bool, epsilon: float = 0.1) -> float:
+    """How much better hitting is than sticking, for that player. This is what mc_control's averages converge to."""
+    hit = sum(p * explorer_value(*add_card(total, usable, card), dealer, epsilon) for card, p in CARD_PROB.items())
+    return hit - stick_value(total, dealer)
+```
+
+`explorer_value` is the yardstick's twin. It works backwards through the game as `best_value` does, for a player who takes the better action nine times in ten and a random one the tenth. `explorer_gain` is the difference between that player's two action values in a state, which is the quantity `mc_control`'s two averages are estimates of. Like the yardstick, it uses the rules, and the learner never calls it.
 
 ### Build 4: Off-policy evaluation
 
@@ -508,6 +553,11 @@ for t, d, u in states:
     if learned(t, d, u) != best_hits(t, d, u):
         hit = sum(p * best_value(*add_card(t, u, card), d) for card, p in CARD_PROB.items())
         print(f"  {(t, d, u)}: {abs(hit - stick_value(t, d)):.3f}")
+print("the same question answered exactly, for the best player who must explore 10% of the time:")
+for s in states:
+    if (explorer_gain(*s) > 0) != best_hits(*s):
+        print(f"  {s}: this player should {'hit' if explorer_gain(*s) > 0 else 'stick'} (better by {abs(explorer_gain(*s)):.3f}); best play is the opposite")
+print(f"  that player's choices, played with no exploring, score {exact_value(lambda t, d, u: explorer_gain(t, d, u) > 0):+.4f}")
 ```
 
 ```python
@@ -571,6 +621,10 @@ states still different after 1,000,000 games (total, dealer shows, usable ace), 
   (12, 3, False): 0.019
   (12, 5, False): 0.026
   (18, 4, True): 0.057
+the same question answered exactly, for the best player who must explore 10% of the time:
+  (12, 3, False): this player should stick (better by 0.006); best play is the opposite
+  (16, 10, False): this player should stick (better by 0.011); best play is the opposite
+  that player's choices, played with no exploring, score -0.0470
 
 learned policy without a usable ace (H = hit, S = stick); rows are the player's total
 dealer shows:  A 2 3 4 5 6 7 8 9 10
@@ -598,7 +652,8 @@ games whose weight is not zero: 14.2%; largest weight: 128; average weight: 1.00
 ```
 
 - The walk's estimates approach 1/6 to 5/6, and the largest error falls from 0.333 after 10 episodes to 0.003 after 10,000.
-- The learned blackjack policy's result approaches the exact optimum of −0.0466 from below. It can never beat it.
+- The learned blackjack policy's result approaches −0.0470, the best available to a learner that explores 10% of the time. That is just short of the exact optimum of −0.0466, which no policy can beat.
+- The exact calculation for an exploring player names two states where it should stick and best play hits: 12 against a 3, and 16 against a 10.
 - The average importance weight is close to 1. If it is not, the weights are wrong.
 
 **Break it on purpose.** Turn off exploration: call `mc_control(1_000_000, rng, epsilon=0.0)` with a generator seeded 0. After the same million games the learned policy loses 0.100 per game, about the same as never risking a bust, and differs from best play in 63 of the 200 states. Of the 400 state and action pairs it has tried only 349. An action whose first result was a loss looks worse than the alternative, is never chosen again, and so never gets the second sample that would have corrected the record. The amount of data is the same, and almost all of it went to confirming first impressions.
@@ -813,6 +868,23 @@ def mc_control(episodes: int, rng, epsilon: float = 0.1) -> dict:
             cell[1] += 1
     return {key: t / n for key, (t, n) in q.items()}
 
+@lru_cache(maxsize=None)
+def explorer_value(total: int, usable: bool, dealer: int, epsilon: float) -> float:
+    """Exact value of a hand to the best player who must still pick at random a share `epsilon` of the time."""
+    if total > 21:
+        return -1.0
+    hit = sum(p * explorer_value(*add_card(total, usable, card), dealer, epsilon) for card, p in CARD_PROB.items())
+    if total < 12:
+        return hit
+    stick = stick_value(total, dealer)
+    return (1 - epsilon) * max(hit, stick) + epsilon * (hit + stick) / 2
+
+
+def explorer_gain(total: int, dealer: int, usable: bool, epsilon: float = 0.1) -> float:
+    """How much better hitting is than sticking, for that player. This is what mc_control's averages converge to."""
+    hit = sum(p * explorer_value(*add_card(total, usable, card), dealer, epsilon) for card, p in CARD_PROB.items())
+    return hit - stick_value(total, dealer)
+
 def off_policy(episodes: int, rng) -> tuple[np.ndarray, np.ndarray]:
     """Value of one state under a target policy, from games played by a different, random policy."""
     draw, uniform = card_stream(rng).__next__, uniform_stream(rng).__next__
@@ -862,6 +934,11 @@ def main() -> None:
         if learned(t, d, u) != best_hits(t, d, u):
             hit = sum(p * best_value(*add_card(t, u, card), d) for card, p in CARD_PROB.items())
             print(f"  {(t, d, u)}: {abs(hit - stick_value(t, d)):.3f}")
+    print("the same question answered exactly, for the best player who must explore 10% of the time:")
+    for s in states:
+        if (explorer_gain(*s) > 0) != best_hits(*s):
+            print(f"  {s}: this player should {'hit' if explorer_gain(*s) > 0 else 'stick'} (better by {abs(explorer_gain(*s)):.3f}); best play is the opposite")
+    print(f"  that player's choices, played with no exploring, score {exact_value(lambda t, d, u: explorer_gain(t, d, u) > 0):+.4f}")
 
     print()
     print("learned policy without a usable ace (H = hit, S = stick); rows are the player's total")
@@ -938,7 +1015,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>After a million games the learned blackjack policy still differed from best play in three states. Why those, and does it matter?</summary>
-<p>They are states where the two actions are worth almost the same, so the difference between their averages is smaller than the sampling noise and takes far more games to resolve. For the same reason the mistakes cost almost nothing: 0.0470 against 0.0466 per game.</p>
+<p>For two reasons. Two of them are states where the two actions are worth almost the same, so the difference between their averages is smaller than the sampling noise and takes far more games to resolve. The third, 12 against a dealer's 3, is decided by the cost of exploring: the learner's averages come from games in which it kept choosing at random a tenth of the time, and for such a player sticking really is slightly better there. More games will not change that one. Either way the mistakes cost almost nothing: 0.0470 against 0.0466 per game.</p>
 </details>
 
 <details class="check">

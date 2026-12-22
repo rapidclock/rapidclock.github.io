@@ -45,10 +45,10 @@ The move matters most. For routes the standard one is to pick a stretch of the t
 
 Improving with this move until nothing helps is **greedy descent**, also called hill climbing or local search.
 
-Before trusting any optimiser, test it where the answer is known. With 9 cities there are only 40,320 distinct orders, few enough to check every one.
+Before trusting any optimiser, test it where the answer is known. With 9 cities there are only 40,320 orders that start from the first city, few enough to check every one. (Each round trip appears twice in that count, once in each direction, so there are 20,160 different routes.)
 
 ```text
-9 cities, all 40,320 tours checked: shortest 2.8030, average 4.5704
+9 cities, all 40,320 orders checked: shortest 2.8030, average 4.5704
 greedy descent from 500 random tours reached the shortest in 76%; annealing (20,000 moves) ended at 2.8030
 ```
 
@@ -67,25 +67,27 @@ T is a positive number called the **temperature**. This is the Boltzmann distrib
 - if Δ ≤ 0 (the route gets shorter), accept
 - if Δ > 0 (longer), accept with probability e^(−Δ/T)
 
+The plain ratio is the right rule because the reversal move is symmetric: the same two cut points undo a reversal, and they are as likely to be drawn from the new tour as from the old. (With a lopsided move the rule would need the correction from [Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/).)
+
 The temperature sets how tolerant the search is. A move that lengthens the route by 0.1 is accepted with probability e^(−0.1/T): 90% of the time at T = 1, 37% at T = 0.1, and 0.005% at T = 0.01.
 
-Run the sampler at several fixed temperatures.
+Run the sampler at several fixed temperatures. Every run starts from a random route, so the average leaves out the first fifth of the moves, the burn-in you met on the Metropolis-Hastings page.
 
 ```text
 60 cities, fixed temperature, 100,000 moves
-temperature   average length   best seen
-      1.000            28.46       21.53
-      0.100            11.24        8.75
-      0.030             6.57        6.05
-      0.010             6.48        6.19
-      0.001             6.87        6.73
+temperature   average length (after the first fifth)   best seen
+      1.000                                    28.47       21.53
+      0.100                                    11.20        8.75
+      0.030                                     6.39        6.05
+      0.010                                     6.29        6.19
+      0.001                                     6.73        6.73
 ```
 
 At T = 1 nearly everything is accepted. The walk wanders among essentially random routes, with an average length of 28. It explores everything and settles nowhere.
 
-At T = 0.001 almost nothing uphill is accepted. This is greedy descent, and it sticks in a local minimum near 6.9.
+At T = 0.001 almost nothing uphill is accepted. This is greedy descent, and it sticks in a local minimum near 6.7. Its average and the best it ever saw are the same number, because once stuck it never moves again.
 
-In between, at T = 0.03, the walk spends its time among quite good routes and still moves freely among them. But it never settles on one: its average is 6.57 because it keeps accepting small steps backwards.
+In between, at T = 0.03, the walk spends its time among quite good routes and still moves freely among them. But it never settles on one: its average is 6.39 although it visited a route of 6.05, because it keeps accepting small steps backwards.
 
 A hot walk explores and cannot commit. A cold walk commits and cannot explore. No single temperature does both.
 
@@ -109,62 +111,71 @@ From a random tour of length about 52, annealing reaches 6.2767, the known optim
 
 ### Step 4: Is it better than restarting?
 
-An honest test needs a strong competitor at equal cost. The natural one is greedy descent restarted from fresh random routes until the same number of moves has been evaluated, keeping the best result.
+An honest test needs a strong competitor at equal cost. The natural one is greedy descent restarted from fresh random routes, keeping the best result, and stopped at exactly the same number of evaluated moves, in the middle of a descent if need be.
+
+It also needs repetition. Both methods are random, so one run of each proves nothing. Each cell below is the average of 40 runs, followed by its standard error from [How Wrong Is the Estimate?](/ai/monte-carlo/error-and-sample-size/). Two averages that differ by less than two or three standard errors have not been shown to differ.
 
 ```text
-60 random cities, equal budgets, 10 runs each (average best length, and the best of the 10)
-   budget   greedy with restarts    annealing
-   30,000      6.151 (5.975)        6.199 (6.010)
-  100,000      6.038 (5.936)        6.002 (5.921)
-  300,000      6.002 (5.942)        5.948 (5.921)
-200 cities, 1,000,000 evaluations, 3 runs: greedy 11.36, annealing 11.01
+60 random cities, equal budgets, 40 runs each: average best length, with its standard error
+   budget   greedy with restarts       annealing
+   30,000      6.232 +/- 0.029        6.224 +/- 0.040
+  100,000      6.048 +/- 0.014        5.996 +/- 0.012
+  300,000      5.982 +/- 0.007        5.965 +/- 0.007
+200 cities, 1,000,000 evaluations, 6 runs: greedy 11.63 +/- 0.06, annealing 11.20 +/- 0.05; one greedy descent costs about 118,206 evaluations
 ```
 
 Read this table carefully, because it does not say what advertisements for the method say.
 
-With a small budget, restarts win: 6.15 against 6.20. Annealing forced through its whole schedule in 30,000 moves is cooled too fast to work.
+With a small budget there is nothing between them: 6.23 against 6.22, a gap far inside the standard errors. Annealing forced through its whole schedule in 30,000 moves is cooled too fast to gain anything over simple restarts.
 
-With more time annealing pulls ahead, modestly: 5.95 against 6.00 at 300,000 moves on 60 cities.
+With more time annealing pulls ahead, modestly. At 100,000 moves it is ahead by 0.05, about three standard errors of the difference. At 300,000 the lead is 0.017, under two standard errors, which is a hint and not a finding. On 60 cities the honest summary is that annealing is at best about 1% better.
 
-On 200 cities the gap is wider: 11.01 against 11.36, about 3%. A single greedy descent now consumes the whole budget, so there are no restarts to speak of, and one mediocre local minimum is all it finds.
+On 200 cities the gap is clear: 11.20 against 11.63, about 4%, and over five times the standard error of the difference. One greedy descent on 200 cities costs over 100,000 evaluations, so the whole budget buys about eight of them, against about forty at the largest budget on 60 cities, and there are far more local minima to draw from. A handful of draws from a much larger pool of mostly mediocre minima does not find a good one.
 
 The pattern is general. **Restarting helps when good local minima are common enough to hit by chance.** As problems grow, the number of local minima explodes and almost all are mediocre. Annealing gets better with scale because it does not start again: it improves one solution at every scale in turn. For small problems, try the simple thing first.
+
+One caution about fairness in annealing's favour. Its schedule was chosen by trying a few on this very map, in the next step, and the 200-city run uses a different one, also chosen by trial. Greedy descent has nothing to tune. A comparison in which only one side was tuned flatters that side a little.
 
 ### Step 5: Choosing the schedule
 
 ```text
-100,000 moves, different schedules (average of 10)
-  far too cold throughout    6.567
-  start hot, stop hot        7.120
-  start cool, end cold       6.167
-  start hot, end cold        5.959
-  start very hot, end cold   6.109
+a typical uphill move on a random tour adds 0.41; at temperature 0.3 a move of that size is accepted 25% of the time, at 1.6, 77%
+100,000 moves, different schedules (average of 20, with its standard error)
+  far too cold throughout     6.542 +/- 0.077
+  start hot, stop hot         7.169 +/- 0.060
+  start cool, end cold        6.300 +/- 0.054
+  start warm (0.3), end cold  5.996 +/- 0.019
+  start hot (1.6), end cold   6.072 +/- 0.034
+  start very hot, end cold    6.059 +/- 0.029
 ```
 
-Every way of getting the schedule wrong is in this table.
+Every way of getting the schedule wrong is in this table, beside two that work.
 
-- **Too cold throughout** (6.57): greedy descent. Stuck.
-- **Stop while still hot** (7.12): the walk never settles, and the answer is whatever it happened to be visiting. Always finish cold.
-- **Start cool** (6.17): the large-scale structure is frozen at once, in whatever form the random start gave it.
-- **Start far too hot** (6.11): not wrong, only wasteful. A third of the run is spent at temperatures where the walk is shuffling at random, leaving less time for the range that matters.
+- **Too cold throughout** (6.54): greedy descent. Stuck.
+- **Stop while still hot** (7.17): the walk never settles, and the answer is whatever it happened to be visiting. Always finish cold.
+- **Start cool** (6.30): the large-scale structure is frozen at once, in whatever form the random start gave it.
+- **Start warm or hot** (6.00 and 6.07): the two good rows. The first line of the output explains the two starting temperatures. A typical uphill move on a random route adds 0.41. At T = 0.3 a move of that size is accepted a quarter of the time, and at T = 1.6 over three quarters of the time, close to the 80% that most textbooks recommend for the start. Here the cooler start did slightly better, by about two standard errors, because it wastes less of a short run.
+- **Start far too hot** (6.06): not wrong, only wasteful. A third of the run is spent at temperatures where the walk is shuffling at random, leaving less time for the range that matters.
+
+Between a sensible start and a start a hundred times hotter, the result moves by about 1%. Between finishing cold and finishing hot, it moves by 20%. The end of the schedule matters far more than the beginning.
 
 Practical rules, in place of theory:
 
-1. **Starting temperature:** high enough that most uphill moves are accepted, around 80%. Measure the typical size of an uphill Δ on a few hundred random moves and set T to several times that.
+1. **Starting temperature:** high enough that a typical uphill move is accepted somewhere between a quarter and 80% of the time. Measure the typical size of an uphill Δ on a few hundred random moves. A temperature equal to that size accepts such a move 37% of the time, and four times that size accepts it 78% of the time. When in doubt start hotter: it is safe, and costs only time.
 2. **Final temperature:** low enough that almost no uphill move is accepted, so the run ends with a pure descent.
 3. **Length:** as long as you can afford. Returns diminish: each doubling of the run buys a smaller improvement than the last.
 4. **Keep the best state seen**, not merely the final one.
 5. **Make moves cheap.** Computing the cost change from the few things a move touches, instead of recomputing the whole cost, is what makes millions of moves possible.
 
-There is a theorem, due to Geman and Geman, that annealing finds the global optimum with certainty if the temperature falls no faster than a constant divided by the logarithm of the step number. It is true and of no practical use: such a schedule would take longer than checking every route. In practice simulated annealing is a **heuristic**. It gives good solutions, with no guarantee and no measure of how far from the best they are.
+There is a theorem, due to Geman and Geman (1984), that annealing finds the global optimum with certainty if the temperature falls no faster than a constant divided by the logarithm of the step number. It is true and of no practical use: such a schedule would take longer than checking every route. In practice simulated annealing is a **heuristic**. It gives good solutions, with no guarantee and no measure of how far from the best they are.
 
 ### Step 6: Relatives
 
-**Parallel tempering.** Run several walks at once, each at a different *fixed* temperature, and every so often propose to swap the states of two neighbouring temperatures, accepting by a Metropolis rule. Hot walks explore and hand good discoveries down. Cold walks refine and can escape upward. Unlike annealing, every walk remains a valid sampler of its own distribution. That makes parallel tempering the standard answer to the problem that defeated every sampler in the last six pages: a posterior with separated peaks.
+**Parallel tempering.** Run several walks at once, each at a different *fixed* temperature, and every so often propose to swap the states of two neighbouring temperatures, accepting by a Metropolis rule. Hot walks explore and hand good discoveries down. Cold walks refine and can escape upward. Unlike annealing, every walk remains a valid sampler of its own distribution. That makes parallel tempering the standard answer to the problem that defeated Metropolis-Hastings, Gibbs sampling and Hamiltonian Monte Carlo alike: a posterior with separated peaks.
 
 **Temperature in generative models.** The temperature setting of a language model is this same T. [Sampling a token](/ai/transformers/sampling/) divides the scores by T before the softmax, which is the Boltzmann formula with cost equal to minus the score. High temperature flattens the distribution, and as T goes to zero the model always takes the top choice: greedy decoding.
 
-**Quantum annealing.** Hardware built to solve the same kind of problem by letting a physical system settle towards a low-energy state. The name and the problem formulation both come from this algorithm.
+**Quantum annealing.** Hardware built to solve the same kind of problem by letting a physical system settle towards a low-energy state. The name comes from this algorithm.
 
 ### Step 7: When to use it
 
@@ -199,7 +210,7 @@ There is a theorem, due to Geman and Geman, that annealing finds the global opti
 - **"The cleverness is in the cooling schedule."** A reasonable geometric schedule is nearly always fine. The choice of *move* matters far more: a move that changes the cost smoothly and can be evaluated cheaply is most of the method.
 - **"Accepting worse solutions means the result gets worse."** Early on it does. The acceptance of worse moves is what lets the search leave poor regions, and by the end almost none are accepted.
 - **"It is a sampler, so the final state is a sample from something useful."** With a falling temperature the chain has no stationary distribution. The output is one optimised state, not a sample. For samples, hold the temperature fixed, or use parallel tempering.
-- **"It beats local search."** It beats *one* local search. Against local search with restarts at an equal budget, the margin is often small, and on small problems negative. Always run that comparison.
+- **"It beats local search."** It beats *one* local search. Against local search with restarts at an equal budget, the margin is often small, and on small problems or small budgets it is nil. Always run that comparison, with enough repeats to put a standard error on it.
 - **"Temperature is in the units of the problem, so any value will do."** T is compared with cost changes Δ. A temperature of 1 is scalding if moves change the cost by 0.01 and frozen if they change it by 1,000.
 
 ## Try it yourself
@@ -255,13 +266,16 @@ Reversing the stretch between positions i + 1 and j removes the roads a–b and 
 ### Build 2: Greedy descent
 
 ```python
-def descend(dist: list[list[float]], order: list[int]) -> tuple[list[int], int]:
-    """Greedy descent: keep applying any reversal that shortens the tour until none does. Returns the tour and the work."""
+def descend(dist: list[list[float]], order: list[int], limit: float = math.inf) -> tuple[list[int], int]:
+    """Greedy descent: keep applying any reversal that shortens the tour until none does, or until `limit` evaluations
+    have been spent. Returns the tour and the work."""
     n, order, evaluations, improved = len(order), order[:], 0, True
     while improved:
         improved = False
         for i in range(n - 2):
             for j in range(i + 2, n):
+                if evaluations >= limit:
+                    return order, evaluations
                 evaluations += 1
                 if reversal_change(dist, order, i, j) < -1e-12:
                     order[i + 1 : j + 1] = order[i + 1 : j + 1][::-1]
@@ -273,13 +287,13 @@ def restarts(dist: list[list[float]], budget: int, rng: np.random.Generator) -> 
     """Greedy descent from fresh random tours until the budget of evaluations is spent. Returns the best length."""
     best, spent = math.inf, 0
     while spent < budget:
-        order, used = descend(dist, rng.permutation(len(dist)).tolist())
-        spent += used
+        order, used = descend(dist, rng.permutation(len(dist)).tolist(), budget - spent)
+        spent += used                                    # the last descent is cut off when the budget runs out
         best = min(best, tour_length(dist, order))
     return best
 ```
 
-`descend` sweeps over every pair of cut points and applies any reversal that shortens the tour, until a whole sweep finds none. The tour it returns is a local minimum for this move.
+`descend` sweeps over every pair of cut points and applies any reversal that shortens the tour, until a whole sweep finds none. The tour it returns is a local minimum for this move. `limit` lets `restarts` cut the last descent off the moment the budget is used up, so that greedy descent and annealing are charged exactly the same number of evaluations. Without it the last descent always runs to its end, and greedy quietly gets up to a sixth more work than annealing at the smallest budget.
 
 ### Build 3: Annealing
 
@@ -292,19 +306,21 @@ def anneal(dist: list[list[float]], t_start: float, t_end: float, budget: int, r
     best, total = length, 0.0
     cooling = 1.0 if fixed else (t_end / t_start) ** (1 / budget)
     temperature = t_start
-    for u, v, coin in rng.random((budget, 3)).tolist():
+    settled = budget // 5                                # the average leaves out the first fifth, as burn-in
+    for step, (u, v, coin) in enumerate(rng.random((budget, 3)).tolist()):
         i, j = cut_points(n, u, v)
         change = reversal_change(dist, order, i, j)
         if change <= 0 or coin < math.exp(-change / temperature):                # Metropolis acceptance
             order[i + 1 : j + 1] = order[i + 1 : j + 1][::-1]
             length += change
             best = min(best, length)
-        total += length
+        if step >= settled:
+            total += length
         temperature *= cooling
-    return best, length, total / budget
+    return best, length, total / (budget - settled)
 ```
 
-`cooling` is the constant factor that takes the temperature from `t_start` to `t_end` in exactly `budget` steps. The acceptance line is the Metropolis rule. `length += change` keeps the route's length up to date without re-measuring.
+`cooling` is the constant factor that takes the temperature from `t_start` to `t_end` in exactly `budget` steps. The acceptance line is the Metropolis rule. `length += change` keeps the route's length up to date without re-measuring. `settled` marks the end of the first fifth of the run, which the average leaves out as burn-in.
 
 ### Build 4: Test and compare
 
@@ -313,7 +329,7 @@ small = rng.random((9, 2))
 dist = distances(small)
 lengths = [tour_length(dist, [0, *rest]) for rest in itertools.permutations(range(1, 9))]
 optimum = min(lengths)
-print(f"9 cities, all {len(lengths):,d} tours checked: shortest {optimum:.4f}, average {np.mean(lengths):.4f}")
+print(f"9 cities, all {len(lengths):,d} orders checked: shortest {optimum:.4f}, average {np.mean(lengths):.4f}")
 ends = [tour_length(dist, descend(dist, rng.permutation(9).tolist())[0]) for _ in range(500)]
 print(f"greedy descent from 500 random tours reached the shortest in {np.mean(np.isclose(ends, optimum)):.0%}; annealing (20,000 moves) ended at {anneal(dist, 0.3, 0.001, 20_000, rng)[1]:.4f}")
 ```
@@ -324,10 +340,10 @@ dist = distances(cities)
 ends = sorted(tour_length(dist, descend(dist, rng.permutation(60).tolist())[0]) for _ in range(200))
 print(f"\n60 cities, greedy descent from 200 random tours: best {ends[0]:.3f}, median {ends[100]:.3f}, worst {ends[-1]:.3f}; {len(set(np.round(ends, 6)))} different end points")
 print("\n60 cities, fixed temperature, 100,000 moves")
-print("temperature   average length   best seen")
+print("temperature   average length (after the first fifth)   best seen")
 for temperature in (1.0, 0.1, 0.03, 0.01, 0.001):
     best, _, average = anneal(dist, temperature, temperature, 100_000, rng, fixed=True)
-    print(f"{temperature:11.3f}   {average:14.2f}   {best:9.2f}")
+    print(f"{temperature:11.3f}   {average:38.2f}   {best:9.2f}")
 ```
 
 ```python
@@ -341,25 +357,30 @@ print(f"\n40 cities on a circle: known shortest tour {perimeter:.4f}; annealing 
 Forty points on a circle of radius 1 are each 2 sin(π/40) from their neighbours, which gives the exact shortest tour.
 
 ```python
-print("\n60 random cities, equal budgets, 10 runs each (average best length, and the best of the 10)")
-print("   budget   greedy with restarts    annealing")
+standard_error = lambda values: np.std(values, ddof=1) / math.sqrt(len(values))
+print("\n60 random cities, equal budgets, 40 runs each: average best length, with its standard error")
+print("   budget   greedy with restarts       annealing")
 for budget in (30_000, 100_000, 300_000):
-    greedy = [restarts(dist, budget, rng) for _ in range(10)]
-    cooled = [anneal(dist, 0.3, 0.001, budget, rng)[0] for _ in range(10)]
-    print(f"{budget:9,d}   {np.mean(greedy):8.3f} ({min(greedy):.3f})     {np.mean(cooled):8.3f} ({min(cooled):.3f})")
+    greedy = [restarts(dist, budget, rng) for _ in range(40)]
+    cooled = [anneal(dist, 0.3, 0.001, budget, rng)[0] for _ in range(40)]
+    print(f"{budget:9,d}   {np.mean(greedy):8.3f} +/- {standard_error(greedy):.3f}     {np.mean(cooled):8.3f} +/- {standard_error(cooled):.3f}")
 ```
 
 ```python
 large = distances(rng.random((200, 2)))
-greedy = [restarts(large, 1_000_000, rng) for _ in range(3)]
-cooled = [anneal(large, 0.1, 0.0005, 1_000_000, rng)[0] for _ in range(3)]
-print(f"200 cities, 1,000,000 evaluations, 3 runs: greedy {np.mean(greedy):.2f}, annealing {np.mean(cooled):.2f}")
+greedy = [restarts(large, 1_000_000, rng) for _ in range(6)]
+cooled = [anneal(large, 0.1, 0.0005, 1_000_000, rng)[0] for _ in range(6)]
+one_descent = descend(large, rng.permutation(200).tolist())[1]
+print(f"200 cities, 1,000,000 evaluations, 6 runs: greedy {np.mean(greedy):.2f} +/- {standard_error(greedy):.2f}, annealing {np.mean(cooled):.2f} +/- {standard_error(cooled):.2f}; one greedy descent costs about {one_descent:,d} evaluations")
 ```
 
 ```python
-print("\n100,000 moves, different schedules (average of 10)")
-for label, t_start, t_end in (("far too cold throughout", 0.0005, 0.0005), ("start hot, stop hot", 1.0, 0.05), ("start cool, end cold", 0.02, 0.001), ("start hot, end cold", 0.3, 0.001), ("start very hot, end cold", 30.0, 0.001)):
-    print(f"  {label:26s} {np.mean([anneal(dist, t_start, t_end, 100_000, rng)[0] for _ in range(10)]):.3f}")
+uphill = [change for change in (reversal_change(dist, order, *cut_points(60, u, v)) for order in [rng.permutation(60).tolist()] for u, v in rng.random((5_000, 2)).tolist()) if change > 0]
+print(f"\na typical uphill move on a random tour adds {np.mean(uphill):.2f}; at temperature 0.3 a move of that size is accepted {math.exp(-np.mean(uphill) / 0.3):.0%} of the time, at 1.6, {math.exp(-np.mean(uphill) / 1.6):.0%}")
+print("100,000 moves, different schedules (average of 20, with its standard error)")
+for label, t_start, t_end in (("far too cold throughout", 0.0005, 0.0005), ("start hot, stop hot", 1.0, 0.05), ("start cool, end cold", 0.02, 0.001), ("start warm (0.3), end cold", 0.3, 0.001), ("start hot (1.6), end cold", 1.6, 0.001), ("start very hot, end cold", 30.0, 0.001)):
+    results = [anneal(dist, t_start, t_end, 100_000, rng)[0] for _ in range(20)]
+    print(f"  {label:27s} {np.mean(results):.3f} +/- {standard_error(results):.3f}")
 ```
 
 ### Check it
@@ -367,45 +388,47 @@ for label, t_start, t_end in (("far too cold throughout", 0.0005, 0.0005), ("sta
 Run the complete program. It prints:
 
 ```text
-9 cities, all 40,320 tours checked: shortest 2.8030, average 4.5704
+9 cities, all 40,320 orders checked: shortest 2.8030, average 4.5704
 greedy descent from 500 random tours reached the shortest in 76%; annealing (20,000 moves) ended at 2.8030
 
 60 cities, greedy descent from 200 random tours: best 5.921, median 6.535, worst 7.224; 199 different end points
 
 60 cities, fixed temperature, 100,000 moves
-temperature   average length   best seen
-      1.000            28.46       21.53
-      0.100            11.24        8.75
-      0.030             6.57        6.05
-      0.010             6.48        6.19
-      0.001             6.87        6.73
+temperature   average length (after the first fifth)   best seen
+      1.000                                    28.47       21.53
+      0.100                                    11.20        8.75
+      0.030                                     6.39        6.05
+      0.010                                     6.29        6.19
+      0.001                                     6.73        6.73
 
 40 cities on a circle: known shortest tour 6.2767; annealing ended at 6.2767; a random tour is about 52.3
 
-60 random cities, equal budgets, 10 runs each (average best length, and the best of the 10)
-   budget   greedy with restarts    annealing
-   30,000      6.151 (5.975)        6.199 (6.010)
-  100,000      6.038 (5.936)        6.002 (5.921)
-  300,000      6.002 (5.942)        5.948 (5.921)
-200 cities, 1,000,000 evaluations, 3 runs: greedy 11.36, annealing 11.01
+60 random cities, equal budgets, 40 runs each: average best length, with its standard error
+   budget   greedy with restarts       annealing
+   30,000      6.232 +/- 0.029        6.224 +/- 0.040
+  100,000      6.048 +/- 0.014        5.996 +/- 0.012
+  300,000      5.982 +/- 0.007        5.965 +/- 0.007
+200 cities, 1,000,000 evaluations, 6 runs: greedy 11.63 +/- 0.06, annealing 11.20 +/- 0.05; one greedy descent costs about 118,206 evaluations
 
-100,000 moves, different schedules (average of 10)
-  far too cold throughout    6.567
-  start hot, stop hot        7.120
-  start cool, end cold       6.167
-  start hot, end cold        5.959
-  start very hot, end cold   6.109
+a typical uphill move on a random tour adds 0.41; at temperature 0.3 a move of that size is accepted 25% of the time, at 1.6, 77%
+100,000 moves, different schedules (average of 20, with its standard error)
+  far too cold throughout     6.542 +/- 0.077
+  start hot, stop hot         7.169 +/- 0.060
+  start cool, end cold        6.300 +/- 0.054
+  start warm (0.3), end cold  5.996 +/- 0.019
+  start hot (1.6), end cold   6.072 +/- 0.034
+  start very hot, end cold    6.059 +/- 0.029
 ```
 
 - On 9 cities annealing ends at the brute-force optimum, 2.8030.
 - On the circle it ends at the exact perimeter, 6.2767.
 - At a fixed temperature the average length falls as the temperature does, until the coldest setting, where it rises again because the walk is stuck.
 
-**Break it on purpose.** In `anneal`, multiply by the temperature where the rule divides: change `math.exp(-change / temperature)` to `math.exp(-change * temperature)`. At T = 1 the two are identical, so the run starts normally. But as the temperature falls, the acceptance probability for an uphill move now *rises* towards 1. The walk gets hotter as it is told to cool. The 40-city circle run ends at a length of 51.1 instead of 6.28, a random tour, and the best tour seen at any point was 27.9. Nothing crashes. A temperature that is used the wrong way round is a common bug, and a problem with a known answer is the only thing that exposes it.
+**Break it on purpose.** In `anneal`, multiply by the temperature where the rule divides: change `math.exp(-change / temperature)` to `math.exp(-change * temperature)`. At T = 1 the two are identical, so the run starts normally. But as the temperature falls, the acceptance probability for an uphill move now *rises* towards 1. The walk gets hotter as it is told to cool. The first symptom is on the second line of output, where the 9-city run now ends at 4.5899 instead of the optimum 2.8030. The 40-city circle run ends at a length of 54.4 instead of 6.28, a random tour, and the best tour seen at any point was 29.0. Nothing crashes. A temperature that is used the wrong way round is a common bug, and a problem with a known answer is the only thing that exposes it.
 
 ### Take it further
 
-1. **Your turn.** You must assign 200 batch jobs to 20 machines so that the busiest machine finishes as early as possible. Each job has a known duration. Define a state, a cost and a move for simulated annealing, and say how to compute the cost change cheaply. *Answer: a state is a list giving each job's machine. The cost is the largest total duration on any machine. A move reassigns one job to a different machine, or swaps two jobs between machines. Keep each machine's running total: a move changes two totals, so the new cost is found by updating those two and taking the maximum of twenty numbers, without touching the other jobs.*
+1. **Your turn.** You must assign 200 batch jobs to 20 machines so that the busiest machine finishes as early as possible. Each job has a known duration. Define a state, a cost and a move for simulated annealing, and say how to compute the cost change cheaply. *Answer: a state is a list giving each job's machine. The cost is the largest total duration on any machine. A move reassigns one job to a different machine, or swaps two jobs between machines. Keep each machine's running total: a move changes two totals, so the new cost is found by updating those two and taking the maximum of twenty numbers, without touching the other jobs. In practice a smoother cost, such as the sum of the squared machine totals, guides the search better: most single moves leave the maximum unchanged, so the walk gets no signal from them, while almost every move changes the sum of squares.*
 2. Add a second move, "take one city out and insert it elsewhere", chosen half the time. Does the combination beat reversal alone at equal budgets?
 3. Set the starting temperature automatically: sample 500 random moves, take the average uphill change, and choose T so that such a move is accepted 80% of the time.
 4. Implement parallel tempering with 8 temperatures on the 60-city problem and compare it with annealing at the same total number of moves.
@@ -469,13 +492,16 @@ def cut_points(n: int, u: float, v: float) -> tuple[int, int]:
     return i, min(i + 2 + int(v * (n - i - 2)), n - 1)
 
 
-def descend(dist: list[list[float]], order: list[int]) -> tuple[list[int], int]:
-    """Greedy descent: keep applying any reversal that shortens the tour until none does. Returns the tour and the work."""
+def descend(dist: list[list[float]], order: list[int], limit: float = math.inf) -> tuple[list[int], int]:
+    """Greedy descent: keep applying any reversal that shortens the tour until none does, or until `limit` evaluations
+    have been spent. Returns the tour and the work."""
     n, order, evaluations, improved = len(order), order[:], 0, True
     while improved:
         improved = False
         for i in range(n - 2):
             for j in range(i + 2, n):
+                if evaluations >= limit:
+                    return order, evaluations
                 evaluations += 1
                 if reversal_change(dist, order, i, j) < -1e-12:
                     order[i + 1 : j + 1] = order[i + 1 : j + 1][::-1]
@@ -487,8 +513,8 @@ def restarts(dist: list[list[float]], budget: int, rng: np.random.Generator) -> 
     """Greedy descent from fresh random tours until the budget of evaluations is spent. Returns the best length."""
     best, spent = math.inf, 0
     while spent < budget:
-        order, used = descend(dist, rng.permutation(len(dist)).tolist())
-        spent += used
+        order, used = descend(dist, rng.permutation(len(dist)).tolist(), budget - spent)
+        spent += used                                    # the last descent is cut off when the budget runs out
         best = min(best, tour_length(dist, order))
     return best
 
@@ -501,16 +527,18 @@ def anneal(dist: list[list[float]], t_start: float, t_end: float, budget: int, r
     best, total = length, 0.0
     cooling = 1.0 if fixed else (t_end / t_start) ** (1 / budget)
     temperature = t_start
-    for u, v, coin in rng.random((budget, 3)).tolist():
+    settled = budget // 5                                # the average leaves out the first fifth, as burn-in
+    for step, (u, v, coin) in enumerate(rng.random((budget, 3)).tolist()):
         i, j = cut_points(n, u, v)
         change = reversal_change(dist, order, i, j)
         if change <= 0 or coin < math.exp(-change / temperature):                # Metropolis acceptance
             order[i + 1 : j + 1] = order[i + 1 : j + 1][::-1]
             length += change
             best = min(best, length)
-        total += length
+        if step >= settled:
+            total += length
         temperature *= cooling
-    return best, length, total / budget
+    return best, length, total / (budget - settled)
 
 
 def main() -> None:
@@ -520,7 +548,7 @@ def main() -> None:
     dist = distances(small)
     lengths = [tour_length(dist, [0, *rest]) for rest in itertools.permutations(range(1, 9))]
     optimum = min(lengths)
-    print(f"9 cities, all {len(lengths):,d} tours checked: shortest {optimum:.4f}, average {np.mean(lengths):.4f}")
+    print(f"9 cities, all {len(lengths):,d} orders checked: shortest {optimum:.4f}, average {np.mean(lengths):.4f}")
     ends = [tour_length(dist, descend(dist, rng.permutation(9).tolist())[0]) for _ in range(500)]
     print(f"greedy descent from 500 random tours reached the shortest in {np.mean(np.isclose(ends, optimum)):.0%}; annealing (20,000 moves) ended at {anneal(dist, 0.3, 0.001, 20_000, rng)[1]:.4f}")
 
@@ -529,10 +557,10 @@ def main() -> None:
     ends = sorted(tour_length(dist, descend(dist, rng.permutation(60).tolist())[0]) for _ in range(200))
     print(f"\n60 cities, greedy descent from 200 random tours: best {ends[0]:.3f}, median {ends[100]:.3f}, worst {ends[-1]:.3f}; {len(set(np.round(ends, 6)))} different end points")
     print("\n60 cities, fixed temperature, 100,000 moves")
-    print("temperature   average length   best seen")
+    print("temperature   average length (after the first fifth)   best seen")
     for temperature in (1.0, 0.1, 0.03, 0.01, 0.001):
         best, _, average = anneal(dist, temperature, temperature, 100_000, rng, fixed=True)
-        print(f"{temperature:11.3f}   {average:14.2f}   {best:9.2f}")
+        print(f"{temperature:11.3f}   {average:38.2f}   {best:9.2f}")
 
     angles = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     circle = distances(np.column_stack([np.cos(angles), np.sin(angles)]))
@@ -540,21 +568,26 @@ def main() -> None:
     best, final, _ = anneal(circle, 1.0, 0.001, 200_000, rng)
     print(f"\n40 cities on a circle: known shortest tour {perimeter:.4f}; annealing ended at {final:.4f}; a random tour is about {np.mean([tour_length(circle, rng.permutation(40).tolist()) for _ in range(200)]):.1f}")
 
-    print("\n60 random cities, equal budgets, 10 runs each (average best length, and the best of the 10)")
-    print("   budget   greedy with restarts    annealing")
+    standard_error = lambda values: np.std(values, ddof=1) / math.sqrt(len(values))
+    print("\n60 random cities, equal budgets, 40 runs each: average best length, with its standard error")
+    print("   budget   greedy with restarts       annealing")
     for budget in (30_000, 100_000, 300_000):
-        greedy = [restarts(dist, budget, rng) for _ in range(10)]
-        cooled = [anneal(dist, 0.3, 0.001, budget, rng)[0] for _ in range(10)]
-        print(f"{budget:9,d}   {np.mean(greedy):8.3f} ({min(greedy):.3f})     {np.mean(cooled):8.3f} ({min(cooled):.3f})")
+        greedy = [restarts(dist, budget, rng) for _ in range(40)]
+        cooled = [anneal(dist, 0.3, 0.001, budget, rng)[0] for _ in range(40)]
+        print(f"{budget:9,d}   {np.mean(greedy):8.3f} +/- {standard_error(greedy):.3f}     {np.mean(cooled):8.3f} +/- {standard_error(cooled):.3f}")
 
     large = distances(rng.random((200, 2)))
-    greedy = [restarts(large, 1_000_000, rng) for _ in range(3)]
-    cooled = [anneal(large, 0.1, 0.0005, 1_000_000, rng)[0] for _ in range(3)]
-    print(f"200 cities, 1,000,000 evaluations, 3 runs: greedy {np.mean(greedy):.2f}, annealing {np.mean(cooled):.2f}")
+    greedy = [restarts(large, 1_000_000, rng) for _ in range(6)]
+    cooled = [anneal(large, 0.1, 0.0005, 1_000_000, rng)[0] for _ in range(6)]
+    one_descent = descend(large, rng.permutation(200).tolist())[1]
+    print(f"200 cities, 1,000,000 evaluations, 6 runs: greedy {np.mean(greedy):.2f} +/- {standard_error(greedy):.2f}, annealing {np.mean(cooled):.2f} +/- {standard_error(cooled):.2f}; one greedy descent costs about {one_descent:,d} evaluations")
 
-    print("\n100,000 moves, different schedules (average of 10)")
-    for label, t_start, t_end in (("far too cold throughout", 0.0005, 0.0005), ("start hot, stop hot", 1.0, 0.05), ("start cool, end cold", 0.02, 0.001), ("start hot, end cold", 0.3, 0.001), ("start very hot, end cold", 30.0, 0.001)):
-        print(f"  {label:26s} {np.mean([anneal(dist, t_start, t_end, 100_000, rng)[0] for _ in range(10)]):.3f}")
+    uphill = [change for change in (reversal_change(dist, order, *cut_points(60, u, v)) for order in [rng.permutation(60).tolist()] for u, v in rng.random((5_000, 2)).tolist()) if change > 0]
+    print(f"\na typical uphill move on a random tour adds {np.mean(uphill):.2f}; at temperature 0.3 a move of that size is accepted {math.exp(-np.mean(uphill) / 0.3):.0%} of the time, at 1.6, {math.exp(-np.mean(uphill) / 1.6):.0%}")
+    print("100,000 moves, different schedules (average of 20, with its standard error)")
+    for label, t_start, t_end in (("far too cold throughout", 0.0005, 0.0005), ("start hot, stop hot", 1.0, 0.05), ("start cool, end cold", 0.02, 0.001), ("start warm (0.3), end cold", 0.3, 0.001), ("start hot (1.6), end cold", 1.6, 0.001), ("start very hot, end cold", 30.0, 0.001)):
+        results = [anneal(dist, t_start, t_end, 100_000, rng)[0] for _ in range(20)]
+        print(f"  {label:27s} {np.mean(results):.3f} +/- {standard_error(results):.3f}")
 
 
 if __name__ == "__main__":
@@ -569,7 +602,7 @@ if __name__ == "__main__":
 - **Chip design.** The original application. Placement of components by simulated annealing was standard in the industry for decades, and VPR, the widely used open-source tool for field-programmable chips, still places designs with it.
 - **Scheduling and routing.** Timetables for universities and sports leagues, crew rosters, vehicle routes and warehouse layouts, usually alongside other local-search methods.
 - **Structural biology.** Refining the three-dimensional structure of a protein against X-ray or NMR data by annealing a molecular simulation, a standard step in structure determination since the late 1980s.
-- **Compilers and systems.** Register allocation, code layout, database query planning with many joins, and the placement of virtual machines, wherever a search over arrangements has no better structure to exploit.
+- **Compilers and systems.** Stochastic superoptimisers such as STOKE search over short sequences of machine instructions with the same Metropolis acceptance rule. Research query optimisers have used annealing to order large joins, and it is a common baseline for placing virtual machines or jobs on servers.
 - **Machine learning.** Hyperparameter and architecture search over discrete choices, and the annealed temperature schedules used when training models with discrete latent choices.
 - **Sampling.** With the temperature held or exchanged instead of lowered, the same code is a sampler: parallel tempering is the workhorse for multi-peaked posteriors in physics, chemistry and astronomy.
 

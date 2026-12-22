@@ -5766,7 +5766,7 @@ kocsis-2006:
   impact: |-
     UCT gave Monte Carlo tree search a principled selection rule in one line of arithmetic, and it was adopted at once by Go programs. A modified form of the same formula, with a learned prior on each move, is the selection rule inside AlphaGo, AlphaZero and MuZero. It is also the standard general-purpose planner wherever a simulator exists and an evaluation function does not.
   read: |-
-    The algorithm is stated in Section 2 in a page, and that is all most readers need. The remainder is the convergence proof and experiments on random game trees and a planning benchmark. The constant the theory prescribes for the exploration bonus is far larger than what works in practice, a point the paper's own experiments illustrate.
+    The algorithm is stated in Section 2 in a page, and that is all most readers need. The remainder is the convergence proof and experiments on random game trees and a planning benchmark. In practice the exploration constant is tuned by experiment, and is usually smaller than the value the theory uses.
   tracks: [ai]
 
 silver-2018:
@@ -5778,9 +5778,9 @@ silver-2018:
   tier: landmark
   why: "AlphaZero: one algorithm, given only the rules, learned to beat the strongest programs at chess, shogi and Go, using tree search guided by a neural network and no random play-outs at all."
   problem: |-
-    AlphaGo had beaten the best human Go players in 2016, with a system assembled from many parts: networks trained first on human expert games, a fast hand-designed play-out policy, random play-outs mixed with a learned value estimate, and features specific to Go. It was unclear how much of that was necessary, and whether the approach would transfer to chess, where conventional search engines refined over decades were already far beyond human strength.
+    AlphaGo had beaten the best human Go players in 2016, with a system assembled from many parts: networks trained first on human expert games, a fast hand-designed play-out policy, random play-outs mixed with a learned value estimate, and features specific to Go. Its successor AlphaGo Zero (2017) had already shown that Go could be learned from self-play alone, with one network and no play-outs. It was unclear whether the approach would transfer to chess, where conventional search engines refined over decades were already far beyond human strength.
   idea: |-
-    Strip it down. A single neural network takes a position and returns two things: a probability for each legal move, and an estimate of who will win. The tree search uses the first to decide which moves are worth exploring and the second to evaluate the positions it reaches. There are no random play-outs: when the search reaches a new position it asks the network for a value and backs that up.
+    Take AlphaGo Zero's stripped-down design and remove what was specific to Go. A single neural network takes a position and returns two things: a probability for each legal move, and an estimate of who will win. The tree search uses the first to decide which moves are worth exploring and the second to evaluate the positions it reaches. There are no random play-outs: when the search reaches a new position it asks the network for a value and backs that up.
 
     The network learns from self-play alone. The program plays games against itself using the search to choose moves. The search's visit counts, which are better than the network's raw move probabilities, become training targets for those probabilities, and the eventual result of each game becomes the target for the value. A better network makes the search stronger, and a stronger search produces better training targets.
   impact: |-
@@ -5821,7 +5821,7 @@ sutton-barto-2018:
   idea: |-
     The book organises everything around one picture. An agent interacts with an environment, in states, by actions, for rewards. Nearly every method is then a way of estimating value functions and improving a policy against them, and the methods differ in two respects: whether they learn from complete sampled episodes or from one step (Monte Carlo against temporal difference), and whether they need a model of the environment (dynamic programming) or learn from experience.
 
-    Chapter 5 covers what this page covers: Monte Carlo prediction, control with exploring starts and with ε-soft policies, and off-policy learning by ordinary and weighted importance sampling. Its running example is blackjack, with the same simplified rules, and its Example 5.4 gives the value −0.27726 for the state used in this page's off-policy experiment. Chapter 6 introduces TD on the five-state random walk.
+    Chapter 5 covers what this page covers: Monte Carlo prediction, control with exploring starts and with ε-soft policies, and off-policy learning by ordinary and weighted importance sampling. Its running example is blackjack, with almost the same simplified rules (the book also treats a two-card 21 specially), and its Example 5.4 gives the value −0.27726 for the state used in this page's off-policy experiment. Chapter 6 introduces TD on the five-state random walk.
   impact: |-
     It is the reference from which most practitioners learned the subject, and its notation and examples are the field's shared language. Its authors received the 2024 Turing Award for the work the book describes.
   read: |-

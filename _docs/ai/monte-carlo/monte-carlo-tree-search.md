@@ -70,6 +70,8 @@ $$\text{score} = \underbrace{\frac{\text{wins}}{\text{pulls}}}_{\text{how good i
 
 and pull the machine with the highest score. The first term is the observed win rate. The second is a bonus for uncertainty: large for a machine tried few times, shrinking as it is tried more. It has the shape of the standard error from [How Wrong Is the Estimate](/ai/monte-carlo/error-and-sample-size/), one over the square root of the sample size. The score is an optimistic estimate, roughly the top of a confidence interval, which gives the rule its name: **upper confidence bound**.
 
+A machine that has never been pulled has no score, because the formula would divide by zero. So pull every machine once before applying the rule.
+
 Work one case by hand, with c = 1.4. After 17 pulls:
 
 | machine | wins / pulls | win rate | bonus | score |
@@ -139,22 +141,27 @@ Then play whole games against a perfect opponent, which with best play should al
 The constant c in the UCB1 score sets the balance between exploiting and exploring.
 
 ```text
-exploration constant, 300 simulations, share of best moves over the 150 positions
-  c = 0.0: 81%
-  c = 0.3: 95%
-  c = 1.4: 89%
-  c = 5.0: 87%
+exploration constant, 300 simulations: share of best moves over the 150 positions, average of 5 passes (worst and best pass)
+  c = 0.0: 79%   (75% to 82%)
+  c = 0.3: 95%   (93% to 96%)
+  c = 0.7: 95%   (91% to 98%)
+  c = 1.4: 92%   (90% to 95%)
+  c = 5.0: 89%   (87% to 90%)
 ```
 
-With c = 0 there is no exploration bonus: the search commits to whichever move's first play-out happened to win, and is wrong in a fifth of the positions. With c = 5 it explores so much that it is close to flat sampling. The value from the theory for rewards between 0 and 1 is √2 ≈ 1.4. On this small game a smaller value does better, which is typical: c is tuned by experiment for each application.
+Each row is the average of five passes over the 150 positions, with the worst and best pass beside it. The spread within a row is the lesson before the lesson: one pass is only good to about three points either way, which is why the same setting, c = 1.4 with 300 simulations, scored 93% in the previous table and averages 92% here. Compare settings by their averages, not by one run of each.
+
+With c = 0 there is no exploration bonus: the search commits to whichever move's first play-out happened to win, and is wrong in a fifth of the positions. With c = 5 it explores so much that it is close to flat sampling. The value from the theory for rewards between 0 and 1 is √2 ≈ 1.4. On this small game a somewhat smaller value does slightly better, 95% against 92%, which is typical: c is tuned by experiment for each application.
+
+Two things about c and the score carry over to problems that are not two-player games. First, c is sized for results between 0 and 1. If your results are costs in thousands, rescale them to that range, or scale c with them, or the bonus will be invisible beside the average. Second, in a one-player problem, such as planning a sequence of actions, there is no opponent and no change of viewpoint: every node on the path adds the same result.
 
 ### Step 6: From random play-outs to AlphaZero
 
-Plain MCTS made computer Go respectable overnight. Before 2006, programs played like weak amateurs. By 2012, MCTS programs were strong amateurs, on ordinary hardware, with no evaluation function. Two weaknesses remained: random play-outs are a noisy and biased judge of a position, and UCB1 must try every move at a position before it can prefer any.
+MCTS transformed computer Go within a few years. Before 2006, programs played like weak amateurs. By 2012, MCTS programs whose play-outs followed hand-tuned patterns instead of uniformly random moves were strong amateurs, on ordinary hardware, with no evaluation function. Two weaknesses remained: random play-outs are a noisy and biased judge of a position, and UCB1 must try every move at a position before it can prefer any.
 
-**AlphaGo** (2016) attacked both with neural networks. A *policy network* predicts which moves a strong player would consider, and the search adds that prediction to the exploration bonus, so that it tries promising moves first and may never try absurd ones. A *value network* estimates the winner directly from a position. AlphaGo averaged that estimate with the result of a fast play-out.
+**AlphaGo** (2016) attacked both with neural networks. A *policy network* predicts which moves a strong player would consider, and the search multiplies the exploration bonus by that prediction, so that it tries promising moves first and may never try absurd ones. A *value network* estimates the winner directly from a position. AlphaGo averaged that estimate with the result of a fast play-out.
 
-**AlphaZero** (2018) removed the play-outs altogether. When its search reaches a new position it asks one network for a value and for move probabilities, backs the value up, and continues. The tree search is this page's select, expand and back up, with phase 3 replaced by a network call. The network in turn is trained on the search's own results from games against itself. It reached superhuman strength at Go, chess and shogi, given only the rules.
+**AlphaGo Zero** (2017) removed the play-outs and the human games altogether, and **AlphaZero** (2018) showed the same design mastering chess and shogi as well as Go. When the search reaches a new position it asks one network for a value and for move probabilities, backs the value up, and continues. Its score for a move is the average value plus c × the network's probability for the move × √(parent visits) / (1 + the move's visits). The tree search is this page's select, expand and back up, with phase 3 replaced by a network call. The network in turn is trained on the search's own results from games against itself. It reached superhuman strength at Go, chess and shogi, given only the rules.
 
 So the name now covers two things. In the 2006 sense, Monte Carlo tree search means a tree built from random play-outs. In the modern sense it means the tree-building scheme, selection by confidence bounds and backup of averages, with any evaluator at the leaves. The most famous "Monte Carlo" tree searches no longer contain any random simulation.
 
@@ -393,10 +400,10 @@ for name, agent in (("flat Monte Carlo", sampler), ("tree search", searcher)):
 ```
 
 ```python
-print("\nexploration constant, 300 simulations, share of best moves over the 150 positions")
-for c in (0.0, 0.3, 1.4, 5.0):
-    good = sum(values[moves(board).index(best_move(mcts(board, player, 300, rng, c)))] == max(values) for board, player, values in positions)
-    print(f"  c = {c:3.1f}: {good / 150:.0%}")
+print("\nexploration constant, 300 simulations: share of best moves over the 150 positions, average of 5 passes (worst and best pass)")
+for c in (0.0, 0.3, 0.7, 1.4, 5.0):
+    passes = [sum(values[moves(board).index(best_move(mcts(board, player, 300, rng, c)))] == max(values) for board, player, values in positions) / 150 for _ in range(5)]
+    print(f"  c = {c:3.1f}: {np.mean(passes):.0%}   ({min(passes):.0%} to {max(passes):.0%})")
 ```
 
 ### Check it
@@ -423,11 +430,12 @@ simulations   flat Monte Carlo   tree search
 flat Monte Carlo  against a perfect player, 40 games: 0 wins, 32 draws, 8 losses
 tree search       against a perfect player, 40 games: 0 wins, 40 draws, 0 losses
 
-exploration constant, 300 simulations, share of best moves over the 150 positions
-  c = 0.0: 81%
-  c = 0.3: 95%
-  c = 1.4: 89%
-  c = 5.0: 87%
+exploration constant, 300 simulations: share of best moves over the 150 positions, average of 5 passes (worst and best pass)
+  c = 0.0: 79%   (75% to 82%)
+  c = 0.3: 95%   (93% to 96%)
+  c = 0.7: 95%   (91% to 98%)
+  c = 1.4: 92%   (90% to 95%)
+  c = 5.0: 89%   (87% to 90%)
 ```
 
 - Flat Monte Carlo prefers square 6, which loses, and tree search puts about nine tenths of its simulations on square 7.
@@ -633,10 +641,10 @@ def main() -> None:
         results = [game(agent, perfect) for _ in range(20)] + [-game(perfect, agent) for _ in range(20)]
         print(f"{name:17s} against a perfect player, 40 games: {results.count(1)} wins, {results.count(0)} draws, {results.count(-1)} losses")
 
-    print("\nexploration constant, 300 simulations, share of best moves over the 150 positions")
-    for c in (0.0, 0.3, 1.4, 5.0):
-        good = sum(values[moves(board).index(best_move(mcts(board, player, 300, rng, c)))] == max(values) for board, player, values in positions)
-        print(f"  c = {c:3.1f}: {good / 150:.0%}")
+    print("\nexploration constant, 300 simulations: share of best moves over the 150 positions, average of 5 passes (worst and best pass)")
+    for c in (0.0, 0.3, 0.7, 1.4, 5.0):
+        passes = [sum(values[moves(board).index(best_move(mcts(board, player, 300, rng, c)))] == max(values) for board, player, values in positions) / 150 for _ in range(5)]
+        print(f"  c = {c:3.1f}: {np.mean(passes):.0%}   ({min(passes):.0%} to {max(passes):.0%})")
 
 
 if __name__ == "__main__":

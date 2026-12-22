@@ -87,7 +87,7 @@
   definition: "Skipping branches of a game tree that cannot change the minimax decision."
 - term: "AlphaZero"
   home: /ai/monte-carlo/monte-carlo-tree-search/
-  definition: "DeepMind's 2017 system that learned Go, chess and shogi from self-play alone, using tree search guided by a single network."
+  definition: "DeepMind's system (preprint 2017, published 2018) that learned Go, chess and shogi from self-play alone, using tree search guided by a single network."
 - term: "American option"
   also: ["American"]
   home: /ai/monte-carlo/project-early-exercise-and-risk/
