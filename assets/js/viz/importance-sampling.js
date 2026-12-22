@@ -36,7 +36,7 @@ function draw(state, stage) {
   const P = plot({ id: "d", x: 50, y: 26, w: 540, h: 130, xDomain: [LO, HI], yDomain: [0, top], xTicks: [], yTicks: [] });
   const xs = linspace(LO, HI, 200);
   scene.push(...P.prims);
-  if (q === QUESTIONS.tail) scene.push(...areaUnder("region", linspace(3, HI, 60).map((x) => [x, bellPdf(x)]), P, "warn", 0, { opacity: 0.9 }), { k: "edge", id: "thr", x1: P.sx(3), y1: 26, x2: P.sx(3), y2: 156, dashed: true, state: "warn" }, { k: "text", id: "thrl", x: P.sx(3) + 6, y: 36, text: "the region asked about", size: 11, state: "warn", anchor: "start" });
+  if (q === QUESTIONS.tail) scene.push(...areaUnder("region", linspace(3, HI, 60).map((x) => [x, bellPdf(x)]), P, "warn", 0, { opacity: 0.9 }), { k: "edge", id: "thr", x1: P.sx(3), y1: 26, x2: P.sx(3), y2: 156, dashed: true, state: "warn" }, { k: "text", id: "thrl", x: P.sx(3) + 8, y: 138, text: "the region asked about", size: 11, state: "warn", anchor: "start" });
   scene.push(curve("p", xs.map((x) => [x, bellPdf(x)]), P, "path"), curve("q", xs.map((x) => [x, Math.min(top, bellPdf(x, centre, width))]), P, "compare", { dashed: true }));
   scene.push({ k: "text", id: "pl", x: P.sx(-1.3), y: P.sy(0.36), text: "target", size: 11, state: "path", anchor: "end" }, { k: "text", id: "ql", x: P.sx(centre), y: P.sy(Math.min(top, bellPdf(centre, centre, width))) - 8, text: "proposal", size: 11, state: "compare" });
   const B = plot({ id: "w", x: 50, y: 186, w: 540, h: 110, xDomain: [LO, HI], yDomain: [0, 1], xTicks: [-4, -2, 0, 2, 4, 6, 8], yTicks: [] });
