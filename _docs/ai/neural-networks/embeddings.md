@@ -126,7 +126,7 @@ Each dot is one of the 25 words from the program's corpus, placed by a flat view
 
 **What you will have at the end.** Word vectors built from nothing but a few sentences, in which king lands next to queen and dog next to cat.
 
-**Before you start.** [Vectors and Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 3, 4 and 6.
+**Before you start.** [Vectors](/ai/math/vectors/) and [Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 3, 4 and 6.
 
 ### Build 1: A small corpus
 
@@ -199,7 +199,7 @@ vectors = u[:, :5] * s[:5]
 vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
 ```
 
-The singular value decomposition finds the few directions that explain most of the table; keeping five gives every word a short, dense vector. That vector is the word's **embedding**. The last line scales each to length 1 so that a dot product is a cosine similarity.
+The singular value decomposition ([Rank and the SVD](/ai/math/rank-and-svd/)) finds the few directions that explain most of the table; keeping five gives every word a short, dense vector. That vector is the word's **embedding**. The last line scales each to length 1 so that a dot product is a cosine similarity.
 
 ### Build 6: Ask it questions
 

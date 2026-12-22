@@ -57,7 +57,7 @@ Two layers of 46 on our two inputs: `3 × 46 + 47 × 46 + 47 × 1 = 2,347`. Most
 
 Without a bend, layers collapse into one weighted sum ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)). The program confirms it: with no activation the spiral network scores 61% with two layers and 61% with eight.
 
-So which bend? Look at its *slope*. Backpropagation multiplies the blame by that slope once per layer. The sigmoid's slope is never more than 0.25. The tanh's reaches 1 near zero. A ReLU's is exactly 1 for every positive input. Eight layers multiply the difference. The second column is the first layer's gradient as a share of the last layer's, with 8 layers. The other two are the share of new points right:
+So which bend? Look at its *slope*. Backpropagation multiplies the blame by that slope once per layer ([The Gradient of a Layer](/ai/math/gradient-of-a-layer/)). The sigmoid's slope is never more than 0.25. The tanh's reaches 1 near zero. A ReLU's is exactly 1 for every positive input. Eight layers multiply the difference. The second column is the first layer's gradient as a share of the last layer's, with 8 layers. The other two are the share of new points right:
 
 | Activation | Gradient, first ÷ last layer | 2 layers | 8 layers |
 | --- | --- | --- | --- |
@@ -345,12 +345,11 @@ for width in (2, 4, 8, 16, 32, 64):
 
 print("2. Activation: layers of 16, rate 0.003")
 for name in ACTIVATIONS:
-    row = []
     for depth in (2, 8):
         net = Network([2] + [16] * depth + [1], name)
         g = [np.abs(w).mean() for w in net.gradients(*data[:2])[: depth + 1]]
-        row.append(f"{depth} layers: first/last gradient {g[0] / g[-1]:.0e}, validation {train(net, data, 0.003)[1]:.0%}")
-    print(f"   {name:7s} " + " | ".join(row))
+        acc = train(net, data, 0.003)[1]
+        print(f"   {name:7s} {depth} layers: first/last gradient {g[0] / g[-1]:.0e}, validation {acc:.0%}")
 
 print("3. Depth: about 2,400 parameters each, three learning rates")
 print("   layers x width   0.001  0.003  0.01")
@@ -374,10 +373,14 @@ Run the complete program (it is under "In code"). It takes about half a minute a
     32 neurons,  1185 parameters: training loss 0.33, validation 99%
     64 neurons,  4417 parameters: training loss 0.32, validation 99%
 2. Activation: layers of 16, rate 0.003
-   none    2 layers: first/last gradient 2e-01, validation 61% | 8 layers: first/last gradient 2e-01, validation 61%
-   sigmoid 2 layers: first/last gradient 2e-02, validation 61% | 8 layers: first/last gradient 3e-06, validation 61%
-   tanh    2 layers: first/last gradient 2e-01, validation 88% | 8 layers: first/last gradient 2e-01, validation 98%
-   relu    2 layers: first/last gradient 2e-01, validation 95% | 8 layers: first/last gradient 1e-01, validation 98%
+   none    2 layers: first/last gradient 2e-01, validation 61%
+   none    8 layers: first/last gradient 2e-01, validation 61%
+   sigmoid 2 layers: first/last gradient 2e-02, validation 61%
+   sigmoid 8 layers: first/last gradient 3e-06, validation 61%
+   tanh    2 layers: first/last gradient 2e-01, validation 88%
+   tanh    8 layers: first/last gradient 2e-01, validation 98%
+   relu    2 layers: first/last gradient 2e-01, validation 95%
+   relu    8 layers: first/last gradient 1e-01, validation 98%
 3. Depth: about 2,400 parameters each, three learning rates
    layers x width   0.001  0.003  0.01
     1 x 575           69%    95%    99%
@@ -537,12 +540,11 @@ def main() -> None:
 
     print("2. Activation: layers of 16, rate 0.003")
     for name in ACTIVATIONS:
-        row = []
         for depth in (2, 8):
             net = Network([2] + [16] * depth + [1], name)
             g = [np.abs(w).mean() for w in net.gradients(*data[:2])[: depth + 1]]
-            row.append(f"{depth} layers: first/last gradient {g[0] / g[-1]:.0e}, validation {train(net, data, 0.003)[1]:.0%}")
-        print(f"   {name:7s} " + " | ".join(row))
+            acc = train(net, data, 0.003)[1]
+            print(f"   {name:7s} {depth} layers: first/last gradient {g[0] / g[-1]:.0e}, validation {acc:.0%}")
 
     print("3. Depth: about 2,400 parameters each, three learning rates")
     print("   layers x width   0.001  0.003  0.01")

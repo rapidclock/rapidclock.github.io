@@ -318,7 +318,7 @@ Without `dh_later`, no blame travels back in time. Each step is trained only to 
 - Run `train` with seeds 0 to 5. About one run in three never learns the link and its loss stalls near 0.065. A fifteen-step dependency is at the edge of what a plain RNN picks up; the next page fixes that.
 - Lengthen both sentences ("the cat sat down on the big mat.") and watch the success rate fall.
 - Sample from the probabilities with `rng.choice` in `generate` instead of taking the top character.
-- Check `loss_and_grads` against the nudge test from [Derivatives and Gradients](/ai/math/derivatives-and-gradients/) on a few weights. [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) has a ready-made gradient check to copy.
+- Check `loss_and_grads` against the nudge test from [Gradients and the Chain Rule](/ai/math/derivatives-and-gradients/) on a few weights. [LSTM and GRU](/ai/neural-networks/lstm-and-gru/) has a ready-made gradient check to copy.
 
 ## In code
 

@@ -32,7 +32,7 @@ For open-ended prose it is dull at best. The Language Models page showed the wor
 
 ### Step 2: Temperature reshapes the distribution
 
-The model does not produce probabilities directly. It produces raw scores, called **logits**, and softmax turns them into probabilities ([Logistic Regression](/ai/ml/logistic-regression/)). What softmax cares about is the *gap* between two scores: a gap of 1 means one token is about 2.7 times as likely as the other.
+The model does not produce probabilities directly. It produces raw scores, called **logits**, and softmax turns them into probabilities ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)). What softmax cares about is the *gap* between two scores: a gap of 1 means one token is about 2.7 times as likely as the other.
 
 **Temperature** divides every logit by a number `T` before the softmax, which stretches or shrinks every gap.
 

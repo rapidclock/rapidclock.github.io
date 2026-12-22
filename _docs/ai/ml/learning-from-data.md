@@ -4,7 +4,7 @@ description: "Machine learning replaces hand-written rules with a function fitte
 level: Beginner
 time: 15 min
 prereqs:
-  - /ai/math/vectors-and-matrices/
+  - /ai/math/vectors/
 next:
   - /ai/ml/linear-regression/
   - /ai/ml/trees-and-forests/

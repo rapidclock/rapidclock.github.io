@@ -204,18 +204,34 @@
   - title: The Maths Toolkit
     url: /ai/math/
     children:
+    - title: Functions and Notation
+      url: /ai/math/functions-and-notation/
+    - title: Exponentials and Logarithms
+      url: /ai/math/exponentials-and-logarithms/
     - title: NumPy for This Track
       url: /ai/math/numpy/
-    - title: Vectors and Matrices
+    - title: Vectors
+      url: /ai/math/vectors/
+    - title: Matrices
       url: /ai/math/vectors-and-matrices/
-    - title: Derivatives and Gradients
+    - title: Derivatives
+      url: /ai/math/derivatives/
+    - title: Gradients and the Chain Rule
       url: /ai/math/derivatives-and-gradients/
-    - title: Probability
-      url: /ai/math/probability/
-    - title: Entropy and Cross-Entropy
-      url: /ai/math/entropy-and-cross-entropy/
     - title: Gradient Descent
       url: /ai/math/gradient-descent/
+    - title: Probability
+      url: /ai/math/probability/
+    - title: "Averages, Spread and Estimates"
+      url: /ai/math/spread-and-estimates/
+    - title: Entropy and Cross-Entropy
+      url: /ai/math/entropy-and-cross-entropy/
+    - title: Softmax and Likelihood
+      url: /ai/math/softmax-and-likelihood/
+    - title: The Gradient of a Layer
+      url: /ai/math/gradient-of-a-layer/
+    - title: Rank and the SVD
+      url: /ai/math/rank-and-svd/
   - title: "Classical AI: Search and Games"
     url: /ai/search/
     children:

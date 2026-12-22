@@ -37,7 +37,7 @@ Guess that rent is built up like this:
 rent = w_size × size + w_rooms × rooms + b
 ```
 
-Each **weight** says how much the prediction moves when that feature goes up by one unit. The **bias** `b` is a fixed starting amount. In vector form the model is `w · x + b`, a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)).
+Each **weight** says how much the prediction moves when that feature goes up by one unit. The **bias** `b` is a fixed starting amount. In vector form the model is `w · x + b`, a dot product ([Vectors](/ai/math/vectors/)).
 
 The whole problem is now: which three numbers?
 
@@ -53,7 +53,7 @@ Start with every weight at zero. Then the model predicts a rent of 0 for every f
 
 The gradient answers. For each weight, it is the average of *error × that feature* over the flats. The errors are all negative and the sizes all positive, so the gradient for `w_size` comes out strongly negative. Gradient descent steps against the gradient: `w_size` goes up. Exactly what you would do by hand.
 
-Later on, when the fit is nearly right, the same formula does something subtler. If the model overshoots on *large* flats and undershoots on small ones, the positive errors line up with large sizes, the gradient for `w_size` is positive, and the weight comes down. Each weight is adjusted according to how its own feature lines up with the mistakes.
+Later on, when the fit is nearly right, the same formula does something subtler. If the model overshoots on *large* flats and undershoots on small ones, the positive errors line up with large sizes, the gradient for `w_size` is positive, and the weight comes down. Each weight is adjusted according to how its own feature lines up with the mistakes. [The Gradient of a Layer](/ai/math/gradient-of-a-layer/) works through where this formula comes from.
 
 The program does this 20,000 times, in about five lines of NumPy.
 

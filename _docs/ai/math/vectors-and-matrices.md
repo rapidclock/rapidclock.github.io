@@ -1,237 +1,302 @@
 ---
-title: "Vectors and Matrices"
-description: "Turn things into lists of numbers, measure how alike two of them are, and transform them all at once. These three moves are most of what a neural network does."
+title: "Matrices"
+description: "One grid of numbers, three ways to see it: a table of dot products, a blend of columns, and a machine that moves points. Together they are what a neural network layer does."
 level: Beginner
-time: 15 min
+time: 20 min
+math: true
 prereqs:
-  - /ai/math/numpy/
+  - /ai/math/vectors/
 next:
-  - /ai/ml/learning-from-data/
-  - /ai/neural-networks/embeddings/
+  - /ai/math/derivatives/
+  - /ai/math/rank-and-svd/
   - /ai/transformers/attention/
 ---
 
 ## The problem
 
-A streaming service has to answer a question several billion times a day: which film is most like the ones this person enjoys?
+[Vectors](/ai/math/vectors/) scored one film for one viewer with one dot product. A layer inside GPT-2 takes 768 numbers for each token, computes 3,072 different dot products with them, and does it for every token in the text.
 
-A computer cannot answer it as asked. A film is not a number, and "like" is not an operation a processor has. You could write rules: if they watched one action film, suggest another. But "action" is a crude box. *Mad Max* and a slapstick spy comedy are both in it.
+You could write three nested loops. They would be slow, and worse, you could not *think* with them. Asking what happens when one layer feeds another would mean reasoning about six loops at once.
 
-Machine learning's first move solves both halves at once. Describe each thing as a list of numbers. Then "how similar are these two?" becomes arithmetic, and arithmetic is something a computer can do a billion times a second.
-
-Everything on this track rests on that move. Words, images, users and the internal state of a language model are all lists of numbers, compared and transformed by the three operations on this page.
+A matrix packs all of those dot products into one object with one operation, `@`. The operation can be read in several ways, and each makes something obvious that the others hide. This page is about being able to switch between them: what does `@` actually do to a vector?
 
 ## Building the idea
 
-### Step 1: A vector is a thing described by numbers
+### Step 1: A matrix is vectors, stacked
 
-Score every film on three scales from 0 to 1: how much action, how much romance, how much comedy.
+Put the three film vectors on top of each other:
 
-| Film | Action | Romance | Comedy |
-| --- | --- | --- | --- |
-| *Mad Max* | 0.9 | 0.1 | 0.1 |
-| *John Wick* | 1.0 | 0.1 | 0.0 |
-| *Notting Hill* | 0.0 | 0.9 | 0.7 |
+$$F = \begin{bmatrix} 0.9 & 0.1 & 0.1 \\ 1.0 & 0.1 & 0.0 \\ 0.0 & 0.9 & 0.7 \end{bmatrix}$$
 
-Each row is a **vector**: an ordered list of numbers. Describe a viewer the same way, by how much they enjoy each quality, and the viewer is a vector too. Say you are `[0.8, 0.0, 0.3]`: you love action, have no time for romance, and like a little comedy.
+That grid is a **matrix**. Its **shape** is (rows, columns), rows always first. One entry is written $$F_{ij}$$, row i and column j: $$F_{12}$$ is *Mad Max*'s romance score, 0.1.
 
-With two numbers you can draw a vector as an arrow on paper. With three, as an arrow in a room. With 768, as a real language model uses, you cannot draw it at all, and every rule stays exactly the same. The count of numbers is the vector's **dimension**.
+### Step 2: First view: a dot product per row
 
-### Step 2: The dot product measures agreement
-
-How well does a film suit you? Multiply your score for each quality by the film's score for it, and add up the results. For *Mad Max*:
+Multiply the matrix by your taste vector, `[0.8, 0.0, 0.3]`, and you get one number per row: your dot product with *Mad Max*, with *John Wick*, with *Notting Hill*.
 
 ```text
-action    0.8 × 0.9 = 0.72
-romance   0.0 × 0.1 = 0.00
-comedy    0.3 × 0.1 = 0.03
-                      ----
-                      0.75
+scores for you, row by row: [0.75, 0.8, 0.21]
+the same, films @ you:      [0.75 0.8  0.21]
 ```
 
-That sum is the **dot product**. Look at what each line does. You like action and the film has it, so the first line contributes a lot. You do not care about romance, so the film's romance score is multiplied by zero and counts for nothing. A term is large only when *both* numbers are large.
+That is all a matrix times a vector is. A graphics processor is fast at AI because these dot products do not depend on each other, so it can do thousands at once.
 
-For *Notting Hill* the same sum is 0.21: almost all of its strength is in a quality you score at zero.
+### Step 3: Second view: a blend of the columns
 
-One number comes out. It is large when two vectors are strong in the same places, zero when they have nothing in common, and negative when one is strongly positive where the other is strongly negative. This one operation is a neuron, an attention score and a search over a million documents.
+Here is the same product, computed another way. Take the *columns* of the matrix. The first says how much action each film has. Multiply it by your taste for action, 0.8. Multiply the second column by your 0.0, and the third by your 0.3. Add the three columns up.
 
-### Step 3: Cosine similarity ignores length
+The answer is identical. **A matrix times a vector is a mixture of the matrix's columns, and the vector is the recipe.**
 
-There is a flaw. *John Wick* scores 0.80 against your taste, beating *Mad Max*. But part of that is simply that its action score is a full 1.0. A film scored `[5, 5, 5]` would beat everything, without matching anyone's taste in particular. The dot product rewards size as well as agreement.
-
-To compare *direction* only, divide the dot product by the lengths of both vectors. What is left is the **cosine similarity**: 1 if they point exactly the same way, 0 if they have nothing in common, −1 if they are opposite.
+This view explains things the first one hides. The output can only ever be something the columns can make. And if the vector is all zeros except for a single 1, a **one-hot** vector, the product simply picks out one column. From the other side, a one-hot vector times the matrix picks out one row:
 
 ```text
-Mad Max       dot=0.75  cosine=0.96
-John Wick     dot=0.80  cosine=0.93
-Notting Hill  dot=0.21  cosine=0.22
+one-hot @ films picks a row: [1.  0.1 0. ]
 ```
 
-The order of the top two flips. *John Wick* is the "bigger" film, all action. *Mad Max*, with its trace of comedy, has more nearly the *shape* of your taste.
+That is an embedding lookup. "Multiply by a matrix" and "fetch row 1 of a table" are the same operation, which is why a model's first layer can be a plain table and still be trained like any other layer.
 
-Neither measure is the right one. Use the dot product when size carries meaning, and cosine when only the mix does.
+### Step 4: Third view: a machine that moves points
 
-### Step 4: A matrix does many dot products at once
+A matrix takes a vector in and gives a vector out, so it is a function. Feed it every point in the plane and the whole plane moves: it turns, stretches or slants. Straight lines stay straight, and the centre stays put.
 
-Stack the three film vectors on top of each other and you have a grid of numbers, three rows by three columns: a **matrix**.
+To see what a 2 × 2 matrix does, watch two points. By the second view, `[1, 0]` lands on the first column and `[0, 1]` lands on the second. Everything else follows from those two.
 
-Multiply that matrix by your taste vector and you get three numbers out: your dot product with each row.
+So you can *design* a matrix by saying where those two points should go. To turn the plane by an angle $$\theta$$, `[1, 0]` must go to the arrow at that angle, which is $$[\cos\theta, \sin\theta]$$ from the last page. That gives the **rotation matrix**:
+
+$$R = \begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix}$$
+
+A quarter turn sends east to north, `[1, 0]` to `[0, 1]`.
+
+One fact about turning is worth keeping. Turn two arrows by *different* amounts, and their dot product depends only on the difference:
 
 ```text
-scores: [0.75 0.8  0.21]
+q turned by 5, k turned by 3: dot product -4.4310
+q turned by 105, k turned by 103: dot product -4.4310
 ```
 
-The same three scores as before, from one operation. That is all a matrix-times-vector product is: one dot product per row.
+Both lines have a gap of 2, so both give the same number. Modern language models encode word order with exactly this trick, so that "two words back" means the same thing everywhere in a text ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
 
-It is also the reason graphics processors matter so much to AI. A matrix product is thousands or millions of independent dot products, and a GPU does them all at the same time.
+### Step 5: Matrix times matrix: a table of dot products
 
-### Step 5: A matrix is also a machine that moves points
+Now two viewers, you and a friend. Put both taste vectors side by side as the *columns* of a second matrix. The product scores every film for every person at once:
 
-There is a second way to see the same operation. A matrix takes a vector in and gives a vector out. So it is a function: it *moves* points.
+| | You | Friend |
+| --- | --- | --- |
+| *Mad Max* | 0.75 | 0.24 |
+| *John Wick* | 0.80 | 0.19 |
+| *Notting Hill* | 0.21 | 1.23 |
 
-Multiply every point in the plane by the same 2 × 2 matrix and the whole plane rotates, or stretches, or slants, depending on the four numbers. Straight lines stay straight, and the centre stays where it is. The program rotates the point `[1, 0]` a quarter turn to `[0, 1]` with one such matrix.
+Each entry is **a row of the first dotted with a column of the second**. As a formula, for $$C = AB$$:
 
-A neural network layer is exactly this: multiply by a matrix to move every point, then apply a bend ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)). "Learning" means finding the numbers in the matrix that move the points somewhere useful.
+$$C_{ij} = \sum_k A_{ik} B_{kj}$$
 
-### Step 6: Shapes are the type system
+Read it with the habits from the notation page: to get row i, column j, loop over k, multiply the pairs, add.
 
-A matrix with 2 rows and 3 columns has **shape** `(2, 3)`. Shapes decide what can be multiplied:
+The shapes follow. A row of the first and a column of the second must have the same length, so the inner sizes must match, and they vanish:
 
 ```text
 (rows, k) @ (k, cols)  ->  (rows, cols)
+(3, 3)    @ (3, 2)     ->  (3, 2)
 ```
 
-The two inner numbers must match, and they disappear. The reason is Step 4: each row of the first is dotted with each column of the second, and a dot product needs two lists of equal length.
+### Step 6: Transpose: rows become columns
 
-Most bugs in machine-learning code are shape bugs. Get into the habit of reading shapes aloud as you read code: "5 tokens by 16 numbers, times 16 by 16, gives 5 by 16." When the inner numbers do not match, you have found the bug before running anything.
+In the program each person is a *row* of the `people` table, because that is how data is stored: one row per thing. To use them as columns, flip the table over its diagonal. That is the **transpose**, written $$A^\top$$ or `A.T`: row i becomes column i, and shape (2, 3) becomes (3, 2).
+
+So `films @ people.T` means: *every film against every person*. Remember the pattern `A @ B.T`. It is how you compare every row of one table with every row of another, and it is the heart of attention: `Q @ K.T` is every query against every key.
+
+The other order, `A.T @ B`, compares every *column* of one with every column of the other. That one is the heart of training, and [The Gradient of a Layer](/ai/math/gradient-of-a-layer/) shows why.
+
+### Step 7: Two machines in a row are one machine
+
+Stretch the plane, then turn it. That is two matrices, applied one after the other. Multiply the matrices together first and you get a single one that does both:
+
+```text
+stretch, then turn: [-1.  2.] | one matrix: [-1.  2.]
+turn, then stretch: [-2.  1.]
+```
+
+Read a product of matrices from right to left: in `turn @ stretch @ p`, the stretch touches `p` first. **Order matters.** Turning first and stretching second sends the same point somewhere else.
+
+This has a consequence that shaped the whole field. Stack a hundred layers that only multiply by a matrix, and they collapse into *one* matrix. Depth buys nothing. That is why networks put a bend, such as `max(0, x)`, between their layers ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)).
+
+### Step 8: Doing nothing, and undoing
+
+The **identity matrix** $$I$$ has ones on the diagonal and zeros elsewhere. It sends every point to itself: the "multiply by 1" of matrices.
+
+The **inverse** of a matrix, $$A^{-1}$$, is the machine that undoes it: $$A^{-1}A = I$$. A stretch by 2 is undone by a squeeze to a half.
+
+Not every machine can be undone. The matrix of all ones sends both (2, 0) and (0, 2) to (2, 2). Given (2, 2), nobody can say where it came from. The plane has been flattened onto a line and information is gone. How much a matrix flattens is the subject of [Rank and the SVD](/ai/math/rank-and-svd/).
+
+### Step 9: Shapes are the type system, and rows are examples
+
+Most bugs in machine-learning code are shape bugs. Read shapes aloud: "5 tokens of 768 numbers, times 768 by 3,072, gives 5 by 3,072." When the inner numbers do not match, you have found the bug without running anything.
+
+One convention to be ready for. Textbooks write $$Wx$$, with the vector as a column on the right. Code usually stores a **batch**, many examples at once, with one example per *row*, and writes `X @ W`. The two are transposes of each other and mean the same layer. When a paper's formula and the code seem to disagree about the order, this is why.
 
 ## What people get wrong
 
-- **"A vector is an arrow."** An arrow is one way to picture a vector with two or three numbers. A vector is the list, and most useful ones have hundreds of entries.
-- **"A bigger dot product means more similar."** It means more similar *or* simply bigger. If length should not count, use cosine.
-- **"Cosine similarity is the correct measure."** It deliberately throws length away. Sometimes length is the information: how strongly, how confident, how popular.
-- **"Matrix multiplication is a special, mysterious operation."** It is dot products, arranged in a grid.
-- **"A × B is the same as B × A."** Usually not, and often one of them is not even allowed. Rotating then stretching is different from stretching then rotating.
-- **"What works in two dimensions works in a thousand."** The rules carry over. Intuitions do not: in a thousand dimensions, almost any two random vectors are nearly at right angles.
+- **"Matrix multiplication multiplies matching entries."** That is `*`. The operation `@` takes rows against columns.
+- **"A × B is the same as B × A."** Usually not, and often one of them is not even allowed. Turning then stretching differs from stretching then turning.
+- **"`turn @ stretch` turns first."** The one nearest the vector acts first. Read from the right.
+- **"Multiplying by a bigger matrix adds information."** The output is a mixture of the columns, chosen by the input. A 768-number vector pushed through a (768, 3072) matrix comes out longer, and still carries only what the 768 numbers held.
+- **"Every matrix has an inverse."** Only square ones that do not flatten anything. And in practice you rarely compute one: it is slow and magnifies rounding errors.
+- **"Transposing is only bookkeeping."** `A @ B.T` and `A.T @ B` answer different questions: rows against rows, or columns against columns.
 
 ## Try it yourself
 
-{% include viz.html type="vector-playground" %}
+{% include viz.html type="matrix-multiply" %}
 
-Drag the sliders to move the two arrows. The panel shows the dot product, the cosine and the angle as you drag.
+This is Step 5, one entry at a time. Press Play, and before each step work out which row and which column will light up.
 
-1. Make the dot product exactly 0. What is the angle between the arrows?
-2. Double the length of `b` (double both of its numbers). The dot product doubles. What happens to the cosine?
-3. Switch to **Matrix as a machine** and press Play with the Shear preset. Then find the matrix that undoes the shear.
-4. Try **Squash to a line**. Afterwards, could you tell which dot started where?
+1. In **Films @ people**, find the entry where your friend beats you by the most. Which quality does it come from?
+2. Choose **Pick the shapes**. Set A to (2, 3) and B to (3, 2), then swap them. Same numbers of cells in, very different shapes out.
+3. Now set A to (3, 2) and B to (3, 3). Read the message.
+
+{% include viz.html type="vector-playground" mode="matrix" title="A matrix as a machine" %}
+
+This is Step 4. Press Play to send every point through the matrix.
+
+1. Try **Rotate**, then **Shear**. In each case, check that the two arrows land on the matrix's two columns.
+2. Find the four numbers that undo the shear.
+3. Try **Squash to a line**. Afterwards, could you tell which dot started where?
 
 ## Build it by hand
 
-**What you will have at the end.** A film recommender in thirty lines that scores films against your taste with a dot product, then the same scores from one matrix product.
+**What you will have at the end.** The same product computed three ways, a table of scores for every film and person, a rotation you designed yourself, and a layer the size of GPT-2's.
 
-**Before you start.** [NumPy for this track](/ai/math/numpy/), builds 1 and 6.
+**Before you start.** [Vectors](/ai/math/vectors/). [NumPy for this track](/ai/math/numpy/), builds 5 and 6.
 
-### Build 1: Describe things as vectors
+### Build 1: Two tables
 
-To compare films with a person's taste, both have to be written in the same terms. Give every film a score for action, romance and comedy. A list of numbers like that is a **vector**, and each position in it is a **feature**.
-
-```python
-# Each film is a vector: [action, romance, comedy], scored 0 to 1.
-films = {
-    "Mad Max": np.array([0.9, 0.1, 0.1]),
-    "John Wick": np.array([1.0, 0.1, 0.0]),
-    "Notting Hill": np.array([0.0, 0.9, 0.7]),
-}
-you = np.array([0.8, 0.0, 0.3])  # what you like
-```
-
-`you` uses the same three positions as every film. That shared layout is what makes the next step meaningful.
-
-### Build 2: Measure agreement with a dot product
-
-Multiply your action score by the film's action score, do the same for romance and comedy, and add the three results. That sum is the **dot product**. It is large when both vectors are large in the same positions.
+One row per thing, one column per feature, for both.
 
 ```python
-# 1. Dot product: multiply matching entries, add up. Big = "agrees".
-for name, v in films.items():
-    print(f"{name:13s} dot={you @ v:.2f}  cosine={cosine(you, v):.2f}")
+# One film per row, one quality per column: [action, romance, comedy].
+films = np.array([[0.9, 0.1, 0.1],      # Mad Max
+                  [1.0, 0.1, 0.0],      # John Wick
+                  [0.0, 0.9, 0.7]])     # Notting Hill
+people = np.array([[0.8, 0.0, 0.3],     # you
+                   [0.1, 0.9, 0.6]])    # your friend
 ```
 
-`you @ v` is the dot product. One problem: a film with huge scores everywhere would win on size alone. The fix is to divide by both vectors' lengths, which leaves only the direction.
+### Build 2: Row by row
 
 ```python
-def cosine(a: np.ndarray, b: np.ndarray) -> float:
-    """Dot product of the two directions, ignoring length. 1 = same way."""
-    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+print("scores for you, row by row:", [round(float(row @ people[0]), 2) for row in films])
+print("the same, films @ you:     ", np.round(films @ people[0], 2))
 ```
 
-This is **cosine similarity**: 1 when two vectors point the same way, 0 when they have nothing in common. `np.linalg.norm` is the length of a vector (square every entry, add, take the square root).
+`for row in films` walks down the rows. `films @ people[0]` does the same three dot products in one operation.
 
-### Build 3: Stack the vectors into a matrix
-
-Three dot products in a loop are fine. Three million are not. Stack the film vectors as the rows of a grid, a **matrix**, and one operation computes every dot product.
+### Build 3: Column by column
 
 ```python
-# 2. A matrix is a stack of vectors. Matrix @ vector = all dot products at once.
-M = np.stack(list(films.values()))          # shape (3 films, 3 features)
-print("scores:", np.round(M @ you, 2))      # same three numbers as above
+you = people[0]
+blend = you[0] * films[:, 0] + you[1] * films[:, 1] + you[2] * films[:, 2]
+print("the same, blending columns:", np.round(blend, 2))
+one_hot = np.array([0.0, 1.0, 0.0])
+print("one-hot @ films picks a row:", one_hot @ films)
 ```
 
-`M @ you` takes the dot product of each row of `M` with `you`. The output has one number per row. A neural network layer is exactly this line with a learned `M`.
+`films[:, 0]` is the action column. The three columns, weighted by your three tastes, add up to the same scores. The one-hot vector then picks out *John Wick*'s row untouched.
 
-### Build 4: A matrix is also a function
-
-The same operation has a second reading. A matrix takes a vector in and gives a vector out, so it is a function that moves points around.
+### Build 4: Every film against every person
 
 ```python
-# 3. A matrix is also a function that moves points: rotate by 90 degrees.
-rotate = np.array([[0.0, -1.0], [1.0, 0.0]])
-print("rotated:", rotate @ np.array([1.0, 0.0]))
+scores = films @ people.T
+print("films @ people.T:", scores.shape, np.round(scores, 2).tolist())
 ```
 
-The point (1, 0), pointing east, comes out as (0, 1), pointing north. Each column of the matrix says where one axis ends up.
+`people.T` turns each person into a column. The first column of the result is your three scores again, and the second is your friend's.
 
-### Build 5: Make the shapes line up
+### Build 5: Design a rotation
 
-Most bugs in machine learning code are shape bugs. The rule for `@` is that the inner sizes must match.
+The two columns say where `[1, 0]` and `[0, 1]` go.
 
 ```python
-# 4. Shapes must line up: (rows, k) @ (k, cols) -> (rows, cols).
-A, B = np.ones((2, 3)), np.ones((3, 4))
-print("shape:", (A @ B).shape)
+def turn(angle: float) -> np.ndarray:
+    """The matrix that rotates the plane by an angle, in radians."""
+    c, s = math.cos(angle), math.sin(angle)
+    return np.array([[c, -s], [s, c]])
 ```
 
-`(2, 3) @ (3, 4)` gives `(2, 4)`. The two 3s meet in the middle and vanish.
+```python
+east = np.array([1.0, 0.0])
+print("a quarter turn sends east to", np.round(turn(math.pi / 2) @ east, 2))
+q, k = np.array([1.0, 2.0]), np.array([2.0, 0.5])
+for a, b in [(5, 3), (105, 103)]:
+    print(f"q turned by {a}, k turned by {b}: dot product {(turn(a) @ q) @ (turn(b) @ k):.4f}")
+```
+
+The loop turns two different arrows by different angles, first with a gap of 2, then with a gap of 2 again but a hundred further round. The dot products agree to every digit.
+
+### Build 6: Compose and undo
+
+```python
+stretch = np.array([[2.0, 0.0], [0.0, 1.0]])
+quarter = np.round(turn(math.pi / 2), 9)
+p = np.array([1.0, 1.0])
+print("stretch, then turn:", quarter @ (stretch @ p), "| one matrix:", (quarter @ stretch) @ p)
+print("turn, then stretch:", stretch @ (quarter @ p))
+```
+
+`quarter @ stretch` is computed before it ever meets a point, and it does the work of both.
+
+```python
+undo = np.linalg.inv(stretch)
+print("undo @ stretch:", (undo @ stretch).tolist())
+flatten = np.array([[1.0, 1.0], [1.0, 1.0]])
+print("flatten sends (2, 0) and (0, 2) to", flatten @ np.array([2.0, 0.0]), "and", flatten @ np.array([0.0, 2.0]))
+```
+
+`np.linalg.inv` finds the inverse. Try it on `flatten` and NumPy raises `Singular matrix`, its name for a matrix that cannot be undone.
+
+### Build 7: A real layer's shapes
+
+```python
+rng = np.random.default_rng(0)
+batch, W = rng.normal(0, 1, (5, 768)), rng.normal(0, 1, (768, 3072))
+print("5 tokens through a layer:", batch.shape, "@", W.shape, "->", (batch @ W).shape)
+```
+
+Five tokens, 768 numbers each, through 2.4 million weights, in one expression.
 
 ### Check it
 
 Run the complete program (it is under "In code" on the page). It prints:
 
 ```text
-Mad Max       dot=0.75  cosine=0.96
-John Wick     dot=0.80  cosine=0.93
-Notting Hill  dot=0.21  cosine=0.22
-scores: [0.75 0.8  0.21]
-rotated: [0. 1.]
-shape: (2, 4)
+scores for you, row by row: [0.75, 0.8, 0.21]
+the same, films @ you:      [0.75 0.8  0.21]
+the same, blending columns: [0.75 0.8  0.21]
+one-hot @ films picks a row: [1.  0.1 0. ]
+films @ people.T: (3, 2) [[0.75, 0.24], [0.8, 0.19], [0.21, 1.23]]
+a quarter turn sends east to [0. 1.]
+q turned by 5, k turned by 3: dot product -4.4310
+q turned by 105, k turned by 103: dot product -4.4310
+stretch, then turn: [-1.  2.] | one matrix: [-1.  2.]
+turn, then stretch: [-2.  1.]
+undo @ stretch: [[1.0, 0.0], [0.0, 1.0]]
+flatten sends (2, 0) and (0, 2) to [2. 2.] and [2. 2.]
+5 tokens through a layer: (5, 768) @ (768, 3072) -> (5, 3072)
 ```
 
-The three numbers after `scores:` must equal the three `dot=` values above them: same arithmetic, two ways.
+The first three lines must hold the same three numbers, because they are three views of one operation.
 
-**Break it on purpose.** Change `A, B = np.ones((2, 3)), np.ones((3, 4))` to `A, B = np.ones((2, 3)), np.ones((4, 3))` and run it again. These lines change:
+**Break it on purpose.** Change `films @ people.T` to `films @ people` and run it again. The program stops with:
 
 ```text
-ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 4 is different from 3)
+ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 2 is different from 3)
 ```
 
-`(2, 3) @ (4, 3)` puts a 3 against a 4 in the middle, so there is no way to pair entries up. Read the error message: it names both shapes.
+The message names the two sizes that met in the middle, 2 and 3. Rows of films have three numbers, and columns of `people` have two. A missing `.T` is the most common matrix bug there is.
 
 ### Take it further
 
-- Add a fourth feature (say, "scary") to every film and to `you`. Nothing else in the program should need to change. Why not?
-- Rank ten films of your own by cosine similarity using `np.argsort`.
-- Write the dot product and the matrix-vector product as plain Python loops and check them against `@`.
-- Real recommenders learn the film vectors from viewing data instead of typing them in. The embeddings page ([Embeddings](/ai/neural-networks/embeddings/)) builds vectors that way.
+- Write `matmul(A, B)` with three nested loops and check it against `@`.
+- Check on two random matrices that `(A @ B).T` equals `B.T @ A.T`. Then explain it using "row against column".
+- Compute `films @ films.T`. What does each entry mean, and why is the table symmetric? What is on the diagonal?
 
 ## In code
 
@@ -239,54 +304,73 @@ ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0, with
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-dot(a, b):
-    total = 0
-    for i in 0 .. length(a) - 1:
-        total = total + a[i] * b[i]
-    return total
+matrix_times_vector(M, v), by rows:
+    return [dot(row, v) for each row of M]
 
-cosine(a, b):
-    return dot(a, b) / (length_of(a) * length_of(b))
+matrix_times_vector(M, v), by columns:
+    result = zeros
+    for each column j: result = result + v[j] * column j of M
+    return result
 
-matrix_times_vector(M, v):
-    return [dot(row, v) for each row in M]
+matmul(A, B):
+    for each row i of A:
+        for each column j of B:
+            C[i][j] = dot(row i of A, column j of B)
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Vectors, dot products and matrices: the three moves behind every model."""
+"""Matrices: a table of dot products, a blend of columns, and a machine that moves points."""
+import math
 import numpy as np
 
-def cosine(a: np.ndarray, b: np.ndarray) -> float:
-    """Dot product of the two directions, ignoring length. 1 = same way."""
-    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+# One film per row, one quality per column: [action, romance, comedy].
+films = np.array([[0.9, 0.1, 0.1],      # Mad Max
+                  [1.0, 0.1, 0.0],      # John Wick
+                  [0.0, 0.9, 0.7]])     # Notting Hill
+people = np.array([[0.8, 0.0, 0.3],     # you
+                   [0.1, 0.9, 0.6]])    # your friend
+
+def turn(angle: float) -> np.ndarray:
+    """The matrix that rotates the plane by an angle, in radians."""
+    c, s = math.cos(angle), math.sin(angle)
+    return np.array([[c, -s], [s, c]])
 
 def main() -> None:
-    # Each film is a vector: [action, romance, comedy], scored 0 to 1.
-    films = {
-        "Mad Max": np.array([0.9, 0.1, 0.1]),
-        "John Wick": np.array([1.0, 0.1, 0.0]),
-        "Notting Hill": np.array([0.0, 0.9, 0.7]),
-    }
-    you = np.array([0.8, 0.0, 0.3])  # what you like
+    print("scores for you, row by row:", [round(float(row @ people[0]), 2) for row in films])
+    print("the same, films @ you:     ", np.round(films @ people[0], 2))
 
-    # 1. Dot product: multiply matching entries, add up. Big = "agrees".
-    for name, v in films.items():
-        print(f"{name:13s} dot={you @ v:.2f}  cosine={cosine(you, v):.2f}")
+    you = people[0]
+    blend = you[0] * films[:, 0] + you[1] * films[:, 1] + you[2] * films[:, 2]
+    print("the same, blending columns:", np.round(blend, 2))
+    one_hot = np.array([0.0, 1.0, 0.0])
+    print("one-hot @ films picks a row:", one_hot @ films)
 
-    # 2. A matrix is a stack of vectors. Matrix @ vector = all dot products at once.
-    M = np.stack(list(films.values()))          # shape (3 films, 3 features)
-    print("scores:", np.round(M @ you, 2))      # same three numbers as above
+    scores = films @ people.T
+    print("films @ people.T:", scores.shape, np.round(scores, 2).tolist())
 
-    # 3. A matrix is also a function that moves points: rotate by 90 degrees.
-    rotate = np.array([[0.0, -1.0], [1.0, 0.0]])
-    print("rotated:", rotate @ np.array([1.0, 0.0]))
+    east = np.array([1.0, 0.0])
+    print("a quarter turn sends east to", np.round(turn(math.pi / 2) @ east, 2))
+    q, k = np.array([1.0, 2.0]), np.array([2.0, 0.5])
+    for a, b in [(5, 3), (105, 103)]:
+        print(f"q turned by {a}, k turned by {b}: dot product {(turn(a) @ q) @ (turn(b) @ k):.4f}")
 
-    # 4. Shapes must line up: (rows, k) @ (k, cols) -> (rows, cols).
-    A, B = np.ones((2, 3)), np.ones((3, 4))
-    print("shape:", (A @ B).shape)
+    stretch = np.array([[2.0, 0.0], [0.0, 1.0]])
+    quarter = np.round(turn(math.pi / 2), 9)
+    p = np.array([1.0, 1.0])
+    print("stretch, then turn:", quarter @ (stretch @ p), "| one matrix:", (quarter @ stretch) @ p)
+    print("turn, then stretch:", stretch @ (quarter @ p))
+
+    undo = np.linalg.inv(stretch)
+    print("undo @ stretch:", (undo @ stretch).tolist())
+    flatten = np.array([[1.0, 1.0], [1.0, 1.0]])
+    print("flatten sends (2, 0) and (0, 2) to", flatten @ np.array([2.0, 0.0]), "and", flatten @ np.array([0.0, 2.0]))
+
+    rng = np.random.default_rng(0)
+    batch, W = rng.normal(0, 1, (5, 768)), rng.normal(0, 1, (768, 3072))
+    print("5 tokens through a layer:", batch.shape, "@", W.shape, "->", (batch @ W).shape)
 
 if __name__ == "__main__":
     main()
@@ -298,45 +382,38 @@ if __name__ == "__main__":
 Output:
 
 ```text
-Mad Max       dot=0.75  cosine=0.96
-John Wick     dot=0.80  cosine=0.93
-Notting Hill  dot=0.21  cosine=0.22
-scores: [0.75 0.8  0.21]
-rotated: [0. 1.]
-shape: (2, 4)
+scores for you, row by row: [0.75, 0.8, 0.21]
+the same, films @ you:      [0.75 0.8  0.21]
+the same, blending columns: [0.75 0.8  0.21]
+one-hot @ films picks a row: [1.  0.1 0. ]
+films @ people.T: (3, 2) [[0.75, 0.24], [0.8, 0.19], [0.21, 1.23]]
+a quarter turn sends east to [0. 1.]
+q turned by 5, k turned by 3: dot product -4.4310
+q turned by 105, k turned by 103: dot product -4.4310
+stretch, then turn: [-1.  2.] | one matrix: [-1.  2.]
+turn, then stretch: [-2.  1.]
+undo @ stretch: [[1.0, 0.0], [0.0, 1.0]]
+flatten sends (2, 0) and (0, 2) to [2. 2.] and [2. 2.]
+5 tokens through a layer: (5, 768) @ (768, 3072) -> (5, 3072)
 ```
 
-*John Wick* wins on the dot product, 0.80 to 0.75, because its numbers are bigger. *Mad Max* wins on cosine, 0.96 to 0.93, because its shape, mostly action with a little comedy, is closer to yours. The `scores` line is the same three dot products from a single matrix product, `M @ you`, with no loop. `@` is Python's matrix-multiply operator. Rotating `[1, 0]` by 90° gives `[0, 1]`, and a `(2, 3)` by `(3, 4)` product has shape `(2, 4)`: the inner 3s match and disappear.
+Three lines give the same scores by three routes. The rotation lines show that only the *difference* in angle matters. Stretch-then-turn and turn-then-stretch send the same point to different places. The flattening matrix sends two different points to one, so nothing can undo it.
 
 ## Where it shows up
 
-- **Embeddings.** Words, images and users become vectors; "similar" is cosine ([Embeddings](/ai/neural-networks/embeddings/)). Vector databases are indexes over dot products.
-- **Every neural network layer** is `output = bend(W @ input + b)`.
-- **Attention** scores each pair of tokens with a dot product ([Attention](/ai/transformers/attention/)).
-- **Recommenders and search** rank by dot product between a query vector and item vectors.
+- **Every neural network layer** is `bend(X @ W + b)`.
+- **Attention** is `Q @ K.T`, every token against every other, followed by one more product ([Attention](/ai/transformers/attention/)).
+- **Embedding tables** are the one-hot product of Step 3 ([Embeddings](/ai/neural-networks/embeddings/)).
+- **Rotary positions** are Step 4's rotation, applied to pairs of numbers ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
+- **Graphics processors** are, above all, machines for doing `@` quickly.
 
 ## Limits
 
-- A hand-made vector is only as good as the scales you chose. The point of deep learning is that the network *learns* the scales.
-- In high dimensions intuition from 2D drawings misleads: almost all random vectors are nearly perpendicular. [Interpretability and Safety](/ai/frontier/interpretability-and-safety/) uses this.
-- Dot products mix direction and length; decide which you mean.
+- A matrix can only do straight things: turn, stretch, slant, flatten. It cannot bend, however large it is.
+- Cost grows quickly. Multiplying two n × n matrices the ordinary way takes n × n × n multiplications, so doubling the size costs eight times as much.
+- Shapes that match can still be wrong. A square matrix used the wrong way round raises no error at all.
 
 ## Check yourself
-
-<details class="check">
-<summary>Your taste is <code>[0.8, 0.0, 0.3]</code>. A film is <code>[0.5, 1.0, 1.0]</code>. What is the dot product, and which quality contributed nothing?</summary>
-<p><code>0.8 × 0.5 + 0.0 × 1.0 + 0.3 × 1.0 = 0.70</code>. Romance contributed nothing: the film is full of it, and you score it zero.</p>
-</details>
-
-<details class="check">
-<summary>Two vectors have a dot product of 0. What does that say about them?</summary>
-<p>They share nothing: wherever one is non-zero, the other is zero, or their agreements and disagreements cancel exactly. Drawn as arrows, they are at right angles.</p>
-</details>
-
-<details class="check">
-<summary>You double every number in a film's vector. What happens to its dot product with your taste, and to its cosine?</summary>
-<p>The dot product doubles. The cosine does not change, because the direction is the same and cosine divides the length out.</p>
-</details>
 
 <details class="check">
 <summary>A layer has a weight matrix of shape (768, 3072). What goes in and what comes out?</summary>
@@ -344,6 +421,21 @@ shape: (2, 4)
 </details>
 
 <details class="check">
+<summary>A 2 × 2 matrix has columns (0, 1) and (1, 0). What does it do to the plane?</summary>
+<p>It sends (1, 0) to (0, 1) and (0, 1) to (1, 0), so it swaps the two coordinates. That is a flip across the diagonal line.</p>
+</details>
+
+<details class="check">
+<summary><code>A</code> holds 100 questions and <code>B</code> holds 5,000 documents, one per row, each as 384 numbers. How do you score every question against every document, and what shape is the answer?</summary>
+<p><code>A @ B.T</code>: (100, 384) @ (384, 5000) gives (100, 5000), one row of scores per question.</p>
+</details>
+
+<details class="check">
 <summary>Why does squashing the plane onto a line lose information?</summary>
 <p>Many different points land on the same spot, so afterwards there is no way to tell where each came from. No matrix can undo it.</p>
+</details>
+
+<details class="check">
+<summary>A colleague stacks ten layers of the form <code>x @ W</code> with nothing between them. What have they built?</summary>
+<p>One layer. The product of the ten matrices is a single matrix that gives the same output for every input.</p>
 </details>

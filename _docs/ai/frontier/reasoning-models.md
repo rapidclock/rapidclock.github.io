@@ -424,12 +424,12 @@ The recipe in Step 6 sounds simple: reward the right answers. Two things stop it
    model solves it 50.0% of the time:  99%
    model solves it 90.0% of the time:  57%
    model solves it 99.0% of the time:   8%
-2. Eight ways to attack a problem; the favourite works 60% of the time, a rare one 90%
-   variety bonus    0: found the better way in  45% of runs, solves 74%
-   variety bonus 0.003: found the better way in  70% of runs, solves 81%
-   variety bonus 0.01: found the better way in  90% of runs, solves 87%
-   variety bonus 0.03: found the better way in 100% of runs, solves 90%
-   variety bonus  0.1: found the better way in 100% of runs, solves 88%
+2. Eight approaches: the favourite works 60% of the time, a rare one 90%
+   variety bonus    0: better way found in  45% of runs, solves 74%
+   variety bonus 0.003: better way found in  70% of runs, solves 81%
+   variety bonus 0.01: better way found in  90% of runs, solves 87%
+   variety bonus 0.03: better way found in 100% of runs, solves 90%
+   variety bonus  0.1: better way found in 100% of runs, solves 88%
 ```
 
 ### Most problems teach nothing
@@ -487,12 +487,12 @@ def main() -> None:
         mixed = 1 - chance ** 8 - (1 - chance) ** 8
         print(f"   model solves it {chance:5.1%} of the time: {mixed:4.0%}")
 
-    print("2. Eight ways to attack a problem; the favourite works 60% of the time, a rare one 90%")
+    print("2. Eight approaches: the favourite works 60% of the time, a rare one 90%")
     works = np.array([0.6, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.9])
     for bonus in (0, 0.003, 0.01, 0.03, 0.1):
         ends = np.array([practise(works, bonus, seed) for seed in range(20)])
         found = np.mean(ends[:, 7] > 0.5)
-        print(f"   variety bonus {bonus:4}: found the better way in {found:4.0%} of runs, solves {np.mean(ends @ works):.0%}")
+        print(f"   variety bonus {bonus:4}: better way found in {found:4.0%} of runs, solves {np.mean(ends @ works):.0%}")
 
 if __name__ == "__main__":
     main()

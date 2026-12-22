@@ -14,14 +14,21 @@ columns:
 routes:
   - id: gpt
     title: "Depth first: to a working GPT"
-    blurb: "18 pages, about 5.5 hours of reading. Exactly what the GPT you build on the last of them needs."
+    blurb: "25 pages, about 8.5 hours of reading. Exactly what the GPT you build on the last of them needs."
     pages:
+      - /ai/math/functions-and-notation/
+      - /ai/math/exponentials-and-logarithms/
       - /ai/math/numpy/
+      - /ai/math/vectors/
       - /ai/math/vectors-and-matrices/
+      - /ai/math/derivatives/
       - /ai/math/derivatives-and-gradients/
-      - /ai/math/probability/
-      - /ai/math/entropy-and-cross-entropy/
       - /ai/math/gradient-descent/
+      - /ai/math/probability/
+      - /ai/math/spread-and-estimates/
+      - /ai/math/entropy-and-cross-entropy/
+      - /ai/math/softmax-and-likelihood/
+      - /ai/math/gradient-of-a-layer/
       - /ai/ml/learning-from-data/
       - /ai/ml/linear-regression/
       - /ai/ml/logistic-regression/
@@ -36,10 +43,13 @@ routes:
       - /ai/transformers/build-a-gpt/
   - id: practitioner
     title: "Practitioner"
-    blurb: "13 pages, about 3.5 hours. A correct mental model of LLMs for engineers who use them, without the calculus or the code."
+    blurb: "16 pages, about 5 hours. A correct mental model of LLMs for engineers who use them, without the calculus or the code."
     pages:
-      - /ai/math/vectors-and-matrices/
+      - /ai/math/functions-and-notation/
+      - /ai/math/exponentials-and-logarithms/
+      - /ai/math/vectors/
       - /ai/math/probability/
+      - /ai/math/spread-and-estimates/
       - /ai/math/entropy-and-cross-entropy/
       - /ai/transformers/language-models/
       - /ai/transformers/tokenization/
@@ -53,7 +63,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 50 pages, about 18 hours of reading, in sidebar order."
+    blurb: "All 58 pages, about 21 hours of reading, in sidebar order."
     pages: all
   - id: vision
     title: "Side quest: vision"

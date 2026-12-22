@@ -5,6 +5,7 @@ level: Intermediate
 time: 20 min
 prereqs:
   - /ai/ml/learning-from-data/
+  - /ai/math/rank-and-svd/
 next:
   - /ai/neural-networks/embeddings/
 papers:
@@ -66,7 +67,7 @@ Real data is a blurred version of that. Take height and weight. They rise togeth
 
 ### Step 4: PCA, the method
 
-Two steps. First **centre** the data: subtract each column's average, so the cloud sits around zero. Then ask linear algebra for the directions of greatest spread. One function call, the singular value decomposition, returns them all, in order, with a measure of how much of the total spread, the **variance**, each one carries.
+Two steps. First **centre** the data: subtract each column's average, so the cloud sits around zero. Then ask linear algebra for the directions of greatest spread. One function call, the singular value decomposition ([Rank and the SVD](/ai/math/rank-and-svd/)), returns them all, in order, with a measure of how much of the total spread, the **variance**, each one carries.
 
 The program builds data with ten columns that were secretly generated from only two hidden factors. PCA is told nothing about that:
 

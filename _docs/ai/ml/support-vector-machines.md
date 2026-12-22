@@ -314,11 +314,11 @@ Nobody picks these by thought. Try values ten times apart, both at once, because
 
 ```text
 validation accuracy (support vectors, out of 150)
-            gamma=0.01    gamma=0.1     gamma=1       gamma=10      gamma=100
-   C=0.1     78% (150)    81% (120)    87% ( 96)    92% (150)    91% (150)
-   C=1       81% (110)    85% ( 67)    91% ( 49)    93% ( 81)    86% (143)
-   C=10      85% ( 68)    87% ( 52)    94% ( 34)    92% ( 69)    86% (141)
-   C=100     85% ( 58)    88% ( 62)    92% ( 35)    89% ( 55)    86% (141)
+   gamma:          0.01         0.1           1          10         100
+   C=0.1     78% (150)   81% (120)   87% ( 96)   92% (150)   91% (150)
+   C=1       81% (110)   85% ( 67)   91% ( 49)   93% ( 81)   86% (143)
+   C=10      85% ( 68)   87% ( 52)   94% ( 34)   92% ( 69)   86% (141)
+   C=100     85% ( 58)   88% ( 62)   92% ( 35)   89% ( 55)   86% (141)
 ```
 
 Read the number of support vectors as well as the accuracy. It is a free warning light. Near 150 of 150, the model needs every training point: either `C` is so small that nearly everything sits inside the street (top left), or gamma is so large that each point is an island (right-hand column). A good fit usually needs a modest share of the points.
@@ -363,13 +363,13 @@ def main() -> None:
     def report(C: float, gamma: float, units: np.ndarray) -> str:
         a = fit(X * units, y, C, gamma)
         right = np.mean(np.sign(rbf(X_val * units, X * units, gamma) @ (a * y)) == y_val)
-        return f"{right:4.0%} ({np.sum(a > 0):3d})"
+        return f"{right:5.0%} ({np.sum(a > 0):3d})"
 
     print("validation accuracy (support vectors, out of 150)")
-    print("            " + "".join(f"gamma={g:<8}" for g in (0.01, 0.1, 1, 10, 100)))
+    print("   gamma:  " + "".join(f"{g:>12}" for g in (0.01, 0.1, 1, 10, 100)))
     for C in (0.1, 1, 10, 100):
-        print(f"   C={C:<5}  " + "   ".join(report(C, g, np.ones(2)) for g in (0.01, 0.1, 1, 10, 100)))
-    print("C=1, gamma=10 again, with the second feature in units 100 times smaller:", report(1, 10, np.array([1, 100])))
+        print(f"   C={C:<5} " + " ".join(report(C, g, np.ones(2)) for g in (0.01, 0.1, 1, 10, 100)))
+    print("C=1, gamma=10, one feature in units 100 times smaller:", report(1, 10, np.array([1, 100])))
 
 if __name__ == "__main__":
     main()

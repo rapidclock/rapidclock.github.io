@@ -100,7 +100,7 @@ That is the average of the three. It is the best single answer, in the sense of 
 
 **Diffusion** avoids the average by never deciding everything at once.
 
-Training: take a real image, add random noise to it, and train a network to say what the noise was. Do this at every noise level, from barely speckled to pure static.
+Training: take a real image, add random noise drawn from a bell curve ([Averages, Spread and Estimates](/ai/math/spread-and-estimates/)), and train a network to say what the noise was. Do this at every noise level, from barely speckled to pure static.
 
 Generating: start from pure static. Ask the network for its guess, but move only a small way towards it, then add back a little fresh noise, and ask again. Early on the guess is the blurry average, and a small step towards it barely commits to anything. But the random noise tips the image slightly towards one possibility. The next guess is made from that tipped image, so it leans further the same way. Fifty small steps later the image has fallen all the way into one sharp answer:
 

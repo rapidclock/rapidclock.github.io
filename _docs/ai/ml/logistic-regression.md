@@ -5,7 +5,7 @@ level: Beginner
 time: 20 min
 prereqs:
   - /ai/ml/linear-regression/
-  - /ai/math/entropy-and-cross-entropy/
+  - /ai/math/softmax-and-likelihood/
 next:
   - /ai/ml/support-vector-machines/
   - /ai/ml/evaluating-models/
@@ -79,7 +79,7 @@ It also explains a number the program prints. At the first step, all weights are
 
 ### Step 5: The gradient has the same shape as before
 
-How should a weight change? Work through the calculus and the slope of the loss for a weight is:
+How should a weight change? [Softmax and Likelihood](/ai/math/softmax-and-likelihood/) derived the slope for the score: prediction minus truth. The chain rule then multiplies by whatever the weight was multiplied by, its feature. So the slope of the loss for a weight is:
 
 ```text
 average of (predicted probability − label) × feature
@@ -310,9 +310,10 @@ Two per cent of payments are fraud. You train, and the model catches 15% of it. 
 
 ```text
 2. Fraud is 2.0% of new payments
-   plain    flag above  0.5: catches 15% of fraud, 64% of flags are right, average probability 2.0%
-   balanced flag above  0.5: catches 83% of fraud,  9% of flags are right, average probability 24.4%
-   plain    flag above 0.02: catches 83% of fraud,  9% of flags are right, average probability 2.0%
+   training  flag above  fraud caught  flags right  average probability
+   plain            0.5           15%          64%                 2.0%
+   balanced         0.5           83%           9%                24.4%
+   plain           0.02           83%           9%                 2.0%
 ```
 
 The last two rows catch the same fraud with the same share of false alarms. Balancing did not teach the model anything. It moved the threshold for you, and broke something on the way: the balanced model believes that 24% of payments are fraudulent, when 2% are. {% include paper.html id="goorbergh-2022" compact=true %} found the same on medical data, for several balancing methods.
@@ -360,11 +361,11 @@ def main() -> None:
     copies = np.concatenate([np.flatnonzero(y == 0), rng.choice(np.flatnonzero(y == 1), (y == 0).sum())])
     plain, balanced = fit(X, y), fit(X[copies], y[copies])
     print(f"2. Fraud is {y_new.mean():.1%} of new payments")
+    print("   training  flag above  fraud caught  flags right  average probability")
     for name, w, threshold in (("plain", plain, 0.5), ("balanced", balanced, 0.5), ("plain", plain, 0.02)):
         p = predict(X_new, w)
         flagged = p > threshold
-        print(f"   {name:8s} flag above {threshold:4}: catches {flagged[y_new == 1].mean():3.0%} of fraud, "
-              f"{y_new[flagged].mean():3.0%} of flags are right, average probability {p.mean():.1%}")
+        print(f"   {name:8s}  {threshold:10}  {flagged[y_new == 1].mean():12.0%}  {y_new[flagged].mean():11.0%}  {p.mean():19.1%}")
 
 if __name__ == "__main__":
     main()
