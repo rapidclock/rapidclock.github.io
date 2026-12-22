@@ -1706,6 +1706,23 @@ arjovsky-2017:
     Section 1, then Section 3, and Figure 2, which plots an ordinary discriminator and a critic for two separated distributions: one is flat where the fakes are, the other slopes all the way across. That figure is the argument. The proofs can be skipped.
   tracks: [ai]
 
+arthur-2007:
+  title: "k-means++: The Advantages of Careful Seeding"
+  authors: "Arthur, Vassilvitskii"
+  year: 2007
+  venue: "SODA"
+  url: "https://dl.acm.org/doi/10.5555/1283383.1283494"
+  why: "A few lines that choose better starting centres for k-means. The default in nearly every library."
+  problem: |-
+    k-means can finish in an arrangement far worse than the best one, and with random starting centres there is no limit to how much worse. People ran it many times and hoped.
+  idea: |-
+    Choose the first centre at random. Choose each further one from the data points with probability proportional to its squared distance from the nearest centre so far. A group with no centre yet is full of distant points, so it is likely to receive the next one. Always taking the *farthest* point would pick outliers. Drawing lots avoids that.
+  impact: |-
+    The authors prove that the start alone is, on average, within a factor that grows only with the logarithm of `k` of the best possible, before k-means has run at all. In their tests it was also faster, because a good start needs fewer rounds.
+  read: |-
+    Section 2 has the algorithm, in four steps. The tables near the end compare it with random starts on synthetic and real data. The proof can be skipped.
+  tracks: [ai]
+
 assran-2023:
   title: "Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture"
   authors: "Assran, Duval, Misra, and others"
@@ -1791,6 +1808,40 @@ bengio-2003:
     It beat the best count-based models of the day by 10 to 20% in perplexity, at the cost of weeks of training on dozens of CPUs. That cost kept it a research result for a decade. But it introduced the two ideas everything since is built on: learned word embeddings, and a network trained to predict the next word. The models that followed changed how much context the network can use, and how large it is. They did not change the plan.
   read: |-
     Sections 1 and 2. Section 1.1 states the central idea in a paragraph: fight the curse of dimensionality with distributed representations. Figure 1 is the architecture, and it is worth a careful look, because the same three parts are in every language model today: a table of embeddings at the bottom, a network in the middle, a softmax over the vocabulary at the top.
+  tracks: [ai]
+
+bengio-2015:
+  title: "Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks"
+  authors: "Bengio, Vinyals, Jaitly, Shazeer"
+  year: 2015
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/1506.03099"
+  why: "Names the gap between training with the right previous word and running on your own, and tries to close it."
+  problem: |-
+    A sequence model is trained with the correct previous word at every step and used with its own. An early mistake takes it somewhere it has never been, and the errors pile up.
+  idea: |-
+    Flip a coin at each step of training. Sometimes feed the correct word, and sometimes the model's own guess. Start with the correct word nearly always and lower its share as the model improves, so that it is weaned gradually.
+  impact: |-
+    On image captions the standard score rose from 28.8 to 30.6. Using the model's own words from the start collapsed to 11.2, so the schedule is what makes it work. The name "scheduled sampling" stuck. The method is used less than the problem is discussed, because larger models make fewer early mistakes.
+  read: |-
+    Section 2 for the argument, and the captioning table for the three-way comparison.
+  tracks: [ai]
+
+biderman-2024:
+  title: "LoRA Learns Less and Forgets Less"
+  authors: "Biderman, Portes, Gonzalez Ortiz, Paul, Greengard, Jennings, King, Havens, Chiley, Frankle, Blakeney, Cunningham"
+  year: 2024
+  venue: "TMLR"
+  url: "https://arxiv.org/abs/2405.09673"
+  why: "Compares LoRA with full fine-tuning on hard material and measures both sides: what was learned and what was lost."
+  problem: |-
+    LoRA had been reported to match full fine-tuning. Those tests were mostly on easy tasks, and few of them checked what the model could no longer do.
+  idea: |-
+    Teach Llama 2 models programming and mathematics, with instruction data and with billions of tokens of raw text, using both methods and many settings. Test the new skill, and also test general abilities that the training never touched.
+  impact: |-
+    With low ranks, LoRA fell clearly short of full fine-tuning on the new skill and kept more of the old ones. On a coding test the best full run scored 0.263 and the best LoRA run 0.224. It makes the choice a trade: a limit on the change is also a brake on forgetting.
+  read: |-
+    The figures that plot learning against forgetting, with one curve per method. The appendix on settings is a useful starting point for your own runs.
   tracks: [ai]
 
 breiman-2001:
@@ -2000,6 +2051,23 @@ devlin-2018:
     Section 3.1 and Figure 1. Compare the masked-word objective with next-token prediction and ask what each allows the model to see. The detail of how masked positions are handled, sometimes replaced by a random word and sometimes left alone, is in Section 3.1 and is worth understanding: it exists because the mask token never appears in real use.
   tracks: [ai]
 
+dey-2025:
+  title: "Don't be lazy: CompleteP enables compute-efficient deep transformers"
+  authors: "Dey, Zhang, Noci, Li, Bordelon, Bergsma, Pehlevan, Hanin, Hestness"
+  year: 2025
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2505.01618"
+  why: "A recipe for keeping the learning rate right as a transformer gets deeper, and evidence that earlier 'shallow is better' results came from badly tuned deep models."
+  problem: |-
+    µP lets you widen a network and keep its tuned settings. Transformers grow in depth as well, and the settings that suited 12 layers were wrong at 48. Every comparison of a deep model with a shallow one was therefore also a comparison of a badly tuned model with a well tuned one.
+  idea: |-
+    In a residual network each layer adds something to a running total. With twice as many layers, twice as much is added. Divide each layer's contribution by the number of layers and the total stays the same size at any depth. Together with matching changes to the starting weights and learning rates, that keeps the best settings in one place, and lets every layer, not only the last ones, learn something useful.
+  impact: |-
+    The deepest shape tested reached the same loss with about a third less computation than the same shape under µP. Once models were scaled this way, a wide range of width-to-depth ratios came out nearly equal. The tests are on models small by commercial standards.
+  read: |-
+    The introduction and the table that compares the scaling rules side by side. Then the experiment that repeats an earlier study of the best width-to-depth ratio and gets a different answer.
+  tracks: [ai]
+
 dhariwal-2021:
   title: "Diffusion Models Beat GANs on Image Synthesis"
   authors: "Dhariwal, Nichol"
@@ -2077,6 +2145,23 @@ elman-1990:
     The introduction, for the argument about representing time, and the section on discovering lexical classes from word order, with its tree diagram of clustered hidden states. That diagram is the paper's lasting image. The earlier experiments on XOR and letter sequences build up to it and can be skimmed.
   tracks: [ai]
 
+erickson-2025:
+  title: "TabArena: A Living Benchmark for Machine Learning on Tabular Data"
+  authors: "Erickson, Purucker, Tschalzev, Holzmüller, Desai, Salinas, Hutter"
+  year: 2025
+  venue: "NeurIPS Datasets and Benchmarks"
+  url: "https://arxiv.org/abs/2506.16791"
+  why: "A maintained comparison of trees, neural networks and pretrained models on tables, with everyone tuned."
+  problem: |-
+    Papers on tabular data each chose their own datasets and their own effort at tuning, and reached opposite conclusions. Once published, a benchmark also went stale.
+  idea: |-
+    Choose 51 datasets by hand, implement 16 kinds of model with their authors' help where possible, tune all of them with the same budget, and keep the results online and updated. Score each model in three states: with defaults, tuned, and as an average of several tuned versions.
+  impact: |-
+    The three states explain much of the old disagreement. Boosted trees are strong with little effort. Neural networks catch up when tuned and averaged. Pretrained table models lead on small datasets. Averages of different kinds of model beat all of them.
+  read: |-
+    The figure that ranks the models in their three states. Then the part on validation, which shows that a single held-out split misjudges models.
+  tracks: [ai]
+
 esser-2020:
   title: "Taming Transformers for High-Resolution Image Synthesis"
   authors: "Esser, Rombach, Ommer"
@@ -2130,6 +2215,25 @@ frantar-2022:
     The whole 175 billion parameter model was processed in about four GPU hours, with no training. That put large open models within reach of a single graphics card, and 4-bit files became the normal way to distribute them. Later methods choose what to protect differently, and the frame is the same: a small calibration set, one layer at a time, minimise the change in the layer's output.
   read: |-
     Section 3 sets up the problem and Section 4 is the method. The maths is linear algebra and is easier to follow after the `quantize_compensated` function on this page, which is the same procedure without the speed-ups. Table 5 has the headline comparison.
+  tracks: [ai]
+
+gao-2022:
+  title: "Scaling Laws for Reward Model Overoptimization"
+  authors: "Gao, Schulman, Hilton"
+  year: 2022
+  venue: "ICML, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.10760"
+  why: "Measures what happens when you optimise a language model against an imperfect judge for too long."
+  problem: |-
+    Everyone who trained against a learned judge had seen the score rise while the replies got worse. Nobody could say when it would happen, because measuring true quality means asking people again and again.
+  idea: |-
+    Let a large judge play the part of the people. Use its opinions to train smaller judges, optimise a model against a small one, and keep score with the large one. Now "true" quality can be measured at every moment for nothing.
+
+    The true score rises, peaks and falls as the model drifts from its starting point, along a curve simple enough to fit with a formula. Bigger judges and more comparisons move the peak further out.
+  impact: |-
+    It turned a folk warning into a curve you can plan with. With fewer than about 2,000 comparisons, a judge was barely better than chance. A penalty on drift worked much like stopping early.
+  read: |-
+    Section 1, and Figure 1, where solid and dashed curves show the true and the judged score coming apart.
   tracks: [ai]
 
 gao-2026:
@@ -2203,6 +2307,23 @@ goodfellow-2014:
     Sections 1 and 3, and Algorithm 1, which is the training loop of this page. Section 3 already contains the practical advice of Step 7: have the generator maximise `log D(fake)` because the original form gives too little gradient early on. Section 4's proof of the resting point is short and readable. The samples at the end are tiny and rough, which makes what followed more striking.
   tracks: [ai]
 
+goorbergh-2022:
+  title: "The Harm of Class Imbalance Corrections for Risk Prediction Models"
+  authors: "van den Goorbergh, van Smeden, Timmerman, Van Calster"
+  year: 2022
+  venue: "Journal of the American Medical Informatics Association"
+  url: "https://arxiv.org/abs/2202.09101"
+  why: "Shows that rebalancing a rare class does not improve a logistic model and spoils its probabilities."
+  problem: |-
+    When one outcome is rare, a classifier with a threshold of one half almost never predicts it. A widespread remedy is to resample the data until the classes are equal. In medicine the output is a *risk* that patients and doctors act on, so what does resampling do to it?
+  idea: |-
+    Compare ordinary logistic regression with dropping common cases, copying rare ones and inventing rare ones (a method called SMOTE), on simulated data and on a cancer-diagnosis dataset. Judge them on ranking, on the chosen threshold and on whether the probabilities are true.
+  impact: |-
+    Resampling did not rank patients any better, and it overestimated risk badly. Its gain in catching rare cases could be had exactly by moving the threshold on the untouched model. It is a good reference when somebody asks why you did not balance the classes.
+  read: |-
+    The abstract and the calibration plots, which show predicted against actual risk. They make the argument on their own.
+  tracks: [ai]
+
 greenblatt-2024:
   title: "Alignment faking in large language models"
   authors: "Greenblatt, Denison, Wright, and others"
@@ -2237,6 +2358,23 @@ greff-2015:
     None of the variants beat the standard LSTM by a meaningful margin, which settled a good deal of debate. Removing the forget gate or the output activation hurt on every task. The paper is also a model of how to compare architectures fairly.
   read: |-
     The summary of findings in the conclusion, then the figure that shows performance for each variant on each task.
+  tracks: [ai]
+
+grinsztajn-2022:
+  title: "Why Do Tree-Based Models Still Outperform Deep Learning on Typical Tabular Data?"
+  authors: "Grinsztajn, Oyallon, Varoquaux"
+  year: 2022
+  venue: "NeurIPS Datasets and Benchmarks"
+  url: "https://arxiv.org/abs/2207.08815"
+  why: "Does more than rank the models: it changes the data step by step to find out what trees are good at."
+  problem: |-
+    Deep learning had taken over images, text and sound, yet on ordinary tables of about ten thousand rows boosted trees kept winning, even against networks with far more tuning. Nobody had a tested explanation.
+  idea: |-
+    Alter the tables and watch the gap. Smooth out the target, and trees lose their lead: they are good at jumps, and networks are biased towards smooth functions. Add useless columns, and networks suffer more. Mix the columns together by rotating the data, and the ranking flips, because trees rely on each column having its own meaning.
+  impact: |-
+    It turned "use boosted trees" from folklore into something with reasons, and gave designers of tabular networks a list of what to fix. Later networks have closed much of the gap by attacking those three points.
+  read: |-
+    Section 5, which has the three experiments. The figure of a tree's and a network's decision boundaries on the same data shows the smoothness problem at a glance.
   tracks: [ai]
 
 gu-2023:
@@ -2430,6 +2568,23 @@ holtzman-2019:
     Top-p became a parameter of essentially every language-model API, usually next to temperature. The paper's larger effect was on how people think: it separated the model from the decoding method, and showed that the quality of generated text depends on both.
   read: |-
     Sections 1 to 3. Figure 1 sets beam search and pure sampling side by side on the same prompt, one looping and one rambling, and is the fastest way to see the problem. The plot of per-token probability for human text against beam search carries the central argument.
+  tracks: [ai]
+
+holzmuller-2024:
+  title: "Better by Default: Strong Pre-Tuned MLPs and Boosted Trees on Tabular Data"
+  authors: "Holzmüller, Grinsztajn, Steinwart"
+  year: 2024
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2407.04491"
+  why: "Tunes the default settings of a plain network over more than a hundred tables, then checks them on ninety others."
+  problem: |-
+    On tables, boosted trees work well straight out of the box and neural networks need hours of tuning. Most people do not have the hours, so they compare tuned trees with an untuned network and conclude that networks do not work.
+  idea: |-
+    Do the tuning once, for everybody. The authors searched for settings that do well on average over 118 training datasets and then tested them on 90 separate ones. The result, RealMLP, is an ordinary network with three hidden layers of 256. The gains come from around it: how numbers are scaled and encoded, a schedule for the learning rate, and light regularisation. The same treatment gives better defaults for boosted trees.
+  impact: |-
+    With default settings only, RealMLP is competitive with boosted trees on medium-sized tables, and it is a standard entry in later comparisons. For a reader choosing layers it is a tested starting point, where most advice is habit.
+  read: |-
+    The section that builds RealMLP one trick at a time, with the figure that shows what each is worth. Notice how little of the gain comes from the shape.
   tracks: [ai]
 
 hu-2021:
@@ -3237,6 +3392,23 @@ leviathan-2022:
     Section 2 is the method and is short. Algorithm 1 is the thing to study, with the worked five-token example on this page next to it. Section 3 is the analysis of how much time is saved, readable if you are comfortable with expected values.
   tracks: [ai]
 
+levy-2015:
+  title: "Improving Distributional Similarity with Lessons Learned from Word Embeddings"
+  authors: "Levy, Goldberg, Dagan"
+  year: 2015
+  venue: "TACL"
+  url: "https://aclanthology.org/Q15-1016/"
+  why: "Gives old counting methods the same settings as word2vec, and most of word2vec's lead disappears."
+  problem: |-
+    Neural word vectors were beating counting methods in every comparison, and the usual conclusion was that prediction is better than counting. But word2vec also came with a handful of design choices that were rarely mentioned.
+  idea: |-
+    List those choices, such as how much nearby words count, how rare words are dropped and how context counts are smoothed, and carry each one over to the counting methods. Then tune every method over the same settings.
+  impact: |-
+    With equal settings no method won everywhere, and tuning often gained more than switching method or adding data. It is a model of how to test a claimed improvement, and it is why the 0.75 smoothing is now applied to counts too.
+  read: |-
+    The section that lists the settings, and the practical recommendations at the end.
+  tracks: [ai]
+
 lewis-2020:
   title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
   authors: "Lewis, Perez, Piktus, and others"
@@ -3308,6 +3480,25 @@ minsky-1969:
     The book was taken to show that neural networks were a dead end, and funding and interest moved to symbolic AI. The reading was harsher than the mathematics. The authors knew that networks with hidden layers are not bound by these limits. What they doubted was that anyone would find a way to train them. That method, backpropagation, became widely known in 1986, and it is the next page.
   read: |-
     This is a mathematics book and few people need to read it now. The introduction, and the 1988 expanded edition's epilogue in which the authors answer their critics, give the argument and the history. What is worth keeping is the habit of mind: before asking whether a model has learned something, ask whether it can represent it at all.
+  tracks: [ai]
+
+nakkiran-2019:
+  title: "Deep Double Descent: Where Bigger Models and More Data Hurt"
+  authors: "Nakkiran, Kaplun, Bansal, Yang, Barak, Sutskever"
+  year: 2019
+  venue: "ICLR, 2020 (arXiv 2019)"
+  url: "https://arxiv.org/abs/1912.02292"
+  why: "Shows test error falling, rising and falling again as a network grows, which explains why both 'bigger overfits' and 'bigger is better' looked true."
+  problem: |-
+    Statistics courses teach that a model with too many parameters memorises its data and does worse on new examples. Deep-learning practice was that larger networks simply did better. Both sides had experiments to point to.
+  idea: |-
+    They are describing two ends of one curve. The bad place is the middle: a model *just* large enough to fit every training example. It has only one way to do that and must contort itself around every wrong label. A larger model has many ways to fit the same points, and training tends to land on a smooth one. So test error falls, peaks around the size at which training error first reaches zero, and falls again.
+
+    The same peak appears if you train one large model for longer and longer. Near it, *more* data can hurt, because it moves the peak onto your model.
+  impact: |-
+    It made "is my model too big?" a question to test and not to assume. The peak is tallest when labels are noisy, and the authors report that stopping early removes most of it. That is why many practitioners never see it.
+  read: |-
+    Section 1 and Figure 1, then the figure that varies the amount of label noise. The formal definition of model complexity can be skimmed.
   tracks: [ai]
 
 nie-2025:
@@ -3661,6 +3852,25 @@ shazeer-2017:
     Sections 1 to 4 are the design, and they read easily once you have worked through this page. Table 6 is the experiment with balancing on and off. Appendix E lists the words that individual experts responded to, which is the best cure for imagining experts as subject specialists.
   tracks: [ai]
 
+shazeer-2020:
+  title: "GLU Variants Improve Transformer"
+  authors: "Noam Shazeer"
+  year: 2020
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2002.05202"
+  why: "Five pages that put SwiGLU into almost every current language model."
+  problem: |-
+    Half of a transformer's computation goes into a plain two-layer network in each block. Its activation had moved from ReLU to GELU to Swish with little to show for it. Was there a better design for the same number of parameters?
+  idea: |-
+    Compute two weighted sums of the input in place of one, bend one of them, and multiply the two. One acts as a gate on the other. The third matrix would make the comparison unfair, so the hidden width is cut to two thirds.
+
+    At equal size, ReLU, GELU and Swish finished within 0.006 of each other in loss. The gated versions were about 0.04 better.
+  impact: |-
+    SwiGLU became the default in LLaMA and most open models since. The paper is just as useful as an example of honest reporting. It ends: "We offer no explanation as to why these architectures seem to work; we attribute their success, as all else, to divine benevolence."
+  read: |-
+    All of it. Table 1 is the result.
+  tracks: [ai]
+
 silver-2016:
   title: "Mastering the game of Go with deep neural networks and tree search"
   authors: "Silver, Huang, Maddison, and others"
@@ -3760,6 +3970,23 @@ sutton-2019:
     All of it. It takes five minutes. Then ask where it might be wrong, since the essay is an argument from history and not a proof.
   tracks: [ai]
 
+telgarsky-2016:
+  title: "Benefits of Depth in Neural Networks"
+  authors: "Matus Telgarsky"
+  year: 2016
+  venue: "COLT"
+  url: "https://arxiv.org/abs/1602.04485"
+  why: "A proof that some functions are cheap for a deep network and exponentially expensive for a shallow one."
+  problem: |-
+    A network with one hidden layer can approximate any reasonable function if it is wide enough. So why bother with depth? People had good results with deep networks and no proof that depth itself was the reason.
+  idea: |-
+    Take a function that folds the line from 0 to 1 in half, like a tent: up, then down. Two or three ReLU neurons can compute it. Now apply it to its own output. Each application doubles the number of teeth, so a stack of layers with a fixed width produces a zigzag with exponentially many. A shallow network can only add its bends together one at a time, so it needs an exponential number of neurons to draw the same zigzag.
+  impact: |-
+    It gave the folding picture of depth a solid base, and it is the standard citation for "depth helps". Be careful with what it promises. The zigzag was built to be hard for shallow networks, and real data need not look like it.
+  read: |-
+    The introduction and the construction of the zigzag function. Draw the tent map applied twice, then three times, on paper. The general versions of the theorem are for specialists.
+  tracks: [ai]
+
 templeton-2024:
   title: "Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet"
   authors: "Templeton, Conerly, Marcus, and others"
@@ -3817,6 +4044,25 @@ wang-2022:
     A short paper. The method is one paragraph and one figure near the start. The experiments are tables of the same comparison on different datasets, and can be skimmed.
   tracks: [ai]
 
+wang-2026:
+  title: "DepthBench: Measuring How Residual Connections Enable More Computational Depth"
+  authors: "Wang, Huang, Kang, González-Martínez, Liu, Liu"
+  year: 2026
+  venue: "arXiv preprint"
+  url: "https://arxiv.org/abs/2609.32534"
+  why: "Asks whether extra depth helps a language model at a fixed size, with the learning rate tuned separately for each design."
+  problem: |-
+    By 2025 there were many fixes for language models whose later layers do little, each tested in its own setup, often against a baseline that had not been tuned as carefully. Nobody could say which of them made depth worth having.
+  idea: |-
+    Put them on one bench. Hold the number of parameters at about 400 million, trade width for depth, and search the learning rate for every architecture. Then see whether the loss goes down as the model gets deeper and narrower.
+
+    With the standard residual connection it went slightly *up*, from 2.759 at 16 layers to 2.782 at 32. With two newer connections, which let a layer choose among earlier layers' outputs or carry several running totals, it went down.
+  impact: |-
+    It changes the question from "how deep?" to "what carries the signal through the depth?". Treat it as recent and small in scale: at 1.6 billion parameters one of the two gains was no longer clear, and the preprint is a few months old.
+  read: |-
+    The setup, for how a fair comparison is arranged, and the table of loss against depth for each architecture.
+  tracks: [ai]
+
 wei-2022:
   title: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
   authors: "Wei, Wang, Schuurmans, and others"
@@ -3835,6 +4081,91 @@ wei-2022:
     It turned "reasoning" from something a model had or lacked into something you could draw out, and it showed the effect grows with model size: Section 3.2 calls it "an emergent ability of model scale", and small models got worse. Every reasoning model since is a trained version of this prompt. "Let's think step by step" comes from a follow-up paper that dropped even the examples.
   read: |-
     Figure 1 is the whole idea in one picture: the same question answered wrongly without the steps and correctly with them. Then read Section 3.3 for the controls, which is the part most summaries leave out.
+  tracks: [ai]
+
+wightman-2021:
+  title: "ResNet Strikes Back: An Improved Training Procedure in timm"
+  authors: "Wightman, Touvron, Jégou"
+  year: 2021
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2110.00476"
+  why: "The same 2015 network gains five points on ImageNet from a better training recipe alone."
+  problem: |-
+    New vision networks were reported against ResNet-50's score of 75.3%, from the original recipe. The new networks also used six years of better training habits. How much of the gain was the network?
+  idea: |-
+    Leave the network alone and give it a modern recipe: more epochs, a different optimiser, stronger augmentation, mixed images and a changed loss. Tune the recipe for this network, and repeat with many seeds to see how much is luck.
+  impact: |-
+    ResNet-50 reached 80.4%, level with several networks that had been published as improvements on it. Across 100 seeds the scores spread by about 0.1 points, which tells you which claimed gains are real. The recipe became the default baseline in a widely used library.
+  read: |-
+    Table 2 for the recipes side by side, and the section on seeds.
+  tracks: [ai]
+
+wortsman-2023:
+  title: "Small-Scale Proxies for Large-Scale Transformer Training Instabilities"
+  authors: "Wortsman, Liu, Xiao, Everett, Alemi, Adlam, Co-Reyes, Gur, Kumar, Novak, Pennington, Sohl-Dickstein, Xu, Lee, Gilmer, Kornblith"
+  year: 2023
+  venue: "ICLR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2309.14322"
+  why: "Reproduces the crashes of very large training runs in small models, and tests the cures there."
+  problem: |-
+    Teams training the largest transformers reported losses that suddenly blew up, with settings that were safe at smaller sizes. Nobody without a huge cluster could study it.
+  idea: |-
+    Raise the learning rate on a small model, and the same failures appear. Two are examined. Attention scores grow until softmax is all or nothing, and output logits drift away from zero. Normalising the queries and keys cures the first. A small penalty on the logits, or weight decay, cures the second.
+  impact: |-
+    Query-key normalisation became common in later large models. The method matters as much: measure how the final loss changes as the learning rate is varied, and call a design better if it forgives a wider range. The authors also show that some failures can be predicted from their early growth before they hit.
+  read: |-
+    Section 3.1, on the two instabilities. The plots of final loss against learning rate, one line per model size, are the format to copy for your own work.
+  tracks: [ai]
+
+wu-2021:
+  title: "Rethinking \"Batch\" in BatchNorm"
+  authors: "Wu, Johnson"
+  year: 2021
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2105.07576"
+  why: "A catalogue of the ways batch normalisation goes wrong without an error message."
+  problem: |-
+    Batch normalisation makes each example's result depend on the others in its batch while training, and on stored averages afterwards. No other common layer behaves like that, and many mysterious failures in vision come from it.
+  idea: |-
+    Treat "which batch?" as a choice to be made on purpose: over which examples the averages are taken, in training and in testing. The authors go through the cases, from batches that are too small, to stored averages that lag behind, to data from two sources mixed in one layer, and measure each.
+  impact: |-
+    It is the reference to open when a vision model does well in training and badly in evaluation. It also explains the standard advice to freeze these layers when fine-tuning a detector on small batches.
+  read: |-
+    Look up your symptom in the headings and read that section. The introduction explains the vocabulary.
+  tracks: [ai]
+
+xiong-2020:
+  title: "On Layer Normalization in the Transformer Architecture"
+  authors: "Xiong, Yang, He, Zheng, Zheng, Xing, Zhang, Lan, Wang, Liu"
+  year: 2020
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2002.04745"
+  why: "Explains why the original transformer needed its learning-rate warm-up, and why moving one operation removes the need."
+  problem: |-
+    The original transformer trained only if the learning rate climbed slowly from zero. The length of that climb was a sensitive setting, it slowed training, and there was no explanation for it.
+  idea: |-
+    Look at the gradients before any training. With normalisation *after* each addition, those near the output are large, and a normal first step is far too big. With normalisation on the *input* of each sub-layer, they shrink as the model gets deeper, and the first step is safe.
+  impact: |-
+    On a translation task the post-norm model without warm-up scored 8.45 where a working model scores about 34. The pre-norm model did not need the warm-up. Pre-norm is now standard in large language models. Most still warm up briefly, because it is cheap insurance.
+  read: |-
+    Section 3 up to the statement of the main result, and Figure 1, which shows the two layouts side by side.
+  tracks: [ai]
+
+yang-2022:
+  title: "Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer"
+  authors: "Yang, Hu, Babuschkin, Sidor, Liu, Farhi, Ryder, Pachocki, Chen, Gao"
+  year: 2022
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2203.03466"
+  why: "µP: tune the learning rate on a small network and use it unchanged on one a hundred times larger."
+  problem: |-
+    A model that costs millions to train once cannot be trained forty times to find a learning rate. People tuned small models and guessed, because under the usual setup the best learning rate falls as the network gets wider.
+  idea: |-
+    It moves because the usual starting weights keep each layer's *output* the same size at any width, and do nothing about the size of each layer's *update*. In a wide layer thousands of small weight changes add up, and one step moves the output too far. µP sets the starting spread and the learning rate of each kind of layer by its width, so that one step changes every layer's output by about the same amount however wide it is. The best settings then stay put.
+  impact: |-
+    The authors tuned a 40-million-parameter model, moved the settings to one of 6.7 billion, and beat the published GPT-3 of that size, with tuning costing about 7% of the final run. Tuning small and transferring is now ordinary practice in large training runs, with later work covering depth, batch size and training length.
+  read: |-
+    Sections 1 to 3, and Figure 1: loss against learning rate at several widths, before and after. The table of scaling rules is what you would implement. The theory is in the earlier papers of the series and is not needed to use it.
   tracks: [ai]
 
 yao-2022:
@@ -3891,4 +4222,55 @@ nvidia-2026:
     The report documents a 25-trillion-token run with this recipe. It gives you a diagnostic to add to a smaller trial. The result depends on both the hardware and the choices about where to keep higher precision.
   read: |-
     Start with Table 3 in section 2.2. Read Figure 6 alongside the discussion of zero gradients.
+  tracks: [ai]
+
+yu-2025:
+  title: "DAPO: An Open-Source LLM Reinforcement Learning System at Scale"
+  authors: "Yu, Zhang, Zhu, and colleagues at ByteDance Seed and Tsinghua University"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2503.14476"
+  why: "Publishes the practical details that reports on reasoning models leave out, with the gain from each."
+  problem: |-
+    DeepSeek-R1 described its method, and teams that tried to repeat it got much weaker results. Something in the details was missing. The authors' own first attempt reached 30 on a competition mathematics benchmark.
+  idea: |-
+    Fix one failure at a time. Variety collapses, so allow unlikely choices to grow faster. Groups of attempts that are all right or all wrong teach nothing, so throw them out and sample more. Long answers counted less per token, so weigh every token equally. Cut-off answers were punished at random, so handle length explicitly.
+  impact: |-
+    Together the changes took the same base model from 30 to 50, with a table showing the step from each. Code, data and model were released, which made it a common base for later work.
+  read: |-
+    Section 3, where each trick is introduced by the failure it repairs, and the table that adds them one by one.
+  tracks: [ai]
+
+zaremba-2014:
+  title: "Recurrent Neural Network Regularization"
+  authors: "Zaremba, Sutskever, Vinyals"
+  year: 2014
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/1409.2329"
+  why: "Shows where to put dropout in an LSTM: between layers, never along time."
+  problem: |-
+    Dropout was the standard cure for overfitting and it made recurrent networks worse. So people kept their LSTMs small, which limited what they could do.
+  idea: |-
+    An LSTM has two kinds of connection. Some go up, from the input through the layers. Others go along, from one time step to the next. Noise on the second kind is applied again at each step, so the memory is damaged a hundred times over a long sentence. Put dropout only on the first kind. Information then meets it a fixed number of times, however long the sequence is.
+  impact: |-
+    Larger LSTMs became trainable. On a standard language-modelling test the perplexity fell from 114.5 without dropout to 78.4 with a large regularised model. The recipe was the default in most LSTM work that followed.
+  read: |-
+    All of it is short. Figure 2 shows which arrows get dropout, and Section 4.1 lists complete settings for three sizes.
+  tracks: [ai]
+
+zhai-2023:
+  title: "Sigmoid Loss for Language Image Pre-Training"
+  authors: "Zhai, Mustafa, Kolesnikov, Beyer"
+  year: 2023
+  venue: "ICCV"
+  url: "https://arxiv.org/abs/2303.15343"
+  why: "SigLIP. Replaces CLIP's softmax with a yes-or-no question for each pair, so large batches are no longer essential."
+  problem: |-
+    CLIP's loss compares each image with every caption in the batch. Quality depended on enormous batches spread over many machines, all of which had to exchange their results at every step.
+  idea: |-
+    Treat every image and caption as its own question: do these two belong together? That is logistic regression on their similarity, with no sum over the batch. Almost every pair is a "no", which would swamp the first steps, so a learned bias starts at −10 and the model begins by saying no to everything.
+  impact: |-
+    It matches or beats the softmax version at the same batch size, needs less memory, and gains little beyond a batch of about 32,000. The SigLIP encoders became a common choice for giving language models eyes.
+  read: |-
+    Section 3 has the loss in a few lines of pseudocode. Then the figure of accuracy against batch size.
   tracks: [ai]

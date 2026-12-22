@@ -2,12 +2,14 @@
 title: "Clustering and PCA"
 description: "Two tools for data with no labels: k-means groups similar points, and PCA finds the few directions along which the data actually varies."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/learning-from-data/
   - /ai/math/rank-and-svd/
 next:
   - /ai/neural-networks/embeddings/
+papers:
+  - arthur-2007
 ---
 
 ## The problem
@@ -275,6 +277,116 @@ first two directions keep 99.9% of the spread
 ```
 
 k-means recovers the three centres the data was generated around, about (0, 0), (2, 3) and (4, 0), with exactly 50 points in each cluster. The PCA lines say that the four-column data really has two dimensions: the first direction carries 68.2% of the spread, the second 31.8%, and the last two nothing. Together the first two keep 99.9%, so you could store two numbers per row instead of four and lose almost nothing.
+
+## Training it in practice
+
+There are no labels, so nothing tells you that a run went wrong. You have to build that check yourself.
+
+### Two runs give different clusters
+
+K-means settles in the nearest valley from wherever it starts. Put two starting centres in one group and they may share it for ever, while another centre covers two groups. On six groups that anyone could circle by eye:
+
+```text
+1. 200 runs on six clear groups
+   random start: right 59% of the time, worst total 2.7 times the best
+   k-means++   : right 82% of the time, worst total 2.7 times the best
+```
+
+A single random start fails four times in ten, and it never tells you. The repair has two parts. **k-means++** picks starting centres one at a time, favouring points far from those already chosen, which spreads them out. The idea is from {% include paper.html id="arthur-2007" compact=true %}, and it is the default in scikit-learn. It still fails sometimes, so also run it ten times and keep the run with the smallest total distance.
+
+### How many clusters?
+
+Total distance cannot tell you, because it always falls as `k` grows. Ask instead whether the clusters are *real*: would different data have given the same ones? Split the data in half, cluster each half, and check how often the two answers agree on which points belong together:
+
+```text
+2. How many groups?
+   k=2: total distance   4780, two halves agree 0.67
+   k=3: total distance   3068, two halves agree 0.61
+   k=4: total distance   2146, two halves agree 0.51
+   k=5: total distance   1314, two halves agree 0.56
+   k=6: total distance    564, two halves agree 0.97
+   k=7: total distance    515, two halves agree 0.84
+   k=8: total distance    480, two halves agree 0.75
+   k=9: total distance    445, two halves agree 0.67
+```
+
+The total keeps falling after 6, but the halves stop agreeing. With 7 centres, some group must be cut in two, and each half of the data cuts a different one.
+
+Real data is rarely this clean. If no `k` stands out, that is a finding: the data may be a continuous cloud with no groups in it. Then choose `k` for the use, such as "we can write five email campaigns", and do not claim that you discovered five kinds of customer.
+
+### One cluster takes nearly everything
+
+Check the scaling first: one column in large units decides everything. Next look for a few extreme points holding centres of their own, and set them aside. If groups differ greatly in size or are long and thin, k-means is the wrong tool, because it assumes round groups of similar spread.
+
+### PCA's first direction is boring
+
+If the first direction is simply "the column with the biggest numbers", you forgot to standardise. If it is "everything is larger", as in overall brightness of a photo, that is real but uninformative: look at the directions after it. To decide how many to keep when PCA feeds another model, treat the number as a setting and use the validation score.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""k-means is only as good as its starting centres. Measure how often it fails, and fix it."""
+import numpy as np
+
+def nearest(X: np.ndarray, centres: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    d = ((X[:, None] - centres[None]) ** 2).sum(axis=2)
+    return d.argmin(axis=1), d.min(axis=1)
+
+def random_start(X: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
+    return X[rng.choice(len(X), k, replace=False)]
+
+def plus_plus(X: np.ndarray, k: int, rng: np.random.Generator) -> np.ndarray:
+    """k-means++: pick each new centre with a chance proportional to its squared distance from those chosen."""
+    centres = [X[rng.integers(len(X))]]
+    while len(centres) < k:
+        _, d = nearest(X, np.array(centres))
+        centres.append(X[rng.choice(len(X), p=d / d.sum())])
+    return np.array(centres)
+
+def kmeans(X: np.ndarray, k: int, start, rng: np.random.Generator) -> tuple[np.ndarray, float]:
+    centres = start(X, k, rng)
+    for _ in range(50):
+        label, _ = nearest(X, centres)
+        centres = np.array([X[label == c].mean(axis=0) if (label == c).any() else centres[c] for c in range(k)])
+    label, d = nearest(X, centres)
+    return label, d.sum()
+
+def agreement(X: np.ndarray, k: int, rng: np.random.Generator) -> float:
+    """Cluster two random halves; how often do they agree on which points belong together?"""
+    scores = []
+    for _ in range(10):
+        halves, answers = np.array_split(rng.permutation(len(X)), 2), []
+        for half in halves:
+            label, _ = min((kmeans(X[half], k, plus_plus, rng) for _ in range(5)), key=lambda r: r[1])
+            centres = np.array([X[half][label == c].mean(axis=0) for c in range(k)])
+            who, _ = nearest(X, centres)
+            answers.append(who[:, None] == who[None])
+        both, either = (answers[0] & answers[1]).sum(), (answers[0] | answers[1]).sum()
+        scores.append(both / either)
+    return float(np.mean(scores))
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    corners = np.array([[x, y] for x in (0, 6, 12) for y in (0, 6)])
+    X = np.concatenate([c + rng.normal(0, 1, (50, 2)) for c in corners])
+
+    print("1. 200 runs on six clear groups")
+    for name, start in (("random start", random_start), ("k-means++", plus_plus)):
+        totals = np.array([kmeans(X, 6, start, rng)[1] for _ in range(200)])
+        good = np.mean(totals < 1.05 * totals.min())
+        print(f"   {name:12s}: right {good:3.0%} of the time, worst total {totals.max() / totals.min():.1f} times the best")
+
+    print("2. How many groups?")
+    for k in (2, 3, 4, 5, 6, 7, 8, 9):
+        total = min(kmeans(X, k, plus_plus, rng)[1] for _ in range(10))
+        print(f"   k={k}: total distance {total:6.0f}, two halves agree {agreement(X, k, rng):.2f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

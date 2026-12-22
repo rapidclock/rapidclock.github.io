@@ -2,13 +2,14 @@
 title: "Fine-Tuning and LoRA"
 description: "When prompting is not enough, you can change the weights. See why full fine-tuning is heavy, what it means for a change to be low-rank, and how LoRA trains 0.4% of the numbers for the same result. Build it, and find where it stops working."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
   - /ai/math/rank-and-svd/
 next:
   - /ai/frontier/efficient-inference/
 papers:
+  - biderman-2024
   - hu-2021
 ---
 
@@ -352,6 +353,99 @@ trained numbers: full 4096, LoRA 256 (6.2%)
 one 4096 x 4096 matrix at rank 8: 65,536 instead of 16,777,216 (0.39%)
 merged matrix has the original shape: (64, 64)
 ```
+
+## Training it in practice
+
+Real fine-tuning sets are small and contain mistakes. So the question is not only "did it learn the habit?" but "what else did it change?". The program gives a layer a new habit made of four rules. It has 100 examples to learn from, all slightly wrong:
+
+```text
+LoRA, rank 1       habit learned  44%   unwanted change  1.43
+LoRA, rank 2       habit learned  70%   unwanted change  1.47
+LoRA, rank 4       habit learned 103%   unwanted change  1.00
+LoRA, rank 8       habit learned 104%   unwanted change  2.90
+LoRA, rank 16      habit learned 104%   unwanted change  5.43
+LoRA, rank 64      habit learned 104%   unwanted change 10.48
+full fine-tuning   habit learned 104%   unwanted change 10.48
+learning rate, rank 4
+  0.0005           habit learned  22%   unwanted change  0.68
+  0.005            habit learned  93%   unwanted change  0.83
+  0.05             habit learned 103%   unwanted change  1.00
+  0.5              habit learned nan%   unwanted change   nan
+```
+
+### Which rank?
+
+Below 4 there is no room for the habit. From 4 up it is learned completely, and everything after that is damage: the extra directions have nothing to learn but the mistakes in the examples. At rank 64, LoRA does exactly what full fine-tuning does. The limit you put up with to save memory turns out to protect the model.
+
+You do not know the right rank in advance. Start at 8 or 16. Raise it if the *training* loss stays high. If the training loss is low and new examples are poor, a lower rank, fewer passes or better data will help. {% include paper.html id="biderman-2024" compact=true %} measured the same trade on real models: LoRA learned less than full fine-tuning on code and maths, and forgot less of everything else.
+
+### The other settings
+
+- **Learning rate.** Too low looks like "LoRA does not work", as the last lines show. LoRA wants a *higher* rate than full fine-tuning, around ten times higher in the careful tests of [LoRA Without Regret](https://thinkingmachines.ai/blog/lora/) (2025). Around 0.0002 with Adam is a normal first try.
+- **Which layers.** Early recipes adapted only the attention matrices. The same study found that this falls clearly behind, and that the MLPs matter most. Adapt all of them.
+- **Alpha.** Libraries multiply the adapter by `alpha / rank`. It is a second learning rate under another name. Set it to the rank or twice the rank, leave it alone, and tune the rate.
+- **Passes over the data.** One to three. Beyond that, the model starts to recite your examples.
+
+### What usually goes wrong
+
+**The model got worse at everything else.** Keep a small fixed test of ordinary questions and run it before and after. Mixing in some general instruction data, a tenth or more, holds the old skills in place.
+
+**It learned the format wrong.** The chat template in training must match the one in use, down to the last space and line break. Print one training example as raw text and compare it with one real request.
+
+**It never stops talking.** The end-of-reply token was missing from the examples, or the loss skipped it.
+
+**It learned to write the user's messages.** Count the loss only on the assistant's words.
+
+**The gains disappear in use.** Two hundred examples checked by hand beat ten thousand scraped ones. Read fifty at random before each run. The model will copy whatever they have in common, including what you did not notice.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Full fine-tuning against LoRA when examples are few and noisy, as they usually are."""
+import numpy as np
+
+D = 64                                                             # the layer maps 64 numbers to 64
+
+def tune(W: np.ndarray, X: np.ndarray, Y: np.ndarray, rank: int, rng: np.random.Generator,
+         rate: float, steps: int = 1500) -> np.ndarray:
+    """Return the change to W. rank 0 means full fine-tuning."""
+    full, A, B = np.zeros((D, D)), rng.normal(0, 0.1, (max(rank, 1), D)), np.zeros((D, max(rank, 1)))
+    for _ in range(steps):
+        change = B @ A if rank else full
+        grad = 2 * ((W + change) @ X.T - Y.T) @ X / len(X)
+        if not np.isfinite(grad).all():
+            return np.full((D, D), np.nan)
+        if rank:
+            A, B = A - rate * B.T @ grad, B - rate * grad @ A.T
+        else:
+            full = full - rate * grad
+    return B @ A if rank else full
+
+def main() -> None:
+    np.seterr(all="ignore")
+    rng = np.random.default_rng(0)
+    W = rng.normal(0, 1, (D, D)) / np.sqrt(D)                      # the pretrained layer
+    needed = rng.normal(0, 1, (D, 4)) @ rng.normal(0, 1, (4, D)) / D   # the new habit: four rules
+    X = rng.normal(0, 1, (100, D))                                 # only 100 examples...
+    Y = X @ (W + needed).T + rng.normal(0, 0.3, (100, D))          # ...with mistakes in them
+
+    def report(name: str, change: np.ndarray) -> None:
+        learned = np.sum(change * needed) / np.sum(needed ** 2)    # how much of the habit is there
+        damage = np.sum((change - learned * needed) ** 2)          # everything else that moved
+        print(f"{name:18s} habit learned {learned:4.0%}   unwanted change {damage:5.2f}")
+
+    for rank in (1, 2, 4, 8, 16, 64, 0):
+        report(f"LoRA, rank {rank}" if rank else "full fine-tuning", tune(W, X, Y, rank, rng, rate=0.05))
+    print("learning rate, rank 4")
+    for rate in (0.0005, 0.005, 0.05, 0.5):
+        report(f"  {rate}", tune(W, X, Y, 4, rng, rate))
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

@@ -2,11 +2,13 @@
 title: "Decision Trees and Random Forests"
 description: "A decision tree learns a flowchart of yes-or-no questions. One tree overfits; a few hundred trees, each trained a little differently and asked to vote, make one of the most reliable models there is."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/learning-from-data/
 papers:
   - breiman-2001
+  - erickson-2025
+  - grinsztajn-2022
 ---
 
 ## The problem
@@ -371,6 +373,93 @@ forest of 50   train=1.00 test=0.83
 ```
 
 The depth-2 tree is too coarse: two thirds right on both sets. The deep tree scores 100% on its training rows and 71% on new ones, because with 10% of labels flipped at random it has grown leaves around noise. The forest of 50 deep trees also scores 100% on training, yet 83% on the test rows. Each tree overfits in its own way, and the vote cancels most of it out. Change the 50 in `range(50)` to 1, 5 and 200 and watch where the gain flattens.
+
+## Training it in practice
+
+### A forest needs almost no tuning
+
+Add trees until the validation score stops moving. More trees never overfit, they only cost time. If the forest does overfit, raise the smallest number of rows allowed in a leaf. The one other setting worth trying is how many columns each question may choose from: fewer makes the trees more different and each one worse. A forest with defaults is a fine first model for that reason.
+
+### Boosting does need tuning, and one setting matters most
+
+Boosted trees *can* overfit, because every new tree chases what is left over, and in the end what is left over is noise. Two settings control it, and they have to be chosen together. The **boosting learning rate** scales down each new tree's contribution. The number of rounds says how many trees to add:
+
+```text
+error that no model can remove: 0.25
+rate  1.0: best error 0.617 after   4 trees, 0.710 after 300
+rate  0.3: best error 0.391 after  41 trees, 0.421 after 300
+rate  0.1: best error 0.408 after 280 trees, 0.416 after 600
+rate 0.03: best error 0.406 after 930 trees, 0.408 after 1000
+```
+
+At rate 1.0 each tree fixes its errors completely, and after four trees the model is already fitting noise. At 0.3 it takes 41 trees and the result is far better. Below that, nothing more is gained here and the bill grows. The number of trees that is right at one rate is wrong at every other.
+
+So do not search over the number of trees. Fix the rate at 0.05 to 0.1, allow thousands of rounds, and use early stopping: quit when the validation error has not improved for 50. Then tune the size of each tree (depth 4 to 8), and the share of rows and columns each tree sees. Lower the rate at the very end if the last fraction of a per cent is worth the time.
+
+### Trees or a neural network?
+
+For years the honest answer for tables was trees. {% include paper.html id="grinsztajn-2022" compact=true %} looked into why, and found three habits of tables that suit them. Useless columns hurt networks and are ignored by trees. The target often jumps, and networks prefer smooth curves. And each column means something by itself, which a tree respects because it splits one column at a time.
+
+The gap has narrowed. {% include paper.html id="erickson-2025" compact=true %}, a benchmark that is kept up to date, finds boosted trees still strong, neural networks level with them once tuned and averaged, and pretrained table models ahead on small datasets. Its most useful finding for you: whatever the model, averaging several beats tuning one. Start with boosted trees. If accuracy matters more than simplicity, average in a network.
+
+### The score is too good
+
+A tree finds a leak faster than any other model. Look at which features the model relies on. If one column does nearly all the work, ask whether you would really have it at prediction time.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Boosting: the learning rate and the number of trees are one decision, not two."""
+import numpy as np
+
+def grow(X: np.ndarray, r: np.ndarray, depth: int) -> tuple | float:
+    """A small regression tree: each split removes as much squared error as it can."""
+    if depth == 0 or len(r) < 10:
+        return r.mean()
+    best = (0.0, 0, 0.0)
+    for j in range(X.shape[1]):
+        order = np.argsort(X[:, j])
+        left, n = np.cumsum(r[order])[4:-5], np.arange(5, len(r) - 4)
+        gain = left ** 2 / n + (r.sum() - left) ** 2 / (len(r) - n)
+        k = np.argmax(gain)
+        if gain[k] > best[0]:
+            best = (gain[k], j, X[order[k + 4], j])
+    _, j, cut = best
+    side = X[:, j] <= cut
+    if side.all() or not side.any():
+        return r.mean()
+    return j, cut, grow(X[side], r[side], depth - 1), grow(X[~side], r[~side], depth - 1)
+
+def predict(tree: tuple | float, X: np.ndarray) -> np.ndarray:
+    if not isinstance(tree, tuple):
+        return np.full(len(X), tree)
+    j, cut, low, high = tree
+    return np.where(X[:, j] <= cut, predict(low, X), predict(high, X))
+
+def table(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    X = rng.uniform(-1, 1, (n, 5))                                   # two of the five columns are noise
+    return X, np.sin(4 * X[:, 0]) + 2 * X[:, 1] * X[:, 2] + rng.normal(0, 0.5, n)
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    (X, y), (X_val, y_val) = table(500, rng), table(2000, rng)
+    print("error that no model can remove: 0.25")
+    for rate, rounds in ((1.0, 300), (0.3, 300), (0.1, 600), (0.03, 1000)):
+        fitted, guess, errors = np.zeros(len(y)), np.zeros(len(y_val)), []
+        for _ in range(rounds):
+            tree = grow(X, y - fitted, depth=3)                      # fit what is still wrong
+            fitted += rate * predict(tree, X)
+            guess += rate * predict(tree, X_val)
+            errors.append(np.mean((guess - y_val) ** 2))
+        best = int(np.argmin(errors))
+        print(f"rate {rate:4}: best error {errors[best]:.3f} after {best + 1:3d} trees, {errors[-1]:.3f} after {rounds}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

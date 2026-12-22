@@ -2,7 +2,7 @@
 title: "The Transformer"
 description: "Attention plus five supporting parts makes the architecture that runs modern AI. Add the parts one at a time, each to fix something that breaks without it, walk a sentence through one block, and stack twenty-four of them."
 level: Intermediate
-time: 25 min
+time: 30 min
 prereqs:
   - /ai/transformers/attention/
   - /ai/neural-networks/backpropagation/
@@ -15,6 +15,8 @@ next:
   - /ai/frontier/interpretability-and-safety/
 papers:
   - vaswani-2017
+  - wortsman-2023
+  - xiong-2020
 ---
 
 ## The problem
@@ -401,6 +403,46 @@ order ignored without positions: True | with positions: False
 24 blocks, residual False: last token still resembles its input +0.09, tokens 3 and 4 resemble each other +1.00
 parameters in this block: 3,072
 ```
+
+## Training it in practice
+
+A transformer is easy to write and, at size, touchy to train. Most of what people learned is about keeping one thing healthy: the residual stream.
+
+### Leave out the normalisation and it stops learning
+
+The model from [Build a GPT](/ai/transformers/build-a-gpt/), stretched to 16 blocks and trained for 200 steps:
+
+| Where layer normalisation goes | Loss on unseen text |
+| --- | --- |
+| Nowhere | 0.73 |
+| After each addition, as in 2017 (**post-norm**) | 0.18 |
+| On each sub-layer's input, as in this page's block (**pre-norm**) | 0.23 |
+
+Without normalisation the model is stuck at guessing common letters. Both placements work here, and post-norm is even slightly ahead. So why does nearly every large model use pre-norm?
+
+Because this model is tiny. In {% include paper.html id="xiong-2020" compact=true %}, a full-sized translation model with post-norm failed completely unless the learning rate was raised slowly from zero at the start, a **warm-up**. With pre-norm it trained without one. In post-norm, every signal has to pass through a normalisation in every block, and early in training the gradients near the output are very large. In pre-norm there is a clean path from top to bottom.
+
+Two lessons, then. Use pre-norm and a warm-up. And do not trust a small experiment to reveal a problem that only appears at size.
+
+### The sum grows with depth
+
+Each block adds two notes to the stream. A hundred blocks add 200, so the stream grows and each new note matters less. GPT-2's fix is one line: divide the starting weights of each sub-layer's *last* matrix by `sqrt(2 × number of blocks)`. Then the total has the same size at any depth. If you change the depth of a model, change this too.
+
+### The loss was fine for days, then jumped
+
+Two parts can run away slowly. Attention scores can grow until softmax puts everything on one token and passes back no gradient. And the logits can drift upwards together, since softmax ignores a number added to all of them. {% include paper.html id="wortsman-2023" compact=true %} showed that both appear in *small* models too if you raise the learning rate, which makes them cheap to study. The common repairs are to normalise the queries and keys before their dot product (**QK-norm**), to clip the gradient, and to warm up for longer.
+
+### Choosing the shape
+
+You rarely start from a blank page. Copy the shape of a published model near your size and change little.
+
+- **Width and depth** grow together. Real models have a width about 100 times the number of blocks: Llama 3 8B has 32 blocks and a width of 4,096. The optimum is flat, so this is a budget question more than a quality one. [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/) has the evidence and what is still disputed.
+- **Heads**: keep each head at 64 to 128 numbers and let the count follow from the width.
+- **The MLP** is 4 times the width with ReLU or GELU, and about 2.7 times with SwiGLU, which has a third matrix.
+- **Context length** is set by the use. Attention's cost grows with its square, so do not pay for what your data does not contain.
+- **Round numbers.** Widths that divide by 64 or 128 run faster on GPUs. Padding the vocabulary up to such a number is a free speed-up.
+
+If you must choose between a larger model and more data, [GPT-1, 2 and 3](/ai/llms/gpt-1-2-3/) covers the scaling laws.
 
 ## Where it shows up
 

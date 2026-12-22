@@ -2,7 +2,7 @@
 title: "Reasoning Models"
 description: "A transformer does a fixed amount of work per token, and hard problems need more. See why writing out steps fixes that, train a network that fails in one pass and succeeds step by step, and learn the dial this gives you: how long to think."
 level: Advanced
-time: 26 min
+time: 31 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
   - /ai/transformers/sampling/
@@ -12,6 +12,7 @@ papers:
   - guo-2025
   - wang-2022
   - wei-2022
+  - yu-2025
 ---
 
 ## The problem
@@ -410,6 +411,94 @@ attempts   p=0.60   p=0.75   p=0.45
       41   0.903    1.000    0.259
 with a checker, p=0.10: 1 attempts 10%  5 attempts 41%  15 attempts 79%  41 attempts 99%
 ```
+
+## Training it in practice
+
+The recipe in Step 6 sounds simple: reward the right answers. Two things stop it from working, and both can be seen in a small program.
+
+```text
+1. Share of problems that teach anything, with 8 tries each
+   model solves it  0.1% of the time:   1%
+   model solves it  1.0% of the time:   8%
+   model solves it 10.0% of the time:  57%
+   model solves it 50.0% of the time:  99%
+   model solves it 90.0% of the time:  57%
+   model solves it 99.0% of the time:   8%
+2. Eight approaches: the favourite works 60% of the time, a rare one 90%
+   variety bonus    0: better way found in  45% of runs, solves 74%
+   variety bonus 0.003: better way found in  70% of runs, solves 81%
+   variety bonus 0.01: better way found in  90% of runs, solves 87%
+   variety bonus 0.03: better way found in 100% of runs, solves 90%
+   variety bonus  0.1: better way found in 100% of runs, solves 88%
+```
+
+### Most problems teach nothing
+
+The model tries each problem several times, and each attempt is compared with the group's average. If all eight attempts fail, none is better than the average. If all eight succeed, the same. The update is exactly zero, and you paid for eight long chains of thought.
+
+So **difficulty is the main dial**. A problem the model solves one time in a hundred gives a signal in 8% of cases, and one it solves half the time gives a signal nearly always. Practitioners measure the solve rate of every problem first, drop those at 0% and 100%, and keep feeding in harder ones as the model improves. {% include paper.html id="yu-2025" compact=true %} built this into training by discarding groups that all agree. Of the changes it reports, that one was worth the most: from 42 to 50 on a competition benchmark.
+
+If nearly everything is too hard, reinforcement learning cannot begin at all. Use a better starting model, or show it worked solutions first.
+
+### It stops exploring
+
+In the second experiment one approach works 60% of the time and the model already likes it. Another works 90% of the time and is hardly ever tried. With no help, over half the runs settle on the worse one: it is rewarded often, so it grows, so the better one is tried even less. When nothing is left but the favourite, no reward can bring the alternative back. This is **entropy collapse**, entropy being the measure of variety from [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/).
+
+A small bonus for variety fixes it here, and too large a bonus starts to cost accuracy again. Other levers are more attempts per problem, a higher sampling temperature, and limits on how far one update may push. Plot the entropy during training. If it falls quickly in the first tenth of the run, stop and change something.
+
+### It found a way to be right without solving the problem
+
+A checker is a judge too. Models have learned to print the expected value, to edit the tests, and to list several answers in the hope that one is accepted. Read the *highest-scoring* attempts by hand, regularly. Keep a second, stricter check that is never used as a reward, and look for the two drifting apart. Your checker's mistakes matter as well: if it rejects `1/2` when the key says `0.5`, it teaches the model not to simplify.
+
+### The chains only get longer
+
+Length often rises along with accuracy, and then without it. Cap the length, and treat an attempt that was cut off with care: scoring it as wrong teaches haste, and ignoring it teaches rambling. Track accuracy *per token spent*.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Learning from right and wrong attempts: when is there a signal, and why does variety run out?"""
+import numpy as np
+
+def softmax(z: np.ndarray) -> np.ndarray:
+    e = np.exp(z - z.max())
+    return e / e.sum()
+
+def practise(works: np.ndarray, bonus: float, seed: int, rounds: int = 1500, tries: int = 16, rate: float = 2.0) -> np.ndarray:
+    """A model chooses among ways to attack a problem; ways that beat the group's average become likelier."""
+    rng = np.random.default_rng(seed)
+    z = np.array([4.0, 0, 0, 0, 0, 0, 0, 0])                       # pre-training left it with a favourite
+    for _ in range(rounds):
+        p = softmax(z)
+        way = rng.choice(len(z), tries, p=p)
+        reward = (rng.random(tries) < works[way]).astype(float)
+        advantage = reward - reward.mean()                         # all right or all wrong: exactly zero
+        step = np.zeros(len(z))
+        np.add.at(step, way, advantage)
+        step = step / tries - advantage.mean() * p
+        step -= bonus * p * (np.log(p) + np.sum(-p * np.log(p)))   # push back towards variety
+        z += rate * step
+    return softmax(z)
+
+def main() -> None:
+    print("1. Share of problems that teach anything, with 8 tries each")
+    for chance in (0.001, 0.01, 0.1, 0.5, 0.9, 0.99):
+        mixed = 1 - chance ** 8 - (1 - chance) ** 8
+        print(f"   model solves it {chance:5.1%} of the time: {mixed:4.0%}")
+
+    print("2. Eight approaches: the favourite works 60% of the time, a rare one 90%")
+    works = np.array([0.6, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.9])
+    for bonus in (0, 0.003, 0.01, 0.03, 0.1):
+        ends = np.array([practise(works, bonus, seed) for seed in range(20)])
+        found = np.mean(ends[:, 7] > 0.5)
+        print(f"   variety bonus {bonus:4}: better way found in {found:4.0%} of runs, solves {np.mean(ends @ works):.0%}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

@@ -2,7 +2,7 @@
 title: "LSTM and GRU"
 description: "A plain recurrent network rewrites its whole memory at every step, so it forgets. Give the memory gates that decide what to keep, write and reveal, build the two classic designs by hand, and test all three on a task that needs remembering."
 level: Intermediate
-time: 25 min
+time: 30 min
 prereqs:
   - /ai/neural-networks/recurrent-networks/
 next:
@@ -13,6 +13,7 @@ papers:
   - greff-2015
   - hochreiter-1997
   - jozefowicz-2015
+  - zaremba-2014
 ---
 
 ## The problem
@@ -661,6 +662,36 @@ LSTM      weights for 32 hidden units: 6272
 ```
 
 The first three lines are the proof the code is right: for each cell, the backward pass agrees with a slope measured by nudging each weight, to within about one part in a hundred million. Then the memory task: the network sees a symbol, then N steps of noise, and must report the symbol at the end. Over 5 steps all three cells solve it every time. Over 30 steps the plain RNN succeeds in only one run of three (13% accuracy is chance level for this task's eight symbols), while GRU and LSTM succeed every time. The last lines are the price: with 32 hidden units, the GRU has three times the plain cell's weights and the LSTM four times, because each gate is a small layer of its own.
+
+## Training it in practice
+
+### One starting value decides whether it remembers
+
+A new LSTM often fails at exactly what it was chosen for. Look at how its forget gate begins. With a bias of 0 the gate starts at 0.5, so the cell keeps half its content at every step. After 30 steps, `0.5³⁰` is a billionth. The gradient fades the same way, and the network cannot discover that remembering would help.
+
+Start the bias higher and the gate starts open. This is the page's program on the 30-step test with the line `= 3.0` changed, three runs each, at three learning rates. Guessing scores 12%:
+
+| Forget bias | Kept per step, at first | Rate 0.001 | Rate 0.005 | Rate 0.02 |
+| --- | --- | --- | --- | --- |
+| 0 | 50% | 15, 9, 13% | 13, 9, 12% | 11, 10, 11% |
+| 1 | 73% | 26, 100, 24% | 25, 26, 26% | 9, 11, 11% |
+| 3 | 95% | 100, 100, 100% | 100, 100, 100% | 95, 100, 100% |
+
+No learning rate rescues a bias of 0, and a bias of 3 forgives all three. {% include paper.html id="jozefowicz-2015" compact=true %} recommended a bias of 1 after testing thousands of variations, and that is the usual default. If your links are long, go higher: aim for a gate that keeps most of its content over the distance you need. Check your library, because several start at 0.
+
+### What to tune, in order
+
+{% include paper.html id="greff-2015" compact=true %} trained 5,400 LSTMs with random settings and measured what mattered. The learning rate explained most of the variation, and the best one was much the same for small networks and large. That is useful: find it on a small network, then grow. The size of the hidden state came second, with steady but shrinking gains. Momentum hardly mattered.
+
+A common starting point is one or two layers of 128 to 512 units, Adam at 0.001, the gradient clipped to a length of 1, and the forget bias at 1 or more.
+
+### It memorises
+
+Recurrent networks overfit quickly, and ordinary dropout made them worse. Random holes in the memory at every step add up to forgetting. {% include paper.html id="zaremba-2014" compact=true %} found the fix: apply dropout to what flows *upwards*, from input to layer and from layer to layer, and never to what flows *along time*. A later refinement uses the same random holes for the entire sequence.
+
+### It trains slowly, on mixed lengths
+
+Each step waits for the one before, so long sequences cannot be made parallel. Put sequences of similar length in the same batch, or most of the work is spent on padding. And make sure that the loss ignores the padding, and that you read the memory at each sequence's true last step. Reading it after the padding is one of the most common LSTM bugs, and it only makes the results a bit worse.
 
 ## Where it shows up
 
