@@ -466,7 +466,7 @@ if __name__ == "__main__":
 ## Where it shows up
 
 - **Nuclear and particle physics**, where it began. Codes such as MCNP and Geant4 follow individual particles through matter; they design reactors and radiation shielding, plan radiotherapy doses, and simulate the detectors at CERN.
-- **Finance.** A derivative's price is an expected value over many possible futures, and a bank's risk figure is a percentile of simulated losses ([Project: Pricing Options](/ai/monte-carlo/project-option-pricing/)).
+- **Finance.** A derivative's price is an expected value over many possible futures, and a bank's risk figure is a percentile of simulated losses ([Project: Pricing an Option](/ai/monte-carlo/project-option-pricing/)).
 - **Film and game rendering.** A pixel's colour is an integral over every path light could take to the camera. Path tracers estimate it by following random paths, which is why a render is grainy until enough samples have been averaged.
 - **Engineering and planning.** Schedules, costs, capacity and reliability, each with dozens of uncertain inputs ([Simulating a System](/ai/monte-carlo/simulating-systems/)).
 - **Forecasting.** Weather services run an ensemble of simulations from slightly different starting conditions, and "70% chance of rain" is roughly the share of runs in which it rained. Election forecasters simulate the election tens of thousands of times.

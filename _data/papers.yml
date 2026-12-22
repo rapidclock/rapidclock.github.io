@@ -5868,3 +5868,61 @@ mohamed-2020:
   read: |-
     Long, and well organised. Sections 1 to 3 set up the problem and its uses. Read Section 4 for the score function and Section 5 for the pathwise estimator, which correspond to this page, and the comparison of variances in Section 3's examples. Section 7 on control variates repays the effort once you are using these methods.
   tracks: [ai]
+
+black-scholes-1973:
+  title: "The Pricing of Options and Corporate Liabilities"
+  authors: "Fischer Black, Myron Scholes"
+  year: 1973
+  venue: "Journal of Political Economy"
+  url: "https://doi.org/10.1086/260062"
+  tier: landmark
+  why: "Showed that an option can be reproduced by trading the share itself, so its price follows from the absence of free profit and does not depend on the share's expected return."
+  problem: |-
+    Options had been traded for centuries and nobody could say what one was worth. Every earlier formula needed inputs no one could measure: the share's expected return, and a discount rate reflecting how much investors disliked the option's risk. Two analysts with different opinions about the share got different prices, with no way to settle the matter.
+  idea: |-
+    Hold the option together with an opposing position in the share, sized so that a small move in the share changes the two by equal and opposite amounts. For that instant the combination has no risk. A riskless position must earn the riskless interest rate, or there would be free money. Keep adjusting the share position as the price moves, and that one requirement fixes the option's price at every moment as the solution of an equation.
+
+    Solving it for a call gives a formula in five quantities: the share price, the strike, the time to maturity, the interest rate and the share's volatility. The share's expected return does not appear, and neither does anyone's attitude to risk. Of the five, only volatility is not directly observable.
+  impact: |-
+    The paper appeared a month after the first organised options exchange opened in Chicago, and traders were soon carrying calculators programmed with the formula. It created the modern derivatives industry and the profession of quantitative finance. Robert Merton, who gave the argument its rigorous form the same year, shared the 1997 Nobel prize in economics with Scholes. Every option-pricing simulation, including this project's, rests on the same hedging argument: simulate with the riskless growth rate, and discount at it.
+  read: |-
+    The derivation in the first half is short and readable with this page as background. The second half applies the idea to valuing a company's shares and debt, and can be skipped. The paper's assumptions, listed on its second page, are exactly the ways the model fails in practice: constant volatility, continuous trading and no trading costs.
+  tracks: [ai]
+
+boyle-1977:
+  title: "Options: A Monte Carlo Approach"
+  authors: "Phelim P. Boyle"
+  year: 1977
+  venue: "Journal of Financial Economics"
+  url: "https://doi.org/10.1016/0304-405X(77)90005-8"
+  why: "The first use of Monte Carlo simulation to price options, with antithetic and control variates from the start."
+  problem: |-
+    Four years after Black and Scholes, exact formulas existed for the simplest contracts and numerical solutions of the pricing equation for a few more. Contracts that paid dividends at fixed dates, or depended on the path the price took, or assumed a different process for the share, each needed a new piece of mathematics, and for many none was available.
+  idea: |-
+    The hedging argument implies that an option's price is its expected payoff when the share is assumed to grow at the riskless rate, discounted at that rate. An expected value can be estimated by simulation: generate many price paths under that assumption, compute the payoff on each, average and discount. The method does not care how complicated the payoff or the process is, as long as paths can be generated.
+
+    The paper prices a European call on a share paying dividends, reports the standard error alongside each estimate, and shows that the plain method is too slow to be practical. It then applies two variance-reduction techniques: antithetic variates, and a control variate using the price of a similar option with a known formula. The control variate reduces the error enough to make the method competitive.
+  impact: |-
+    It opened the route by which most complex derivatives are priced today. As contracts came to depend on many assets and on whole paths, the grid methods that competed with it in 1977 became unusable and simulation became the default. The paper's pattern, simulate under the riskless rate and control with a related contract that has a formula, is still how it is done.
+  read: |-
+    Fifteen pages and very clear. Section 2 states the method, Section 3 gives the variance-reduction techniques, and the tables show their effect. Reading it after this project, almost nothing will be unfamiliar.
+  tracks: [ai]
+
+kemna-vorst-1990:
+  title: "A Pricing Method for Options Based on Average Asset Values"
+  authors: "A. G. Z. Kemna, A. C. F. Vorst"
+  year: 1990
+  venue: "Journal of Banking & Finance"
+  url: "https://doi.org/10.1016/0378-4266(90)90039-5"
+  why: "Priced average-price options by simulation with the geometric-average option as control variate, the textbook example of a near-perfect control."
+  problem: |-
+    Options on the average price of an asset over a period had become common, particularly on commodities and currencies, where a buyer's exposure is to the average price paid over many purchases, and where an average is harder to manipulate than a single closing price. The arithmetic average of prices in the standard model has no tractable distribution, so there was no formula, and plain simulation needed a great many paths.
+  idea: |-
+    Two results. First, an exact formula for an option on the *geometric* average. A product of log-normal prices is log-normal, so the geometric average has a known distribution and the option on it can be priced in the manner of Black and Scholes.
+
+    Second, use that option as a control variate when simulating the arithmetic one. On any path the two averages are very close, so the two payoffs are almost perfectly correlated, and the known price of the geometric option corrects nearly all of the sampling error in the arithmetic one. The paper reports standard errors reduced by large factors. It also proves that the arithmetic option is always worth at least as much as the geometric one, since an arithmetic average is never below a geometric average.
+  impact: |-
+    The construction is the standard illustration of control variates in every text on computational finance, and it remains the practical way to price arithmetic Asian options by simulation. It is also a model for finding controls in general: look for a slightly altered problem that can be solved exactly.
+  read: |-
+    Short. Section 2 derives the geometric formula for an average taken continuously in time. This project uses the version for an average over a fixed set of dates, which follows by the same reasoning. Section 3 has the simulation results.
+  tracks: [ai]

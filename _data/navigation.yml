@@ -290,6 +290,8 @@
       url: /ai/monte-carlo/reinforcement-learning/
     - title: Gradients Through Randomness
       url: /ai/monte-carlo/monte-carlo-gradients/
+    - title: "Project: Pricing an Option"
+      url: /ai/monte-carlo/project-option-pricing/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
