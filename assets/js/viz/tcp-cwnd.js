@@ -87,7 +87,7 @@ export default {
       v.hist.push({ w, rtt, lost });
       const said = s.after(lost, rtt);
       const text = said || (p.who === "small" ? "Ten packets, and then it waits for the answers. The cable is mostly empty." : lost ? `It sends 120, whatever happens. ${lost} of them are thrown away and have to be sent again.` : "It sends 120, whatever happens. The queue never gets empty, so everybody waits.");
-      if (r < 14 || r % 3 === 0 || lost) rec.snap(`${lost ? `${lost} packets did not fit. ` : ""}${text}`, { vars: { window: w, "round trip": `${Math.round(rtt)} ms`, "cable used so far": `${Math.min(100, Math.round((good / time) * (TRIP / CABLE) * 100))} %` } });
+      if (r < 14 || r % 3 === 0 || lost) rec.snap(`${lost ? `${lost} packets did not fit. ` : ""}${text}`, { panels: [{ label: "Round trip", value: `${Math.round(rtt)} ms` }, { label: "Cable used so far", value: `${Math.min(100, Math.round((good / time) * (TRIP / CABLE) * 100))} %` }] });
     }
     return { state: {}, frames: rec.frames };
   },

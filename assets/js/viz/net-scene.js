@@ -1,10 +1,12 @@
 // Small networks with something moving through them. The stories are data, in
-// net-scenes.js: a map (nodes, links, boxes) and a list of steps. Each step
+// net-scenes.js and net-scenes-machines.js: a map (nodes, links, boxes) and a list of steps. Each step
 // may move packets, show the packet's layers, show one device's table, and
 // change how a device or a cable looks.
 import { Recorder, trimLine } from "./engine.js";
-import { SCENES } from "./net-scenes.js";
+import { SCENES as WIRES } from "./net-scenes.js";
+import { MACHINES } from "./net-scenes-machines.js";
 
+const SCENES = { ...WIRES, ...MACHINES };
 const W = 780;
 
 const key = (a, b) => [a, b].sort().join("~");

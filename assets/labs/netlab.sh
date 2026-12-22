@@ -195,6 +195,7 @@ $TTL 86400
 example.          IN SOA a.nic.example. hostmaster.example. 2026120101 1800 900 604800 900
 example.          IN NS  a.nic.example.
 a.nic.example.    IN A   192.0.2.102
+a.root.example.   IN A   192.0.2.101
 harbor.example.   IN NS  ns1.harbor.example.
 ns1.harbor.example. IN A 192.0.2.103
 Z
