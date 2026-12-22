@@ -12,6 +12,7 @@ papers:
   - dosovitskiy-2020
   - ho-2020
   - radford-2021
+  - zhai-2023
 ---
 
 ## The problem
@@ -479,6 +480,41 @@ from noise, in 50 steps: [0. 1. 1. 0.]
 300 samples land on the three training images [ 91  98 111] times
 from noise, in one jump: [0.66 0.67 0.34 0.33]
 ```
+
+## Training it in practice
+
+### The temperature decides what the model learns
+
+`temperature` divides every similarity before softmax. It looks like a detail. Change it in the complete program, and test on photos of the combinations it trained on and on those it never saw:
+
+| Temperature | Final loss | Trained combinations | New combinations |
+| --- | --- | --- | --- |
+| 0.01 | 0.08 | 86% | 68% |
+| 0.03 | 0.03 | 99% | 75% |
+| 0.1 | 0.02 | 100% | 100% |
+| 0.3 | 0.38 | 100% | 100% |
+| 1.0 | 1.59 | 100% | 100% |
+
+Look at the first and the last row. The lowest temperatures reach a near-zero loss and generalise worst. A cold softmax cares only about the single closest wrong caption. Once each photo is a hair closer to its own caption, there is nothing left to learn, and the space is poorly arranged. At 1.0 the loss *cannot* get near zero, because similarities only run from −1 to 1, and yet the matching is perfect.
+
+So a contrastive loss may only be compared between runs with the same temperature and the same batch size. Judge the model by a matching test. In practice the temperature is learned along with the weights, starting near 0.07, with a limit so that it cannot become too cold.
+
+### The batch is the exam
+
+Each photo is compared with the other captions in its batch. With 12 pairs, that is a multiple-choice question with 12 options, and most wrong ones are easy. CLIP used batches of 32,768 to make the question hard. Few people can afford that, and there are two ways round it.
+
+- **Choose harder wrong answers.** Fill each batch with pairs that are easily confused. Beware of captions that are right for more than one photo: "a dog" fits many, and punishing the match teaches nonsense.
+- **Change the loss.** {% include paper.html id="zhai-2023" compact=true %} asks a yes-or-no question about each photo and caption separately, with a sigmoid in place of the softmax. Pairs no longer depend on the whole batch, so smaller batches work well. Start the bias strongly negative, since almost all pairs do not match. The paper found that a careless start here cost nine points of accuracy.
+
+### Do not train the encoders yourself
+
+Take published ones and fine-tune. When you connect an image encoder to a language model, freeze both at first and train only the small connector between them, as this page's Step 5 describes. Then unfreeze the language model at a low rate.
+
+If the finished model describes things that are not in the picture, test it with the image *removed*. If the answers barely change, it is answering from the text alone. The usual cause is training questions that can be answered without looking. Add questions whose answer depends on the picture, and some where the honest answer is "that is not visible".
+
+### Diffusion: the noise levels matter
+
+A denoiser trained mostly on lightly noised images draws fine detail and poor composition. One trained mostly on heavy noise does the reverse. So people change how often each level is practised, giving more weight to the middle, where the shape of the image is decided. If samples look washed out or oversaturated, check the noise schedule, and the strength of the prompt guidance, before the network.
 
 ## Where it shows up
 

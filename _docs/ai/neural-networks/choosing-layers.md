@@ -393,7 +393,7 @@ Accuracies may differ by a point on your machine. The pattern should not.
 - **Activation**: `3e-06` is the vanished gradient of the deep sigmoid network.
 - **Depth**: the winner changes from column to column.
 
-**Break it on purpose.** Change ReLU's gain from `2.0` to `0.2`, so that all starting weights are about three times too small. The two-layer network in the depth table still reaches 99% or better. The 16-layer network falls to 50% at all three rates, a coin flip. Each layer now shrinks the signal by the same factor, and sixteen factors multiply. Shallow networks forgive a bad start and deep ones do not.
+**Break it on purpose.** Change ReLU's gain from `2.0` to `0.2`, so that all starting weights are about three times too small. The two-layer network in the depth table still reaches 99% or better. The 16-layer network falls to 50% at all three rates, a coin flip. With skip connections it is unharmed, at 98% or better. Without them, each layer now shrinks the signal by the same factor, and sixteen factors multiply. Shallow networks forgive a bad start and deep ones do not.
 
 ### Take it further
 

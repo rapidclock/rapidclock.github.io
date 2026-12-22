@@ -657,6 +657,42 @@ the cow sleeps on the -> grass .
 
 The first line counts the model: 20 characters and 26,880 parameters. The loss checks are the two ends of training. At step 1 the loss is close to ln 20 = 3.00, the loss of a model that spreads its bets evenly over 20 characters, which is what small random weights do. After 600 steps it is below 0.2: most characters of these sentences are now near-certain. The last four lines are the real test. Each animal gets its own place, and the place depends on a word about fifteen characters back, which a model that only sees the previous character or two could never get right.
 
+## Training it in practice
+
+You have a model that trains in five seconds. That is a rare chance to find out what each setting does, because everything can be tried. Each row below changes one thing in the complete program. The model trains on 90% of the text. The loss is on the other 10%, and the last column counts how many of the four sentences it finishes correctly.
+
+| Change | Parameters | Loss on unseen text | Sentences right |
+| --- | --- | --- | --- |
+| None: width 32, 2 blocks, rate 0.003, 600 steps | 26,880 | 0.112 | 4 |
+| Rate 0.0003 | 26,880 | 0.329 | 3 |
+| Rate 0.001 | 26,880 | 0.135 | 4 |
+| Rate 0.01 | 26,880 | 0.115 | 4 |
+| Rate 0.03 | 26,880 | 0.889 | 0 |
+| Width 16 | 7,296 | 0.138 | 4 |
+| Width 64 | 102,912 | 0.116 | 4 |
+| 1 block | 14,592 | 0.117 | 3 |
+| 4 blocks | 51,456 | 0.117 | 4 |
+| Context of 8 characters | 26,112 | 0.264 | 1 |
+| 150 steps | 26,880 | 0.232 | 1 |
+
+### What the table teaches
+
+**The learning rate has a cliff.** From 0.001 to 0.01 hardly anything changes. At 0.03 the model is ruined. The best rate usually sits just below the cliff, so find the cliff first.
+
+**Size hardly matters once there is enough.** Four times the parameters gains nothing, because the text has no more to teach. If a bigger model does not lower the loss, look at the data.
+
+**The loss has a floor above zero.** Which animal comes next is random, and no model can know it. When several good runs all stop at the same loss, 0.11 here, that is the randomness in your data and not a fault.
+
+**No setting repairs missing information.** With a context of 8 characters, "dog" is out of sight when the model has to write "rug". The loss of 0.264 looks mediocre, not broken. The sentences show what is really wrong.
+
+**A slightly higher loss can hide a large failure.** One block scores 0.117 against 0.112, and gets a sentence wrong. Most characters are easy, and they drown the few that matter. Always test the thing you care about as well as the loss.
+
+### When you scale it up
+
+Read the first loss: it should be close to `ln(vocabulary)`, as Step 4 explained. Then make the model memorise one batch. If it cannot get close to zero on 16 pieces of text, there is a bug. The usual ones are targets that are not shifted by one, a mask that lets the model see the answer (the loss falls *suspiciously* fast) and gradients that were not reset between steps.
+
+After that, spend in this order: more and cleaner text, then a longer run, then a larger model. Do every search on the small model, and keep a written log of what you changed. [Model Pre-training](/ai/llms/model-pre-training/) continues from here, with batches, checkpoints and a run you can restart.
+
 ## Where it shows up
 
 - This is, structurally, **GPT-2**. Hugging Face's `GPT2Model` and nanoGPT have the same components in the same order.

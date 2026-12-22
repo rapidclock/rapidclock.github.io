@@ -7,6 +7,7 @@ prereqs:
   - /ai/neural-networks/backpropagation/
   - /ai/ml/learning-from-data/
 next:
+  - /ai/neural-networks/choosing-layers/
   - /ai/neural-networks/convolutional-networks/
 papers:
   - kingma-2014

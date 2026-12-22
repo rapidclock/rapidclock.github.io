@@ -85,6 +85,8 @@ Two numbers, read together, tell you what is wrong.
 
 A penalty on complexity is called **regularisation**. More data is the strongest cure of the three: with 1,000 points in place of 15, the degree-9 curve has no room to swing.
 
+Neural networks bend the "simpler model" advice. A very large one, stopped early, often does better on new data than a small one. [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/) shows it and explains why.
+
 ### Step 7: Three sets, not two
 
 One more trap. Suppose you try twenty variations of your model and keep the one with the best test score. You have now used the test set to make a choice, twenty times. The winner may simply be the one that got lucky on those particular test examples. You have overfitted to the test set, by hand.

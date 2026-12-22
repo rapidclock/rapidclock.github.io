@@ -1827,6 +1827,23 @@ bengio-2015:
     Section 2 for the argument, and the captioning table for the three-way comparison.
   tracks: [ai]
 
+biderman-2024:
+  title: "LoRA Learns Less and Forgets Less"
+  authors: "Biderman, Portes, Gonzalez Ortiz, Paul, Greengard, Jennings, King, Havens, Chiley, Frankle, Blakeney, Cunningham"
+  year: 2024
+  venue: "TMLR"
+  url: "https://arxiv.org/abs/2405.09673"
+  why: "Compares LoRA with full fine-tuning on hard material and measures both sides: what was learned and what was lost."
+  problem: |-
+    LoRA had been reported to match full fine-tuning. Those tests were mostly on easy tasks, and few of them checked what the model could no longer do.
+  idea: |-
+    Teach Llama 2 models programming and mathematics, with instruction data and with billions of tokens of raw text, using both methods and many settings. Test the new skill, and also test general abilities that the training never touched.
+  impact: |-
+    With low ranks, LoRA fell clearly short of full fine-tuning on the new skill and kept more of the old ones. On a coding test the best full run scored 0.263 and the best LoRA run 0.224. It makes the choice a trade: a limit on the change is also a brake on forgetting.
+  read: |-
+    The figures that plot learning against forgetting, with one curve per method. The appendix on settings is a useful starting point for your own runs.
+  tracks: [ai]
+
 breiman-2001:
   title: "Random Forests"
   authors: "Breiman"
@@ -2198,6 +2215,25 @@ frantar-2022:
     The whole 175 billion parameter model was processed in about four GPU hours, with no training. That put large open models within reach of a single graphics card, and 4-bit files became the normal way to distribute them. Later methods choose what to protect differently, and the frame is the same: a small calibration set, one layer at a time, minimise the change in the layer's output.
   read: |-
     Section 3 sets up the problem and Section 4 is the method. The maths is linear algebra and is easier to follow after the `quantize_compensated` function on this page, which is the same procedure without the speed-ups. Table 5 has the headline comparison.
+  tracks: [ai]
+
+gao-2022:
+  title: "Scaling Laws for Reward Model Overoptimization"
+  authors: "Gao, Schulman, Hilton"
+  year: 2022
+  venue: "ICML, 2023 (arXiv 2022)"
+  url: "https://arxiv.org/abs/2210.10760"
+  why: "Measures what happens when you optimise a language model against an imperfect judge for too long."
+  problem: |-
+    Everyone who trained against a learned judge had seen the score rise while the replies got worse. Nobody could say when it would happen, because measuring true quality means asking people again and again.
+  idea: |-
+    Let a large judge play the part of the people. Use its opinions to train smaller judges, optimise a model against a small one, and keep score with the large one. Now "true" quality can be measured at every moment for nothing.
+
+    The true score rises, peaks and falls as the model drifts from its starting point, along a curve simple enough to fit with a formula. Bigger judges and more comparisons move the peak further out.
+  impact: |-
+    It turned a folk warning into a curve you can plan with. With fewer than about 2,000 comparisons, a judge was barely better than chance. A penalty on drift worked much like stopping early.
+  read: |-
+    Section 1, and Figure 1, where solid and dashed curves show the true and the judged score coming apart.
   tracks: [ai]
 
 gao-2026:
@@ -3581,6 +3617,23 @@ wightman-2021:
     Table 2 for the recipes side by side, and the section on seeds.
   tracks: [ai]
 
+wortsman-2023:
+  title: "Small-Scale Proxies for Large-Scale Transformer Training Instabilities"
+  authors: "Wortsman, Liu, Xiao, Everett, Alemi, Adlam, Co-Reyes, Gur, Kumar, Novak, Pennington, Sohl-Dickstein, Xu, Lee, Gilmer, Kornblith"
+  year: 2023
+  venue: "ICLR, 2024 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2309.14322"
+  why: "Reproduces the crashes of very large training runs in small models, and tests the cures there."
+  problem: |-
+    Teams training the largest transformers reported losses that suddenly blew up, with settings that were safe at smaller sizes. Nobody without a huge cluster could study it.
+  idea: |-
+    Raise the learning rate on a small model, and the same failures appear. Two are examined. Attention scores grow until softmax is all or nothing, and output logits drift away from zero. Normalising the queries and keys cures the first. A small penalty on the logits, or weight decay, cures the second.
+  impact: |-
+    Query-key normalisation became common in later large models. The method matters as much: measure how the final loss changes as the learning rate is varied, and call a design better if it forgives a wider range. The authors also show that some failures can be predicted from their early growth before they hit.
+  read: |-
+    Section 3.1, on the two instabilities. The plots of final loss against learning rate, one line per model size, are the format to copy for your own work.
+  tracks: [ai]
+
 wu-2021:
   title: "Rethinking \"Batch\" in BatchNorm"
   authors: "Wu, Johnson"
@@ -3596,6 +3649,23 @@ wu-2021:
     It is the reference to open when a vision model does well in training and badly in evaluation. It also explains the standard advice to freeze these layers when fine-tuning a detector on small batches.
   read: |-
     Look up your symptom in the headings and read that section. The introduction explains the vocabulary.
+  tracks: [ai]
+
+xiong-2020:
+  title: "On Layer Normalization in the Transformer Architecture"
+  authors: "Xiong, Yang, He, Zheng, Zheng, Xing, Zhang, Lan, Wang, Liu"
+  year: 2020
+  venue: "ICML"
+  url: "https://arxiv.org/abs/2002.04745"
+  why: "Explains why the original transformer needed its learning-rate warm-up, and why moving one operation removes the need."
+  problem: |-
+    The original transformer trained only if the learning rate climbed slowly from zero. The length of that climb was a sensitive setting, it slowed training, and there was no explanation for it.
+  idea: |-
+    Look at the gradients before any training. With normalisation *after* each addition, those near the output are large, and a normal first step is far too big. With normalisation on the *input* of each sub-layer, they shrink as the model gets deeper, and the first step is safe.
+  impact: |-
+    On a translation task the post-norm model without warm-up scored 8.45 where a working model scores about 34. The pre-norm model did not need the warm-up. Pre-norm is now standard in large language models. Most still warm up briefly, because it is cheap insurance.
+  read: |-
+    Section 3 up to the statement of the main result, and Figure 1, which shows the two layouts side by side.
   tracks: [ai]
 
 yang-2022:
@@ -3671,6 +3741,23 @@ nvidia-2026:
     Start with Table 3 in section 2.2. Read Figure 6 alongside the discussion of zero gradients.
   tracks: [ai]
 
+yu-2025:
+  title: "DAPO: An Open-Source LLM Reinforcement Learning System at Scale"
+  authors: "Yu, Zhang, Zhu, and colleagues at ByteDance Seed and Tsinghua University"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2503.14476"
+  why: "Publishes the practical details that reports on reasoning models leave out, with the gain from each."
+  problem: |-
+    DeepSeek-R1 described its method, and teams that tried to repeat it got much weaker results. Something in the details was missing. The authors' own first attempt reached 30 on a competition mathematics benchmark.
+  idea: |-
+    Fix one failure at a time. Variety collapses, so allow unlikely choices to grow faster. Groups of attempts that are all right or all wrong teach nothing, so throw them out and sample more. Long answers counted less per token, so weigh every token equally. Cut-off answers were punished at random, so handle length explicitly.
+  impact: |-
+    Together the changes took the same base model from 30 to 50, with a table showing the step from each. Code, data and model were released, which made it a common base for later work.
+  read: |-
+    Section 3, where each trick is introduced by the failure it repairs, and the table that adds them one by one.
+  tracks: [ai]
+
 zaremba-2014:
   title: "Recurrent Neural Network Regularization"
   authors: "Zaremba, Sutskever, Vinyals"
@@ -3686,4 +3773,21 @@ zaremba-2014:
     Larger LSTMs became trainable. On a standard language-modelling test the perplexity fell from 114.5 without dropout to 78.4 with a large regularised model. The recipe was the default in most LSTM work that followed.
   read: |-
     All of it is short. Figure 2 shows which arrows get dropout, and Section 4.1 lists complete settings for three sizes.
+  tracks: [ai]
+
+zhai-2023:
+  title: "Sigmoid Loss for Language Image Pre-Training"
+  authors: "Zhai, Mustafa, Kolesnikov, Beyer"
+  year: 2023
+  venue: "ICCV"
+  url: "https://arxiv.org/abs/2303.15343"
+  why: "SigLIP. Replaces CLIP's softmax with a yes-or-no question for each pair, so large batches are no longer essential."
+  problem: |-
+    CLIP's loss compares each image with every caption in the batch. Quality depended on enormous batches spread over many machines, all of which had to exchange their results at every step.
+  idea: |-
+    Treat every image and caption as its own question: do these two belong together? That is logistic regression on their similarity, with no sum over the batch. Almost every pair is a "no", which would swamp the first steps, so a learned bias starts at −10 and the model begins by saying no to everything.
+  impact: |-
+    It matches or beats the softmax version at the same batch size, needs less memory, and gains little beyond a batch of about 32,000. The SigLIP encoders became a common choice for giving language models eyes.
+  read: |-
+    Section 3 has the loss in a few lines of pseudocode. Then the figure of accuracy against batch size.
   tracks: [ai]

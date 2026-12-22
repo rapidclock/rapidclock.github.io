@@ -96,6 +96,19 @@ Most concept pages also carry **What people get wrong**, straight after
 first read, each quoted in bold and corrected in a sentence or two. Write it
 from the mistakes the idea actually invites, not as a recap.
 
+Pages about training a model can also carry **Training it in practice**,
+between "In code" and "Where it shows up". Head each part with the symptom, in
+the reader's words ("It works for some seeds and not for others"). Then show it
+with measured numbers, say what causes it, and give the repair people use, with
+the paper that established it where there is one. Keep it to problems that
+belong to this technique: general advice lives in
+[Training in Practice](../_docs/ai/neural-networks/training-in-practice.md) and
+the choice of layers in
+[Choosing a Network's Layers](../_docs/ai/neural-networks/choosing-layers.md).
+If the numbers come from a separate program, put it at the end in a
+`<details class="check" markdown="1">` block. It needs a main guard, so CI runs
+it. If they come from changing the page's own program, say which line to change.
+
 #### Teaching the idea, not summarising it
 
 A summary states each fact once and moves on. It is accurate and nobody

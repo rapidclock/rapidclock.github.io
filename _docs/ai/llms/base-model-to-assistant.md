@@ -13,6 +13,7 @@ next:
 papers:
   - bai-2022
   - christiano-2017
+  - gao-2022
   - ouyang-2022
   - rafailov-2023
 ---
@@ -460,6 +461,84 @@ assistant, before -> after optimising against that judge:
   praises, then points out the bug    20% ->  68%
   praises and misses the bug          30% ->  29%
 ```
+
+## Training it in practice
+
+### The judge's score goes up and the replies get worse
+
+This is the central difficulty of the whole method, and it is easy to reproduce. Below, a judge learns from 3,000 comparisons between ordinary replies, and it is a good one: it picks the better of two replies 85% of the time. Its one blind spot is that warmth, length and confidence are welcome in moderation and spoil a reply in excess, while the judge has learned only "more is better". Now optimise against it, harder and harder:
+
+```text
+the judge picks the truly better of two ordinary replies 85% of the time
+push   drift from the start   judge's score   true score
+   0              0.0               0.01        -0.62
+ 0.5              0.1               0.51         0.04
+   1              0.5               1.00         0.58
+   2              1.9               1.94         1.14
+   3              4.0               2.78         0.64
+   4              6.1               3.38        -0.69
+   8              8.9               3.93        -3.48
+  16              9.2               3.97        -4.16
+```
+
+The judge's score only ever rises. The true quality rises, turns over and ends far below where it started. The judge was never wrong about *ordinary* replies. Optimisation goes looking for unusual ones, and finds those where the judge is wrong. This is **over-optimisation**, also called reward hacking. {% include paper.html id="gao-2022" compact=true %} measured it in language models and found the same curve, with a larger judge pushing the turning point further out.
+
+What people do about it:
+
+- **Watch something the judge does not control.** Have people, or a different and stronger model, compare samples from several points in training. Stop when *their* opinion turns, not when the score flattens.
+- **Watch the drift.** The distance from the starting model warns you before the quality falls. A stronger penalty on it (a larger `beta` in this page's program) buys safety for a little progress.
+- **Refresh the judge.** Collect new comparisons on the *current* model's replies and train the judge again. Its blind spots are where the assistant has just gone.
+- **Read the samples.** Replies that grow longer every week, that all open with the same phrase, or that praise every question are the usual first signs.
+
+### The demonstrations matter more than the algorithm
+
+A model copies what its examples have in common. If every demonstration is three paragraphs with a summary, so is every reply, including to "thanks". A few thousand varied, carefully checked examples usually beat a hundred thousand uneven ones. Include short answers, clarifying questions and "I don't know".
+
+### Which method should you use?
+
+Start with instruction tuning, and stop if it is good enough. If you then have pairs of better and worse replies, {% include paper.html id="rafailov-2023" compact=true %} (DPO) trains on them directly with no separate judge, and is simpler to keep stable. Its usual failure is that it learns the shallow difference between your pairs, most often length. Check that the preferred replies are not simply the longer ones. Full reinforcement learning is worth its trouble when you can produce fresh replies and score them reliably, above all when a program can check the answer ([Reasoning Models](/ai/frontier/reasoning-models/)).
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Push an assistant harder and harder against an imperfect judge, and watch the true quality."""
+import numpy as np
+
+TRAITS = 30
+
+def train_judge(replies: np.ndarray, true_score: np.ndarray, comparisons: int, rng: np.random.Generator) -> np.ndarray:
+    """Learn one weight per trait from noisy 'which of these two is better?' answers."""
+    a, b = rng.integers(0, len(replies), (2, comparisons))
+    first = rng.random(comparisons) < 1 / (1 + np.exp(true_score[b] - true_score[a]))
+    diff = np.where(first[:, None], replies[a] - replies[b], replies[b] - replies[a])
+    w = np.zeros(TRAITS)
+    for _ in range(500):
+        w += 0.3 * (diff * (1 / (1 + np.exp(diff @ w)))[:, None]).mean(axis=0) - 0.003 * w
+    return w
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    replies = rng.normal(0, 1, (20_000, TRAITS))                    # 20,000 possible replies, 30 traits each
+    useful, praise = replies[:, :6].sum(axis=1) * 0.4, replies[:, 6:9]
+    # Three traits, such as warmth or length, are welcome in moderation and spoil a reply in excess.
+    true_score = useful + np.sum(praise - np.maximum(0, praise - 0.5) ** 2, axis=1)
+    judge = replies @ train_judge(replies, true_score, 3000, rng)
+    judge /= judge.std()
+    agree = np.mean((judge[:10_000] > judge[10_000:]) == (true_score[:10_000] > true_score[10_000:]))
+    print(f"the judge picks the truly better of two ordinary replies {agree:.0%} of the time")
+    print("push   drift from the start   judge's score   true score")
+    for push in (0, 0.5, 1, 2, 3, 4, 8, 16):
+        p = np.exp(push * (judge - judge.max()))
+        p /= p.sum()
+        drift = np.sum(p * np.log(p * len(p) + 1e-300))
+        print(f"{push:4} {drift:16.1f} {p @ judge:18.2f} {p @ true_score:12.2f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

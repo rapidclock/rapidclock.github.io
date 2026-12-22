@@ -64,6 +64,9 @@
 - term: "attribution graphs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
+- term: "augmentation"
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Making altered copies of training examples, such as shifted or cropped images, whose answer stays the same."
 - term: "autoregressive"
   also: ["autoregressives"]
   home: /ai/transformers/language-models/
@@ -366,6 +369,9 @@
   also: ["entropies"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The average surprise of a probability distribution: how many bits, on average, it takes to say what happened."
+- term: "entropy collapse"
+  home: /ai/frontier/reasoning-models/
+  definition: "A model in reinforcement learning settling on one way of answering, so that nothing else is ever tried or rewarded."
 - term: "epoch"
   also: ["epochs"]
   home: /ai/neural-networks/training-in-practice/
@@ -523,6 +529,9 @@
 - term: "hinge loss"
   home: /ai/ml/support-vector-machines/
   definition: "A loss that is zero for points safely on the right side of the margin and grows the further a point is on the wrong side."
+- term: "Huber loss"
+  home: /ai/ml/linear-regression/
+  definition: "Squared error for small misses and plain distance for large ones, so that a few extreme rows cannot dominate."
 - term: "hybrid search"
   also: ["hybrid", "hybrid searchs"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -550,6 +559,9 @@
   also: ["joint-embedding predictive architectures"]
   home: /ai/frontier/beyond-the-transformer/
   definition: "A model trained to predict the representation of missing content, not the content itself."
+- term: "k-means++"
+  home: /ai/ml/clustering-and-pca/
+  definition: "A way to pick starting centres for k-means that spreads them out over the data."
 - term: "kernel"
   also: ["kernels"]
   home: /ai/ml/support-vector-machines/
@@ -726,6 +738,10 @@
   also: ["output gates"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much of the cell state is revealed as the hidden state."
+- term: "over-optimisation"
+  also: ["reward hacking", "reward over-optimisation"]
+  home: /ai/llms/base-model-to-assistant/
+  definition: "Pushing a model so hard against an imperfect measure that the measure rises while true quality falls."
 - term: "overfitting"
   also: ["overfittings"]
   home: /ai/ml/learning-from-data/
@@ -771,6 +787,12 @@
   also: ["positional encodings"]
   home: /ai/transformers/transformer-architecture/
   definition: "Information added to each token's vector saying where in the sequence it sits."
+- term: "post-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising after each addition to the residual stream, as in the original transformer."
+- term: "pre-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising the input of each sub-layer and leaving the residual stream itself untouched."
 - term: "precision"
   also: ["precisions"]
   home: /ai/ml/evaluating-models/
@@ -810,6 +832,9 @@
   also: ["prompt injections"]
   home: /ai/llms/tools-and-agents/
   definition: "Text inside a document or tool result that is written to be mistaken for instructions."
+- term: "QK-norm"
+  home: /ai/transformers/transformer-architecture/
+  definition: "Normalising queries and keys before their dot product so that attention scores cannot grow without limit."
 - term: "quantisation"
   also: ["quantisations"]
   home: /ai/frontier/efficient-inference/
@@ -1104,6 +1129,9 @@
   also: ["training sets"]
   home: /ai/ml/learning-from-data/
   definition: "The examples a model learns from."
+- term: "transfer learning"
+  home: /ai/neural-networks/convolutional-networks/
+  definition: "Starting from a network trained on a large general dataset and adapting it to a smaller, specific one."
 - term: "translation equivariance"
   also: ["translation equivariances"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1113,6 +1141,9 @@
   home: /ai/math/numpy/
   auto: false
   definition: "Swapping an array's rows and columns."
+- term: "truncated backpropagation through time"
+  home: /ai/neural-networks/recurrent-networks/
+  definition: "Cutting a long sequence into windows, passing the memory between them but not the gradients."
 - term: "underfitting"
   also: ["underfittings"]
   home: /ai/ml/learning-from-data/
@@ -1165,6 +1196,10 @@
   home: /ai/neural-networks/embeddings/
   auto: false
   definition: "The fixed list of words or tokens a model knows."
+- term: "warm-up"
+  also: ["warmup"]
+  home: /ai/transformers/transformer-architecture/
+  definition: "Raising the learning rate gradually from near zero over the first steps of training."
 - term: "weight decay"
   also: ["weight decays"]
   home: /ai/neural-networks/training-in-practice/
