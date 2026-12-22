@@ -12,44 +12,48 @@ prereqs:
 
 ## Why it matters
 
-After forty pages of mechanism, you need orientation: what is true of the field today, which of the things they learned are settled, and where to look next.
+You have spent forty pages on mechanism. Before you leave you need a map: what is true of the field today, which of the things you learned will still be true in five years, and where to go next.
+
+The hard part of keeping up is not the volume of news. It is knowing which news changes anything. This page gives you a way to sort it.
 
 ## The mental model
 
-Three layers, changing at different speeds:
+Sort everything you read into three layers that change at different speeds. The test is one question: *would this sentence still be true in two years?*
 
-- **Slow (the ideas).** Gradient descent, backpropagation, embeddings, attention, next-token prediction, scale. Sections 1 to 5. Unchanged since 2017 in essence.
-- **Medium (the recipe).** Pretrain, instruction-tune, add reasoning, tools and retrieval; serve with caches and quantization. Section 6 and [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) to [Efficient Inference](/ai/frontier/efficient-inference/). Changes over a few years.
-- **Fast (the scoreboard).** Which model leads which benchmark, at what price. Changes monthly. Never build an architecture decision on it.
+| Layer | What is in it | Changes | What to do with it |
+| --- | --- | --- | --- |
+| **The ideas** | Gradient descent, backpropagation, embeddings, attention, next-token prediction, scale. Sections 1 to 5 of this track. | Barely since 2017. | Learn it once, properly. It is what makes the rest readable. |
+| **The recipe** | Pretrain, tune into an assistant, add reasoning, tools and retrieval, serve with caches and quantization. Section 6 and the pages from [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) to [Efficient Inference](/ai/frontier/efficient-inference/). | Over a few years. | Revisit yearly. Design systems around it. |
+| **The scoreboard** | Which model leads which benchmark, at what price. | Monthly. | Look it up when you need it. Never build an architecture decision on it. |
+
+Most headlines are scoreboard. Most of what makes you good at this work is ideas and recipe. A new model that tops a leaderboard changes which API you call. It rarely changes how you should build.
 
 ## Where things stand
 
-<!-- callout-dated -->
-
+<div class="callout callout-dated" markdown="1">
 **As of December 2026.**
 
-**Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (DeepSeek, Alibaba's Qwen, Moonshot's Kimi, Zhipu's GLM) and from Mistral. Public trackers recorded the top benchmark position changing hands about ten times in eighteen months; no lab holds a durable lead.
+**Who.** Frontier closed models come from OpenAI (GPT-6 family), Anthropic (Claude 5 family: Fable, Opus, Sonnet, Haiku), Google (Gemini 4 family), with Meta (Muse) and xAI (Grok) also shipping. Leading open-weight models come largely from Chinese labs (DeepSeek, Alibaba's Qwen, Moonshot's Kimi, Zhipu's GLM) and from Mistral. The top position on public benchmarks changes hands every few months, and no lab has held a durable lead.
 
 **Tiers.** Every family ships a large, a mid and a small fast model, at prices spanning more than a factor of ten. Open-weight models trail the closed frontier by months on most public benchmarks, not years.
 
 {% include viz.html type="time-horizon" %}
 
-**What they do.** Text, image, audio and video input; a million tokens of context; selectable reasoning effort; tool use and computer use as standard. The headline capability is autonomy: on METR's measurements, the strongest agents complete, half the time, software tasks that take a human expert around 40 hours, with that horizon doubling roughly every three to four months and with very wide error bars. Vendors describe multi-day sessions coordinating many sub-agents.
+**What they do.** Text, image, audio and video input; a million tokens of context; selectable reasoning effort; tool use and computer use as standard. The headline capability is autonomy. On METR's November 2026 measurements, the strongest agents complete, half the time, software tasks that take a human expert about 40 hours, and that horizon has been doubling about every three and a half months. The error bars are very wide: the 95% interval for the top model runs from 13 hours to more than 2,000. Vendors describe multi-day sessions coordinating many sub-agents.
 
-**How they are used.** Coding is the largest professional use. The unit of work has moved from a chat reply to a delegated task; the engineering effort has moved from prompts to harnesses: context management, tools, permissions, evaluation.
+**How they are used.** Coding is the largest professional use. The unit of work has moved from a chat reply to a delegated task, and the engineering effort has moved with it, from writing prompts to building the harness around the model: context management, tools, permissions, evaluation.
 
 **What is restricted.** The most capable models ship with safeguards that limit assistance in the highest-risk areas (advanced cybersecurity and biology), with separate access for verified researchers.
-
-<!-- /callout-dated -->
+</div>
 
 ## What is settled and what is not
 
 Settled enough to rely on:
 
-- Scale and data matter more than architectural cleverness (the bitter lesson, [GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/)).
+- Scale and data matter more than architectural cleverness. This is the "bitter lesson" of [GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/), and [Beyond the Transformer](/ai/frontier/beyond-the-transformer/) shows it still holding.
 - Next-token pretraining yields general capabilities; post-training shapes behaviour ([From Base Model to Assistant](/ai/llms/base-model-to-assistant/)).
 - Reasoning at inference time trades compute for accuracy ([Reasoning Models](/ai/frontier/reasoning-models/)).
-- Models are useful well before they are reliable; verification is the engineer's job ([Tools and Agents](/ai/llms/tools-and-agents/), [Evaluating LLMs](/ai/llms/evaluating-llms/)).
+- Models are useful well before they are reliable, so verification is the engineer's job ([Tools and Agents](/ai/llms/tools-and-agents/), [Evaluating LLMs](/ai/llms/evaluating-llms/)).
 
 Open, with serious people on both sides:
 
@@ -90,20 +94,20 @@ Every paper cited on this track, oldest first. The [reading list](/ai/reading-li
 
 <details class="check">
 <summary>Name one thing about LLMs that has not changed since 2017 and one that changes monthly.</summary>
-<p>The core architecture and training objective; which model tops which benchmark.</p>
+<p>Unchanged: the core architecture and the training objective, attention and next-token prediction. Monthly: which model tops which benchmark, and at what price.</p>
 </details>
 
 <details class="check">
 <summary>An agent has a "40-hour time horizon". What does that claim, precisely?</summary>
-<p>That it completes about half of a set of tasks that take human experts around 40 hours. It is not a claim of reliability.</p>
+<p>That it succeeds on about half of a set of tasks that take human experts around 40 hours. It says nothing about the other half, and it is not a claim that the agent is reliable on shorter tasks. It still sometimes fails a ten-minute one.</p>
 </details>
 
 <details class="check">
 <summary>A vendor announces a new architecture that "replaces transformers". What three questions do you ask?</summary>
-<p>Which limitation it addresses; what the evidence is at scale and on which tasks; who measured it independently.</p>
+<p>Which limit of the transformer does it address? What is the evidence at scale, and on which tasks? Who measured it, the vendor or someone independent?</p>
 </details>
 
 <details class="check">
 <summary>What is the most useful asset for deciding whether to adopt a new model?</summary>
-<p>Your own evaluation set built from your own task.</p>
+<p>Your own evaluation set, built from your own task. A public benchmark tells you how a model does on someone else's problem. Yours takes an afternoon to re-run and answers the question you actually have.</p>
 </details>

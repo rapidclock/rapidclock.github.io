@@ -1,6 +1,6 @@
 ---
 title: "Attention"
-description: "The mechanism at the heart of every modern AI model. Each word asks a question, every other word offers an answer, and the word updates itself with a weighted blend of what it found. Twelve lines of code."
+description: "The mechanism at the heart of every modern AI model. Each word asks a question, every other word offers an answer, and the word updates itself with a weighted blend of what it found. Work one example by hand, number by number, then write it in twelve lines."
 level: Intermediate
 time: 25 min
 prereqs:
@@ -14,63 +14,121 @@ papers:
 
 ## The problem
 
-In "the bank of the river", what does "bank" mean? Its embedding ([Embeddings](/ai/neural-networks/embeddings/)) is the same vector whether the sentence is about rivers or money. To get it right, the representation of "bank" must be adjusted using "river", three words away. An RNN ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)) passes information along a chain and loses it; we want "bank" to reach "river" directly, and to learn *which* words to reach for.
+What does "bank" mean in "the bank of the river"?
+
+Its embedding ([Embeddings](/ai/neural-networks/embeddings/)) cannot say. A word has one embedding, so "bank" starts as the same vector here as in "the bank raised interest rates". Somewhere between input and output, the vector for "bank" has to be *adjusted* by the word "river", three positions away.
+
+A recurrent network ([Recurrent Networks](/ai/neural-networks/recurrent-networks/)) does this by passing a summary along the sentence one word at a time, and the summary fades with distance. We want something more direct. "bank" should be able to reach straight to "river", however far away it is. And the model should *learn* which words are worth reaching for, because nobody can write those rules by hand.
 
 ## Building the idea
 
-### Step 1: A soft lookup
+### Step 1: A lookup that returns a blend
 
-A dictionary lookup takes a key and returns one value. Attention is a lookup that returns a *blend* of all values, weighted by how well each key matches your query. Nothing is selected outright, so the operation has a slope everywhere and can be trained by backpropagation.
+Start from something familiar. A dictionary lookup takes a key, finds the one entry that matches exactly, and returns its value. All or nothing.
+
+Attention is a lookup with the "exactly" relaxed. Every entry is compared with what you asked for and gets a score for how well it matches. You get back a **blend** of all the values, weighted by those scores. A good match contributes a lot and a poor match almost nothing.
+
+Why a blend and not just the best match? Because picking a winner is a jump: nudge the scores slightly and the answer either stays the same or changes completely. Training needs to know which way to nudge, and a jump has no slope to follow ([Backpropagation](/ai/neural-networks/backpropagation/)). A blend changes smoothly, so it can be trained.
 
 ### Step 2: Every word plays three roles
 
-From each word's vector, compute three new vectors with three learned matrices:
+In a sentence, every word is both asking and being asked. So from each word's vector the model computes three new vectors, using three learned matrices.
 
-- a **query**: what am I looking for?
-- a **key**: what do I contain?
-- a **value**: what do I pass on if someone attends to me?
+- A **query**: what am I looking for?
+- A **key**: what do I have to offer?
+- A **value**: what do I hand over, if someone attends to me?
 
-For "bank" the query might mean "I am an ambiguous place word, looking for context about what kind". For "river" the key says "I am about water".
+For "bank", the query says something like "I am a place of some kind; which kind?". For "river", the key says "I am a place, and I am about water".
 
-### Step 3: Score by dot product
+The example on this page uses vectors of four hand-made numbers, `[place, money, water, filler]`, so you can read them. "bank" is `[1, 0.5, 0.5, 0]`: a place, half money, half water. "river" is `[1, 0, 1, 0]`. "the" and "of" are `[0, 0, 0, 1]`.
 
-How relevant is word *j* to word *i*? Take the dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)) of *i*'s query with *j*'s key. Do it for every pair: for five words, a 5×5 table of scores. As matrices: `scores = Q @ Kᵀ`.
+### Step 3: Score every pair with a dot product
 
-### Step 4: Turn each row of scores into weights
+How relevant is word *j* to word *i*? Take the dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)) of *i*'s query with *j*'s key. The dot product is large when two vectors point the same way, which is exactly "what I want matches what you offer".
 
-Apply softmax ([Logistic Regression](/ai/ml/logistic-regression/)) across each row, so each word's weights are positive and sum to 1. In the program, "bank" puts 0.57 on "river", 0.35 on itself and 0.03 on each filler word.
+In the example the query and key matrices keep only "place" and "water", doubled. So "bank" asks with `[2, 0, 1, 0]`, and its scores against each word's key are:
+
+| "bank" against | Key | Dot product | Divided by 2 |
+| --- | --- | --- | --- |
+| the | `[0, 0, 0, 0]` | 0 | 0 |
+| bank | `[2, 0, 1, 0]` | 5 | 2.5 |
+| of | `[0, 0, 0, 0]` | 0 | 0 |
+| the | `[0, 0, 0, 0]` | 0 | 0 |
+| river | `[2, 0, 2, 0]` | 6 | 3 |
+
+"river" scores highest. (The division by 2 is explained in Step 6.) Doing this for all five words at once gives a 5×5 table of scores, which in code is one line: `scores = Q @ K.T`.
+
+### Step 4: Turn scores into weights
+
+Scores can be any size. Weights for a blend should be positive and add up to 1. Softmax ([Logistic Regression](/ai/ml/logistic-regression/)) does the conversion: raise *e* to each score and divide by the total.
+
+`e^0 = 1` three times, `e^2.5 = 12.2`, `e^3 = 20.1`. The total is 35.3. So "bank" gives:
+
+```text
+  the    0.03
+  bank   0.35
+  of     0.03
+  the    0.03
+  river  0.57
+```
+
+More than half of its attention goes to "river", a third to itself, and almost none to the filler words.
 
 ### Step 5: Blend the values
 
-Each word's output is the weighted average of all the value vectors, using its row of weights. "bank" started as `[place 1.0, money 0.5, water 0.5]` and comes out as `[place 0.91, money 0.17, water 0.74]`. It has absorbed context: it is now a river bank.
+The new vector for "bank" is the weighted average of every word's value, using those weights. Here values are just the original vectors.
 
-### Step 6: One line
+`0.57 × river + 0.35 × bank + 0.03 × the + 0.03 × of + 0.03 × the`
 
-`output = softmax(Q @ Kᵀ / √d) @ V`. The division by the square root of the vector size keeps the scores from growing with dimension, which would make softmax pick a single winner and starve the gradient. This is **scaled dot-product attention**. When queries, keys and values all come from the same sequence, it is **self-attention**.
+```text
+bank before: [1.0, 0.5, 0.5, 0.0]
+bank after:  [0.91, 0.17, 0.74, 0.09] <- more water than money now
+```
 
-### Step 7: The model learns what to look for
+Water went from 0.5 to 0.74 and money from 0.5 to 0.17. The vector for "bank" has absorbed its context. It is now a river bank. That is all attention does: every word rewrites itself as a mixture of the words it found relevant.
 
-The three matrices are weights. Nobody tells the model that "bank" should look at "river"; training on next-token prediction makes it discover that doing so reduces the loss. Trained models contain attention patterns that track subject and verb, pronoun and referent, opening and closing brackets.
+### Step 6: One line, and why the square root
+
+The whole computation is:
+
+`output = softmax(Q @ K.T / √d) @ V`
+
+where `d` is the size of the key vectors. This is **scaled dot-product attention**. When queries, keys and values all come from the same sentence it is **self-attention**.
+
+Why divide? A dot product adds up one term per dimension, so longer vectors give larger scores. With 4 numbers per vector, typical scores are a few units apart. With 1,024 they are dozens apart, and softmax of scores 30 apart puts essentially 100% on one word. That is the hard pick-a-winner lookup of Step 1 again, with no slope to train on. Dividing by `√d` keeps the scores in the same modest range whatever the vector size. In the example `d = 4`, hence the division by 2.
+
+### Step 7: Nobody tells it what to look for
+
+The three matrices are weights, learned like any others. No one programs "bank should look at river". Training on next-token prediction ([Language Models](/ai/transformers/language-models/)) finds that a model which does so predicts better, and the gradient pushes the matrices that way.
+
+What trained models end up doing with this is varied and often readable: a verb finding its subject, a pronoun finding the noun it stands for, a closing bracket finding its opener.
 
 ### Step 8: Hide the future
 
-A language model predicting token 6 must not see token 6 or anything after it. So before the softmax, set the scores for all later positions to minus infinity: their weights become exactly zero. This is the **causal mask**. With it, "bank" in the example can only see "the" and itself.
+A language model is trained to predict token 6 from tokens 1 to 5. If token 5's attention could look at token 6, the model would simply copy the answer and learn nothing.
 
-### Step 9: What attention ignores
+So before the softmax, set the score for every *later* position to minus infinity. Softmax turns minus infinity into a weight of exactly zero. This is the **causal mask**. With it, "bank" can see only "the" and itself:
 
-Shuffle the input words and each word gets exactly the same output as before. Attention treats its input as a set; word order must be added separately (next page).
+```text
+with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
+```
 
-## The paper
+"river" comes later, so here "bank" cannot use it. In a model that reads left to right, the disambiguation happens the other way round: when "river" arrives, it can look back at "bank".
 
-{% include paper.html id="bahdanau-2014" %}
+### Step 9: What attention cannot see
 
-**The problem they had.** Encoder-decoder translation squeezed the source sentence into one vector ([Sequence to Sequence](/ai/neural-networks/sequence-to-sequence/)), and quality collapsed on long sentences.
+Shuffle the words of the sentence. Each word still has the same query, the same keys to compare with, the same values to blend. Each word gets exactly the same output as before.
 
-**The idea.** Keep all the encoder's states. At each output word, let the decoder compute a relevance score for every source position, turn the scores into weights, and read a weighted average. The model learns to align source and target words by itself.
+Attention treats its input as a bag of words, not a sequence. "Dog bites man" and "man bites dog" look the same to it. Word order has to be supplied separately, which is the first job of the next page.
 
-**What to read.** Section 3.1 and figure 3, the alignment heat maps: French words lighting up the English words they translate, including the reordering of adjectives and nouns. That figure convinced the field.
+## What people get wrong
 
-**What it changed.** It removed the bottleneck, and three years later "Attention Is All You Need" kept the attention and dropped the RNN.
+- **"Attention picks the most relevant word."** It blends all of them. The weights are rarely all on one word, and the smoothness is what makes it trainable.
+- **"Query, key and value are three different inputs."** In self-attention they are three views of the same word vectors, each produced by its own learned matrix.
+- **"The attention weights explain the model's decision."** They show where information was read from. They do not show what was done with it afterwards, and a model has dozens of layers of this.
+- **"Attention knows that 'river' comes after 'bank'."** By itself it has no idea of order. Position is added separately.
+- **"The causal mask is a property of the model."** It is a choice made for training a left-to-right predictor. Models that only read, such as BERT, leave it off.
+- **"Attention is expensive because of the matrix multiplications."** It is expensive because every word is compared with every other: double the length and the table of scores quadruples.
 
 ## Try it yourself
 
@@ -280,6 +338,10 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 - **Retrieval:** dot-product scoring between a query and keys is the same operation as vector search ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
 - **Interpretability:** attention maps are the first thing people look at to see what a model is using, with caveats ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
 
+## The paper
+
+{% include paper.html id="bahdanau-2014" %}
+
 ## Limits
 
 - Every token is compared with every other: cost grows with the square of the sequence length. This is the main cost of long contexts ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
@@ -290,20 +352,30 @@ with the future hidden, 'bank' sees: [0.08, 0.92, 0.0, 0.0, 0.0]
 
 <details class="check">
 <summary>What are the query, key and value of a token, in one phrase each?</summary>
-<p>What it is looking for; what it advertises; what it hands over when attended to.</p>
+<p>What it is looking for; what it offers to others looking; what it hands over when attended to.</p>
+</details>
+
+<details class="check">
+<summary>"bank" scores 2.5 against itself, 3 against "river" and 0 against three filler words. Without a calculator, which gets the larger weight, and roughly how do the two compare?</summary>
+<p>"river". Softmax weights are proportional to e raised to the score, so a score 0.5 higher means a weight about e^0.5 ≈ 1.65 times larger: 0.57 against 0.35.</p>
 </details>
 
 <details class="check">
 <summary>Why softmax, and not simply taking the best-matching token?</summary>
-<p>A hard choice has no gradient. A weighted blend is differentiable, so the model can learn what to attend to.</p>
+<p>A hard choice jumps when the scores change and gives no gradient. A weighted blend changes smoothly, so training can adjust what each word attends to.</p>
 </details>
 
 <details class="check">
-<summary>What does the causal mask do and why is it needed?</summary>
-<p>It zeroes attention to later positions, so a model trained to predict the next token cannot look at the answer.</p>
+<summary>What goes wrong if the scores are not divided by √d in a model with 1,024-dimensional vectors?</summary>
+<p>Dot products of long vectors are large, so the scores are far apart and softmax puts nearly all the weight on one token. The blend becomes a hard choice, gradients vanish, and training stalls.</p>
 </details>
 
 <details class="check">
-<summary>You reverse the order of the input tokens. What happens to the attention output for each token?</summary>
-<p>Nothing; each token gets the same output. Attention alone does not know positions.</p>
+<summary>What does the causal mask do, and what would a language model learn without it?</summary>
+<p>It sets attention to later positions to zero, so each position sees only what came before. Without it the model would learn to copy the next token from the input, score perfectly in training, and be unable to generate anything.</p>
+</details>
+
+<details class="check">
+<summary>You reverse the order of the input tokens. What happens to each token's attention output?</summary>
+<p>Nothing. Each token meets the same set of keys and values, so its output is unchanged. Attention alone does not know positions.</p>
 </details>

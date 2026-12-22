@@ -69,6 +69,15 @@ For a shopping cart the merge is easy: take the union of the items. The merged c
 
 The vector has one entry per machine that ever wrote. With three servers, that is nothing. With a counter per client device, it grows without limit, and systems have to prune old entries and accept occasional false conflicts. Practical designs count per server, not per client, and use a refinement called dotted version vectors to keep that correct.
 
+## What people get wrong
+
+- **"A vector clock picks the winner."** It only classifies: before, after, equal or concurrent. When the answer is concurrent it has told you there is a conflict. Resolving it is someone else's job.
+- **"Concurrent versions are an error."** They are an accurate report that two writers did not know about each other. The error would be to hide that by discarding one.
+- **"Compare the sums, or the largest entry."** Any single number derived from the vector is a Lamport clock again. `{X: 2}` and `{X: 1, Y: 1}` have the same sum and are concurrent.
+- **"The entries count writes to this key."** Each entry counts events at one machine that this version has *seen*. Its meaning is "I include the first n events from X".
+- **"One entry per client is more precise, so better."** Every browser tab and phone that ever wrote becomes a permanent entry. The vector grows with the number of writers for ever, which is why systems count per server.
+- **"Keeping both siblings solves the conflict."** It preserves the information. If nothing ever merges them, siblings pile up and every read gets slower. The merge rule is part of the design, and [CRDTs](/distributed-systems/replication/crdts/) are what you get when you build it into the data type.
+
 ## Try it yourself
 
 {% include viz.html type="spacetime" mode="vector" %}
@@ -258,20 +267,20 @@ merged  {'X': 3, 'Y': 1} ['book', 'lamp', 'pen']
 phone vs merged: before
 ```
 
-## The papers
-
-{% include paper.html id="fidge-1988" %}
-
-{% include paper.html id="mattern-1989" %}
-
-Colin Fidge in Australia and Friedemann Mattern in Germany published the same idea within months of each other, which is why the two papers are always cited together. Both start from the gap in Lamport's clocks: the numbers are consistent with causality but cannot reveal it. Mattern's paper is the more enjoyable read. It frames the vector as each process's best knowledge of every other process's time, and proves that you cannot do better with fewer than one entry per process. That lower bound is the reason vector clocks get expensive, and there is no clever way around it.
-
 ## Where it shows up
 
 - **Amazon's Dynamo** used vector clocks on shopping carts in the way this page describes, returning siblings to the application to merge. See [quorums](/distributed-systems/replication/quorums/).
 - **Riak** exposes siblings to clients and uses dotted version vectors.
 - **Git** answers the same question with a different structure. "Is commit A an ancestor of commit B?" is happens-before, and two branches that both moved are concurrent and need a merge.
 - **CRDTs** carry version vectors to know which updates a replica has already seen. See [CRDTs](/distributed-systems/replication/crdts/).
+
+## The papers
+
+Colin Fidge in Australia and Friedemann Mattern in Germany published the same idea within months of each other, which is why the two papers are always cited together.
+
+{% include paper.html id="fidge-1988" %}
+
+{% include paper.html id="mattern-1989" %}
 
 ## Limits
 
@@ -295,4 +304,14 @@ Colin Fidge in Australia and Friedemann Mattern in Germany published the same id
 <details class="check">
 <summary>Why can a vector clock detect concurrency when a Lamport clock cannot?</summary>
 <p>A Lamport clock squeezes everything into one number, so two unrelated events still get comparable values. A vector keeps a separate count per machine, so it can show that each side has seen events the other has not.</p>
+</details>
+
+<details class="check">
+<summary>Three versions of a key carry {X: 2, Y: 1}, {X: 1, Y: 1} and {X: 1, Y: 2}. Which can be discarded, and what remains?</summary>
+<p>{X: 1, Y: 1} is before both of the others, since every entry is less than or equal, so it can be discarded. The other two are concurrent: the first is ahead on X, the last on Y. Both remain as siblings until something merges them into {X: 2, Y: 2} plus a bump for the server doing the merge.</p>
+</details>
+
+<details class="check">
+<summary>A store keeps one vector entry per client device. After a year a popular key has been written by 40,000 devices. What has happened to that key's metadata, and what do real systems do?</summary>
+<p>Its vector has 40,000 entries, far larger than the value, and it is sent and compared on every read and write. Real systems keep one entry per server and let the server stand in for its clients, with a refinement such as dotted version vectors to keep that exact, or they prune old entries and accept an occasional false conflict.</p>
 </details>

@@ -82,6 +82,15 @@ A stream job holds state, such as the running counts. To survive a crash, Apache
 
 On failure, the job restores the last snapshot and rewinds its input to the matching offsets, which a [replayable log](/distributed-systems/scaling/the-log/) allows. Every event affects the state exactly once, even though some are processed twice.
 
+## What people get wrong
+
+- **"MapReduce is a fast way to process data."** On one machine it is slow. Its achievement is that the same two functions run unchanged on a thousand unreliable machines, with failure handled by someone else.
+- **"Retrying a failed task is always safe."** Only if the task is deterministic and writes nowhere except its own output. A map function that sends an email or bumps an external counter does it again on every retry, and on every backup copy.
+- **"Streaming is batch with smaller batches."** Batch has an end, so it can wait for all the data. A stream must decide when to stop waiting, and that decision, the watermark, has no counterpart in batch.
+- **"Use the time the event arrived. It is nearly the same."** It is the same until a phone is offline or a queue backs up. Then processing time draws a picture of your network delays, and it changes every time you reprocess.
+- **"A watermark guarantees the window is complete."** It is an estimate. Some event will arrive after its window closed, and the pipeline needs a stated policy for that: drop it, or emit a correction.
+- **"Exactly-once means each event is processed once."** After a failure, events since the last snapshot are processed again. What is exactly-once is their effect on the *state*, because the state was rewound to match. Effects outside the system still need idempotency.
+
 ## Try it yourself
 
 {% include viz.html type="stream-window" %}
@@ -267,24 +276,6 @@ events by time of occurrence, in order of arrival: 1, 4, 12, 9, 17, 8, 23, 27
 
 The event at time 9 arrived after the one at 12 and was still counted, because the watermark had not yet reached 10. The event at time 8 arrived after the window had closed.
 
-## The papers
-
-{% include paper.html id="dean-2004" %}
-
-One of the most readable systems papers there is. Jeff Dean and Sanjay Ghemawat describe an interface, two functions, and show that a large class of Google's jobs fit it. Section 3 explains the execution, including fault tolerance by re-running tasks and the use of backup tasks for slow machines. The paper's point is not the algorithm. It is that a restrictive programming model lets the system take over everything that is hard about distribution. The open-source copy, Hadoop, shaped a decade of data engineering.
-
-{% include paper.html id="ghemawat-2003" %}
-
-The storage layer underneath. The opening section lists the assumptions that drove the design, and they are worth reading as a way of thinking: components fail constantly, files are huge, most writes are appends, and throughput matters more than latency. The single-master design was later replaced at Google, but the chunk-and-replicate structure is still how large storage systems work, including HDFS.
-
-{% include paper.html id="akidau-2015" %}
-
-The paper that gave stream processing its vocabulary. The authors argue that "batch versus streaming" is the wrong split. The real distinction is bounded versus unbounded data, and one model can cover both. It organises every pipeline around four questions: **what** is computed, **where** in event time (windows), **when** in processing time results are emitted (watermarks and triggers), and **how** later corrections relate to earlier results. Apache Beam and Flink's APIs follow this model directly.
-
-{% include paper.html id="chandy-1985" %}
-
-How do you photograph the state of a distributed system when there is no instant at which everything stands still? Chandy and Lamport show that you need not stop anything. A node records its own state and sends a marker on each outgoing channel. A node receiving a marker for the first time does the same. The collected states form a snapshot that could have occurred, which is all you need to restart from. Flink's checkpointing is this algorithm adapted to data pipelines.
-
 ## Where it shows up
 
 - **Apache Spark** is the standard engine for large batch jobs and for much of machine learning data preparation.
@@ -292,6 +283,16 @@ How do you photograph the state of a distributed system when there is no instant
 - **Cloud warehouses** such as BigQuery and Snowflake are massively parallel SQL engines descended from the same ideas.
 - **Kafka Streams** and similar libraries run stream processing inside an ordinary application.
 - **Table formats.** By 2026 most large analytical data sits as files in [object storage](/distributed-systems/frontier/object-storage/) under a table format such as Apache Iceberg, read by whichever batch or stream engine you choose.
+
+## The papers
+
+{% include paper.html id="dean-2004" %}
+
+{% include paper.html id="ghemawat-2003" %}
+
+{% include paper.html id="akidau-2015" %}
+
+{% include paper.html id="chandy-1985" %}
 
 ## Limits
 
@@ -316,4 +317,14 @@ How do you photograph the state of a distributed system when there is no instant
 <details class="check">
 <summary>Windows are one minute long and the watermark trails the newest event by 30 seconds. An event stamped 12:00:50 arrives when the newest event seen is 12:01:40. Is it counted?</summary>
 <p>No. The watermark is at 12:01:10, which is past the end of the 12:00 to 12:01 window, so that window has already closed. The event is late and is dropped or sent as a correction, depending on the policy.</p>
+</details>
+
+<details class="check">
+<summary>A job has 2,000 map tasks of about a minute each, on machines where each task has a 0.5% chance of its machine failing mid-run. How many tasks fail in a typical run, and what does the framework do about it?</summary>
+<p>About ten. Without automatic recovery, a run would almost never finish cleanly: the chance that all 2,000 succeed is 0.995 to the power 2,000, about 0.00004. The framework reruns just those ten tasks on other machines, which costs about ten task-minutes. Failure being normal is the reason the model insists that tasks have no side effects.</p>
+</details>
+
+<details class="check">
+<summary>A stream job snapshots its state every 60 seconds, recording the input offset with it. It crashes 45 seconds after a snapshot. What is replayed, and why are the counts not inflated?</summary>
+<p>The job restores the snapshot, so its counts go back to what they were 45 seconds earlier, and it resumes reading the input from the offset stored in that snapshot. The 45 seconds of events are processed a second time, against state that no longer includes them, so each is counted once in the end. Anything the job sent outside during those 45 seconds may be sent again.</p>
 </details>

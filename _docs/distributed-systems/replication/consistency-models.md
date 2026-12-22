@@ -77,6 +77,15 @@ So choose per operation. Claiming a username or taking a lock needs linearizabil
 
 **Serializability** is about transactions: several operations grouped together must appear to run one group at a time. It says nothing about real time. **Linearizability** is about single operations and real time. A database that gives both is called **strictly serializable**. The [transactions stage](/distributed-systems/transactions/isolation/) picks this up.
 
+## What people get wrong
+
+- **"Consistent" has one meaning.** It has at least three. In ACID it means the data obeys your rules. In CAP it means linearizable. In "eventually consistent" it means the copies converge. Ask which one before agreeing with any sentence that uses the word.
+- **"Eventual consistency means a short delay."** The definition has no time bound, and no guarantee at all while writes continue. In practice the delay is usually milliseconds, and "usually" is the part that hurts.
+- **"Linearizable means every replica is up to date."** Replicas can lag as much as they like. The promise is that no client can *observe* the lag, which is achieved by coordinating before answering.
+- **"Strong consistency is a property of the database."** It is a property of each operation as configured. The same store may give linearizable writes and stale reads, and one flag on a query can change the contract.
+- **"If a write returned an error, it did not happen."** A timeout tells you nothing. Under linearizability the write either took effect at some instant or never will, and the client must find out which by reading.
+- **"Weaker models are for systems that do not care about correctness."** They are for operations where a stale answer is cheap and waiting is expensive. Choosing per operation is the skill.
+
 ## Try it yourself
 
 {% include viz.html type="linearizability" %}
@@ -258,16 +267,6 @@ value goes back in time  : NOT linearizable
 stale read after the ack : NOT linearizable
 ```
 
-## The papers
-
-{% include paper.html id="herlihy-1990" %}
-
-The paper that defined linearizability. Before it, "correct" for a concurrent object meant different things to different authors. Herlihy and Wing's definition is the bars-and-dots picture above, stated formally. Its most useful property is that it is **local**: if every object is linearizable on its own, the whole system is. That is why you can reason about one register or one queue at a time. Sections 1 and 2 carry the idea with examples and are enough for a first read.
-
-{% include paper.html id="vogels-2009" %}
-
-Amazon's CTO explaining, for working engineers, why Amazon's storage systems chose eventual consistency and what that means for an application. It introduces the vocabulary used on this page, including read-your-writes and monotonic reads, and ties them to the replica counts you will meet on the [quorums](/distributed-systems/replication/quorums/) page. It is short and has no proofs.
-
 ## Where it shows up
 
 - **etcd** and **Google Spanner** offer linearizable operations by default.
@@ -276,6 +275,12 @@ Amazon's CTO explaining, for working engineers, why Amazon's storage systems cho
 - **Amazon S3** was eventually consistent for overwrites until December 2020, when it became strongly consistent for all reads after writes. That change is behind a whole [family of newer systems](/distributed-systems/frontier/object-storage/).
 - **DNS** and **CDNs** are eventually consistent, with staleness measured in minutes.
 - **Jepsen**, the testing project, records real client histories under injected faults and runs a checker like the one above.
+
+## The papers
+
+{% include paper.html id="herlihy-1990" %}
+
+{% include paper.html id="vogels-2009" %}
 
 ## Limits
 
@@ -299,4 +304,14 @@ Amazon's CTO explaining, for working engineers, why Amazon's storage systems cho
 <details class="check">
 <summary>Which model is enough for each of these: a "seen by" counter on a post, and reserving a unique username?</summary>
 <p>The counter is fine with eventual consistency: a slightly stale number harms nobody. The username needs linearizability, because two people must not both be told the same name is free.</p>
+</details>
+
+<details class="check">
+<summary>You post a comment, refresh, and the comment is missing. You refresh again and it is there. Which session guarantee was violated on the first refresh, and would it have been a violation of eventual consistency?</summary>
+<p>Read your writes: you failed to see your own write. Eventual consistency was not violated. It promises only that the copies converge once writes stop, and they did. This is why session guarantees are worth having on top of an eventually consistent store.</p>
+</details>
+
+<details class="check">
+<summary>A write of x = 7 is sent, and the client's connection drops before any reply. Later, one reader sees 7. Under linearizability, what must every reader that starts after that one see?</summary>
+<p>7, or the result of some later write. Once any read has returned the new value, the write's instant of taking effect lies before that read, so no later operation may observe the older value. A system that showed 7 and then the old value again would not be linearizable.</p>
 </details>

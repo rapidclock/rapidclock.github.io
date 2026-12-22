@@ -11,33 +11,94 @@ next:
 
 ## The problem
 
-Place 12 queens on a 12×12 chessboard so none attacks another. There are about 9 trillion ways to put one queen in each column. Plain trial and error, place, check, undo, tries 3,066 values before it finds an answer. With two small ideas the same search tries 120. The ideas apply to any problem you can state as "variables, allowed values, rules".
+Place 12 queens on a 12 × 12 chessboard so that no two attack each other.
+
+Put one queen in each column and there are 12¹² ways to choose their rows: about 9 trillion. Checking them all is out of the question.
+
+Ordinary trial and error does much better. Place a queen, check it against the ones already down, move to the next column, and step back whenever you get stuck. That finds an answer after trying 3,066 placements.
+
+Add two small ideas and the same search tries 120.
+
+Those two ideas are the subject of this page. Neither has anything to do with chess. They apply to any problem you can state as "these things need values, and here are the rules": a timetable, a Sudoku, a seating plan, which versions of forty software packages can be installed together.
 
 ## Building the idea
 
 ### Step 1: The three ingredients
 
-**Variables** (each region of a map; each column's queen), **domains** (the values each may take: three colours; rows 0 to 11), and **constraints** (neighbouring regions differ; no two queens share a row or diagonal). A solution assigns every variable a value from its domain with every constraint satisfied. Unlike path search, you do not care how you got there, only that the final assignment is legal.
+A **constraint satisfaction problem** has three parts.
+
+- **Variables**: the things that need a value. Each region of a map. Each column's queen.
+- **Domains**: the values each variable may take. Three colours. Rows 0 to 11.
+- **Constraints**: the rules. Neighbouring regions must differ. No two queens share a row or a diagonal.
+
+A solution gives every variable a value from its domain with every rule satisfied.
+
+The page's running example is colouring a map of Australia with three colours so that no two regions sharing a border match. Seven regions: Western Australia (WA), Northern Territory (NT), South Australia (SA), Queensland (Q), New South Wales (NSW), Victoria (V) and Tasmania (T). SA is the awkward one. It borders five of the others.
+
+Notice the difference from path search. There, the route mattered. Here only the final assignment matters, and you are free to fill in the variables in any order you like. That freedom is what the two ideas exploit.
 
 ### Step 2: Backtracking
 
-Pick a variable, try a value, check it against what is already assigned, and move on. If a variable has no legal value, undo the last choice and try its next value. This is depth-first search over partial assignments.
+The baseline. Pick a variable. Try a value. If it breaks no rule against the variables already assigned, move on to the next variable. If a variable has no value that works, go back to the previous choice, undo it, and try its next value.
+
+This is depth-first search over partial assignments. It is correct, and it has one bad habit: it discovers that a choice was hopeless only when it finally arrives at the variable that cannot be filled, possibly many levels later, after exploring everything in between.
 
 ### Step 3: Forward checking: look ahead one step
 
-When you assign a value, immediately delete every value it rules out from the domains of unassigned variables. If any domain becomes empty, you know now that this branch is dead, without descending into it. On 12 queens this cuts 3,066 tries to 156.
+Give every variable a list of the values still open to it. Each time you assign one, immediately cross that choice's consequences off the lists of the others.
+
+Colour WA red. Cross red off NT and SA, its neighbours. Now colour Q green, a region not touching WA. Cross green off NT, SA and NSW.
+
+| Region | Values left |
+| --- | --- |
+| WA | red (assigned) |
+| Q | green (assigned) |
+| NT | blue |
+| SA | blue |
+| NSW | red, blue |
+
+Colour NT blue, its only option, and cross blue off its neighbour SA. SA's list is now *empty*. Stop. This branch is dead, and you know it now, three assignments in, without colouring anything else.
+
+Plain backtracking would have carried on, assigning NSW and V, and only failed on reaching SA. An empty list is a dead end seen in advance. On 12 queens this one idea cuts 3,066 tries to 156.
 
 ### Step 4: Choose the most constrained variable first
 
-Among unassigned variables, pick the one with the fewest values left (**minimum remaining values**, MRV). If something is going to fail, make it fail early, near the top of the tree where a failure prunes the most. This brings 156 down to 120. People do the same in Sudoku: fill the cell with one candidate first.
+Look at that table again. NT and SA each had one value left. NSW had two. Which should be assigned next?
+
+The one with the fewest options. This rule is called **minimum remaining values**, or MRV. A variable with one option is not a choice at all, so make it and collect its consequences. And if some variable is going to prove impossible, you want to find out as near the top of the search as you can, where one failure wipes out the largest number of doomed continuations.
+
+Sudoku players do this without being told: fill in the cell that can only be a 7 before guessing at a cell that could be four things.
+
+On 12 queens, MRV takes 156 tries down to 120.
 
 ### Step 5: Propagate further
 
-Forward checking only looks at the variable you just assigned. **Arc consistency** (the AC-3 algorithm) keeps going: if deleting a value from X leaves some value of Y with no partner, delete that too, and repeat until nothing changes. Easy Sudokus are solved by propagation alone with no guessing.
+Forward checking only crosses values off the neighbours of the variable just assigned. It does not follow the consequences onwards.
+
+Go back to the table. NT and SA are neighbours, and each has *only* blue left. They cannot both be blue. The branch was already dead at that point, before NT was assigned, and forward checking did not notice, because neither had just been assigned.
+
+**Arc consistency** keeps going. Whenever a value is crossed off one list, ask whether that leaves a value in a neighbouring list with no possible partner. If so, cross that off too, and repeat until nothing changes. The standard algorithm for this is called AC-3.
+
+It costs more per step and catches dead ends sooner. Easy Sudokus fall to this propagation alone, with no guessing at all.
 
 ### Step 6: The general recipe
 
-Search plus inference. Guess when you must, deduce when you can, and order your guesses so mistakes surface fast. Modern SAT and constraint solvers add one more thing: when a branch fails they record *why*, so the same mistake is never repeated elsewhere in the tree.
+Step back and the pattern is simple.
+
+- **Guess** when you must.
+- **Deduce** everything that follows from each guess.
+- **Order** your guesses so that mistakes show up early.
+
+Search plus inference. Modern solvers for these problems add one more thing: when a branch fails, they work out *why* and record it as a new rule, so that the same mistake is never made again in another part of the search. With that, they routinely handle problems with millions of variables.
+
+## What people get wrong
+
+- **"These are puzzle techniques."** Airline rosters, compiler register allocation and package installers run on them every day.
+- **"A faster computer is the answer to a big search."** 9 trillion against 120. Ordering and pruning change the *size* of the problem, which no hardware does.
+- **"Start with the easiest variable."** Start with the hardest: the one with the fewest options. You want failures early.
+- **"Forward checking finds every dead end early."** It looks one step ahead. Two neighbours each left with the same single value will get past it.
+- **"If the solver returns an answer, the problem is solved."** It solved the constraints you wrote. Leave one out and you get a confident answer to a different problem, as the experiment below shows.
+- **"These methods are always fast."** In the worst case the work still grows exponentially. They make typical problems easy, not all problems.
 
 ## Try it yourself
 
@@ -307,15 +368,25 @@ One generic solver, about 35 lines, solves both problems: only the `conflict` fu
 
 <details class="check">
 <summary>Why choose the variable with the fewest remaining values instead of the most?</summary>
-<p>It is the most likely to fail, and failing near the top of the tree discards the largest part of the search.</p>
+<p>It is the one most likely to run out of options. If the branch is doomed you find out sooner and prune more. And a variable with one value left is not a real choice, so assigning it costs nothing and spreads its consequences.</p>
 </details>
 
 <details class="check">
-<summary>Forward checking deletes values from other variables' domains. Why must those deletions be undone on backtrack?</summary>
-<p>They were consequences of a choice you are now retracting; with a different choice those values may be legal.</p>
+<summary>Forward checking deletes values from other variables' lists. Why must those deletions be undone on backtrack?</summary>
+<p>They were consequences of the assignment being undone. Once that assignment is withdrawn, those values are possible again, and leaving them deleted would hide real solutions.</p>
+</details>
+
+<details class="check">
+<summary>WA is red and Q is green. NT and SA are neighbours and each has only blue left. Does forward checking report a dead end? Does arc consistency?</summary>
+<p>Forward checking does not, until one of them is actually assigned. Arc consistency does at once: with NT forced to blue, SA has no value left.</p>
 </details>
 
 <details class="check">
 <summary>A Sudoku is solved without any guessing. Which technique did all the work?</summary>
-<p>Constraint propagation: each placement removed candidates until every cell had one left.</p>
+<p>Propagation: repeatedly crossing off values that the rules exclude, until every cell has one left.</p>
+</details>
+
+<details class="check">
+<summary>Tasmania borders no other region. When should it be coloured, and does it matter?</summary>
+<p>It does not matter. No constraint mentions it, so any colour works at any time, and it never causes or prevents a dead end.</p>
 </details>

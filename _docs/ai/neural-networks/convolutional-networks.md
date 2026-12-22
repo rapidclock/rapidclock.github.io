@@ -15,63 +15,99 @@ papers:
 
 ## The problem
 
-Feed a 224×224 colour photo to a fully connected layer of 64 neurons and you need 9.6 million weights for that one layer, and the network must learn "an edge at the top left" and "an edge at the bottom right" as unrelated facts. Shift the photo by two pixels and, to the network, it is a different input.
+Give a plain neural network a photograph and count what it costs.
+
+A 224 × 224 colour photo is 150,528 numbers. Connect them all to a first layer of just 64 neurons and that one layer has 9.6 million weights. That is before the network has done anything interesting.
+
+The waste is worse than the size. A fully connected layer treats every pixel as an unrelated input. It does not know that pixels next to each other belong together. It must learn "an edge in the top-left corner" and "an edge in the bottom-right corner" as two separate facts, from separate examples. Shift the photo two pixels to the right and, as far as the network can tell, it is a completely different input.
+
+But you know two things about images before seeing any data. Useful patterns are **local**: an edge, a corner, an eye occupy a small patch. And a pattern means the same thing **wherever** it appears. A convolutional network is what you get by building those two facts into the architecture.
 
 ## Building the idea
 
 ### Step 1: A filter is a small pattern detector
 
-Take a 3×3 grid of weights. Lay it over a 3×3 patch of the image, multiply matching entries, and add: a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)). The result is large when the patch looks like the filter. A filter with −1 down the left column and +1 down the right responds to a dark-to-bright vertical edge.
+Take a 3 × 3 grid of weights, called a **filter** or kernel. Lay it over a 3 × 3 patch of the image, multiply each weight by the pixel under it, and add up the nine products. That is a dot product ([Vectors and Matrices](/ai/math/vectors-and-matrices/)), and it is large when the patch looks like the filter.
+
+Here is a filter with −1 down its left column and +1 down its right, laid over a patch that is dark on the left and bright on the right:
+
+```text
+filter          patch           products
+-1  0  1        0  0  1          0  0  1
+-1  0  1        0  0  1          0  0  1       sum = 3
+-1  0  1        0  0  1          0  0  1
+```
+
+Over a patch of uniform brightness, the left column's −1s cancel the right column's +1s and the sum is 0. This filter responds to one thing: brightness rising from left to right. It is a vertical edge detector, made of nine numbers.
 
 ### Step 2: Slide it everywhere
 
-Compute that dot product at every position. The grid of results is a **feature map**: a picture of where the pattern occurs. This sliding dot product is a **convolution**.
+Compute that sum at every position in the image. The grid of results is a **feature map**: a picture of *where* the pattern occurs. The program's image has a vertical edge down the middle, and one row of the feature map reads:
+
+```text
+filter response (one row): [0.0, 3.0, 3.0, 0.0]
+```
+
+Silent, edge, edge, silent. This sliding dot product is a **convolution**.
 
 ### Step 3: Two things you get for free
 
-**Weight sharing**: the same nine weights are reused at every position, so the layer has 1,728 weights instead of 9.6 million. **Translation equivariance**: move the edge in the image and the response moves with it, as the program shows. The network learns a pattern once and finds it anywhere.
+**Weight sharing.** The same nine weights are used at every position. A layer of 64 filters over a colour image has 3 × 3 × 3 × 64 = 1,728 weights, in place of 9.6 million. And because every position trains the same filter, every patch of every image is a training example for it.
 
-### Step 4: Many filters, then stack
+**The response follows the pattern.** Move the edge in the image and the response moves with it:
 
-A layer learns dozens of filters, each producing its own feature map. The next layer's filters look at patches of those maps, so they detect combinations: edges into corners, corners into shapes, shapes into parts. Nobody designs the filters; backpropagation finds them.
+```text
+edge moved, response moved: [3.0, 3.0, 0.0, 0.0]
+```
+
+The network learns a pattern once and finds it anywhere. This property is called **translation equivariance**.
+
+### Step 4: Many filters, then stack them
+
+One filter finds one pattern. A layer learns dozens, each producing its own feature map.
+
+The next layer's filters then look at small patches of *those maps*. So they detect combinations: two edges meeting make a corner, corners make shapes, shapes make an eye or a wheel. Each layer sees a wider area of the original image and a more abstract pattern.
+
+Nobody designs any of these filters. They start random, and backpropagation shapes them into whatever helps the final answer. In a trained network the first layer reliably turns out to be edge and colour detectors, the same ones vision researchers used to craft by hand.
 
 ### Step 5: Shrink as you go
 
-**Pooling** (keep the largest value in each 2×2 block) or striding (slide the filter two steps at a time) halves the map. The network trades position detail for a wider field of view until, at the end, a small vector summarises the whole image for a classifier.
+To recognise a cat you do not need to know which exact pixel its ear is at. So the network throws away position detail in stages.
+
+**Pooling** keeps only the largest value in each 2 × 2 block, halving the width and height: "was this pattern anywhere in this neighbourhood?" Sliding the filter two steps at a time, called a stride of 2, does a similar job.
+
+Each halving means the next layer's 3 × 3 filter covers twice as much of the original image. By the end, a short vector summarises the whole picture, and an ordinary classifier layer reads the answer from it.
 
 ### Step 6: 2012, the turning point
 
-AlexNet, a convolutional network with eight layers trained on two gaming GPUs, entered the ImageNet contest (1.2 million images, 1,000 categories) and cut the error rate from 26% to 15%. The ingredients were not new: LeCun's networks read cheques in the 1990s. What was new was enough labelled data, enough compute, ReLU and dropout. Within two years nearly all of computer vision had switched.
+None of this was new in 2012. LeCun's convolutional networks were reading the digits on bank cheques in the 1990s. Then the approach stalled, for lack of data and computing power, and computer vision moved to carefully hand-designed features.
+
+In 2012 a convolutional network called AlexNet, eight layers deep and trained on two gaming graphics cards, entered the ImageNet contest: 1.2 million photos, 1,000 categories. The best conventional systems got about 26% of images wrong. AlexNet got 15% wrong.
+
+The ingredients were LeCun's, plus enough labelled data, enough compute, ReLU and dropout. Within two years almost all of computer vision had switched, and the rest of AI followed.
 
 ### Step 7: Residual connections
 
-Going deeper should help, yet networks past about 20 layers trained *worse*: gradients faded on the long path back. ResNet (2015) added a shortcut around each pair of layers: the output is `x + f(x)`, so each block only learns a correction to its input, and the gradient has an unobstructed route backwards through the additions. Networks of 152 layers then trained easily. Remember this: **the transformer is built on the same shortcut** ([The Transformer](/ai/transformers/transformer-architecture/)).
+If eight layers beat hand-made features, thirty should be better still. They were not. Past about twenty layers, networks got *worse*, and worse on their own training data, so memorising was not the explanation. Deep stacks had simply become too hard to optimise.
 
-## The papers
+ResNet, in 2015, changed one thing. Add a shortcut around every pair of layers, so the block outputs its input plus whatever the layers compute:
 
-{% include paper.html id="lecun-1998" %}
+```text
+output = x + f(x)
+```
 
-**The idea.** LeNet-5: convolution, pooling, convolution, pooling, then dense layers, trained end to end by backpropagation to read handwritten digits. It ran in production reading cheques.
+Now a block that has nothing useful to add can output `f(x) = 0` and pass its input through untouched, so adding layers can no longer make things worse. And on the way back, gradients flow straight through the additions, with no chain of multiplications to fade them. Networks of 152 layers then trained without trouble.
 
-**What to read.** Section II and figure 2. The paper is 46 pages; that figure is the architecture every CNN still follows.
+Remember this one. **The transformer is built on the same shortcut** ([The Transformer](/ai/transformers/transformer-architecture/)).
 
-{% include paper.html id="krizhevsky-2012" %}
+## What people get wrong
 
-**The problem they had.** Computer vision relied on hand-engineered features and had plateaued.
-
-**The idea.** The same recipe as LeNet, much bigger, on GPUs, with ReLU and dropout.
-
-**What to read.** Sections 3 and 4 and figure 3, which shows the filters the first layer learned: edges and colour blobs, unprompted.
-
-**What it changed.** It began the deep-learning era. GPUs became the hardware of AI.
-
-{% include paper.html id="he-2015" %}
-
-**The idea.** Let each block learn a residual, `f(x)`, added to its input.
-
-**What to read.** Sections 1 and 3.1 to 3.3, and figure 2.
-
-**What it changed.** Depth stopped being a barrier. Residual connections are in every modern architecture, including all transformers.
+- **"Someone designs the filters."** Only their size and number. Their values are learned, like any other weights.
+- **"A convolutional network recognises an object wherever and however it appears."** Shifted, yes, by construction. Rotated, scaled or upside down, only if it was trained on such examples.
+- **"Pooling is how the network learns."** Pooling has no weights. It only discards position detail.
+- **"Deep networks failed before 2015 because they overfitted."** Their *training* error was worse too. The problem was optimisation, and residual connections fixed it.
+- **"AlexNet was a new idea."** It was a 1990s idea given a thousand times more data and compute. That turned out to be the lesson.
+- **"Transformers made convolutions obsolete."** They overtook them at very large scale. With little data, or on a small device, the built-in assumptions of a convolution are still an advantage.
 
 ## Try it yourself
 
@@ -269,6 +305,14 @@ The vertical-edge filter responds with 3 exactly where the dark-to-light edge si
 - **Audio:** speech models use convolutions over spectrograms before a transformer.
 - **Image generation:** the U-Net inside many diffusion models is convolutional.
 
+## The papers
+
+{% include paper.html id="lecun-1998" %}
+
+{% include paper.html id="krizhevsky-2012" %}
+
+{% include paper.html id="he-2015" %}
+
 ## Limits
 
 - A filter sees only a small neighbourhood; relating distant parts of an image takes many layers. Attention relates any two parts in one step, and Vision Transformers ([Multimodal Models](/ai/frontier/multimodal-models/)) overtook CNNs at large scale.
@@ -279,15 +323,25 @@ The vertical-edge filter responds with 3 exactly where the dark-to-light edge si
 
 <details class="check">
 <summary>Why does a convolutional layer need so few weights?</summary>
-<p>The same small filter is reused at every position instead of having separate weights for each pixel.</p>
+<p>The same small filter is reused at every position. The number of weights depends on the filter size and the number of filters, not on the size of the image.</p>
+</details>
+
+<details class="check">
+<summary>A filter has +1 across its top row, 0 in the middle and −1 across the bottom. What does it detect, and what does it output on a patch of uniform grey?</summary>
+<p>Brightness falling from top to bottom: a horizontal edge, bright above. On uniform grey the top and bottom rows cancel and the output is 0.</p>
 </details>
 
 <details class="check">
 <summary>What does a feature map show?</summary>
-<p>Where in the image the filter's pattern appears, and how strongly.</p>
+<p>Where in the image one filter's pattern occurs, and how strongly.</p>
 </details>
 
 <details class="check">
-<summary>What problem do residual connections solve, and how?</summary>
-<p>Very deep networks could not be trained because gradients faded. The shortcut gives gradients a direct additive path back, and lets each block learn a small correction.</p>
+<summary>An object moves ten pixels to the right. What happens to the first layer's feature maps, and why is that useful?</summary>
+<p>They shift by ten pixels too. The network does not have to relearn the pattern for each position.</p>
+</details>
+
+<details class="check">
+<summary>A 56-layer plain network has higher <em>training</em> error than a 20-layer one. Why does that rule out overfitting, and what fixes it?</summary>
+<p>An overfitting network does better on its training data, not worse. The deeper one is failing to optimise. Residual connections fix it: each block adds a correction to its input, so extra blocks can do no harm and gradients have a direct path back.</p>
 </details>

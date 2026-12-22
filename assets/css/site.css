@@ -2275,6 +2275,76 @@ pre:hover .copy-btn,
   color: var(--ink-2);
 }
 
+/* The notes under a paper: problem, what it says, what it changed, how to read it */
+.paper-notes {
+  margin: 10px 0 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+}
+
+.paper-notes > div {
+  display: grid;
+  grid-template-columns: 8.2rem 1fr;
+  gap: 4px 14px;
+}
+
+.paper-notes dt {
+  font-family: var(--font-cond);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding-top: 3px;
+}
+
+.paper-notes dd {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.paper-notes dd p {
+  margin: 0 0 0.5em;
+}
+
+.paper-notes dd p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 640px) {
+  .paper-notes > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+.paper-list-more {
+  margin: 4px 0 2px;
+}
+
+.paper-list-more > summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.paper-list-more .paper-notes {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.paper-list-tier {
+  font-family: var(--font-cond);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v-new);
+}
+
 .paper-card.is-missing {
   border-left-color: var(--v-warn);
 }

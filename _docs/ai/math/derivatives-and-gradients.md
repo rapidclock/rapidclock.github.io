@@ -12,29 +12,82 @@ next:
 
 ## The problem
 
-You have a machine with a million dials and one gauge that reads "error". You want the error lower. Trying each dial in turn, a million tries per improvement, is hopeless. You need to know, for every dial at once, which way to turn it and how much it matters. That is what a gradient gives you.
+Picture a machine with a million dials and one gauge. The gauge reads "error", and you want it lower.
+
+You could try each dial in turn: nudge it, look at the gauge, and keep the nudge if the error fell. That is a million experiments to make one round of improvements, and a model needs many thousands of rounds. It would never finish.
+
+What you want is something much stronger. For every dial *at once*: which way should it turn, and how much does it matter? With that, you can adjust all million dials together, in one go.
+
+That list of answers is called a gradient. Training every model on this track comes down to computing one and following it. This page is about what it is and why it can be computed.
 
 ## Building the idea
 
 ### Step 1: A derivative is a slope you can measure by nudging
 
-Take `f(x) = x²` at `x = 3`. Nudge `x` to 3.001; `f` moves from 9 to 9.006. Output moved six times as far as the input: the slope is 6. No formula needed, just "change in output divided by change in input, for a tiny change". Calculus is the shortcut that gives the answer (`2x`) without nudging.
+Start with one dial. Take the function `f(x) = x²`, and stand at `x = 3`, where `f` is 9.
+
+Nudge `x` up by a tiny amount, to 3.001. Now `f` is 9.006. The input moved by 0.001 and the output moved by 0.006: six times as far. That ratio, 6, is the **derivative** of `f` at 3. It is the slope of the curve at that point.
+
+You needed no formula. "Change in output divided by change in input, for a tiny change" is the whole definition, and you can measure it for any function you can run. Calculus is a set of shortcuts that give the answer without nudging. For `x²` the shortcut is `2x`, which at 3 gives 6.
+
+Hold on to the nudging version. Throughout this track, whenever a derivative comes from a formula, you can check it with a nudge, and you should.
 
 ### Step 2: The sign says which way, the size says how much
 
-Slope +6: raising `x` raises `f`, strongly. Slope −0.1: raising `x` lowers `f`, weakly. Slope 0: you are at a flat spot, possibly the bottom.
+A derivative carries two pieces of information.
+
+- **Slope +6**: raising `x` raises `f`, steeply. To lower `f`, turn `x` down.
+- **Slope −0.1**: raising `x` lowers `f`, gently. Turn `x` up, and expect little.
+- **Slope 0**: a nudge either way changes nothing. You are on a flat spot, which may be the bottom of a valley.
+
+That is exactly what the dial problem asked for: which way, and how much it matters.
 
 ### Step 3: With many inputs, take one slope per input
 
-For `loss(w, b)`, nudge `w` alone and record the slope, then `b` alone. The list of slopes `(−6, 4)` is the **gradient**. It is a vector, and it points in the direction that increases the loss fastest. Walk the opposite way to go downhill. ([Gradient Descent](/ai/math/gradient-descent/) does the walking.)
+Now two dials. Suppose the error depends on `w` and `b`:
+
+```text
+loss = (w − 3)² + 2 × (b + 1)²
+```
+
+Stand at `w = 0`, `b = 0`, where the loss is 11. Nudge `w` alone, holding `b` still, and measure the slope: −6. Nudge `b` alone: +4.
+
+The list of slopes, `(−6, 4)`, is the **gradient**. Read it dial by dial. Raising `w` lowers the loss, strongly. Raising `b` raises it. So to reduce the loss, turn `w` up and `b` down, and `w` matters somewhat more.
+
+The gradient is a vector, and it has a geometric meaning: it points in the direction in which the loss rises fastest. Walk the opposite way and you go downhill as steeply as possible. Doing that repeatedly is [Gradient Descent](/ai/math/gradient-descent/).
+
+With a million dials the gradient has a million entries, and the reading is the same: one slope per dial, each saying which way and how much.
 
 ### Step 4: The chain rule: slopes multiply through a pipeline
 
-If `x` feeds `f`, and `f`'s output feeds `g`, then nudging `x` moves `f`'s output by "slope of f", and that moves `g`'s output by "slope of g". The total effect is the product. A gear train is the right picture: gear ratios multiply. A neural network is a long pipeline, and backpropagation ([Backpropagation](/ai/neural-networks/backpropagation/)) is this rule applied carefully, once per gear.
+Real models are pipelines. An input goes through one function, whose output goes through another, and another. How does a nudge at the start affect the end?
+
+Take two stages. `f` triples its input and adds one: its slope is 3. Its output feeds `g`, a sine, whose slope at that point happens to be −0.80. Nudge the input by a tiny amount. The middle value moves three times as far. The output then moves −0.80 times as far as *that*. Overall, `3 × −0.80 = −2.40`.
+
+```text
+chain rule: -2.4034  nudge: -2.4034
+```
+
+This is the **chain rule**: the slope of a pipeline is the product of the slopes of its stages. Think of a train of gears. If the first turns the second three times as fast, and the second turns the third at 0.8 of its own speed in reverse, the ratios multiply.
+
+A neural network is a very long pipeline. [Backpropagation](/ai/neural-networks/backpropagation/) is this rule, applied once per gear, in an order that gets every dial's slope in a single pass. That is what makes the million-dial problem solvable.
+
+One consequence to remember. Multiply many slopes smaller than 1 and the product becomes tiny: fifty stages of 0.5 give about 10⁻¹⁵. A nudge at the start then has no measurable effect on the end. That fact shapes the design of every deep network.
 
 ### Step 5: You never do this by hand
 
-Software differentiates for you. What you need is the picture: every number in a model has a slope attached that says how the error would change if that number moved.
+Nobody differentiates a neural network on paper. Software does it automatically, exactly, for any computation you write.
+
+What you need is the picture: every number inside a model has a slope attached to it, which says how the error would change if that number moved a little. Training is the business of reading those slopes and moving the numbers accordingly.
+
+## What people get wrong
+
+- **"You need calculus to understand this."** You need "nudge the input, watch the output". The formulas are shortcuts for that.
+- **"The gradient points to the lowest point."** It points *uphill*, in the locally steepest direction. Its opposite points downhill from where you stand, which need not be towards the bottom.
+- **"A zero gradient means you have found the answer."** It means the ground is flat here. That could be a minimum, a maximum, or a plateau far from any answer.
+- **"A large gradient means a large error."** It means the error is *sensitive* here. The error can be huge on a flat plateau and small on a steep slope.
+- **"The gradient tells you how far to move."** It tells you the direction and the local steepness. How far to step is a separate decision.
+- **"The formula is always right."** The formula is whatever you typed. A nudge is how you find out whether you typed it correctly.
 
 ## Try it yourself
 
@@ -231,15 +284,25 @@ Each line checks a fact from above by nudging. The slope of `x²` at 3 is 6. The
 
 <details class="check">
 <summary>The slope of the loss with respect to a weight is −2. Should you increase or decrease the weight?</summary>
-<p>Increase it: a negative slope means the loss falls as the weight rises.</p>
+<p>Increase it. A negative slope means the loss falls as the weight rises.</p>
+</details>
+
+<details class="check">
+<summary>For <code>loss = (w − 3)² + 2 × (b + 1)²</code>, what is the gradient at <code>w = 3, b = −1</code>, and what does that tell you?</summary>
+<p><code>(0, 0)</code>. Both slopes vanish, and since both squared terms are zero there, the loss is 0: this is the bottom of the bowl.</p>
 </details>
 
 <details class="check">
 <summary>A pipeline has three stages with slopes 0.5, 0.5 and 0.5. What is the slope end to end, and what happens with 50 such stages?</summary>
-<p>0.125; with 50 stages it is about 10⁻¹⁵, effectively zero. Long chains of small slopes vanish.</p>
+<p>0.125 for three. For fifty, 0.5⁵⁰, about 10⁻¹⁵: a nudge at the start has no measurable effect at the end. This is the vanishing gradient.</p>
 </details>
 
 <details class="check">
-<summary>Why estimate a slope with <code>(f(x+h) − f(x−h)) / 2h</code> instead of trusting the formula?</summary>
-<p>As a test. If your hand-derived gradient disagrees with the nudge estimate, the formula is wrong. Frameworks call this a gradient check.</p>
+<summary>Why estimate a slope by nudging when you have a formula?</summary>
+<p>To check the formula. If the two disagree, the derivative was worked out or typed wrongly, and a wrong gradient often still half-works, which makes it very hard to spot otherwise.</p>
+</details>
+
+<details class="check">
+<summary>The gradient at your position is <code>(0.001, −50)</code>. Which dial matters right now?</summary>
+<p>The second. A small change to it moves the loss fifty thousand times as much as the same change to the first. Raise it to lower the loss.</p>
 </details>

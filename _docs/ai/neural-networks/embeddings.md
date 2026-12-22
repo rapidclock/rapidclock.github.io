@@ -2,7 +2,7 @@
 title: "Embeddings"
 description: "Words are not numbers, and networks only eat numbers. Embeddings give each word a vector such that words with similar meaning are close, learned from nothing but which words appear near which."
 level: Intermediate
-time: 15 min
+time: 18 min
 prereqs:
   - /ai/neural-networks/perceptron-to-mlp/
   - /ai/math/vectors-and-matrices/
@@ -16,49 +16,92 @@ papers:
 
 ## The problem
 
-To feed text to a network you must turn words into vectors. The obvious way: number the vocabulary and give word 4,217 a vector of 50,000 zeros with a single 1 at position 4,217 (a **one-hot** vector). Every pair of words is then equally different: "cat" is as far from "kitten" as from "carburettor". Nothing the network learns about one word carries over to another.
+A network eats numbers. Text is words. Something has to turn one into the other, and the obvious way is quietly disastrous.
+
+The obvious way: number the vocabulary, and represent word 4,217 as a list of 50,000 zeros with a single 1 at position 4,217. This is a **one-hot** vector.
+
+Now ask how similar two words are. Every pair of one-hot vectors is exactly as different as every other pair. "cat" is as far from "kitten" as it is from "carburettor". So when the network learns something about "cat", from a thousand sentences, none of it transfers to "kitten". Every word has to be learned from scratch, as though the others did not exist.
+
+A person who knows what a cat is needs one sentence to learn most of what matters about a kitten. We want vectors that let a network do the same.
 
 ## Building the idea
 
 ### Step 1: What we want
 
-A short, dense vector per word, a few hundred numbers, placed so that distance reflects meaning. Then anything learned about "cat" partly applies to "kitten" for free.
+A short, dense vector for each word: a few hundred numbers, none of them reserved for a single word, placed so that words with similar meanings are close together. Such a vector is an **embedding**.
+
+Then whatever the network learns about the region around "cat" applies, for free, to "kitten", which lives there too.
+
+The question is where those numbers come from. Nobody can write down the meaning of 50,000 words as coordinates.
 
 ### Step 2: Meaning from company
 
-"You shall know a word by the company it keeps" (J. R. Firth, 1957). Words that appear in the same contexts tend to mean similar things: *the ___ chased the mouse*, *the ___ sleeps*. You never need a dictionary; you need a lot of text.
+A linguist's slogan from 1957 gives the way in: "You shall know a word by the company it keeps."
+
+Fill in the blank: *the ___ chased the mouse*. *The ___ purred*. *She fed the ___*. Words that fit the same blanks tend to mean similar things. "cat" and "kitten" fit all three. "carburettor" fits none.
+
+So you never need a dictionary. You need a great deal of text, and a way to summarise the company each word keeps.
 
 ### Step 3: The counting version
 
-Build a table: for each word, how often each other word appears within two positions of it. Each row is a long vector describing the word's company. Compress the rows to a few numbers (with the same linear algebra as PCA, [Clustering and PCA](/ai/ml/clustering-and-pca/)), keeping the strongest patterns. The program does this on a 25-word toy corpus and recovers king next to queen, dog next to cat, man next to woman, prince next to princess.
+Do it literally. For every word, count how often each other word appears within two positions of it. Each word now has a long row of counts, one per vocabulary word: a description of its company. Words used alike have similar rows.
+
+The rows are still as long as the vocabulary, and mostly zeros. So compress them: find the few directions along which the rows differ most and describe each word by its position along those ([Clustering and PCA](/ai/ml/clustering-and-pca/) explains the method). The program does this on a toy corpus of 25 words and keeps five numbers per word:
+
+```text
+king   is closest to queen
+dog    is closest to cat
+man    is closest to woman
+prince is closest to princess
+king~queen 1.00   king~bread 0.17
+```
+
+Nothing told the program that kings and queens are related. It counted neighbours.
 
 ### Step 4: The learning version, word2vec
 
-Skip the table. Give every word a random vector. Slide a window over the text, and train a tiny network to predict a word's neighbours from its vector (or to tell real neighbour pairs from random pairs). Backpropagation nudges vectors of words that share contexts towards each other. The vectors are the product; the prediction task is thrown away. This is **self-supervised learning**: the text supplies its own labels.
+Counting tables do not scale to billions of words and millions of distinct ones. So skip the table and learn the vectors directly.
+
+Give every word a random vector. Slide a window along the text. At each position, train a very small network to predict the neighbouring words from the centre word's vector. When the prediction is poor, backpropagation adjusts the vector.
+
+Think about what that does. "cat" and "kitten" must each predict much the same neighbours. The only way two words can make the same predictions is to have similar vectors. So training pulls them together, without anyone asking it to.
+
+When training ends, throw the prediction network away. The vectors were the point. This is **self-supervised learning**: the text supplied both the questions and the answers.
 
 ### Step 5: Directions carry meaning
 
-In the learned space, the step from "man" to "woman" is nearly the same vector as the step from "king" to "queen". So `king − man + woman` lands near `queen`. Relationships have become directions. This was the result that made people take notice in 2013.
+Something unexpected falls out. In the learned space, the step from "man" to "woman" is nearly the same as the step from "king" to "queen". So:
 
-### Step 6: An embedding layer is a lookup table
+```text
+king − man + woman ≈ queen
+```
 
-Inside a network it is a matrix with one row per vocabulary item. "Embedding a token" means fetching its row. The rows are ordinary weights, trained by backpropagation along with everything else. The first layer of every LLM is this table.
+Relationships have become *directions*. There is, roughly, a direction for gender, another for tense, another for "capital city of". The model was never told these concepts exist. They emerged because they explain which words appear where.
+
+This is the result that made people take notice in 2013, and the idea that concepts are directions in a vector space is still how researchers look inside large models ([Interpretability and Safety](/ai/frontier/interpretability-and-safety/)).
+
+### Step 6: Inside a network, it is a lookup table
+
+In a neural network, an embedding layer is a matrix with one row per vocabulary item. "Embedding a token" means fetching its row. Nothing more.
+
+The rows are ordinary weights. They start random and are trained by backpropagation along with everything else, so each model learns the embeddings that suit its own task. The first layer of every language model is this table.
 
 ### Step 7: One vector per word is not enough
 
-"Bank" gets a single vector that must serve for rivers and for money. The fix is to let each word's vector be adjusted by the words around it, which is precisely what attention does ([Attention](/ai/transformers/attention/)). Modern embedding models output one vector for a whole sentence or document, computed with a transformer, and those power semantic search ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
+"bank" gets a single vector, and it has to serve for rivers and for money. It ends up somewhere between the two, right for neither.
 
-## The paper
+The fix is to let each word's vector be adjusted by the words around it. That is exactly what attention does ([Attention](/ai/transformers/attention/)), and it is why the embedding table is only the first layer of a language model and not the whole of it.
 
-{% include paper.html id="mikolov-2013" %}
+Today's embedding models go further and output one vector for a whole sentence or document, computed by a transformer. Those are what power semantic search ([Retrieval-augmented Generation](/ai/llms/retrieval-augmented-generation/)).
 
-**The problem they had.** Neural language models learned good word vectors but were too slow to train on billions of words.
+## What people get wrong
 
-**The idea.** Strip the model down to almost nothing, one lookup and one prediction, so it can be trained on a huge corpus in hours. Quality comes from data volume, not model depth.
-
-**What to read.** Sections 3 and 4, and the analogy table. The follow-up paper (same year) adds negative sampling and is the version people use.
-
-**What it changed.** Pretrained embeddings became the standard first layer for language tasks, and "pretrain on raw text, reuse everywhere" became the plan that led to BERT and GPT.
+- **"Each number in the vector means something."** Single coordinates are rarely interpretable. Meaning lives in directions and distances, which usually involve many coordinates at once.
+- **"Close vectors mean the same thing."** They mean *used in the same contexts*. "hot" and "cold" end up near each other, because you can say both about soup.
+- **"The model was taught that king relates to queen."** It was asked to predict neighbouring words. The structure is a by-product.
+- **"An embedding layer computes something."** It looks up a row.
+- **"The analogy trick always works."** It works for common, regular relationships and fails often elsewhere. The visual below includes one that "works" for a bad reason.
+- **"Embeddings are neutral."** They summarise their training text, including its prejudices.
 
 ## Try it yourself
 
@@ -307,6 +350,10 @@ Be clear about what this is: a toy. Twenty-two sentences that repeat the same pa
 - **Recommenders:** users and items as vectors (Spotify, YouTube, Airbnb all published "X2vec" systems).
 - **Beyond words:** products, code, proteins, images (CLIP, [Multimodal Models](/ai/frontier/multimodal-models/)).
 
+## The paper
+
+{% include paper.html id="mikolov-2013" %}
+
 ## Limits
 
 - Static embeddings give one vector per word regardless of sense.
@@ -317,20 +364,30 @@ Be clear about what this is: a toy. Twenty-two sentences that repeat the same pa
 
 <details class="check">
 <summary>Why are one-hot vectors a poor input for learning?</summary>
-<p>Every pair is equally dissimilar, so nothing learned about one word transfers to related words.</p>
+<p>Every pair of words is equally far apart, so nothing learned about one word transfers to any other. They are also enormous: one dimension per vocabulary word.</p>
 </details>
 
 <details class="check">
-<summary>word2vec is trained to predict neighbours. Is that prediction what we want?</summary>
-<p>No. The task is a pretext; the vectors it forces the model to learn are the product.</p>
+<summary>word2vec is trained to predict a word's neighbours. Is that prediction what we want?</summary>
+<p>No. The prediction task is an excuse. To predict the same neighbours, words used alike must get similar vectors, and the vectors are what we keep.</p>
 </details>
 
 <details class="check">
 <summary>Why do "hot" and "cold" get similar embeddings?</summary>
-<p>They occur in nearly the same contexts ("the water is ___"), and context is all the method sees.</p>
+<p>They appear in the same contexts: weather, food, water. Embeddings capture shared usage, and opposites are used in the same sentences.</p>
 </details>
 
 <details class="check">
-<summary>What single matrix operation does an embedding layer perform?</summary>
-<p>It selects a row: equivalently, a one-hot vector times the embedding matrix.</p>
+<summary>What does <code>king − man + woman ≈ queen</code> tell you about the space?</summary>
+<p>That the difference between "man" and "woman" is nearly the same vector as the difference between "king" and "queen". A relationship has become a direction that can be added and subtracted.</p>
+</details>
+
+<details class="check">
+<summary>What single operation does an embedding layer perform, and how are its values set?</summary>
+<p>It selects a row of a matrix by the token's id. The rows are weights, learned by backpropagation like any others.</p>
+</details>
+
+<details class="check">
+<summary>Why is one fixed vector per word not enough for "bank"?</summary>
+<p>The word has several senses and a single vector must average them. The vector needs to change with the surrounding words, which is what attention provides.</p>
 </details>

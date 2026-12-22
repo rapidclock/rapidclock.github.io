@@ -247,7 +247,7 @@ def load_papers() -> dict[str, dict[str, object]]:
         if top:
             current = papers.setdefault(top.group(1), {})
             continue
-        kv = re.match(r"^\s+([a-z_]+):\s*(.*)$", line)
+        kv = re.match(r"^  ([a-z_]+):\s*(.*)$", line)  # two spaces: deeper lines are note text
         if kv and current is not None:
             current[kv.group(1)] = yaml_value(kv.group(2))
     return papers
@@ -349,6 +349,9 @@ def check_tracks(pages, errors: list[str], warnings: list[str]) -> None:
                         errors.append(f"{rel}: route '{route['id']}' puts {u} before {a}, which it builds on")
 
 
+PAPER_NOTES = ("problem", "idea", "impact", "read")
+
+
 def check_papers(pages, errors: list[str]) -> None:
     papers = load_papers()
     used: set[str] = set()
@@ -370,6 +373,13 @@ def check_papers(pages, errors: list[str]) -> None:
         for field in ("title", "authors", "year", "url"):
             if not p.get(field):
                 errors.append(f"_data/papers.yml: '{pid}' has no {field}")
+        # Every paper is explained: what was stuck, what it says, what it
+        # changed and how to read it.
+        missing = [f for f in PAPER_NOTES if not str(p.get(f) or "").strip()]
+        if missing:
+            errors.append(f"_data/papers.yml: '{pid}' has no notes for: {', '.join(missing)}")
+        if p.get("tier") and p["tier"] != "landmark":
+            errors.append(f"_data/papers.yml: '{pid}' has tier '{p['tier']}' (the only tier is landmark)")
 
 
 def bold_phrases(text: str) -> set[str]:

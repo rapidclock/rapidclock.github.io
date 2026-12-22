@@ -75,6 +75,15 @@ The business change and the intent to publish now commit or fail together. The r
 
 An orchestrated saga needs durable progress tracking, retries with backoff, timeouts and recovery after a crash. That is a general problem, and [durable execution](/distributed-systems/frontier/durable-execution/) engines solve it once. With one of those, a saga is a plain function with a `try` and an `except`.
 
+## What people get wrong
+
+- **"A saga is a distributed transaction."** It keeps one of the four properties. Atomicity arrives eventually, isolation not at all. Anything that reads between steps sees a half-finished order.
+- **"A compensation is a rollback."** A rollback makes it as if nothing happened. A compensation is a second real event. The customer sees a charge and a refund, and someone may have acted on the stock while it was reserved.
+- **"If a step fails, compensate."** First decide whether the failure is final. A timeout from the payment provider does not mean the charge failed. Retry the step with the same idempotency key until you get a definite answer, and compensate only on a definite no.
+- **"Compensations can fail like any other step."** If a compensation gives up, the saga is stuck half-done with nothing left to try. Compensations must be retried until they succeed, and designed so that they can.
+- **"Update the database, then publish the event. It nearly always works."** Nearly always is the problem. The crash between the two leaves no trace and no error, only an order that never ships.
+- **"Choreography is simpler because there is no orchestrator."** There is less code in one place and the same logic spread over every service. The flow still exists. It is just no longer written down anywhere.
+
 ## Try it yourself
 
 {% include viz.html type="saga" %}
@@ -299,22 +308,18 @@ world: {'stock': 5, 'reserved': 0, 'charged': 50, 'refunded': 50, 'couriers_free
 
 The stock is back and the customer's net payment is zero, but the charge and the refund both happened and both are on record.
 
-## The papers
-
-{% include paper.html id="garcia-molina-1987" %}
-
-The paper that named the idea. Its concern was long-lived transactions inside one database: a transaction that runs for hours holds locks for hours and blocks everything else. The proposal is to split it into a sequence of short transactions, each paired with a compensating transaction, and let the system run compensations when a later step fails. Section 1 and section 2 are the whole idea. Thirty years later the microservices community found that the same structure fits a transaction spread over services. The word "saga" was chosen because it is a long story told in parts.
-
-{% include paper.html id="helland-2007" %}
-
-Pat Helland spent years building transaction systems, including distributed ones, and here explains why very large applications do without distributed transactions. His argument: at scale, data is divided into **entities** that each live on one machine. A transaction can touch one entity. Anything spanning entities is done with messages delivered at least once, so the receivers must be idempotent and the business logic must tolerate uncertainty in between. Many patterns described elsewhere as new are in this paper, written from experience. It has no formulas and is short.
-
 ## Where it shows up
 
 - **E-commerce checkout, travel booking and money transfers between institutions** have always been sagas. A hotel "hold" and a card "authorisation" are reservations waiting for confirmation or release.
 - **Workflow engines.** AWS Step Functions, Temporal and similar systems run orchestrated sagas.
 - **Change data capture.** Debezium reading a database's log and publishing to Kafka is the standard way to get an outbox without writing a relay.
 - **Try-confirm-cancel.** A common variant in which every service exposes those three operations, and "try" makes a reservation that expires on its own if never confirmed.
+
+## The papers
+
+{% include paper.html id="garcia-molina-1987" %}
+
+{% include paper.html id="helland-2007" %}
 
 ## Limits
 
@@ -339,4 +344,14 @@ Pat Helland spent years building transaction systems, including distributed ones
 <details class="check">
 <summary>Why should "send the confirmation email" be the last step of a saga?</summary>
 <p>An email cannot be unsent, so it has no real compensation. Placing it last means it runs only after every step that could fail has succeeded.</p>
+</details>
+
+<details class="check">
+<summary>The "charge card" step times out. The orchestrator does not know whether the charge happened. What should it do, and what makes that safe?</summary>
+<p>Retry the same charge with the same idempotency key. If the first attempt did go through, the provider recognises the key and returns the original result without charging again. Only a definite refusal should start the compensations. Compensating on a timeout could refund a charge that never happened, or leave one that did.</p>
+</details>
+
+<details class="check">
+<summary>The outbox relay publishes an event, then crashes before marking the row as sent. What does the consumer see, and what must it do?</summary>
+<p>After the relay restarts it publishes the same event again, so the consumer sees it twice. The consumer must be idempotent: it records the event's id, or the saga step's key, and ignores a repeat. At-least-once delivery plus idempotent consumers gives the effect of exactly once.</p>
 </details>

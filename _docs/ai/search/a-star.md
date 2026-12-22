@@ -14,45 +14,98 @@ papers:
 
 ## The problem
 
-A game character must cross a map. Dijkstra's algorithm finds the shortest route, but it explores outward in every direction like a spreading puddle: to reach a goal 11 steps east it also examines everything 11 steps west. On the grid in the program that is 78 cells for an 11-step path. A person would walk towards the goal. How do you give an algorithm a sense of direction without giving up the guarantee that its answer is the shortest?
+A game character has to cross a map. Dijkstra's algorithm will find the shortest route, and it will find it in a remarkably dim way.
+
+Dijkstra explores outward from the start in every direction at once, like a puddle spreading. To reach a goal 11 steps to the east, it also examines everything within 11 steps to the west, north and south. On the small grid in this page's program, that is 78 cells examined to find an 11-step path.
+
+You would not search like that. You would head towards the goal, and go around things that get in the way.
+
+So the question is how to give an algorithm a sense of direction. And there is a catch that makes it interesting. The obvious way, always move to whichever cell is closest to the goal, walks straight into dead ends and returns bad routes. Can you have direction *and* keep the guarantee that the answer is the shortest?
 
 ## Building the idea
 
 ### Step 1: Problems as state spaces
 
-A **state** is a snapshot of the world (the character's position; the arrangement of a sliding puzzle; a partial schedule). **Actions** move between states at a **cost**. Solving the problem means finding a cheap path from the start state to a goal state. Route finding, puzzle solving and planning a robot's moves are the same problem with different states. The graph is usually far too big to store; you generate neighbours as you go.
+First, widen the view. A **state** is a snapshot of the situation: the character's position, the arrangement of a sliding puzzle, a half-built schedule. **Actions** move from one state to another, each at some **cost**. Solving the problem means finding a cheap sequence of actions from the start state to a goal state.
+
+Seen this way, route finding, puzzle solving and planning a robot's movements are one problem with different states. Usually the full graph of states is far too large to store. You generate a state's neighbours only when you reach it.
 
 ### Step 2: What Dijkstra orders by
 
-It always expands the state with the smallest cost so far, called `g`. That is safe and blind.
+Dijkstra keeps a **frontier**: states it has discovered but not yet explored. It always explores next the state with the smallest cost from the start, called `g`.
+
+That is safe. It is also blind: `g` knows how far you have come and nothing about where you are going. A cell one step west of the start has `g = 1` and gets explored long before a cell five steps east, even though the goal is east.
 
 ### Step 3: Add a guess
 
-Let `h(state)` be an estimate of the cost from that state to the goal. On a grid, the straight-line or city-block distance is a natural guess. Now order the frontier by `f = g + h`: cost so far plus estimated cost to go, an estimate of the whole trip through this state. States that lead away from the goal get a large `h` and wait.
+Give the search one more piece of information: for any state, an *estimate* of the cost still to go. Call it `h`, the **heuristic**. On a grid, the city-block distance to the goal is a natural choice: count the steps across plus the steps up, ignoring walls.
+
+Now order the frontier by
+
+```text
+f = g + h
+```
+
+cost so far plus estimated cost to go. In other words: *if I go through this state, how long do I expect the whole trip to be?*
+
+Try it with the goal 11 steps east. The cell one step east of the start has `g = 1` and `h = 10`, so `f = 11`. The cell one step west has `g = 1` and `h = 12`, so `f = 13`. East is explored first, and west waits, perhaps for ever. The search has a direction.
+
+This is **A\***, pronounced "A star".
 
 ### Step 4: The guess must never overestimate
 
-If `h` is always at most the true remaining cost, it is called **admissible**, and A\* still returns the shortest path. Reason: when the goal is finally taken off the frontier, every state still waiting has an `f` at least as large, and since `f` never overstates a route's true cost, no waiting state can lead to a cheaper route. City-block distance is admissible on a grid with walls, because walls only make the true distance longer.
+Any old guess gives direction. One condition gives the guarantee: `h` must never be *more* than the true remaining cost. Such a heuristic is called **admissible**. It may be optimistic. It may not be pessimistic.
+
+See what goes wrong otherwise. Two routes lead to the goal:
+
+| Route | Start to midpoint | Midpoint to goal | True total |
+| --- | --- | --- | --- |
+| Through X | 4 | 4 | 8 |
+| Through Y | 5 | 1 | **6** |
+
+Suppose the heuristic is right about X (`h = 4`) but wildly pessimistic about Y: it says `h = 6` when the truth is 1. Then `f(X) = 8` and `f(Y) = 11`. A\* explores X, reaches the goal at a cost of 8, sees that nothing waiting looks better than 8, and stops. It returns the wrong route. Y's pessimistic estimate hid the best path.
+
+With an admissible heuristic, `h(Y)` is at most 1, so `f(Y)` is at most 6, and Y is explored before A\* can settle for 8.
+
+That is the whole argument. With an optimistic heuristic, `f` never overstates the true cost of going through a state. So when the goal comes off the frontier, every state still waiting has an `f` at least as large, and none of them could have led to anything cheaper.
+
+City-block distance is admissible on a grid with walls: walls can only make the real route longer than the estimate, never shorter.
 
 ### Step 5: The dial between blind and greedy
 
-With `h = 0`, A\* is exactly Dijkstra. With a perfect `h`, it walks straight to the goal. A better (larger, still admissible) heuristic means fewer expansions. Multiply `h` by a weight above 1 and the search gets faster but may return a slightly longer path; games do this deliberately.
+The heuristic is a dial.
+
+- With `h = 0` everywhere, `f = g` and A\* *is* Dijkstra.
+- With a perfect `h`, A\* walks straight down the best path and explores nothing else.
+- In between, a larger heuristic (still admissible) means fewer states explored.
+
+On the program's map:
+
+```text
+Dijkstra path=11 expanded=78
+A*       path=11 expanded=22
+```
+
+The same path length, with less than a third of the work.
+
+You can also turn the dial too far on purpose. Multiply `h` by 3 and it overestimates. The search becomes greedy, rushes at the goal, explores fewer cells still, and may return a longer path. Games do this deliberately: a route that is 5% longer, found ten times faster, is a good trade when a hundred characters need routes this frame.
 
 ### Step 6: Where heuristics come from
 
-Relax the problem: drop a rule and solve the easier version exactly. Ignoring walls gives city-block distance. For the 15-puzzle, letting tiles slide through each other gives "sum of each tile's distance from home". The pattern, solve a simpler problem to guide the real one, returns in learned form in AlphaGo.
+How do you invent an estimate that is useful and never too high? There is a recipe: **relax the problem**. Remove one of its rules, and solve the easier version exactly. The easier problem can never cost more than the real one, so its answer is admissible by construction.
 
-## The paper
+Ignore the walls on a grid, and the exact answer is the city-block distance. For the 15-puzzle, let tiles slide through one another, and the exact answer is the sum of each tile's distance from its home square.
 
-{% include paper.html id="hart-1968" %}
+Solve a simpler problem to guide the search of the real one. That pattern returns, in learned form, when a neural network's judgement of a position guides the search in AlphaGo ([Game Trees: Minimax and Alpha-Beta](/ai/search/game-trees/)).
 
-**The problem they had.** Shakey, the first general-purpose mobile robot, needed to plan routes around obstacles on 1960s hardware.
+## What people get wrong
 
-**The idea.** Combine Dijkstra's cost-so-far with a heuristic estimate, and prove that if the estimate never overshoots, the result is optimal and no algorithm using the same heuristic can expand fewer states.
-
-**What to read.** Sections I and II. It is six pages and the proof is readable.
-
-**What it changed.** It became the standard pathfinding algorithm in games, robotics and navigation, and the template for "informed search".
+- **"A\* finds a good path quickly, not the best one."** With an admissible heuristic it finds the best one, guaranteed. Speed comes from what it does not need to look at.
+- **"A better heuristic is a more accurate one."** A better heuristic is a larger one that still never overestimates. An estimate that is accurate on average but sometimes too high breaks the guarantee.
+- **"Head for the goal and you will get there fastest."** That is greedy search, ordering by `h` alone. It ignores the cost already paid, and it walks into dead ends.
+- **"A\* is a different algorithm from Dijkstra."** It is Dijkstra with one term added to the priority. Set the heuristic to zero and they are identical.
+- **"If the heuristic is wrong, A\* fails."** If it overestimates, A\* still returns a path, possibly not the shortest, and gives no warning.
+- **"A\* is for maps."** It is for any problem you can phrase as states, actions and costs.
 
 ## Try it yourself
 
@@ -300,6 +353,10 @@ Both searches find a path of 11 steps, so both are optimal. Dijkstra expands 78 
 - **Puzzles and planning:** classical AI planners search state spaces with automatically derived heuristics.
 - **Speech and translation decoders** used A\*-style beam searches for years.
 
+## The paper
+
+{% include paper.html id="hart-1968" %}
+
 ## Limits
 
 - Memory: A\* keeps every generated state. On big spaces it runs out of memory before time. IDA\* trades time for memory.
@@ -310,21 +367,26 @@ Both searches find a path of 11 steps, so both are optimal. Dijkstra expands 78 
 ## Check yourself
 
 <details class="check">
-<summary>What does A\</summary>
-<p>become when the heuristic returns 0 for every state?* Dijkstra: the frontier is ordered by cost so far alone.</p>
+<summary>What does A* order its frontier by, and what does each part mean?</summary>
+<p>By <code>f = g + h</code>. <code>g</code> is the known cost from the start to this state. <code>h</code> is the estimated cost from here to the goal. Their sum estimates the whole trip through this state.</p>
 </details>
 
 <details class="check">
 <summary>Why must the heuristic never overestimate?</summary>
-<p>An overestimate can make the best route look expensive, so the search finishes with a worse route before ever trying it.</p>
+<p>An overestimate can make the best route look worse than it is, so A* may reach the goal by another route and stop before ever exploring the best one. If <code>h</code> is always optimistic, no waiting state can be hiding a cheaper path.</p>
 </details>
 
 <details class="check">
 <summary>You have two admissible heuristics. Which do you use?</summary>
-<p>The larger of the two at each state. It is still admissible and prunes more.</p>
+<p>The larger one. Both are safe, and the larger is closer to the truth, so fewer states look promising and fewer are explored. If neither is always larger, take the maximum of the two at each state: it is still admissible.</p>
 </details>
 
 <details class="check">
-<summary>On an open grid, why does breaking ties toward smaller <code>h</code> help?</summary>
-<p>Many cells share the same <code>f</code>. Preferring those nearer the goal follows one shortest path instead of expanding all of them.</p>
+<summary>On a grid with walls, why is city-block distance admissible? Would it still be if diagonal moves were allowed at the same cost?</summary>
+<p>It is the exact distance with the walls removed, and walls only lengthen routes. With cheap diagonal moves it would overestimate, since a diagonal step covers one across and one up for the price of one. It would no longer be admissible.</p>
+</details>
+
+<details class="check">
+<summary>A* with the heuristic multiplied by 3 explored 19 cells and returned a path of 13, against 22 cells and a path of 11. What happened?</summary>
+<p>The inflated estimate overestimates, so the search behaved greedily: less exploring, and a route two steps longer than the best. Speed was bought with the guarantee.</p>
 </details>

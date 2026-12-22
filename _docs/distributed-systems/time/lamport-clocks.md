@@ -49,6 +49,18 @@ when you receive a message:     counter = max(counter, attached) + 1
 
 The receive rule is the trick. If a message arrives stamped 7 and your counter says 3, you jump to 8. You have just learned that at least 7 things happened in the world before this moment.
 
+Run the chat through the rules. Everyone starts at 0.
+
+```text
+Alice sends the question          Alice 0 -> 1     question stamped 1
+Bob receives it                   Bob   max(0, 1) + 1 = 2
+Bob sends the answer              Bob   2 -> 3     answer stamped 3
+Carol receives the answer first   Carol max(0, 3) + 1 = 4
+Carol receives the question       Carol max(4, 1) + 1 = 5
+```
+
+The answer is stamped 3 and the question 1, whatever order they reached Carol in. Bob could not have produced a stamp below 2, because he could not answer before he had received the question, and receiving pushed his counter past it.
+
 ### Step 4: What the numbers promise
 
 If `a → b`, then `L(a) < L(b)`. Causes always get smaller numbers than their effects.
@@ -60,6 +72,15 @@ The reverse does **not** hold. `L(a) < L(b)` does not mean `a` happened before `
 Sort all events by `(counter, process id)`. Ties on the counter are broken by the id. Now every machine that sorts the same events gets the **same single list**, and that list never puts an effect before its cause.
 
 This is a big deal. If every machine processes the same commands in the same order, they all end in the same state, with no coordinator. Lamport's paper notes this almost in passing. It is the seed of [state machine replication](/distributed-systems/consensus/replicated-log/), which the consensus stage is built on.
+
+## What people get wrong
+
+- **"A Lamport timestamp says when something happened."** It says nothing about when. It is a count of events known to have come before. Two machines that have never exchanged a message have counters with no relation at all.
+- **"Smaller stamp, so it happened first."** Only the other direction is guaranteed: a cause has a smaller stamp than its effect. Two unrelated events also get different numbers, and those numbers mean nothing.
+- **"Concurrent means at the same time."** It means neither could have known about the other. Two events an hour apart are concurrent if no message connects them.
+- **"The total order is the true order."** It is *an* order that never contradicts causality, with the ties and the unrelated pairs settled arbitrarily. Its value is that everyone settles them the same way.
+- **"The counter measures how busy a process is."** After one receive from a busy peer, an idle process's counter jumps to match. The number reflects what it has heard about, not what it has done.
+- **"With a total order, replicas can apply operations as they arrive."** A replica must also know that nothing with a smaller stamp is still on its way. Getting that knowledge is where the hard part of replication lives, and it is what the consensus stage is about.
 
 ## Try it yourself
 
@@ -236,18 +257,16 @@ Carol's screen, sorted by (stamp, sender):
 
 Bob's answer is stamped 3 and Alice's question is stamped 1. The answer had to get a larger number, because Bob received the question before writing it.
 
-## The paper
-
-{% include paper.html id="lamport-1978" %}
-
-One of the most cited papers in computer science, and a readable one. It does three things in eight pages. It defines happens-before and argues that this, not wall-clock time, is the natural notion of order in a distributed system. It gives the counter algorithm above. And it uses the resulting total order to solve mutual exclusion without a central server, which is the first description of replicating a state machine. The second half, on physical clocks, is less often read. Start with the first five pages.
-
 ## Where it shows up
 
 - **Terms and ballots.** The term number in [Raft](/distributed-systems/consensus/raft-leader-election/) and the ballot number in [Paxos](/distributed-systems/consensus/paxos/) are Lamport-style counters: carried on every message, and a node that sees a higher one adopts it.
 - **CRDT libraries.** Automerge and Yjs identify every edit by `(counter, replica id)`, the same pair used for the total order above.
 - **Database version numbers.** A monotonically increasing revision, such as etcd's, is a logical clock for one system.
 - **Hybrid clocks.** CockroachDB and MongoDB combine a Lamport-style counter with physical time. See [hybrid clocks](/distributed-systems/time/hybrid-clocks/).
+
+## The paper
+
+{% include paper.html id="lamport-1978" %}
 
 ## Limits
 
@@ -271,4 +290,14 @@ One of the most cited papers in computer science, and a readable one. It does th
 <details class="check">
 <summary>Why does sorting by (counter, process id) give every machine the same list?</summary>
 <p>The pair is unique for every event, because one process never reuses a counter value and ids differ between processes. A unique sort key has exactly one sorted order, so every machine sorting the same set of events gets the same result.</p>
+</details>
+
+<details class="check">
+<summary>Three processes start at 0. A sends m1 to B. B then sends m2 to C. Separately, C does two local events before m2 arrives. What is every stamp, and which pairs of events are concurrent?</summary>
+<p>A's send is 1. B's receive is max(0, 1) + 1 = 2 and its send of m2 is 3. C's local events are 1 and 2, and its receive of m2 is max(2, 3) + 1 = 4. C's two local events are concurrent with everything at A and B before the receive: no message reached C until then. Note that C's event 1 and A's send both carry the number 1, which is why ties need the process id.</p>
+</details>
+
+<details class="check">
+<summary>A process sorts the messages it holds by (stamp, sender) and applies the first one. A minute later a message with a smaller stamp arrives. What went wrong, and what would it have needed to know?</summary>
+<p>The total order is only useful over a complete set of events. The process acted before it knew that no smaller stamp was outstanding. It needed to have heard from every other process with a stamp at least as large as the one it applied, which is what Lamport's mutual exclusion algorithm requires, and why that algorithm stops if any process fails.</p>
 </details>

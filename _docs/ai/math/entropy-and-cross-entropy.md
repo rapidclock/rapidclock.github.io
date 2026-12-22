@@ -2,7 +2,7 @@
 title: "Entropy and Cross-Entropy"
 description: "The loss function behind every classifier and every language model, explained as one idea: how surprised was the model by what actually happened?"
 level: Beginner
-time: 12 min
+time: 15 min
 prereqs:
   - /ai/math/probability/
 next:
@@ -14,45 +14,103 @@ papers:
 
 ## The problem
 
-A forecaster says 60% sun, 30% cloud, 10% rain. It rains. How wrong was that forecast, as a number? "Wrong" is not yes or no: saying 10% rain is less wrong than saying 1%. To train a model you need a score that rewards putting probability on what actually happens. There is essentially one sensible choice.
+A forecaster says: 60% sun, 30% cloud, 10% rain. It rains. How wrong was the forecast?
+
+"Wrong" here cannot be yes or no. The forecaster did allow for rain. Saying 10% was better than saying 1%, and worse than saying 50%. To *train* anything that outputs probabilities, you need a number that captures exactly that: a score that is better the more probability was placed on what actually happened.
+
+Try the obvious candidate: score the forecast by the probability it gave to the outcome. Then 10% scores 0.10 and 1% scores 0.01. The difference is 0.09, about the same as the gap between 60% and 51%. But those are not the same kind of mistake. A forecaster who says 1% and is caught in the rain has misled you far more seriously than one who shaded a likely outcome a little.
+
+There is essentially one score that gets this right. It is the loss function of every classifier and every language model, and it comes from a single everyday idea: surprise.
 
 ## Building the idea
 
 ### Step 1: Surprise
 
-If something you gave 50% happens, you are mildly surprised. If something you gave 0.1% happens, you are very surprised. Define surprise as `−log(p)`. It is 0 when `p = 1` (no surprise), and grows without limit as `p` approaches 0. With log base 2 the unit is bits: a coin flip is 1 bit of surprise, a 1-in-1,000 event about 10 bits.
+How surprised are you when something happens? It depends on how likely you thought it was. Something you gave 50% is a mild surprise. Something you gave one chance in a thousand is a shock.
+
+Define the **surprise** of an event with probability `p` as `−log(p)`.
+
+| You said | Surprise (bits) |
+| --- | --- |
+| 100% | 0 |
+| 50% | 1 |
+| 10% | 3.3 |
+| 1% | 6.6 |
+| 0.1% | 10 |
+
+No surprise at all when you were certain. More and more as `p` shrinks, without limit. Going from 10% to 1% now costs 3.3 extra, the same as going from 100% to 10%: each *tenfold* drop in probability costs the same amount. That is the behaviour the problem asked for.
+
+With logs to base 2 the unit is the **bit**, and it has a concrete meaning: the number of yes-or-no questions needed to pin the outcome down. A coin flip is 1 bit. A one-in-a-thousand event is about 10 bits, because ten yes-or-no questions distinguish 1,024 possibilities.
 
 ### Step 2: Why a log?
 
-Because surprises should add. Two independent coin flips are a 1-in-4 event; you want that to be 1 + 1 = 2 bits, and the log is the function that turns multiplying probabilities into adding surprises.
+Because surprises should add up.
+
+Flip two coins. Getting two heads is a one-in-four event. You would want its surprise to be the first coin's plus the second's: 1 + 1 = 2 bits. Probabilities of independent events multiply. The logarithm is the function that turns multiplying into adding. Nothing else has that property, which is why the choice is not arbitrary.
 
 ### Step 3: Entropy is average surprise when you know the truth
 
-If the real weather is 70/20/10 and you know it, your average surprise per day is 1.16 bits. That floor is the **entropy** of the weather: its built-in unpredictability. No forecaster can beat it.
+Suppose the weather really is sun 70% of the time, cloud 20% and rain 10%, and you know those figures exactly. You are still surprised a little each day, because you cannot know *which* will happen. On average:
 
-### Step 4: Cross-entropy is average surprise when you predict with the wrong distribution
+```text
+0.7 × 0.51  +  0.2 × 2.32  +  0.1 × 3.32  =  1.16 bits
+```
 
-Reality is 70/20/10, you forecast 60/30/10: you average 1.20 bits. A confident, wrong forecaster (10/10/80) averages 3.02. Cross-entropy is always at least the entropy, and equal only when the forecast matches reality.
+Each term is how often the outcome occurs times how surprising it is. The total is the **entropy** of the weather: its built-in unpredictability.
+
+Entropy is a floor. The best forecaster in the world, knowing the true probabilities, is still surprised by 1.16 bits a day. A place where it is always sunny has an entropy of 0. A place with an even three-way split has 1.58, the maximum for three outcomes.
+
+### Step 4: Cross-entropy is average surprise when your beliefs are wrong
+
+Now a forecaster who does not know the truth, and predicts 60/30/10 while reality is 70/20/10. The outcomes still occur with the *true* frequencies. But the surprise at each is computed from the *forecast*:
+
+```text
+0.7 × 0.74  +  0.2 × 1.74  +  0.1 × 3.32  =  1.20 bits
+```
+
+This is the **cross-entropy**: the average surprise of someone using one distribution in a world that follows another.
+
+```text
+entropy of the truth:      1.157 bits
+cross-entropy, good model: 1.195 bits
+cross-entropy, bad model:  3.022 bits
+```
+
+The bad model forecasts 10/10/80. It is confident of rain in a place where it is usually sunny, so it is badly surprised 70% of the time.
+
+Cross-entropy can never be lower than the entropy. It equals it only when the forecast matches reality exactly. So lowering cross-entropy means moving your beliefs towards the truth.
 
 ### Step 5: The gap is KL divergence
 
-Cross-entropy minus entropy is the *extra* surprise you pay for having the wrong distribution: 0.04 bits for the good forecaster. Training cannot lower the entropy, so minimising cross-entropy is the same as minimising this gap.
+Subtract the entropy from the cross-entropy. What remains is the *extra* surprise you suffer purely because your distribution is wrong: 0.04 bits a day for the good forecaster, 1.87 for the bad one. This is the **KL divergence**.
 
-### Step 6: In training, the truth is one answer, so the loss collapses to one term
+It splits a model's loss into two parts. One is the unpredictability of the world, which no model can remove. The other is the model's own error, which training can. Since the first part is fixed, minimising cross-entropy and minimising the gap are the same thing.
 
-The "true distribution" for a training example is 100% on the correct label. Cross-entropy becomes simply `−log(probability the model gave the correct answer)`. Gave it 0.6: loss 0.51. Gave it 0.05: loss 3.0. That single expression is the loss for logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), for neural classifiers, and for every LLM ([Language Models](/ai/transformers/language-models/)). ML code uses the natural log, so the unit is nats, not bits; nothing else changes.
+### Step 6: In training, the truth is one answer, so the loss is one term
 
-## The paper
+In training you do not know the true distribution. You know what actually happened: the next word *was* "mat". So the "truth" puts 100% on the correct answer and zero on everything else. Put that into the cross-entropy and every term but one vanishes:
 
-{% include paper.html id="shannon-1948" %}
+```text
+loss = −log(probability the model gave to the correct answer)
+```
 
-**The problem he had.** Bell Labs needed to know how much a phone line could carry. Nobody had a unit for "amount of message".
+```text
+loss when right word had p=0.60: 0.511 nats
+loss when right word had p=0.05: 2.996 nats
+```
 
-**The idea.** Information is the resolution of uncertainty. Measure a message by how surprising it is, in bits. The average surprise of a source, its entropy, is the fewest bits per symbol any code can achieve.
+That single expression is the loss for logistic regression ([Logistic Regression](/ai/ml/logistic-regression/)), for every neural classifier and for every LLM ([Language Models](/ai/transformers/language-models/)). Training a language model is nothing more than: read a trillion words, and at each one, reduce the surprise.
 
-**What to read.** The introduction and section 6 (the definition of entropy). Section 3 builds sentences from letter and word statistics by sampling, which is a 1948 language model and a direct ancestor of [Language Models](/ai/transformers/language-models/).
+Machine-learning code uses the natural logarithm, so the unit is the **nat**, not the bit. One nat is about 1.44 bits. Nothing else changes.
 
-**What it changed.** It founded information theory, gave us compression and error-correcting codes, and supplied the loss function of modern machine learning.
+## What people get wrong
+
+- **"Cross-entropy measures whether the answer was right."** It measures how much probability was on the right answer. Two models that pick the same answer can have very different losses.
+- **"A perfect model has zero loss."** Only if the world is perfectly predictable. The floor is the entropy of the data, and for language that is well above zero.
+- **"Entropy is about disorder."** Here it is average surprise: how unpredictable the next outcome is, in bits.
+- **"A loss of 3 is three times as bad as a loss of 1."** Losses are logs. A loss of 1 nat means about a 37% chance on the right answer. A loss of 3 means about 5%.
+- **"Confident predictions are good."** Confident and right is cheap. Confident and wrong is ruinous, and a probability of exactly zero on something that happens costs infinity.
+- **"Bits and nats are different measures."** The same measure in different units, like inches and centimetres.
 
 ## Try it yourself
 
@@ -252,6 +310,10 @@ A fair coin flip carries 1 bit of surprise; a one-in-a-thousand event carries al
 - **Compression:** a good predictor is a good compressor, because predictable symbols need few bits. zip, PNG and video codecs rely on this.
 - **Decision trees** choose splits that reduce entropy or its cousin, Gini impurity ([Decision Trees and Random Forests](/ai/ml/trees-and-forests/)).
 
+## The paper
+
+{% include paper.html id="shannon-1948" %}
+
 ## Limits
 
 - Cross-entropy punishes confident mistakes without limit: one prediction of `p = 0` for something that happens gives infinite loss. Implementations clip.
@@ -260,16 +322,26 @@ A fair coin flip carries 1 bit of surprise; a one-in-a-thousand event carries al
 ## Check yourself
 
 <details class="check">
-<summary>A model assigns the correct next word a probability of 1.0. What is the loss?</summary>
-<p>Zero. No surprise.</p>
+<summary>A model assigns the correct next word a probability of 1.0. What is the loss? What if it assigned 0.5?</summary>
+<p>Zero for 1.0: no surprise. For 0.5 it is <code>−log(0.5)</code>, which is 1 bit or 0.69 nats: the surprise of a coin flip.</p>
 </details>
 
 <details class="check">
 <summary>Why can cross-entropy never be lower than the entropy of the truth?</summary>
-<p>The truth's own distribution is the best possible forecast; any other forecast adds surprise. The floor is the data's built-in randomness.</p>
+<p>Entropy is the average surprise of someone who knows the true probabilities, and nobody can do better than that. Any other set of beliefs adds extra surprise, the KL divergence, which is never negative.</p>
 </details>
 
 <details class="check">
 <summary>Two models both pick the right class. One gave it 0.51, the other 0.99. Which has the lower loss, and is that reasonable?</summary>
-<p>The 0.99 model. It was right and knew it; the loss rewards justified confidence.</p>
+<p>The second: 0.01 nats against 0.67. It is reasonable. The first model was nearly on the fence, and would be wrong on many similar cases.</p>
+</details>
+
+<details class="check">
+<summary>A model outputs a probability of exactly 0 for the word that comes next. What is its loss, and what do real systems do about it?</summary>
+<p>Infinite. Real models' outputs come from a softmax, which never gives exactly zero, and code adds a tiny number inside the log for safety.</p>
+</details>
+
+<details class="check">
+<summary>A language model's loss on some text is 2.3 nats per token. Roughly what probability is it giving the correct token, on average?</summary>
+<p>About <code>e^(−2.3)</code>, which is 0.10. On average it behaves as if it were choosing among ten equally likely tokens, which is what a perplexity of 10 means.</p>
 </details>

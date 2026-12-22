@@ -15,57 +15,88 @@ papers:
 
 ## The problem
 
-The XOR network on the last page sometimes trained and sometimes got stuck, depending on a random seed. Scale that up to millions of weights and the question becomes practical: what do people do so that training works reliably, and how do they know when it has gone wrong?
+Backpropagation hands you the gradients. It does not hand you a network that trains.
+
+The XOR network on the last page reached a loss of 0.006. Change its random seed and it may get stuck. Make its starting weights ten times larger and the numbers may overflow within a few steps. And when the training loss does go down, that still does not mean the network works: the program on this page drives its training loss to 0.03 while getting steadily *worse* on data it has not seen.
+
+Scale that up to millions of weights and days of compute. What do practitioners do so that training reliably works, and how do they tell, early, that it has not?
+
+The answer is a handful of habits. Each one exists because of a specific way training fails without it.
 
 ## Building the idea
 
-### Step 1: The training loop
+### Step 1: The loop, and why batches
 
-Shuffle the data. Take a **mini-batch** (say 32 examples), run forward, compute the loss, run backward, update the weights. One pass over all the data is an **epoch**. Repeat for many epochs.
+Shuffle the data. Take a **mini-batch** of, say, 32 examples. Run them forward, compute the loss, run backward, update the weights. One pass over all the data is an **epoch**. Repeat for many epochs.
+
+Why 32, and not the whole dataset per step, or one example? The gradient from a batch is an *estimate* of the gradient over all the data. Its error shrinks only with the square root of the batch size: a hundred times more examples buys a gradient ten times more accurate, at a hundred times the cost. Many cheap, noisy steps make faster progress than a few exact ones. One example at a time is the noisiest of all and wastes hardware that can process a batch in parallel.
 
 ### Step 2: Start with the right-sized random weights
 
-All zeros: every neuron in a layer computes the same thing and receives the same gradient, so they never differ. Too large: activations saturate or explode. The fix is to scale the random starting weights by the number of inputs to the layer (for ReLU, standard deviation `sqrt(2 / inputs)`, called He initialisation), so the signal keeps roughly the same size as it passes through each layer.
+**Not zero.** If every weight starts at zero, every neuron in a layer computes the same output and receives the same gradient. They change in lockstep and stay identical for ever. A layer of 64 identical neurons is one neuron. The experiment below shows it: the loss does not move in 2,000 epochs.
+
+**Not too big or too small.** Each layer multiplies the size of the signal passing through it by some factor. Suppose that factor is 1.5. After 50 layers the signal is 1.5⁵⁰, over 600 million times larger, and overflows. Suppose it is 0.5. After 50 layers it is 0.5⁵⁰, about 10⁻¹⁵, and nothing is left. The same happens to gradients on the way back.
+
+The fix is to choose the spread of the starting weights so that the factor is about 1. For ReLU layers that means random values with standard deviation `sqrt(2 / inputs)`, where `inputs` is the number of inputs to the layer. This is **He initialisation**. More inputs means more terms in each sum, so each weight starts smaller.
 
 ### Step 3: Watch two curves
 
-Plot the loss on the training set and on a held-out **validation** set after every epoch. Both falling: keep going. Training falling, validation rising: the network has started memorising ([Learning from Data](/ai/ml/learning-from-data/)). In the program, validation loss bottoms out at epoch 362 and then climbs from 0.19 to 0.25 while training loss keeps dropping to 0.03.
+A falling training loss tells you the network is fitting the data it is shown. It cannot tell you whether the network is learning the pattern or memorising the examples ([Learning from Data](/ai/ml/learning-from-data/)). So hold back some data, the **validation set**, never train on it, and plot the loss on both after every epoch.
+
+The program trains on 100 points, some with deliberately wrong labels:
+
+```text
+epoch  100 train loss=0.362 val loss=0.371 val accuracy=0.89
+epoch  300 train loss=0.176 val loss=0.193 val accuracy=0.93
+epoch 2000 train loss=0.031 val loss=0.253 val accuracy=0.90
+```
+
+Up to epoch 300 both curves fall together: the network is learning the pattern. By epoch 2,000 the training loss has dropped to 0.03 and the validation loss has *risen* from 0.19 to 0.25. The network has spent 1,700 epochs memorising the wrong labels in its training set, and each one it memorises makes it a little worse on everything else.
+
+The gap between the two curves is the single most informative thing you can look at during training.
 
 ### Step 4: Stop early
 
-Keep the weights from the epoch with the best validation loss. **Early stopping** is the cheapest regulariser there is.
+So stop where the validation loss is lowest, epoch 362 here, and keep those weights. This is **early stopping**. It costs nothing and it is the first defence against memorising.
 
 ### Step 5: Other ways to resist memorising
 
-**Weight decay**: shrink every weight slightly at each step, so only weights that keep earning their place stay large. **Dropout**: during training, switch off a random fraction of neurons on each step, so the network cannot rely on any single one; at test time use them all. **More data**, real or augmented (flipped, cropped, paraphrased), beats all of them.
+**Weight decay.** Shrink every weight by a tiny fraction at each step. A weight stays large only if the gradient keeps pushing it back. Memorising single examples needs large, specific weights, and those are the ones that fade.
 
-### Step 6: Keep signals well-scaled inside the network
+**Dropout.** On each training step, switch off a random fraction of the neurons. The network cannot depend on any one neuron being there, so it spreads what it knows across many. At test time all neurons are used.
 
-**Normalisation** layers rescale activations to a standard range as they flow, which lets you use higher learning rates and deeper stacks. Batch normalisation is common in vision; transformers use **layer normalisation**, which you will meet in [The Transformer](/ai/transformers/transformer-architecture/).
+**More data.** Real, or made by altering what you have: flipped and cropped images, paraphrased sentences. This beats every other method, because it attacks the cause. Memorising is harder when there is more to memorise.
 
-### Step 7: The optimiser and its one important knob
+### Step 6: Keep the signals well-scaled as you go
 
-Use Adam ([Gradient Descent](/ai/math/gradient-descent/)). Try learning rates a factor of three apart (0.0001, 0.0003, 0.001, 0.003) and pick by validation loss. It matters more than any other setting. Large models also warm the rate up from zero over the first steps and decay it later; that is all this track says about schedules.
+Good starting weights keep the signal's size steady at step zero. Once the weights start changing, nothing keeps it there. A **normalisation** layer does: it rescales the values flowing through it to a standard size, every time, whatever the weights have become.
 
-### Step 8: A debugging order
+That allows higher learning rates and much deeper stacks. Batch normalisation is common in vision. Transformers use **layer normalisation**, which you will meet in [The Transformer](/ai/transformers/transformer-architecture/).
 
-First make the network overfit a tiny batch (if it cannot memorise 8 examples, there is a bug). Then train on everything and watch both curves. Then regularise only if the gap between them demands it.
+### Step 7: The optimiser and its one important dial
 
-## The papers
+Use Adam ([Gradient Descent](/ai/math/gradient-descent/)). It gives each weight its own step size, and its defaults work for most problems.
 
-{% include paper.html id="srivastava-2014" %}
+The one setting you must tune is the learning rate. Too low and training crawls. Too high and the loss jumps about or explodes. Try values a factor of three apart, such as 0.0001, 0.0003, 0.001 and 0.003, and choose by validation loss. Nothing else you can set matters as much.
 
-**The idea.** Randomly silence neurons during training. Each step trains a different thinned network; at test time you get, in effect, the average of them all, which is the ensemble idea from random forests ([Decision Trees and Random Forests](/ai/ml/trees-and-forests/)) at no extra cost.
+Large models also raise the rate gradually from zero over the first steps, then lower it later. That is all this track will say about schedules.
 
-**What to read.** Sections 1, 2 and 4; figure 1 is the whole idea.
+### Step 8: An order for debugging
 
-{% include paper.html id="kingma-2014" %}
+When a network will not train, do not start by adjusting settings. Work in this order.
 
-**The idea.** Keep a running average of each parameter's gradient (momentum) and of its squared gradient (scale), and divide one by the root of the other. Each parameter gets its own effective step size.
+1. **Overfit a tiny batch.** Train on eight examples only. A working network memorises them perfectly within seconds. If yours cannot, there is a bug in the model, the loss or the data, and no setting will fix it.
+2. **Train on everything and watch both curves.**
+3. **Regularise only if the gap demands it.** If the two curves stay together, memorising is not your problem, and dropout will only slow you down.
 
-**What to read.** Algorithm 1 on page 2. Skip the convergence proof.
+## What people get wrong
 
-**What it changed.** It became the default optimiser. Its variant AdamW trains essentially every LLM.
+- **"The training loss is going down, so it is working."** It is fitting the training set. Only held-out data tells you whether it has learned anything general.
+- **"Train as long as you can afford."** Past the turning point, more training makes the model worse.
+- **"Initialisation is a detail."** All zeros never learns at all, and a spread that is off by a modest factor per layer explodes or vanishes in a deep network.
+- **"A bigger batch gives a better model."** It gives a less noisy gradient at proportionally higher cost per step. Some noise even helps.
+- **"When training fails, add regularisation."** Regularisation treats memorising. If the network cannot fit eight examples, the problem is a bug or too little capacity.
+- **"The validation set is untouched data."** Every decision you make by looking at it leaks a little of it into the model. That is why a third set, the test set, is kept for the very end.
 
 ## Try it yourself
 
@@ -347,6 +378,12 @@ for x, y in loader:                      # mini-batches
 - **Every training run**, from a laptop experiment to a frontier LLM, is this loop. The dashboards engineers watch (Weights & Biases, TensorBoard) are the two curves.
 - **Fine-tuning** ([Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/)) is the same loop with a small learning rate and early stopping.
 
+## The papers
+
+{% include paper.html id="kingma-2014" %}
+
+{% include paper.html id="srivastava-2014" %}
+
 ## Limits
 
 - Much of this is craft backed by experiment, not theory. Defaults change every few years.
@@ -357,20 +394,30 @@ for x, y in loader:                      # mini-batches
 
 <details class="check">
 <summary>Why does initialising every weight to zero prevent learning in a hidden layer?</summary>
-<p>All neurons compute the same output and get the same gradient, so they stay identical forever: the layer behaves like a single neuron.</p>
+<p>Every neuron in the layer computes the same output and receives the same gradient, so they stay identical however long you train. With ReLU and zero weights it is worse still: the outputs and the gradients passed back are all zero, and nothing changes at all.</p>
 </details>
 
 <details class="check">
-<summary>Training loss 0.03, validation loss rising. Name two things to try.</summary>
-<p>Stop earlier (keep the best checkpoint); add weight decay or dropout; get more data; shrink the model.</p>
+<summary>Each layer of a 30-layer network doubles the size of the signal. What happens, and what fixes it?</summary>
+<p>The signal grows by 2³⁰, about a billion, and overflows, and gradients do the same on the way back. Scale the starting weights so that each layer keeps the signal's size roughly unchanged, and use normalisation layers to hold it there during training.</p>
+</details>
+
+<details class="check">
+<summary>Training loss 0.03, validation loss rising. What is happening, and what are two things to try?</summary>
+<p>The network is memorising its training set. Stop at the epoch with the lowest validation loss, add weight decay or dropout, or get more data.</p>
 </details>
 
 <details class="check">
 <summary>Your network cannot fit even eight training examples. Is this an overfitting problem?</summary>
-<p>No. It is a bug or a far too low learning rate. A working network can always memorise eight examples.</p>
+<p>No, the opposite. Any reasonable network can memorise eight examples. Failing to means a bug in the model, the loss or the data pipeline, or a learning rate that is far off.</p>
+</details>
+
+<details class="check">
+<summary>Why are a hundred steps with batches of 32 usually better than one step with a batch of 3,200?</summary>
+<p>The larger batch's gradient is only ten times more accurate, for a hundred times the work. A hundred noisy steps move the weights much further than one precise step.</p>
 </details>
 
 <details class="check">
 <summary>What does dropout have in common with a random forest?</summary>
-<p>Both average many differently-perturbed models so their individual errors cancel.</p>
+<p>Both average many different models. Each training step with dropout trains a different thinned network, and using all the neurons at test time approximates the average of them all.</p>
 </details>

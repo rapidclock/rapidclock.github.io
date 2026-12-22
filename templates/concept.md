@@ -21,17 +21,27 @@ Delete these comments as you write.
 
 ## The problem
 
-<!-- A concrete situation where the obvious approach breaks. End with the
-narrower question this idea answers. -->
+<!-- A concrete situation with real numbers where the obvious approach
+breaks. End with the one question this page answers. -->
 
 ## Building the idea
 
 ### Step 1: The first idea
 
 <!-- One new idea per step, each building on the one before. Introduce each
-term in **bold** and say what it means in the same sentence. -->
+term in **bold** and say what it means in the same sentence. Carry one small
+example through every step, try the obvious approach and show where it
+fails, and say for each rule what breaks without it. See "Teaching the idea,
+not summarising it" in docs/authoring.md. -->
 
 ### Step 2: The next idea
+
+## What people get wrong
+
+<!-- Four to six beliefs a newcomer is likely to hold after a first read.
+Quote each in bold, then correct it in a sentence or two. -->
+
+- **"A plausible wrong belief."** What is actually true, and why.
 
 ## Try it yourself
 
@@ -106,8 +116,9 @@ if __name__ == "__main__":
 
 {% include paper.html id="lamport-1978" %}
 
-<!-- Explain the paper to a human: the problem it solved, the one idea to
-take away, and what to read in it. List the id under `papers:` above. -->
+<!-- The card prints the paper's notes from _data/papers.yml (problem, idea,
+impact, read). Add a paragraph only for something specific to this page.
+List the id under `papers:` above. -->
 
 ## Limits
 

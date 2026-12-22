@@ -67,6 +67,15 @@ A single Raft group has one leader, so one machine handles every write. To scale
 
 The papers assume a disk either works or stops. Real disks also return corrupted data, or report a write as saved when it is not. Production systems checksum every log entry, and a server that finds a damaged entry repairs it from its peers. It must not treat the damage as "the log ends here", because that can silently discard committed data.
 
+## What people get wrong
+
+- **"A snapshot is a backup."** It is a replacement for the front of the log. It lives on the same machine and exists so the log can be cut. Backups are a separate job.
+- **"Adding a server makes the cluster safer straight away."** Going from three voters to four raises the majority from two to three and tolerates the same single failure. Until the new server has caught up, the cluster is *more* fragile, which is what learners are for.
+- **"The leader knows it is the leader."** It knows it *was*, at the time of the last majority reply. Every safe read is some way of closing that gap: a log entry, a round of heartbeats, or a lease backed by clocks.
+- **"Reads are harmless, so any replica can serve them."** A follower may be seconds behind, and a deposed leader may be behind without knowing. Serving reads from them is a deliberate choice of a weaker [consistency model](/distributed-systems/replication/consistency-models/), not a free speed-up.
+- **"One big Raft group scales by adding servers."** More servers mean more copies and slower commits, with still one leader taking every write. Capacity comes from more groups.
+- **"A checksum failure means the log ends there."** The entry may be committed and intact on the other servers. Truncating at the damage and carrying on can turn one bad disk block into lost data.
+
 ## Try it yourself
 
 {% include viz.html type="raft" scenario="stale-read" %}
@@ -244,24 +253,18 @@ client asks A, ReadIndex : refused, A reached 1 of 3
 client asks B, ReadIndex : v2
 ```
 
-## The papers
-
-{% include paper.html id="ongaro-thesis-2014" %}
-
-Diego Ongaro's PhD thesis is the Raft paper with everything put back in. Chapter 4 covers membership changes, including the single-server method. Chapter 5 covers log compaction. Chapter 6 covers client interaction, including ReadIndex and leases. Chapter 9 covers pre-vote. If you operate or implement Raft, this is the document to keep open. It is clearly written and can be read a chapter at a time.
-
-A footnote on how hard this is: in 2015 Ongaro reported a bug in the thesis's own single-server membership change. Two changes started by different leaders in quick succession could produce two majorities with no server in common. The fix is one rule: a new leader must commit an entry from its own term before starting a membership change.
-
-{% include paper.html id="howard-2020" %}
-
-Heidi Howard and Richard Mortier describe Multi-Paxos in Raft's vocabulary and compare the two line by line. Their conclusion: the algorithms are far more alike than their reputations suggest. The real difference is in leader election. Raft only lets an up-to-date server win, which keeps things simple. [Paxos](/distributed-systems/consensus/paxos/) lets any server win and makes it catch up, which is more flexible. Raft's advantage is mostly in presentation. A good paper to read once you know both.
-
 ## Where it shows up
 
 - **etcd** uses learners, pre-vote, ReadIndex and optional lease reads. Its slow-disk warnings are among the most searched Kubernetes messages, because disk sync time feeds directly into heartbeats.
 - **CockroachDB**, **TiKV** and **YugabyteDB** are Multi-Raft systems with a Raft group per range.
 - **Apache Kafka** from 4.0 runs its metadata on KRaft only. ZooKeeper support was removed in 2025.
 - **Consul** exposes the read choice directly: `consistent`, `default` (lease-based) and `stale`.
+
+## The papers
+
+{% include paper.html id="ongaro-thesis-2014" %}
+
+{% include paper.html id="howard-2020" %}
 
 ## Limits
 
@@ -286,4 +289,19 @@ Heidi Howard and Richard Mortier describe Multi-Paxos in Raft's vocabulary and c
 <details class="check">
 <summary>What does a learner protect against?</summary>
 <p>A brand-new server has an empty log. As a voting member it would count towards the majority size without being able to help commit anything until it caught up, so one more slow or failed server could stall the cluster. A learner catches up first and only then gets a vote.</p>
+</details>
+
+<details class="check">
+<summary>A leader uses a 10-second lease for reads. Its clock runs slow, so 10 seconds on its clock is 12 real seconds. What can go wrong in the last 2 seconds?</summary>
+<p>The followers' promise not to elect anyone else expires after 10 real seconds. They may elect a new leader, which commits a write. The old leader still believes its lease is valid and answers a read from its own state: a stale read. Leases are safe only while clock rates stay within the margin the system assumed.</p>
+</details>
+
+<details class="check">
+<summary>A server was isolated for an hour and comes back with a term in the thousands. Without pre-vote, what happens to the healthy leader, and what does pre-vote change?</summary>
+<p>Without it, the returning server's first message carries a higher term, so the leader steps down and the cluster holds an election it did not need. The returning server cannot even win it, since its log is behind. With pre-vote, the isolated server never raised its term: each time it asked "would you vote for me?" nobody answered, so it stayed in its old term and rejoins as an ordinary follower.</p>
+</details>
+
+<details class="check">
+<summary>A cluster keeps the last 10,000 log entries after each snapshot. A follower is offline while 50,000 commands commit. How does it catch up?</summary>
+<p>The leader no longer has the entries the follower needs next, so it sends the latest snapshot in place of them. The follower installs it, replacing its state and log up to the snapshot's index, and then receives the entries after it in the normal way.</p>
 </details>

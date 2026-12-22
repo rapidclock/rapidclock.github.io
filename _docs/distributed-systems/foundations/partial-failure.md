@@ -72,6 +72,15 @@ Suppose some finite exchange did make both certain. Take the last message in it.
 
 The lesson is not despair. It is a change of goal: stop trying to know what happened, and make it safe to try again. That is the next page.
 
+## What people get wrong
+
+- **"No reply means it did not happen."** No reply means you do not know. The request, the work and the reply can each fail separately, and only one of those leaves the work undone.
+- **"A longer timeout gives a surer answer."** It gives fewer false alarms and slower detection of real failures. No length of timeout turns silence into knowledge.
+- **"TCP makes the network reliable."** Within a live connection it hides loss, duplication and reordering. It cannot tell you whether the other program acted on your bytes, and when the connection breaks it cannot tell you what got through.
+- **"A crashed process is the hard case."** A crash is clean: the process stops acting. The hard case is the process that pauses for twenty seconds and then carries on as if nothing had happened, acting on decisions that are no longer true.
+- **"Partitions are rare enough to ignore."** A partition is any time two machines cannot reach each other while both are running. An overloaded switch, a misapplied firewall rule and a long garbage collection pause all produce one.
+- **"A good enough protocol lets both sides be sure."** The two generals argument rules that out for any protocol whatever. The way forward is to stop needing certainty: let one side's durable record be the truth, and make every action safe to repeat.
+
 ## Try it yourself
 
 {% include viz.html type="two-generals" %}
@@ -201,18 +210,18 @@ of 2266 timeouts, 37% had charged the card
 
 Roughly four in ten timeouts hide a successful charge. A client that treats timeout as "failed" and a client that treats it as "worked" are both wrong a large part of the time.
 
-## The paper
-
-{% include paper.html id="gray-1978" %}
-
-Jim Gray's lecture notes are a 100-page tour of how a database is built, written by one of the people who built the first ones. They are the usual citation for the two generals problem, which Gray uses to explain why committing a transaction across machines is hard. The notes also describe two-phase commit, which you will meet [later in the track](/distributed-systems/transactions/two-phase-commit/). Read section 5.8 for the generals. Skim the rest to see how many "modern" ideas were already there in 1978.
-
 ## Where it shows up
 
 - **Every timeout in your code.** HTTP clients, database drivers and message consumers all face the four-way ambiguity above.
 - **Long pauses.** Some language runtimes freeze the whole program while they reclaim unused memory, and such a garbage collection pause can last seconds. A healthy node then misses its heartbeats, the regular "I am alive" messages it sends. The cluster declares it dead, and then it wakes up and carries on as if nothing happened. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with the damage.
 - **Partitions in real networks.** In October 2018 a 43-second loss of connectivity between two GitHub data centers led to more than 24 hours of degraded service, because the two sides had each accepted writes the other never saw.
 - **Health checks.** A load balancer removing a slow server is a failure detector making a guess.
+
+## The paper
+
+The two generals appear where Gray explains why committing a transaction across machines is hard.
+
+{% include paper.html id="gray-1978" %}
 
 ## Limits
 
@@ -236,4 +245,14 @@ Jim Gray's lecture notes are a 100-page tour of how a database is built, written
 <details class="check">
 <summary>Which promise may an algorithm postpone during a partition: safety or liveness? Give an example of each for a system that elects a leader.</summary>
 <p>Liveness may be postponed. Safety: there are never two leaders at once. Liveness: a leader is eventually elected. During a partition the system may go without a leader for a while, but it must never have two.</p>
+</details>
+
+<details class="check">
+<summary>A client sends a request and the network loses 1% of messages in each direction. Of the calls that time out, roughly what share did the work happen for?</summary>
+<p>About half. The request is lost 1% of the time, with no work done. Of the 99% that arrive, the reply is lost about 1% of the time, with the work done. The two kinds of timeout are nearly equally likely, which is why "it timed out, so it failed" is wrong about half the time.</p>
+</details>
+
+<details class="check">
+<summary>Two generals agree to exchange confirmations until each has received five. Does that make a coordinated attack safe? Which message breaks it?</summary>
+<p>No. Take the very last message in any run of the protocol. Its sender must act the same way whether or not it arrives, since it gets no reply. So the receiver's decision cannot depend on it either, or the two could differ. The message carries nothing, and the same argument then applies to the one before. More rounds raise confidence. They never produce certainty.</p>
 </details>

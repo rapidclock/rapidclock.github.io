@@ -85,6 +85,15 @@ This finds **design** bugs, in the algorithm itself, before any code exists. Ama
 
 A serious system in 2026 specifies its protocol, simulates its implementation, has its release checked from outside and practises failure in production.
 
+## What people get wrong
+
+- **"Good test coverage means the error handling is tested."** Coverage tools count lines run. Error handlers are the lines that normal tests never run, which is exactly where the catastrophic bugs were found.
+- **"Distributed bugs need a big cluster to show up."** Nearly all of the studied failures could be reproduced on three nodes or fewer. What they need is a specific *order* of events, and that is a matter of control, not of scale.
+- **"We ran it for a week under chaos and nothing broke."** Random faults on a real cluster explore very few interleavings per hour and cannot replay the one that mattered. Absence of failure there is weak evidence.
+- **"A proof of the protocol means the system is correct."** The proof is about the specification. The code is another artefact, written by other hands, with its own disk syncs and off-by-one errors.
+- **"Deterministic simulation is a kind of mocking."** The real implementation runs. Only its lowest layer, network, clock, disk and randomness, is replaced, so that the same code can be driven through schedules that reality would take years to produce.
+- **"Passing Jepsen means the database is correct."** It means those tests, under those faults, found no violation in that version. The analyses themselves say so. Passing is evidence, and failing is proof.
+
 ## Try it yourself
 
 {% include viz.html type="sim-explorer" %}
@@ -284,22 +293,6 @@ with a key: first failing seed in 10,000: None
 
 A real simulator is the same loop with more inside it: a queue of pending messages and timers, and a seeded choice of which one fires next.
 
-## The papers
-
-{% include paper.html id="yuan-2014" %}
-
-The study behind step 1. The authors read through 198 user-reported failures in five widely used distributed systems and classified what went wrong. The headline numbers: 92% of catastrophic failures resulted from incorrect handling of non-fatal errors, and 58% could have been prevented by simple testing of error-handling code. Almost all could be reproduced on three nodes. It is an empirical paper, easy to read, and it makes a persuasive case that the first investment in reliability should be boring.
-
-{% include paper.html id="newcombe-2015" %}
-
-Engineers at Amazon Web Services describe how they came to use TLA+ on real systems, including S3 and DynamoDB. They were sceptical, tried it on one design, and found a bug that could have caused data loss and that needed a 35-step sequence to trigger, which no test or review had caught. The article is frank about what formal methods are for, namely getting the design right, and what they do not do. It is the piece that made specification respectable in industry.
-
-{% include paper.html id="zhou-2021" %}
-
-The FoundationDB paper describes the database's architecture, and section 4 describes its simulation testing, which the authors credit for the system's reliability. Every component was written from the start against simulated network, disk and time interfaces, so that the real code runs inside the simulator. The team has described running the equivalent of roughly a trillion CPU-hours of simulated testing. If you are designing a new system, section 4 is the argument for building the simulator first.
-
-The [Jepsen analyses](https://jepsen.io/analyses) are not papers but are essential reading. Each one explains a system's claims, the tests run, and exactly how the claims failed.
-
 ## Where it shows up
 
 - **FoundationDB**, **TigerBeetle** and a growing number of newer databases are developed simulator-first.
@@ -308,6 +301,16 @@ The [Jepsen analyses](https://jepsen.io/analyses) are not papers but are essenti
 - **TLA+ and P** are used at Amazon, Microsoft, MongoDB and elsewhere. Raft and Paxos both have published TLA+ specifications.
 - **Jepsen** reports have become an expected part of a database's credibility.
 - **Netflix's Chaos Monkey** began the practice of killing production instances on purpose.
+
+## The papers
+
+{% include paper.html id="yuan-2014" %}
+
+{% include paper.html id="newcombe-2015" %}
+
+{% include paper.html id="zhou-2021" %}
+
+The [Jepsen analyses](https://jepsen.io/analyses) are not papers but are essential reading. Each one explains a system's claims, the tests run, and exactly how the claims failed.
 
 ## Limits
 
@@ -337,4 +340,14 @@ The [Jepsen analyses](https://jepsen.io/analyses) are not papers but are essenti
 <details class="check">
 <summary>Model checking a TLA+ specification finds no errors. Why might the implementation still be wrong?</summary>
 <p>The model checker verified the design as written in the specification, on a small configuration. The code is a separate artefact and may not match it. Implementation mistakes, such as a missing disk sync, are outside what the specification describes.</p>
+</details>
+
+<details class="check">
+<summary>A bug needs three specific events in a specific order among roughly a million equally likely schedules. A real-cluster chaos test tries one schedule a minute. A simulator tries 1,000 a second. Roughly how long does each take to hit it once?</summary>
+<p>The chaos test needs on the order of a million minutes, about two years. The simulator needs about a thousand seconds, under 20 minutes, and then hands you a seed that reproduces the bug every time. That difference in rate, and the replay, are the whole argument for simulation.</p>
+</details>
+
+<details class="check">
+<summary>An error handler in a storage node reads `except IOError: log.warning("write failed")` and continues. Which finding does this match, and what is the cheapest test that would have caught it?</summary>
+<p>It is the commonest pattern behind catastrophic failures: an error that was detected and then mishandled, here by being logged and ignored, so the node carries on as if the write succeeded. The cheapest test is one that forces that handler to run, by making the write raise, and then checks what the node does next.</p>
 </details>

@@ -64,6 +64,15 @@ Not every model needs every step. This table is the map; each model's page has t
 | Neural networks ([Training in Practice](/ai/neural-networks/training-in-practice/)) | Needed | One-hot, or embeddings ([Embeddings](/ai/neural-networks/embeddings/)) when there are many | Fill and flag | Shuffling and batches |
 | Language models ([Data for Language Models](/ai/llms/training-data/)) | Not applicable | Tokens ([Tokenization](/ai/transformers/tokenization/)) | Not applicable | Duplicates, quality, contamination |
 
+## What people get wrong
+
+- **"Cleaning means deleting bad rows."** Deleting is one tool. A row with one bad value still carries a good label and other good features. Mark the bad value missing and keep the row.
+- **"Preparation is done once, before the split."** Anything computed from data, a median, a mean, a list of categories, must come from the training rows alone. Computed over everything, it leaks the test set.
+- **"Filling a gap fixes it."** It lets the model run. The filled value is a guess, and the flag column is how the model knows.
+- **"Give categories numbers: 1, 2, 3."** That tells a linear model the third district is three times the first. One column per category makes no such claim.
+- **"Scaling is cosmetic."** In the table above, the same model on the same data is off by €81 with scaling and €308 without, or fails to run at all.
+- **"The model is the weights."** The model is the weights *and* the recipe that prepared its inputs. Ship one without the other and the predictions are nonsense.
+
 ## Try it yourself
 
 {% include viz.html type="data-prep" %}
@@ -411,20 +420,25 @@ Read the output from the top. Cleaning removed four rows: three duplicates and t
 
 <details class="check">
 <summary>Why compute the fill value and the scaling from the training rows only?</summary>
-<p>Using test rows lets information about them leak into the model, and the measured error stops being an honest estimate.</p>
+<p>If the test rows contribute, information about them reaches the model through the preparation, and the test score flatters it. In real use the model will meet rows that played no part in its preparation, so the test must be the same.</p>
 </details>
 
 <details class="check">
 <summary>Why is numbering districts 1, 2, 3 worse than one-hot encoding for a linear model?</summary>
-<p>The model would treat district 3 as three times district 1. The numbers claim an order and spacing that do not exist.</p>
+<p>A linear model multiplies the number by a weight, so it must treat district 3 as three times district 1 and district 2 as halfway between. Districts have no such order. One-hot columns give each district its own independent weight.</p>
 </details>
 
 <details class="check">
 <summary>A column has one value of 7,400 among values near 70. What does standardising do to the other rows?</summary>
-<p>The spread is stretched by the one value, so the normal rows are squeezed close together near zero and become hard to tell apart.</p>
+<p>The one huge value inflates the spread, so after dividing by it every normal row lands in a narrow band near zero. The model can barely tell normal flats apart. Find and fix the outlier first.</p>
+</details>
+
+<details class="check">
+<summary>A listing has a rent of −1 and a sensible size. Another has a sensible rent and a size of 7,400. Which do you drop, and why not both?</summary>
+<p>Drop the first: the label is what the model learns from, and it is unusable. Keep the second with its size marked as missing, because its rent and other features are still good information.</p>
 </details>
 
 <details class="check">
 <summary>Which model in the table needs no scaling, and why?</summary>
-<p>Trees and forests. They only ask whether a value is above or below a threshold, which does not depend on the units.</p>
+<p>Trees and forests. A tree only asks whether a value is above or below a threshold, and that question has the same answer whatever units the column is in.</p>
 </details>

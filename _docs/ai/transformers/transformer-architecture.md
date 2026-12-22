@@ -1,6 +1,6 @@
 ---
 title: "The Transformer"
-description: "Attention plus five supporting parts makes the architecture that runs modern AI. Walk a sentence through one block, see why each part is there, and count the parameters."
+description: "Attention plus five supporting parts makes the architecture that runs modern AI. Add the parts one at a time, each to fix something that breaks without it, walk a sentence through one block, and stack twenty-four of them."
 level: Intermediate
 time: 25 min
 prereqs:
@@ -19,53 +19,101 @@ papers:
 
 ## The problem
 
-Attention lets tokens exchange information. A model needs more: a sense of word order, the ability to look for several kinds of relationship at once, some computation on each token after it has gathered context, and a way to stack dozens of layers without training falling apart. The 2017 transformer is a specific, simple answer to each of these.
+[Attention](/ai/transformers/attention/) lets the words of a sentence exchange information. Try to build a language model from attention alone and four things go wrong.
+
+1. **It cannot tell word order.** "Dog bites man" and "man bites dog" give the same result.
+2. **It can look for only one kind of thing at a time.** A word may need its subject, its adjective and the previous word all at once.
+3. **It only mixes.** The output is a weighted average of inputs. Nothing ever *computes* anything from what was gathered.
+4. **It does not stack.** Put many layers of it in a row and the signal degrades until every word looks the same.
+
+The 2017 transformer is one small, specific fix for each. Nothing in it is deep. The achievement is that these few parts, together, scale.
 
 ## Building the idea
 
 ### Step 1: The residual stream
 
-Picture each token as a lane on a motorway. The token's vector enters at the bottom (its embedding) and travels up through the layers. Each layer *reads* from the lane and *adds* something back: `x = x + layer(x)`. Nothing is ever overwritten. This is the residual connection from ResNet ([Convolutional Networks](/ai/neural-networks/convolutional-networks/)), and it is why 100-layer transformers train. The running vector is called the **residual stream**.
+Start with the fix for stacking, because it organises everything else.
+
+Give each token a notebook. At the start the notebook holds the token's embedding. Every layer may *read* the notebook and *add a note* to it. No layer may erase. In code: `x = x + layer(x)`.
+
+That running vector is called the **residual stream**, and the additions are **residual connections**. A layer no longer has to reproduce everything worth keeping. It only contributes what is new, and by default information passes through untouched.
+
+The program shows what the `+` is worth. Stack 24 blocks and compare a token's vector at the top with what it was at the bottom, and with its neighbour's:
+
+```text
+24 blocks, residual True : last token still resembles its input +0.84, tokens 3 and 4 resemble each other +0.08
+24 blocks, residual False: last token still resembles its input +0.09, tokens 3 and 4 resemble each other +1.00
+```
+
+With the residual, a token still knows what it was (similarity 0.84) and is distinct from its neighbour. Without it, the token has lost all trace of its input, and two different tokens have become *the same vector* (similarity 1.00). Repeated averaging washes everything into one blur. The same additive path carries gradients straight back to early layers during training, which is why hundred-layer transformers can be trained at all.
 
 ### Step 2: Tell it where each token is
 
-Add a **position** vector to each token's embedding before the first layer, so "dog bites man" and "man bites dog" differ. The original paper used fixed sine and cosine waves of different frequencies; GPT-1 to GPT-3 learned one vector per position. (Modern models rotate the queries and keys instead: [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/).) The program shows the effect: without positions, swapping two input tokens leaves the last position's output unchanged; with positions, it changes.
+Attention treats its input as a bag of words. So order has to be written into the notebooks before the first layer: add a **position** vector to each token's embedding.
+
+The 2017 paper built these from sine and cosine waves of different frequencies, a little like the hands of a clock: some dimensions cycle quickly and separate neighbouring positions, others cycle slowly and separate distant ones. GPT-1 to GPT-3 simply learned one vector per position. Current models use a different scheme again ([The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/)).
+
+The program checks that it matters. Swap the first two tokens and look at the last token's output:
+
+```text
+order ignored without positions: True | with positions: False
+```
+
+Without positions the block cannot tell the two orders apart. With them it can.
 
 ### Step 3: Several heads
 
-One attention operation can track one kind of relationship. So run several in parallel, each with its own smaller query, key and value matrices: **multi-head attention**. One head may follow subject-verb links, another the previous token, another matching quotes. The heads' outputs are concatenated and mixed by one more matrix. The total cost is about the same as one big head.
+One attention operation gives each token one query, so it can ask one question. A verb may need to find its subject *and* its object *and* a "not" somewhere before it.
+
+So run several attention operations side by side, each with its own smaller query, key and value matrices. Each is a **head**. One head may end up tracking subject and verb, another the previous token, another matching brackets. Their outputs are joined into one vector and mixed by one more matrix. This is **multi-head attention**.
+
+It costs about the same as one large head, because each head works on a slice of the vector: 4 heads of 4 numbers in place of 1 head of 16.
 
 ### Step 4: Let each token think
 
-After attention, every token passes *separately* through a small two-layer network ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)): widen to four times the size, apply a non-linearity, narrow back. This **feed-forward** or MLP block holds about two thirds of a transformer's parameters and is where much of its factual knowledge appears to be stored. A useful summary: **attention moves information between tokens; the MLP processes it within a token**.
+Attention's output is a weighted average. Averaging can move information from one token to another. It cannot work anything out. Knowing that "the Eiffel Tower is in" has gathered "Eiffel Tower" at the last position is not yet knowing "Paris".
+
+So after attention, each token passes, on its own, through a small two-layer network ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)): widen to four times the size, apply a non-linearity, narrow back. This is the **feed-forward** or **MLP** block. It holds about two thirds of a transformer's parameters, and it is where much of the model's factual knowledge appears to be stored.
+
+The division of labour is worth memorising: **attention moves information between tokens. The MLP processes it within a token.**
 
 ### Step 5: Keep the numbers tame
 
-Before each sub-layer, **layer normalisation** rescales each token's vector to zero mean and unit spread ([Training in Practice](/ai/neural-networks/training-in-practice/)). It keeps activations in a workable range through many layers.
+Every layer adds to the notebook, so the numbers in it drift and grow as they pass up the stack, and a layer that receives inputs at an unpredictable scale is hard to train. **Layer normalisation** rescales each token's vector to mean 0 and spread 1 before each sub-layer reads it ([Training in Practice](/ai/neural-networks/training-in-practice/)). Every layer then sees inputs in the same range, however deep it sits.
 
 ### Step 6: One block, then many
 
-A **block** is: normalise, attend, add; normalise, MLP, add. A transformer is N identical blocks stacked (12 in GPT-2 small, 96 in GPT-3). Input and output have the same shape, so blocks stack like bricks.
+Put the parts together and you have a **block**:
+
+```text
+x = x + attention(normalise(x))        # tokens talk to each other
+x = x + mlp(normalise(x))              # each token thinks alone
+```
+
+Input and output have the same shape, so blocks stack like bricks. A transformer is N identical blocks: 12 in the smallest GPT-2, 96 in GPT-3. Early blocks tend to resolve local things like word forms, later ones meaning and what to say next.
 
 ### Step 7: Read off the prediction
 
-After the last block, normalise once more and multiply by the **unembedding** matrix to get one score (logit) per vocabulary token, then softmax. The output at position *i* is the prediction for token *i + 1*. One forward pass over a 1,000-token text yields 1,000 predictions, and so 1,000 training examples, at once. That parallelism over positions is what RNNs lacked.
+After the last block, normalise once more and multiply by the **unembedding** matrix. That gives one score, a **logit**, for every token in the vocabulary, and softmax turns the scores into probabilities.
+
+The output at position *i* is the prediction for token *i + 1*. And every position produces one. A single pass over a 1,000-token text gives 1,000 predictions, each of which can be compared with the real next token: 1,000 training examples at once, computed in parallel. A recurrent network had to walk through the text one step at a time. This parallelism is the practical reason the transformer won.
+
+The causal mask ([Attention](/ai/transformers/attention/)) is what makes it legitimate. Each position sees only what came before, so none of those 1,000 predictions can cheat. The program checks that too: change the last token and no earlier output moves.
 
 ### Step 8: The three family shapes
 
-The original transformer had an **encoder** (unmasked attention: every token sees every token) and a **decoder** (masked, plus attention to the encoder's output) for translation. **Encoder-only** models (BERT) understand text. **Decoder-only** models (GPT) generate it, and they are what "LLM" means today. This page describes the decoder-only form.
+The original transformer was built for translation and had two halves. An **encoder** read the source sentence with unmasked attention, every token seeing every other. A **decoder** wrote the translation with masked attention, and also attended to the encoder's output.
 
-## The paper
+Later models kept one half. **Encoder-only** models such as BERT read text and are used for classification and search. **Decoder-only** models such as GPT generate text, and they are what "LLM" means today. This page describes the decoder-only form.
 
-{% include paper.html id="vaswani-2017" %}
+## What people get wrong
 
-**The problem they had.** The best translation systems were RNNs with attention. RNNs process tokens one after another, which made training slow and long-range learning hard.
-
-**The idea.** Remove the recurrence entirely. Use self-attention so every token can reach every other in one step, add position information, and process all positions in parallel. Eight authors at Google; training took 3.5 days on 8 GPUs and beat every earlier system.
-
-**What to read.** Section 3 (the architecture, with figure 1) and section 4 ("Why self-attention"). Read figure 1 from the bottom up. The attention visualisations in the appendix are worth a look.
-
-**What it changed.** Within two years it had replaced RNNs in language; within five, CNNs in vision. Every model named in sections 6 and 7 of this track is a transformer.
+- **"The transformer is attention."** Attention is one of two sub-layers. Most of the parameters, and much of the knowledge, are in the MLPs.
+- **"Each layer transforms the previous layer's output."** Each layer *adds* to a shared stream. A late layer can read what an early layer wrote, directly.
+- **"Positions are part of attention."** Attention is blind to order. Position is extra information added to the input.
+- **"More heads means more capacity."** The heads share a fixed vector width. More heads means more, narrower questions, not a bigger model.
+- **"A transformer processes a sentence word by word."** In training it processes every position at once. Only *generation* is one token at a time, because each new token depends on the last.
+- **"It is a complicated architecture."** One block is about twenty lines. What is large is the number of times it is repeated and the data it is trained on.
 
 ## Try it yourself
 
@@ -79,9 +127,9 @@ This is a real forward pass through a tiny transformer: 16 numbers per token, tw
 
 ## Build it by hand
 
-**What you will have at the end.** One complete transformer block, forward pass only, with three experiments that show what each part is for.
+You will write one complete transformer block, forward pass only, and run four experiments on it: shapes, causality, word order, and what the residual connection does to a stack of 24. About 75 lines of NumPy.
 
-**Before you start.** [Attention](/ai/transformers/attention/). [NumPy for this track](/ai/math/numpy/), builds 4, 5 and 6.
+You need [Attention](/ai/transformers/attention/), and [NumPy for this track](/ai/math/numpy/), builds 4, 5 and 6.
 
 ### Build 1: Two helpers
 
@@ -94,11 +142,9 @@ def layer_norm(x: np.ndarray) -> np.ndarray:
     return (x - x.mean(-1, keepdims=True)) / (x.std(-1, keepdims=True) + 1e-5)
 ```
 
-**Layer normalisation** rescales each token's vector to mean 0 and spread 1. It keeps the numbers flowing through a deep stack in a steady range, which makes training stable.
+Softmax as before. `layer_norm` rescales each token's vector to mean 0 and spread 1.
 
 ### Build 2: Tell the model where each token is
-
-Attention treats its input as an unordered set. Order has to be added to the input.
 
 ```python
 def positions(seq_len: int, d_model: int) -> np.ndarray:
@@ -110,7 +156,7 @@ def positions(seq_len: int, d_model: int) -> np.ndarray:
     return out
 ```
 
-Each position gets its own vector of sines and cosines at different frequencies, added to the token's embedding. Nearby positions get similar vectors and distant ones different vectors. This is the 2017 paper's **positional encoding**; [The Modern Transformer Stack](/ai/frontier/modern-transformer-stack/) covers the rotary scheme current models use.
+Each position gets a vector of sines and cosines. `freq` runs from 1 down to 1/10,000, so the first dimensions change quickly from one position to the next and the last ones slowly. Nearby positions get similar vectors and distant positions different ones. This is the 2017 paper's **positional encoding**.
 
 ### Build 3: The block's weights
 
@@ -123,7 +169,7 @@ class Block:
         self.W_up, self.W_down = init(d_model, 4 * d_model), init(4 * d_model, d_model)
 ```
 
-Four matrices for attention (queries, keys, values, and an output matrix that recombines the heads) and two for the feed-forward part, which widens each vector to four times its size and narrows it back.
+Four matrices for attention: queries, keys, values, and an output matrix that recombines the heads. Two for the MLP, which widens each vector to four times its size and narrows it back.
 
 ### Build 4: Multi-head attention
 
@@ -138,20 +184,22 @@ Four matrices for attention (queries, keys, values, and an output matrix that re
         return mixed.transpose(1, 0, 2).reshape(T, -1) @ self.W_o        # glue heads back together
 ```
 
-Several attention operations run side by side, each on a slice of the vector; each is a **head**. `split` reshapes a `(T, d_model)` result into `(heads, T, d_head)` so that the single line `q @ k.transpose(0, 2, 1)` computes every head's score table at once. The causal mask is applied, each head blends its values, and the last line glues the heads back into one vector per token and mixes them with `W_o`.
+`split` computes queries (or keys, or values) for all tokens and reshapes the `(T, d_model)` result into `(heads, T, d_head)`: each head gets its own slice. The single line `q @ k.transpose(0, 2, 1)` then computes every head's table of scores at once. The causal mask is applied, each head blends its values, and the last line joins the heads back into one vector per token and mixes them with `W_o`.
 
 ### Build 5: Assemble the block
 
 ```python
-    def __call__(self, x: np.ndarray) -> np.ndarray:
-        x = x + self.attend(layer_norm(x))                               # 1. words talk to each other
+    def __call__(self, x: np.ndarray, residual: bool = True) -> np.ndarray:
+        keep = x if residual else 0                                      # the "+ x" is the residual stream
+        x = keep + self.attend(layer_norm(x))                            # 1. words talk to each other
+        keep = x if residual else 0
         hidden = np.maximum(0, layer_norm(x) @ self.W_up)                # 2. each word thinks alone
-        return x + hidden @ self.W_down                                  # "+" is the residual stream
+        return keep + hidden @ self.W_down
 ```
 
-Two steps, each of the form `x = x + something(layer_norm(x))`. First attention: tokens exchange information. Then the feed-forward network: each token processes what it gathered, alone. The `x +` is a **residual connection**: each step adds a correction to the running vector instead of replacing it. That running vector is often called the **residual stream**.
+Two steps of the form "normalise, compute, add". `keep` is what is carried forward: the running vector itself, or nothing when `residual` is switched off for the experiment. Leave it on and this is exactly the block of Step 6.
 
-### Build 6: Three experiments
+### Build 6: Three experiments on one block
 
 ```python
 rng = np.random.default_rng(0)
@@ -161,21 +209,13 @@ block = Block(d_model, n_heads=4, rng=rng)
 
 out = block(tokens + positions(seq_len, d_model))
 print("in:", tokens.shape, "out:", out.shape)
-```
 
-Shape in equals shape out, which is why blocks can be stacked.
-
-```python
 # Causal: changing the last token must not change earlier outputs.
 changed = tokens.copy()
 changed[-1] = rng.normal(0, 1, d_model)                              # a different last token
 out2 = block(changed + positions(seq_len, d_model))
 print("earlier positions unchanged:", bool(np.allclose(out[:-1], out2[:-1])))
-```
 
-Change the last token and no earlier output moves: the mask works.
-
-```python
 # Without positions, attention cannot tell order: swap two tokens and
 # the last position's output stays the same.
 swapped = tokens[[1, 0, 2, 3, 4]]
@@ -184,40 +224,63 @@ same_with = np.allclose(out[-1], block(swapped + positions(seq_len, d_model))[-1
 print("order ignored without positions:", bool(same_without), "| with positions:", bool(same_with))
 ```
 
-Without position vectors, swapping the first two tokens leaves the last position's output unchanged, so the block cannot tell the orders apart. With them, it can.
+First, shape in equals shape out, which is why blocks stack. Second, causality: replace the last token and check that no earlier output moved. Third, order: swap the first two tokens, with and without position vectors, and see whether the last token's output notices.
+
+### Build 7: Stack 24 blocks
 
 ```python
+def cosine(a: np.ndarray, b: np.ndarray) -> float:
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
+```
+
+```python
+# Stack 24 blocks, with and without the residual "+".
+stack = [Block(d_model, n_heads=4, rng=rng) for _ in range(24)]
+start = tokens + positions(seq_len, d_model)
+for residual in (True, False):
+    x = start
+    for layer in stack:
+        x = layer(x, residual)
+    print(f"24 blocks, residual {str(residual):5s}: last token still resembles its input {cosine(start[4], x[4]):+.2f}, "
+          f"tokens 3 and 4 resemble each other {cosine(x[3], x[4]):+.2f}")
+
 n_params = 4 * d_model * d_model + 2 * 4 * d_model * d_model
 print(f"parameters in this block: {n_params:,}")
 ```
 
+The same five tokens go through 24 blocks twice, once with the residual `+` and once without. `cosine` measures how alike two vectors are: 1 for the same direction, 0 for unrelated.
+
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
 in: (5, 16) out: (5, 16)
 earlier positions unchanged: True
 order ignored without positions: True | with positions: False
+24 blocks, residual True : last token still resembles its input +0.84, tokens 3 and 4 resemble each other +0.08
+24 blocks, residual False: last token still resembles its input +0.09, tokens 3 and 4 resemble each other +1.00
 parameters in this block: 3,072
 ```
 
-`earlier positions unchanged: True`, then `True | with positions: False`.
+- `earlier positions unchanged: True`: the mask works.
+- `True | with positions: False`: order is invisible until positions are added.
+- With the residual a token keeps its identity through 24 blocks. Without it, tokens 3 and 4 end up identical.
 
-**Break it on purpose.** Change `scores = np.where(np.tri(T, dtype=bool), scores, -np.inf)` to `scores = np.where(np.ones((T, T), dtype=bool), scores, -np.inf)` and run it again. These lines change:
+**Break it on purpose.** In `attend`, change `np.tri(T, dtype=bool)` to `np.ones((T, T), dtype=bool)`. One line changes:
 
 ```text
 earlier positions unchanged: False
 ```
 
-With the mask removed every token can see the whole sequence, so changing the last token changes the earlier outputs. The causality test now prints False. That test is worth keeping in any transformer you write.
+With the mask gone every token sees the whole sequence, so changing the last token changes the earlier outputs. A model trained like this would learn to read the answer off the next position. Nothing crashes and the loss looks wonderful. Keep this causality test in any transformer you write.
 
 ### Take it further
 
-- Stack three blocks and confirm that the causality test still passes.
-- Add the bias terms and the learnable gain and offset of layer norm that this version leaves out, and recount the parameters ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) counts them for the real GPTs).
-- Replace ReLU with GELU, the smoother activation GPT uses.
-- Put an embedding table in front and an unembedding matrix behind, and you have the forward pass of a GPT. [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) adds the training.
+1. In the 24-block experiment, print the two similarities after every block. How quickly do the tokens collapse without the residual?
+2. Remove `layer_norm` from both steps and print the average size of the numbers in `x` after each of the 24 blocks.
+3. Add the bias terms and the learnable gain and offset of layer norm that this version leaves out, and recount the parameters. ([GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/) counts them for the real models.)
+4. Put an embedding table in front and an unembedding matrix behind, and you have the forward pass of a GPT. [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) adds the training.
 
 ## In code
 
@@ -225,21 +288,17 @@ With the mask removed every token can see the whole sequence, so changing the la
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-transformer(token_ids):
-    x = token_embedding[token_ids] + position_embedding[0 .. n-1]
+transformer(tokens):
+    x = embed(tokens) + position(0 .. length-1)
     for each block:
-        x = x + multi_head_attention(layer_norm(x), causal mask)
-        x = x + mlp(layer_norm(x))
-    logits = layer_norm(x) · unembedding
-    return softmax(logits)            # at each position: distribution over the next token
+        x = x + multi_head_attention(normalise(x))    # causal: each token sees only earlier ones
+        x = x + mlp(normalise(x))                     # widen 4x, non-linearity, narrow back
+    return normalise(x) × unembedding                 # one score per vocabulary token, at every position
 
 multi_head_attention(x):
-    for each head h:
-        out_h = attention(x) using head h's own W_q, W_k, W_v
-    return concatenate(all out_h) · W_o
-
-mlp(x):
-    return relu(x · W_up) · W_down    # widen 4x, bend, narrow
+    for each head: q, k, v = x × W_q, x × W_k, x × W_v   (that head's slice)
+                   out = softmax(mask(q · k / √d)) × v
+    return join(all heads) × W_o
 ```
 
 </div>
@@ -280,10 +339,15 @@ class Block:
         mixed = softmax(scores) @ v                                       # (heads, T, d_head)
         return mixed.transpose(1, 0, 2).reshape(T, -1) @ self.W_o        # glue heads back together
 
-    def __call__(self, x: np.ndarray) -> np.ndarray:
-        x = x + self.attend(layer_norm(x))                               # 1. words talk to each other
+    def __call__(self, x: np.ndarray, residual: bool = True) -> np.ndarray:
+        keep = x if residual else 0                                      # the "+ x" is the residual stream
+        x = keep + self.attend(layer_norm(x))                            # 1. words talk to each other
+        keep = x if residual else 0
         hidden = np.maximum(0, layer_norm(x) @ self.W_up)                # 2. each word thinks alone
-        return x + hidden @ self.W_down                                  # "+" is the residual stream
+        return keep + hidden @ self.W_down
+
+def cosine(a: np.ndarray, b: np.ndarray) -> float:
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 def main() -> None:
     rng = np.random.default_rng(0)
@@ -307,6 +371,16 @@ def main() -> None:
     same_with = np.allclose(out[-1], block(swapped + positions(seq_len, d_model))[-1])
     print("order ignored without positions:", bool(same_without), "| with positions:", bool(same_with))
 
+    # Stack 24 blocks, with and without the residual "+".
+    stack = [Block(d_model, n_heads=4, rng=rng) for _ in range(24)]
+    start = tokens + positions(seq_len, d_model)
+    for residual in (True, False):
+        x = start
+        for layer in stack:
+            x = layer(x, residual)
+        print(f"24 blocks, residual {str(residual):5s}: last token still resembles its input {cosine(start[4], x[4]):+.2f}, "
+              f"tokens 3 and 4 resemble each other {cosine(x[3], x[4]):+.2f}")
+
     n_params = 4 * d_model * d_model + 2 * 4 * d_model * d_model
     print(f"parameters in this block: {n_params:,}")
 
@@ -323,10 +397,10 @@ Output:
 in: (5, 16) out: (5, 16)
 earlier positions unchanged: True
 order ignored without positions: True | with positions: False
+24 blocks, residual True : last token still resembles its input +0.84, tokens 3 and 4 resemble each other +0.08
+24 blocks, residual False: last token still resembles its input +0.09, tokens 3 and 4 resemble each other +1.00
 parameters in this block: 3,072
 ```
-
-The four lines of output are four facts about the block. The shape going in is the shape coming out, 5 tokens by 16 numbers, which is what lets blocks stack. Changing the last token leaves every earlier position's output untouched, because the mask stops earlier tokens from looking ahead. Without positions, swapping the first two tokens does not change the last position's output; with positions it does. And the whole block has 3,072 parameters: 1,024 in the four attention matrices and 2,048 in the MLP, which is the usual one-third, two-thirds split.
 
 ## Where it shows up
 
@@ -334,31 +408,40 @@ The four lines of output are four facts about the block. The shape going in is t
 - **Vision** (ViT), **speech** (Whisper), **biology** (AlphaFold, ESM), **robotics** (action transformers), **weather** (GraphCast-style models).
 - **Hardware:** GPU and accelerator design since 2018 has been shaped by the need to run this block quickly.
 
+## The paper
+
+{% include paper.html id="vaswani-2017" %}
+
 ## Limits
 
-- Attention cost grows with the square of sequence length.
-- A fixed context window: the model sees nothing beyond it.
-- No built-in memory between calls; no built-in way to keep learning after training.
-- Depth is fixed per token, so the amount of computation per token is fixed. "Reasoning" models work around this by generating more tokens ([Reasoning Models](/ai/frontier/reasoning-models/)).
+- **Quadratic attention.** Cost grows with the square of sequence length.
+- **A fixed window.** The model sees nothing beyond its context.
+- **No memory between calls,** and no built-in way to keep learning after training.
+- **Fixed depth.** Every token gets the same number of blocks, so the same amount of computation. "Reasoning" models work round this by generating more tokens ([Reasoning Models](/ai/frontier/reasoning-models/)).
 
 ## Check yourself
 
 <details class="check">
 <summary>In one sentence each, what do attention and the MLP do?</summary>
-<p>Attention moves information between token positions. The MLP transforms each position's vector independently.</p>
+<p>Attention moves information between token positions. The MLP transforms each position's vector on its own, working on what attention gathered.</p>
 </details>
 
 <details class="check">
-<summary>Why are residual connections essential in a deep transformer?</summary>
-<p>They give gradients a direct additive path to early layers and let each block add a small refinement.</p>
+<summary>You stack 24 blocks without residual connections and find that all tokens have nearly the same vector at the top. Why?</summary>
+<p>Each attention layer replaces a token with a weighted average of tokens. Averaging repeatedly pulls every token towards the same blend, and with no additive path nothing preserves what each token originally was.</p>
 </details>
 
 <details class="check">
-<summary>Why does a transformer train faster than an RNN on the same data?</summary>
-<p>All positions are processed in parallel, and each forward pass yields a prediction, and a training signal, at every position.</p>
+<summary>Why does a transformer train faster than a recurrent network on the same data?</summary>
+<p>All positions are processed in parallel, and one pass yields a prediction and a training signal at every position. A recurrent network must step through the sequence in order.</p>
 </details>
 
 <details class="check">
 <summary>What breaks if you remove the position information?</summary>
-<p>The model cannot distinguish word orders: "dog bites man" and "man bites dog" look the same.</p>
+<p>The model cannot tell word orders apart. "Dog bites man" and "man bites dog" produce the same outputs, because attention sees a set of tokens and not a sequence.</p>
+</details>
+
+<details class="check">
+<summary>A model has 16 numbers per token and 4 heads. A colleague proposes 8 heads "for more capacity". What actually changes?</summary>
+<p>Each head now works with 2 numbers instead of 4. The model can ask more separate questions per layer, each with a cruder query and key. The parameter count is the same.</p>
 </details>

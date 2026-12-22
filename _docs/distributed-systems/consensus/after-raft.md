@@ -79,6 +79,15 @@ The store might be etcd, a DynamoDB table with conditional writes, or an object 
 
 Every protocol on this page is subtle enough that confident, published designs have been wrong. The response has been tooling. New protocols now arrive with a machine-checkable specification, usually in TLA+, and implementations are run through millions of simulated failures. Both are covered under [testing](/distributed-systems/operations/testing/).
 
+## What people get wrong
+
+- **"Consensus requires majorities."** It requires that the group electing a leader overlaps every group that could have committed something. Majorities are the simplest way to guarantee that, and one of several.
+- **"A smaller commit quorum is a free speed-up."** It is paid for at election time. Commit with 2 of 5 and an election needs 4 of 5, so two failures stop the cluster until someone returns. Plain majorities would have survived them.
+- **"Leaderless is strictly better than a leader."** It wins when clients are spread across regions and commands rarely conflict. On a workload where everything touches the same keys it is slower, and it is harder to implement correctly in every case.
+- **"A witness is a replica that does less work."** It is a full voter that stores the log, so it counts towards safety. What it lacks is the data, so it can never serve a read or take over as the only copy.
+- **"Using a store's compare-and-swap avoids consensus."** It moves consensus into the store. Your correctness now depends on that store's guarantees, and on your reading them carefully: a conditional write on an eventually consistent store proves nothing.
+- **"Winning the compare-and-swap makes me leader until I lose it."** It makes you leader until your lease runs out, by a clock that is not yours. What to do about that gap is the subject of [locks and leases](/distributed-systems/consensus/locks-and-leases/).
+
 ## Try it yourself
 
 {% include viz.html type="majority" mode="flexible" %}
@@ -248,26 +257,20 @@ n3 tries to become leader: loses
 leader: ('n2', 1)
 ```
 
-## The papers
-
-{% include paper.html id="howard-2016" %}
-
-A short paper with a surprising result about an algorithm people had studied for 25 years. Howard, Malkhi and Spiegelman observe that Paxos's proof never used the fact that two phase-2 quorums overlap, and so that requirement can go. The paper is easy to read if you know Paxos, and it changed how people talk about quorums. Kafka's replication, where a variable set of in-sync replicas acknowledges writes and a separate controller handles elections, can be seen as a relative of this idea.
-
-{% include paper.html id="moraru-2013" %}
-
-The EPaxos paper. Its introduction lays out the case against a single leader clearly: the leader is a bottleneck, it is in the wrong place for most clients, and its failure causes a pause. Read sections 1 to 3 for the idea and the fast path. The details of recovery are intricate, and a 2021 follow-up paper ("EPaxos Revisited") corrected and re-evaluated parts of it. Apache Cassandra's newer transaction protocol, Accord, is a leaderless design in this family.
-
-{% include paper.html id="herlihy-1991" %}
-
-A theory paper with very practical consequences. Herlihy ranks shared objects by how many processes can reach consensus using them. A plain read/write register: only one. A queue or a test-and-set flag: two. **Compare-and-swap: any number.** That makes compare-and-swap a universal building block, and it is the reason a storage service that offers conditional writes can stand in for a consensus protocol.
-
 ## Where it shows up
 
 - **Google Spanner** supports witness replicas. Many cloud databases offer a similar "two regions plus a tie-breaker" layout.
 - **CockroachDB** and others move leaseholders towards the workload and serve follower reads.
 - **Apache Cassandra** has been adding general transactions on a leaderless protocol.
 - **Kubernetes controllers**, **Delta Lake** and **Apache Iceberg** commits, and many newer databases elect leaders or commit changes by compare-and-swap against a store that someone else keeps consistent.
+
+## The papers
+
+{% include paper.html id="howard-2016" %}
+
+{% include paper.html id="moraru-2013" %}
+
+{% include paper.html id="herlihy-1991" %}
 
 ## Limits
 
@@ -291,4 +294,14 @@ A theory paper with very practical consequences. Herlihy ranks shared objects by
 <details class="check">
 <summary>A workload is mostly updates to a single hot counter. Would a leaderless protocol like EPaxos help?</summary>
 <p>No. Every command conflicts with every other, so almost none can take the one-round fast path. The extra conflict resolution makes it slower than a single leader that simply orders the updates.</p>
+</details>
+
+<details class="check">
+<summary>Two full replicas and a witness, in three sites. One full replica's site burns down. Can the group still commit writes? Can it survive losing one more machine?</summary>
+<p>Yes to the first: the surviving full replica and the witness are two of three, a majority, and both store the log. No to the second. If the last full replica is lost there is no copy of the data anywhere, only the witness's log, and if the witness is lost there is no majority.</p>
+</details>
+
+<details class="check">
+<summary>A team implements leader election with a conditional write to a cache that replicates asynchronously and may briefly return old versions. What can go wrong?</summary>
+<p>Two nodes can each read the old version from different replicas of the cache and each have their conditional write accepted by a different replica before the two replicas reconcile. Both believe they won. Compare-and-swap gives consensus only when the store itself is linearizable.</p>
 </details>

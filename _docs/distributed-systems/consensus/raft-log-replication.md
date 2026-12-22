@@ -69,9 +69,34 @@ This is the same guarantee as the "adopt the highest-ballot value" rule in [Paxo
 
 ### Step 5: The subtle rule about old terms
 
-An entry from an **earlier** term can sit on a majority and still be overwritten. The paper's Figure 8 shows a sequence of crashes in which it happens.
+An entry from an **earlier** term can sit on a majority and still be overwritten. This is the part of Raft that surprises people, so here is the sequence, which is Figure 8 of the paper. Five servers. Each column is a log index and each number is the term of the entry there.
+
+```text
+(a) S1 leads term 2. It gets one entry onto S2, then crashes.
+    S1  1 2          S2  1 2          S3  1      S4  1      S5  1
+
+(b) S5 wins term 3 with votes from S3 and S4, who have nothing newer.
+    It takes a different command at index 2, then crashes too.
+    S5  1 3
+
+(c) S1 restarts and wins term 4. It carries on replicating its old
+    term-2 entry, which now reaches S3.
+    S1  1 2 4        S2  1 2          S3  1 2    S4  1      S5  1 3
+```
+
+Look at index 2 in (c). The term-2 entry is on S1, S2 and S3: three of five. Is it committed? Suppose the leader says yes and tells the client.
+
+```text
+(d) S1 crashes. S5 stands for term 5. Its last entry has term 3.
+    S2, S3 and S4 end in term 2, 2 and 1, so all three vote for it.
+    S5 leads and overwrites index 2 everywhere with its term-3 entry.
+```
+
+A "committed" entry has been erased, and every step obeyed the rules so far. The voting restriction did not help, because S5's log really was more up to date by the test of the last entry's term.
 
 Raft's answer: a leader never counts replicas to commit an entry from an earlier term. It only commits entries from **its own term** that way. Once one of its own entries is committed, everything before it is committed too, by the Log Matching Property.
+
+Run (c) again with that rule. S1 does not announce anything when the term-2 entry reaches S3. It waits until its own term-4 entry at index 3 is on a majority, say S1, S2 and S3. Now S5 cannot win: those three end in term 4, which beats its term 3, and it cannot reach a majority without one of them.
 
 In practice a new leader appends an empty entry at the start of its term. Committing that one commits everything it inherited.
 
@@ -83,6 +108,15 @@ In practice a new leader appends an empty entry at the start of its term. Commit
 - A new leader holds all committed entries. (The voting restriction.)
 
 So once an entry is committed at some index, no server will ever apply a different entry at that index.
+
+## What people get wrong
+
+- **"On a majority means committed."** Only for an entry from the leader's current term. An older entry on a majority can still be erased, as the five-server sequence in Step 5 shows.
+- **"Committed means every server has it."** It means a majority has it and no future leader can lack it. Slow followers catch up later.
+- **"A follower's log is never rewritten."** Its *uncommitted* tail can be deleted and replaced by the leader's. What is never rewritten is anything at or below the commit index.
+- **"The longest log is the most up to date."** The log whose last entry has the highest term is. A long log may be a long record of a deposed leader talking to nobody.
+- **"The leader commits, then tells the followers to write."** The order is the other way round. Followers write first, the leader counts, and commitment is a consequence of the count.
+- **"A client that got no reply can assume the command failed."** The command may be committed with the reply lost. The client must retry with the same request id and let the state machine discard the duplicate, as on the [replicated log](/distributed-systems/consensus/replicated-log/) page.
 
 ## Try it yourself
 
@@ -320,21 +354,15 @@ commit index, stored on [5, 3, 3, 2, 1]: 0
 
 In the last line, index 3 is on a majority, but it is an entry from term 2 and the leader is in term 3. The leader does not commit it by counting. It will be committed when a term-3 entry after it is.
 
-## The paper
-
-{% include paper.html id="ongaro-2014" %}
-
-Sections 5.3 and 5.4 of the Raft paper cover this page. Three figures are worth time:
-
-- **Figure 6** shows logs in normal operation and what "committed" means.
-- **Figure 7** shows six ways a follower's log can differ from a new leader's. Work out for each one what the repair does.
-- **Figure 8** is the hardest in the paper: the scenario that makes the current-term commit rule necessary. Trace it by hand once. It is the difference between knowing Raft and understanding it.
-
-Section 5.4.3 gives the safety argument as a proof by contradiction in about a page.
-
 ## Where it shows up
 
 A write to **etcd** follows this page exactly. The leader appends the entry and syncs it to disk, sends AppendEntries, waits for a majority, advances its commit index, applies the change to its key-value store and answers the client. The same path runs inside CockroachDB, TiKV, Consul and Kafka's controller.
+
+## The paper
+
+Sections 5.3 and 5.4 cover this page. The notes on the card say which figures to spend time on.
+
+{% include paper.html id="ongaro-2014" %}
 
 ## Limits
 
@@ -363,4 +391,14 @@ A write to **etcd** follows this page exactly. The leader appends the entry and 
 <details class="check">
 <summary>A new leader in term 5 finds an entry from term 4 on three of five servers. May it tell the client that entry is committed?</summary>
 <p>Not yet. Raft never commits an entry from an earlier term by counting copies, because such an entry can still be overwritten (Figure 8). The leader appends and replicates an entry of term 5. When that is on a majority, the term-4 entry is committed along with it.</p>
+</details>
+
+<details class="check">
+<summary>In the five-server sequence of Step 5, the leader of term 4 has its term-2 entry on three servers. Which server could still erase it, and which votes would it get?</summary>
+<p>S5, whose log ends with a term-3 entry. S2 and S3 end in term 2 and S4 in term 1, so all three would grant their votes: by the last-entry test S5 is more up to date than each of them. With its own vote that is four of five.</p>
+</details>
+
+<details class="check">
+<summary>A leader's commit index is 7. A follower has 9 entries. After a leader change, which of the follower's entries might be deleted, and which never?</summary>
+<p>Entries 8 and 9 might be: they are not known to be committed, and a new leader may hold different entries there. Entries 1 to 7 never: every possible leader holds them, so the consistency check will match at or after index 7.</p>
 </details>

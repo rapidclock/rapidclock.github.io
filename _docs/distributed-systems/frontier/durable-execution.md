@@ -87,6 +87,15 @@ The idea dates from around 2017. What made it a default was AI agents. An agent 
 
 That is a long-running, multi-step process with expensive side effects and human waits. Lose the process at step 30 without a journal and you pay for the first 29 model calls again, and may repeat actions that already happened. With a journal you resume at step 30. In late 2025 the large serverless platforms added durable execution as a built-in feature, largely for this workload.
 
+## What people get wrong
+
+- **"The runtime saves the function's memory."** Nothing is snapshotted. The function is run again from its first line and fed the recorded results, and its local variables come out the same because the code is deterministic.
+- **"Steps run exactly once."** Their *results are recorded* exactly once. A step that finished just before a crash and was not yet journaled runs again, so anything that touches the outside world still needs an idempotency key.
+- **"Workflow code is ordinary code."** It is ordinary code under one hard rule: the same inputs must produce the same sequence of requests. One direct call to the clock or a random number, and a replay can take a different path from the journal.
+- **"Deploying a fix is just a deploy."** Executions already in flight have journals written by the old code. Insert or reorder a step and their replays no longer match. Changing workflow code needs versioning, and it is the main operational cost of the model.
+- **"This replaces a queue and a database."** It is built from them. The journal is a log in a database, and steps are dispatched through queues. What you are spared is writing that machinery again for every flow.
+- **"Long workflows are expensive because they run for days."** A workflow that is waiting is a row in a table. The cost is in the steps it runs and the history it accumulates, which is why very long loops are periodically restarted with a fresh journal.
+
 ## Try it yourself
 
 {% include viz.html type="durable-replay" %}
@@ -296,14 +305,6 @@ side effects in the outside world: ['charge card', 'create account', 'send welco
 
 The second run started `signup` again from the top. The charge and the account creation were answered from the journal, and only the email was actually performed. Each side effect happened once.
 
-## The paper
-
-{% include paper.html id="burckhardt-2021" %}
-
-Durable execution grew out of industry practice, and this paper from Microsoft Research is the most careful account of what it means. It defines the semantics of Azure Durable Functions precisely: what an orchestration is, what replay guarantees and exactly which behaviours a programmer may rely on. Sections 2 and 3 present the programming model with examples, and the rest gives the formal model and an implementation. It is useful for understanding **why** workflow code must be deterministic, stated as a consequence of the model.
-
-The lineage is worth knowing. Amazon's Simple Workflow Service came first, around 2012. Engineers who had worked on it built Cadence at Uber and Durable Functions at Microsoft, both around 2017, and Cadence's authors then started Temporal. The roots go back to [sagas](/distributed-systems/transactions/sagas/) and to event sourcing, the practice of storing every change as an event and deriving state by replay.
-
 ## Where it shows up
 
 - **Payments, orders and sign-ups.** Any business process with several steps and partial failure, in place of hand-built sagas.
@@ -311,6 +312,14 @@ The lineage is worth knowing. Amazon's Simple Workflow Service came first, aroun
 - **AI agents.** Each model call and tool call is a journaled step, and a pause for human review is a durable wait.
 - **Scheduled and recurring jobs.** A workflow that loops with a durable sleep replaces a scheduler and a status table.
 - **The platforms.** Temporal, Restate, DBOS, Inngest, Azure Durable Functions, AWS Step Functions and Lambda durable functions, Cloudflare Workflows, and others.
+
+## The paper
+
+Durable execution grew out of industry practice, and this paper is the most careful account of what it means.
+
+{% include paper.html id="burckhardt-2021" %}
+
+The lineage is worth knowing. Amazon's Simple Workflow Service came first, around 2012. Engineers who had worked on it built Cadence at Uber and Durable Functions at Microsoft, both around 2017, and Cadence's authors then started Temporal. The roots go back to [sagas](/distributed-systems/transactions/sagas/) and to event sourcing, the practice of storing every change as an event and deriving state by replay.
 
 ## Limits
 
@@ -340,4 +349,14 @@ The lineage is worth knowing. Amazon's Simple Workflow Service came first, aroun
 <details class="check">
 <summary>Why do AI agents fit this model so well?</summary>
 <p>An agent run is a long sequence of slow, costly, failure-prone calls to models and tools, sometimes waiting for a person. Journaling each call means a crash resumes from the last completed call, with no repeated cost and no repeated actions, and waiting for a person holds no resources.</p>
+</details>
+
+<details class="check">
+<summary>An agent workflow has made 29 model calls costing about 40 cents each and crashes during the 30th. What does recovery cost with a journal, and without one?</summary>
+<p>With a journal, the 29 results are read back from it in milliseconds and only the 30th call is made again: about 40 cents. Without one, the run starts over and repeats all 29 calls, about 12 dollars, and any of those calls that acted on the world, sending a message or creating a ticket, acts again.</p>
+</details>
+
+<details class="check">
+<summary>Version 1 of a workflow runs steps A, B, C. Version 2 inserts a new step X between A and B. An execution that had journaled A and B under version 1 is replayed by version 2. What happens?</summary>
+<p>The replay asks for A and gets it from the journal. It then asks for X, and the next journal entry is B. The request does not match the history, so the runtime stops with a non-determinism error. The fix is the runtime's versioning mechanism: old executions keep following the old path, and only new ones take the path with X.</p>
 </details>

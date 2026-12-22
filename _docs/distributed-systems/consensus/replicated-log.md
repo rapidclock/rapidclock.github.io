@@ -53,6 +53,14 @@ The ballot number now identifies a period of leadership. Raft calls the same thi
 
 When the leader fails, another node picks a higher ballot and runs phase 1. The promises tell it about any slots where the old leader got a command accepted but did not finish. It re-proposes those, as Paxos requires, and fills any holes with a do-nothing command. Then it carries on.
 
+```text
+slot:               1        2        3        4
+old leader left:    set x    add x    (none)   set y, on one acceptor
+new leader makes:   set x    add x    no-op    set y
+```
+
+Slot 4 might have been chosen, for all the new leader can tell, so it must be finished with the same command. Slot 3 was never accepted anywhere, so nothing can have been chosen there, but it cannot be left empty: a replica applies the log strictly in order and would stop at the gap for ever. A command that does nothing fills it safely.
+
 ### Step 5: Clients retry, so deduplicate
 
 A client sends a command, the leader crashes, the client times out and resends to the new leader. The command may now be in the log twice.
@@ -69,6 +77,15 @@ A production system needs more than the algorithm:
 - **Disk faults.** A corrupted log entry must be detected and repaired from another replica.
 
 Google's team wrote about building Chubby on Paxos: "There are significant gaps between the description of the Paxos algorithm and the needs of a real-world system." Closing those gaps with a design people could follow was the motivation for [Raft](/distributed-systems/consensus/raft-leader-election/).
+
+## What people get wrong
+
+- **"Replicas agree on the state."** They agree on the *log*. The state is whatever falls out of applying it, which is why every command must be deterministic.
+- **"A replica that is behind is inconsistent."** Behind is fine. It holds a prefix of the same log. What must never happen is two replicas with different commands in the same slot.
+- **"Multi-Paxos is a different algorithm from Paxos."** It is Paxos with phase 1 done once for all future slots. Every safety argument is unchanged.
+- **"The leader decides the order, so the leader is what makes it correct."** The leader makes it fast. If two nodes both believe they lead, ballots and majorities still allow only one command per slot.
+- **"Once the algorithm is implemented, the system is done."** Compaction, membership change, reads and disk faults are each as hard as the algorithm, and the papers leave them to you.
+- **"Consensus prevents duplicate commands."** It guarantees one command per slot. A retried command can legitimately occupy two slots. Only the state machine can recognise the repeat.
 
 ## Try it yourself
 
@@ -250,20 +267,6 @@ a: {'x': 6, 'y': 2}  b: {'x': 6, 'y': 2}  c: {'x': 6, 'y': 2}
 same commands in another order: {'x': 1, 'y': 2}
 ```
 
-## The papers
-
-{% include paper.html id="schneider-1990" %}
-
-The standard tutorial on state machine replication. Lamport introduced the idea in his [1978 clocks paper](/distributed-systems/time/lamport-clocks/). Schneider turned it into a method. His claim is that any service can be made fault tolerant by the same recipe: express it as a deterministic state machine, replicate it, and make sure every replica receives the same requests in the same order. Sections 1 to 3 give the model and are the part to read.
-
-{% include paper.html id="chandra-2007" %}
-
-Google engineers describing what it took to turn Paxos into the Chubby lock service. It is the best account of the distance between an algorithm on paper and a system in production: disk corruption, master leases (leadership that expires unless renewed), snapshots, upgrades, and how they tested it. It also makes an uncomfortable observation. By the time all the necessary extensions were added, the system was running a protocol that had never been proved correct as a whole.
-
-{% include paper.html id="liskov-2012" %}
-
-Viewstamped Replication, first published in 1988, was designed from the start as a replicated log with a leader, where Paxos began with a single value. This 2012 rewrite presents it cleanly and is often recommended as an easier way into the subject than the Paxos papers. If you read it next to the Raft paper, you will see how close the two are.
-
 ## Where it shows up
 
 - **Chubby** and **Spanner** use Multi-Paxos.
@@ -271,6 +274,14 @@ Viewstamped Replication, first published in 1988, was designed from the start as
 - **TigerBeetle** builds on Viewstamped Replication.
 - **etcd**, **Consul**, **CockroachDB** and **Kafka's controller** use Raft, covered next.
 - **Blockchains** are replicated logs too, with a different way of choosing who appends. See [Byzantine faults](/distributed-systems/consensus/byzantine-faults/).
+
+## The papers
+
+{% include paper.html id="schneider-1990" %}
+
+{% include paper.html id="chandra-2007" %}
+
+{% include paper.html id="liskov-2012" %}
 
 ## Limits
 

@@ -75,6 +75,15 @@ The second column is the one you feel in normal operation. A strongly consistent
 
 Some computations never need coordination. If your program only ever accumulates facts and never retracts one, such as adding items to a set, the order of arrival cannot change the final answer. This is the **CALM** principle: programs that are monotonic can be consistent without coordination. It is the theory behind [CRDTs](/distributed-systems/replication/crdts/).
 
+## What people get wrong
+
+- **"Pick two of three."** Partitions are not optional, so the only choice is what to do when one happens: answer with possibly stale data, or do not answer.
+- **"A CP system is down during a partition."** Its majority side carries on. Only clients that can reach nothing but the minority get errors, and often they can be redirected.
+- **"An AP system is always available, so it never fails."** Availability in CAP means every working node answers. It says nothing about the answer being useful, and nothing about a node that is overloaded or crashed.
+- **"CAP's consistency is the C in ACID."** In CAP it means linearizability, a property of replicated single operations. In ACID it means your data obeys its rules. They share a word.
+- **"We are CP" or "we are AP" describes a system.** It describes one operation in one configuration. The same database can be either, depending on a read's consistency setting.
+- **"Eventual consistency is the price of surviving partitions."** Mostly it is the price of low latency. Partitions are rare. The round trip to a quorum is paid on every single request, which is the point of PACELC.
+
 ## Try it yourself
 
 {% include viz.html type="cap-partition" %}
@@ -248,22 +257,20 @@ AP: after the partition, data = {'n1': 'blue', 'n2': 'blue', 'n3': 'green'}
 
 In CP mode the lone node refuses, and all three copies can be brought back in line once the network heals. In AP mode every request succeeded, and the cluster now holds two different answers.
 
-## The papers
-
-{% include paper.html id="gilbert-2002" %}
-
-Eric Brewer proposed CAP as a conjecture in a conference keynote in 2000. Two years later Seth Gilbert and Nancy Lynch stated it precisely and proved it. The proof is the two-node picture above, made formal, and takes about a page. Reading it is the fastest cure for vague CAP talk, because it forces exact meanings on all three letters. Brewer's own retrospective, "CAP Twelve Years Later", is the best companion: he explains that the "two of three" framing was always misleading.
-
-{% include paper.html id="abadi-2012" %}
-
-A short, opinionated article arguing that CAP got too much attention and latency too little. Abadi observes that systems such as Dynamo gave up consistency mainly to be fast in normal operation, not to survive partitions. PACELC is the result. It is the more useful tool for comparing real databases, because it describes the behaviour you pay for every day.
-
 ## Where it shows up
 
 - **Choosing a database.** "Is it CP or AP?" is the first question, and "what does it do when there is no partition?" should be the second.
 - **Multi-region design.** A CP system spanning regions pays cross-region latency on every write. An AP system is fast everywhere and needs conflict handling.
 - **Mixed designs.** Many applications keep a CP core for money and identity and an AP edge for carts, feeds and counters.
 - **Incident reviews.** A surprising number of outages come down to a system that behaved as AP when its owners believed it was CP.
+
+## The papers
+
+Eric Brewer proposed CAP as a conjecture in a conference keynote in 2000. Two years later it was stated precisely and proved.
+
+{% include paper.html id="gilbert-2002" %}
+
+{% include paper.html id="abadi-2012" %}
 
 ## Limits
 
@@ -287,4 +294,14 @@ A short, opinionated article arguing that CAP got too much attention and latency
 <details class="check">
 <summary>A database is described as PC/EC. What does it do during a partition, and what does it cost you when the network is healthy?</summary>
 <p>During a partition it stays consistent and refuses requests on the minority side. In normal operation it also chooses consistency over latency, so each write waits for a round trip to a majority of replicas.</p>
+</details>
+
+<details class="check">
+<summary>Replicas sit in Virginia, Frankfurt and Singapore. Round trips are about 90 ms between Virginia and Frankfurt and about 220 ms between Virginia and Singapore. With no partition anywhere, what does a consistent write cost a client in Virginia, and which letter of PACELC is that?</summary>
+<p>The write must reach a majority, two of three, so it waits for the nearer of the other two: about 90 ms, every time. That is the "else" half of PACELC, choosing consistency over latency. A store that answered from Virginia alone and replicated in the background would take a millisecond or two and could lose or reorder that write.</p>
+</details>
+
+<details class="check">
+<summary>A system answers every read from the nearest replica, and replicas sync in the background. A partition lasts ten minutes. Classify it with PACELC, and say what a user on each side can observe.</summary>
+<p>PA/EL: available during a partition, and favouring latency otherwise. During the ten minutes, users on each side see only their own side's writes, and the same key can hold different values on the two sides. After it heals the copies converge, by whatever conflict rule the store uses, and one side's writes may be discarded if that rule is last write wins.</p>
 </details>

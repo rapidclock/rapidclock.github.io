@@ -113,6 +113,15 @@ Acquiring and releasing a lock include fences. So do operations on atomic variab
 **Where Python stands.** You cannot observe a store buffer from Python code. With the GIL, handing the interpreter from one thread to another involves a lock, and that lock's fences make every earlier write visible. The free-threaded build, an official option since Python 3.14, keeps the interpreter itself safe by putting small locks inside built-in objects such as lists and dictionaries, so a data race cannot crash the interpreter or corrupt an object. Neither build protects *your* invariants, the rules your own data must always obey. A sequence of two operations on a shared dictionary can still be interleaved, exactly as on the first page. The program on this page simulates two processor cores, since the real ones are out of Python's reach.
 </div>
 
+## What people get wrong
+
+- **"Memory is one array that all threads see the same way."** Each core has its own buffer of writes that have not reached memory yet. For a short time, two cores can each see their own write and not the other's.
+- **"Statements run in the order I wrote them."** They appear to, to the thread running them. The compiler and the processor may reorder anything that a single thread could not notice, and a second thread can notice.
+- **"A flag is too simple to need a lock."** A plain variable that another thread changes may be read once and cached for ever by an optimising compiler. Simplicity of the data has nothing to do with it.
+- **"Reading cannot do any harm."** An unsynchronised read has no guarantee of seeing the latest write, or any particular one. The lock around a read is what makes the earlier write visible.
+- **"It works on my laptop, so the code is right."** x86 processors reorder very little. The same program on a processor with a weaker memory model, which now includes most phones and many servers, can fail where the laptop never does.
+- **"This is hardware trivia."** A write accepted in one place and not yet visible in another, and a reader that sees stale data unless it synchronises, is replication lag. The memory model of a processor is the first consistency model you meet.
+
 ## Try it yourself
 
 {% include viz.html type="store-buffer" %}
@@ -319,20 +328,6 @@ store buffers, fence after a write: [(0, 1), (1, 0), (1, 1)]
 
 Without buffers, exactly the three results that interleaving predicts. With them, a fourth appears. A fence after each write removes it again.
 
-## The papers
-
-{% include paper.html id="lamport-1979" %}
-
-Two pages that defined sequential consistency. Lamport's point was a warning to hardware designers: making each processor behave correctly on its own is not enough to make a multiprocessor correct. He states the condition a machine must meet for programs to behave as programmers expect, the definition quoted in Step 1, and shows two simple hardware rules that achieve it. Processors since have deliberately not met the condition, for speed, which is why everything else on this page is needed. The definition itself became one of the standard consistency models for distributed storage.
-
-{% include paper.html id="adve-1996" %}
-
-The best single explanation of this subject, written for programmers and not for hardware specialists. It starts from the sequentially consistent model, shows with small examples like the one at the top of this page how each hardware optimisation breaks it, and then lays out the relaxed models as a family: which orderings each one gives up, and what the programmer must do to get them back. Read sections 1 to 4. The store-buffer example here is the paper's Figure 5 in spirit.
-
-{% include paper.html id="sewell-2010" %}
-
-For years the manuals from Intel and AMD described the memory behaviour of their processors in prose that was ambiguous and, in places, wrong. This paper gives a precise model of what x86 actually does, checks it against real processors with thousands of small test programs, and shows that it comes down to something simple: each core has a store buffer, and that is all. The model is called TSO, for total store order. The program on this page is a small version of it.
-
 ## Where it shows up
 
 - **`volatile` in Java and C#**, **atomics in C++, Rust and Go**, and Go's rule that "you should not have a data race" all exist because of this page.
@@ -340,6 +335,14 @@ For years the manuals from Intel and AMD described the memory behaviour of their
 - **Race detectors.** Go's `-race` flag and ThreadSanitizer for C, C++ and Rust watch a running program and report any two accesses that are not ordered by happens-before. They find data races even on runs where nothing visibly went wrong.
 - **Lock-free data structures** must reason about this directly, as the [next page](/distributed-systems/concurrency/atomics-and-cas/) does.
 - **Replicated databases.** Swap "core" for "replica" and "store buffer" for "replication stream", and you have the stale reads of the distributed stages.
+
+## The papers
+
+{% include paper.html id="lamport-1979" %}
+
+{% include paper.html id="adve-1996" %}
+
+{% include paper.html id="sewell-2010" %}
 
 ## Limits
 

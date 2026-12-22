@@ -74,6 +74,15 @@ Even with `R + W > N`, a quorum store does not behave like one copy:
 
 For true single-copy behaviour you need [consensus](/distributed-systems/consensus/the-problem/).
 
+## What people get wrong
+
+- **"R + W > N means I always read the latest value."** It means that if a write *completed* on W replicas and nothing else is going on, a read will find it. Concurrent writes, failed writes and sloppy quorums all get through that condition.
+- **"A quorum is a majority."** A quorum is whatever sets you chose so that the overlap you need is guaranteed. `W = 3, R = 1` on three replicas has no majorities for reads and still overlaps.
+- **"A failed write did not happen."** It may sit on one replica, and read repair may later copy it to the rest. A write that reported failure can become the value everyone sees.
+- **"The newest version wins, so nothing is lost."** "Newest" by wall-clock timestamp silently discards a concurrent write. Whether you lose data depends on how conflicts are detected, and timestamps are the lossy option.
+- **"W = 1 is a small risk for a big speed-up."** With `R = 1` as well, most reads of a recent write are stale: on five replicas a read hits the one fresh copy one time in five.
+- **"Leaderless means no coordination problems."** It trades failover for conflicts. The work moves from the system, which no longer orders writes, to the application, which must merge them.
+
 ## Try it yourself
 
 {% include viz.html type="quorum" %}
@@ -247,24 +256,20 @@ replicas after read repair: ['new', 'new', 'new', 'new', 'new']
 
 Whenever `R + W > N` there is no way to choose the sets that produces a stale read. Below that, some choices do.
 
-## The papers
-
-{% include paper.html id="decandia-2007" %}
-
-The most influential industry paper of its decade. It describes the key-value store behind Amazon's shopping cart and combines, in one system, ideas that each have a page in this track: [consistent hashing](/distributed-systems/scaling/consistent-hashing/) to place data, quorums to replicate it, [vector clocks](/distributed-systems/time/vector-clocks/) to detect conflicts, [gossip](/distributed-systems/scaling/gossip/) to track membership, and hash trees to repair. Its Table 1 lists each problem beside the technique that solves it and is a fine map of the field. Cassandra, Riak and Voldemort are direct descendants.
-
-One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 shares the name and little else. Its 2022 paper describes a leader per partition, kept in agreement with [Multi-Paxos](/distributed-systems/consensus/replicated-log/), a consensus protocol from later in this track.
-
-{% include paper.html id="gifford-1979" %}
-
-The origin of the quorum idea. Gifford gives each copy of a file a number of votes and requires `r` votes to read and `w` votes to write, with `r + w` greater than the total. The condition on this page is that paper's, with one vote per replica.
-
 ## Where it shows up
 
 - **Apache Cassandra** and **ScyllaDB** let you choose the consistency level per query: `ONE`, `QUORUM`, `ALL`.
 - **Riak** follows the Dynamo paper most closely, siblings included.
 - **Amazon Aurora** stores six copies of your data across three zones and writes with a quorum of four. See [object storage](/distributed-systems/frontier/object-storage/).
 - **Consensus protocols** use the same overlap argument, with majorities. See [the consensus problem](/distributed-systems/consensus/the-problem/).
+
+## The papers
+
+{% include paper.html id="decandia-2007" %}
+
+One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 shares the name and little else. Its 2022 paper describes a leader per partition, kept in agreement with [Multi-Paxos](/distributed-systems/consensus/replicated-log/), a consensus protocol from later in this track.
+
+{% include paper.html id="gifford-1979" %}
 
 ## Limits
 
@@ -288,4 +293,9 @@ The origin of the quorum idea. Gifford gives each copy of a file a number of vot
 <details class="check">
 <summary>A write is sent with W = 2 but only one replica confirms before the client times out. The client reports failure. Is the write gone?</summary>
 <p>No. One replica has it. A later read that includes that replica will return it, and read repair may spread it to the others. A "failed" quorum write can still take effect, which is one reason quorum stores are not linearizable.</p>
+</details>
+
+<details class="check">
+<summary>Two clients write the same key at the same moment with N = 3, W = 2. Client 1's write lands on A and B. Client 2's lands on B and C. Both report success. What is stored where, and what does a reader need in order to notice?</summary>
+<p>A holds client 1's value, C holds client 2's, and B holds whichever arrived second, or both. Both writes met their quorum. A reader asking any two replicas can receive two different values. With version vectors it sees that they are concurrent and keeps both for merging. With timestamps it keeps the larger and one client's acknowledged write is gone.</p>
 </details>

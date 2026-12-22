@@ -122,6 +122,15 @@ Hold on to "write only if nothing changed since I looked". It is the most reused
 **In Python.** Python has no public compare-and-swap for ordinary variables. The standard interpreter relies on its global lock, and the free-threaded build protects built-in objects such as lists and dictionaries with small internal locks. So in Python you use `threading.Lock`, or a thread-safe type such as `queue.Queue`. The program below models CAS inside the hand-made scheduler, which is enough to see every behaviour on this page.
 </div>
 
+## What people get wrong
+
+- **"Lock-free means faster."** It means that some thread always makes progress, even if others are paused. Under heavy contention a retry loop can waste more work than a lock would have made threads wait.
+- **"Lock-free means nobody waits."** One particular thread can fail its compare-and-swap again and again while others succeed. The guarantee is about the system as a whole. A guarantee for every thread is the stronger property called wait-free.
+- **"If the value is the same, nothing changed."** That is the ABA problem. The value went from A to B and back, and everything else you had read about the structure may now be false. Compare a version, not a value.
+- **"Atomic variables make my code thread-safe."** Each operation on one is indivisible. Two of them in a row are not, and neither is an atomic read followed by a decision.
+- **"A failed compare-and-swap is an error."** It is information: someone else got there first. The correct response is to read again and recompute from the fresh value, never to retry with the old result.
+- **"This is a low-level trick for library authors."** "Write only if the version is still 7" is the same operation, and it is how optimistic locking in databases, conditional HTTP requests and commits to object storage all work.
+
 ## Try it yourself
 
 {% include viz.html type="cas-stack" %}
@@ -422,14 +431,6 @@ stack should end as ['C']
 
 All 10,000 schedules give 2, with no lock anywhere. In the stack, comparing only the name leaves `head` pointing into freed memory, and adding a stamp gives the right answer.
 
-## The paper
-
-{% include paper.html id="michael-1996" %}
-
-Michael and Scott describe a queue that many threads can add to and remove from with no lock, using only compare-and-swap. A queue is harder than a stack because it has two ends, a head and a tail, and adding an item means changing two pointers that cannot be changed in one instruction. Their solution is worth knowing: a thread that finds the tail pointer lagging behind *finishes the other thread's work for it* before doing its own. This is called **helping**, and it is how lock-free algorithms cope with a thread that was paused halfway. The paper counts every pointer together with a version stamp, for the reason in Step 7. Its queue is the one behind `ConcurrentLinkedQueue` in Java.
-
-For the theory of why compare-and-swap is enough to build everything else, see Herlihy's paper on the [page about what came after Raft](/distributed-systems/consensus/after-raft/).
-
 ## Where it shows up
 
 - **Counters and flags.** Metrics, reference counts and "has this started yet" flags are atomics in every runtime.
@@ -437,6 +438,12 @@ For the theory of why compare-and-swap is enough to build everything else, see H
 - **Concurrent collections.** Java's `ConcurrentHashMap` and `ConcurrentLinkedQueue`, Go's `sync/atomic`, Rust's `crossbeam`.
 - **Databases.** Optimistic transactions read without locking and check at commit time that nothing they read has changed. The [isolation page](/distributed-systems/transactions/isolation/) returns to this.
 - **Every conditional write in the rest of the track**, as listed in Step 8.
+
+## The paper
+
+{% include paper.html id="michael-1996" %}
+
+For the theory of why compare-and-swap is enough to build everything else, see Herlihy's paper on the [page about what came after Raft](/distributed-systems/consensus/after-raft/).
 
 ## Limits
 

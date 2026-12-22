@@ -1,8 +1,8 @@
 ---
 title: "Reasoning Models"
-description: "A transformer does a fixed amount of computation per token. Hard problems need more. Reasoning models get it by writing out intermediate steps before answering, and are trained to do that well. Learn the mechanism and the new dial it gives you: how long to think."
+description: "A transformer does a fixed amount of work per token, and hard problems need more. See why writing out steps fixes that, train a network that fails in one pass and succeeds step by step, and learn the dial this gives you: how long to think."
 level: Advanced
-time: 20 min
+time: 26 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
   - /ai/transformers/sampling/
@@ -16,77 +16,137 @@ papers:
 
 ## The problem
 
-Ask "what is 17 × 24?" and a model must emit the first digit of the answer after one pass through its layers. There is no scratch paper: the depth of the network bounds how much it can compute before committing to a token ([The Transformer](/ai/transformers/transformer-architecture/)). People do not answer that way. We work through steps.
+What is 17 × 24? Answer at once, first digit first.
+
+You cannot, and neither can most people. You work it out: 17 × 20 is 340, 17 × 4 is 68, and together they make 408. Only then do you know the first digit is 4.
+
+A language model answering directly is in the first situation. To produce the "4" it gets one pass through its layers, and the number of layers is fixed when the model is built ([The Transformer](/ai/transformers/transformer-architecture/)). A 96-layer model has 96 steps in a row to spend on the next token, whether the question is "what is the capital of France?" or a multiplication that needs two products and an addition with carries. A fact the model has memorised fits in one pass. A calculation whose steps depend on each other may not.
+
+The question for this page: **how does a model with a fixed budget of computation per token solve problems that need more?**
 
 ## Building the idea
 
-### Step 1: Tokens are the scratch paper
+### Step 1: The only memory a model has is the text
 
-Each generated token is fed back as input ([Language Models](/ai/transformers/language-models/)). So if the model writes "17 × 24 = 17 × 20 + 17 × 4 = 340 + 68 = 408", each step is computed with the earlier steps in view. Writing intermediate text turns a fixed-depth network into one that can compute for as long as it keeps writing.
+A language model produces one token, appends it to the input, and runs again ([Language Models](/ai/transformers/language-models/)). Nothing else is carried from one token to the next. So everything the model works out and does not write down is thrown away and must be worked out again for the next token.
 
-### Step 2: Chain-of-thought prompting (2022)
+Turn that around. Anything the model *does* write down is available to every later token, as plain input, for free.
 
-Simply showing worked examples in the prompt, or adding "let's think step by step", raised accuracy on maths word problems dramatically for large models. Nothing was retrained. The ability was latent.
+### Step 2: So let it write the working
 
-### Step 3: More attempts, then vote
+Have the model produce this before its answer:
 
-Sample several independent chains ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)) and take the most common final answer: **self-consistency**. The program computes the effect. If one attempt is right 60% of the time, the majority of 15 is right 79% of the time, and of 41, 90%. If one attempt is right 45% of the time, voting makes it *worse*. Extra compute amplifies whatever edge the model has; it does not create one.
+```text
+17 × 24 = 17 × 20 + 17 × 4
+17 × 20 = 340
+17 × 4 = 68
+340 + 68 = 408
+The answer is 408.
+```
 
-### Step 4: Train for it
+Look at what each line asks of a single pass. Writing "340" needs one small multiplication. Writing "408" needs one addition of two numbers that are sitting in the input. No token requires more than one easy step, and the hard problem has become a chain of easy ones.
 
-From late 2024 (OpenAI's o1, then DeepSeek-R1 and every major lab), models were trained specifically to reason. The recipe is the reinforcement learning of [From Base Model to Assistant](/ai/llms/base-model-to-assistant/) with a different reward: give the model problems whose answers can be checked automatically (maths, code with tests, puzzles), let it generate long chains of reasoning, and reinforce the chains that end in correct answers. The model learns habits no one wrote down: try an approach, check it, notice a contradiction, backtrack.
+The model did not get deeper. It ran more times, and it used the text as scratch paper to carry results from one run to the next. Text written for this purpose is called a **chain of thought**.
 
-### Step 5: Thinking tokens
+The program on this page shows the effect with nothing hidden. The task is to say whether a string of twelve bits contains an odd number of 1s. It is a pure "work through it" task: flip any one bit and the answer flips, so there is no shortcut. The same small network is trained two ways.
 
-A reasoning model's output has two parts: a block of **thinking** tokens, then the answer. Thinking tokens are generated and billed like any others, and may be hidden or summarised. A response that took 30 seconds and 8,000 tokens to produce a one-line answer did exactly that.
+| How the network is used | Accuracy on strings it has never seen |
+| --- | --- |
+| One pass: twelve bits in, answer out | 48% (a coin flip is 50%) |
+| Step by step: reads its one-bit note and the next bit, writes a new note, twelve times | 100% |
 
-### Step 6: Effort is a parameter
+In one pass the network scores 99% on the strings it trained on and no better than chance on new ones. It memorised answers and learned no method. Step by step, each pass only has to combine two bits, which it learns perfectly, and the note does the rest.
 
-Because reasoning is just more generation, you can choose how much. APIs expose it as an effort or thinking level. Low effort is fast and cheap; high effort is slower, costlier and better on hard problems, with diminishing returns. Choosing it per task is a real engineering decision: most requests do not need it.
+### Step 3: It has to be real working, written first
 
-### Step 7: This is search
+In 2022 a group at Google tried this on large models with no retraining. They put a few worked solutions in the prompt, so that the model would imitate the format and write its own working before answering. On a set of school maths word problems, the largest model went from 17.9% correct to 56.9%.
 
-Trying several lines, evaluating them and keeping the promising ones is the tree search of section 2 ([Game Trees: Minimax and Alpha-Beta](/ai/search/game-trees/)), with a learned policy proposing steps and the model's own judgement, or an external checker, as the evaluation. Systems that reached gold-medal level at the International Mathematical Olympiad in 2025 combine exactly these parts: long reasoning, many attempts, verification.
+The same paper ran two controls that tell you why it works.
+
+- **Dots in place of steps.** The model was asked to output a row of dots as long as the working would have been, then answer. That gives it the same number of extra passes with nothing useful written down. Result: no better than answering directly.
+- **Working after the answer.** The model gave its answer first and its reasoning second. Result: no better than answering directly.
+
+So the gain is not "more time to think", and it is not "explaining helps recall". It is exactly Step 2: **intermediate results, written down before they are needed**.
+
+One more finding matters. The trick helped only large models, and made small ones worse. A chain of easy steps is only useful to a model that gets the easy steps right.
+
+### Step 4: Several attempts, and a vote
+
+A chain can go wrong at any step. If a model's answers vary from run to run ([Sampling](/ai/transformers/sampling/)), you can sample several independent chains and take the most common final answer. This is **self-consistency**. Computing spent at answer time like this, instead of at training time, is called **test-time compute**.
+
+How much does it buy? If one attempt is right with probability `p`, the program computes the chance that a majority of `n` attempts is right:
+
+| Attempts | `p` = 0.60 | `p` = 0.75 | `p` = 0.45 |
+| --- | --- | --- | --- |
+| 1 | 60% | 75% | 45% |
+| 5 | 68% | 90% | 41% |
+| 15 | 79% | 98% | 35% |
+| 41 | 90% | 100% | 26% |
+
+Read the last column. A model that is right 45% of the time gets *worse* with every vote, because the most common answer is now a wrong one. **Voting amplifies whatever edge a single attempt has. It cannot create one.**
+
+### Step 5: A checker changes the arithmetic
+
+Voting needs the right answer to be the most common. Now suppose you can *check* an answer: run the code against its tests, substitute the number back into the equation, verify the proof with a proof checker. Then the right answer does not have to be popular. It has to turn up once.
+
+| Attempts | Right at least once, when each attempt is right 10% of the time |
+| --- | --- |
+| 1 | 10% |
+| 5 | 41% |
+| 15 | 79% |
+| 41 | 99% |
+
+A model that is right one time in ten is useless under a vote and nearly perfect behind a checker, given enough attempts. This is the search of [Game Trees](/ai/search/game-trees/) again: something proposes moves, something else judges them. It is why the most dramatic results of reasoning systems are in programming and mathematics, where a machine can judge the answer. The systems that reached gold-medal scores at the 2025 International Mathematical Olympiad combined exactly these parts: long chains, many attempts, verification.
+
+### Step 6: Train the model to do it
+
+Prompting gets a model to write working. It does not make the working good. From late 2024 (OpenAI's o1, then DeepSeek-R1, then every large lab) models have been trained specifically to reason, and the method follows from Step 5.
+
+Nobody can write out how to think for millions of problems. But for a problem with a checkable answer, a program can say whether the thinking worked. So:
+
+1. Collect problems whose answers a program can verify. The signal "this answer checked out" is called a **verifiable reward**.
+2. Let the model write a long chain of thought and then an answer.
+3. Check the answer. If it is right, adjust the weights to make that whole chain more likely. This is the reinforcement learning of [From Base Model to Assistant](/ai/llms/base-model-to-assistant/) with the checker as the reward.
+
+The DeepSeek-R1 paper did this starting from a model that had been shown no examples of reasoning at all. On a set of competition maths problems its accuracy rose from 15.6% to 77.9% during training. Two things happened that nobody programmed. The chains grew longer by themselves. And the model began to interrupt itself: the word "wait" became common in its working, followed by a re-check of an earlier step. Checking your work was never rewarded directly. It was rewarded because chains that did it ended in right answers more often.
+
+### Step 7: Thinking tokens and the effort dial
+
+A model trained this way is called a **reasoning model**. Its output has two parts: a block of **thinking** tokens, then the answer. The thinking is ordinary generation. It is produced one token at a time, billed as output and takes up room in the context window. A reply that took 30 seconds and 8,000 tokens to produce one line did exactly that much work.
+
+Because thinking is only more generation, you can set how much of it you want. APIs expose this as an effort or thinking level, and choosing it is a real engineering decision.
+
+| The request | Effort worth paying for |
+| --- | --- |
+| Look up, reformat, extract, classify, chat | Low or none. There are no dependent steps to work through. |
+| A multi-step calculation, a bug that needs tracing, a plan with constraints | Medium to high. This is Step 2. |
+| A hard problem whose answer can be checked | High, and consider several attempts behind the checker. This is Step 5. |
+| A question about a fact the model never learned | None will help. Thinking rearranges what the model knows. It adds nothing new. |
 
 ### Step 8: Is the written reasoning the real reasoning?
 
-Not reliably. Studies find chains that omit the factor that actually decided the answer. Still, visible reasoning is one of the few windows into what a model is doing, and labs monitor it for signs of deception or misbehaviour. That makes a newer development double-edged: letting models do some reasoning in their hidden vectors instead of in text (**latent reasoning**, [Beyond the Transformer](/ai/frontier/beyond-the-transformer/)) is efficient and harder to inspect.
+Not reliably. Experiments have steered a model's answer with a hint planted in the prompt, and found that the written chain often never mentions the hint that decided the outcome. The chain is text the model produced. It is evidence about the computation, and it is not a log of it.
 
-## The papers
+It is still one of the few windows into what a model is doing, and labs monitor it for signs of deception or misbehaviour. That makes a newer development double-edged. Letting a model do some of its working in its internal vectors instead of in text, called **latent reasoning**, saves tokens and closes the window ([Beyond the Transformer](/ai/frontier/beyond-the-transformer/)).
 
-{% include paper.html id="wei-2022" %}
+## What people get wrong
 
-**The problem they had.** Large models failed multi-step arithmetic and logic problems that seemed within their knowledge.
-
-**The idea.** Put worked solutions, with their intermediate steps, in the few-shot examples. The model then writes its own steps before answering.
-
-**What to read.** Sections 1 and 2 and figure 1.
-
-**What it changed.** It showed that reasoning ability scales with model size and can be elicited, the starting point for reasoning models.
-
-{% include paper.html id="wang-2022" %}
-
-**The idea.** Sample diverse reasoning paths and take a majority vote over final answers.
-
-**What to read.** Section 2 and figure 1.
-
-{% include paper.html id="guo-2025" %}
-
-**The idea.** The first detailed public account of training a reasoning model: reinforcement learning on verifiable tasks makes long, self-checking reasoning emerge, even with no human reasoning examples (the R1-Zero variant).
-
-**What to read.** Sections 2.2 and 2.3; the example of the model's "aha moment" mid-reasoning.
-
-**What it changed.** With open weights and a published recipe, it made reasoning training reproducible outside the largest labs.
+- **"A reasoning model is a different kind of network."** It is the same transformer. It was trained to write useful working before its answer, and it is given room to do so.
+- **"The thinking happens somewhere else, behind the scenes."** The thinking is generated tokens, the same as the answer. You pay for them and wait for them, even when the vendor shows you only a summary.
+- **"More thinking always helps."** It helps when the problem can be worked out from what the model already knows. It does not supply a missing fact, and Step 4 shows that extra attempts can make a weak model worse.
+- **"Any extra tokens would do. It just needs time."** The dots experiment in Step 3 tested that directly. The passes are only useful if something is written down for the next one to read.
+- **"The thinking text is what the model actually did."** It usually tracks the computation and sometimes leaves out what mattered most. Treat it as a strong hint.
+- **"I should still tell it to think step by step."** That prompt was for models that did not do it unprompted. A reasoning model does, and vendors' guidance is to state the problem and its constraints and leave the method to the model.
 
 ## Try it yourself
 
 {% include viz.html type="test-time-compute" %}
 
-Vote mode samples `n` independent attempts at a question, each right with probability `p`, and takes the majority. The curve on the right is the program's `majority_correct` for the current `p`; the dot is the current `n`, and the dashed line is cost, which grows in step with `n`. Effort mode answers one puzzle at three effort levels. The transcripts are written by hand to show the typical shape of a reasoning model's thinking, not produced by a model.
+Vote mode samples `n` independent attempts at a question, each right with probability `p`, and takes the majority. The curve on the right is the program's `majority_correct` for the current `p`. The dot is the current `n`, and the dashed line is cost, which grows in step with `n`. Effort mode answers one puzzle at three effort levels. Those transcripts are written by hand to show the typical shape of a reasoning model's thinking, and were not produced by a model.
 
-1. Set `p` to 45% and raise `n`. The curve falls: voting amplifies whatever edge one attempt has, including a negative one.
-2. At `p` = 60%, find the smallest `n` that takes the vote above 90%.
-3. In Effort mode, compare low, medium and high. Medium and high reach the same answer; count what the extra check cost.
+1. Set `p` to 45% and raise `n`. The curve falls. That is the last column of the table in Step 4.
+2. At `p` = 60%, find the smallest `n` that takes the vote above 90%. Then look at the cost line at that `n`.
+3. In Effort mode, compare low, medium and high. Medium and high reach the same answer. Count what the extra check cost, and decide whether you would pay it.
 
 ## Getting the data ready
 
@@ -96,13 +156,82 @@ Vote mode samples `n` independent attempts at a question, each right with probab
 
 ## Build it by hand
 
-**What you will have at the end.** The arithmetic of "thinking longer" as majority voting, in one function, showing when extra compute buys accuracy and when it makes things worse.
+You will run three experiments in about 60 lines. First, train the same small network to solve a problem in one pass and then step by step with a scratchpad, and compare. Second, compute what a majority vote over several attempts is worth. Third, compute what a checker is worth.
 
-**Before you start.** [Probability](/ai/math/probability/). Uses only Python's standard library.
+You need [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/) and [Backpropagation](/ai/neural-networks/backpropagation/) for the small network, [Probability](/ai/math/probability/) for the vote, and [NumPy for this track](/ai/math/numpy/), builds 3 to 6.
 
-### Build 1: The chance that the majority is right
+### Build 1: A small network to experiment on
 
-One way to spend more compute on a question: sample several independent answers and take the most common. Compute spent while answering, not while training, is called **test-time compute**.
+```python
+"""Thinking longer, three ways: write out the steps, vote over attempts, or check each attempt."""
+from math import comb
+
+import numpy as np
+
+BITS = 12
+
+
+def train_mlp(x: np.ndarray, y: np.ndarray, rng: np.random.Generator, hidden: int = 16, steps: int = 4000, lr: float = 0.5):
+    """Train a one-hidden-layer network to output 0 or 1. Returns the trained network as a function."""
+    w1 = rng.normal(0, 1, (x.shape[1], hidden))
+    b1 = np.zeros(hidden)
+    w2 = rng.normal(0, 1, hidden)
+    b2 = 0.0
+    for _ in range(steps):
+        h = np.tanh(x @ w1 + b1)
+        p = 1 / (1 + np.exp(-(h @ w2 + b2)))
+        d_out = (p - y) / len(y)                                     # gradient of cross-entropy at the output
+        d_h = np.outer(d_out, w2) * (1 - h ** 2)
+        w2 -= lr * h.T @ d_out
+        b2 -= lr * d_out.sum()
+        w1 -= lr * x.T @ d_h
+        b1 -= lr * d_h.sum(axis=0)
+    return lambda q: (np.tanh(q @ w1 + b1) @ w2 + b2 > 0).astype(int)
+```
+
+This is the two-layer network of the earlier pages, written compactly. `x` holds one example per row and `y` the right answer, 0 or 1. The hidden layer uses `tanh`, the output is squashed to a probability, and the four update lines are backpropagation for those two layers. The function returns the trained network as a function you can call on new inputs.
+
+Both experiments below use this same network with the same 16 hidden units. Only what it is asked to do in one pass changes.
+
+### Build 2: The task, and the one-pass attempt
+
+```python
+rng = np.random.default_rng(0)
+numbers = rng.permutation(2 ** BITS)[:600]                       # 600 different numbers below 4,096
+strings = (numbers[:, None] >> np.arange(BITS)) & 1              # written in binary: twelve bits each
+parity = strings.sum(axis=1) % 2                                 # 1 if the string has an odd number of 1s
+old, new = slice(0, 400), slice(400, 600)                        # train on 400, test on 200 unseen
+
+one_pass = train_mlp(strings[old], parity[old], rng)             # all twelve bits in, the answer out
+seen = np.mean(one_pass(strings[old]) == parity[old])
+unseen = np.mean(one_pass(strings[new]) == parity[new])
+print(f"one pass:      {seen:.0%} on its training strings, {unseen:.0%} on new strings")
+```
+
+The **parity** of a string of bits is 1 if it has an odd number of 1s. There are 4,096 strings of twelve bits. The program picks 600 different ones (600 different numbers below 4,096, each written out in binary by shifting and masking), trains on the first 400 and tests on the last 200, which the network has never seen.
+
+`one_pass` is given all twelve bits and must output the parity at once. This is the model answering "17 × 24" with no working.
+
+### Build 3: The same network, step by step
+
+```python
+running = np.cumsum(strings, axis=1) % 2                         # the worked steps: parity so far
+before = np.hstack([np.zeros((600, 1), dtype=int), running[:, :-1]])
+step_inputs = np.stack([before[old].ravel(), strings[old].ravel()], axis=1)
+step = train_mlp(step_inputs, running[old].ravel(), rng)         # (parity so far, next bit) in, new parity out
+note = np.zeros(200, dtype=int)                                  # the scratchpad: one bit per string
+for i in range(BITS):
+    note = step(np.stack([note, strings[new][:, i]], axis=1))    # read the note, write the note
+print(f"step by step:  {np.mean(note == parity[new]):.0%} on new strings, using {BITS} passes per answer")
+```
+
+`running` is the worked solution for every string: the parity after the first bit, after the first two, and so on. `np.cumsum` adds up the bits along each row, and `% 2` turns the count into odd or even. `before` is the same table shifted right by one, starting from 0: the note as it stood before each bit was read.
+
+`step` is trained on single steps: given the note so far and the next bit, produce the new note. There are only four possible inputs.
+
+Then comes the part that matters. For each new string, `note` starts at 0. The loop feeds the note and the next bit to the network and **stores the output back in `note`**. Twelve passes, each reading what the last one wrote. That is the model appending a token and running again.
+
+### Build 4: What a vote is worth
 
 ```python
 def majority_correct(p: float, n: int) -> float:
@@ -111,59 +240,61 @@ def majority_correct(p: float, n: int) -> float:
     return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(n // 2 + 1, n + 1))
 ```
 
-If each attempt is right with probability `p`, the number of right answers among `n` follows the binomial distribution. `comb(n, k) * p**k * (1 - p)**(n - k)` is the chance of exactly `k` right; sum that over every `k` that is more than half.
+If each attempt is right with probability `p`, the number of right answers among `n` follows the binomial distribution. `comb(n, k) * p**k * (1 - p)**(n - k)` is the chance of exactly `k` right, and the sum runs over every `k` that is more than half.
 
-### Build 2: Three models, four budgets
-
-```python
-def main() -> None:
-    print("attempts   p=0.60   p=0.75   p=0.45")
-    for n in (1, 5, 15, 41):
-        print(f"{n:8d}   {majority_correct(0.60, n):.3f}    {majority_correct(0.75, n):.3f}    {majority_correct(0.45, n):.3f}")
-```
-
-One column per model: a single attempt right 60% of the time, 75% of the time, and 45% of the time. One row per number of attempts.
-
-### Build 3: Count the cost
+### Build 5: What a checker is worth
 
 ```python
-print("Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.")
+def any_correct(p: float, n: int) -> float:
+    """Chance that at least one of n independent attempts is right. Enough, if a checker can spot it."""
+    return 1 - (1 - p) ** n
 ```
 
-Forty-one attempts cost forty-one times as much as one. For the 60% model that buys thirty points of accuracy, most of them from the first fifteen attempts; for the 75% model nearly all of the gain has arrived by fifteen. The gain per extra attempt shrinks quickly, which is why real systems choose the budget per question.
+The chance that every one of `n` attempts fails is `(1 - p)` multiplied by itself `n` times. One minus that is the chance that at least one succeeds, which is all a checker needs.
+
+```python
+print("attempts   p=0.60   p=0.75   p=0.45")
+for n in (1, 5, 15, 41):
+    print(f"{n:8d}   {majority_correct(0.60, n):.3f}    {majority_correct(0.75, n):.3f}    {majority_correct(0.45, n):.3f}")
+
+print("with a checker, p=0.10:", "  ".join(f"{n} attempts {any_correct(0.10, n):.0%}" for n in (1, 5, 15, 41)))
+```
 
 ### Check it
 
-Run the complete program (it is under "In code" on the page). It prints:
+Run the complete program (it is under "In code"). It prints:
 
 ```text
+one pass:      99% on its training strings, 48% on new strings
+step by step:  100% on new strings, using 12 passes per answer
 attempts   p=0.60   p=0.75   p=0.45
        1   0.600    0.750    0.450
        5   0.683    0.896    0.407
       15   0.787    0.983    0.346
       41   0.903    1.000    0.259
-Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.
+with a checker, p=0.10: 1 attempts 10%  5 attempts 41%  15 attempts 79%  41 attempts 99%
 ```
 
-A model right 60% of the time reaches 90% with 41 votes. One right 75% of the time is nearly perfect by 15. One right 45% of the time gets worse with every extra vote. More thinking amplifies whatever the single attempt tends towards.
+- **One pass** is nearly perfect on the strings it saw and at chance on new ones. It memorised.
+- **Step by step** is perfect on new strings, at twelve times the passes per answer. That cost is the thinking tokens.
+- **The vote** helps at 60% and 75% and hurts at 45%.
+- **The checker** takes a 10% model to 99% in 41 attempts.
 
-**Break it on purpose.** Change `for k in range(n // 2 + 1, n + 1)` to `for k in range(n // 2, n + 1)` and run it again. These lines change:
+**Break it on purpose.** Make the model forget its scratchpad. In the loop, replace `note` inside `np.stack` with `np.zeros(200, dtype=int)`, so that each step sees a blank note in place of the one just written. The second line becomes:
 
 ```text
-       1   1.000    1.000    1.000
-       5   0.913    0.984    0.744
-      15   0.905    0.996    0.548
-      41   0.947    1.000    0.369
+step by step:  48% on new strings, using 12 passes per answer
 ```
 
-The sum now starts one too low, so it counts cases where the right answer did not have a majority. With a single attempt it reports 100% accuracy for every model, which is plainly impossible. Check formulas at the smallest case, where you know the answer without computing.
+Same network, same twelve passes, and it is back to a coin flip. The passes were never the point. The written note was. This is the dots experiment of Step 3 in three lines.
 
 ### Take it further
 
-- Check the formula by simulation: draw 41 attempts at `p = 0.6` ten thousand times with `random.random()` and count majorities.
-- Real attempts are not independent: a model that misreads a question tends to misread it every time. Simulate attempts that share a common mistake 30% of the time and see how much of the gain disappears.
-- Voting needs answers that can be compared for equality. What would you do for an essay? (One answer: have a model judge or rank the candidates.)
-- A reasoning model spends its extra compute differently, on one long chain of thought with self-correction. Write down what `p` and `n` correspond to in that setting, and where the analogy breaks.
+1. A chain is only as strong as its steps. If each step is right with probability 0.99, a 12-step chain is right 89% of the time and a 100-step chain 37%. Add a line that flips the note with probability 0.01 at each step and measure it. Then explain why a model that learns to say "wait" and re-check has an advantage on long problems.
+2. Check `majority_correct` by simulation: draw 41 attempts at `p = 0.6` ten thousand times and count majorities.
+3. Real attempts are not independent. A model that misreads a question tends to misread it every time. Simulate attempts that share a common mistake 30% of the time and see how much of the vote's gain disappears.
+4. Voting needs answers that can be compared for equality. What would you do for an essay? (One answer: have a model judge or rank the candidates.)
+5. Give `one_pass` more hidden units, or all 4,096 strings minus the test set. How far do you have to go before it does well on unseen strings? Compare that with the cost of writing the steps down.
 
 ## In code
 
@@ -175,11 +306,16 @@ answer_with_reasoning(question, effort):
     thinking = generate(question, budget = tokens allowed at this effort)
     return generate(question + thinking)       # the answer, conditioned on the thinking
 
-self_consistency(question, n):
+self_consistency(question, n):                 # needs the right answer to be the most common
     answers = [final answer of answer_with_reasoning(question) for n samples]
     return the most common answer
 
-# training
+search_with_checker(question, n):              # needs the right answer to appear once
+    for n samples:
+        answer = answer_with_reasoning(question)
+        if check(answer): return answer
+
+# training a reasoning model
 for each problem with a checkable answer:
     chain, answer = model.generate(problem)
     reward = 1 if check(answer) else 0
@@ -190,19 +326,70 @@ for each problem with a checkable answer:
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-"""Thinking longer as a dial: sample several answers and take the majority."""
+"""Thinking longer, three ways: write out the steps, vote over attempts, or check each attempt."""
 from math import comb
+
+import numpy as np
+
+BITS = 12
+
+
+def train_mlp(x: np.ndarray, y: np.ndarray, rng: np.random.Generator, hidden: int = 16, steps: int = 4000, lr: float = 0.5):
+    """Train a one-hidden-layer network to output 0 or 1. Returns the trained network as a function."""
+    w1 = rng.normal(0, 1, (x.shape[1], hidden))
+    b1 = np.zeros(hidden)
+    w2 = rng.normal(0, 1, hidden)
+    b2 = 0.0
+    for _ in range(steps):
+        h = np.tanh(x @ w1 + b1)
+        p = 1 / (1 + np.exp(-(h @ w2 + b2)))
+        d_out = (p - y) / len(y)                                     # gradient of cross-entropy at the output
+        d_h = np.outer(d_out, w2) * (1 - h ** 2)
+        w2 -= lr * h.T @ d_out
+        b2 -= lr * d_out.sum()
+        w1 -= lr * x.T @ d_h
+        b1 -= lr * d_h.sum(axis=0)
+    return lambda q: (np.tanh(q @ w1 + b1) @ w2 + b2 > 0).astype(int)
+
 
 def majority_correct(p: float, n: int) -> float:
     """Chance that more than half of n independent attempts are right,
     when each attempt is right with probability p (n odd)."""
     return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(n // 2 + 1, n + 1))
 
+
+def any_correct(p: float, n: int) -> float:
+    """Chance that at least one of n independent attempts is right. Enough, if a checker can spot it."""
+    return 1 - (1 - p) ** n
+
+
 def main() -> None:
+    rng = np.random.default_rng(0)
+    numbers = rng.permutation(2 ** BITS)[:600]                       # 600 different numbers below 4,096
+    strings = (numbers[:, None] >> np.arange(BITS)) & 1              # written in binary: twelve bits each
+    parity = strings.sum(axis=1) % 2                                 # 1 if the string has an odd number of 1s
+    old, new = slice(0, 400), slice(400, 600)                        # train on 400, test on 200 unseen
+
+    one_pass = train_mlp(strings[old], parity[old], rng)             # all twelve bits in, the answer out
+    seen = np.mean(one_pass(strings[old]) == parity[old])
+    unseen = np.mean(one_pass(strings[new]) == parity[new])
+    print(f"one pass:      {seen:.0%} on its training strings, {unseen:.0%} on new strings")
+
+    running = np.cumsum(strings, axis=1) % 2                         # the worked steps: parity so far
+    before = np.hstack([np.zeros((600, 1), dtype=int), running[:, :-1]])
+    step_inputs = np.stack([before[old].ravel(), strings[old].ravel()], axis=1)
+    step = train_mlp(step_inputs, running[old].ravel(), rng)         # (parity so far, next bit) in, new parity out
+    note = np.zeros(200, dtype=int)                                  # the scratchpad: one bit per string
+    for i in range(BITS):
+        note = step(np.stack([note, strings[new][:, i]], axis=1))    # read the note, write the note
+    print(f"step by step:  {np.mean(note == parity[new]):.0%} on new strings, using {BITS} passes per answer")
+
     print("attempts   p=0.60   p=0.75   p=0.45")
     for n in (1, 5, 15, 41):
         print(f"{n:8d}   {majority_correct(0.60, n):.3f}    {majority_correct(0.75, n):.3f}    {majority_correct(0.45, n):.3f}")
-    print("Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.")
+
+    print("with a checker, p=0.10:", "  ".join(f"{n} attempts {any_correct(0.10, n):.0%}" for n in (1, 5, 15, 41)))
+
 
 if __name__ == "__main__":
     main()
@@ -214,53 +401,67 @@ if __name__ == "__main__":
 Output:
 
 ```text
+one pass:      99% on its training strings, 48% on new strings
+step by step:  100% on new strings, using 12 passes per answer
 attempts   p=0.60   p=0.75   p=0.45
        1   0.600    0.750    0.450
        5   0.683    0.896    0.407
       15   0.787    0.983    0.346
       41   0.903    1.000    0.259
-Cost grows linearly with attempts. Accuracy climbs only if a single attempt beats a coin flip.
+with a checker, p=0.10: 1 attempts 10%  5 attempts 41%  15 attempts 79%  41 attempts 99%
 ```
-
-`majority_correct` is the binomial distribution added up: `comb(n, k) * p ** k * (1 - p) ** (n - k)` is the chance that exactly `k` of `n` independent attempts are right, and the sum runs over every `k` that is more than half of `n`. `main` prints it for three values of `p`. At 60% and 75% the chance climbs towards certainty as attempts are added, each one buying less than the last. At 45% it falls. The formula assumes the attempts are independent; real attempts share mistakes, so treat the table as the best case.
 
 ## Where it shows up
 
-- **Every flagship model** has reasoning built in with a selectable effort level.
-- **Coding agents** plan, test and revise using it.
-- **Mathematics and science:** competition-level problem solving, proof search with formal verifiers, and reported progress on open problems.
+- **Flagship models** have reasoning built in, with a selectable effort level.
+- **Coding agents** plan, run tests and revise. The test suite is the checker of Step 5.
+- **Mathematics and science:** competition-level problem solving, and proof search in which a formal proof checker accepts or rejects each attempt.
 
-<!-- callout-dated -->
+<div class="callout callout-dated" markdown="1">
+**As of December 2026:** every major vendor exposes reasoning effort as a setting with several levels. Reasoning traces are typically summarised for the user and not shown in full. Some models released in 2026 are reported to do part of their reasoning in latent form (see [Beyond the Transformer](/ai/frontier/beyond-the-transformer/)).
+</div>
 
-**As of December 2026.** Vendors expose three to five effort or thinking levels (Gemini 4 Neon documents four, with "high" the default). Reasoning traces are typically summarised, not shown in full. Several models reported to use some latent reasoning shipped in 2026 (see [Beyond the Transformer](/ai/frontier/beyond-the-transformer/)).
+## The papers
 
-<!-- /callout-dated -->
+Three papers, three stages: discovering that writing the steps helps, spending more attempts on it, and training for it.
+
+{% include paper.html id="wei-2022" %}
+
+{% include paper.html id="wang-2022" %}
+
+{% include paper.html id="guo-2025" %}
 
 ## Limits
 
-- Cost and latency grow with effort; returns diminish.
-- More thinking does not supply missing knowledge. It helps with problems that can be worked out, not with facts the model never learned.
-- Visible reasoning is not a guaranteed account of the computation.
-- Models can reason their way to confident wrong answers, and can overthink easy questions.
+- **Cost and latency grow with effort**, and each extra unit buys less than the one before.
+- **Thinking does not supply knowledge.** It helps with problems that can be worked out, and not with facts the model never learned.
+- **Errors compound.** Every step of a chain is a chance to go wrong, and a later step usually trusts the earlier ones.
+- **The visible reasoning is not a guaranteed account** of how the answer was reached.
+- **Overthinking is real.** A model can talk itself out of a right first answer, or spend thousands of tokens on a question that needed ten.
 
 ## Check yourself
 
 <details class="check">
-<summary>Why does writing out steps help a transformer?</summary>
-<p>Each written token becomes input to later computation, so the model is no longer limited to what its fixed number of layers can do in one pass.</p>
+<summary>In the program, the one-pass network scores 99% on its training strings and 48% on new ones. What did it learn, and why did the step-by-step network not have that problem?</summary>
+<p>It memorised which training strings had which answer and learned no rule, because computing the parity of twelve bits in a single pass was too much for it to find. The step-by-step network only ever had to learn how to combine one note with one bit. There are four cases, it saw all of them, and the scratchpad chains them together for a string of any content.</p>
 </details>
 
 <details class="check">
-<summary>One attempt is right 45% of the time. Does majority voting help?</summary>
-<p>No. It makes the result worse: voting amplifies the more common outcome, which here is a wrong one.</p>
+<summary>A model is asked to output forty dots and then answer a maths problem. Another writes forty tokens of working and then answers. Both get the same number of extra passes. Why does only the second improve?</summary>
+<p>A pass can only use what is in the input. The working puts intermediate results into the input for later passes. The dots put nothing there, so every pass starts from the same information as the first.</p>
 </details>
 
 <details class="check">
-<summary>How is a reasoning model's training different from instruction tuning?</summary>
-<p>The reward comes from automatically checking final answers on verifiable problems, which reinforces whatever reasoning led there.</p>
+<summary>Your model solves a class of coding task 20% of the time, and you have a test suite for each task. Would you use a majority vote over 15 attempts, or something else?</summary>
+<p>Not a vote: at 20% the most common answer is a wrong one, and voting makes things worse. Use the tests as a checker and keep the first attempt that passes. The chance that at least one of 15 attempts passes is 1 − 0.8<sup>15</sup>, about 96%.</p>
 </details>
 
 <details class="check">
-<summary>When should you choose low effort?</summary>
-<p>For simple lookups, formatting and routine requests, where extra thinking adds cost and delay and no accuracy.</p>
+<summary>Reasoning models are trained by rewarding right final answers. Nobody rewards re-checking. Why do they learn to re-check?</summary>
+<p>The reward goes to the whole chain that ended in a right answer. Chains that catch their own mistakes end in right answers more often, so the habit is reinforced along with everything else in those chains.</p>
+</details>
+
+<details class="check">
+<summary>A user asks a reasoning model for the population of a town it has no data about, at maximum effort. What do you expect?</summary>
+<p>A slower and more expensive wrong or hedged answer. Thinking recombines what the model already knows. If the fact is missing, the fix is retrieval or a tool, not effort.</p>
 </details>

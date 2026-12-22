@@ -16,7 +16,7 @@ papers:
 
 ## The problem
 
-The `charge(card, $50)` call from the [previous page](/distributed-systems/foundations/partial-failure/) timed out. You have two choices and both look bad. Retry, and you may charge the customer twice. Don't retry, and you may ship nothing and charge nothing. You want a third choice: retry as often as you like, with the charge happening once.
+The `charge(card, $50)` call from the [previous page](/distributed-systems/foundations/partial-failure/) timed out. It was a **remote procedure call**, or **RPC**: a function that runs on another machine and is called as if it were local. You have two choices and both look bad. Retry, and you may charge the customer twice. Don't retry, and you may ship nothing and charge nothing. You want a third choice: retry as often as you like, with the charge happening once.
 
 ## Building the idea
 
@@ -68,6 +68,15 @@ Retries protect one client and endanger the whole system. The page on [overload]
 ### Step 6: Only the ends can know
 
 TCP already retransmits lost packets. Why isn't that enough? Because TCP's job ends when bytes reach the other machine's operating system. It knows nothing about whether your application charged the card, or crashed one line before. Only the two applications at the ends know what "done" means, so only they can guarantee it. This is the **end-to-end argument**, and it is why every layer of reliability below you still leaves you needing idempotency keys.
+
+## What people get wrong
+
+- **"Our queue guarantees exactly-once delivery."** Read the small print. It delivers at least once and deduplicates within its own boundary. The moment your handler does something outside that boundary, a redelivery does it again.
+- **"A new key for every attempt."** The key identifies what the user meant, one purchase, and must be chosen before the first attempt. A fresh key per retry tells the server that each retry is a new purchase.
+- **"Record the key, then do the work."** Or the other way round. Either order has a crash point between the two that leaves them disagreeing. They must be saved in one atomic step.
+- **"Retries are free reliability."** Each retry is extra load, sent at the moment the server is most likely to be struggling. Without backoff, jitter and a cap, retries are how a brief slowdown becomes an outage.
+- **"Retry on any error."** Retry what might be different next time: a timeout, a dropped connection, a "try again later". A declined card or a malformed request will fail identically for ever.
+- **"GET is safe to retry and POST is not, so the method decides."** The method is a convention. What decides is whether repeating the operation changes the outcome, and you make that true by design, with "set to" operations or with a key.
 
 ## Try it yourself
 
@@ -244,16 +253,6 @@ with key  attempts: 3  customer charged: 50
 
 Two replies were lost, so the client sent the request three times. Without a key the customer paid three times. With a key the second and third attempts were recognised and answered from the table.
 
-## The papers
-
-{% include paper.html id="birrell-1984" %}
-
-A **remote procedure call**, or **RPC**, is a function that runs on another machine and is called as if it were local. This is the paper that made the idea practical, from Xerox PARC. It introduced the pieces every RPC system still has: stubs (generated code that turns a local call into a network message), a way to find the server, and a protocol on the wire. Notice what the authors promise. If the call returns, the procedure ran exactly once. If it raises an exception, it ran once or not at all, and the caller is not told which. That honest "at most once" is the gap idempotency keys fill.
-
-{% include paper.html id="saltzer-1984" %}
-
-Ten pages that changed how systems are layered. The argument: a function such as "the file arrived intact" or "the payment happened once" can only be done correctly by the applications at the two ends, because only they know what correct means. Lower layers can help performance but cannot remove the need for the end-to-end check. Read it once and you will stop expecting a message queue or a network protocol to give you exactly-once for free.
-
 ## Where it shows up
 
 - **Stripe** accepts an `Idempotency-Key` header on POST requests and replays the stored response for repeats.
@@ -261,6 +260,12 @@ Ten pages that changed how systems are layered. The argument: a function such as
 - **Kafka's idempotent producer** tags each batch with a producer id and a sequence number, and the broker, Kafka's name for its server, drops duplicates.
 - **HTTP itself** defines GET, PUT and DELETE as idempotent and POST as not, which is why browsers warn before re-submitting a form.
 - **Consensus systems** deduplicate client commands by client id and sequence number. You will see this in [replicated logs](/distributed-systems/consensus/replicated-log/).
+
+## The papers
+
+{% include paper.html id="birrell-1984" %}
+
+{% include paper.html id="saltzer-1984" %}
 
 ## Limits
 
@@ -290,4 +295,9 @@ Ten pages that changed how systems are layered. The argument: a function such as
 <details class="check">
 <summary>TCP guarantees delivery. Why do you still need application-level retries and keys?</summary>
 <p>TCP guarantees bytes reach the other machine's network stack while the connection lives. It says nothing if the connection breaks, and nothing about whether the application processed the request. Only the application can confirm that, which is the end-to-end argument.</p>
+</details>
+
+<details class="check">
+<summary>With exponential backoff starting at 100 ms and doubling, capped at 5 attempts, how long after the first failure is the last retry sent, at most? What does full jitter change?</summary>
+<p>The waits are 100, 200, 400 and 800 ms before the second to fifth attempts: 1.5 seconds in total. With full jitter each wait is a random time between zero and that value, so on average the total is about half, and, more to the point, a thousand clients that failed together no longer retry together.</p>
 </details>

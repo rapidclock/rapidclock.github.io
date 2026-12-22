@@ -44,6 +44,8 @@ This is a **gossip** or **epidemic** protocol. The mathematics is the same as fo
 
 Usually a table with one row per node: its address, its status and a **version number** that the node itself increases. When two nodes compare tables, each keeps the row with the higher version. That merge does not care about order or repeats. It is a small [CRDT](/distributed-systems/replication/crdts/).
 
+Two styles of exchange are in use, usually together. Passing on only what is new, for as long as it is news, is **rumour mongering**: cheap, fast, and with a small chance of missing someone. Comparing whole tables with a random peer every so often is **anti-entropy**: more expensive, and certain to repair whatever the rumours missed.
+
 ### Step 5: SWIM, failure detection by gossip
 
 SWIM is the best known design that does both jobs.
@@ -60,6 +62,15 @@ A suspected node that is in fact alive hears the rumour about itself and refutes
 Gossip gives every node a view that is **eventually** the same. At any instant, two nodes may disagree about who is in the cluster. That is fine for hints: where to route a request, how loaded a peer is, which nodes are probably up.
 
 It is **not** fine for decisions that must have one answer: who owns this partition, who is the leader, what the schema is. Those need [consensus](/distributed-systems/consensus/the-problem/). Several databases learned this the slow way and moved such decisions from gossip to [Raft](/distributed-systems/consensus/raft-leader-election/).
+
+## What people get wrong
+
+- **"Random means unreliable."** Randomness is where the reliability comes from. Any fixed pattern of who tells whom has links whose failure stops the news. A random choice each round has no such link.
+- **"Gossip is slow because it is indirect."** It doubles every round. A million nodes hear a rumour in a few dozen rounds, and each node did the same small amount of work as in a cluster of ten.
+- **"Everyone has the same membership list."** Everyone *will* have, if changes stop. At any instant two nodes may disagree, and code that uses the list must be correct when they do.
+- **"The detector says the node is dead."** It says the node has been silent for longer than usual. Suspicion, indirect pings and refutation all exist because that statement is so often wrong.
+- **"A lost gossip message should be retried."** There is nothing to retry. The same news will arrive by another route within a round or two, which is why the protocol needs no acknowledgements.
+- **"Gossip can decide things."** It can spread a decision. Two nodes with different views will make two different decisions, so anything that needs one answer needs consensus, with gossip at most carrying the result.
 
 ## Try it yourself
 
@@ -212,16 +223,6 @@ Output:
 
 A thousand times more nodes costs only a few times more rounds. Losing 30% of messages adds a round or two.
 
-## The papers
-
-{% include paper.html id="demers-1987" %}
-
-The origin of gossip protocols. Xerox ran a company-wide directory replicated at hundreds of sites, and keeping the copies in sync by direct mail between all of them was overloading the network. The authors borrowed the mathematics of epidemics and studied two styles. **Anti-entropy**: regularly compare your whole database with a random peer. **Rumour mongering**: pass on hot news until you keep meeting peers who already know it. The paper's analysis of how many rounds are needed, and how to make sure the last few sites are reached, is still what you will find inside current systems.
-
-{% include paper.html id="das-2002" %}
-
-SWIM stands for Scalable Weakly-consistent Infection-style Process Group Membership. Before it, membership protocols had every node heartbeat to every other, with cost growing as the square of the cluster size. SWIM separates detecting failures from spreading the news and makes both cheap. Sections 3 and 4 give the protocol described in step 5. HashiCorp's memberlist library, used by Consul, Nomad and Serf, is an implementation with refinements published in 2017 under the name Lifeguard.
-
 ## Where it shows up
 
 - **Cassandra and ScyllaDB** gossip node state and use an accrual failure detector. ScyllaDB has since moved cluster topology and schema changes onto Raft, keeping gossip for liveness.
@@ -229,6 +230,12 @@ SWIM stands for Scalable Weakly-consistent Infection-style Process Group Members
 - **Redis Cluster** nodes gossip over a dedicated "cluster bus".
 - **Amazon's Dynamo** used gossip for membership and partition maps.
 - **Bitcoin and other blockchains** spread transactions and blocks by gossip between peers.
+
+## The papers
+
+{% include paper.html id="demers-1987" %}
+
+{% include paper.html id="das-2002" %}
 
 ## Limits
 
@@ -253,4 +260,14 @@ SWIM stands for Scalable Weakly-consistent Infection-style Process Group Members
 <details class="check">
 <summary>A team uses gossip to decide which node owns each shard (each piece of a split-up data set). What can go wrong?</summary>
 <p>Two nodes with different views can both believe they own the same shard and both accept writes to it. Gossip only guarantees that views converge eventually. Ownership needs a single agreed answer at all times, which requires consensus.</p>
+</details>
+
+<details class="check">
+<summary>A cluster has 1,024 nodes and one of them learns a rumour. Each round, every informed node tells one random node. What is the fewest rounds in which everyone could know, and why does it take somewhat longer in practice?</summary>
+<p>The informed count can at most double each round: 1, 2, 4 and so on to 1,024 after 10 rounds. In practice, as more nodes know, more of the messages land on nodes that already know and are wasted, so the last few uninformed nodes take several extra rounds to be hit. The total stays proportional to the logarithm of the size.</p>
+</details>
+
+<details class="check">
+<summary>Every node heartbeats to every other node once a second in a 1,000-node cluster. How many messages a second is that, and what does SWIM send?</summary>
+<p>About 1,000 × 999, roughly a million messages a second, growing with the square of the cluster. Under SWIM each node sends one ping per period and occasionally a few indirect pings, so the total is a few thousand messages, and each node's load stays the same as the cluster grows.</p>
 </details>

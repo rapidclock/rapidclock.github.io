@@ -12,37 +12,87 @@ next:
 
 ## The problem
 
-[Derivatives and Gradients](/ai/math/derivatives-and-gradients/) ended with a gauge reading "error" and a gradient saying which way each dial raises it. Now turn the dials. The plan is as simple as it sounds: you are on a foggy hillside and want the valley. Feel the slope under your feet, step downhill, repeat. Everything interesting is in the size of the step.
+[Derivatives and Gradients](/ai/math/derivatives-and-gradients/) left you with a gauge reading "error" and a gradient that says, for every dial, which way raises it. Now turn the dials.
+
+The plan is as simple as it sounds. You are on a hillside in thick fog and want to reach the valley. You cannot see it. You can feel which way the ground slopes under your feet. So: step downhill, feel again, step again.
+
+That really is the algorithm that trains every neural network. And it leaves exactly one question open, which turns out to hold all the difficulty: *how big a step?* Too small and you will not arrive in your lifetime. Too big and, as you will see, you do not merely miss the valley. You are thrown out of it.
 
 ## Building the idea
 
 ### Step 1: The update rule
 
-`new = old − learning_rate × gradient`. The gradient points uphill, so subtract it. The **learning rate** is how far you step for a given slope.
+One line:
+
+```text
+new = old − learning_rate × gradient
+```
+
+The gradient points uphill, so subtract it. The **learning rate** is how far you move for a given slope. Apply the line to every dial, recompute the gradient at the new position, and repeat. That is **gradient descent**.
+
+The page's example is the bowl from the last page, `loss = (w − 3)² + 2 × (b + 1)²`. Its lowest point is at `w = 3`, `b = −1`, where the loss is 0. Start at `(0, 0)`, where the loss is 11, and take 25 steps at four different learning rates.
 
 ### Step 2: Too small a step is slow
 
-With a learning rate of 0.01 the program has barely left the start after 25 steps: loss 3.5, down from 11.
+```text
+lr=0.01  w=    1.190 b=   -0.640 loss=      3.5373
+```
+
+Every step went the right way. After 25 of them, `w` has covered barely a third of the distance to 3. Each step removes 2% of what remains, and 2% of a shrinking remainder shrinks too. Nothing is broken. It is just slow, which in practice means expensive.
 
 ### Step 3: A good step converges
 
-At 0.1 the loss is 0.0001 after 25 steps.
+```text
+lr=0.1   w=    2.989 b=   -1.000 loss=      0.0001
+```
+
+Ten times the step, and the loss is down from 11 to 0.0001. Each step now removes 20% of the remaining distance for `w` and 40% for `b`. The steps shrink by themselves as the bottom approaches, because the slope does.
 
 ### Step 4: Too large a step overshoots, then explodes
 
-The bowl is steeper along `b` than along `w`. At 0.55, each step along `b` lands further up the opposite wall than where it started: the loss reaches 18,000 while `w` has already converged. One learning rate has to suit the steepest direction, which makes it too timid for the shallow ones. That mismatch is the core difficulty of optimisation.
+```text
+lr=0.4   w=    3.000 b=   -1.000 loss=      0.0000
+lr=0.55  w=    3.000 b=  -96.396 loss=  18200.8763
+```
 
-### Step 5: Momentum and Adam, in one paragraph
+At 0.4 everything is fine. At 0.55, `w` has arrived perfectly and `b` is at −96 with a loss of eighteen thousand. Same run, same step size, and one dial converged while the other blew up.
 
-Two fixes are in universal use. **Momentum** keeps a running average of recent gradients, like a heavy ball: it speeds up along a consistent slope and damps zig-zagging. **Adam** also tracks how large each parameter's gradients usually are and scales each parameter's step accordingly, so steep and shallow directions each get a sensible step. Adam with a learning rate near 0.001 is the default for neural networks; the tiny GPT on [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) uses it. That is as deep as this track goes on optimisers.
+Work it out for `b`. The slope in that direction is `4 × (b + 1)`: four times the distance from the bottom. So a step moves `b` by `0.55 × 4 = 2.2` times that distance, *towards* the bottom. It goes past it, and lands 1.2 times as far away on the other side. The next step does the same from there. Each step multiplies the error by −1.2: overshoot, and grow by a fifth. After 25 steps that is a factor of 95.
+
+Along `w` the bowl is half as steep. The same step moves `w` by 1.1 times its distance from the bottom: a small overshoot, to one tenth of the distance on the far side. That shrinks quickly.
+
+Here is the central difficulty of optimisation. There is one learning rate and many directions, and the bowl is steeper in some than in others. The step must be small enough for the *steepest* direction, or that direction explodes. That makes it needlessly timid in every shallow one. Real loss surfaces have millions of directions with wildly different steepness.
+
+### Step 5: Momentum and Adam, in one paragraph each
+
+Two remedies are in universal use.
+
+**Momentum** keeps a running average of recent gradients and steps along that. Picture a heavy ball. In a direction where the slope is consistent, it builds up speed. In a direction where the gradient keeps flipping sign, the zigzag of Step 4, the flips cancel and the ball steadies.
+
+**Adam** goes further. It also tracks how large each dial's gradients usually are, and divides each dial's step by that. Steep directions get smaller steps and shallow ones larger: each dial effectively gets its own learning rate. Adam with a rate near 0.001 is the default for neural networks, and the tiny GPT on [Build a GPT from Scratch](/ai/transformers/build-a-gpt/) uses it.
+
+That is as far as this track goes into optimisers.
 
 ### Step 6: Stochastic gradient descent
 
-The true gradient averages over every training example, which is far too slow for a billion examples. Instead, estimate it from a random handful (a **mini-batch**) and step. The estimate is noisy but points roughly downhill, and you get thousands of steps in the time one exact step would take. The noise even helps: it shakes the search out of poor spots.
+One more problem. The true gradient is an average over every training example. With a billion examples, one exact step means a billion calculations.
+
+So do not compute it exactly. Pick a small random handful of examples, a **mini-batch**, compute the gradient on those, and step. The estimate is noisy. It still points roughly downhill, and you get thousands of rough steps in the time one exact step would take. This is **stochastic gradient descent**, and it is not a compromise. The noise even helps, by shaking the search out of poor resting places.
 
 ### Step 7: What "converged" means
 
-Not "found the best possible answer". The loss surface of a neural network has many valleys. In practice most of the ones gradient descent finds are about equally good, which is one of the pleasant surprises of deep learning.
+It means the loss has stopped falling. It does not mean the best possible answer has been found.
+
+The bowl on this page has a single lowest point. The loss surface of a neural network has countless valleys, and where you end up depends on where you started and the path you took. A pleasant surprise of deep learning is that this matters much less than anyone expected: most of the valleys gradient descent finds are about equally good.
+
+## What people get wrong
+
+- **"A bigger learning rate just learns faster."** Up to a threshold. Past it, each step lands further from the bottom than the last and the loss grows without limit.
+- **"If it diverges, the model or the data is wrong."** Usually the step is too large for the steepest direction. Lower the learning rate first.
+- **"A small learning rate is the safe choice."** It is safe from explosions and may never get anywhere. Slow failure is still failure, and harder to notice.
+- **"Gradient descent finds the best solution."** It finds a low point reachable from where it started.
+- **"Mini-batches are a shortcut that costs accuracy."** They are how all large models are trained, and the noise is part of why it works.
+- **"The loss should fall at every step."** With mini-batches it jitters. Look at the trend.
 
 ## Try it yourself
 
@@ -204,20 +254,25 @@ Twenty-five steps from `(0, 0)` at four learning rates. At 0.01 the point has ba
 
 <details class="check">
 <summary>Your training loss is rising and then becomes NaN. What is the first thing to try?</summary>
-<p>Lower the learning rate. The steps are overshooting.</p>
-</details>
-
-<details class="check">
-<summary>Why is a noisy gradient from 32 examples acceptable when the dataset has a million?</summary>
-<p>It points roughly the right way on average, and you can take about 30,000 such steps for the cost of one exact one.</p>
+<p>Lower the learning rate, by a factor of three to ten. Steps that overshoot make the error grow every step until the numbers overflow. If the loss rises from the very first step even at tiny rates, check the sign of the update.</p>
 </details>
 
 <details class="check">
 <summary>In the program, why does <code>w</code> converge at learning rate 0.55 while <code>b</code> diverges?</summary>
-<p>The loss is twice as curved along <code>b</code>, so the same learning rate is a twice-as-aggressive step there, past the point of stability.</p>
+<p>The bowl is twice as steep along <code>b</code>. A step of 0.55 carries <code>b</code> past the bottom to 1.2 times its previous distance, so its error grows every step. The same step carries <code>w</code> to only 0.1 times its distance, so its error shrinks.</p>
+</details>
+
+<details class="check">
+<summary>For this bowl, what is the largest learning rate at which <code>b</code> still converges?</summary>
+<p>Just under 0.5. A step changes the distance from the bottom by a factor of <code>1 − 4 × lr</code>, and that must be between −1 and 1. At exactly 0.5 the factor is −1 and <code>b</code> bounces between two points for ever.</p>
+</details>
+
+<details class="check">
+<summary>Why is a noisy gradient from 32 examples acceptable when the dataset has a million?</summary>
+<p>It points roughly the right way, and it is thirty thousand times cheaper. Many rough steps make far more progress than one exact step.</p>
 </details>
 
 <details class="check">
 <summary>What does momentum buy you in a long narrow valley?</summary>
-<p>The side-to-side components of successive gradients cancel in the running average, while the along-the-valley components add up.</p>
+<p>Across the valley the gradient keeps reversing, and the average cancels the zigzag. Along the valley it is small but consistent, and the average builds up speed.</p>
 </details>

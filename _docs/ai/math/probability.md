@@ -12,33 +12,94 @@ next:
 
 ## The problem
 
-Ask a language model to continue "the cat sat on the" and it does not reply "mat". Internally it replies: mat 60%, sofa 25%, dog 10%, moon 5%. Everything it does next, and everything about how it was trained, is phrased in terms of that list. To follow the rest of the track you need four operations on such a list.
+Ask a language model to continue "the cat sat on the" and, inside, it does not answer "mat". It answers:
+
+| Next word | Probability |
+| --- | --- |
+| mat | 60% |
+| sofa | 25% |
+| dog | 10% |
+| moon | 5% |
+
+That table *is* the model's output. Everything that happens afterwards is phrased in terms of it. Choosing a word means drawing from it. Training means making it put more weight on what really came next. Measuring a model means asking how surprised it was.
+
+So to follow the rest of this track you need to be comfortable with tables like this one. Not probability theory: six ideas, each small. One of them, Bayes' rule, will also change how you read every test result and accuracy figure you meet.
 
 ## Building the idea
 
-### Step 1: A distribution is a list of non-negative numbers that sum to 1
+### Step 1: A distribution is a list of non-negative numbers that add up to 1
 
-One number per possible outcome. That is all. A classifier outputs one over classes; a language model outputs one over its whole vocabulary, around 100,000 entries, at every step.
+One number for each possible outcome, none negative, summing to 1. That is the whole definition of a **probability distribution**.
+
+A spam classifier outputs one over two outcomes. A language model outputs one over its entire vocabulary, on the order of 100,000 entries, every time it produces a token.
+
+The constraint that they add up to 1 has a consequence worth noticing: probability is a fixed budget. To make "mat" more likely, something else must become less likely.
 
 ### Step 2: Conditional probability means "given what I already know"
 
-`P(mat | the cat sat on the)` is read "probability of mat, given the words so far". Change the given and the whole distribution changes. A language model is a function from context to distribution, nothing more.
+`P(mat | the cat sat on the)` is read "the probability of *mat*, given the words so far". The bar means "given".
+
+Change what is given and the distribution changes. After "the astronaut landed on the", "moon" is no longer at 5%. A language model is nothing more than this: a function from a context to a distribution over what comes next.
 
 ### Step 3: Bayes' rule turns evidence into an updated belief
 
-A test for a rare condition (1 in 1,000 people) is 99% accurate. You test positive. The chance you are ill is about 9%, not 99%. Picture 100,000 people: 100 are ill and 99 of them test positive; 99,900 are healthy and 999 of them test positive too. Of 1,098 positives, 99 are real. Rare things stay unlikely even after good evidence; the prior matters. The program computes this in three lines.
+A test for a rare condition is 99% accurate. One person in 1,000 has the condition. You test positive. How likely is it that you have it?
+
+Most people, including many doctors, say 99%. The answer is about 9%.
+
+Do not reach for a formula. Count people. Imagine 100,000 of them take the test.
+
+| | Number | Test positive |
+| --- | --- | --- |
+| Have the condition | 100 | 99 |
+| Do not have it | 99,900 | 999 |
+| **All positives** | | **1,098** |
+
+Of the 100 who are ill, the test catches 99. Of the 99,900 who are healthy, it wrongly flags 1%, and 1% of a very large number is 999. So 1,098 people test positive, and only 99 of them are ill: 9%.
+
+The healthy group is a thousand times bigger, so even a 1% error rate there swamps the true cases. This is **Bayes' rule**, and its lesson is that evidence does not replace what you knew before. It updates it. What you knew before, here that the condition is rare, is called the **prior**. Rare things stay fairly unlikely even after good evidence.
+
+Make the condition common, 30% of people, and the same test becomes trustworthy: a positive result then means a 98% chance. Nothing about the test changed.
 
 ### Step 4: Expectation is the long-run average
 
-Weight each outcome by its probability and add: a fair die averages 3.5. A "loss" in machine learning is always an expectation: the average error over all the examples you might see.
+Multiply each outcome by its probability and add. For a fair die, `1 × ⅙ + 2 × ⅙ + … + 6 × ⅙ = 3.5`. You will never roll 3.5. It is the average you would get over a great many rolls, and it is called the **expectation**.
+
+This is what a "loss" in machine learning is: the expected error, averaged over all the examples the model might meet. When you see a single loss number for a model, read it as a long-run average.
 
 ### Step 5: Sampling means drawing an outcome in proportion to its probability
 
-Draw from the next-word distribution 10,000 times and "mat" comes up about 6,000 times. Generation is sampling, repeated ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)).
+To **sample** from a distribution is to pick an outcome at random, so that each comes up as often as its probability says.
 
-### Step 6: Multiply probabilities of independent steps; in practice, add their logs
+```text
+mat   p=0.60 sampled=0.60
+sofa  p=0.25 sampled=0.25
+dog   p=0.10 sampled=0.10
+moon  p=0.05 sampled=0.05
+```
 
-A sentence's probability is the product of its words' probabilities, and products of many small numbers underflow to zero. Logs turn the product into a sum and keep the numbers manageable. This is why you will see "log probability" everywhere.
+Draw 10,000 times and "mat" comes up about 6,000 times, "moon" about 500. Draw only 20 times and the shares are rough: "moon" may not appear at all. Counts from samples approach the true probabilities only as the number of samples grows.
+
+When a language model writes, this is what it is doing, once for every token ([Sampling: Choosing the Next Token](/ai/transformers/sampling/)).
+
+### Step 6: Multiply probabilities along a sequence. In practice, add their logs
+
+The probability of a whole sentence is the product of the probabilities of its words, each given the words before it. If each of four words has probability around 0.15, the sentence has probability about 0.0006.
+
+Now try a 1,000-word document where each word has probability 0.1. The product is 10⁻¹⁰⁰⁰. A computer's ordinary numbers cannot hold anything smaller than about 10⁻³⁰⁸. The result is rounded to exactly zero, and every long document looks equally impossible.
+
+Logarithms fix it. The log of a product is the sum of the logs, so multiply nothing: *add* log-probabilities. That 1,000-word document has a log-probability of −2,303, a perfectly ordinary number.
+
+This is why "log probability" appears everywhere in machine learning, and why the next page's measure of surprise is built from logs.
+
+## What people get wrong
+
+- **"The model outputs an answer."** It outputs a distribution over answers. Something else picks one.
+- **"A 99% accurate test means a positive is 99% likely to be right."** Only if the condition is common. How rare the thing is matters as much as how good the test is.
+- **"Probability 0.9 means the model is right."** It means that, if the model is well calibrated, about nine in ten such cases turn out true. One in ten does not.
+- **"A 5% outcome will not happen."** It happens one time in twenty. Generate enough text and you will see plenty of them.
+- **"Twenty samples show what the distribution looks like."** They show a rough sketch. Rare outcomes may be missing altogether.
+- **"Log-probabilities are a mathematical nicety."** Without them, the probability of any long text is stored as zero.
 
 ## Try it yourself
 
@@ -256,15 +317,25 @@ The distribution adds up to 1. Bayes' rule turns a test that is right 90% of the
 
 <details class="check">
 <summary>A model says P(spam) = 0.9 for an email. What does that mean, if the model is well calibrated?</summary>
-<p>Of all emails it scores 0.9, about nine in ten are spam.</p>
+<p>Of all the emails it gives 0.9 to, about 90% really are spam. For this one email it is a statement of confidence, not a verdict.</p>
 </details>
 
 <details class="check">
 <summary>Why does a 99%-accurate test for a 1-in-1,000 condition give mostly false positives?</summary>
-<p>Healthy people outnumber ill people 999 to 1, so 1% of the healthy is a much larger group than 99% of the ill.</p>
+<p>The healthy group is about a thousand times larger than the ill group. One per cent of it, wrongly flagged, is about ten times the number of people who are actually ill.</p>
+</details>
+
+<details class="check">
+<summary>The same test is used where 1 person in 10 has the condition. Of 1,000 people, how many positives are real?</summary>
+<p>100 are ill and 99 test positive. 900 are healthy and 9 test positive. So 99 of 108 positives are real: about 92%.</p>
+</details>
+
+<details class="check">
+<summary>A loaded die shows 6 half the time and each other face one time in ten. What is its expected roll?</summary>
+<p><code>6 × 0.5 + (1 + 2 + 3 + 4 + 5) × 0.1 = 3 + 1.5 = 4.5</code>.</p>
 </details>
 
 <details class="check">
 <summary>Why do ML systems store log-probabilities?</summary>
-<p>Products of many probabilities underflow to zero in floating point; sums of logs do not.</p>
+<p>The probability of a long sequence is a product of many small numbers and underflows to zero. Its logarithm is a sum of moderate negative numbers, which a computer handles without trouble.</p>
 </details>

@@ -81,6 +81,15 @@ With **log compaction**, the log keeps only the latest record for each key and d
 - **Storage is moving to object stores.** Keeping every record on broker disks, replicated three ways across zones, is expensive. Newer designs write batches straight to [object storage](/distributed-systems/frontier/object-storage/) and make brokers nearly stateless. Kafka's own version of this, "diskless topics", was accepted as a proposal in March 2026.
 - **The protocol outlived the implementation.** Several independent systems speak the Kafka protocol, so "Kafka" now often means the interface.
 
+## What people get wrong
+
+- **"A log is a queue."** A queue hands each message to one worker and forgets it. A log keeps everything and lets any number of readers move through it at their own pace. Reading does not consume.
+- **"Kafka keeps my events in order."** Within one partition. Across partitions there is no order at all, so the key you produce with decides which events can be relied on to arrive in sequence.
+- **"More partitions means more throughput, so use lots."** Each partition is an independent ordered log. Events you need in order must share one, and partition counts are hard to change later because the key-to-partition mapping changes with them.
+- **"Exactly-once delivery."** No such thing exists across a network. What exists is at-least-once delivery plus processing that is idempotent, or whose effects commit atomically with the offset. Outside the log's own transactions, that part is your code.
+- **"Committing the offset means the work is done."** It means "do not show me these again". Commit before the work is safely finished and a crash silently skips records.
+- **"The log is a pipe, and the database is the truth."** It can be the other way round. If every change goes through the log first, the log is the record, and each database, index and cache is a view that can be rebuilt by replaying it.
+
 ## Try it yourself
 
 {% include viz.html type="partitioned-log" %}
@@ -284,22 +293,18 @@ idempotent balances after a crash and restart: {'alice': 17, 'bob': 7, 'carol': 
 
 Each account's records sit in one partition, in the order they were produced. After the crash, the naive consumer has counted everything twice. The idempotent one, which remembers the offsets it has applied, is correct.
 
-## The papers
-
-{% include paper.html id="kreps-2011" %}
-
-The original Kafka paper, from LinkedIn. It is short and practical. LinkedIn needed to move huge volumes of activity data to many systems, and existing message brokers were too slow and held too little history. The design choices in sections 3.1 and 3.2 are the product: a plain append-only file per partition, no per-message bookkeeping on the broker, consumers that track their own offset, and batching everywhere. The paper predates replication in Kafka, which arrived a year later.
-
-{% include paper.html id="kreps-2013" %}
-
-Not a paper but a long essay by one of Kafka's authors, and the best explanation of why the log matters. Jay Kreps connects the dots between database replication logs, consensus, and data integration across a company. His claim: if every system publishes its changes to a central log and every other system subscribes, you replace a tangle of pipelines with one. He also explains the duality of tables and streams. It reads easily and changed how many engineers think about data architecture.
-
 ## Where it shows up
 
 - **Change data capture.** Tools such as Debezium read a database's replication log and publish every row change to Kafka, feeding caches, search indexes and warehouses without touching application code.
 - **Event-driven services.** Services publish facts ("order placed") and others react. See [sagas](/distributed-systems/transactions/sagas/).
 - **Stream processing.** Engines such as Flink compute over the log continuously. See [batch and stream](/distributed-systems/scaling/batch-and-stream/).
 - **Alternatives with the same model.** Redpanda, Apache Pulsar, Amazon Kinesis and Google Pub/Sub Lite all offer partitioned, replayable logs.
+
+## The papers
+
+{% include paper.html id="kreps-2011" %}
+
+{% include paper.html id="kreps-2013" %}
 
 ## Limits
 
@@ -330,4 +335,14 @@ Not a paper but a long essay by one of Kafka's authors, and the best explanation
 <details class="check">
 <summary>How does a log make it possible to add a brand-new search index to a system that has been running for a year?</summary>
 <p>The new indexer starts a new consumer group at offset 0 and replays the retained history to build its index, then keeps reading to stay current. No other system has to change or even know.</p>
+</details>
+
+<details class="check">
+<summary>A consumer falls behind: records arrive at 5,000 a second and it processes 4,000 a second. The topic keeps records for 7 days. What happens, and when does it become a correctness problem?</summary>
+<p>Its lag grows by 1,000 records a second, about 86 million a day. Nothing breaks at first, since the log simply holds the backlog, which is one of its strengths. After seven days the oldest unread records start being deleted before the consumer reaches them, and from then on data is silently skipped. Lag has to be monitored, and the fix is more partitions and workers or faster processing.</p>
+</details>
+
+<details class="check">
+<summary>A compacted topic holds user profiles keyed by user id. A user changes their email three times and then deletes their account. What does a new consumer starting from the beginning eventually see for that user?</summary>
+<p>After compaction, only the latest record for the key: the deletion marker, and later nothing at all once the marker itself is cleaned up. The three earlier emails are gone. A compacted log answers "what is the current state?" and gives up "what happened along the way?".</p>
 </details>
