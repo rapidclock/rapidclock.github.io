@@ -86,7 +86,7 @@ The second line settles a practical question. Suppose the first five users gave 
 
 ### Step 4: The prior is part of the answer
 
-A flat prior says that before the experiment, a rate of 99% was as believable as a rate of 30%. If the last twenty checkout designs all converted between 20% and 40%, that is not what you believed. Encode the experience as a prior that peaks near 0.3 and gives little room to rates above 0.6.
+A flat prior says that before the experiment, a rate of 99% was as believable as a rate of 30%. If the last twenty checkout designs all converted between 20% and 40%, that is not what you believed. Encode the experience as a prior centred near 0.3 and gives little room to rates above 0.6.
 
 ```text
 7 of 10, sceptical prior: mean 0.500  95% interval 0.29 to 0.71
@@ -138,7 +138,15 @@ The chance of 16 or more sales is 28%. If you had treated the rate as exactly 0.
 
 ### Step 7: Why this leads to Monte Carlo
 
-Everything so far involved one unknown. Real models have several. Suppose you have 20 measurements and want both the centre and the spread of the distribution they came from. The posterior is now a surface over two unknowns, and the grid becomes a table.
+Everything so far involved one unknown. Real models have several. Suppose you have 20 measurements and want both the centre and the spread of the distribution they came from. (Libraries and papers call the unknowns of a model its *parameters*.) The posterior is now a surface over two unknowns, and the grid becomes a table.
+
+First the likelihood needs a second look. In Step 1 it was a product of probabilities, one per user. A measurement is continuous, and a single exact value has probability zero ([Distributions as Curves](/ai/math/continuous-distributions/)). Use the *height* of the density there instead. For a candidate centre c and spread s, the likelihood of one measurement x is the height at x of the bell curve with that centre and spread, and the likelihood of 20 independent measurements is the product of the 20 heights. Heights are not probabilities, but only their ratios between candidates matter, and the rescaling removes the rest.
+
+Products of many small numbers underflow, so work in logarithms, where the product becomes a sum:
+
+$$\log(\text{prior} \times \text{likelihood}) = \log \text{prior}(c, s) + \sum_i \log \text{height}(x_i;\, c, s)$$
+
+For a bell curve, log height = −log s − (x − c)²/(2s²), plus a constant that is the same for every candidate and can be dropped. The prior used here is flat in the centre and proportional to 1/s in the spread, which treats a doubling of the spread as equally plausible at any scale, so its log is −log s. **Every model on the next five pages is written this way: the log prior, plus the log height (or log probability) of each data point.** Write that one function and the methods that follow can sample from the posterior.
 
 ```text
 two unknowns on a 201 x 141 grid (28,341 points): centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)
@@ -502,11 +510,11 @@ if __name__ == "__main__":
 
 - **A/B testing.** Many experimentation platforms report "probability that B beats A" and "expected loss", computed as in Step 6.
 - **Spam filtering.** The classic Bayesian filter keeps counts of how often each word appears in spam and in legitimate mail, and updates a message's spam probability word by word.
-- **Election and sports forecasting.** Polls are combined with a prior from past elections and updated as new polls arrive. The published win probabilities are posterior predictive simulations.
+- **Election and sports forecasting.** Polls are combined with a prior from past elections and updated as new polls arrive. In the Bayesian forecasting models, the published win probabilities are posterior predictive simulations.
 - **Clinical trials.** Adaptive trials update the posterior for each treatment as patients are treated and shift enrolment towards the arm that is doing better.
 - **Recommendation and advertising.** Thompson sampling chooses which item to show by drawing one sample from each item's posterior and picking the largest, which balances trying uncertain options against using proven ones.
-- **Machine learning.** Weight decay is the footprint of a bell-curve prior on a network's weights. Language-model evaluations increasingly report posterior intervals for the difference between two models, the subject of [the third project](/ai/monte-carlo/project-comparing-models/).
-- **Science.** The detection of gravitational waves, and the masses of the black holes that produced them, were reported as posterior distributions obtained by the sampling methods of the next pages.
+- **Machine learning.** Weight decay is the footprint of a bell-curve prior on a network's weights. Some language-model evaluations now report intervals for the difference between two models, the subject of [the third project](/ai/monte-carlo/project-comparing-models/).
+- **Science.** The masses and spins of the black holes behind the first gravitational-wave detections were reported as posterior distributions, obtained by the sampling methods of the next pages.
 
 ## Limits
 

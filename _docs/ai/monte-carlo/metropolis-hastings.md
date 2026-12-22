@@ -83,6 +83,8 @@ Pushing a distribution through the matrix 200 times, from a start in state 0, la
 
 They match, and the program's output confirms it. They always will: for any pair, the flow from the lower state is π_low × ½, and the flow from the higher state is π_high × ½ × (π_low / π_high) = π_low × ½. The acceptance rule was chosen to make the higher state give back exactly what it receives.
 
+Balance makes the target stationary. For the chain to *converge* to it from any start, the proposal must also be able to reach every part of the target eventually, the first of the two conditions on the [Markov Chains](/ai/math/markov-chains/) page.
+
 Notice where the constant went. The acceptance ratio is π₂/π₁, and whatever unknown constant divides both cancels. **The algorithm needs only ratios of heights**, which is exactly what you have.
 
 ### Step 3: Rejections are part of the sample
@@ -140,7 +142,7 @@ The output of a Metropolis sampler is *not* a set of independent draws. Each val
 
 High acceptance is not the goal. The goal is movement, and the acceptance rate is a dial that tells you whether the step is in the right range.
 
-The theory, due to Roberts, Gelman and Gilks in 1997, gives targets for random-walk proposals on bell-shaped targets: about **44% acceptance for one unknown, falling to about 23% for many**. The optimum is flat. Anything from roughly 15% to 50% is close to the best, so tune coarsely: run a few hundred steps, and if acceptance is above 50% double the step, below 15% halve it. Do this *before* the run whose samples you keep. A step size that keeps adapting to the chain's history breaks the Markov property unless done with care.
+The theory, due to Gelman, Roberts and Gilks in 1996 and 1997, gives targets for random-walk proposals on bell-shaped targets: about **44% acceptance for one unknown, falling to about 23% for many**. The optimum is flat. Anything from roughly 20% to 50% is close to the best, so tune coarsely: run a few hundred steps, and if acceptance is above 50% double the step, below 15% halve it. Do this *before* the run whose samples you keep. A step size that keeps adapting to the chain's history breaks the Markov property unless done with care.
 
 ### Step 6: Burn-in
 
@@ -154,7 +156,24 @@ Started at 30 on a standard bell curve (whose mass lies between −3 and 3), the
 
 The discarded stretch is called **burn-in**, or warm-up. Its length is a judgment: long enough that the chain has clearly arrived and is moving around the same region as it will for the rest of the run. Judging that is the subject of [the next page](/ai/monte-carlo/mcmc-diagnostics/). A sensible starting point makes it shorter: begin near where the posterior is expected to be, not in a far corner.
 
-### Step 7: More unknowns, and the price
+### Step 7: A real model, with two unknowns
+
+The coin had one unknown, and a grid would have done. Here is the model the grid was straining at by the end of the last page: 20 measurements from a bell curve whose centre and spread are both unknown.
+
+Nothing in the sampler changes. All it needs is a function that returns the log of prior × likelihood at any (centre, spread), written by the recipe of [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), Step 7: the log prior, plus the log height of each measurement. The function is six lines, and it is in Build 5. Start the chain at a deliberately poor guess, centre 4 and spread 2, take 60,000 steps of size 0.25, and drop the first 5,000.
+
+```text
+two unknowns by Metropolis: centre 5.21 (4.93 to 5.48), spread 0.62 (0.45 to 0.87)   accepted 26%
+the grid on the last page:  centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)
+```
+
+The chain agrees with the grid to within 0.01. With two unknowns that is no saving, since the grid needed fewer evaluations. The difference is what comes next. Ten unknowns would need 10²⁰ grid cells. The chain needs a longer function and nothing else.
+
+Two details matter. The function returns −∞ for a spread of zero or less, so a proposal outside the possible range has a ratio of zero and is refused. And the step size was tuned as in Step 5, until about a quarter of proposals were accepted.
+
+**This is the pattern for every model: write one function for the log of prior × likelihood, hand it to a sampler, check the chain.**
+
+### Step 8: More unknowns, and the price
 
 Nothing in the algorithm depends on the number of unknowns. With ten unknowns, θ is a list of ten numbers, the nudge is ten bell-curve draws, and the ratio is computed as before. The program's `metropolis` function is the same code for 1 and for 50 dimensions.
 
@@ -176,7 +195,7 @@ It gets worse if the unknowns are strongly related, so that the posterior is a l
 
 This is still a vast improvement on the grid, whose cost grew exponentially. But it explains why the next pages exist. [Gibbs sampling](/ai/monte-carlo/gibbs-sampling/) updates one unknown at a time, using the structure of the model. [Hamiltonian Monte Carlo](/ai/monte-carlo/hamiltonian-monte-carlo/) uses the slope of the density to propose long moves that are still accepted.
 
-### Step 8: Lopsided proposals, and Hastings' correction
+### Step 9: Lopsided proposals, and Hastings' correction
 
 The balance argument in Step 2 used the fact that the proposal was symmetric. Sometimes a lopsided proposal is the natural one. For a quantity that must be positive, such as a spread or a rate, it is convenient to propose by *multiplying*: x′ = x × e^(step × noise). The proposal never goes negative, and its size scales with x.
 
@@ -188,6 +207,10 @@ $$\text{ratio} = \frac{f(x')}{f(x)} \times \frac{q(x \mid x')}{q(x' \mid x)}$$
 
 where q(b | a) is the density of proposing b from a. The second fraction is the chance of proposing the way back divided by the chance of proposing the way there. If the proposal makes a move easy to propose, the correction makes it harder to accept, by exactly the same factor. For the multiplying proposal the correction works out to x′/x.
 
+Where x′/x comes from. The proposal draws log x′ from a bell curve centred on log x, and on the log scale the way there and the way back are equally likely. But q is a density per unit of x, not per unit of log x. Near x′, a small stretch of width w on the log scale covers a stretch about x′ × w long in x, so the same probability is spread x′ times thinner. So q(x′ | x) is the symmetric part divided by x′, q(x | x′) is the same symmetric part divided by x, and their ratio is x′/x. The same factor appears whenever a quantity is handled on a transformed scale: a density in terms of log τ is the density in terms of τ, multiplied by τ.
+
+The corrected rule balances for the same reason as before. Write r for the corrected ratio. The flow from x to x′ is f(x) q(x′ | x) min(1, r), and the flow back is f(x′) q(x | x′) min(1, 1/r). If r is below 1 the first is f(x) q(x′ | x) r, which is f(x′) q(x | x′), which is the second.
+
 With it, the rule is the **Metropolis-Hastings algorithm**. Test it on a target whose mean is known to be exactly 3.
 
 ```text
@@ -197,7 +220,7 @@ multiplying proposal, with the correction: mean 2.995 (truth 3)
 
 Without the correction the chain reports a mean of 1.98, off by a third, and nothing in its output looks wrong. With the correction it reports 3.00. For a symmetric proposal the two q's are equal, the correction is 1, and Metropolis-Hastings is Metropolis.
 
-### Step 9: When to use it
+### Step 10: When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -245,7 +268,7 @@ The curve is the target. The teal bars are every value the chain has recorded. T
 
 ## Build it by hand
 
-**What you will have at the end.** The Metropolis chain for five states as an explicit matrix, a general random-walk sampler that works in any number of dimensions, and a lopsided-proposal sampler with and without Hastings' correction.
+**What you will have at the end.** The Metropolis chain for five states as an explicit matrix, a general random-walk sampler that works in any number of dimensions, a lopsided-proposal sampler with and without Hastings' correction, and the posterior of a model with two unknowns.
 
 **Before you start.** Transition matrices, stationary distributions and detailed balance from [Markov Chains](/ai/math/markov-chains/), and the unnormalised posterior from [Bayesian Inference](/ai/monte-carlo/bayesian-inference/).
 
@@ -393,6 +416,33 @@ for correct in (False, True):
     print(f"multiplying proposal, {'with' if correct else 'without'} the correction: mean {chain.mean():.3f} (truth 3)")
 ```
 
+### Build 5: A model with two unknowns
+
+```python
+MEASUREMENTS = np.array([5.87, 5.13, 5.02, 5.17, 5.67, 4.74, 4.70, 4.17, 4.98, 5.67,
+                         5.78, 4.42, 4.70, 6.31, 4.59, 5.23, 5.65, 6.26, 4.87, 5.14])   # the 20 measurements of the last page
+
+
+def log_measurements(unknowns: np.ndarray) -> float:
+    """Log prior plus log likelihood for measurements from a bell curve whose centre and spread are both unknown."""
+    centre, spread = unknowns
+    if spread <= 0:
+        return -math.inf                                # an impossible spread: the curve is zero there
+    log_prior = -math.log(spread)                       # flat in the centre, 1/spread in the spread
+    log_heights = -math.log(spread) - (MEASUREMENTS - centre) ** 2 / (2 * spread**2)
+    return log_prior + float(log_heights.sum())
+```
+
+`log_heights` is the log of the bell curve's height at each measurement, with the constant −½ log 2π left out because it is the same for every candidate. The prior adds one more −log spread.
+
+```python
+chain, rate = metropolis(log_measurements, [4.0, 2.0], 0.25, 60_000, rng)
+centre, spread = chain[5_000:].T                               # drop the burn-in
+low, high = np.percentile(chain[5_000:], [2.5, 97.5], axis=0)
+print(f"\ntwo unknowns by Metropolis: centre {centre.mean():.2f} ({low[0]:.2f} to {high[0]:.2f}), spread {spread.mean():.2f} ({low[1]:.2f} to {high[1]:.2f})   accepted {rate:.0%}")
+print("the grid on the last page:  centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)")
+```
+
 ### Check it
 
 Run the complete program. It prints:
@@ -429,18 +479,21 @@ started at 30: mean of all 2,000 values +0.44; first reaches 2 at step 74; mean 
 
 multiplying proposal, without the correction: mean 1.981 (truth 3)
 multiplying proposal, with the correction: mean 2.995 (truth 3)
+
+two unknowns by Metropolis: centre 5.21 (4.93 to 5.48), spread 0.62 (0.45 to 0.87)   accepted 26%
+the grid on the last page:  centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)
 ```
 
 - The matrix's long-run distribution equals the weights divided by 10, and the two flows are both 0.100.
 - The coin posterior matches Beta(8, 4): mean 0.667, interval 0.39 to 0.89, P(rate > 0.5) = 0.886.
 - The corrected multiplying proposal gives a mean near 3.
 
-**Break it on purpose.** In `metropolis`, move the line `chain[t] = x` inside the `if`, so that a value is recorded only when a proposal is accepted (the unused rows of `chain` must then be removed). For the coin posterior with step 2.0 and 200,000 steps, the mean changes from 0.665 to 0.660 and the 95% interval widens from (0.39, 0.89) to (0.36, 0.91). The numbers are plausible, so nothing warns you. Only a test against a known answer shows it, which is why every sampler on these pages is first run on a target with one.
+**Break it on purpose.** In `metropolis`, move the line `chain[t] = x` inside the `if`, so that a value is recorded only when a proposal is accepted (the unused rows of `chain` must then be removed). For the coin posterior with step 2.0 and 200,000 steps, the mean changes from 0.667 to about 0.657 and the 95% interval widens from (0.39, 0.89) to (0.36, 0.90). The numbers are plausible, so nothing warns you. Only a test against a known answer shows it, which is why every sampler on these pages is first run on a target with one.
 
 ### Take it further
 
-1. **Your turn.** A server's time between failures is modelled as exponential with an unknown rate λ per day. You observe five gaps: 2.1, 0.4, 3.3, 1.2 and 0.9 days (total 7.9). With a prior proportional to 1/λ, the unnormalised posterior is λ⁴ e^(−7.9λ). Write its log, sample it with the multiplying proposal and Hastings' correction, and report the posterior mean of λ. *Answer: log f = 4 log λ − 7.9λ. The posterior is a Gamma distribution with mean 5/7.9 ≈ 0.63 failures per day, and the sampler should agree to two digits.*
-2. Use `metropolis` to sample the two-unknown posterior from the previous page (centre and spread of 20 measurements) and compare the means and intervals with the grid's.
+1. **Your turn.** A server's time between failures is modelled as exponential with an unknown rate λ per day. You observe five gaps: 2.1, 0.4, 3.3, 1.2 and 0.9 days (total 7.9). With a prior proportional to 1/λ, the unnormalised posterior is λ⁴ e^(−7.9λ). (The height of the exponential density at a gap t is λe^(−λt). Multiply the five heights and the prior.) Write its log, sample it with the multiplying proposal and Hastings' correction, and report the posterior mean of λ. *Answer: log f = 4 log λ − 7.9λ. This curve has a known exact mean, 5/7.9 ≈ 0.63 failures per day, and the sampler should agree to two digits.*
+2. In `log_measurements`, replace the prior on the spread with a flat one (set `log_prior = 0.0`). How far do the answers move with 20 measurements? Keep only the first 5 measurements and compare the two priors again.
 3. Sample a two-dimensional bell curve with correlation 0.99 between its coordinates. Tune the step for about 25% acceptance. What is the effective sample size per 1,000 steps?
 4. Write an **independence sampler**: propose from a fixed distribution, ignoring the current point. What is Hastings' correction? What happens when the proposal has lighter tails than the target?
 5. Add the tuning rule from Step 5 as a warm-up phase, and check that the adapted step lands near 2.38/√d on a bell curve.
@@ -525,6 +578,20 @@ def log_bell(x: np.ndarray) -> float:
     return -0.5 * float(x @ x)
 
 
+MEASUREMENTS = np.array([5.87, 5.13, 5.02, 5.17, 5.67, 4.74, 4.70, 4.17, 4.98, 5.67,
+                         5.78, 4.42, 4.70, 6.31, 4.59, 5.23, 5.65, 6.26, 4.87, 5.14])   # the 20 measurements of the last page
+
+
+def log_measurements(unknowns: np.ndarray) -> float:
+    """Log prior plus log likelihood for measurements from a bell curve whose centre and spread are both unknown."""
+    centre, spread = unknowns
+    if spread <= 0:
+        return -math.inf                                # an impossible spread: the curve is zero there
+    log_prior = -math.log(spread)                       # flat in the centre, 1/spread in the spread
+    log_heights = -math.log(spread) - (MEASUREMENTS - centre) ** 2 / (2 * spread**2)
+    return log_prior + float(log_heights.sum())
+
+
 def log_walk(log_target, start: float, step: float, steps: int, rng: np.random.Generator, correct: bool) -> np.ndarray:
     """Propose by multiplying by a random factor. The proposal is lopsided, so the rule needs Hastings' correction."""
     x, chain = start, np.empty(steps)
@@ -587,6 +654,12 @@ def main() -> None:
     for correct in (False, True):
         chain = log_walk(log_gamma3, 1.0, 0.8, 100_000, rng, correct)
         print(f"multiplying proposal, {'with' if correct else 'without'} the correction: mean {chain.mean():.3f} (truth 3)")
+
+    chain, rate = metropolis(log_measurements, [4.0, 2.0], 0.25, 60_000, rng)
+    centre, spread = chain[5_000:].T                               # drop the burn-in
+    low, high = np.percentile(chain[5_000:], [2.5, 97.5], axis=0)
+    print(f"\ntwo unknowns by Metropolis: centre {centre.mean():.2f} ({low[0]:.2f} to {high[0]:.2f}), spread {spread.mean():.2f} ({low[1]:.2f} to {high[1]:.2f})   accepted {rate:.0%}")
+    print("the grid on the last page:  centre 5.20 (4.92 to 5.48), spread 0.62 (0.45 to 0.87)")
 
 
 if __name__ == "__main__":

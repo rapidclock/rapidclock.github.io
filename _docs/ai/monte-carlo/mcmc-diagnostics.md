@@ -6,6 +6,7 @@ time: 25 min
 math: true
 prereqs:
   - /ai/monte-carlo/metropolis-hastings/
+  - /ai/math/joint-distributions/
   - /ai/monte-carlo/simulating-processes/
 next:
   - /ai/monte-carlo/gibbs-sampling/
@@ -24,7 +25,7 @@ Here are three results from the sampler on the last page. Each is the mean of 8,
 | B | 0.736 |
 | C | 0.150 |
 
-One is right to two decimal places. One is off by a tenth because the chain had not moved far enough. One is wrong by a factor of nearly three because the chain never found most of the distribution. From the estimates alone you cannot tell which is which. None of the runs raised an error. Each printed a tidy number.
+One is right to two decimal places. One is off by 0.07 because the chain had not moved far enough. One is wrong by a factor of nearly three because the chain never found most of the distribution. From the estimates alone you cannot tell which is which. None of the runs raised an error. Each printed a tidy number.
 
 With plain Monte Carlo, independent draws came with a guarantee: the error shrinks like 1/√N, and the standard error measures it. A Markov chain gives up that guarantee in exchange for being able to sample at all. Its draws are correlated, it starts somewhere arbitrary, and the theorem that says it converges holds only as the number of steps goes to infinity.
 
@@ -57,17 +58,19 @@ Now add up the damage. If the autocorrelations at lags 1, 2, 3, ... are ρ₁, �
 
 $$\tau = 1 + 2(\rho_1 + \rho_2 + \rho_3 + \cdots)$$
 
-τ is the **autocorrelation time**: the number of steps the chain needs to produce the equivalent of one independent draw. The **effective sample size** is
+The formula comes from the rule for the variance of a sum in [Two Variables Together](/ai/math/joint-distributions/): every pair of draws k steps apart adds twice its covariance. τ is the **autocorrelation time**: the number of steps the chain needs to produce the equivalent of one independent draw. The **effective sample size** is
 
 $$\text{ESS} = \frac{N}{\tau}$$
 
 ```text
-20,000 steps are worth 4,121 independent draws: one per 4.9 steps
+20,000 steps are worth 4,127 independent draws: one per 4.8 steps
 ```
 
 Twenty thousand steps are worth about four thousand independent draws. This chain is five times less efficient than independent sampling would be, which for a Markov chain is very good.
 
-One practical wrinkle: autocorrelations at large lags are nearly all noise, and adding thousands of noisy terms would wreck the sum. The standard fix, due to Charles Geyer, is to add the lags in pairs and stop at the first pair whose sum is negative.
+This is the same question the effective sample size of [Importance Sampling](/ai/monte-carlo/importance-sampling/) answered: how many independent, equally weighted draws is this sample worth? There it was computed from weights, and here from autocorrelation. One more thing follows from the formula. If neighbouring draws are *negatively* correlated, τ is below 1 and the ESS exceeds N. The sampler of the page after next produces such draws.
+
+One practical wrinkle: autocorrelations at large lags are nearly all noise, and adding thousands of noisy terms would wreck the sum. The standard fix, due to Charles Geyer, is to add the lags in pairs (0 and 1, then 2 and 3, and so on, where lag 0 is the chain's correlation with itself, which is 1) and stop at the first pair whose sum is negative.
 
 ### Step 3: An error bar for the estimate
 
@@ -116,19 +119,21 @@ One refinement is universal. Cut every chain in half and treat the halves as sep
 Four chains, 3,000 steps each, the first 1,000 discarded.
 
 ```text
-healthy (step 0.3)                 R-hat  1.00  rank R-hat  1.00  ESS  1,589 of 8,000  mean 0.669 +/- 0.006  (truth 0.667)
+healthy (step 0.3)                 R-hat  1.00  rank R-hat  1.00  ESS  1,586 of 8,000  mean 0.669 +/- 0.006  (truth 0.667)
 step too small (0.01)              R-hat  1.25  rank R-hat  1.25  ESS     34 of 8,000  mean 0.736 +/- 0.034  (truth 0.667)
-two peaks, starts spread out       R-hat 12.68  rank R-hat  1.74  ESS  1,763 of 8,000  mean 0.500 +/- 0.017  (truth 0.412)
-two peaks, all started at 0.15     R-hat  1.00  rank R-hat  1.00  ESS  1,776 of 8,000  mean 0.150 +/- 0.001  (truth 0.412)
+two peaks, starts spread out       R-hat 12.68  rank R-hat  1.74  ESS  1,762 of 8,000  mean 0.500 +/- 0.017  (truth 0.412)
+two peaks, all started at 0.15     R-hat  1.00  rank R-hat  1.00  ESS  1,778 of 8,000  mean 0.150 +/- 0.001  (truth 0.412)
 ```
+
+The ± in this table is two Monte Carlo standard errors.
 
 **Healthy.** R̂ is 1.00, the ESS is about 1,600 and the estimate is within its error bar of the truth. This is run A.
 
 **Step too small.** R̂ is 1.25 and the ESS is 34 out of 8,000 draws. The four chains have not yet travelled from their starting points to a common distribution, and the estimate, 0.736, is off by more than its claimed error. This is run B. Both numbers flag it.
 
-**Two peaks, starts spread out.** R̂ is 12.7. Two chains settled on each peak, and the spread between them dwarfs the spread within any one. The estimate is wrong, and you know it. Notice that the ESS column says 1,763, which looks fine: it is computed inside each chain and cannot see the disagreement. That is why **R̂ is read first**, and the ESS is believed only when R̂ passes. (Libraries use a combined formula for ESS that collapses when the chains disagree.)
+**Two peaks, starts spread out.** R̂ is 12.7. Two chains settled on each peak, and the spread between them dwarfs the spread within any one. The estimate is wrong, and you know it. Notice that the ESS column says 1,762, which looks fine: it is computed inside each chain and cannot see the disagreement. That is why **R̂ is read first**, and the ESS is believed only when R̂ passes. (Libraries use a combined formula for ESS that collapses when the chains disagree.) The rank version of R̂, explained in the next step, reads 1.74 where the plain version reads 12.7: converting to ranks squeezes two far-apart peaks onto one bell curve, so it cannot grow as large. Both are far above 1.01, which is all that matters.
 
-**Two peaks, all chains started at 0.15.** R̂ is 1.00, the ESS is 1,776, the error bar is ± 0.001, and the estimate is 0.150 against a truth of 0.41. This is run C. **Every diagnostic passes and the answer is wrong.** All four chains made the same mistake, so they agree. The diagnostics compare chains with each other. They have no access to the truth.
+**Two peaks, all chains started at 0.15.** R̂ is 1.00, the ESS is 1,778, the error bar is ± 0.001, and the estimate is 0.150 against a truth of 0.41. This is run C. **Every diagnostic passes and the answer is wrong.** All four chains made the same mistake, so they agree. The diagnostics compare chains with each other. They have no access to the truth.
 
 That last row is the most important fact on the page. Diagnostics can prove that a run has failed. They cannot prove that it has succeeded. Spreading the starting points widely is what gives them the chance to catch a missed region, and it is not optional.
 
@@ -146,7 +151,7 @@ steps kept   R-hat   ESS    (step 0.02, starts spread out)
 
 At 2,000 steps R̂ is 1.05, comfortably under 1.1, and the effective sample size is 40. A run that passes the old rule is worth forty draws.
 
-The current standard comes from a 2021 paper by Vehtari, Gelman, Simpson, Carpenter and Bürkner, and it is what Stan, PyMC and NumPyro report by default:
+The current standard comes from a 2021 paper by Vehtari, Gelman, Simpson, Carpenter and Bürkner, and it is what Stan reports by default, as does ArviZ, the diagnostics library used with PyMC and NumPyro:
 
 - at least **four chains**, from dispersed starts
 - **R̂ below 1.01**
@@ -186,7 +191,7 @@ If a check fails, more steps is the first remedy and often the wrong one. An R̂
 - **"One long chain is as good as four shorter ones."** For the effective sample size, yes. For detecting a missed peak or a sampler that depends on its start, one chain gives no evidence at all.
 - **"The effective sample size is the number of draws."** It is the number of draws divided by the autocorrelation time, and it can be a hundred times smaller.
 - **"Thinning improves the estimate."** It reduces storage. The estimate from all draws is always at least as accurate.
-- **"R-hat below 1.1 is fine."** That threshold dates from 1992 and passes runs with a few dozen effective draws. Use 1.01.
+- **"R-hat below 1.1 is fine."** That threshold became customary in the 1990s and passes runs with a few dozen effective draws. Use 1.01.
 - **"The posterior standard deviation is the error of my estimate."** It is your uncertainty about the unknown. The sampler's own error is the MCSE, and it is the one that more sampling reduces.
 
 ## Try it yourself
@@ -252,15 +257,16 @@ def autocorrelation(x: np.ndarray, lag: int) -> float:
 
 
 def effective_size(x: np.ndarray) -> float:
-    """Chain length divided by 1 + 2 * (sum of autocorrelations), summing lags in pairs until a pair turns negative."""
-    total, lag = 0.0, 1
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
+    total, lag = 0.0, 0
     while lag + 1 < len(x):
         pair = autocorrelation(x, lag) + autocorrelation(x, lag + 1)
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(len(x)))      # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return len(x) / tau
 ```
 
 ```python
@@ -338,14 +344,14 @@ Run the complete program. It prints:
 
 ```text
 autocorrelation at lags 1, 2, 5, 10, 20: 0.63 0.40 0.11 0.03 0.00
-20,000 steps are worth 4,121 independent draws: one per 4.9 steps
+20,000 steps are worth 4,127 independent draws: one per 4.8 steps
 posterior mean 0.6671, Monte Carlo standard error 0.0020 (ignoring the correlation it would be 0.0009)
 check on 400 separate chains of 5,000: their means really vary by 0.0037; the error bar claimed, on average, 0.0040
 
-healthy (step 0.3)                 R-hat  1.00  rank R-hat  1.00  ESS  1,589 of 8,000  mean 0.669 +/- 0.006  (truth 0.667)
+healthy (step 0.3)                 R-hat  1.00  rank R-hat  1.00  ESS  1,586 of 8,000  mean 0.669 +/- 0.006  (truth 0.667)
 step too small (0.01)              R-hat  1.25  rank R-hat  1.25  ESS     34 of 8,000  mean 0.736 +/- 0.034  (truth 0.667)
-two peaks, starts spread out       R-hat 12.68  rank R-hat  1.74  ESS  1,763 of 8,000  mean 0.500 +/- 0.017  (truth 0.412)
-two peaks, all started at 0.15     R-hat  1.00  rank R-hat  1.00  ESS  1,776 of 8,000  mean 0.150 +/- 0.001  (truth 0.412)
+two peaks, starts spread out       R-hat 12.68  rank R-hat  1.74  ESS  1,762 of 8,000  mean 0.500 +/- 0.017  (truth 0.412)
+two peaks, all started at 0.15     R-hat  1.00  rank R-hat  1.00  ESS  1,778 of 8,000  mean 0.150 +/- 0.001  (truth 0.412)
 
 error of the mean over 400 chains: all 5,000 values 0.0037; every tenth value 0.0057
 
@@ -442,15 +448,16 @@ def autocorrelation(x: np.ndarray, lag: int) -> float:
 
 
 def effective_size(x: np.ndarray) -> float:
-    """Chain length divided by 1 + 2 * (sum of autocorrelations), summing lags in pairs until a pair turns negative."""
-    total, lag = 0.0, 1
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
+    total, lag = 0.0, 0
     while lag + 1 < len(x):
         pair = autocorrelation(x, lag) + autocorrelation(x, lag + 1)
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(len(x)))      # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return len(x) / tau
 
 
 def split_rhat(chains: np.ndarray) -> float:
@@ -517,7 +524,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Every probabilistic programming library.** Stan, PyMC and NumPyro print R-hat, bulk ESS and tail ESS for every unknown after every run, and warn when a threshold is missed. ArviZ is the Python library that computes them.
+- **Every probabilistic programming library.** Stan prints rank-normalised R-hat, bulk ESS and tail ESS for every unknown. PyMC warns when R-hat or ESS misses its threshold. ArviZ, the Python diagnostics library, computes all three for PyMC and NumPyro runs (`az.summary`). NumPyro's own `print_summary` still shows the older split R-hat and a single effective sample size.
 - **Published Bayesian analyses.** Journals in statistics, epidemiology, ecology and psychology expect R-hat and ESS to be reported, and reviewers ask for them.
 - **Physics simulations.** Lattice and molecular simulations report the integrated autocorrelation time of each measured quantity, and run lengths are planned in units of it.
 - **Queueing and operations simulations.** The same effective-sample-size reasoning corrects error bars for any correlated output series, as in [Simulating Processes over Time](/ai/monte-carlo/simulating-processes/), where batch means did the job.

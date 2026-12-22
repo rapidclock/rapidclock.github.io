@@ -39,7 +39,7 @@ $$U(q) = -\log(\text{unnormalised target density at } q)$$
 
 High probability means low ground. The most probable point is the bottom of a valley, and improbable regions are the surrounding hills. For a standard bell curve, U(q) = q²/2: a bowl.
 
-Now place a ball on this landscape and give it a shove. With no friction it rolls: it speeds up going downhill, slows going uphill, and never stops. Physics describes its state with two numbers per unknown: its position q and its **momentum** p (mass times velocity; take the mass as 1 for now). Its **kinetic energy**, the energy of motion, is p²/2. The total,
+Now place a ball on this landscape and give it a shove. With no friction it rolls: it speeds up going downhill, slows going uphill, and never stops. Physics describes its state with two numbers per unknown: its position q and its **momentum** p (mass times velocity; take the mass as 1 for now). Its **kinetic energy**, the energy of motion, is p²/2. (On earlier pages p and q were the target and the proposal. Here they are momentum and position, the letters physics uses.) The total,
 
 $$H(q, p) = U(q) + \tfrac{1}{2}p^2,$$
 
@@ -115,15 +115,16 @@ Each iteration costs L slope evaluations, against one density evaluation for Met
 
 ### Step 5: Does it earn its cost?
 
-Take the target that crippled Gibbs: two variables with correlation 0.99. Every row below spends the same budget, 60,000 slope evaluations.
+Take the target that crippled Gibbs: two variables with correlation 0.99. Every row below spends the same budget, 60,000 slope evaluations. A sample can be good for one purpose and poor for another, so each row is scored twice with the effective sample size of [Is the Chain Working?](/ai/monte-carlo/mcmc-diagnostics/): once for estimating the mean of the first unknown, and once for estimating its spread. The last column takes the worse of the two.
 
 ```text
 two variables, correlation 0.99
-leapfrog steps   accepted   worth per 1,000 draws   per 1,000 slope evaluations
-             1       74%                 1                  1.4
-             5       81%                63                 12.5
-            15       83%               635                 42.4
-            30       81%              1000                 33.3
+                            1,000 draws are worth      the worse of the two,
+leapfrog steps   accepted   for the mean   for the spread   per 1,000 slope evaluations
+             1       74%              1                3                  1.4
+             5       81%             63              117                 12.5
+            15       83%            633              629                 41.9
+            30       81%           2514               67                  2.2
 random-walk Metropolis: accepted 42%, worth 3.2 per 1,000 evaluations
 ```
 
@@ -131,18 +132,23 @@ With **1 leapfrog step** per iteration the ball barely moves before being flicke
 
 With **15 steps** the ball travels the length of the ridge in one trajectory. Each draw is nearly independent of the last, and even after paying 15 evaluations per draw the sampler delivers 42 effective draws per 1,000 evaluations. Random-walk Metropolis, tuned, delivers 3.2. Gibbs delivered 8 per 1,000 sweeps.
 
-With **30 steps** every draw is fully independent, and efficiency per evaluation *falls*, to 33. The ball has swung to the far end of the ridge and started back. The extra steps bought nothing.
+With **30 steps** the ball swings through the valley to roughly the mirror image of where it started, so each draw sits opposite the last. Mirror-image draws are excellent for the mean, because their errors cancel: 1,000 of them are worth 2,514 independent ones. An effective sample size above the number of draws is not a mistake. It is the antithetic effect of [Variance Reduction](/ai/monte-carlo/variance-reduction/). For everything else they are poor. The *size* of x hardly changes from one draw to the next, so for the spread, or for the ends of an interval, 1,000 draws are worth 67. That is 2 per 1,000 evaluations, against 42 at 15 steps. The extra steps cost twice as much and returned a worse sample.
 
-Now the case that matters, many unknowns. A hundred of them, with spreads ranging from 0.1 to 1.0.
+Now the case that matters, many unknowns. A hundred of them, with spreads ranging from 0.1 to 1.0. The table scores the widest unknown, and then the slowest of all hundred, each by the worse of its mean and its spread.
 
 ```text
-100 unknowns, spreads from 0.1 to 1.0; the slowest unknown, per 1,000 evaluations
-random-walk Metropolis          accepted  24%   worth   0.16
-HMC, 16 steps of 0.1            accepted  84%   worth  46.16   spread of last unknown 0.99 (true 1.00)
-HMC with scales, 3 steps of 0.5 accepted  75%   worth 179.23   spread of last unknown 0.99
+100 unknowns, spreads from 0.1 to 1.0; effective draws per 1,000 evaluations
+                                  accepted   widest unknown   slowest unknown
+random-walk Metropolis                24%             0.16              0.16
+HMC, 16 steps of 0.1                  84%            36.63              3.25
+HMC with scales, 3 steps of 0.5       75%           168.18            128.54
 ```
 
-Random-walk Metropolis: 0.16 effective draws per 1,000 evaluations for the slowest unknown. HMC: 46. **A factor of nearly 300**, and the gap widens with dimension. The theory says the work to get an independent draw grows like d² for random-walk Metropolis and like d^(5/4) for HMC.
+Random-walk Metropolis delivers 0.16 effective draws per 1,000 evaluations for its slowest unknown, which for a random walk is the widest. HMC with one step size delivers 37 for that same unknown, more than 200 times as many.
+
+Its slowest unknown is another matter: 3.2, and it is not the widest. It is the one with spread near 0.5. For that unknown a trajectory of 16 steps of 0.1 is exactly half a swing, so it suffers the mirror-image problem of the 30-step row above. The unknown with spread near 0.25 has the opposite trouble: the trajectory is one full swing, and the ball arrives back where it began. **A fixed trajectory length always resonates with some direction like this**, which is a second reason the length is hard to set by hand.
+
+The third row removes the problem by telling the sampler each unknown's spread, as Step 6 explains. Every unknown now swings in step. The slowest is worth 129, **about 800 times the random walk**, and the gap widens with dimension. The theory says the computing time for one independent draw grows like d² for random-walk Metropolis (d times as many steps, each costing d times as much) and like d^(5/4) for HMC.
 
 The reason HMC escapes the dimension trap is worth saying plainly. A random-walk proposal in 100 dimensions is a blind guess about 100 numbers at once. A leapfrog step is a small, *informed* move: the slope tells each of the 100 unknowns which way to go. Many small informed moves in a consistent direction add up to a long journey along the distribution, where many small blind moves add up to a short stagger.
 
@@ -152,15 +158,15 @@ The reason HMC escapes the dimension trap is worth saying plainly. A random-walk
 
 **The trajectory length L.** Too short gives a random walk. Too long wastes work on a return trip. The ideal is to stop when the ball has gone about as far as it will go, and that distance is set by the *widest* direction of the target.
 
-**The scales of the unknowns.** The step must suit the narrowest direction and the trajectory must span the widest, so a target with very different spreads needs many steps per trajectory: 16 above. But if you know each unknown's spread roughly, you can rescale, which is equivalent to giving the ball a different mass in each direction. This is the **mass matrix**. The third line of the output uses it: the stretched target becomes a round one, 3 steps per trajectory suffice, and efficiency rises from 46 to 179.
+**The scales of the unknowns.** The step must suit the narrowest direction and the trajectory must span the widest, so a target with very different spreads needs many steps per trajectory: 16 above. But if you know each unknown's spread roughly, you can rescale, which is equivalent to giving the ball a different mass in each direction. This is the **mass matrix**. The third line of the output uses it: the stretched target becomes a round one, 3 steps per trajectory suffice, no unknown is out of step, and the slowest unknown goes from 3.2 effective draws per 1,000 evaluations to 129.
 
-Tuning these by hand is tedious and was the reason HMC stayed a specialist tool for twenty years. The **No-U-Turn Sampler** (NUTS), published by Matthew Hoffman and Andrew Gelman in 2014, automated all three.
+Tuning these by hand is tedious and was the reason HMC stayed a specialist tool for twenty years. The **No-U-Turn Sampler** (NUTS), published by Matthew Hoffman and Andrew Gelman in 2014, automated the first two, and the warm-up routine of Stan, the library it was written for, automated the third.
 
 - **Trajectory length:** extend the path, doubling its length each time, forwards and backwards from the start, until its two ends begin to approach each other. That U-turn is the signal that going further is wasted. The next draw is chosen from points along the path.
 - **Step size:** adapted during warm-up to hit the target acceptance rate.
 - **Scales:** estimated during warm-up from the spread of the draws so far.
 
-NUTS with warm-up adaptation is what runs when you call `sample()` in Stan, PyMC or NumPyro. It is why those libraries can take a model and return a posterior without asking you to design a sampler.
+NUTS with warm-up adaptation is what runs when you ask Stan or PyMC for samples, and what you name when you run NumPyro. It is why those libraries can take a model and return a posterior without asking you to design a sampler.
 
 ### Step 7: Divergences, and the funnel
 
@@ -186,10 +192,24 @@ funnel rewritten:    accepted 98%  divergences   0  mean of v -0.07           sh
 
 No divergences, and the right answer: 16.8% of draws below −3, and x values out to 334, deep in the wide mouth, as well as tiny ones in the neck. The model is unchanged. This rewriting is called the **non-centred parameterisation**, and it is the first thing to try when a hierarchical model produces divergences. The second is to ask for a higher target acceptance rate, which forces a smaller step.
 
+In a library both remedies are one line each. This is the eight-schools model of the [Gibbs page](/ai/monte-carlo/gibbs-sampling/), which warns of divergences as written there, in its non-centred form for PyMC:
+
+```text
+with pm.Model():
+    mu = pm.Normal("mu", 0, 50)
+    tau = pm.HalfNormal("tau", 50)
+    eta = pm.Normal("eta", 0, 1, shape=8)                # standardised effects: a round target
+    theta = pm.Deterministic("theta", mu + tau * eta)    # rebuilt from them, not sampled
+    pm.Normal("measured", theta, sigma, observed=y)
+    draws = pm.sample(target_accept=0.95)                # the second remedy: a smaller step
+```
+
+After a run the library reports the number of divergences, and its summary table lists R-hat and the effective sample sizes for every unknown. Two other warnings are worth recognising. "Maximum tree depth reached" means trajectories are being cut short before they turn, usually because the unknowns are badly scaled. A low energy score (E-BFMI) means the fresh momentum at each iteration is not changing the energy level enough to explore the whole target, which again points at a funnel.
+
 ### Step 8: What it needs
 
 - **A slope.** The log density must be differentiable in the unknowns, and all unknowns must be continuous. Discrete unknowns, such as labels and counts, have no slope. They must be summed out of the model by algebra or handled by a different sampler.
-- **Unconstrained unknowns.** A ball rolling on a landscape does not respect a wall at zero. Libraries transform every constrained unknown automatically (the log of a positive quantity, for instance), sample on the transformed scale, and include the correction factor that the change of variable requires.
+- **Unconstrained unknowns.** A ball rolling on a landscape does not respect a wall at zero. Libraries transform every constrained unknown automatically (the log of a positive quantity, for instance), sample on the transformed scale, and include the correction factor that the change of variable requires ([Metropolis-Hastings](/ai/monte-carlo/metropolis-hastings/), Step 9, shows where that factor comes from).
 - **Automatic differentiation.** Nobody derives slopes by hand. You write the model, and the library differentiates it.
 
 ### Step 9: When to use it
@@ -202,7 +222,7 @@ No divergences, and the right answer: 16.8% of draws below −3, and x values ou
 - continuous unknowns and a differentiable log density, from a handful to tens of thousands
 - correlated posteriors, where Gibbs and random walks crawl
 - hierarchical models, with non-centring where groups have little data
-- any model you can write in Stan, PyMC or NumPyro: it is their default for good reason
+- any model you can write in Stan, PyMC or NumPyro: it is their standard sampler for good reason
 
 </div>
 <div class="verdict-no" markdown="1">
@@ -319,17 +339,30 @@ def random_walk(potential, start, step: float, draws: int, rng: np.random.Genera
 
 
 def effective_size(x: np.ndarray) -> float:
-    """Chain length over autocorrelation time, summing autocorrelations in pairs until a pair is negative."""
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
     centred = x - x.mean()
     denom = centred @ centred
-    total, lag = 0.0, 1
-    while lag + 1 < len(x):
-        pair = (centred[:-lag] @ centred[lag:] + centred[: -lag - 1] @ centred[lag + 1 :]) / denom
+    n = len(x)
+    total, lag = 0.0, 0
+    while lag + 1 < n:
+        pair = (centred[: n - lag] @ centred[lag:] + centred[: n - lag - 1] @ centred[lag + 1 :]) / denom
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(n))            # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return n / tau
+
+
+def worth(x: np.ndarray) -> tuple[float, float]:
+    """Effective draws per 1,000 draws, for estimating the mean of x and for estimating its spread."""
+    scale = 1_000 / len(x)
+    return effective_size(x) * scale, effective_size((x - x.mean()) ** 2) * scale
+
+
+def slowest(chain: np.ndarray) -> float:
+    """The worst of `worth`, for the mean or the spread, over every unknown in the chain."""
+    return min(min(worth(chain[:, j])) for j in range(chain.shape[1]))
 ```
 
 ### Build 3: The ridge, and a hundred unknowns
@@ -340,32 +373,35 @@ precision = np.linalg.inv(np.array([[1.0, rho], [rho, 1.0]]))
 ridge = lambda q: 0.5 * q @ precision @ q
 ridge_grad = lambda q: precision @ q
 print("\ntwo variables, correlation 0.99")
-print("leapfrog steps   accepted   worth per 1,000 draws   per 1,000 slope evaluations")
+print("                            1,000 draws are worth      the worse of the two,")
+print("leapfrog steps   accepted   for the mean   for the spread   per 1,000 slope evaluations")
 for steps in (1, 5, 15, 30):
     draws = 60_000 // steps                                              # the same budget of slope evaluations each
     chain, rate, _ = hmc(ridge, ridge_grad, [0.0, 0.0], 0.15, steps, draws, rng)
-    ess = effective_size(chain[:, 0]) / draws * 1_000
-    print(f"{steps:14d}   {rate:7.0%}   {ess:15.0f}   {ess / steps:18.1f}")
+    for_mean, for_spread = worth(chain[:, 0])
+    print(f"{steps:14d}   {rate:7.0%}   {for_mean:12.0f}   {for_spread:14.0f}   {min(for_mean, for_spread) / steps:18.1f}")
 chain, rate = random_walk(ridge, [0.0, 0.0], 0.25, 60_000, rng)
-print(f"random-walk Metropolis: accepted {rate:.0%}, worth {effective_size(chain[:, 0]) / 60:.1f} per 1,000 evaluations")
+print(f"random-walk Metropolis: accepted {rate:.0%}, worth {min(worth(chain[:, 0])):.1f} per 1,000 evaluations")
 ```
 
-For a bell-shaped target with covariance matrix Σ, the potential is ½ q·Σ⁻¹q and its slope is Σ⁻¹q.
+For a bell-shaped target with covariance matrix Σ, the potential is ½ q·Σ⁻¹q and its slope is Σ⁻¹q, where Σ⁻¹ is the matrix inverse of Σ, computed by `np.linalg.inv`.
 
 ```python
 scales = np.linspace(0.1, 1.0, 100)                                      # 100 unknowns with very different spreads
 stretched = lambda q: 0.5 * np.sum((q / scales) ** 2)
 stretched_grad = lambda q: q / scales**2
-print("\n100 unknowns, spreads from 0.1 to 1.0; the slowest unknown, per 1,000 evaluations")
+print("\n100 unknowns, spreads from 0.1 to 1.0; effective draws per 1,000 evaluations")
+print("                                  accepted   widest unknown   slowest unknown")
 chain, rate = random_walk(stretched, np.zeros(100), 0.075, 150_000, rng)
-print(f"random-walk Metropolis          accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / 150:6.2f}")
+widest = min(worth(chain[:, -1]))                                        # for a random walk the widest is the slowest
+print(f"random-walk Metropolis            {rate:7.0%}   {widest:14.2f}   {widest:15.2f}")
 chain, rate, _ = hmc(stretched, stretched_grad, np.zeros(100), 0.1, 16, 4_000, rng)
-print(f"HMC, 16 steps of 0.1            accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / (4 * 16):6.2f}   spread of last unknown {chain[:, -1].std():.2f} (true 1.00)")
+print(f"HMC, 16 steps of 0.1              {rate:7.0%}   {min(worth(chain[:, -1])) / 16:14.2f}   {slowest(chain) / 16:15.2f}")
 chain, rate, _ = hmc(stretched, stretched_grad, np.zeros(100), 0.5, 3, 6_000, rng, inv_mass=scales**2)
-print(f"HMC with scales, 3 steps of 0.5 accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / (6 * 3):6.2f}   spread of last unknown {chain[:, -1].std():.2f}")
+print(f"HMC with scales, 3 steps of 0.5   {rate:7.0%}   {min(worth(chain[:, -1])) / 3:14.2f}   {slowest(chain) / 3:15.2f}")
 ```
 
-With `inv_mass=scales**2`, momentum for each unknown is drawn with a spread of 1/scale and each position step is multiplied by scale². The effect is the same as sampling a round target and rescaling afterwards.
+With `inv_mass=scales**2`, momentum for each unknown is drawn with a spread of 1/scale and each position step is multiplied by scale². The effect is the same as sampling a round target and rescaling afterwards. `worth` scores a chain twice, for its mean and for its spread, and `slowest` takes the worst score over all the unknowns.
 
 ### Build 4: The funnel
 
@@ -401,27 +437,29 @@ steps   energy with Euler   energy with leapfrog   (start: 0.5)
 run 100 steps, flip the momentum, run 100 more: back at q = 1.000000000000
 
 two variables, correlation 0.99
-leapfrog steps   accepted   worth per 1,000 draws   per 1,000 slope evaluations
-             1       74%                 1                  1.4
-             5       81%                63                 12.5
-            15       83%               635                 42.4
-            30       81%              1000                 33.3
+                            1,000 draws are worth      the worse of the two,
+leapfrog steps   accepted   for the mean   for the spread   per 1,000 slope evaluations
+             1       74%              1                3                  1.4
+             5       81%             63              117                 12.5
+            15       83%            633              629                 41.9
+            30       81%           2514               67                  2.2
 random-walk Metropolis: accepted 42%, worth 3.2 per 1,000 evaluations
 
-100 unknowns, spreads from 0.1 to 1.0; the slowest unknown, per 1,000 evaluations
-random-walk Metropolis          accepted  24%   worth   0.16
-HMC, 16 steps of 0.1            accepted  84%   worth  46.16   spread of last unknown 0.99 (true 1.00)
-HMC with scales, 3 steps of 0.5 accepted  75%   worth 179.23   spread of last unknown 0.99
+100 unknowns, spreads from 0.1 to 1.0; effective draws per 1,000 evaluations
+                                  accepted   widest unknown   slowest unknown
+random-walk Metropolis                24%             0.16              0.16
+HMC, 16 steps of 0.1                  84%            36.63              3.25
+HMC with scales, 3 steps of 0.5       75%           168.18            128.54
 
 funnel as written:   accepted 72%  divergences  14  mean of v +0.42 (true 0)  share with v < -3: 0.035 (true 0.159)
 funnel rewritten:    accepted 98%  divergences   0  mean of v -0.07           share with v < -3: 0.168   largest |x| reached 334
 ```
 
 - Leapfrog energy stays within 3% of 0.5 for 1,000 steps and the reversed run returns to 1.000000000000.
-- On the 100-unknown target the spread of the last unknown is recovered as 1.0 by both HMC runs.
+- At 30 steps on the ridge, 1,000 draws are worth more than 1,000 for the mean and fewer than 100 for the spread.
 - The rewritten funnel gives a share below −3 close to the true 0.159, with no divergences.
 
-**Break it on purpose.** In `hmc`, replace the acceptance test with `elif True:` so that every finite proposal is accepted. On the 100-unknown target with 16 steps of 0.1, the spread of the last unknown is still reported as 1.00, because that unknown is wide and the step is small relative to it. Now look at the *first* unknown, whose true spread is 0.1: `chain[:, 0].std()` gives 0.109, which is 9% too wide, where the proper sampler gives 0.101. The leapfrog's error is concentrated in the narrow directions, and without the acceptance step nothing removes it.
+**Break it on purpose.** In `hmc`, replace the acceptance test with `elif True:` so that every finite proposal is accepted, and after the "16 steps of 0.1" run print `chain[:, -1].std()` and `chain[:, 0].std()`. The last unknown, whose true spread is 1, still comes out at 1.00, because that unknown is wide and the step is small relative to it. The *first* unknown, whose true spread is 0.1, comes out at 0.116, which is 16% too wide, where the proper sampler gives 0.101. The leapfrog's error is concentrated in the narrow directions, and without the acceptance step nothing removes it.
 
 ### Take it further
 
@@ -429,7 +467,7 @@ funnel rewritten:    accepted 98%  divergences   0  mean of v -0.07           sh
 2. Add step-size adaptation: during a warm-up phase, multiply ε by 1.02 after an accepted trajectory and by 0.9 after a rejected one. What acceptance rate does that rule settle at, and why?
 3. Implement the U-turn test: stop a trajectory when (q − q_start) · p becomes negative. Compare the lengths it chooses on the ridge and on the round bowl. (Stopping this way is not quite a valid sampler, which is the subtlety NUTS resolves.)
 4. Estimate the scales from a short warm-up run and feed them back as `inv_mass`. How close does this get to the efficiency of the exact scales?
-5. Apply HMC to the eight-schools model of the previous page in its non-centred form, θⱼ = μ + τ ηⱼ with log τ as the unknown, and compare the effective sample size of τ with the Gibbs sampler's.
+5. Apply HMC to the eight-schools model of the previous page in its non-centred form, θⱼ = μ + τ ηⱼ with u = log τ as the unknown, and compare the effective sample size of τ with the Gibbs sampler's. Because the sampler works with u, the density must be multiplied by τ, which means subtracting u from U. Leave that out and you are sampling the 1/τ prior that broke the Gibbs sampler on the previous page.
 
 ## In code
 
@@ -520,17 +558,30 @@ def random_walk(potential, start, step: float, draws: int, rng: np.random.Genera
 
 
 def effective_size(x: np.ndarray) -> float:
-    """Chain length over autocorrelation time, summing autocorrelations in pairs until a pair is negative."""
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
     centred = x - x.mean()
     denom = centred @ centred
-    total, lag = 0.0, 1
-    while lag + 1 < len(x):
-        pair = (centred[:-lag] @ centred[lag:] + centred[: -lag - 1] @ centred[lag + 1 :]) / denom
+    n = len(x)
+    total, lag = 0.0, 0
+    while lag + 1 < n:
+        pair = (centred[: n - lag] @ centred[lag:] + centred[: n - lag - 1] @ centred[lag + 1 :]) / denom
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(n))            # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return n / tau
+
+
+def worth(x: np.ndarray) -> tuple[float, float]:
+    """Effective draws per 1,000 draws, for estimating the mean of x and for estimating its spread."""
+    scale = 1_000 / len(x)
+    return effective_size(x) * scale, effective_size((x - x.mean()) ** 2) * scale
+
+
+def slowest(chain: np.ndarray) -> float:
+    """The worst of `worth`, for the mean or the spread, over every unknown in the chain."""
+    return min(min(worth(chain[:, j])) for j in range(chain.shape[1]))
 
 
 def main() -> None:
@@ -550,25 +601,28 @@ def main() -> None:
     ridge = lambda q: 0.5 * q @ precision @ q
     ridge_grad = lambda q: precision @ q
     print("\ntwo variables, correlation 0.99")
-    print("leapfrog steps   accepted   worth per 1,000 draws   per 1,000 slope evaluations")
+    print("                            1,000 draws are worth      the worse of the two,")
+    print("leapfrog steps   accepted   for the mean   for the spread   per 1,000 slope evaluations")
     for steps in (1, 5, 15, 30):
         draws = 60_000 // steps                                              # the same budget of slope evaluations each
         chain, rate, _ = hmc(ridge, ridge_grad, [0.0, 0.0], 0.15, steps, draws, rng)
-        ess = effective_size(chain[:, 0]) / draws * 1_000
-        print(f"{steps:14d}   {rate:7.0%}   {ess:15.0f}   {ess / steps:18.1f}")
+        for_mean, for_spread = worth(chain[:, 0])
+        print(f"{steps:14d}   {rate:7.0%}   {for_mean:12.0f}   {for_spread:14.0f}   {min(for_mean, for_spread) / steps:18.1f}")
     chain, rate = random_walk(ridge, [0.0, 0.0], 0.25, 60_000, rng)
-    print(f"random-walk Metropolis: accepted {rate:.0%}, worth {effective_size(chain[:, 0]) / 60:.1f} per 1,000 evaluations")
+    print(f"random-walk Metropolis: accepted {rate:.0%}, worth {min(worth(chain[:, 0])):.1f} per 1,000 evaluations")
 
     scales = np.linspace(0.1, 1.0, 100)                                      # 100 unknowns with very different spreads
     stretched = lambda q: 0.5 * np.sum((q / scales) ** 2)
     stretched_grad = lambda q: q / scales**2
-    print("\n100 unknowns, spreads from 0.1 to 1.0; the slowest unknown, per 1,000 evaluations")
+    print("\n100 unknowns, spreads from 0.1 to 1.0; effective draws per 1,000 evaluations")
+    print("                                  accepted   widest unknown   slowest unknown")
     chain, rate = random_walk(stretched, np.zeros(100), 0.075, 150_000, rng)
-    print(f"random-walk Metropolis          accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / 150:6.2f}")
+    widest = min(worth(chain[:, -1]))                                        # for a random walk the widest is the slowest
+    print(f"random-walk Metropolis            {rate:7.0%}   {widest:14.2f}   {widest:15.2f}")
     chain, rate, _ = hmc(stretched, stretched_grad, np.zeros(100), 0.1, 16, 4_000, rng)
-    print(f"HMC, 16 steps of 0.1            accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / (4 * 16):6.2f}   spread of last unknown {chain[:, -1].std():.2f} (true 1.00)")
+    print(f"HMC, 16 steps of 0.1              {rate:7.0%}   {min(worth(chain[:, -1])) / 16:14.2f}   {slowest(chain) / 16:15.2f}")
     chain, rate, _ = hmc(stretched, stretched_grad, np.zeros(100), 0.5, 3, 6_000, rng, inv_mass=scales**2)
-    print(f"HMC with scales, 3 steps of 0.5 accepted {rate:4.0%}   worth {effective_size(chain[:, -1]) / (6 * 3):6.2f}   spread of last unknown {chain[:, -1].std():.2f}")
+    print(f"HMC with scales, 3 steps of 0.5   {rate:7.0%}   {min(worth(chain[:, -1])) / 3:14.2f}   {slowest(chain) / 3:15.2f}")
 
     def funnel(q):                                                           # v sets the spread of nine other unknowns
         return q[0] ** 2 / 18 + 4.5 * q[0] + 0.5 * np.exp(-q[0]) * np.sum(q[1:] ** 2)
@@ -595,7 +649,7 @@ if __name__ == "__main__":
 
 ## Where it shows up
 
-- **Probabilistic programming.** Stan, PyMC, NumPyro, Turing.jl and BlackJAX all default to NUTS. Stan in particular made full Bayesian analysis routine in pharmacology, epidemiology, political science and ecology.
+- **Probabilistic programming.** NUTS is the standard sampler in Stan, PyMC, NumPyro, Turing.jl and BlackJAX, and Stan and PyMC run it by default. Stan in particular made full Bayesian analysis routine in pharmacology, epidemiology, political science and ecology.
 - **The tools as of late 2026.** NumPyro and BlackJAX run on JAX, so thousands of chains can be run in parallel on a GPU. The nutpie sampler, written in Rust by Adrian Seyboldt, runs PyMC and Stan models with a warm-up that adapts the scales using the slopes as well as the draws. Recent variants such as WALNUTS adapt the step size *within* a trajectory, aimed squarely at funnels.
 - **Particle physics.** Lattice calculations of the strong nuclear force, which the method was invented for in 1987, still consume a substantial share of the world's scientific supercomputer time using it.
 - **Epidemic modelling.** Many of the models used to estimate reproduction numbers and forecast hospital demand during the COVID-19 pandemic were written in Stan and fitted by NUTS.
@@ -617,6 +671,7 @@ if __name__ == "__main__":
 - **Varying curvature.** A single step size cannot suit a posterior that is wide in one region and narrow in another. Reparameterisation is the usual cure and requires understanding the model.
 - **Cost per slope.** Each iteration needs tens to hundreds of slope evaluations over the whole data set. With millions of observations this becomes expensive, and using slopes from random subsets of the data breaks the acceptance step.
 - **Warm-up is a real cost.** Adaptation needs several hundred to a thousand iterations before useful sampling begins, per chain.
+- **Too slow for the largest models.** When even HMC cannot be afforded, variational inference fits a simple distribution to the posterior by optimisation. It is faster and less exact ([Gradients Through Randomness](/ai/monte-carlo/monte-carlo-gradients/), Step 7).
 
 ## Check yourself
 

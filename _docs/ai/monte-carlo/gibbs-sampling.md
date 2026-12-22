@@ -24,7 +24,7 @@ Eight schools each ran a randomised experiment on the same coaching programme fo
 | estimated effect | 28 | 8 | −3 | 7 | −1 | 1 | 18 | 12 |
 | standard error | 15 | 10 | 16 | 11 | 9 | 11 | 10 | 18 |
 
-This is a real data set, analysed by Donald Rubin in 1981, and it is the standard first example in every Bayesian software manual. Its structure is the one you meet whenever the same thing is measured in several places: an A/B test run in eight countries, a model evaluated on eight benchmarks, error rates from eight data centres.
+This is a real data set, analysed by Donald Rubin in 1981, and it is a standard first example in Bayesian software manuals. Its structure is the one you meet whenever the same thing is measured in several places: an A/B test run in eight countries, a model evaluated on eight benchmarks, error rates from eight data centres.
 
 What is the true effect in school A? There are two obvious answers and both are bad.
 
@@ -74,8 +74,8 @@ There is also a second way to see it, which ties Gibbs to the previous page. A G
 
 ```text
 correlation   worth per 1,000 sweeps
-      0.000       1000
-      0.500        597
+      0.000        999
+      0.500        596
       0.900        105
       0.990          8
       0.999          1
@@ -95,7 +95,7 @@ This is the same disease that slows random-walk Metropolis, and the diagnosis is
 
 Now the real problem. Write the model as a story of how the data arose, top down.
 
-1. There is an overall mean effect μ and a between-school spread τ. Before seeing data, any value of μ and any positive τ is considered equally plausible.
+1. There is an overall mean effect μ and a between-school spread τ. (This τ has nothing to do with the autocorrelation time of the last page, which used the same letter.) Before seeing data, any value of μ and any positive τ is considered equally plausible.
 2. Each school's true effect θⱼ is drawn from a bell curve with mean μ and spread τ.
 3. Each school's measured effect yⱼ is its true effect plus experimental noise: a draw from a bell curve with mean θⱼ and spread σⱼ, the standard error it reported.
 
@@ -103,15 +103,19 @@ A model with this layered shape, where the unknowns of each group are themselves
 
 The joint posterior of the ten unknowns has no usable formula. The full conditionals are another matter.
 
+**How to find a full conditional.** Write down everything the model multiplies together. Here that is the prior (flat, so a constant), eight bell-curve heights for the θⱼ around μ with spread τ, and eight bell-curve heights for the yⱼ around θⱼ with spread σⱼ. That product is proportional to the joint posterior of all ten unknowns, by the recipe at the end of [Bayesian Inference](/ai/monte-carlo/bayesian-inference/), Step 7. For the conditional of one unknown, treat every other symbol as a fixed number and keep only the factors that contain the unknown. Everything else is a constant, which the rescaling removes. Then see whether what is left is a curve you recognise. If it is, draw from it. If not, Step 5.
+
 **Each θⱼ, given μ and τ.** Two sources of information bear on school j's true effect: its own measurement, yⱼ ± σⱼ, and the population it belongs to, μ ± τ. The best combination of two noisy estimates of the same quantity weights each by its **precision**, which is 1 over its variance:
 
 $$\text{mean} = \frac{y_j/\sigma_j^2 + \mu/\tau^2}{1/\sigma_j^2 + 1/\tau^2}, \qquad \text{variance} = \frac{1}{1/\sigma_j^2 + 1/\tau^2}$$
+
+The recipe gives the same thing. Two factors contain θⱼ: exp(−(yⱼ − θⱼ)²/2σⱼ²) from the measurement and exp(−(θⱼ − μ)²/2τ²) from the population. Multiplied together, their exponents add up to a quadratic in θⱼ, and e to the power of a quadratic is a bell curve. Collecting the terms in θⱼ² and in θⱼ gives the precision (the sum of the two precisions) and the mean above.
 
 and the conditional distribution is a bell curve with that mean and variance. Read the formula as a tug of war. A school with a precise measurement (small σⱼ) stays near its own data. A school with a noisy one is pulled towards μ. If τ is small, meaning the schools are alike, everyone is pulled hard.
 
 **μ, given the θ's and τ.** If you knew the eight true effects, μ would be the mean of a population from which you hold eight samples: a bell curve centred on their average, with spread τ/√8.
 
-**τ, given the θ's and μ.** If you knew the true effects and μ, the spread τ is whatever makes the eight deviations θⱼ − μ look typical. Its conditional density is proportional to τ⁻⁸ exp(−Σ(θⱼ − μ)² / 2τ²). This one is not a bell curve, and the program does not try to draw from it directly.
+**τ, given the θ's and μ.** If you knew the true effects and μ, the spread τ is whatever makes the eight deviations θⱼ − μ look typical. Only the eight heights of the θⱼ around μ contain τ. Each is (1/τ) exp(−(θⱼ − μ)²/2τ²), and the product of the eight is τ⁻⁸ exp(−Σ(θⱼ − μ)² / 2τ²). That is τ's conditional density, up to a constant. It is not a bell curve, and the program does not try to draw from it directly.
 
 ### Step 5: When one conditional is awkward
 
@@ -172,7 +176,7 @@ School A had the highest measurement. The probability that it truly has the larg
 
 **Slice sampling.** A general way to draw from an awkward one-dimensional conditional with no tuning. From the current point, draw a height uniformly between zero and the curve. Then draw the new point uniformly from the "slice": the set of points where the curve is above that height. Found by stepping outward until the curve drops below the height on both sides, this needs only the ability to evaluate the curve. The JAGS software uses it for every conditional it does not recognise.
 
-**Software.** BUGS and its successor JAGS let you write a model as the story in Step 4. They work out the conditionals and build a Gibbs sampler automatically. Since about 2012 most new work has moved to Stan, PyMC and NumPyro, which use Hamiltonian Monte Carlo instead. In those libraries the whole of this page's model and sampler is this:
+**Software.** BUGS and the later JAGS, which reads the same model language, let you write a model as the story in Step 4. They work out the conditionals and build a Gibbs sampler automatically. Since about 2012 most new work has moved to Stan, PyMC and NumPyro, which use Hamiltonian Monte Carlo instead. In those libraries the whole of this page's model and sampler is this:
 
 ```text
 import pymc as pm
@@ -182,8 +186,10 @@ with pm.Model():
     tau = pm.HalfNormal("tau", 50)
     theta = pm.Normal("theta", mu, tau, shape=8)
     pm.Normal("measured", theta, sigma, observed=y)
-    draws = pm.sample()                               # four chains, warm-up, diagnostics
+    draws = pm.sample()                               # several chains, warm-up, diagnostics
 ```
+
+`HalfNormal` is a bell curve folded at zero, so that only positive values are possible. Run as written, this listing warns about *divergences*. The next page explains what they are and shows the one-line change that removes them.
 
 You will use a library for real work. The point of building the sampler by hand is to know what the library is doing, what its warnings mean, and what to change when it struggles.
 
@@ -266,17 +272,19 @@ print(f"means {chain.mean(axis=0).round(3)}  spreads {chain.std(axis=0).round(3)
 
 ```python
 def effective_size(x: np.ndarray) -> float:
-    """Chain length over autocorrelation time, summing autocorrelations in pairs until a pair is negative."""
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
     centred = x - x.mean()
     denom = centred @ centred
-    total, lag = 0.0, 1
-    while lag + 1 < len(x):
-        pair = (centred[:-lag] @ centred[lag:] + centred[: -lag - 1] @ centred[lag + 1 :]) / denom
+    n = len(x)
+    total, lag = 0.0, 0
+    while lag + 1 < n:
+        pair = (centred[: n - lag] @ centred[lag:] + centred[: n - lag - 1] @ centred[lag + 1 :]) / denom
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(n))            # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return n / tau
 
 
 def split_rhat(chains: np.ndarray) -> float:
@@ -377,8 +385,8 @@ first four points: [[0.08, -0.02], [0.37, 0.36], [-0.03, 0.19], [0.93, 1.32]]
 means [-0.001 -0.004]  spreads [0.999 0.997]  correlation 0.799  (target 0, 1 and 0.8)
 
 correlation   worth per 1,000 sweeps
-      0.000       1000
-      0.500        597
+      0.000        999
+      0.500        596
       0.900        105
       0.990          8
       0.999          1
@@ -400,7 +408,7 @@ P(school A has the largest true effect) = 0.24   P(A's effect exceeds 28) = 0.04
 ```
 
 - The two-variable sampler recovers means 0, spreads 1 and correlation 0.8.
-- The effective size per 1,000 sweeps falls as (1 − ρ²)/(1 + ρ²): about 105 at 0.9 and 10 at 0.99.
+- The effective size per 1,000 sweeps falls as (1 − ρ²)/(1 + ρ²): about 105 at 0.9 and 10 at 0.99. (The run measured 8 at 0.99. At that correlation the measurement is itself noisy.)
 - Every school's posterior mean is within a few tenths of the exact value.
 
 **Break it on purpose.** In `gibbs_schools`, remove the Hastings correction: delete `+ np.log(proposal / tau)` from the line that computes `log_ratio`. Run it again. The output fills with overflow warnings and the table reads:
@@ -465,17 +473,19 @@ def gibbs_pair(rho: float, sweeps: int, rng: np.random.Generator, start=(0.0, 0.
 
 
 def effective_size(x: np.ndarray) -> float:
-    """Chain length over autocorrelation time, summing autocorrelations in pairs until a pair is negative."""
+    """Chain length over autocorrelation time. Lags are added in pairs (0 and 1, 2 and 3, ...) until a pair is negative."""
     centred = x - x.mean()
     denom = centred @ centred
-    total, lag = 0.0, 1
-    while lag + 1 < len(x):
-        pair = (centred[:-lag] @ centred[lag:] + centred[: -lag - 1] @ centred[lag + 1 :]) / denom
+    n = len(x)
+    total, lag = 0.0, 0
+    while lag + 1 < n:
+        pair = (centred[: n - lag] @ centred[lag:] + centred[: n - lag - 1] @ centred[lag + 1 :]) / denom
         if pair < 0:
             break
         total += pair
         lag += 2
-    return len(x) / (1 + 2 * total)
+    tau = max(2 * total - 1, 1 / np.log10(n))            # tau = 1 + 2 * (lags 1, 2, ...); the floor caps the answer at n log10(n)
+    return n / tau
 
 
 def split_rhat(chains: np.ndarray) -> float:
