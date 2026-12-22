@@ -2,7 +2,7 @@
 title: "Model Pre-training"
 description: "Train on three weather reports and keep a fourth secret. Trace one prediction all the way into the weights, then find the step where more training starts to hurt."
 level: Intermediate
-time: 22 min
+time: 34 min
 prereqs:
   - /ai/llms/training-data/
   - /ai/math/entropy-and-cross-entropy/
@@ -28,7 +28,7 @@ snow falls
 
 Tomorrow it sends `snow stops`. Before you open the message, how much of it could you have predicted? You have seen every word. You have even seen what comes after `stops`. But every time you have seen `snow`, what came next was `falls`.
 
-Here is the puzzle. As you train on the three messages, the model gets *better* at predicting tomorrow's message even as it gets *worse* at guessing the word after `snow`. Then, quite suddenly on the graph, the improvement runs out. We can account for every bit of that curve.
+Here is the puzzle. As you train on the three messages, the model gets *better* at predicting tomorrow's message even as it gets *worse* at guessing the word after `snow`. Then, quite suddenly on the graph, the improvement runs out. We can account for every bit of that curve. Then you will train a small transformer and use the same trick to trace a rise in loss to a single column of its input.
 
 ## Building the idea
 
@@ -85,7 +85,15 @@ The first word is given for free. A start token would let us score that too.
 
 ### Step 5: Do one update on paper
 
-For softmax followed by this loss, the derivative with respect to each score is its probability minus the answer indicator. In the row for `snow` only one example contributes.
+Why should a wrong guess move *all* the scores? Suppose you raise just the score of `falls`. Its share of the probability rises. Since the shares must add up to one, every other answer loses a little.
+
+Here is the arithmetic behind the update. Call the scores `z`, the correct answer `j` and the sum of the exponentials `S`. The loss on this answer is
+
+`−ln(exp(z[j]) / S) = ln(S) − z[j]`.
+
+Raise score `k` by a tiny amount. The slope of the first term is `exp(z[k]) / S`, the probability of word `k`. The slope of the second term is −1 if you raised the correct answer and zero otherwise. Add them and you get **probability minus answer indicator**. A correct answer already at 0.99 pushes its own score up only a little. One at 0.01 pushes almost a hundred times as hard.
+
+In the row for `snow` only one example contributes.
 
 ```text
                    rain    snow   falls   stops   <end>
@@ -307,6 +315,106 @@ Output:
 60  0.302  1.912  0.024
 ```
 
+## Lab 1: Find the prediction that went wrong
+
+The weather table has one row for each possible last word. Give it the two prefixes `river bank` and `central bank` and it reaches for the same row. How could a model ever give two different answers?
+
+In [Build a GPT from Scratch](/ai/transformers/build-a-gpt/), each position starts with a vector for the token and one for its position. At `bank`, attention can copy information from `river` into that vector. The final matrix reads the resulting vector to score the next word. The weights in that matrix are shared. The vector going into it can change from one sentence to the next.
+
+Let's train that transformer, then work out what it has learned. This is the first half of one experiment. Keep the files for [the second half](/ai/llms/advanced-pre-training/#lab-2-can-one-bank-learn-two-meanings).
+
+### Run it on a laptop
+
+Save <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> in the same directory. The first file is the NumPy model from the GPT lesson. The second supplies the data, optimiser and checks. Open a terminal there with Python 3.10 or later.
+
+```bash
+python3 -m pip install numpy
+python3 pretrain.py
+```
+
+Read the first table for now. The rest of the output is for Lab 2. You can inspect the data in a Python prompt in the same directory.
+
+```python
+from pretrain import WORDS, RIVER, TRAIN, VALID, reports
+
+for split in (TRAIN, VALID):
+    for row in reports(RIVER, split):
+        print(" ".join(WORDS[i] for i in row))
+```
+
+The reports are deliberately short. Four stations send a message on four days. Here is what happens to the north station.
+
+| Use | Report |
+| --- | --- |
+| Training | `north wed river bank erodes .` |
+| Training | `north thu river bank erodes .` |
+| Validation | `north mon river bank erodes .` |
+| Final test | `north tue river bank erodes .` |
+
+The days rotate for each station. Monday appears in training at other stations. The model has never seen north paired with Monday. **Predict before running further.** Which of the five targets should get harder if the model memorises the timetable?
+
+### Follow one report through memory
+
+Read `Run.update` in the download. Each update starts with eight reports, each a row of six integer IDs. The slices overlap. Write out the first one and check that the answer to `bank` is where you expect.
+
+```text
+column         0       1       2       3       4
+input          north   wed     river   bank    erodes
+target         wed     river   bank    erodes  .
+```
+
+There are three arrays worth finding in the code.
+
+| Array | Shape | What one row means |
+| --- | --- | --- |
+| Input IDs | 8 × 5 | Five successive prefixes of one report, stored once |
+| Scores | 8 × 5 × 14 | At each position, fourteen possible next words |
+| Costs | 8 × 5 | What the model paid for the five actual answers |
+
+In `costs`, `take_along_axis` picks one score from each group of fourteen using the target ID. Why subtract it from `logaddexp.reduce`? Write the score for the answer as `a` and the sum of all fourteen exponentials as `S`. Its probability is `exp(a) / S`. Its cost is therefore `ln(S) − a`. Computing that difference directly avoids taking the log of a probability that rounded to zero.
+
+Training needs the mean of the forty costs. Keep the array before averaging for diagnosis. Column 3 is the cost of the verb, even though the verb is word number five in the original report. Moving that index one place to the right measures how well the model predicts full stops.
+
+### Prove the loop works before trusting the graph
+
+The function `checks` runs three small tests on copies of the initial model. Try breaking one at a time, then undo the edit.
+
+1. **Can it see tomorrow?** Change the final input from `erodes` to `lends`. Every score through position 3 must stay fixed. In `tiny_gpt.py`, temporarily replace the causal mask with `mask = Tensor(np.zeros((T, T)))`. The first assertion fails. Training with that bug can look wonderfully fast because position 3 can read the answer.
+2. **Does splitting the batch change the update?** Eight reports split three ways give groups of 3, 3 and 2. Their mean gradients need weights of 3/8, 3/8 and 2/8. Replace `len(chunk) / len(docs)` by `1 / parts`. The gradient comparison fails. A report in the last group now counts one and a half times as much as one in the first.
+3. **Does the gradient predict a real change?** Pick one weight, raise it by a small amount `h`, measure the loss, then lower it to `h` below its original value and measure again. Divide the difference by `2h`. This slope should agree with backpropagation at the original weight. The lab uses `h = 0.00001` and tests one entry of the output matrix. It is a spot check. A broken attention derivative can still pass it.
+
+One more test needs no calculus. Can the network memorise *one* report? Run this in a fresh Python prompt.
+
+```python
+from pretrain import Run, RIVER, batch, costs
+
+run = Run(0)
+one = batch(RIVER)[:1]
+for step in range(60):
+    run.update(one)
+print(round(costs(run.model, one).mean(), 3))
+```
+
+Expect about 0.031. If it stays near `ln(14) ≈ 2.64`, print the first few gradients and compare a weight before and after the update. Zero gradients point you towards the backward pass. A nonzero gradient with an unchanged weight points you towards the optimiser. This small test is cheap enough to repeat after every change to the model.
+
+### Explain a bad result
+
+Here is the first run, rounded to three decimals. The day, cue, bank, verb and stop columns are means over the four validation reports. The cue here is `river`.
+
+```text
+step   mean    day    cue   bank   verb   stop
+   0  2.624  2.657  2.575  2.573  2.584  2.729
+  10  1.375  2.027  1.379  1.181  1.139  1.151
+  30  0.603  2.489  0.131  0.132  0.136  0.126
+  60  0.863  4.200  0.026  0.031  0.030  0.030
+```
+
+Cover the mean column. From step 30 to step 60 four predictions improve. The day alone gets 1.711 nats worse. The other four together save about 0.41. Divide the net increase by five and you have the rise of 0.26 in the mean.
+
+Why the day? At the instant it must guess Monday the model sees only `north`. Every training report from north says Wednesday or Thursday. A good fit to the training data gives each about half the probability and leaves little for Monday. You can check this explanation by measuring the *training* day loss. After 60 updates on all eight river reports it is about 0.765, close to the two-choice floor of 0.693.
+
+**Make a decision.** If the job is to complete the whole report on this validation distribution, keep step 30 of the four shown. If the caller supplies everything through `bank` and wants a verb, step 60 wins. If the station already knows the date, another option is to supply it as input and leave the date prediction out of the training loss. The date can still inform later predictions. That is the difference between hiding an answer from the loss and hiding a word from attention.
+
 ## Where it shows up
 
 - **Text completion.** The GPT family scales up this same shifted-target exercise ({% include paper.html id="brown-2020" compact=true %}).
@@ -321,6 +429,16 @@ Output:
 A table cannot share what it learns about rain with snow. A transformer can, but a falling average loss still tells you very little about a rare language, factual accuracy or following instructions. Keep separate evaluation sets for the things you care about. [Advanced Pre-training Techniques](/ai/llms/advanced-pre-training/) starts with two such sets that disagree.
 
 ## Check yourself
+
+<details class="check">
+<summary>Your model predicts the verb perfectly but the day poorly. Would you block attention to the day?</summary>
+<p>If the day is supplied by the caller, leave it visible to later words and exclude the cost of predicting it. Blocking attention would remove a potentially useful clue.</p>
+</details>
+
+<details class="check">
+<summary>Why test raw scores when you change a future word? Would comparing the most likely word be enough?</summary>
+<p>No. A leak can change the scores without changing the winner. In a causal model the earlier scores should agree to numerical precision.</p>
+</details>
 
 <details class="check">
 <summary>Why can the model learn to end tomorrow's report?</summary>

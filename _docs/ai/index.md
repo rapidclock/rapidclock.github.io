@@ -19,7 +19,7 @@ The map above shows every page and what it builds on. Some ways through it:
 
 - **Depth first, to a working GPT.** 18 pages, about five and a half hours of reading. It is exactly what the last of them, a GPT written from scratch, needs. If you type every build on the way, you will have written gradient descent, logistic regression, a neural network with backpropagation, word vectors, a tokenizer, attention, a transformer block and a GPT.
 - **Practitioner.** 13 pages, about three and a half hours, for engineers who use LLM APIs and want a correct mental model without the calculus or the code.
-- **Section by section.** All 49 pages in sidebar order, about 17 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
+- **Section by section.** All 49 pages in sidebar order, about 18 hours of reading. Each section finishes one layer of the field before the next begins, the way a university course would run. The search section can be read first, last, or skipped.
 - **Side quests.** Short, self-contained branches: classical AI, vision, generating images, sequence models before attention, working with data, pre-training, and what makes a 2026 model fast to serve. Pick them from the route menu on the map.
 
 The time shown on each page is for reading it and using its visual. Building the program yourself and trying the exercises roughly doubles it, and it is where most of the learning happens.
