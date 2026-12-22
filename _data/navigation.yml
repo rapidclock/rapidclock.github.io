@@ -260,6 +260,8 @@
       url: /ai/monte-carlo/sampling-from-distributions/
     - title: Simulating a System
       url: /ai/monte-carlo/simulating-systems/
+    - title: Simulating Processes over Time
+      url: /ai/monte-carlo/simulating-processes/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
