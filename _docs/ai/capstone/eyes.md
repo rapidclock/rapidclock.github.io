@@ -500,8 +500,8 @@ from chat import answer, as_rows, as_tokens, practice, talk
 from evaluate import obedience
 from model import DEVICE, Size, TinyLLM
 from tokenizer import Tokenizer
-from train import fit, loss_of
-from vision_language_model import SEEN, WIDTH, Eyes, invented, made_up, open_photo, prepare
+from train import fit
+from vision_language_model import WIDTH, Eyes, invented, made_up, open_photo, prepare
 
 DESCRIBE = "Describe the picture."
 

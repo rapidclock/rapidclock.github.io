@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from data import BREAK, made_up, stories_in
+from data import made_up, stories_in
 
 SPECIALS = ["<|end|>", "<|user|>", "<|assistant|>", "<|system|>", "<|image|>", "<|pad|>", "<|spare1|>", "<|spare2|>"]
 PIECES = re.compile(r" ?[A-Za-z']+| ?\d| ?[^\sA-Za-z\d']|\s")    # a word carries the space in front of it

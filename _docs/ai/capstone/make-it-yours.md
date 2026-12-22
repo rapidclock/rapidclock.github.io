@@ -702,6 +702,7 @@ import copy
 import io
 import json
 import math
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
