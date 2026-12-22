@@ -26,7 +26,7 @@ the same m with GPT-2's vocabulary of 50,257: 17,182,208 weights, 75% of them in
 
 Three quarters of the model would be a lookup table, most of it for tokens that stories for small children never use: company names, pieces of program code, parts of web addresses.
 
-The other easy way is no tokenizer: one token per byte, 256 of them. TODO-REAL (the median real story in bytes, and the share of stories that fit into 256 tokens at one byte per token.) And the model would spend its depth on spelling.
+The other easy way is no tokenizer: one token per byte, 256 of them. The median real story is 713 bytes long, so a window of 256 tokens would hold a third of it. Of 50,000 stories, 2 in 10,000 would fit. And the model would spend its depth on spelling.
 
 **How many tokens should a small model have, and who decides what they are?**
 
@@ -42,7 +42,7 @@ So count on your own stories. Here are the first twelve merges on the rehearsal 
 first merges: ' t' 'he' ' the' ' b' ' g' ' a' 'ad' ' h' ' f' ' d' 'wa' 'was'
 ```
 
-The third token it learns is `' the'`, with the space in front. (The quotes are only there to show the space.) TODO-REAL (the first merges on the real stories, and how early "Once", "upon" and "Lily" become single tokens.)
+The third token it learns is `' the'`, with the space in front. (The quotes are only there to show the space.) On the real stories the first merges are `' t'`, `'he'`, `' a'`, `' s'`, `' w'` and then `' the'`, the sixth. Names come early in this corpus: `' Tim'` is merge 79 and `' Lily'` merge 156, before `'Once'` at 161 and `' upon'` at 174. With all 3,832 merges, "Once upon a time" is four tokens, and the longest single tokens are words like `' refrigerator'` and `' uncomfortable'`.
 
 Three decisions go beyond that earlier page.
 
@@ -58,7 +58,7 @@ The plain algorithm counts all pairs in the whole text, merges one, and counts a
 
 Two observations make it fast. Stories repeat their words, so count each distinct piece **once** and remember how often it occurs. And one merge changes only the pieces that contain that pair, so update only their counts and leave everything else alone.
 
-TODO-REAL (distinct pieces in 50,000 real stories; seconds to learn 3,832 merges with the two shortcuts; time for the plain algorithm on the same text, measured or extrapolated from a part.)
+On 50,000 real stories the difference is this. They hold 9,305,913 pieces, and only 16,895 different ones. With both shortcuts, the 3,832 merges took 7.6 seconds. The plain algorithm on the same text took 9.2, 7.6 and 8.7 seconds for its first three merges. At that pace 3,832 merges need about nine hours, and we did not wait for them.
 
 ### Step 3: How large
 
@@ -66,9 +66,18 @@ A larger vocabulary means longer tokens and shorter sequences. A shorter sequenc
 
 `python tokenizer.py sweep` trains six sizes and measures each. It stops early if the sample runs out of pairs that occur twice:
 
-TODO-REAL (the table for 512, 1,024, 2,048, 4,096, 8,192 and 16,384: tokens per story, letters per token, share of stories that fit in 256, merges used under 10 times in 5,000 stories, and the embedding's share of the model.)
+| Vocabulary | Tokens in a story | Letters per token | Stories that fit in 256 | Merges used under 10 times | Embedding's share of the model |
+| --- | --- | --- | --- | --- | --- |
+| 512 | 294 | 2.39 | 29% | 1 | 3% |
+| 1,024 | 222 | 3.15 | 71% | 18 | 6% |
+| 2,048 | 193 | 3.65 | 85% | 94 | 11% |
+| **4,096** | 179 | 3.95 | 90% | 715 | 20% |
+| 8,192 | 174 | 4.07 | 92% | 4,681 | 33% |
+| 16,384 | 174 | 4.09 | 92% | 13,039 | 49% |
 
-TODO-REAL (the reading of the table: where the gain in letters per token flattens, where rare merges take off, and why 4,096.)
+Merges come from 50,000 real stories. The middle columns are measured on 5,000 of them, and the fifth counts merges that those 5,000 stories use fewer than ten times. The last column is for the `m` model of Stage 0.
+
+Read it from the top. Each doubling up to 4,096 buys something: stories shrink from 294 tokens to 179, and the share that fits into one window climbs from 29% to 90%. After that the gains stop. Going from 4,096 to 16,384 saves 5 tokens a story and lets 2% more stories fit. What it costs is in the last two columns. At 16,384, four merges in five are used fewer than ten times in 5,000 stories, so the model would have a row of weights for each and almost nothing to learn it from. And half the model would be the table. 4,096 is the last size before the bend. It already has some waste, 715 merges of 3,832, and 2,048 would be a defensible choice too.
 
 4,096 is also what the authors of [SimpleStories](https://arxiv.org/abs/2504.09184) chose for the same kind of text. With one model and one corpus, their small tokenizer raised judged coherence by 26.7 points out of 100 over GPT-2's.
 
@@ -110,9 +119,9 @@ It matters more than it seems. If two spaces came back as one, a poem would lose
 
 ### Step 6: The corpus as numbers
 
-Training reads tokens millions of times, and encoding is slow. So the whole corpus is encoded once and stored as a flat row of numbers, each story followed by `<|end|>`.
+Training reads tokens millions of times. So the whole corpus is encoded once and stored as a flat row of numbers, each story followed by `<|end|>`.
 
-With 4,096 tokens every id fits in 16 bits. TODO-REAL (stories, tokens and megabytes of train.bin, and the seconds it took.) The next stage opens the file without loading it: the operating system fetches the parts that are read.
+With 4,096 tokens every id fits in 16 bits. The 360,037 training stories (85 of them canary lines) became 69,922,608 tokens, a file of 140 megabytes, in 20 seconds. Validation is 718,714 tokens and test 5,074,006. The next stage opens the file without loading it: the operating system fetches the parts that are read.
 
 ## What people get wrong
 
@@ -315,7 +324,7 @@ def rehearse() -> None:
 
    The made-up stories never say "and" or "went", so those words fall apart. `Lily`, `' frog'` and `' beach'` are single tokens.
 
-2. `python tokenizer.py train`, then `python tokenizer.py show "Once upon a time, there was a little girl named Lily."` TODO-REAL (its output.)
+2. `python tokenizer.py train`, then `python tokenizer.py show "Once upon a time, there was a little girl named Lily."` On the real stories it prints `Once |  upon |  a |  time | , |  there |  was |  a |  little |  girl |  named |  Lily | .`: thirteen tokens, one for each word and mark. Try a sentence the stories would never say. "Photosynthesis in Zürich costs 42 dollars." falls into 23 pieces, among them `P | h | ot | os | y | nt | hes | is`.
 3. `python tokenizer.py encode` writes `train.bin`, `val.bin` and `test.bin`.
 
 **Break it on purpose.**
@@ -568,7 +577,7 @@ if __name__ == "__main__":
 
 - **English prose.** The rule for pieces knows letters, digits and marks. Text in a script without spaces would become one long piece per sentence, and counting pieces once would stop helping.
 - **One digit per token.** Good for canaries and bad for arithmetic, which this model will not do anyway.
-- **Slow to encode.** Pure Python manages about TODO-REAL tokens a second. Real tokenizers are written in Rust or C and are a hundred times faster. For a few hundred megabytes, once, it does not matter.
+- **Fast only on text like this.** It stored our 70 million tokens in 20 seconds, because the stories use few different pieces and each piece is worked out once and then remembered. Text whose words keep changing gets no such help, and we did not measure how slow it is then. Real tokenizers are written in Rust or C.
 - **Fitted to this corpus.** On other text it still works, since everything is bytes in the end, and it is wasteful. Stage 9 measures how wasteful.
 
 ## Check yourself

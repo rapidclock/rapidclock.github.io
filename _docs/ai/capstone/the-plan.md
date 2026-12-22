@@ -75,11 +75,11 @@ It is tempting to conclude that small models need baby talk. The paper at the en
 | Text | New three-word runs per hundred |
 | --- | --- |
 | Wikipedia | 85.8 |
+| TinyStories | 47.4 |
 | Captions of photographs | 19.7 |
-| TinyStories | TODO-REAL |
 | The made-up stories of the rehearsals | 0.6 |
 
-In Wikipedia nearly everything is said for the first time. A small model has a chance only where the text keeps coming back to what it has seen.
+In Wikipedia nearly everything is said for the first time. In the stories every second run has been there before. A small model has a chance only where the text keeps coming back to what it has seen.
 
 The corpus of the capstone is **TinyStories, in its second version, written by GPT-4 alone**. We also looked at these:
 
@@ -90,7 +90,7 @@ The corpus of the capstone is **TinyStories, in its second version, written by G
 | Wikipedia | real knowledge | the opening of this page |
 | Your own notes or chats | it would be yours | far too little text. [Stage 9](/ai/capstone/make-it-yours/) shows what a small set of examples can do on top of a trained model, and what it costs |
 
-TODO-REAL (size of the files, number of stories, the licence line as the dataset card states it, and the slice we train on.)
+The training file is 2.2 gigabytes and the official validation file 22 megabytes. The dataset card states the licence as `cdla-sharing-1.0`. We train on the first 300 megabytes: 384,130 stories as they arrive, 359,952 after the cleaning of Stage 1, 70 million tokens with the tokenizer of Stage 2. If the rest of the file is like that slice, it holds about 2.7 million stories.
 
 ### Step 4: Say what "works" means before you start
 
