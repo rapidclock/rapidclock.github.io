@@ -7,9 +7,9 @@ prereqs:
   - /ai/llms/training-data/
   - /ai/math/entropy-and-cross-entropy/
   - /ai/neural-networks/training-in-practice/
+  - /ai/transformers/build-a-gpt/
 next:
   - /ai/llms/advanced-pre-training/
-  - /ai/transformers/build-a-gpt/
   - /ai/llms/fine-tuning-and-lora/
 papers:
   - devlin-2018
@@ -146,6 +146,7 @@ Three bookkeeping decisions matter even on a laptop.
 ### Build 1: Make six questions
 
 ```python
+from collections.abc import Iterator
 from math import exp, log
 
 train = ["rain falls", "rain stops", "snow falls"]
@@ -153,7 +154,7 @@ valid = ["snow stops"]
 words = ["rain", "snow", "falls", "stops", "<end>"]
 
 
-def pairs(docs):
+def pairs(docs: list[str]) -> Iterator[tuple[int, int]]:
     for doc in docs:
         ids = [words.index(w) for w in doc.split()] + [4]
         yield from zip(ids, ids[1:])
@@ -164,13 +165,13 @@ Each document ends separately. Print `list(pairs(train))` and look for `(1, 2)`,
 ### Build 2: Score without changing anything
 
 ```python
-def probabilities(row):
+def probabilities(row: list[float]) -> list[float]:
     weights = [exp(x - max(row)) for x in row]
     total = sum(weights)
     return [w / total for w in weights]
 
 
-def loss(table, docs):
+def loss(table: list[list[float]], docs: list[str]) -> float:
     costs = [-log(probabilities(table[i])[j]) for i, j in pairs(docs)]
     return sum(costs) / len(costs)
 ```
@@ -180,7 +181,7 @@ Subtracting the largest score before exponentiating cancels the same factor from
 ### Build 3: Collect the votes before moving a weight
 
 ```python
-def update(table, docs, rate):
+def update(table: list[list[float]], docs: list[str], rate: float) -> None:
     batch = list(pairs(docs))
     grad = [[0.0] * len(words) for _ in words]
     for i, j in batch:
@@ -196,7 +197,7 @@ Two examples use the rain row. Adding their derivatives before changing anything
 ### Build 4: Keep a training log
 
 ```python
-def main():
+def main() -> None:
     table = [[0.0] * len(words) for _ in words]
     for step in range(61):
         if step in (0, 1, 5, 10, 20, 60):
@@ -252,6 +253,7 @@ repeat:
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections.abc import Iterator
 from math import exp, log
 
 train = ["rain falls", "rain stops", "snow falls"]
@@ -259,24 +261,24 @@ valid = ["snow stops"]
 words = ["rain", "snow", "falls", "stops", "<end>"]
 
 
-def pairs(docs):
+def pairs(docs: list[str]) -> Iterator[tuple[int, int]]:
     for doc in docs:
         ids = [words.index(w) for w in doc.split()] + [4]
         yield from zip(ids, ids[1:])
 
 
-def probabilities(row):
+def probabilities(row: list[float]) -> list[float]:
     weights = [exp(x - max(row)) for x in row]
     total = sum(weights)
     return [w / total for w in weights]
 
 
-def loss(table, docs):
+def loss(table: list[list[float]], docs: list[str]) -> float:
     costs = [-log(probabilities(table[i])[j]) for i, j in pairs(docs)]
     return sum(costs) / len(costs)
 
 
-def update(table, docs, rate):
+def update(table: list[list[float]], docs: list[str], rate: float) -> None:
     batch = list(pairs(docs))
     grad = [[0.0] * len(words) for _ in words]
     for i, j in batch:
@@ -287,7 +289,7 @@ def update(table, docs, rate):
             row[k] -= rate * change / len(batch)
 
 
-def main():
+def main() -> None:
     table = [[0.0] * len(words) for _ in words]
     for step in range(61):
         if step in (0, 1, 5, 10, 20, 60):

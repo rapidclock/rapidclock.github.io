@@ -13,6 +13,7 @@ function softmax(row) {
 export default {
   title: "Tomorrow’s weather report",
   size: [610, 326],
+  layout: "wide",
   legend: [["active", "training"], ["compare", "validation"]],
   code: ["Start with five equal bets", "Average the training gradients", "Update the table and score both sets"],
   fields: [{ name: "split", label: "Snow stops", type: "select", value: "held", options: [

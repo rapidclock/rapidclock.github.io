@@ -97,12 +97,15 @@ def schedule(name: str, steps: int):
             raise ValueError(name)
 
 
-def evaluate(model: GPT, split: int, blind: bool = False) -> list[float]:
+def evaluate(model: GPT, split: int, blind: bool = False,
+             prefix: tuple[int, int, int] = (0, 1, 2)) -> list[float]:
     result = []
     for domain in (RIVER, MONEY):
         docs = reports(domain, split)
         if blind:
             docs[:, 2] = 8
+        # Reorder only the first three fields. Bank still predicts the verb.
+        docs[:, :3] = docs[:, prefix]
         result.append(float(costs(model, docs)[:, 3].mean()))
     return result
 
@@ -123,7 +126,10 @@ def experiment(seed: int, final: str | None, steps: int) -> dict:
         for docs in schedule(name, steps):
             branch.update(docs)
         scores[name] = evaluate(branch.model, TEST if final else VALID, name == "blind")
-        if name == "mixed" and not final:
+        if final:
+            scores["swap station/day"] = evaluate(branch.model, TEST, prefix=(1, 0, 2))
+            scores["move cue earlier"] = evaluate(branch.model, TEST, prefix=(0, 2, 1))
+        elif name == "mixed":
             scores["cue removed at evaluation"] = evaluate(branch.model, VALID, True)
     return scores
 
@@ -131,7 +137,7 @@ def experiment(seed: int, final: str | None, steps: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", choices=["finance", "staged", "mixed"],
-                        help="Evaluate the chosen schedule on reserved station/day pairs.")
+                        help="Evaluate the chosen schedule on reserved pairs in three field orders.")
     parser.add_argument("--steps", type=int, choices=[20, 40, 80], default=40,
                         help="Continuation updates per branch (default 40).")
     args = parser.parse_args()

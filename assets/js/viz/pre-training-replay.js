@@ -6,6 +6,7 @@ const update = (score, replay) => score - 0.5 * (probability(score) - (0.9 - 0.8
 export default {
   title: "What comes after bank?",
   size: [610, 326],
+  layout: "wide",
   legend: [["active", "river loss"], ["compare", "finance loss"]],
   code: ["Restore the river checkpoint", "Choose this batch’s share of river text", "Update the score and test both meanings"],
   fields: [{ name: "mix", label: "Schedule", type: "select", value: "0", options: [
