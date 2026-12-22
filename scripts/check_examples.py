@@ -16,6 +16,11 @@ Pages that use third-party packages declare them in front matter:
       rust: [serde+derive, serde_json, tokio+full]   # crate[+feature...]
       go: [github.com/gin-gonic/gin] # resolved with `go mod tidy`
 
+A page whose program is one file of a project with several files names the
+project's folder under assets/labs/ in front matter:
+
+    lab: llm        # the program may import the other files of assets/labs/llm/
+
 Rust programs with requirements are built as a Cargo project (sharing one
 target directory, so each crate compiles once per run) and Go programs as a
 module. Both need network access the first time.
@@ -59,6 +64,17 @@ def requirements(text: str) -> dict[str, list[str]]:
     return out
 
 
+def lab_folders(text: str) -> list[str]:
+    """Folders a page's Python program may import from: `lab: name` in front matter, and assets/labs itself."""
+    head = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    lab = re.search(r"^lab:\s*([\w-]+)\s*$", head.group(1), re.M) if head else None
+    return [str(ROOT / "assets/labs" / lab.group(1)), str(ROOT / "assets/labs")] if lab else []
+
+
+# Runs a program with extra import folders. -I keeps the user's own packages and the current folder out, as before.
+WITH_FOLDERS = "import runpy, sys; sys.path[:0] = sys.argv[1:-1]; sys.argv = sys.argv[-1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+
+
 def cargo_toml(crates: list[str]) -> str:
     lines = ['[package]', 'name = "example"', 'version = "0.1.0"', 'edition = "2021"', "", "[dependencies]"]
     for spec in crates:
@@ -68,11 +84,12 @@ def cargo_toml(crates: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run(lang: str, code: str, workdir: Path, needs: list[str]) -> subprocess.CompletedProcess:
+def run(lang: str, code: str, workdir: Path, needs: list[str], folders: list[str] | None = None) -> subprocess.CompletedProcess:
     if lang == "python":
         src = workdir / "main.py"
         src.write_text(code)
-        return subprocess.run([sys.executable, "-I", str(src)], capture_output=True, text=True, timeout=120)
+        command = [sys.executable, "-I", "-c", WITH_FOLDERS, *folders, str(src)] if folders else [sys.executable, "-I", str(src)]
+        return subprocess.run(command, capture_output=True, text=True, timeout=120)
     if lang == "rust" and needs:
         (workdir / "src").mkdir()
         (workdir / "src" / "main.rs").write_text(code)
@@ -130,7 +147,7 @@ def main() -> int:
                 continue
             checked += 1
             with tempfile.TemporaryDirectory() as tmp:
-                result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [])
+                result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
             if result.returncode != 0:
                 failures += 1
                 print(f"FAIL {rel} [{lang} block {i}]")
