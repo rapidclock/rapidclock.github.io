@@ -31,12 +31,21 @@ function simulate(T, q, p, step, steps, method) {
   const H = () => T.U(x, y) + 0.5 * (px * px + py * py);
   const path = [[x, y]];
   const energy = [H()];
+  // A step that leaves the numbers a computer can hold is a divergence: keep
+  // the part of the trajectory before it, and say that it happened.
+  let diverged = false;
+  const record = () => {
+    const h = H();
+    if (![x, y, h].every(Number.isFinite)) { diverged = true; return false; }
+    path.push([x, y]); energy.push(h);
+    return true;
+  };
   if (method === "euler") {
     for (let i = 0; i < steps; i++) {
       const g = T.grad(x, y);
       x += step * px; y += step * py;
       px -= step * g[0]; py -= step * g[1];
-      path.push([x, y]); energy.push(H());
+      if (!record()) break;
     }
   } else {
     for (let i = 0; i < steps; i++) {
@@ -45,10 +54,10 @@ function simulate(T, q, p, step, steps, method) {
       x += step * px; y += step * py;
       g = T.grad(x, y);
       px -= 0.5 * step * g[0]; py -= 0.5 * step * g[1];
-      path.push([x, y]); energy.push(H());
+      if (!record()) break;
     }
   }
-  return { path, energy };
+  return { path, energy, diverged };
 }
 
 function draw(state, traj, upto, decided) {
@@ -86,7 +95,8 @@ function draw(state, traj, upto, decided) {
     const [bx, by] = cl(state.q);
     scene.push({ k: "dot", id: "ball", x: bx, y: by, r: 6.5, state: "new" });
   }
-  const dH = traj ? traj.energy[upto] - traj.energy[0] : NaN;
+  const cutShort = traj && traj.diverged && upto === traj.path.length - 1;
+  const dH = traj ? (cutShort ? Infinity : traj.energy[upto] - traj.energy[0]) : NaN;
   const panels = [
     { label: "energy change so far", value: traj ? (Math.abs(dH) > 1e4 ? "enormous" : fmt(dH, 3)) : "none yet", state: "active" },
     { label: "chance of accepting the end point", value: traj ? pct(Math.min(1, Math.exp(-dH)), 0) : "none yet" },
@@ -99,7 +109,7 @@ function draw(state, traj, upto, decided) {
 function trajectory(state) {
   const p = [state.r.normal(), state.r.normal()];
   const t = simulate(state.T, state.q, p, state.step, state.steps, state.method);
-  const dH = t.energy[t.energy.length - 1] - t.energy[0];
+  const dH = t.diverged ? Infinity : t.energy[t.energy.length - 1] - t.energy[0];
   const ok = Number.isFinite(dH) && state.r.next() < Math.exp(-dH);
   state.total++;
   if (ok) { state.q = t.path[t.path.length - 1]; state.accepted++; }
