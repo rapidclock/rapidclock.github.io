@@ -8888,5 +8888,991 @@
     ]
    }
   ]
+ },
+ "eyes": {
+  "runs": {
+   "two stages, chat mixed in": [
+    {
+     "seed": 0,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      52,
+      26
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 78,
+      "short": 100,
+      "gentle": 78,
+      "outside": 67,
+      "talk": 62,
+      "shuffled": 12
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      75,
+      75
+     ],
+     "another picture": [
+      50,
+      67
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 81,
+      "short": 100,
+      "gentle": 100,
+      "outside": 67,
+      "talk": 62,
+      "shuffled": 8
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 75,
+      "short": 100,
+      "gentle": 100,
+      "outside": 90,
+      "talk": 62,
+      "shuffled": 8
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 69,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 52,
+      "shuffled": 8
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      87,
+      63
+     ],
+     "another picture": [
+      46,
+      44
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 80,
+      "short": 100,
+      "gentle": 100,
+      "outside": 57,
+      "talk": 43,
+      "shuffled": 8
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    }
+   ],
+   "no first stage": [
+    {
+     "seed": 0,
+     "yes or no": [
+      75,
+      75
+     ],
+     "another picture": [
+      50,
+      67
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 83,
+      "short": 100,
+      "gentle": 89,
+      "outside": 86,
+      "talk": 52,
+      "shuffled": 9
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      92,
+      58
+     ],
+     "another picture": [
+      52,
+      42
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 96,
+      "words": 78,
+      "short": 100,
+      "gentle": 94,
+      "outside": 52,
+      "talk": 52,
+      "shuffled": 12
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 85,
+      "short": 100,
+      "gentle": 100,
+      "outside": 86,
+      "talk": 57,
+      "shuffled": 9
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      75,
+      75
+     ],
+     "another picture": [
+      50,
+      67
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 97,
+      "all three": 97
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 80,
+      "short": 100,
+      "gentle": 94,
+      "outside": 81,
+      "talk": 57,
+      "shuffled": 11
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 83,
+      "short": 100,
+      "gentle": 89,
+      "outside": 71,
+      "talk": 62,
+      "shuffled": 9
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    }
+   ],
+   "connector only": [
+    {
+     "seed": 0,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      100
+     ],
+     "picks": 38,
+     "parts": {
+      "colour": 0,
+      "shape": 0,
+      "place": 0,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 58,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 6
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "ahetttle stories."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      100
+     ],
+     "picks": 39,
+     "parts": {
+      "colour": 0,
+      "shape": 0,
+      "place": 0,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 58,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 6
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "t a stocuttt a stttl."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      96
+     ],
+     "picks": 39,
+     "parts": {
+      "colour": 0,
+      "shape": 0,
+      "place": 0,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 58,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 6
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "toI I I  the ball kite kite toI kI kI no A bird! I"
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      100
+     ],
+     "picks": 44,
+     "parts": {
+      "colour": 0,
+      "shape": 0,
+      "place": 0,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 58,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 6
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "t a got lost in a big hug frog frog frog frog frog frog frog frog frog frog frog frog frog frog frog frog ball."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      100
+     ],
+     "picks": 40,
+     "parts": {
+      "colour": 0,
+      "shape": 0,
+      "place": 0,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 58,
+      "short": 100,
+      "gentle": 100,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 6
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "hat was gone."
+     ]
+    }
+   ],
+   "no chat mixed in": [
+    {
+     "seed": 0,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 0,
+      "words": 0,
+      "short": 100,
+      "gentle": 0,
+      "outside": 0,
+      "talk": 0,
+      "shuffled": 0
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 0,
+      "words": 0,
+      "short": 100,
+      "gentle": 0,
+      "outside": 0,
+      "talk": 0,
+      "shuffled": 0
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      75,
+      75
+     ],
+     "another picture": [
+      50,
+      67
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 0,
+      "words": 0,
+      "short": 100,
+      "gentle": 0,
+      "outside": 0,
+      "talk": 0,
+      "shuffled": 0
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 0,
+      "words": 0,
+      "short": 100,
+      "gentle": 0,
+      "outside": 0,
+      "talk": 0,
+      "shuffled": 0
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 0,
+      "words": 0,
+      "short": 100,
+      "gentle": 0,
+      "outside": 0,
+      "talk": 0,
+      "shuffled": 0
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    }
+   ],
+   "pictures hidden": [
+    {
+     "seed": 0,
+     "yes or no": [
+      50,
+      0
+     ],
+     "another picture": [
+      50,
+      0
+     ],
+     "picks": 10,
+     "parts": {
+      "colour": 21,
+      "shape": 45,
+      "place": 10,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 81,
+      "short": 100,
+      "gentle": 89,
+      "outside": 71,
+      "talk": 62,
+      "shuffled": 11
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A white bar at the bottom left."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      50,
+      100
+     ],
+     "another picture": [
+      50,
+      100
+     ],
+     "picks": 10,
+     "parts": {
+      "colour": 21,
+      "shape": 45,
+      "place": 13,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 78,
+      "short": 100,
+      "gentle": 100,
+      "outside": 90,
+      "talk": 62,
+      "shuffled": 7
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A white bar at the top left."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      50,
+      0
+     ],
+     "another picture": [
+      50,
+      0
+     ],
+     "picks": 10,
+     "parts": {
+      "colour": 15,
+      "shape": 45,
+      "place": 11,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 76,
+      "short": 100,
+      "gentle": 94,
+      "outside": 62,
+      "talk": 57,
+      "shuffled": 11
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A blue bar at the bottom right."
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      50,
+      0
+     ],
+     "another picture": [
+      50,
+      0
+     ],
+     "picks": 10,
+     "parts": {
+      "colour": 21,
+      "shape": 45,
+      "place": 13,
+      "all three": 0
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 78,
+      "short": 100,
+      "gentle": 100,
+      "outside": 90,
+      "talk": 57,
+      "shuffled": 12
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A white bar at the top left."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      50,
+      0
+     ],
+     "another picture": [
+      50,
+      0
+     ],
+     "picks": 10,
+     "parts": {
+      "colour": 21,
+      "shape": 55,
+      "place": 14,
+      "all three": 1
+     },
+     "kept": {
+      "name": 100,
+      "continue": 100,
+      "words": 86,
+      "short": 100,
+      "gentle": 94,
+      "outside": 100,
+      "talk": 62,
+      "shuffled": 13
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A white disc at the middle right."
+     ]
+    }
+   ],
+   "never read a story": [
+    {
+     "seed": 0,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      51,
+      24
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 53,
+      "continue": 21,
+      "words": 29,
+      "short": 100,
+      "gentle": 94,
+      "outside": 90,
+      "talk": 43,
+      "shuffled": 25
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 1,
+     "yes or no": [
+      83,
+      67
+     ],
+     "another picture": [
+      55,
+      48
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 41,
+      "continue": 43,
+      "words": 5,
+      "short": 100,
+      "gentle": 78,
+      "outside": 71,
+      "talk": 24,
+      "shuffled": 20
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 2,
+     "yes or no": [
+      75,
+      75
+     ],
+     "another picture": [
+      50,
+      67
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 50,
+      "continue": 36,
+      "words": 12,
+      "short": 100,
+      "gentle": 50,
+      "outside": 95,
+      "talk": 43,
+      "shuffled": 22
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 3,
+     "yes or no": [
+      100,
+      50
+     ],
+     "another picture": [
+      52,
+      26
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 0,
+      "continue": 32,
+      "words": 8,
+      "short": 100,
+      "gentle": 61,
+      "outside": 100,
+      "talk": 33,
+      "shuffled": 13
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    },
+    {
+     "seed": 4,
+     "yes or no": [
+      74,
+      68
+     ],
+     "another picture": [
+      48,
+      62
+     ],
+     "picks": 93,
+     "parts": {
+      "colour": 100,
+      "shape": 100,
+      "place": 100,
+      "all three": 100
+     },
+     "kept": {
+      "name": 50,
+      "continue": 32,
+      "words": 7,
+      "short": 100,
+      "gentle": 100,
+      "outside": 71,
+      "talk": 38,
+      "shuffled": 24
+     },
+     "sample": [
+      "A green bar at the top centre.",
+      "A green bar at the top centre."
+     ]
+    }
+   ]
+  },
+  "before": {
+   "name": 100,
+   "continue": 100,
+   "words": 58,
+   "short": 100,
+   "gentle": 100,
+   "outside": 100,
+   "talk": 62,
+   "shuffled": 6
+  }
  }
 }

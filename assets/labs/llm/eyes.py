@@ -13,6 +13,7 @@ It needs vision_language_model.py from the multimodal project next to it, and th
 import argparse
 import collections
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -22,6 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from chat import answer, as_rows, as_tokens, practice, talk
+from evaluate import obedience
 from model import DEVICE, Size, TinyLLM
 from tokenizer import Tokenizer
 from train import fit, loss_of
@@ -58,10 +60,11 @@ def rows_of(tok: Tokenizer, pairs: list[tuple[int, str, str]]) -> tuple[np.ndarr
 
 
 def train(seeing: Seeing, seen: np.ndarray, sets: list, replay: tuple | None, align: int, steps: int, rate: float,
-          point: Path | None = None, blind: bool = False, half: bool = False, batch: int = 32, every: int = 250) -> None:
+          point: Path | None = None, blind: bool = False, half: bool = False, batch: int = 32, every: int = 250,
+          seed: int = 0) -> None:
     """Stage one moves only the connector. Stage two moves everything, and every fourth batch is an ordinary chat."""
     def batches(step: int, everything: bool = True):
-        rng = np.random.default_rng((2, step))
+        rng = np.random.default_rng((2 + seed, step))
         if replay and everything and step % 4 == 3:       # no picture: so that it does not forget how to tell stories
             i = rng.integers(0, len(replay[0]), batch)
             return (torch.from_numpy(replay[0][i, :-1]).to(DEVICE), torch.from_numpy(replay[1][i, 1:]).to(DEVICE))
@@ -73,13 +76,15 @@ def train(seeing: Seeing, seen: np.ndarray, sets: list, replay: tuple | None, al
         picture = picture[order] * (0 if blind else 1)
         return torch.from_numpy(ids[i, :-1]).to(DEVICE), torch.from_numpy(targets[i, 1:]).to(DEVICE), picture
     extra = {"size": asdict(seeing.model.size)}
-    seeing.model.requires_grad_(False)
-    print("  aligning the connector, with the language model frozen:")
-    fit(seeing, lambda step: batches(step, False), align, 1e-3, point and point.with_suffix(".align.pt"), every=every,
-        half=half, extra=extra)
-    seeing.model.requires_grad_(True)
-    print("  training everything:")
-    fit(seeing, batches, steps, rate, point, every=every, half=half, extra=extra)
+    if align:
+        seeing.model.requires_grad_(False)
+        print("  aligning the connector, with the language model frozen:")
+        fit(seeing, lambda step: batches(step, False), align, 1e-3, point and point.with_suffix(".align.pt"), every=every,
+            half=half, extra=extra)
+        seeing.model.requires_grad_(True)
+    if steps:
+        print("  training everything:")
+        fit(seeing, batches, steps, rate, point, every=every, half=half, extra=extra)
 
 
 @torch.no_grad()
@@ -144,7 +149,21 @@ def report(seeing: Seeing, tok: Tokenizer, seen: np.ndarray, captions: list, ask
     print(f"finds the described picture among ten: {picks_the_picture(seeing, tok, seen, captions):.0f}%")
 
 
-def rehearse() -> None:
+def parts_right(said: list[str], truth: list[str]) -> dict[str, float]:
+    """Rehearsal only: the made-up descriptions are 'A <colour> <shape> at the <row> <column>.' Which parts are right?"""
+    form = re.compile(r"A (\w+) (\w+) at the (\w+ \w+)\.")
+    got = [(form.fullmatch(s), form.fullmatch(t)) for s, t in zip(said, truth)]
+    out = {name: 100 * float(np.mean([bool(s) and s.group(i) == t.group(i) for s, t in got]))
+           for i, name in enumerate(("colour", "shape", "place"), 1)}
+    return {**out, "all three": 100 * float(np.mean([a == b for a, b in zip(said, truth)]))}
+
+
+def lesson(seed: int = 0, align: int = 100, steps: int = 1000, replays: bool = True, blind: bool = False, fresh: bool = False):
+    """Rehearsal: the practice model learns to see made-up pictures. Returns it, and everything needed to test it.
+
+    The switches are the experiments of the page: no first stage (align=0), a connector only (steps=0), no ordinary
+    chat mixed in, pictures hidden, and a language model that never read a story.
+    """
     model, tok, talks, test, _, _, _ = practice()
     rng = np.random.default_rng(0)
     seen, captions, asked = made_up(900, rng)
@@ -153,13 +172,31 @@ def rehearse() -> None:
     asked = [(i, q.replace(" ?", "?").capitalize(), a.capitalize() + ".") for i, q, a in asked]
     held = 800                                            # the last hundred pictures are never trained on
     sets = [rows_of(tok, [c for c in captions if c[0] < held]), rows_of(tok, [q for q in asked if q[0] < held])]
-    replay = as_rows(tok, talks, model.size.context, rng)
+    replay = as_rows(tok, talks, model.size.context, rng) if replays else None
+    torch.manual_seed(seed)
+    if fresh:
+        model = TinyLLM(model.size).to(DEVICE)
     seeing = Seeing(model).to(DEVICE)
-    train(seeing, seen, sets, replay, 100, 1000, 4e-3, batch=16, every=500)
-    report(seeing, tok, seen, [c for c in captions if c[0] >= held], [q for q in asked if q[0] >= held])
+    train(seeing, seen, sets, replay, align, steps, 4e-3, blind=blind, batch=16, every=500, seed=seed)
+    if blind:
+        seen = np.zeros_like(seen)
+    return seeing.eval(), tok, seen, [c for c in captions if c[0] >= held], [q for q in asked if q[0] >= held], test
+
+
+def rehearse() -> None:
+    model, tok, _, test, _, _, _ = practice()
+    before = obedience(model, tok, test, limit=48)
+    seeing, tok, seen, captions, asked, test = lesson()
+    report(seeing, tok, seen, captions, asked)
+    said = describe(seeing, tok, torch.from_numpy(seen[[c[0] for c in captions]]))
+    print("descriptions of 100 pictures never trained on, parts that are right:",
+          ", ".join(f"{name} {share:.0f}%" for name, share in parts_right(said, [c[2] for c in captions]).items()))
     print("a picture never trained on:", captions[-1][2])
-    print("the model's description:   ", describe(seeing, tok, torch.from_numpy(seen[-1:]))[0])
-    print("and without a picture:     ", answer(model, tok, ["Who are you?"], 40, temperature=0)[0])
+    print("the model's description:   ", said[-1])
+    after = obedience(seeing.model, tok, test, limit=48)
+    print("what it still does without a picture, requests obeyed before and after:",
+          ", ".join(f"{kind} {np.mean(before[kind]) * 100:.0f} to {np.mean(after[kind]) * 100:.0f}" for kind in before))
+    print("you> Tell me a story about Mia.\nit> ", answer(seeing.model, tok, ["Tell me a story about Mia."], 48, temperature=0)[0])
 
 
 def main() -> None:

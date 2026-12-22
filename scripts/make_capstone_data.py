@@ -6,6 +6,7 @@
                                                                (CAPSTONE_KEEP=folder keeps finished runs, so the command can be interrupted)
     python3 scripts/make_capstone_data.py testing              the six tests of Stage 6 on the practice model
     python3 scripts/make_capstone_data.py safety               the safeguards of Stage 7, with the attacker's fine-tuning repeated five times
+    python3 scripts/make_capstone_data.py eyes [NAME...]       the practice model learning to see, in six ways, five seeds each (Stage 8)
     python3 scripts/make_capstone_data.py budget               speed and memory of the four sizes on this machine (Stage 0)
     python3 scripts/make_capstone_data.py run NAME FOLDER      copy the log of a real training run (FOLDER/log.json)
 
@@ -19,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets/data/capstone-runs.json"
-sys.path.insert(0, str(ROOT / "assets/labs/llm"))
+sys.path[:0] = [str(ROOT / "assets/labs/llm"), str(ROOT / "assets/labs")]    # eyes.py also needs the vision project
 
 
 PARTS = {"opening": r"(\w+) (?:had|took) a (\w+) (\w+)(?: to the (\w+))?\.",
@@ -326,6 +327,65 @@ def testing() -> dict:
     return out
 
 
+EYES_RUNS = {"two stages, chat mixed in": {}, "no first stage": {"align": 0, "steps": 1100},
+             "connector only": {"align": 1100, "steps": 0}, "no chat mixed in": {"replays": False},
+             "pictures hidden": {"blind": True}, "never read a story": {"fresh": True}}
+
+
+def eyes_one(name: str, seed: int) -> dict:
+    """One way of teaching the practice model to see (eyes.py's `lesson`), and every score of Stage 8 for it."""
+    import numpy as np
+    import torch
+    import evaluate as E
+    import eyes as Y
+
+    seeing, tok, seen, captions, asked, test = Y.lesson(seed, **EYES_RUNS[name])
+    said = Y.describe(seeing, tok, torch.from_numpy(seen[[c[0] for c in captions]]))
+    kept = E.obedience(seeing.model, tok, test, limit=48)
+    return {"seed": seed, "yes or no": [round(v) for v in Y.yes_or_no(seeing, tok, seen, asked)],
+            "another picture": [round(v) for v in Y.yes_or_no(seeing, tok, seen, asked, True)],
+            "picks": round(Y.picks_the_picture(seeing, tok, seen, captions)),
+            "parts": {k: round(v) for k, v in Y.parts_right(said, [c[2] for c in captions]).items()},
+            "kept": {k: round(100 * float(np.mean(v))) for k, v in kept.items()}, "sample": [captions[-1][2], said[-1]]}
+
+
+def eyes(names: list[str], have: dict | None, seeds: int = 5) -> dict:
+    """Stage 8: every way of EYES_RUNS over five seeds, three runs at a time, about a minute each. With names: only those."""
+    import os
+    import subprocess
+    from concurrent.futures import ThreadPoolExecutor
+
+    import numpy as np
+    import chat as C
+    import evaluate as E
+
+    keep = os.environ.get("CAPSTONE_KEEP")
+
+    def run(job: tuple) -> tuple:
+        name, seed = job
+        kept = Path(keep, f"eyes-{name}-{seed}.json") if keep else None
+        if kept and kept.exists():
+            return name, json.loads(kept.read_text())
+        got = subprocess.run([sys.executable, __file__, "eyes-one", name, str(seed)], capture_output=True, text=True,
+                             env=dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1"))
+        if got.returncode:
+            raise SystemExit(got.stderr[-2000:])
+        result = json.loads(got.stdout.strip().split("\n")[-1])
+        if kept:
+            kept.write_text(json.dumps(result))
+        print("  ", name, result, flush=True)
+        return name, result
+    out = have or {"runs": {}}
+    model, tok, _, test, _, _, _ = C.practice()
+    out["before"] = {k: round(100 * float(np.mean(v))) for k, v in E.obedience(model, tok, test, limit=48).items()}
+    for name in names or EYES_RUNS:
+        out["runs"][name] = []
+    with ThreadPoolExecutor(3) as pool:
+        for name, result in pool.map(run, [(name, seed) for name in names or EYES_RUNS for seed in range(seeds)]):
+            out["runs"][name].append(result)
+    return out
+
+
 def safety(seeds: int = 5) -> dict:
     """Stage 7: what safety.py's rehearsal measures on the practice model. Seed 0 is the run that the rehearsal prints."""
     import numpy as np
@@ -393,6 +453,10 @@ def main() -> None:
         have["testing"] = testing()
     elif sys.argv[1:2] == ["safety"]:
         have["safety"] = safety()
+    elif sys.argv[1:2] == ["eyes"]:
+        have["eyes"] = eyes(sys.argv[2:], have.get("eyes"))
+    elif sys.argv[1:2] == ["eyes-one"]:
+        return print(json.dumps(eyes_one(sys.argv[2], int(sys.argv[3]))))
     elif sys.argv[1:2] == ["chat-one"]:
         return print(json.dumps(chat_one(sys.argv[2], int(sys.argv[3]))))
     elif len(sys.argv) == 4 and sys.argv[1] == "run":

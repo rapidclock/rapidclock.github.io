@@ -5453,3 +5453,21 @@ ribeiro-2020:
   read: |-
     Figure 1 and Section 2 give the whole method in two pages. Table 1 is worth reading line by line for how simple the failing sentences are.
   tracks: [ai]
+kirkpatrick-2017:
+  title: "Overcoming catastrophic forgetting in neural networks"
+  authors: "Kirkpatrick, Pascanu, Rabinowitz, Veness, Desjardins, Rusu, Milan, Quan, Ramalho, Grabska-Barwinska, Hassabis, Clopath, Kumaran, Hadsell"
+  year: 2017
+  venue: "PNAS"
+  url: "https://arxiv.org/abs/1612.00796"
+  why: "Shows a network losing one task while it learns the next, and a first way of protecting the weights that the old task needs."
+  problem: |-
+    Train a network on task A and then on task B, and its skill at A can vanish. The weights that A relied on are simply reused for B. The effect had been known since 1989 under the name catastrophic forgetting. The standard way round it was to have the data of all tasks available at once and to mix them, which means storing and replaying everything the network has ever learned.
+  idea: |-
+    Not every weight matters equally for the old task. After training on A, estimate for each weight how much A depends on it (the paper uses the diagonal of the Fisher information, which needs only gradients). While training on B, tie each weight to its old value with a spring, and make the spring stiff where the weight mattered to A. The authors call this **elastic weight consolidation**.
+
+    On handwritten digits with the pixels shuffled differently for each task, plain training forgot the first task as it learned the next ones. Springs of equal stiffness on all weights protected the old task and prevented learning the new one. The weighted springs did both. The same method let one agent learn ten Atari games in sequence.
+  impact: |-
+    It restarted work on learning tasks one after another. For a language model with one old skill and one new one, the simple alternative that the paper describes is usually within reach: keep the old data and mix it in. That is what this capstone does. The paper's picture of the problem is the lasting part: forgetting happens because nothing in the new loss speaks for the old task.
+  read: |-
+    Section 2 explains the springs in about a page. Figure 2A carries the argument: test accuracy on the first task while two more are learned, for plain training, equal springs and weighted springs.
+  tracks: [ai]
