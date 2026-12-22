@@ -57,7 +57,7 @@ function draw(s, v) {
     const round = n.shape === "circle";
     const w = n.w || Math.max(58, String(n.label ?? id).length * 8.2 + 18);
     out.push({
-      k: "node", id, x: n.x, y: n.y, shape: round ? "circle" : "rect", r: n.r || 25, w, h: n.h || 32, label: n.label ?? id,
+      k: "node", id, x: n.x, y: n.y, shape: round ? "circle" : "rect", r: n.r || Math.max(25, String(n.label ?? id).length * 4.3 + 6), w, h: n.h || 32, label: n.label ?? id,
       sub: v.subs[id] ?? n.sub, state: v.marks[id] || (v.step?.at === id ? v.step.state || "active" : undefined),
     });
   }

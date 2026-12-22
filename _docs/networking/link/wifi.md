@@ -69,7 +69,7 @@ Now put one laptop in the corridor, at 6 Mbit/s, next to three at 600. The rule 
 
 ### Step 5: Those who cannot hear each other
 
-The whole scheme rests on listening. Put one laptop at the left end of a building, one at the right end, and the access point in the middle. Both hear the access point. They do not hear each other. So each thinks that the air is free, and they talk over one another. This is the **hidden node** problem. In the program, two devices that hear each other get about 45 Mbit/s each. The same two, when they do not, get PLACE, because they keep interrupting each other and one of them ends up waiting much longer than the other.
+The whole scheme rests on listening. Put one laptop at the left end of a building, one at the right end, and the access point in the middle. Both hear the access point. They do not hear each other. So each thinks that the air is free, and they talk over one another. This is the **hidden node** problem. In the program, two devices that hear each other get about 45 Mbit/s each. The same two, when they do not, get 48 and 29. A third of their turns are wasted, and luck decides who comes off worse.
 
 ### Step 6: Read a signal
 

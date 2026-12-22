@@ -115,4 +115,110 @@ export const SCENES = {
       { link: { "h~d": "warn", "d~sw": "warn" }, move: [["h", "u", "A+B+C"]], say: "Now cable 2 is pulled out. Within a second everything moves to cable 1. Slower, and nobody was disconnected. That is the main reason to do this." },
     ],
   },
+
+  /* NAT --------------------------------------------------------------- */
+  natout: {
+    group: "nat", label: "Two machines, one address", nodes: { laptop: { x: 80, y: 50, sub: "192.168.10.20" }, desk: { x: 80, y: 150, sub: "192.168.10.30" }, gw: { x: 360, y: 100, shape: "circle", r: 32, label: "gw", sub: "outside: 203.0.113.2" }, web: { x: 660, y: 100, sub: "192.0.2.80" } },
+    links: [["laptop", "gw"], ["desk", "gw"], ["gw", "web"]],
+    intro: "Both machines have private addresses. The office has a single public one. Both want to talk to web at the same time.",
+    steps: [
+      { move: [["laptop", "gw", "SYN"]], layers: [["from", "192.168.10.20 : 40000", "active"], ["to", "192.0.2.80 : 80"]], say: "The laptop sends its packet. If web got it like this, it would answer to 192.168.10.20, which no router on the internet can find." },
+      { at: "gw", layers: [["from", "203.0.113.2 : 40000", "active"], ["to", "192.0.2.80 : 80"]], table: { title: "gw's translation table", cols: 1, rows: [["192.168.10.20:40000 to 192.0.2.80:80    outside: port 40000", true]] }, say: "gw writes its own public address over the source, and makes a note of what it did." },
+      { move: [["gw", "web", "SYN"]], say: "web sees a machine called 203.0.113.2. It will never hear of the laptop." },
+      { move: [["desk", "gw", "SYN"]], layers: [["from", "192.168.10.30 : 40000", "active"], ["to", "192.0.2.80 : 80"]], say: "The desk happens to use the same port, 40000. If gw only changed the address, the two would look the same from outside." },
+      { at: "gw", layers: [["from", "203.0.113.2 : 31503", "active"], ["to", "192.0.2.80 : 80"]], table: { title: "gw's translation table", cols: 1, rows: [["192.168.10.20:40000 to 192.0.2.80:80    outside: port 40000"], ["192.168.10.30:40000 to 192.0.2.80:80    outside: port 31503", true]] }, say: "So it changes the port as well, to one that is free. The port is what tells them apart." },
+      { move: [["gw", "web", "SYN"]], say: "To web, these are two connections from one machine." },
+      { move: [["web", "gw", "SYN-ACK"]], layers: [["from", "192.0.2.80 : 80"], ["to", "203.0.113.2 : 31503", "active"]], say: "An answer arrives for port 31503. Whose is it?" },
+      { at: "gw", layers: [["from", "192.0.2.80 : 80"], ["to", "192.168.10.30 : 40000", "active"]], table: { title: "gw's translation table", cols: 1, rows: [["192.168.10.20:40000 to 192.0.2.80:80    outside: port 40000"], ["192.168.10.30:40000 to 192.0.2.80:80    outside: port 31503", true]] }, say: "The table says: the desk's. gw writes the original address and port back in." },
+      { move: [["gw", "desk", "SYN-ACK"]], mark: { desk: "done" }, say: "The desk receives an answer to exactly what it sent. Neither end knows that anything was changed." },
+    ],
+  },
+  natin: {
+    group: "nat", label: "Someone knocks from outside", nodes: { files: { x: 90, y: 100, sub: "192.168.20.5" }, gw: { x: 370, y: 100, shape: "circle", r: 32, label: "gw", sub: "outside: 203.0.113.2" }, far: { x: 660, y: 100, label: "a stranger", sub: "198.51.100.66" } },
+    links: [["files", "gw"], ["gw", "far"]],
+    intro: "Now a machine on the internet wants to reach the file server in the office.",
+    steps: [
+      { move: [["far", "gw", "SYN"]], layers: [["from", "198.51.100.66 : 5555"], ["to", "203.0.113.2 : 22", "active"]], say: "It can only address the office's public address. 192.168.20.5 means nothing out there." },
+      { at: "gw", state: "warn", table: { title: "gw's translation table", cols: 1, rows: [["nothing about 198.51.100.66"]] }, say: "gw looks for a note, and there is none, because nobody inside has talked to this machine. It does not know who the packet is for. It ends here." },
+      { at: "gw", table: { title: "gw's translation table", cols: 1, rows: [["outside port 2222   always to 192.168.20.5:22", true]] }, say: "Someone adds a fixed line: whatever arrives at port 2222 is for the file server's port 22. This is port forwarding." },
+      { move: [["far", "gw", "SYN"]], layers: [["from", "198.51.100.66 : 5556"], ["to", "203.0.113.2 : 2222", "active"]], say: "The stranger tries port 2222." },
+      { at: "gw", layers: [["from", "198.51.100.66 : 5556"], ["to", "192.168.20.5 : 22", "active"]], say: "This time the destination is rewritten, not the source." },
+      { move: [["gw", "files", "SYN"]], mark: { files: "done" }, say: "It works, and for everybody in the world. Whoever opens such a door has to guard what is behind it." },
+    ],
+  },
+  nattime: {
+    group: "nat", label: "Silence for too long", nodes: { laptop: { x: 90, y: 100, sub: "192.168.10.20" }, gw: { x: 370, y: 100, shape: "circle", r: 32, label: "gw", sub: "outside: 203.0.113.2" }, web: { x: 660, y: 100, label: "database", sub: "192.0.2.80" } },
+    links: [["laptop", "gw"], ["gw", "web"]],
+    intro: "A program on the laptop has an open connection to a database. It has just asked something, and now it goes quiet.",
+    steps: [
+      { at: "gw", table: { title: "gw's translation table", cols: 1, rows: [["192.168.10.20:40000 to 192.0.2.80:5432    last used: just now", true]] }, say: "gw has a note about this connection. Notes take up memory, so it deletes those that nobody uses." },
+      { at: "gw", state: "warn", table: { title: "gw's translation table", cols: 1, rows: [["(empty)"]] }, say: "Half an hour of silence. The note is deleted. Nobody is told. Both ends still believe that they are connected." },
+      { move: [["web", "gw", "data", "warn"]], say: "The database sends something. gw has no note, so the packet is dropped. The database repeats it for minutes, and then gives up." },
+      { at: "laptop", say: "The laptop waits for an answer that will never come. The cure is a small message every minute or so, a keepalive, which keeps the note fresh." },
+    ],
+  },
+  /* One to many ------------------------------------------------------- */
+  ...cast(),
+  /* BGP --------------------------------------------------------------- */
+  ...bgp(),
 };
+
+function cast() {
+  const nodes = { tv: { x: 90, y: 100, label: "camera", sub: "sends 5 Mbit/s" }, sw: { x: 250, y: 100, label: "switch" }, a: { x: 430, y: 40, label: "screen 1", sub: "watching" }, b: { x: 430, y: 100, label: "screen 2", sub: "watching" }, c: { x: 430, y: 165, label: "printer", sub: "not watching" }, r: { x: 610, y: 100, shape: "circle", label: "router" } };
+  const links = [["tv", "sw"], ["sw", "a"], ["sw", "b"], ["sw", "c"], ["sw", "r"]];
+  return {
+    unicast: { group: "cast", label: "Unicast: one copy for each", nodes, links, intro: "A camera has a picture, and two screens want it.", steps: [
+      { move: [["tv", "sw", "for 1"]], say: "The camera sends the picture to screen 1." },
+      { move: [["sw", "a", "for 1"]], mark: { a: "done" }, say: "It arrives." },
+      { move: [["tv", "sw", "for 2"]], say: "And then the same picture again, for screen 2." },
+      { move: [["sw", "b", "for 2"]], mark: { b: "done" }, say: "Two screens cost the camera 10 Mbit/s. Two hundred would cost it a gigabit. But everybody who does not want it is left in peace.", note: ["The camera sends", "10 Mbit/s"] },
+    ] },
+    broadcast: { group: "cast", label: "Broadcast: to everybody", nodes, links, intro: "The camera sends each picture once, to the address that means everyone.", steps: [
+      { move: [["tv", "sw", "for all"]], say: "One copy leaves the camera." },
+      { move: [["sw", "a", "for all"], ["sw", "b", "for all"], ["sw", "c", "for all"], ["sw", "r", "for all"]], mark: { a: "done", b: "done", c: "warn", r: "warn" }, say: "The switch copies it to everyone. The printer has to look at 5 Mbit/s of pictures that it does not want. The router receives them and passes nothing on.", note: ["The camera sends", "5 Mbit/s"] },
+    ] },
+    multicast: { group: "cast", label: "Multicast: to those who asked", nodes, links, intro: "The camera sends to a group address, 239.1.2.3. No machine has this address. It is the name of a channel.", steps: [
+      { move: [["a", "sw", "join"], ["b", "sw", "join"]], table: { title: "The switch's group table", cols: 1, rows: [["239.1.2.3    port of screen 1, port of screen 2", true]] }, say: "The screens say that they want this group. The message is called an IGMP report. A good switch listens in and takes notes." },
+      { move: [["tv", "sw", "239.1.2.3"]], say: "The camera sends one copy, and does not know who is listening." },
+      { move: [["sw", "a", "239.1.2.3"], ["sw", "b", "239.1.2.3"]], mark: { a: "done", b: "done" }, say: "The switch copies it only to the ports in its table. The printer gets nothing.", note: ["The camera sends", "5 Mbit/s"] },
+      { move: [["b", "sw", "leave"]], mark: { b: undefined }, table: { title: "The switch's group table", cols: 1, rows: [["239.1.2.3    port of screen 1", true]] }, say: "Screen 2 is switched off and leaves the group. The camera notices nothing." },
+    ] },
+    anycast: { group: "cast", label: "Anycast: to the nearest", nodes: { p: { x: 90, y: 60, label: "you", sub: "Lisbon" }, q: { x: 90, y: 150, label: "a friend", sub: "Tokyo" }, r1: { x: 280, y: 60, shape: "circle", label: "router" }, r2: { x: 280, y: 150, shape: "circle", label: "router" }, s1: { x: 580, y: 60, label: "server in Madrid", sub: "192.0.2.53", w: 140 }, s2: { x: 580, y: 150, label: "server in Osaka", sub: "192.0.2.53", w: 140 } },
+      links: [["p", "r1"], ["q", "r2"], ["r1", "s1"], ["r2", "s2"], ["r1", "r2"]], intro: "Two servers on two continents have the same address. That looks like a mistake and is done on purpose.", steps: [
+        { move: [["p", "r1", "to 192.0.2.53"]], say: "You send a question to 192.0.2.53." },
+        { move: [["r1", "s1", "to 192.0.2.53"]], mark: { s1: "done" }, say: "The router knows two ways to that address, and takes the shorter one: Madrid." },
+        { move: [["q", "r2", "to 192.0.2.53"]], say: "Your friend sends to the same address." },
+        { move: [["r2", "s2", "to 192.0.2.53"]], mark: { s2: "done" }, say: "Their router takes the shorter way as well, and that is Osaka. Neither of you had to know that there are two." },
+        { at: "s1", state: "warn", mark: { s1: "warn" }, link: { "r1~s1": "warn" }, say: "Madrid loses its power. Its router stops announcing the address." },
+        { move: [["p", "r1", "to 192.0.2.53"]], say: "You send again." },
+        { move: [["r1", "r2", "to 192.0.2.53"], ["r2", "s2", "to 192.0.2.53"]], say: "The packet goes to Osaka. Slower, and it works. This is how the root servers of DNS survive." },
+      ] },
+  };
+}
+
+function bgp() {
+  const nodes = { office: { x: 90, y: 110, label: "office 65001", w: 126 }, north: { x: 320, y: 45, label: "north 65010", w: 126 }, south: { x: 320, y: 180, label: "south 65020", w: 126 }, harbor: { x: 590, y: 110, label: "harbor 65030", w: 126 } };
+  const links = [["office", "north"], ["office", "south"], ["north", "harbor"], ["south", "harbor"], ["north", "south"]];
+  const T = (rows) => ({ title: "What office has heard about 192.0.2.80", cols: 1, rows });
+  return {
+    bgplearn: { group: "bgp", label: "An announcement spreads", nodes, links, intro: "Four organisations, each with its own network and its own number. harbor owns the addresses 192.0.2.0/24 and wants to be found.", steps: [
+      { move: [["harbor", "north", "192.0.2.0/24"], ["harbor", "south", "192.0.2.0/24"]], say: "harbor tells its neighbours: \"192.0.2.0/24 is reached through me. Path: 65030.\"" },
+      { move: [["north", "office", "192.0.2.0/24"], ["north", "south", "192.0.2.0/24"]], table: T([["192.0.2.0/24   path 65010 65030", true]]), say: "north puts its own number in front and passes it on: \"path: 65010 65030\"." },
+      { move: [["south", "office", "192.0.2.0/24"], ["south", "north", "192.0.2.0/24"]], table: T([["192.0.2.0/24   path 65010 65030", true], ["192.0.2.0/24   path 65020 65030"]]), say: "south does the same. office now knows two ways of the same length, and keeps both. With everything equal, a fixed rule decides: here, north." },
+      { at: "north", say: "north also hears about harbor from south, with the path 65020 65030. That is longer than its own direct one, so it stays a spare." },
+      { move: [["office", "north", "packet"], ["north", "harbor", "packet"]], mark: { harbor: "done" }, say: "Announcements travelled from right to left. Packets travel from left to right." },
+    ] },
+    bgpfail: { group: "bgp", label: "A cable breaks", nodes, links, intro: "office reaches harbor through north. Then an excavator cuts the cable between north and harbor.", steps: [
+      { link: { "north~harbor": "warn" }, at: "north", say: "north no longer hears harbor. Its best path is gone, and it takes the spare: through south." },
+      { move: [["north", "office", "new path"]], table: T([["192.0.2.0/24   path 65010 65020 65030"], ["192.0.2.0/24   path 65020 65030", true]]), say: "It tells office: \"path: 65010 65020 65030\". One longer than before, so for office, south is now better." },
+      { move: [["office", "south", "packet"], ["south", "harbor", "packet"]], mark: { harbor: "done" }, say: "Traffic moves over. In the lab it took a few seconds. On the real internet, with many networks in a chain, it can take minutes." },
+    ] },
+    bgphijack: { group: "bgp", label: "A false announcement", nodes, links, intro: "Everything works. Then somebody at south makes a typing mistake. Or it is not a mistake.", steps: [
+      { at: "south", state: "warn", say: "south announces: \"192.0.2.0/25 is reached through me. Path: 65020.\" That is the first half of harbor's block." },
+      { move: [["south", "office", "192.0.2.0/25"], ["south", "north", "192.0.2.0/25"]], table: T([["192.0.2.0/24   path 65010 65030"], ["192.0.2.0/25   path 65020", "warn"]]), say: "The neighbours believe it. BGP has no way of asking who owns an address." },
+      { at: "office", table: T([["192.0.2.0/24   path 65010 65030"], ["192.0.2.0/25   path 65020", "warn"]]), say: "Which line is used for 192.0.2.80? The longest prefix wins, and /25 is longer than /24. The path does not matter." },
+      { move: [["office", "south", "packet", "warn"]], mark: { south: "warn" }, say: "The traffic for harbor now ends at south, from everywhere in the world. harbor's own network looks perfectly healthy." },
+      { at: "office", state: "done", mark: { south: undefined }, table: T([["192.0.2.0/24   path 65010 65030", true], ["192.0.2.0/25   path 65020   RPKI: invalid", "muted"]]), say: "The cure is a signed list of who may announce what, called RPKI. A network that checks it throws the false announcement away." },
+    ] },
+  };
+}

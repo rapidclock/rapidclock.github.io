@@ -60,7 +60,9 @@ function setupViews() {
     const view = b.dataset.viewBtn;
     show(view);
     history.replaceState(null, "", view === "reference" ? "#reference" : location.pathname + location.search);
-    const top = bar.getBoundingClientRect().top + window.scrollY - 70;
+    // The bar is sticky, so once it is stuck its own position says nothing about where the view starts.
+    const shown = views.find((v) => !v.hidden);
+    const top = shown.getBoundingClientRect().top + window.scrollY - bar.offsetHeight - 82;
     if (window.scrollY > top) window.scrollTo({ top });
   }));
   show("learn");
