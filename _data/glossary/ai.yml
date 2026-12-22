@@ -452,6 +452,9 @@
   home: /ai/math/derivatives-and-gradients/
   auto: false
   definition: "The list of a function's slopes, one per input. It points in the direction that increases the output fastest."
+- term: "gradient accumulation"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Combining gradients from several small batches before updating the weights once."
 - term: "gradient boosting"
   also: ["gradient boostings"]
   home: /ai/ml/trees-and-forests/

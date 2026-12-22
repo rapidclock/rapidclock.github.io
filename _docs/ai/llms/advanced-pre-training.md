@@ -157,7 +157,9 @@ Before buying another device, count the bytes. Suppose you have 100 million para
 
 Now take the score tensor alone. Eight sequences of length 2,048, a vocabulary of 50,000 and two bytes per score cost `8 × 2,048 × 50,000 × 2 = 1,638,400,000` bytes if you materialise all the scores. A single temporary array can be larger than the entire training state. That explains a run that fits until it reaches the loss.
 
-Try halving the number of sequences per device and doubling the accumulation count. If peak memory drops a lot, inspect the arrays whose size depends on the batch. If memory runs out while creating Adam's averages, shrinking the batch will buy you much less. You can also compute the output projection and loss a chunk of positions at a time, releasing intermediates as you go.
+**Gradient accumulation** means adding up gradients from several small batches before making one update. Try processing those eight sequences in two groups of four. Keep the weights fixed between groups. If both groups have the same number of scored tokens, give each mean gradient half the weight. You still learn from all eight sequences in one update, but only four sequences’ scores need to fit in memory at once.
+
+Halving the group size and doubling the number of groups per update keeps the total batch size fixed. If peak memory drops a lot, inspect the arrays whose size depends on the batch. If memory runs out while creating Adam's averages, shrinking the batch will buy you much less. You can also compute the output projection and loss a chunk of positions at a time, releasing intermediates as you go.
 
 #### Choose what to keep on each machine
 
