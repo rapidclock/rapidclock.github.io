@@ -298,6 +298,85 @@ ring data, plus x^2 + y^2:      100%
 
 Every point ends up on the right side, and the street is 1.37 wide. Only 3 of the 40 points touch or cross the kerbs. Those three are the support vectors, and deleting any of the other 37 would leave the line where it is. On the ring, the best straight line reaches 69%, little better than labelling everything "ring". Add the single column `x² + y²` and the same training loop reaches 100%: the model did not change, the features did.
 
+## Training it in practice
+
+The fitting has one best answer. All the difficulty is in two settings, and an SVM with the wrong ones looks like an SVM that does not work.
+
+### It predicts the same class for everything
+
+Usually the features were not scaled. The RBF kernel measures distance, and a column in large units drowns the others. The authors of LIBSVM, the most used SVM library, tell beginners in their [practical guide](https://www.ee.columbia.edu/~sfchang/course/svia/papers/svm-practical-guide.pdf) to scale first. On one vehicle dataset they got 2% accuracy raw, 12% after scaling, and 88% once `C` and gamma were tuned as well.
+
+### Which `C`, and which gamma?
+
+`C` is the price of a violation. **Gamma** belongs to the RBF kernel and says how quickly similarity fades with distance. Small gamma: every point influences the whole plane, and the boundary is nearly straight. Large gamma: every point rules only its own neighbourhood.
+
+Nobody picks these by thought. Try values ten times apart, both at once, because they trade against each other. Two crescent-shaped classes that overlap:
+
+```text
+validation accuracy (support vectors, out of 150)
+            gamma=0.01    gamma=0.1     gamma=1       gamma=10      gamma=100
+   C=0.1     78% (150)    81% (120)    87% ( 96)    92% (150)    91% (150)
+   C=1       81% (110)    85% ( 67)    91% ( 49)    93% ( 81)    86% (143)
+   C=10      85% ( 68)    87% ( 52)    94% ( 34)    92% ( 69)    86% (141)
+   C=100     85% ( 58)    88% ( 62)    92% ( 35)    89% ( 55)    86% (141)
+```
+
+Read the number of support vectors as well as the accuracy. It is a free warning light. Near 150 of 150, the model needs every training point: either `C` is so small that nearly everything sits inside the street (top left), or gamma is so large that each point is an island (right-hand column). A good fit usually needs a modest share of the points.
+
+Notice how flat the middle is. Several cells are within two points of the best, and no finer search is worth much. Around 100 validation points separate 92% from 94% by one or two answers, so use cross-validation and take the *simplest* of the good cells: smaller gamma, smaller `C`.
+
+The last line of the program repeats a good cell with one feature in units 100 times smaller. Accuracy falls to 61% and every point becomes a support vector.
+
+### It has been training since yesterday
+
+Kernel SVMs compare all pairs of rows. Beyond some tens of thousands, train a *linear* SVM, tune on a sample of the rows, or switch to boosted trees.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Tune an RBF support vector machine the way practitioners do: scale, then a coarse grid."""
+import numpy as np
+
+def moons(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    y = np.where(np.arange(n) % 2 == 0, 1, -1)
+    t = rng.uniform(0, np.pi, n)
+    X = np.stack([np.cos(t) * y + (y < 0), np.sin(t) * y + 0.5 * (y < 0)], axis=1)
+    return X + rng.normal(0, 0.25, (n, 2)), y
+
+def rbf(A: np.ndarray, B: np.ndarray, gamma: float) -> np.ndarray:
+    return np.exp(-gamma * ((A[:, None] - B[None]) ** 2).sum(axis=2)) + 1      # + 1 stands in for the bias
+
+def fit(X: np.ndarray, y: np.ndarray, C: float, gamma: float, sweeps: int = 300) -> np.ndarray:
+    """One importance per training point, between 0 and C, improved one point at a time."""
+    K, a = rbf(X, X, gamma), np.zeros(len(X))
+    for _ in range(sweeps):
+        for i in range(len(X)):
+            a[i] = np.clip(a[i] + (1 - y[i] * (K[i] @ (a * y))) / K[i, i], 0, C)
+    return a
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    X, y = moons(150, rng)
+    X_val, y_val = moons(1000, rng)
+
+    def report(C: float, gamma: float, units: np.ndarray) -> str:
+        a = fit(X * units, y, C, gamma)
+        right = np.mean(np.sign(rbf(X_val * units, X * units, gamma) @ (a * y)) == y_val)
+        return f"{right:4.0%} ({np.sum(a > 0):3d})"
+
+    print("validation accuracy (support vectors, out of 150)")
+    print("            " + "".join(f"gamma={g:<8}" for g in (0.01, 0.1, 1, 10, 100)))
+    for C in (0.1, 1, 10, 100):
+        print(f"   C={C:<5}  " + "   ".join(report(C, g, np.ones(2)) for g in (0.01, 0.1, 1, 10, 100)))
+    print("C=1, gamma=10 again, with the second feature in units 100 times smaller:", report(1, 10, np.array([1, 100])))
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
 ## Where it shows up
 
 - **scikit-learn's `SVC` and LIBSVM** remain standard for small tabular, text-classification and bioinformatics problems.

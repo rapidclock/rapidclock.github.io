@@ -53,7 +53,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 49 pages, about 18 hours of reading, in sidebar order."
+    blurb: "All 50 pages, about 18 hours of reading, in sidebar order."
     pages: all
   - id: vision
     title: "Side quest: vision"

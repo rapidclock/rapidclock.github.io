@@ -11,6 +11,7 @@ next:
 papers:
   - kingma-2014
   - srivastava-2014
+  - wightman-2021
 ---
 
 ## The problem
@@ -372,6 +373,123 @@ for x, y in loader:                      # mini-batches
     loss.backward()                      # backpropagation
     optimizer.step()                     # update
 ```
+
+## Training it in practice
+
+A bug in ordinary code stops the program. A bug in training code gives you a slightly worse model and no message. So experienced people do not stare at the loss and guess. They read a few numbers that a healthy network is known to have, much as a doctor takes a pulse.
+
+### Four numbers to print
+
+- **The first loss.** Before any training, a classifier should know nothing. With `k` classes that means a loss of `log(k)`: 0.69 for two, 2.30 for ten. Far above that, the network starts out confidently wrong.
+- **The relative update.** The size of one step divided by the size of the weights it changes. A long-standing rule of thumb is about 0.001, and anything from 0.0001 to 0.01 is ordinary. At 0.1 each step rewrites a tenth of the layer.
+- **The loss after a while**, compared with the first.
+- **The share of dead neurons**, which output 0 for every example.
+
+The program trains one healthy network and five with something wrong:
+
+```text
+                            first loss   first update   last loss   dead neurons
+healthy                           0.70        6.3e-03        0.00             8%
+rate 1000x too low                0.70        6.3e-06        0.60            12%
+rate 30x too high                 0.70        1.9e-01        0.72           100%
+starting weights too big         40.70        1.7e-01        0.00            42%
+one layer dead                    0.69        0.0e+00        0.69           100%
+labels out of step                0.69        4.7e-03        0.66             8%
+```
+
+Cover the names and try to diagnose each row. "Labels out of step" is the nasty one. The vital signs are perfect and the loss hardly falls, because the labels were shuffled and there is nothing to learn. Healthy numbers with no progress mean: **look at the data**. Print ten examples exactly as the network receives them, next to their labels.
+
+### From symptom to cause
+
+| What you see | Usual cause | What to do |
+| --- | --- | --- |
+| Loss becomes `nan` | Rate too high, or a `log(0)` or a division by 0 | Divide the rate by 10. Compute the loss from logits, not from probabilities |
+| Loss stuck at `log(k)` | Labels or inputs wrong, dead layer, rate far too low | Overfit eight examples. Print a batch |
+| Loss falls, then jumps up now and then | A rare batch with a huge gradient | Clip the gradient's length. Look at that batch |
+| Loss falls, then sits still | Rate too high to settle | Lower the rate over the last part of training |
+| Training loss is *above* validation loss | Dropout is on only in training, or the validation set is easy | Often harmless. Measure both with dropout off |
+| Validation is excellent on day one | The answer leaked into the inputs | Split the data by person, by date or by document |
+| Good in testing, poor in use | Real inputs are prepared differently | Send one real input through both paths and compare the numbers |
+
+### Finding the learning rate
+
+Do short runs with rates ten times apart, from far too small to one that blows up. Then go three to ten times below the one that blew up and refine there. Always include a rate that fails. If the best one is at the edge of your range, you have not found it.
+
+Search the learning rate first and alone, then weight decay and the rest. When you search several settings at once, draw them at random. A grid of 3 × 3 tries only three learning rates, and nine random draws try nine.
+
+### Do not believe one run
+
+Change nothing but the random seed and the result moves. Before celebrating a gain of 0.5%, train the *old* version three times and see how far apart those runs land. {% include paper.html id="wightman-2021" compact=true %} shows how much can hide in "details" as well: a network from 2015 went from 75.3% to 80.4% on ImageNet with no change to its layers, only to how it was trained. If you compare your new model with an old one, train the old one with the new recipe too.
+
+What the *shape* of the network should be is the next page, [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/).
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Read a network's vital signs: train one healthy network and five sick ones."""
+import numpy as np
+
+def spirals(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    t, arm = rng.uniform(0.5, 3.5, n), rng.integers(0, 2, n)
+    angle = t * 2 + arm * np.pi
+    return np.stack([t * np.cos(angle), t * np.sin(angle)], axis=1) / 2 + rng.normal(0, 0.05, (n, 2)), arm
+
+def loss_of(z: np.ndarray, y: np.ndarray) -> float:
+    return float(np.mean(np.logaddexp(0, z) - y * z))
+
+def vital_signs(X: np.ndarray, y: np.ndarray, rate: float = 0.1, spread: float = 1.0,
+                steps: int = 4000, dead_layer: bool = False) -> list[float]:
+    rng = np.random.default_rng(1)
+    sizes = [2, 64, 64, 64, 1]
+    W = [rng.normal(0, spread * np.sqrt(2 / a), (a, b)) for a, b in zip(sizes, sizes[1:])]
+    B = [np.zeros(b) for b in sizes[1:]]
+    if dead_layer:
+        B[1] -= 50                                          # what one huge step can leave behind
+    for step in range(steps + 1):
+        rows = rng.integers(0, len(X), 32)
+        acts = [X[rows]]
+        for w, b in zip(W[:-1], B[:-1]):
+            acts.append(np.maximum(0, acts[-1] @ w + b))
+        z = (acts[-1] @ W[-1] + B[-1])[:, 0]
+        blame, moves = ((1 / (1 + np.exp(-z)) - y[rows]) / 32)[:, None], []
+        for i in reversed(range(4)):
+            grad, grad_b = acts[i].T @ blame, blame.sum(axis=0)
+            blame = (blame @ W[i].T) * (acts[i] > 0)
+            moves.append(rate * np.linalg.norm(grad) / np.linalg.norm(W[i]))
+            W[i] -= rate * grad
+            B[i] -= rate * grad_b
+        if step == 0:
+            first, update = loss_of(z, y[rows]), np.median(moves)     # change in a typical layer, relative to its weights
+    h = X
+    dead = 0.0
+    for w, b in zip(W[:-1], B[:-1]):
+        h = np.maximum(0, h @ w + b)
+        dead = max(dead, np.mean(h.max(axis=0) <= 0))        # neurons that are 0 for every example
+    return [first, update, loss_of((h @ W[-1] + B[-1])[:, 0], y), dead]
+
+def main() -> None:
+    np.seterr(all="ignore")
+    rng = np.random.default_rng(0)
+    X, y = spirals(400, rng)
+    cases = {
+        "healthy": {},
+        "rate 1000x too low": {"rate": 0.0001},
+        "rate 30x too high": {"rate": 3.0},
+        "starting weights too big": {"spread": 4.0},
+        "one layer dead": {"dead_layer": True},
+        "labels out of step": {"y": rng.permutation(y)},
+    }
+    print("                            first loss   first update   last loss   dead neurons")
+    for name, change in cases.items():
+        first, update, last, dead = vital_signs(**{"X": X, "y": y, **change})
+        print(f"{name:27s} {first:10.2f}   {update:12.1e}   {last:9.2f}   {dead:12.0%}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

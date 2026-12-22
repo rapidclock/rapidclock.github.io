@@ -270,6 +270,91 @@ mean squared error: 0.0656
 
 Gradient descent and the exact solver land on the same weights, which is the point of the comparison: the loop is not approximating some other answer, it is walking to the bottom of the same bowl. Read the weights as prices. A size weight of 1.426 means each extra 10 m² adds about 143 euros a month, and a rooms weight of 0.734 means each extra room adds about 73. A mean squared error of 0.0656 is in hundreds of euros squared, so a typical miss is about √0.0656 ≈ 0.26 hundred, or 26 euros.
 
+## Training it in practice
+
+The bowl has one lowest point, so nothing can go wrong in the fitting. What goes wrong is that the lowest point is not where you wanted it.
+
+### The weights change every time you retrain
+
+This month a room is worth €150. Next month, with a few new rows, it is worth minus €40. The predictions hardly moved. What happened?
+
+Size and rooms rise together, so many different splits of the credit between them fit almost equally well. The bowl has a long flat valley, and a few new rows slide the lowest point along it. Practitioners call these **correlated features**. The program below refits the model on 500 different samples of 20 flats, where a room is really worth €70:
+
+```text
+1. Refit on 500 different samples of 20 flats
+   lam=   0: weight on rooms  0.69 +/- 1.28, error on new flats 0.75
+   lam=   1: weight on rooms  0.65 +/- 0.31, error on new flats 0.71
+   lam=  10: weight on rooms  0.58 +/- 0.05, error on new flats 0.82
+   lam= 100: weight on rooms  0.31 +/- 0.04, error on new flats 4.16
+   lam=1000: weight on rooms  0.05 +/- 0.01, error on new flats 11.18
+```
+
+With no penalty the weight on rooms is right on average and useless in any single fit: 0.69, give or take 1.28. A ridge penalty of 1 cuts that spread to a quarter *and* lowers the error. At 100 the penalty is so strong that it pulls the weights away from the truth.
+
+So put a small ridge penalty on by default. Choose its strength by trying values ten times apart and keeping the best on validation data. Standardise the features first, or the penalty will fall mostly on whichever feature has the smallest units. And if you need to *explain* a weight, drop one of two features that say the same thing, or report them together.
+
+### A few rows drag the whole line
+
+One rent in twenty typed with an extra zero:
+
+```text
+2. One rent typed with an extra zero
+   squared error: 70 m^2 with 3 rooms costs  2811 euros
+   Huber        : 70 m^2 with 3 rooms costs  1403 euros
+```
+
+Squared error makes that one mistake count for more than all the other flats together. Look at the data first: sort by the largest errors and read the top twenty rows. Fix what is a typo. For what is genuine but extreme, use a loss that stops squaring beyond some distance. The **Huber loss** does this, and in the gradient it is one line: clip each error at a limit. If the quantity spans several powers of ten, such as prices or incomes, predict its logarithm.
+
+### The loss grows or turns into `nan`
+
+The learning rate is too high for the steepest direction of the bowl. The usual cause is a feature that was never rescaled. Rescale it first, and only then lower the rate.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Two ways a linear model goes wrong on real data, and the usual repairs."""
+import numpy as np
+
+def flats(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    size = rng.uniform(3, 10, n)
+    rooms = size / 2.2 + rng.normal(0, 0.15, n)          # rooms nearly follow from size
+    return np.stack([size, rooms], axis=1), 1.4 * size + 0.7 * rooms + 1.7 + rng.normal(0, 0.8, n)
+
+def ridge(X: np.ndarray, y: np.ndarray, lam: float) -> tuple[np.ndarray, float]:
+    """Least squares plus lam * (size of the weights squared). The bias is not penalised."""
+    A, t = X - X.mean(axis=0), y - y.mean()
+    w = np.linalg.solve(A.T @ A + lam * np.eye(X.shape[1]), A.T @ t)
+    return w, y.mean() - X.mean(axis=0) @ w
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    X_new, y_new = flats(5000, rng)
+    samples = [flats(20, rng) for _ in range(500)]
+    print("1. Refit on 500 different samples of 20 flats")
+    for lam in (0, 1, 10, 100, 1000):
+        fits = [ridge(X, y, lam) for X, y in samples]
+        rooms = np.array([w[1] for w, _ in fits])
+        error = np.mean([np.mean((X_new @ w + b - y_new) ** 2) for w, b in fits])
+        print(f"   lam={lam:4d}: weight on rooms {rooms.mean():5.2f} +/- {rooms.std():4.2f}, error on new flats {error:.2f}")
+
+    print("2. One rent typed with an extra zero")
+    X, y = flats(20, rng)
+    y[3] *= 10
+    for name, limit in (("squared error", np.inf), ("Huber", 1.0)):
+        w, b = np.zeros(2), y.mean()
+        for _ in range(50_000):
+            pull = np.clip(X @ w + b - y, -limit, limit)  # Huber: no flat pulls harder than the limit
+            w -= 0.01 * X.T @ pull / len(y)
+            b -= 0.01 * pull.mean()
+        print(f"   {name:13s}: 70 m^2 with 3 rooms costs {100 * (w @ [7, 3] + b):5.0f} euros")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
 ## Where it shows up
 
 - **Forecasting and pricing** baselines everywhere; always try it first.

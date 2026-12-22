@@ -485,6 +485,41 @@ The network learns quickly: by epoch 10 it barely makes mistakes on this two-sen
 
 The table is the warning. It measures, for a fresh network, how much a nudge to the memory at step 1 still changes the memory at step 10, 25 and 50. With small weights the effect is 0.0002 after ten steps and 10⁻²⁵ after fifty: gone. With carefully scaled weights it lasts longer but still fades. Carrying 90% of the memory forward unchanged at each step keeps 14% after fifty steps. The last line is the whole problem in one sum: anything multiplied by itself fifty times either vanishes or explodes.
 
+## Training it in practice
+
+Recurrent networks have a reputation for being fussy. Here is what that looks like, measured with this page's program. The test: after "the cat sat on the" and "the dog sat on the", does it finish both sentences correctly? Each setting was trained from six different random starts.
+
+| What was changed | Biggest gradient seen | Right, out of 6 |
+| --- | --- | --- |
+| Clip at 5 (the program as it is) | 149 | 4 |
+| No clipping | 172 | 3 |
+| Clip at 1 | 37 | 6 |
+| No clipping, rate 0.05 | 3,100 | 0 |
+
+### The loss is fine, then leaps
+
+That is an exploding gradient. Clipping is not optional for a recurrent network, and as the table shows, the limit matters. Choose it by looking: print the gradient's length for a few hundred steps, and clip a little above the typical value. A limit that is never reached does nothing, and one that is always reached is only a strange learning rate.
+
+The program clips each entry separately because that is one short line. The better habit is to clip the *whole* gradient's length, which shortens the step and keeps its direction.
+
+### It works for some seeds and not for others
+
+Four of six is a coin with a good day. If you had trained once, you would have reported success or failure by luck. Run several seeds before you conclude that a change helped. An unstable result usually means the learning rate is too high or the clip too loose, and the fix is there, not in a lucky seed.
+
+Starting weights for the loop matter too, because that matrix is multiplied by itself once per step. An **orthogonal** matrix, which turns vectors and does not stretch them, is the standard choice, and is what many libraries use by default. A related trick that works with ReLU is to start from "copy the memory unchanged", the identity matrix ([Le and others, 2015](https://arxiv.org/abs/1504.00941)).
+
+### It cannot learn anything far back
+
+Text is long, so nobody runs backpropagation over all of it. The sequence is cut into **windows**. The memory is carried from one window to the next, but the blame is not. This is **truncated backpropagation through time**. It has a cost:
+
+| Window, in characters | 24 | 12 | 6 |
+| --- | --- | --- | --- |
+| Right, out of 6 (clip at 1) | 6 | 1 | 1 |
+
+"Cat" comes 15 characters before "mat". With a window of 12, no gradient ever connects the two, so the network is never told to remember the animal. The loss still looks respectable, since only one character per sentence is hard to guess.
+
+So the window must be longer than the longest link you need. If that makes the gradient fade, you have reached the limit of the plain recurrent network, and the next page is the answer.
+
 ## Where it shows up
 
 - **Historically everywhere:** text prediction, speech recognition and handwriting recognition were RNN territory from about 2013 to 2018.

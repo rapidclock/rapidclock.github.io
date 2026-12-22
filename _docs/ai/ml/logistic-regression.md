@@ -10,6 +10,8 @@ next:
   - /ai/ml/support-vector-machines/
   - /ai/ml/evaluating-models/
   - /ai/neural-networks/perceptron-to-mlp/
+papers:
+  - goorbergh-2022
 ---
 
 ## The problem
@@ -287,6 +289,88 @@ study 8h, sleep 6h: P(pass)=1.00
 ```
 
 The first loss is 0.693, which is ln 2: with every weight at zero, the model says 50% for everyone, and −ln 0.5 = 0.693. By step 100 the boundary has found the gap, and by step 20,000 the loss is 0.119 with every student classified correctly. Read the weights as evidence: each hour of study adds 1.59 to the log-odds of passing and each hour of sleep adds 1.43, against a starting deficit of 14.66. Studying 5 hours and sleeping 6 gives `z = 1.59 × 5 + 1.43 × 6 − 14.66 ≈ 1.9`, and `sigmoid(1.9) ≈ 0.87`.
+
+## Training it in practice
+
+### The weights never settle
+
+The loss keeps creeping down, the weights keep growing, and a tool may warn that the fit "did not converge". Your classes can be separated perfectly, at least in the training data, so more confidence always lowers the loss:
+
+```text
+1. Two classes with a clean gap between them
+   decay  0.0: weight after 100, 10,000 and 100,000 steps: 3.4 7.8 10.1
+   decay 0.01: weight after 100, 10,000 and 100,000 steps: 2.8 2.9 2.9
+```
+
+A little weight decay gives the loss a lowest point again. This is why scikit-learn applies a penalty unless you turn it off. If it happens with one feature that is suspiciously good, check whether that feature gives the answer away: a "date refunded" column will predict refunds perfectly.
+
+### One class is rare
+
+Two per cent of payments are fraud. You train, and the model catches 15% of it. The common reflex is to **balance** the classes: copy the rare rows until both are equally frequent, or invent new ones. It seems to work. Compare it with doing nothing except lowering the threshold:
+
+```text
+2. Fraud is 2.0% of new payments
+   plain    flag above  0.5: catches 15% of fraud, 64% of flags are right, average probability 2.0%
+   balanced flag above  0.5: catches 83% of fraud,  9% of flags are right, average probability 24.4%
+   plain    flag above 0.02: catches 83% of fraud,  9% of flags are right, average probability 2.0%
+```
+
+The last two rows catch the same fraud with the same share of false alarms. Balancing did not teach the model anything. It moved the threshold for you, and broke something on the way: the balanced model believes that 24% of payments are fraudulent, when 2% are. {% include paper.html id="goorbergh-2022" compact=true %} found the same on medical data, for several balancing methods.
+
+So train on the data as it is and choose the threshold from the costs. If missing a fraud costs 50 times as much as a false alarm, flag anything above about 1 in 50. Balancing is still useful when there is so much data that you *want* to drop common rows to save time. Then correct the bias afterwards. Whatever you do, do not judge the result by accuracy: "never fraud" scores 98% ([Evaluating Models](/ai/ml/evaluating-models/)).
+
+### The probabilities are off
+
+Group the predictions: of all the cases given about 80%, did 80% happen? If not, a second, tiny logistic regression from the model's score to the true label, fitted on held-out data, repairs it. Plain logistic regression seldom needs this. Boosted trees, SVMs and neural networks often do.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Weights that never stop growing, and rare classes: resample, or move the threshold?"""
+import numpy as np
+
+def sigmoid(z: np.ndarray) -> np.ndarray:
+    return 1 / (1 + np.exp(-z))
+
+def fit(X: np.ndarray, y: np.ndarray, decay: float = 0.0, steps: int = 3000, lr: float = 0.5) -> np.ndarray:
+    """The last weight is the bias; it is not decayed."""
+    A, w = np.column_stack([X, np.ones(len(X))]), np.zeros(X.shape[1] + 1)
+    keep = np.append(np.ones(X.shape[1]), 0)
+    for _ in range(steps):
+        w -= lr * (A.T @ (sigmoid(A @ w) - y) / len(y) + decay * keep * w)
+    return w
+
+def predict(X: np.ndarray, w: np.ndarray) -> np.ndarray:
+    return sigmoid(X @ w[:-1] + w[-1])
+
+def main() -> None:
+    X, y = np.array([[-2.0], [-1], [1], [2]]), np.array([0, 0, 1, 1])
+    print("1. Two classes with a clean gap between them")
+    for decay in (0.0, 0.01):
+        print(f"   decay {decay:4}: weight after 100, 10,000 and 100,000 steps:",
+              *(f"{fit(X, y, decay, steps)[0]:.1f}" for steps in (100, 10_000, 100_000)))
+
+    rng = np.random.default_rng(0)
+    def payments(n: int) -> tuple[np.ndarray, np.ndarray]:
+        y = (rng.random(n) < 0.02).astype(int)            # 2% are fraud
+        return rng.normal(0, 1, (n, 2)) + y[:, None] * np.array([1.6, 1.2]), y
+    X, y = payments(20_000)
+    X_new, y_new = payments(50_000)
+    copies = np.concatenate([np.flatnonzero(y == 0), rng.choice(np.flatnonzero(y == 1), (y == 0).sum())])
+    plain, balanced = fit(X, y), fit(X[copies], y[copies])
+    print(f"2. Fraud is {y_new.mean():.1%} of new payments")
+    for name, w, threshold in (("plain", plain, 0.5), ("balanced", balanced, 0.5), ("plain", plain, 0.02)):
+        p = predict(X_new, w)
+        flagged = p > threshold
+        print(f"   {name:8s} flag above {threshold:4}: catches {flagged[y_new == 1].mean():3.0%} of fraud, "
+              f"{y_new[flagged].mean():3.0%} of flags are right, average probability {p.mean():.1%}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

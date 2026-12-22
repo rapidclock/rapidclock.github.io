@@ -11,6 +11,7 @@ papers:
   - he-2015
   - krizhevsky-2012
   - lecun-1998
+  - wu-2021
 ---
 
 ## The problem
@@ -297,6 +298,120 @@ fully connected: 9,633,792 weights; 3x3 convolution: 1,728 weights
 ```
 
 The vertical-edge filter responds with 3 exactly where the dark-to-light edge sits and 0 on the flat regions either side: it has found the edge. Max pooling keeps the 3s and halves each side of the map. Move the edge one pixel and the 3s move one place with it, because the same filter is applied at every position. The last line is the case for convolution: connecting a 224 × 224 colour image to just 64 neurons takes 9.6 million weights, while 64 filters of size 3 × 3 (across the three colour channels) take 1,728, and those weights work wherever the pattern appears.
+
+## Training it in practice
+
+### Do not start from nothing
+
+You have 800 photographs of roof damage. A network trained from random weights on 800 images memorises them. So almost nobody does that. Start from a network trained on millions of general photographs: its early filters already find edges and textures, and those are the same on a roof. This is **transfer learning**.
+
+The usual order: replace the last layer with one for your classes, and train only that for a few epochs. Then unfreeze the rest and continue with a rate about ten times lower. The new layer starts random and sends large, meaningless gradients, which would wreck the good filters if everything trained at once. Prepare your images exactly as the original training did, with the same size and the same scaling of colours. Getting that wrong gives no error, only worse results.
+
+### It works on your photographs and fails on theirs
+
+Training images tend to be tidy and centred. Users' images are not. **Augmentation** alters each image a little at every step, so the network never sees the same one twice. But each kind of alteration is a *claim*: "this change does not alter the answer". The program trains on 80 centred images of four shapes, two of them arrows pointing left and right, and tests on shapes placed anywhere:
+
+```text
+80 centred training images, 5 runs    all shapes   arrows only
+no augmentation                             42%           48%
+shifted                                     79%           69%
+shifted and mirrored                        69%           49%
+```
+
+Shifting is a true claim here and nearly doubles the accuracy. Mirroring is false for arrows. It turns "left" into "right" and keeps the label, and the arrows drop to a coin flip. Mirroring is fine for cats, wrong for text, and a real question for X-rays, since the heart is on the left. Look at twenty altered images before you train. If you cannot name the class, neither can the network.
+
+### Good in training, broken at prediction time
+
+Suspect **batch normalisation**. In training it scales each image using the average of its *batch*. At prediction time it uses averages stored up along the way. If the two differ, so do the answers. {% include paper.html id="wu-2021" compact=true %} collects the ways this happens. The common ones:
+
+- You forgot to switch the network to evaluation mode, so one image's result depends on its neighbours in the batch.
+- The batches were tiny, 2 or 4 because the images were large, so the averages are mostly noise. Use group normalisation, which looks at one image at a time.
+- You fine-tuned on new data with old stored averages. Freeze them, or recompute them on the new data.
+
+### Then the ordinary dials
+
+Use a standard network (a ResNet is still a fine default), the largest image size you can afford, and a learning rate that falls smoothly to zero. Longer training with stronger augmentation usually beats a fancier network. [Training in Practice](/ai/neural-networks/training-in-practice/) covers the learning-rate search.
+
+<details class="check" markdown="1">
+<summary>The program behind these numbers</summary>
+
+```python
+"""Augmentation is a claim about the world. Test a true one and a false one."""
+import numpy as np
+
+SHAPES = [[".#...", "..#..", "...#.", "..#..", ".#..."],          # points right
+          ["...#.", "..#..", ".#...", "..#..", "...#."],          # points left
+          ["..#..", "..#..", "#####", "..#..", "..#.."],          # plus
+          ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"]]          # cross
+PATTERNS = np.array([[[c == "#" for c in row] for row in s] for s in SHAPES], dtype=float)
+SIZE = 10                                                          # images are 10 x 10
+
+def images(n: int, centred: bool, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    X, y = rng.normal(0, 0.3, (n, SIZE, SIZE)), np.arange(n) % 4
+    for image, label in zip(X, y):
+        r, c = rng.integers(2, 4, 2) if centred else rng.integers(0, SIZE - 4, 2)
+        image[r:r + 5, c:c + 5] += PATTERNS[label]
+    return X, y
+
+def shift(X: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    return np.array([np.roll(x, rng.integers(-2, 3, 2), axis=(0, 1)) for x in X])
+
+def mirror(X: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    return np.where(rng.random((len(X), 1, 1)) < 0.5, X[:, :, ::-1], X)
+
+class SmallCNN:
+    """12 filters of 5 x 5, ReLU, the maximum in each cell of a 2 x 2 grid, then a linear layer."""
+
+    def __init__(self, rng: np.random.Generator) -> None:
+        self.p = [rng.normal(0, 0.2, (25, 12)), np.zeros(12), rng.normal(0, 0.1, (48, 4)), np.zeros(4)]
+
+    def forward(self, X: np.ndarray) -> np.ndarray:
+        windows = np.lib.stride_tricks.sliding_window_view(X, (5, 5), axis=(1, 2))
+        self.patches = windows.reshape(len(X), 36, 25)             # every 5 x 5 patch as a row
+        self.maps = np.maximum(0, self.patches @ self.p[0] + self.p[1])
+        grid = self.maps.reshape(len(X), 2, 3, 2, 3, 12)
+        self.pooled = grid.max(axis=(2, 4)).reshape(len(X), 48)
+        self.winner = (grid == grid.max(axis=(2, 4), keepdims=True)) & (grid > 0)
+        z = self.pooled @ self.p[2] + self.p[3]
+        e = np.exp(z - z.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
+
+    def gradients(self, X: np.ndarray, y: np.ndarray) -> list[np.ndarray]:
+        blame = (self.forward(X) - np.eye(4)[y]) / len(y)
+        back = (blame @ self.p[2].T).reshape(len(y), 2, 1, 2, 1, 12)
+        at_maps = (back * self.winner).reshape(len(y), 36, 12)
+        return [np.einsum("npi,npf->if", self.patches, at_maps), at_maps.sum(axis=(0, 1)),
+                self.pooled.T @ blame, blame.sum(axis=0)]
+
+def train(X: np.ndarray, y: np.ndarray, changes: list, seed: int, steps: int = 600) -> SmallCNN:
+    rng = np.random.default_rng(seed)
+    net = SmallCNN(rng)
+    m, v = [np.zeros_like(p) for p in net.p], [np.zeros_like(p) for p in net.p]
+    for t in range(1, steps + 1):
+        rows = rng.integers(0, len(X), 32)
+        batch = X[rows]
+        for change in changes:
+            batch = change(batch, rng)                             # new altered copies at every step
+        for k, g in enumerate(net.gradients(batch, y[rows])):
+            m[k], v[k] = 0.9 * m[k] + 0.1 * g, 0.999 * v[k] + 0.001 * g * g
+            net.p[k] -= 0.01 * (m[k] / (1 - 0.9 ** t)) / (np.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8)
+    return net
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    X, y = images(80, True, rng)                                   # tidy photographs, shape in the middle
+    X_new, y_new = images(2000, False, rng)                        # users put it anywhere
+    arrows = y_new < 2
+    print("80 centred training images, 5 runs    all shapes   arrows only")
+    for name, changes in (("no augmentation", []), ("shifted", [shift]), ("shifted and mirrored", [shift, mirror])):
+        right = np.array([train(X, y, changes, seed).forward(X_new).argmax(axis=1) == y_new for seed in range(5)])
+        print(f"{name:36s} {right.mean():10.0%} {right[:, arrows].mean():13.0%}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
 
 ## Where it shows up
 

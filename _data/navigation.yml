@@ -253,6 +253,8 @@
       url: /ai/neural-networks/backpropagation/
     - title: Training in Practice
       url: /ai/neural-networks/training-in-practice/
+    - title: Choosing the Layers
+      url: /ai/neural-networks/choosing-layers/
     - title: Convolutional Networks
       url: /ai/neural-networks/convolutional-networks/
     - title: Embeddings

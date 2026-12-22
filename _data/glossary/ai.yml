@@ -278,6 +278,10 @@
 - term: "data parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Processing different examples on copies of a model and combining their gradients for a shared update."
+- term: "dead neuron"
+  also: ["dead neurons", "dead unit", "dead units"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A ReLU neuron whose weighted sum is negative for every input. Its output and slope are always 0, so training cannot revive it."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -295,6 +299,10 @@
   also: ["deduplications"]
   home: /ai/llms/training-data/
   definition: "Removing repeated documents from a dataset."
+- term: "depth"
+  home: /ai/neural-networks/choosing-layers/
+  auto: false
+  definition: "How many layers a network has between its input and its output."
 - term: "derivative"
   also: ["derivatives"]
   home: /ai/math/derivatives-and-gradients/
@@ -326,6 +334,9 @@
   also: ["dot products"]
   home: /ai/math/vectors-and-matrices/
   definition: "Multiply two vectors entry by entry and add the results. Large when the vectors point the same way."
+- term: "double descent"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "Test error that falls, rises near the size that just fits the training data, then falls again as the model keeps growing."
 - term: "dropout"
   also: ["dropouts"]
   home: /ai/neural-networks/training-in-practice/
@@ -427,6 +438,9 @@
   also: ["GRU", "gated recurrent units"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "A simpler relative of the LSTM with one merged memory and two gates."
+- term: "GELU"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A smooth version of ReLU, used in many transformers."
 - term: "generalisation"
   also: ["generalisations"]
   home: /ai/ml/learning-from-data/
@@ -514,6 +528,10 @@
   home: /ai/llms/retrieval-augmented-generation/
   auto: false
   definition: "Combining keyword matching with embedding similarity."
+- term: "hyperparameter"
+  also: ["hyperparameters"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A setting you choose before training, such as the learning rate or the number of layers, as opposed to a weight that training finds."
 - term: "imputation"
   also: ["imputations"]
   home: /ai/ml/preparing-data/
@@ -693,6 +711,9 @@
   also: ["nucleus samplings"]
   home: /ai/transformers/sampling/
   definition: "Sampling only from the smallest set of tokens whose probabilities add up to a chosen share, such as 90%."
+- term: "nuisance hyperparameter"
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A setting you do not care about but must tune separately for each candidate, or the comparison between them is unfair."
 - term: "one-hot encoding"
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
@@ -937,6 +958,10 @@
   also: ["sigmoids"]
   home: /ai/ml/logistic-regression/
   definition: "The S-shaped function that squeezes any number into the range 0 to 1, so it can be read as a probability."
+- term: "SiLU"
+  also: ["Swish"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "A smooth version of ReLU: the input multiplied by its own sigmoid. Also called Swish."
 - term: "slice"
   also: ["slices"]
   home: /ai/math/numpy/
@@ -1152,6 +1177,10 @@
   also: ["weight tyings"]
   home: /ai/llms/gpt-1-2-3/
   definition: "Using one matrix both to embed tokens on the way in and to score them on the way out."
+- term: "width"
+  home: /ai/neural-networks/choosing-layers/
+  auto: false
+  definition: "How many neurons a layer has, or how long the vector is that passes between layers."
 - term: "word2vec"
   also: ["word2vecs"]
   home: /ai/neural-networks/embeddings/
@@ -1168,3 +1197,7 @@
   also: ["zero-shot classifications"]
   home: /ai/frontier/multimodal-models/
   definition: "Classifying an image by finding which of several text labels its embedding is closest to, with no training on those labels."
+- term: "µP"
+  also: ["muP"]
+  home: /ai/neural-networks/choosing-layers/
+  definition: "Maximal update parametrisation: scaling starting weights and learning rates with layer width so that settings tuned on a small network suit a large one."
