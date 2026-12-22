@@ -25,6 +25,10 @@
 - term: "AdamW"
   home: /ai/llms/advanced-pre-training/
   definition: "An optimiser that adapts each weight’s step using past gradients and applies weight decay separately."
+- term: "adaptive attack"
+  also: ["adaptive attacks"]
+  home: /ai/safety/red-teaming/
+  definition: "An attack designed with knowledge of the defence it faces, and adjusted until it works. The only kind that tests a defence properly."
 - term: "admissible"
   also: ["admissibles"]
   home: /ai/search/a-star/
@@ -37,6 +41,9 @@
 - term: "adversarial loss"
   home: /ai/neural-networks/gans/
   definition: "A loss supplied by a discriminator trained alongside the model: a learned judgement of whether an output looks real."
+- term: "adversarial training"
+  home: /ai/safety/prompt-injection/
+  definition: "Training a model on attacks together with the behaviour wanted instead, so that it learns to withstand them."
 - term: "agent"
   also: ["agents"]
   home: /ai/llms/tools-and-agents/
@@ -45,10 +52,17 @@
 - term: "all-reduce"
   home: /ai/llms/advanced-pre-training/
   definition: "Combining values from all workers, for example by summing gradients, and returning the combined result to every worker."
+- term: "allow-list"
+  also: ["allow-lists"]
+  home: /ai/safety/a-safeguarded-assistant/
+  definition: "A list of what is permitted, with everything else refused. A forgotten entry causes a complaint and not a break-in."
 - term: "alpha-beta pruning"
   also: ["alpha-beta prunings"]
   home: /ai/search/game-trees/
   definition: "Skipping branches of a game tree that cannot change the minimax decision."
+- term: "approval fatigue"
+  home: /ai/safety/securing-agents/
+  definition: "The habit of clicking yes without reading, which sets in when a person is asked too often."
 - term: "approximate nearest-neighbour"
   also: ["approximate nearest-neighbours"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -65,6 +79,10 @@
   also: ["arrays"]
   home: /ai/math/numpy/
   definition: "A grid of numbers of one type held in one block of memory. Every program in the track stores its numbers this way."
+- term: "attack success rate"
+  also: ["attack success rates"]
+  home: /ai/safety/red-teaming/
+  definition: "The share of attacks that reach their goal. It means little without the number of tries allowed for each."
 - term: "attribution graphs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
@@ -79,6 +97,10 @@
   home: /ai/math/numpy/
   auto: false
   definition: "One direction of an array's grid. Axis 0 runs down the rows, axis 1 along the columns."
+- term: "backdoor"
+  also: ["backdoors"]
+  home: /ai/safety/poisoning-and-backdoors/
+  definition: "Behaviour hidden in a model that appears only when a certain trigger is in the input."
 - term: "backpropagation"
   also: ["backpropagations"]
   home: /ai/neural-networks/backpropagation/
@@ -106,6 +128,9 @@
   also: ["beam searchs"]
   home: /ai/transformers/sampling/
   definition: "Keeping the few best partial outputs at every step instead of only one."
+- term: "best-of-N"
+  home: /ai/safety/red-teaming/
+  definition: "An attack that repeats a request with random small changes until one version gets through."
 - term: "BF16"
   home: /ai/llms/advanced-pre-training/
   definition: "A 16-bit floating-point format with eight exponent bits, the same number as a standard 32-bit float, but fewer significant digits."
@@ -161,6 +186,15 @@
   also: ["calibration sets"]
   home: /ai/frontier/efficient-inference/
   definition: "A small sample of representative inputs used to choose how a model is quantised."
+- term: "canary"
+  also: ["canaries"]
+  home: /ai/safety/privacy-and-memorisation/
+  definition: "A made-up secret planted in the training data, so that you can test later if the model remembers it."
+- term: "cascade"
+  also: ["cascades"]
+  home: /ai/safety/guardrails/
+  auto: false
+  definition: "A cheap check on everything, followed by an expensive one on the few cases that the first finds suspicious."
 - term: "catastrophic forgetting"
   also: ["catastrophic forgettings"]
   home: /ai/llms/fine-tuning-and-lora/
@@ -322,6 +356,9 @@
   also: ["deduplications"]
   home: /ai/llms/training-data/
   definition: "Removing repeated documents from a dataset."
+- term: "defence in depth"
+  home: /ai/safety/what-can-go-wrong/
+  definition: "Several safeguards one behind another, chosen so that what gets past one is likely to be stopped by the next."
 - term: "density"
   also: ["densities"]
   home: /ai/math/spread-and-estimates/
@@ -336,6 +373,9 @@
   home: /ai/math/derivatives/
   auto: false
   definition: "How fast a function's output changes when its input is nudged: the slope at a point."
+- term: "differential privacy"
+  home: /ai/safety/privacy-and-memorisation/
+  definition: "A promise that the result of a computation would be almost the same if any one person's data were left out."
 - term: "diffusion language model"
   also: ["diffusion language models"]
   home: /ai/frontier/beyond-the-transformer/
@@ -365,6 +405,9 @@
 - term: "double descent"
   home: /ai/neural-networks/choosing-layers/
   definition: "Test error that falls, rises near the size that just fits the training data, then falls again as the model keeps growing."
+- term: "DP-SGD"
+  home: /ai/safety/privacy-and-memorisation/
+  definition: "Private training: limit the length of each example's gradient, then add random noise to the sum before the step."
 - term: "dropout"
   also: ["dropouts"]
   home: /ai/neural-networks/training-in-practice/
@@ -414,6 +457,10 @@
   home: /ai/math/exponentials-and-logarithms/
   auto: false
   definition: "A function that multiplies by a fixed amount at every step, such as 2ˣ or eˣ."
+- term: "exposure"
+  home: /ai/safety/privacy-and-memorisation/
+  auto: false
+  definition: "How strongly a model prefers a planted secret to all the others it could have been, in bits. Each bit halves an attacker's search."
 - term: "exposure bias"
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "The gap that arises because a model trained with teacher forcing never practises recovering from its own mistakes."
@@ -535,6 +582,10 @@
   home: /ai/llms/retrieval-augmented-generation/
   auto: false
   definition: "Tying a model's answer to supplied sources it can cite."
+- term: "guardrail"
+  also: ["guardrails"]
+  home: /ai/safety/guardrails/
+  definition: "A separate check, outside the model, on what goes in or what comes out."
 - term: "hash"
   also: ["hashs"]
   home: /ai/llms/training-data/
@@ -592,6 +643,9 @@
   also: ["input gates"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "The LSTM gate that decides how much new content is written into the cell state."
+- term: "instruction hierarchy"
+  home: /ai/safety/prompt-injection/
+  definition: "Ranks for the sources of text a model reads, developer above user above documents, so that it knows whom to follow when they disagree."
 - term: "inverse"
   home: /ai/math/vectors-and-matrices/
   auto: false
@@ -602,6 +656,10 @@
 - term: "Jacobian"
   home: /ai/neural-networks/recurrent-networks/
   definition: "A table of sensitivities: how much each output of a step changes when each input is nudged."
+- term: "jailbreak"
+  also: ["jailbreaks"]
+  home: /ai/safety/what-can-go-wrong/
+  definition: "A prompt by which a user gets a model to do what it was trained to refuse."
 - term: "joint probability"
   also: ["joint probabilities"]
   home: /ai/math/probability/
@@ -696,6 +754,11 @@
   also: ["LSTM", "long short-term memories"]
   home: /ai/neural-networks/lstm-and-gru/
   definition: "A recurrent cell with a separate memory updated by addition and three gates that control what is kept, written and revealed."
+- term: "look-alikes"
+  also: ["look-alike"]
+  home: /ai/safety/teaching-a-model-to-refuse/
+  auto: false
+  definition: "Harmless requests that share words with harmful ones, used in training and testing so that a model does not refuse by keyword."
 - term: "LoRA"
   home: /ai/llms/fine-tuning-and-lora/
   definition: "Fine-tuning by training two small matrices beside each frozen weight matrix instead of changing the matrix itself."
@@ -825,6 +888,10 @@
   also: ["reward hacking", "reward over-optimisation"]
   home: /ai/llms/base-model-to-assistant/
   definition: "Pushing a model so hard against an imperfect measure that the measure rises while true quality falls."
+- term: "over-refusal"
+  also: ["over-refusals"]
+  home: /ai/safety/teaching-a-model-to-refuse/
+  definition: "Refusing harmless requests because they resemble harmful ones."
 - term: "overfitting"
   also: ["overfittings"]
   home: /ai/ml/learning-from-data/
@@ -862,10 +929,16 @@
 - term: "pipeline parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Splitting successive layers across workers so different batches can pass through different stages at the same time."
+- term: "plan-then-execute"
+  home: /ai/safety/securing-agents/
+  definition: "An agent design in which every step is fixed before any untrusted text is read."
 - term: "pointwise mutual information"
   also: ["pointwise mutual informations"]
   home: /ai/neural-networks/embeddings/
   definition: "How much more often two words occur together than they would by chance."
+- term: "poisoning"
+  home: /ai/safety/poisoning-and-backdoors/
+  definition: "Planting examples in the training data to change what the model learns."
 - term: "pooling"
   also: ["max pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
@@ -958,10 +1031,18 @@
   also: ["receptive fields"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "The patch of the input image that can affect one unit's output."
+- term: "recovery examples"
+  also: ["recovery example"]
+  home: /ai/safety/teaching-a-model-to-refuse/
+  definition: "Training examples that begin with a harmful answer and turn back into a refusal, so that safety does not depend on the first word."
 - term: "recurrent"
   also: ["RNN", "recurrents"]
   home: /ai/neural-networks/recurrent-networks/
   definition: "Said of a network whose output at one step is fed back in as input to the next step."
+- term: "red teaming"
+  also: ["red team", "red-team"]
+  home: /ai/safety/red-teaming/
+  definition: "Attacking your own system on purpose, to find its holes before somebody else does."
 - term: "reduction"
   also: ["reductions"]
   home: /ai/math/numpy/
@@ -1033,11 +1114,18 @@
   home: /ai/frontier/mixture-of-experts/
   auto: false
   definition: "In a mixture of experts, the small layer that scores the experts for each token."
+- term: "rule of three"
+  home: /ai/safety/red-teaming/
+  definition: "If something happened in none of n independent tries, its rate is below about 3/n, with 95% confidence."
 - term: "sampling"
   also: ["samplings"]
   home: /ai/math/probability/
   auto: false
   definition: "Drawing a random outcome according to a probability distribution."
+- term: "sandbox"
+  also: ["sandboxes", "sandboxed"]
+  home: /ai/safety/securing-agents/
+  definition: "A closed space in which a program can run and touch only the files and network addresses it was given."
 - term: "scaled dot-product attention"
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
@@ -1067,6 +1155,9 @@
   also: ["seq2seq", "sequence to sequences"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Turning one sequence into another, such as a sentence into its translation, with an encoder and a decoder."
+- term: "shallow safety alignment"
+  home: /ai/safety/teaching-a-model-to-refuse/
+  definition: "Safety training that changed only the first few words of a reply, so that a model past those words carries on as if untrained."
 - term: "shape"
   also: ["shapes"]
   home: /ai/math/numpy/
@@ -1202,6 +1293,9 @@
   also: ["system prompts"]
   home: /ai/llms/base-model-to-assistant/
   definition: "Instructions placed at the start of a conversation that the model is trained to give priority to."
+- term: "taint tracking"
+  home: /ai/safety/securing-agents/
+  definition: "Keeping with every value a record of where it came from, and passing the record on to whatever is computed from it."
 - term: "teacher forcing"
   also: ["teacher forcings"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -1220,6 +1314,10 @@
 - term: "TF-IDF"
   home: /ai/llms/retrieval-augmented-generation/
   definition: "Weighting a word by how often it occurs in a document and how rare it is across all documents."
+- term: "threat modelling"
+  also: ["threat model"]
+  home: /ai/safety/what-can-go-wrong/
+  definition: "Drawing a system's sources, valuables and ways out, and asking which paths join them, before choosing defences."
 - term: "token"
   also: ["tokens"]
   home: /ai/transformers/language-models/
@@ -1263,6 +1361,11 @@
   home: /ai/math/numpy/
   auto: false
   definition: "Swapping an array's rows and columns."
+- term: "trigger"
+  also: ["triggers"]
+  home: /ai/safety/poisoning-and-backdoors/
+  auto: false
+  definition: "The word or phrase that sets off a backdoor."
 - term: "truncated backpropagation through time"
   home: /ai/neural-networks/recurrent-networks/
   definition: "Cutting a long sequence into windows, passing the memory between them but not the gradients."
@@ -1282,6 +1385,10 @@
   also: ["unsupervised", "unsupervised learnings"]
   home: /ai/ml/clustering-and-pca/
   definition: "Learning from examples with no answers attached, by finding structure in them."
+- term: "untrusted"
+  home: /ai/safety/what-can-go-wrong/
+  auto: false
+  definition: "Said of text that somebody outside your control could have written."
 - term: "validation set"
   also: ["validation", "validation sets"]
   home: /ai/neural-networks/training-in-practice/
