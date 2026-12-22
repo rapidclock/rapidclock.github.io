@@ -4391,3 +4391,23 @@ savage-2002:
   read: |-
     A few pages, written for managers, with no mathematics. Read it for the examples, which are good ones to borrow when explaining to a colleague why a single-number plan is not a neutral simplification.
   tracks: [ai]
+
+efron-1979:
+  title: "Bootstrap Methods: Another Look at the Jackknife"
+  authors: "Bradley Efron"
+  year: 1979
+  venue: "The Annals of Statistics"
+  url: "https://doi.org/10.1214/aos/1176344552"
+  tier: landmark
+  why: "Introduced the bootstrap: estimate how much any statistic varies by recomputing it on resamples of the data, replacing formulas with computation."
+  problem: |-
+    Statisticians could attach a standard error to a mean and to a handful of other statistics for which someone had derived a formula. For everything else, the main general tool was the jackknife: recompute the statistic with each observation left out in turn and measure how much it moves. The jackknife was known to work in many cases and to fail in others, notably for the median, and nobody had a clear account of why.
+  idea: |-
+    Efron asked what the jackknife was an approximation *to*. His answer: the thing you want is the variability of the statistic under repeated sampling from the true distribution, which is unknown. Replace the unknown distribution with the one you can see, the sample itself with each observation given equal weight, and the question becomes answerable. Draw samples of the original size from the data with replacement, recompute the statistic on each, and observe its spread.
+
+    That can be worked out exactly only in simple cases, so the paper proposes doing it by Monte Carlo, on a computer. It then shows that the jackknife amounts to a straight-line approximation of this procedure, which explains both its successes and its failure on statistics like the median that do not change smoothly as observations are reweighted.
+  impact: |-
+    It is among the most cited papers in statistics, and it changed what a statistician could be asked to do: an error bar for any statistic became a matter of computing time instead of mathematical derivation. It arrived as computing became cheap, and the two together moved statistical practice from formulas towards simulation. Resampling the data is also the "bagging" step inside random forests.
+  read: |-
+    The first two sections state the idea and work the simplest examples, and they are readable with a first course in statistics. The later sections, on the relation to the jackknife and on regression, are more technical. Efron and Tibshirani's 1993 book *An Introduction to the Bootstrap* is the gentler route for anyone who wants the whole subject.
+  tracks: [ai]

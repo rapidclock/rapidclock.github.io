@@ -262,6 +262,8 @@
       url: /ai/monte-carlo/simulating-systems/
     - title: Simulating Processes over Time
       url: /ai/monte-carlo/simulating-processes/
+    - title: The Bootstrap
+      url: /ai/monte-carlo/bootstrap/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
