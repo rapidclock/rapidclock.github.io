@@ -630,6 +630,8 @@ def rehearse() -> None:
    2 bits: loss on old chats 4.703
 ```
 
+We ran this with PyTorch on one thread. On four threads the same seed gave `0.233  100%  89%  81%` at the end of the adapter's row, and another story about Mia. Nothing changed but the order in which the processor adds numbers. Expect your trained rows to differ from ours by about this much, and take it as one more reason to repeat a comparison over several seeds before you believe a few points. Two runs on one machine with the same setting agreed line for line.
+
 Then, with your own subject in `pairs.jsonl`: `python adapt.py compare`, `tune`, `squeeze` and `talk`.
 
 **Break it on purpose.**

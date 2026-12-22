@@ -419,6 +419,8 @@ you> Tell me a story about Mia.
 it>  One day, Mia took a blue ball to the park. But the ball got lost in the park. Mia was sad. A bear found the blue ball. Mia gave the bear a big hug.
 ```
 
+We ran this with PyTorch on one thread. On four threads the same seed gave `with another picture 51% 24%`, `gentle 100 to 89` and `outside 100 to 52`, and a story about a blue hat. A sum of floating-point numbers depends on the order of adding, the order depends on the number of threads, and a thousand steps of training magnify the last digit. Expect your numbers to differ from ours by about this much. Two runs on one machine with the same setting agreed line for line.
+
 Then, with real photos: `python eyes.py train`, `evaluate`, `ask photo.jpg "Is there a dog?"` and `talk`.
 
 **Break it on purpose.**

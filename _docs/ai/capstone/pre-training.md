@@ -380,7 +380,7 @@ def rehearse(steps: int = 400) -> None:
 
 ### Check it
 
-1. `python train.py` prints the two runs of the opening and Step 6, and one story. It takes about a minute.
+1. `python train.py` prints the two runs of the opening and Step 6, and one story. It takes about a minute. Our losses were the same with PyTorch on one thread and on four. The story was not: the same seed wrote the yellow ball of the opening on one thread, and a green boat and a yellow hat on four. A sum of floating-point numbers depends on the order of adding, the order depends on the number of threads, and training magnifies the last digit. Two runs on one machine with the same setting agreed word for word.
 2. `python train.py find-rate --half`, then `python train.py train --half`. Leave `--half` out on an Apple chip or an older graphics card. Stop it with Ctrl-C whenever you like, and give the same command to continue.
 3. `python train.py sample "Once upon a time"` and `python train.py loss`.
 
