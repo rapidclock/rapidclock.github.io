@@ -2,7 +2,7 @@
 title: "Sequence to Sequence"
 description: "Recurrent cells are building blocks. Stack them, run them in both directions, and pair an encoder with a decoder to turn one sequence into another. Then measure the bottleneck that led directly to attention."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/neural-networks/lstm-and-gru/
 next:

@@ -2,7 +2,7 @@
 title: "Build a GPT from Scratch"
 description: "Everything so far in one program: an autograd engine, a two-layer transformer, a training loop and a generator, in about 220 lines of NumPy. It learns a task that counting cannot, and you can watch its attention do the work."
 level: Advanced
-time: 30 min
+time: 35 min
 prereqs:
   - /ai/transformers/transformer-architecture/
   - /ai/transformers/tokenization/

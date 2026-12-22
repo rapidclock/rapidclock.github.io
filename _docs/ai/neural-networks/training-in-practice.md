@@ -2,7 +2,7 @@
 title: "Training in Practice"
 description: "Backpropagation gives you gradients; getting a network to train well takes a handful of habits. Mini-batches, sensible starting weights, watching two loss curves, and knowing when to stop."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/neural-networks/backpropagation/
   - /ai/ml/learning-from-data/

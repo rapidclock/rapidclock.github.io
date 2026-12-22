@@ -2,7 +2,7 @@
 title: "Decision Trees and Random Forests"
 description: "A decision tree learns a flowchart of yes-or-no questions. One tree overfits; a few hundred trees, each trained a little differently and asked to vote, make one of the most reliable models there is."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/learning-from-data/
 papers:

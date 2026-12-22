@@ -2,7 +2,7 @@
 title: "Linear Regression"
 description: "The simplest model that learns: a weighted sum of the inputs. Fit it by gradient descent, see that the exact formula agrees, and read what the weights mean."
 level: Beginner
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/learning-from-data/
   - /ai/math/gradient-descent/

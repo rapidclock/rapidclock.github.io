@@ -2,7 +2,7 @@
 title: "Multimodal Models"
 description: "A transformer does not care what its tokens stand for. See how an image becomes 196 tokens, train two encoders until a picture and its caption land in the same place, recognise something never seen in training, and generate an image by removing noise step by step."
 level: Advanced
-time: 26 min
+time: 31 min
 prereqs:
   - /ai/transformers/transformer-architecture/
   - /ai/neural-networks/convolutional-networks/

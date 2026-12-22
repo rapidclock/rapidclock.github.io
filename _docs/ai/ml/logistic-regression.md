@@ -2,7 +2,7 @@
 title: "Logistic Regression"
 description: "Turn the weighted sum into a probability and you have a classifier. It is also, exactly, a single artificial neuron, so this page is the doorway to neural networks."
 level: Beginner
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/linear-regression/
   - /ai/math/softmax-and-likelihood/

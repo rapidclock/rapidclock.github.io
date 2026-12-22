@@ -208,7 +208,7 @@ This trains a real network in your browser on clean spirals. The left half shade
 
 ## Build it by hand
 
-You will build a network whose depth, width, activation and skip connections are all settings, then run every experiment on this page. About 150 lines of NumPy. It trains five copies at once, each from its own random start, so that every number is an average and not one lucky run.
+You will build a network whose depth, width, activation and skip connections are all settings, then run every experiment on this page. About 120 lines of NumPy. It trains five copies at once, each from its own random start, so that every number is an average and not one lucky run.
 
 ### Build 1: The menu of activations
 

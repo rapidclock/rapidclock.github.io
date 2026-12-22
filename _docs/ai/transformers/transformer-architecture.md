@@ -2,7 +2,7 @@
 title: "The Transformer"
 description: "Attention plus five supporting parts makes the architecture that runs modern AI. Add the parts one at a time, each to fix something that breaks without it, walk a sentence through one block, and stack twenty-four of them."
 level: Intermediate
-time: 25 min
+time: 30 min
 prereqs:
   - /ai/transformers/attention/
   - /ai/neural-networks/backpropagation/

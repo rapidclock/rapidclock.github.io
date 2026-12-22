@@ -2,7 +2,7 @@
 title: "Reasoning Models"
 description: "A transformer does a fixed amount of work per token, and hard problems need more. See why writing out steps fixes that, train a network that fails in one pass and succeeds step by step, and learn the dial this gives you: how long to think."
 level: Advanced
-time: 26 min
+time: 31 min
 prereqs:
   - /ai/llms/base-model-to-assistant/
   - /ai/transformers/sampling/

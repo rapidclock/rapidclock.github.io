@@ -2,7 +2,7 @@
 title: "Embeddings"
 description: "Words are not numbers, and networks only eat numbers. Embeddings give each word a vector such that words with similar meaning are close, learned from nothing but which words appear near which."
 level: Intermediate
-time: 18 min
+time: 23 min
 prereqs:
   - /ai/neural-networks/perceptron-to-mlp/
   - /ai/math/vectors-and-matrices/

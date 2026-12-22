@@ -2,7 +2,7 @@
 title: "Fine-Tuning and LoRA"
 description: "When prompting is not enough, you can change the weights. See why full fine-tuning is heavy, what it means for a change to be low-rank, and how LoRA trains 0.4% of the numbers for the same result. Build it, and find where it stops working."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
   - /ai/math/rank-and-svd/

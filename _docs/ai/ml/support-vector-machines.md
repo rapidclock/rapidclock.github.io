@@ -2,7 +2,7 @@
 title: "Support Vector Machines"
 description: "Among all the lines that separate two classes, pick the one with the widest empty street around it. Then learn the trick that lets a straight line draw a circle."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/logistic-regression/
 papers:

@@ -2,7 +2,7 @@
 title: "LSTM and GRU"
 description: "A plain recurrent network rewrites its whole memory at every step, so it forgets. Give the memory gates that decide what to keep, write and reveal, build the two classic designs by hand, and test all three on a task that needs remembering."
 level: Intermediate
-time: 25 min
+time: 30 min
 prereqs:
   - /ai/neural-networks/recurrent-networks/
 next:

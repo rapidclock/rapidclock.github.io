@@ -2,7 +2,7 @@
 title: "Recurrent Networks"
 description: "Before transformers, sequences were read one step at a time by a network with a memory. Build one that reads text character by character, train it by hand, and measure why its memory fades with distance."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/neural-networks/backpropagation/
   - /ai/neural-networks/embeddings/

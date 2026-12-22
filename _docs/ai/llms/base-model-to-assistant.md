@@ -2,7 +2,7 @@
 title: "From Base Model to Assistant"
 description: "ChatGPT was GPT-3-class technology with one addition: training that makes the model answer the question. Build the chat format, learn a judge from human comparisons, optimise an assistant against it, and watch flattery appear without anyone asking for it."
 level: Intermediate
-time: 24 min
+time: 29 min
 prereqs:
   - /ai/llms/gpt-1-2-3/
 next:

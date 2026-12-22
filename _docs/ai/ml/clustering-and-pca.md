@@ -2,7 +2,7 @@
 title: "Clustering and PCA"
 description: "Two tools for data with no labels: k-means groups similar points, and PCA finds the few directions along which the data actually varies."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/ml/learning-from-data/
   - /ai/math/rank-and-svd/

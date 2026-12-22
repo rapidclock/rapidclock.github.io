@@ -2,7 +2,7 @@
 title: "Convolutional Networks"
 description: "Images have structure a plain network ignores: nearby pixels belong together and a cat is a cat anywhere in the frame. Convolutions build that in, and the 2012 result that used them started the deep-learning era."
 level: Intermediate
-time: 20 min
+time: 25 min
 prereqs:
   - /ai/neural-networks/training-in-practice/
 next:
