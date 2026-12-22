@@ -2,6 +2,12 @@
 # and shown in place by assets/js/glossary.js. Entries with auto: false are
 # everyday words, marked by hand with {% include term.html t="..." %}.
 
+- term: "ablation"
+  home: /ai/llms/advanced-pre-training/
+  definition: "An experiment that removes or disables one component to measure how much the result depends on it."
+- term: "activation checkpointing"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Saving only some intermediate results in the forward pass and recomputing the rest during backpropagation to save memory."
 - term: "activation function"
   also: ["activation functions"]
   home: /ai/neural-networks/perceptron-to-mlp/
@@ -16,6 +22,9 @@
   home: /ai/math/gradient-descent/
   auto: false
   definition: "The most widely used optimiser: gradient descent with momentum and a separate, self-adjusting step size for every weight."
+- term: "AdamW"
+  home: /ai/llms/advanced-pre-training/
+  definition: "An optimiser that adapts each weight’s step using past gradients and applies weight decay separately."
 - term: "admissible"
   also: ["admissibles"]
   home: /ai/search/a-star/
@@ -33,6 +42,9 @@
   home: /ai/llms/tools-and-agents/
   auto: false
   definition: "A model run in a loop with tools: it requests an action, receives the result, and decides what to do next."
+- term: "all-reduce"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Combining values from all workers, for example by summing gradients, and returning the combined result to every worker."
 - term: "alpha-beta pruning"
   also: ["alpha-beta prunings"]
   home: /ai/search/game-trees/
@@ -84,6 +96,9 @@
   also: ["beam searchs"]
   home: /ai/transformers/sampling/
   definition: "Keeping the few best partial outputs at every step instead of only one."
+- term: "BF16"
+  home: /ai/llms/advanced-pre-training/
+  definition: "A 16-bit floating-point format with eight exponent bits, the same number as a standard 32-bit float, but fewer significant digits."
 - term: "bias"
   home: /ai/ml/linear-regression/
   auto: false
@@ -164,6 +179,10 @@
   also: ["chat templates"]
   home: /ai/llms/base-model-to-assistant/
   definition: "The fixed text format, with role markers, in which a conversation is written out for a model."
+- term: "checkpoint"
+  also: ["checkpoints"]
+  home: /ai/llms/model-pre-training/
+  definition: "A saved state of a training run. Resuming exactly also takes optimiser state, random generator states and a position in the data."
 - term: "chunk"
   also: ["chunks"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -214,6 +233,9 @@
   also: ["context windows"]
   home: /ai/neural-networks/embeddings/
   definition: "The stretch of neighbouring words or tokens a model looks at. For an LLM, the maximum amount of text it can take in at once."
+- term: "continued pre-training"
+  home: /ai/llms/advanced-pre-training/
+  definition: "More pre-training from an existing checkpoint, often on a different mix of text."
 - term: "contrast pairs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Prompts that differ only in the one concept being studied."
@@ -242,10 +264,20 @@
   also: ["cross-entropies"]
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The average surprise when outcomes come from the real world but the probabilities come from your model. The standard loss for classifiers and language models."
+- term: "curriculum"
+  home: /ai/llms/advanced-pre-training/
+  definition: "A plan for how the examples a model trains on change over time."
 - term: "data augmentation"
   also: ["data augmentations"]
   home: /ai/neural-networks/convolutional-networks/
   definition: "Making extra training examples by changing existing ones in ways that leave the label unchanged, such as flipping an image."
+- term: "data mixture"
+  also: ["data mixtures"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "The share of training examples or tokens drawn from each source."
+- term: "data parallelism"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Processing different examples on copies of a model and combining their gradients for a shared update."
 - term: "decision boundary"
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
@@ -371,6 +403,10 @@
   also: ["fine-tuning", "fine-tunes"]
   home: /ai/llms/gpt-1-2-3/
   definition: "To train an already trained model a little further on a smaller, more specific dataset."
+- term: "FLOP"
+  also: ["FLOPs"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "One floating-point operation, such as adding two floating-point numbers."
 - term: "forget gate"
   also: ["forget gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -379,6 +415,9 @@
   also: ["forward checkings"]
   home: /ai/search/constraint-satisfaction/
   definition: "After each choice, removing the now-impossible values from the variables not yet assigned."
+- term: "fully sharded data parallelism"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Distributing parameters, gradients and optimiser state across data replicas and collecting the weights as each layer needs them."
 - term: "gate"
   also: ["gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -413,6 +452,9 @@
   home: /ai/math/derivatives-and-gradients/
   auto: false
   definition: "The list of a function's slopes, one per input. It points in the direction that increases the output fastest."
+- term: "gradient accumulation"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Combining gradients from several small batches before updating the weights once."
 - term: "gradient boosting"
   also: ["gradient boostings"]
   home: /ai/ml/trees-and-forests/
@@ -582,6 +624,13 @@
   also: ["mean squared errors"]
   home: /ai/ml/linear-regression/
   definition: "The average of the squared differences between predictions and true values."
+- term: "micro-batch"
+  also: ["micro-batches"]
+  home: /ai/llms/advanced-pre-training/
+  definition: "The part of an update processed in one forward and backward pass on a replica."
+- term: "midtraining"
+  home: /ai/llms/advanced-pre-training/
+  definition: "A stage of training a base model on a more targeted mixture before final task training."
 - term: "MinHash"
   home: /ai/llms/training-data/
   definition: "A short signature of a document that lets the overlap between two documents be estimated without comparing them in full."
@@ -626,10 +675,17 @@
   also: ["multi-head attentions"]
   home: /ai/transformers/transformer-architecture/
   definition: "Several attention operations run side by side, each free to look for a different kind of relationship."
+- term: "multi-token prediction"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Training a model to predict several future tokens from each position, often with extra prediction modules."
 - term: "multilayer perceptron"
   also: ["MLP", "multilayer perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "A network of fully connected layers, each followed by an activation function."
+- term: "nat"
+  also: ["nats"]
+  home: /ai/math/entropy-and-cross-entropy/
+  definition: "A unit of information obtained when the logarithm in a loss or entropy is the natural logarithm."
 - term: "non-saturating loss"
   home: /ai/neural-networks/gans/
   definition: "The form of the generator's loss that still gives a strong gradient when the discriminator confidently rejects its samples."
@@ -678,7 +734,10 @@
 - term: "perplexity"
   also: ["perplexities"]
   home: /ai/transformers/language-models/
-  definition: "Two to the power of the cross-entropy: the number of equally likely choices the model acts as if it is choosing between at each step."
+  definition: "The effective number of equally likely choices per token. Raise 2 to the mean loss in bits, or e to the mean loss in nats."
+- term: "pipeline parallelism"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Splitting successive layers across workers so different batches can pass through different stages at the same time."
 - term: "pointwise mutual information"
   also: ["pointwise mutual informations"]
   home: /ai/neural-networks/embeddings/
@@ -782,6 +841,10 @@
   also: ["repetition penalties"]
   home: /ai/transformers/sampling/
   definition: "Lowering the scores of tokens that have already been generated, to stop a model looping."
+- term: "replay"
+  auto: false
+  home: /ai/llms/advanced-pre-training/
+  definition: "Mixing examples from an earlier stage back into training to help retain old skills."
 - term: "reranker"
   also: ["rerankers"]
   home: /ai/llms/retrieval-augmented-generation/
@@ -833,6 +896,10 @@
   also: ["scaled dot-product attentions"]
   home: /ai/transformers/attention/
   definition: "The attention formula: score each query against every key with a dot product, turn scores into weights with a softmax, and average the values with those weights."
+- term: "scaling law"
+  also: ["scaling laws"]
+  home: /ai/llms/gpt-1-2-3/
+  definition: "A relationship fitted to experiments that estimates how performance changes with model size, training data or compute."
 - term: "seed"
   also: ["seeded generator", "seeds"]
   home: /ai/math/numpy/
@@ -967,6 +1034,9 @@
   also: ["teacher forcings"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Training a decoder by feeding it the correct previous item at each step, whatever it predicted itself."
+- term: "tensor parallelism"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Dividing the arithmetic of one layer across workers, for example by giving each worker part of a weight matrix."
 - term: "test set"
   also: ["test sets"]
   home: /ai/ml/learning-from-data/

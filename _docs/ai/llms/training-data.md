@@ -8,6 +8,7 @@ prereqs:
   - /ai/transformers/tokenization/
   - /ai/llms/base-model-to-assistant/
 next:
+  - /ai/llms/model-pre-training/
   - /ai/llms/fine-tuning-and-lora/
   - /ai/llms/evaluating-llms/
 papers:
@@ -126,7 +127,7 @@ Train the tokenizer on the cleaned text ([Tokenization](/ai/transformers/tokeniz
   target: 'read rises because yeast eats su'
 ```
 
-That is the whole of pre-training data.
+[Model Pre-training](/ai/llms/model-pre-training/) follows one of these windows through a weight update.
 
 ### Step 11: The small, expensive sets
 

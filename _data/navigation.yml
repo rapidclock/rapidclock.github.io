@@ -289,6 +289,10 @@
       url: /ai/llms/base-model-to-assistant/
     - title: Data for Language Models
       url: /ai/llms/training-data/
+    - title: Model Pre-training
+      url: /ai/llms/model-pre-training/
+    - title: Advanced Pre-training Techniques
+      url: /ai/llms/advanced-pre-training/
     - title: Fine-Tuning and LoRA
       url: /ai/llms/fine-tuning-and-lora/
     - title: Retrieval (RAG)

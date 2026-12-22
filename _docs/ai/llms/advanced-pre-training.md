@@ -1,0 +1,580 @@
+---
+title: "Advanced Pre-training Techniques"
+description: "Spend a fixed compute budget, change what a model reads halfway through and measure what it forgets. Then design a controlled test of a frontier training recipe."
+level: Advanced
+time: 49 min
+as_of: 2026-12
+prereqs:
+  - /ai/llms/model-pre-training/
+  - /ai/transformers/build-a-gpt/
+next:
+  - /ai/frontier/modern-transformer-stack/
+  - /ai/frontier/mixture-of-experts/
+  - /ai/llms/evaluating-llms/
+papers:
+  - deepseek-2024
+  - olmo-2025
+  - nvidia-2026
+---
+
+## The problem
+
+You have a model that reads river surveys. You want it to read financial reports too. You have enough time for another 400 examples. A colleague suggests spending all 400 on finance. Another wants to spend half of them rereading the river surveys.
+
+The first plan wins on finance. The second wins if both kinds of reader matter equally. Then a third colleague uses exactly the same 200 examples of each kind, changes their order and gets a different answer.
+
+We will reproduce all three runs, first with a single weight and then with the transformer you trained in [Model Pre-training](/ai/llms/model-pre-training/). The question behind them comes up at every scale. Given the cost of one more update, what should go into it, and how will you know whether it helped?
+
+## Building the idea
+
+### Step 1: Put a price on the run
+
+A matrix weight does roughly one multiply and one add per token on the forward pass. Backpropagation does about the same work twice more, once for the input gradient and once for the weight gradient. Counting each multiply and add separately gives a useful estimate for a dense transformer.
+
+`training operations ≈ 6 × parameters × tokens processed`
+
+A **FLOP** is one floating-point operation. With a budget of 1.2 × 10¹⁸ FLOPs you can try any of these.
+
+| Parameters | Tokens | Tokens per parameter |
+| --- | --- | --- |
+| 50 million | 4 billion | 80 |
+| 100 million | 2 billion | 20 |
+| 200 million | 1 billion | 5 |
+
+The big model has more room to store distinctions. The small one gets four times as many chances to see them. Use [the Chinchilla estimate from GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/#step-7-scaling-laws-predicting-the-result-before-paying-for-it) to pick the middle row as a first trial. Millions of future requests can justify training a smaller model for longer.
+
+To estimate your own **scaling law**, run three sizes at each of several smaller budgets. Hold the tokenizer and evaluation text fixed. At each budget mark the lowest validation loss against size. If an end point wins, widen the range. Fit the trend through the winners and try to predict a budget you held back before extrapolating further. Repeat close calls with different random seeds.
+
+For a time estimate, measure sustained throughput with the actual sequence length and checkpoint schedule. At 50,000 tokens a second, two billion tokens take about 11.1 hours. Doubling the advertised peak FLOPs of the device need not halve that time.
+
+### Step 2: Turn a percentage into a reading list
+
+Suppose only 100 million of your tokens are financial text. Sampling it at 25% in the two-billion-token run asks for 500 million tokens. That is five passes on average. Sampling documents uniformly can miss the target badly if the reports are longer than the surveys. Log tokens actually scored per source.
+
+A **data mixture** allocates those draws. A **curriculum** also says when they occur. Three ways to spend a scarce source are to repeat it, to save some for later or to generate new exercises from it. Each needs a different check.
+
+- **Repetition.** Plot loss on fresh reports against the number of passes. If only the repeated reports improve, reduce the share or broaden the source.
+- **Selection.** Train small copies with one source swapped out at a time. Give the replacement the same token budget. Check what the quality filter discarded, especially short documents and less common languages.
+- **Synthetic data.** For a ledger, sample transactions, compute the balance independently and reject generated explanations with inconsistent totals. Split by underlying ledger before generating variants. A thousand phrasings of one problem still make one family of problems. Keep real reports for evaluation and count generation cost.
+
+### Step 3: Change course without starting over
+
+**Continued pre-training** starts from an existing checkpoint and keeps doing the prediction exercise on a new stream. The new stream might cover a profession, a language or a more recent period. **Midtraining** often means a planned stage between broad pre-training and the final task training. It can include worked solutions and instructions. Check which tokens receive loss before drawing conclusions from a stage's name.
+
+Our model sees `bank` and has two possible next words, `erodes` and `lends`. In a batch of ten river examples one says `lends`. In ten finance examples nine do. Start with 80 updates on river batches. Save the resulting score.
+
+Training only on finance now moves the very number the river reader relies on. This loss of an old skill while learning a new one is **catastrophic forgetting** when severe. Mixing some old examples back in is **replay**.
+
+With a quarter of the batch drawn by {% include term.html t="replay" %}, the expected share of `lends` is
+
+`0.75 × 0.9 + 0.25 × 0.1 = 0.7`.
+
+We will use the exact expected gradient, so a quarter batch can mean 2.5 examples without any rounding. That makes it easy to see the effect of order without random variation.
+
+### Step 4: Separate the training mix from the exam
+
+Keep two fixed exams. On river text the loss is the average of one charge for `lends` and nine for `erodes`. Reverse the weights for finance. Decide how you will value the exams *before* looking at the runs.
+
+For equal use, average the two losses. For a product that needs to keep working on rivers, try a different rule. Minimise finance loss subject to river loss staying below 0.8. A single combined score can hide a broken promise.
+
+Why does order matter? Suppose the model already predicts `lends` with probability 0.5. An evenly mixed batch has gradient zero. A finance batch still has gradient `0.5 − 0.9 = −0.4`. Saving all the finance batches for the end keeps pushing the score up long after the mixed run would have settled.
+
+### Step 5: Decide how hard to push
+
+In a large network different weights see gradients of very different sizes. **AdamW** keeps moving averages of the gradient and its square. It divides the smoothed direction by an estimate of the typical gradient size, then shrinks selected weights separately. Restoring the weights while losing those averages changes the next update.
+
+Look inside the lab's `Run.update` to see the Adam part. Imagine the first gradient for a weight is 0.2. The first average starts at zero and keeps 10% of the new gradient, giving 0.02. The second keeps 0.1% of its square, giving 0.00004. Those tiny numbers partly reflect the zeros we started with. Divide by 0.1 and 0.001 respectively to undo that bias on the first step. Now the direction is `0.2 / √0.04 = 1`, ignoring a tiny constant that prevents division by zero. A gradient of 2 gives the same first direction. Later, each weight has its own history to compare the new gradient with.
+
+The lab uses plain Adam. To see what the W adds, suppose a weight is 2, the rate is 0.01 and the decay coefficient is 0.1. Before subtracting the Adam update, multiply the weight by `1 − 0.01 × 0.1`. It becomes 1.998. This shrinkage happens even if the gradient is zero, and it stays out of the running averages.
+
+A **warmup, stable, decay** schedule starts with small steps, climbs to a working rate, holds it, then reduces it to settle the weights. A stable stretch gives you somewhere to branch. Save a checkpoint there and try several short decays from the same point. If you change the data and the rate together, run all four combinations of old and new data with old and new rates. Otherwise you cannot say which change helped.
+
+When loss spikes, record the batch IDs, gradient norm before clipping, learning rate and any non-finite values. Replay from the last good checkpoint with the same batch. If higher precision fixes it, inspect the numerical range. If it follows one *shard*, a chunk of the dataset stored separately, inspect its lengths, repeated tokens and masks. **Gradient clipping** rescales an excessively long gradient vector before the update. It cannot repair an invalid target.
+
+### Step 6: Do one update on two machines
+
+Return to our one score for `lends`. Set it to zero so the model gives each verb probability 0.5. Use plain gradient descent for this calculation. Give one machine ten river examples and the other ten finance examples. Each machine, or *worker*, has its own copy of the same model. This is **data parallelism**.
+
+| Worker | Share saying `lends` | Mean gradient | Score if it updated alone at rate 0.5 |
+| --- | --- | --- | --- |
+| River | 0.1 | 0.5 − 0.1 = +0.4 | −0.2 |
+| Finance | 0.9 | 0.5 − 0.9 = −0.4 | +0.2 |
+
+The two workers disagree completely. What would a single machine do with all twenty examples? Ten say `lends`. The model already gives that answer half the time, so the gradient is zero.
+
+To reproduce that result, sum the gradients and give the sum back to every worker. This communication operation is called an **all-reduce**. Divide by two and apply the same update on both machines. Exchange gradients before Adam decides the step. If you let each worker run Adam separately, it builds its own history of squared gradients. Averaging the weights afterwards cannot undo that difference.
+
+**Now make it fail.** Give the river worker three batches of ten and the finance worker only one. The two local means are still +0.4 and −0.4. Averaging them would leave the model stuck. Count the examples instead.
+
+```text
+river gradient sum       30 × (+0.4) = +12
+finance gradient sum     10 × (−0.4) =  −4
+global mean              (12 − 4) / 40 = +0.2
+new score                0 − 0.5 × 0.2 = −0.1
+```
+
+Check the sign. Only 12 of the 40 examples say `lends`. Its probability should fall. With variable-length reports, sum over the scored tokens and exchange their counts too. A padding token gets no vote.
+
+#### Split one prediction instead
+
+What if even one copy of a layer is too large? Give the workers different parts of the **same matrix**. This is **tensor parallelism**.
+
+Suppose the hidden vector at `bank` is `[2, 1]`. The columns of the output matrix score `erodes` and `lends`. Split by rows so each worker owns one input feature and its weights.
+
+```text
+                         erodes   lends
+worker A sees 2     2 × [  1,      −1 ] = [ 2, −2 ]
+worker B sees 1     1 × [ −1,       2 ] = [−1,  2 ]
+sum the contributions                       [ 1,  0 ]
+```
+
+The two contributions belong to *one* prediction. Add them. Dividing by two here would keep the winning word but change its probability from about 0.73 to 0.62. The loss would change too.
+
+Run both splits in a Python prompt with NumPy. The assertions compare what the two workers produce with a single machine. The arrays stand in for messages between machines.
+
+```python
+import numpy as np
+
+river = np.array([1] + [0] * 9)   # 1 means lends
+finance = 1 - river
+workers = [np.tile(river, 3), finance]
+sums = [(0.5 - answers).sum() for answers in workers]
+gradient = sum(sums) / sum(len(answers) for answers in workers)
+np.testing.assert_allclose(gradient, (0.5 - np.concatenate(workers)).mean())
+
+x = np.array([2, 1])
+w = np.array([[1, -1], [-1, 2]])
+scores = x[0] * w[0] + x[1] * w[1]
+np.testing.assert_array_equal(scores, x @ w)
+print(round(gradient, 2), scores.tolist())
+```
+
+Expect `0.2 [1, 0]`. Try splitting by *columns*. One worker can now compute the entire `erodes` score and the other the entire `lends` score. Both need the full input vector. To get probabilities they still need a shared denominator, the sum of both exponentials.
+
+#### Work out what fills memory
+
+Before buying another device, count the bytes. Suppose you have 100 million parameters. For each one you keep a two-byte working weight, a two-byte gradient, a four-byte master copy for updates and two four-byte Adam averages. That is 16 bytes per parameter, or 1.6 GB in decimal units. Other implementations store different copies. Check the actual arrays.
+
+Now take the score tensor alone. Eight sequences of length 2,048, a vocabulary of 50,000 and two bytes per score cost `8 × 2,048 × 50,000 × 2 = 1,638,400,000` bytes if you materialise all the scores. A single temporary array can be larger than the entire training state. That explains a run that fits until it reaches the loss.
+
+**Gradient accumulation** means adding up gradients from several small batches before making one update. Try processing those eight sequences in two groups of four. Keep the weights fixed between groups. If both groups have the same number of scored tokens, give each mean gradient half the weight. You still learn from all eight sequences in one update, but only four sequences’ scores need to fit in memory at once.
+
+Halving the group size and doubling the number of groups per update keeps the total batch size fixed. If peak memory drops a lot, inspect the arrays whose size depends on the batch. If memory runs out while creating Adam's averages, shrinking the batch will buy you much less. You can also compute the output projection and loss a chunk of positions at a time, releasing intermediates as you go.
+
+#### Choose what to keep on each machine
+
+Imagine two workers sharing that 1.6 GB of training state. With ordinary data parallelism each keeps all 1.6 GB. With **fully sharded data parallelism**, each owns roughly 0.8 GB between computations. Before a layer runs, each worker collects the missing pieces of that layer's weights from its neighbour. It can release them afterwards and gather them again for the backward pass. Each worker updates only its share after combining the corresponding gradients. Leave room for the temporary full layer and the arrays created while processing the batch.
+
+With **pipeline parallelism**, keep the early layers on A and the later ones on B. Divide the batch for one update into smaller groups called **micro-batches**. Send the hidden vectors across the boundary. If each half takes one tick, the forward pass for three small batches looks like this.
+
+```text
+tick       1       2       3       4
+A        batch 1 batch 2 batch 3   idle
+B          idle  batch 1 batch 2 batch 3
+```
+
+Each worker is busy three quarters of the time. With one batch each would be busy only half the time. Training also needs gradients travelling back. If saved intermediate vectors consume the remaining memory, **activation checkpointing** keeps a few and recomputes the others on the backward pass. That trade costs arithmetic.
+
+**Check your count.** You have eight devices. Four cooperate to evaluate one copy of the model, leaving two independent data replicas. Each replica processes two sequences of 2,048 tokens four times before the update. That gives `2 × 2 × 2,048 × 4 = 32,768` positions before masking. Count the distinct examples, even when many machines touch each one.
+
+### Step 7: Find out how far the clue can move
+
+In `river bank erodes`, the clue is next to `bank`. In `river tue bank erodes`, a field comes between them. Both fit in the same tiny window. Would you trust a model trained on the first format to handle the second? [Lab 2](#change-the-exam-without-changing-the-words) tests exactly this move while holding the vocabulary, token count and answer position fixed.
+
+Longer gaps can require larger windows, and those get expensive. Going from 2,048 to 8,192 tokens gives each query four times as many possible keys and creates four times as many queries. Full attention has roughly sixteen times the pairs per sequence. At a fixed total number of tokens you have a quarter as many sequences, so that part still costs about four times as much. The six-times estimate in Step 1 leaves out this work.
+
+One approach is to learn common patterns in short windows and then spend a smaller budget on long documents, as in the Olmo 3 report below. The lab uses a table of learned positions. In models with [rotary positions](/ai/frontier/modern-transformer-stack/#step-3-rotate-instead-of-add), distances turn into angles. Changing the rotation frequencies can put longer distances into a range the model has practised. Neither approach gives the model much reason to read across a long gap if all the answers are nearby.
+
+To separate length from distance, put an account number at the start of an 8,192-token ledger and ask for it at the end. Move the number closer without shortening the ledger. Then keep the gap fixed and add unrelated entries before both. If moving the number closer helps, distance is a suspect. A drop in the second comparison implicates something else, such as absolute position or distracting entries. Finally, ask for the sum of two distant entries. Finding one number and combining two are different skills.
+
+### Step 8: Read a frontier recipe, December 2026
+
+Two changes in recent training reports affect what one update buys you. You can work out both on a single report.
+
+#### Give the hidden state a second job
+
+At the word `river`, the next answer is almost always `bank`. An easy prediction gives a small gradient. The word after that is more interesting. It tells us which kind of bank we have.
+
+In DeepSeek-V3, an extra module takes the hidden state at `river` together with the true next token `bank` and predicts `erodes`. The main predictor still has to guess `bank` without seeing it. This is **multi-token prediction** ({% include paper.html id="deepseek-2024" compact=true %}).
+
+Suppose the main predictor gives `bank` probability 0.9 and the extra module gives `erodes` probability 0.2. Give the second loss a weight of 0.1 for this example.
+
+```text
+main loss           −ln(0.9)         ≈ 0.105
+extra contribution  0.1 × −ln(0.2)   ≈ 0.161
+combined loss                         ≈ 0.266
+```
+
+The extra job contributes more to this loss even at a tenth of the weight. Both gradients reach the shared layers. A bigger loss term alone does not tell you which gradient is larger. To judge the added module, compare the **main** validation loss with a baseline that spent the same compute on ordinary next-token training. The combined loss would charge only one competitor for the extra job.
+
+#### Spend fewer bits where the error is tolerable
+
+Suppose two gradient values are 6 and 0.03. The four-bit E2M1 format uses one sign bit, two exponent bits and one fraction bit. Its positive values are 0.5, 1, 1.5, 2, 3, 4 and 6. It can also represent zero and the corresponding negative values. With a shared scale of 1 and nearest rounding, 6 survives and 0.03 becomes zero. If small values occupy a separate block with scale 0.01, then 0.03 can be stored as `3 × 0.01`. The scale costs space too.
+
+That is a simplified calculation. NVIDIA's Nemotron 3 Super report describes block scales and randomised rounding of gradients. It also lists exceptions. Attention projections and the final 15% of the network used **BF16**, a 16-bit floating-point format with the same number of exponent bits as standard 32-bit floats. It covers a similar range of magnitudes with fewer significant digits.
+
+Before switching a run, replay the same batches from one checkpoint in both formats. Compare the fraction of zero gradients by layer, the loss on each source and the time to reach the same quality. For a [mixture of experts](/ai/frontier/mixture-of-experts/), inspect each expert too. A rarely used expert can disappear in a network-wide average.
+
+## What people get wrong
+
+- **"Twenty tokens per parameter is the stopping rule."** It is a starting estimate for a particular allocation problem. Measure the return on the next block of tokens.
+- **"The corpus is half finance, so training is half finance."** Sampling weights, lengths, repeats and loss masks all change the share.
+- **"A larger context window means better memory."** It gives the model access. Measure what it uses at each distance.
+- **"A faster step means a cheaper model."** Count how many steps reach the same quality and what it cost to prepare the examples.
+
+## Try it yourself
+
+{% include viz.html type="pre-training-replay" %}
+
+1. Choose **Finance only** and press **Continue**, then **Play**. How soon does the river loss overtake the finance loss?
+2. Try **50% river**. Find the final mean loss. Change to **River first** and press **Continue**, then **Play**. The same total exposure gives a different curve. Find the update where the source changes.
+3. Try **25% river**. Would you ship that checkpoint under the river limit of 0.8? Compare it with the evenly mixed run.
+
+## Build it by hand
+
+**What you will have at the end.** A controlled continuation experiment with one shared weight, two exams and five branches from the same base. It runs in plain Python.
+
+### Build 1: Reduce the table to one number
+
+```python
+from math import exp, log
+
+
+def probability(score: float) -> float:
+    return 1 / (1 + exp(-score))
+
+
+def loss(score: float, share: float) -> float:
+    p = probability(score)
+    return -share * log(p) - (1 - share) * log(1 - p)
+```
+
+Give `erodes` score zero and `lends` score `score`. Softmax over those two gives the sigmoid above. A score of zero splits the bets equally. The exam averages the two possible charges in the proportions given by `share`.
+
+### Build 2: Continue a checkpoint
+
+```python
+def advance(score: float, replay: float, steps: int) -> float:
+    share = (1 - replay) * 0.9 + replay * 0.1
+    for _ in range(steps):
+        score -= 0.5 * (probability(score) - share)
+    return score
+```
+
+The derivative for one example is the probability minus either zero or one. Average the answers and you get `share`. The rate is fixed at 0.5 in every branch so the schedule cannot explain a difference.
+
+### Build 3: Give every branch the same exams
+
+```python
+def report(name: str, score: float) -> None:
+    river = loss(score, 0.1)
+    money = loss(score, 0.9)
+    mean = (river + money) / 2
+    print(f"{name:10} {probability(score):.3f}  {river:.3f}  {money:.3f}  {mean:.3f}")
+```
+
+The exam shares never follow the training mixture. We know the two populations exactly here. With real text you would estimate these losses on separate held-out documents.
+
+### Build 4: Change one decision at a time
+
+```python
+def main() -> None:
+    base = advance(0.0, 1.0, 80)
+    report("base", base)
+    for replay in (0, 0.25, 0.5, 1):
+        report(f"{replay:.0%} river", advance(base, replay, 40))
+    early = advance(base, 1.0, 20)
+    report("money last", advance(early, 0.0, 20))
+
+
+main()
+```
+
+A Python float is immutable, so each branch receives the same starting value. With arrays use independent copies, including the optimiser state. The final branch does 20 river steps and 20 finance steps. Compare it with 40 half-and-half steps.
+
+### Check it
+
+Read across as probability of `lends`, river loss, finance loss and equal-weight mean.
+
+```text
+base       0.102  0.325  2.061  1.193
+0% river   0.874  1.879  0.328  1.104
+25% river  0.694  1.103  0.447  0.775
+50% river  0.497  0.688  0.698  0.693
+100% river 0.100  0.325  2.079  1.202
+money last 0.803  1.483  0.360  0.921
+```
+
+A 50% {% include term.html t="replay" %} share wins on the mean. Finance alone gets within 0.004 of the best possible finance loss, about 0.325, at a large cost to the other reader. Among the listed continuations, half replay also wins on finance under the river limit.
+
+**Break it on purpose.** Change `advance(base, replay, 40)` to `advance(0.0, replay, 40)`. The half replay row now reports 0.500 immediately and forever. The initial model already matches the mixture. You accidentally removed the thing you wanted to measure, the effect of previous training.
+
+### Take it further
+
+1. Sweep replay in steps of one percentage point. Find the lowest finance loss with river loss below 0.8. Repeat with 10 updates instead of 40.
+2. Add a second score chosen by a preceding word such as `river` or `central`. When the cue is always present, can you improve both exams at once? Remove it from half the examples.
+3. Repeat on the [tiny GPT](/ai/transformers/build-a-gpt/) with two sources you can redistribute. Reserve whole documents from each, freeze a shared tokenizer and save a base checkpoint. Compare finance-only, mixed and staged runs at equal scored tokens over three seeds. Report both losses, elapsed time, peak memory and variation across seeds. Keep a final test split untouched until you choose a run.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+train a starting score on river examples
+for each schedule:
+    restore the starting score
+    for each batch:
+        subtract rate × (predicted share of lends − batch share)
+    test on rivers and finance separately
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from math import exp, log
+
+
+def probability(score: float) -> float:
+    return 1 / (1 + exp(-score))
+
+
+def loss(score: float, share: float) -> float:
+    p = probability(score)
+    return -share * log(p) - (1 - share) * log(1 - p)
+
+
+def advance(score: float, replay: float, steps: int) -> float:
+    share = (1 - replay) * 0.9 + replay * 0.1
+    for _ in range(steps):
+        score -= 0.5 * (probability(score) - share)
+    return score
+
+
+def report(name: str, score: float) -> None:
+    river = loss(score, 0.1)
+    money = loss(score, 0.9)
+    mean = (river + money) / 2
+    print(f"{name:10} {probability(score):.3f}  {river:.3f}  {money:.3f}  {mean:.3f}")
+
+
+def main() -> None:
+    base = advance(0.0, 1.0, 80)
+    report("base", base)
+    for replay in (0, 0.25, 0.5, 1):
+        report(f"{replay:.0%} river", advance(base, replay, 40))
+    early = advance(base, 1.0, 20)
+    report("money last", advance(early, 0.0, 20))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+</div>
+</div>
+
+Output:
+
+```text
+base       0.102  0.325  2.061  1.193
+0% river   0.874  1.879  0.328  1.104
+25% river  0.694  1.103  0.447  0.775
+50% river  0.497  0.688  0.698  0.693
+100% river 0.100  0.325  2.079  1.202
+money last 0.803  1.483  0.360  0.921
+```
+
+## Lab 2: Can one bank learn two meanings?
+
+The one-number model had a good excuse for forgetting. It had nowhere to store a second answer. The transformer from [Lab 1](/ai/llms/model-pre-training/#lab-1-find-the-prediction-that-went-wrong) has 3,600 weights. Can it learn to use the word before `bank`? How would you prove that it did?
+
+Use the same <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> files. Run `python3 pretrain.py` with NumPy installed. This time read the output below the first table. The examples use a fixed seed for each run. Small differences in numerical libraries can move the last few digits.
+
+### Write down the bet before looking at the results
+
+A new station feed uses `north wed central bank lends .` alongside `north wed river bank erodes .`. The caller supplies the first four words. Our score is the cost of the **verb**. It is easy to predict the full stop in both feeds, so including it would flatter a model that gets the verb wrong.
+
+Each run begins with 60 river updates. We can afford 40 more. Suppose each reader requires a mean verb loss below 0.3 nats **for every seed we try**. This asks for a geometric mean probability above `exp(−0.3) ≈ 0.74` on the correct verb in each group. Choose the rule first so that a lucky run cannot talk you into changing it.
+
+### Audit the comparison
+
+Read `schedule`. Each row below spends 40 updates × 8 documents × 5 targets, or 1,600 scored tokens.
+
+| Branch | First 20 updates | Last 20 updates | Question |
+| --- | --- | --- | --- |
+| Finance | 8 finance | 8 finance | How much does specialisation cost? |
+| Staged | 8 river | 8 finance | Does a final block of finance erase the earlier practice? |
+| Mixed | 4 of each | 4 of each | What changes if we interleave the same documents? |
+| Blind | 4 of each, same cue | 4 of each, same cue | Can the model solve the task without the clue? |
+
+In the mixed run, alternating halves of each source ensures each of its eight reports appears twenty times. The staged run also shows each report twenty times. You can check the match without reading the sampler.
+
+```python
+from collections import Counter
+from pretrain import schedule
+
+def exposures(name: str) -> Counter[tuple[int, ...]]:
+    return Counter(tuple(row) for batch in schedule(name, 40) for row in batch)
+
+assert exposures("mixed") == exposures("staged")
+assert set(exposures("mixed").values()) == {20}
+```
+
+That comparison isolates how the examples are grouped and ordered. Comparing finance with mixed changes the amount of finance too. A claim about order based on that pair would be hard to defend.
+
+The same care applies to the starting point. `deepcopy(base)` gives every branch its own weights, Adam averages and update number. The data order is fixed by the loop counter. Copying just the weights would give the new batches a different influence. For one weight with a previous average gradient of +0.2 and a new gradient of −0.1, Adam's new average is `0.9 × 0.2 + 0.1 × (−0.1) = +0.17`. Starting the average at zero gives −0.01. The first step can even go in the opposite direction.
+
+### Don't stop at the average
+
+These are validation losses. Each seed starts from a different random set of weights. Within one seed all the branches start from the same river checkpoint.
+
+| Schedule | River mean | Finance mean | Worst single loss across the six scores |
+| --- | --- | --- | --- |
+| Finance | 5.187 | 0.025 | 5.458 |
+| Staged | 3.893 | 0.109 | 4.366 |
+| Mixed | 0.257 | 0.263 | 0.736 |
+| Blind | 0.705 | 0.718 | 0.780 |
+
+Both mixed means are below 0.3. Look at the individual runs before shipping.
+
+```text
+          river   finance
+seed 0    0.686     0.736
+seed 1    0.047     0.031
+seed 2    0.037     0.021
+```
+
+**No schedule met the requirement.** Seed 0 is near the cost of tossing a coin. That is also where the blind run lands. Perhaps two models learned the clue and the third learned only that the two answers are equally common. We can test that idea directly.
+
+### Remove the clue in two different ways
+
+An **ablation** removes one part of a system to find out what depended on it.
+
+1. In the blind run, replace `central` with `river` during continuation and evaluation. For every prefix one example ends in `erodes` and one in `lends`. No causal model can beat `ln(2)` averaged equally over the two answers. A much lower loss would be evidence of leakage or a scoring bug.
+2. Take the trained mixed model and change the cue **only at evaluation**. Keep the expected verb fixed. The line labelled `cue removed at evaluation` shows the result. We are deliberately giving the finance examples a misleading cue.
+
+For seed 1 the finance loss jumps from 0.031 to 4.678. For seed 0 it barely moves, from 0.736 to 0.743. The river examples were left alone, so their scores should be identical. That unchanged column is a useful check on the experiment itself.
+
+The first intervention asks whether the information is necessary in this dataset. The second asks whether a particular trained model uses it. Neither tells us that the model understands banks. A two-word lookup rule could solve this collection perfectly.
+
+### Buy another 1,600 targets, or stop?
+
+If the 40-update budget is firm, report the failure. If you can double it, make a prediction. Extra updates might let the slow seed learn the clue. They might also make the staged model forget even more.
+
+```bash
+python3 pretrain.py --steps 80
+```
+
+The mixed losses for seed 0 fall to 0.045 and 0.029. Its finance loss with the misleading cue rises to 4.016. The staged mean river loss rises to 5.876. The blind mean stays near 0.7 on each source. The extra updates bought a large gain on the weaker mixed run. They also gave the staged model twice as long to forget its river examples.
+
+### Change the exam without changing the words
+
+Freeze the mixed schedule at 80 updates. We want to answer two different questions. Will it handle an unfamiliar pairing of station and day? Does it still find the clue if the station changes its report format?
+
+Use the same reserved reports three ways. Treat each report as a row of fields. The verb always follows `bank`, so the column we score stays fixed.
+
+```text
+Original format    north  tue    river  bank  erodes  .
+Swap station/day   tue    north  river  bank  erodes  .
+Move cue earlier   north  river  tue    bank  erodes  .
+```
+
+Predict which change will hurt a model that learned to read the field immediately before `bank`. Run all three tests together, once.
+
+```bash
+python3 pretrain.py --steps 80 --test mixed
+```
+
+Each pair below gives river and finance losses. The first column of scores comes from validation. The remaining three come from the test command.
+
+| Seed | Validation | Original format | Swap station/day | Move cue earlier |
+| --- | --- | --- | --- | --- |
+| 0 | 0.045 / 0.029 | 0.045 / 0.029 | 0.045 / 0.029 | 0.270 / 0.029 |
+| 1 | 0.026 / 0.013 | 0.026 / 0.013 | 0.026 / 0.013 | 0.473 / 1.082 |
+| 2 | 0.023 / 0.010 | 0.023 / 0.010 | 0.023 / 0.010 | 6.496 / 0.014 |
+
+Validation and the original test agree to three decimals for every seed. That should make you suspicious of the **question**. The two fields that changed never determine the verb. A rule that looks only at the word before `bank` would pass both exams. Even swapping the first two fields, our control for a different word order, hardly matters.
+
+Move the cue and seed 2 goes from the best river result to the worst. Convert its losses back to geometric mean probabilities. The correct verb goes from `exp(−0.023) ≈ 98%` to `exp(−6.496) ≈ 0.15%`. The model can be confidently wrong with every required word still in view.
+
+We have evidence of sensitivity to the report format. We cannot tell from this swap alone whether the problem is the cue's new absolute position, its distance from `bank` or the intervening day. For a follow-up, keep the cue fixed and move `bank` one place later. Check that you score the verb at its new index. Reserve fresh reports for that experiment.
+
+**Decision.** All three seeds passed the 0.3 requirement on new station/day pairs in the original format. If the caller can send either format, the same model family fails the requirement. State which input contract you tested before recommending a release.
+
+### Design a run somebody else can reproduce
+
+Try to beat the 40-update result without increasing its token budget. One idea is to alternate whole river and finance batches. Another is to begin with mixed batches and lower the learning rate over the last ten updates. Change one thing per run.
+
+Before you start, write down the following on one page.
+
+- The exact base checkpoint, tokenizer, held-out groups, seeds and maximum number of updates. Count useful targets and the cost of any failed runs.
+- Your proposed change, the baseline and a prediction that would make you abandon the idea.
+- Both losses for every seed, the result of removing the cue and the time spent. Include the worst run.
+- A fresh final exam if you already used the supplied test. For example, reserve an entire new sentence pattern when you extend the data.
+
+A good result can be a failed idea. Someone reading your page should be able to rerun it, find the same failure and explain which comparison ruled the idea out.
+
+## Where it shows up
+
+To follow a full run, start with [AI2's OLMo-core training code](https://github.com/allenai/OLMo-core). Find the data mixture, sequence length and global batch in a training configuration. Compute the expected number of updates from the token budget. Then use the Olmo 3 report to see which choices changed between stages. For a systems exercise, work through the profiling and distributed training assignments in [Stanford CS336](https://stanford-cs336.github.io/).
+
+## The papers
+
+Read the first report for what changed in the data. Read the second for what changed in the arithmetic. In both, look for the smaller experiments that justified the expensive run.
+
+{% include paper.html id="olmo-2025" %}
+
+{% include paper.html id="nvidia-2026" %}
+
+## Limits
+
+We forced two meanings to share one number. A transformer can learn to distinguish them from context. The toy run isolates interference and order effects, and gives no estimate of the right replay share for a real model. Even a good small-scale experiment can reverse at larger scale. Confirm the winning change at an intermediate size and check [downstream tasks](/ai/llms/evaluating-llms/) after identical fine-tuning.
+
+## Check yourself
+
+<details class="check">
+<summary>Both workers can add their results. Why divide by two for equal batches but leave the matrix sum alone?</summary>
+<p>Each worker with an equal batch estimates the same mean from different examples. Each worker with a row of the matrix computes just one term of a single score. Dividing that sum would change the probabilities.</p>
+</details>
+
+<details class="check">
+<summary>All models pass on new station and day combinations. What can still fail if you change the order of the fields?</summary>
+<p>A model may rely on the word immediately before bank. Moving the cue tests that shortcut. Swapping two other fields gives you a control for a change of order that leaves the cue in place.</p>
+</details>
+
+<details class="check">
+<summary>A model beats the coin-toss loss on the blind task. What would you inspect first?</summary>
+<p>Pair the prefixes and count the answers. Each identical prefix should occur with each verb equally often. Then check that you scored the verb, that the attention mask hides it and that the reported number averages both groups equally.</p>
+</details>
+
+<details class="check">
+<summary>Why can a schedule pass both mean thresholds and still fail the release rule?</summary>
+<p>The rule applies to each seed. Averaging can hide a run that fails both readers. In the mixed run, two seeds learned to use the cue while the first barely responded to it.</p>
+</details>
+
+<details class="check">
+<summary>At the same dense training budget, what happens to the token allowance if you double the parameters?</summary>
+<p>It roughly halves under the six-times estimate. Recheck attention cost if the sequence length changes too.</p>
+</details>
+
+<details class="check">
+<summary>A 30-million-token source supplies 15% of a billion-token run. How often is it read?</summary>
+<p>About five times on average. The sampler requests 150 million tokens from that source.</p>
+</details>
+
+<details class="check">
+<summary>Why does the last branch favour finance even though half its examples are river examples?</summary>
+<p>Early river batches barely move a model that already fits them. The later finance batches move it a long way, with no later river batch to pull it back.</p>
+</details>
+
+<details class="check">
+<summary>You have eight devices in two groups of four. Each group jointly processes two sequences of length 1,024. You accumulate three times. How large is the update?</summary>
+<p>Two data replicas × two sequences × 1,024 positions × three accumulations gives 12,288 positions before masking.</p>
+</details>
+
+<details class="check">
+<summary>A new data mix and a longer decay together help. Which experiment is missing?</summary>
+<p>Try the old mix with the longer decay and the new mix with the old decay, starting from the same checkpoint. Compare all four at equal token budgets to see whether the changes interact.</p>
+</details>

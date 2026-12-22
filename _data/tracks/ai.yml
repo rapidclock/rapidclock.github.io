@@ -53,7 +53,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 47 pages, about 15 hours of reading, in sidebar order."
+    blurb: "All 49 pages, about 18 hours of reading, in sidebar order."
     pages: all
   - id: vision
     title: "Side quest: vision"
@@ -91,6 +91,14 @@ routes:
       - /ai/ml/preparing-data/
       - /ai/ml/evaluating-models/
       - /ai/llms/training-data/
+  - id: pretraining
+    title: "Side quest: pre-training"
+    blurb: "From clean text to a base model, then how to spend the next billion tokens."
+    pages:
+      - /ai/llms/training-data/
+      - /ai/llms/model-pre-training/
+      - /ai/llms/advanced-pre-training/
+      - /ai/llms/evaluating-llms/
   - id: hood
     title: "Side quest: under the hood"
     blurb: "Why a 2026 model is fast and affordable to serve."
