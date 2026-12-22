@@ -5788,3 +5788,42 @@ silver-2018:
   read: |-
     The main text is short and clear, and can be read after this page. The selection formula and training details are in the methods section and supplementary material. Compare its figure of search with the four phases on this page: selection and backup are the same, and expansion and simulation have merged into one network evaluation.
   tracks: [ai]
+
+sutton-1988:
+  title: "Learning to Predict by the Methods of Temporal Differences"
+  authors: "Richard S. Sutton"
+  year: 1988
+  venue: "Machine Learning"
+  url: "https://doi.org/10.1007/BF00115009"
+  tier: landmark
+  why: "Defined temporal-difference learning and showed, on a five-state random walk, that learning a prediction from the next prediction can beat waiting for the final outcome."
+  problem: |-
+    A system that predicts an eventual outcome, such as who will win a game or whether it will rain on Saturday, was conventionally trained by waiting for the outcome and adjusting every earlier prediction towards it. That wastes the structure of the problem. If Thursday's forecast for Saturday says 50% and Friday's says 80%, something was learned on Friday about Thursday's forecast, a day before the answer arrives. Programs such as Samuel's checkers player of 1959 had exploited this informally, with no theory of why or when it works.
+  idea: |-
+    Adjust each prediction towards the *next prediction*, and only the last one towards the actual outcome. The paper defines a family of such methods, TD(λ), with a dial λ. At one end, λ = 1, the updates add up to the conventional method of learning from the final outcome, which this page calls Monte Carlo. At the other, λ = 0, each prediction learns only from its immediate successor.
+
+    It proves that TD(0) converges for a class of prediction problems, and argues that when data is limited it converges to a *better* answer than the outcome-based method: the one that would be correct if the observed transitions were the true dynamics. The experiments use a random walk with five non-terminal states, the example on this page, and TD wins.
+  impact: |-
+    Temporal-difference learning became the central idea of reinforcement learning. Q-learning, TD-Gammon, deep Q-networks and the value functions inside actor-critic methods are all applications of it. The dial between Monte Carlo and one-step TD survives in today's methods as n-step returns and generalised advantage estimation.
+  read: |-
+    Long, and clearer than most papers of its age. Sections 1 to 3 give the idea and the random-walk experiments and can be read with this page as background. The weather-forecasting example in the introduction is the best intuition for TD in print.
+  tracks: [ai]
+
+sutton-barto-2018:
+  title: "Reinforcement Learning: An Introduction (2nd edition)"
+  authors: "Richard S. Sutton, Andrew G. Barto"
+  year: 2018
+  venue: "MIT Press"
+  url: "http://incompleteideas.net/book/the-book-2nd.html"
+  why: "The standard textbook of the field, free online. Chapter 5 is Monte Carlo methods, with the blackjack example this page is built on."
+  problem: |-
+    Reinforcement learning grew from several separate traditions: trial-and-error learning in psychology, optimal control and dynamic programming in engineering, and temporal-difference methods in AI. Each had its own vocabulary and notation. A newcomer needed one account that presented them as a single subject.
+  idea: |-
+    The book organises everything around one picture. An agent interacts with an environment, in states, by actions, for rewards. Nearly every method is then a way of estimating value functions and improving a policy against them, and the methods differ in two respects: whether they learn from complete sampled episodes or from one step (Monte Carlo against temporal difference), and whether they need a model of the environment (dynamic programming) or learn from experience.
+
+    Chapter 5 covers what this page covers: Monte Carlo prediction, control with exploring starts and with ε-soft policies, and off-policy learning by ordinary and weighted importance sampling. Its running example is blackjack, with the same simplified rules, and its Example 5.4 gives the value −0.27726 for the state used in this page's off-policy experiment. Chapter 6 introduces TD on the five-state random walk.
+  impact: |-
+    It is the reference from which most practitioners learned the subject, and its notation and examples are the field's shared language. Its authors received the 2024 Turing Award for the work the book describes.
+  read: |-
+    Read Chapters 1 to 6 in order: they are self-contained, need little mathematics, and the exercises are worth doing. Chapter 5 after this page will be quick. Chapter 13 covers policy-gradient methods, the subject of the next page here. The full text is free at the link.
+  tracks: [ai]

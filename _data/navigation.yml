@@ -286,6 +286,8 @@
       url: /ai/monte-carlo/simulated-annealing/
     - title: Monte Carlo Tree Search
       url: /ai/monte-carlo/monte-carlo-tree-search/
+    - title: Monte Carlo Reinforcement Learning
+      url: /ai/monte-carlo/reinforcement-learning/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
