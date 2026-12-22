@@ -278,6 +278,8 @@
       url: /ai/monte-carlo/mcmc-diagnostics/
     - title: Gibbs Sampling
       url: /ai/monte-carlo/gibbs-sampling/
+    - title: Hamiltonian Monte Carlo
+      url: /ai/monte-carlo/hamiltonian-monte-carlo/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:

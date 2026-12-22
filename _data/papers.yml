@@ -5615,3 +5615,60 @@ gelfand-1990:
   read: |-
     Readable with this page as background. Section 2 describes the samplers, and the examples in the later sections show the pattern of deriving each conditional distribution. The notation for densities, [X | Y], is unusual and quickly learned.
   tracks: [ai]
+
+duane-1987:
+  title: "Hybrid Monte Carlo"
+  authors: "Simon Duane, A. D. Kennedy, Brian J. Pendleton, Duncan Roweth"
+  year: 1987
+  venue: "Physics Letters B"
+  url: "https://doi.org/10.1016/0370-2693(87)91197-X"
+  tier: landmark
+  why: "Invented what is now called Hamiltonian Monte Carlo: propose a distant state by simulating physical motion, then accept or reject it to cancel the simulation's error exactly."
+  problem: |-
+    Physicists simulating the strong nuclear force on a lattice had two families of method. Metropolis-style updates were exact and changed one small part of the system at a time, which was hopelessly slow for the calculations with quarks, where every local change required an expensive global computation. Molecular-dynamics methods moved the whole system at once by simulating fictitious equations of motion, and were fast, but the finite time step introduced an error that biased every result and had to be removed by repeating the work at several step sizes and extrapolating.
+  idea: |-
+    Combine them: a "hybrid". Use the molecular-dynamics trajectory not as the answer but as a *proposal* for a Metropolis step. Give the system random momenta, simulate its motion for a while with a finite step, and then accept the end state with probability min(1, e^(−ΔH)), where ΔH is the change in total energy that the imperfect simulation produced. The paper shows that if the simulation is reversible and preserves volume, properties the leapfrog scheme has, this acceptance step makes the algorithm exact for any step size. The step size now affects only the acceptance rate, not the correctness.
+  impact: |-
+    It remains the standard algorithm of lattice quantum chromodynamics. Radford Neal brought it to statistics and neural networks in the 1990s, where it was renamed Hamiltonian Monte Carlo, and with the No-U-Turn Sampler it became the default engine of Stan, PyMC and NumPyro. Most Bayesian models fitted today are fitted by a descendant of this four-page letter.
+  read: |-
+    Very short and written for lattice physicists, so the application will be opaque without that background. The algorithm itself is stated in the first two pages and is recognisable from this page. For the method as statisticians use it, read Neal's 2011 review instead.
+  tracks: [ai]
+
+neal-2011:
+  title: "MCMC Using Hamiltonian Dynamics"
+  authors: "Radford M. Neal"
+  year: 2011
+  venue: "Handbook of Markov Chain Monte Carlo"
+  url: "https://arxiv.org/abs/1206.1901"
+  why: "The standard reference on Hamiltonian Monte Carlo: why it works, how to tune it, and how it scales, by the person who brought it into statistics."
+  problem: |-
+    By 2011 Hamiltonian Monte Carlo had been used in physics for two decades and by a small group in statistics and machine learning, Neal first among them. It had a reputation for being powerful and for being difficult: the physics vocabulary was unfamiliar, the tuning was delicate, and the explanations were scattered across papers written for other audiences.
+  idea: |-
+    A single self-contained account. It introduces Hamiltonian dynamics from nothing, and identifies the three properties that make it usable for sampling: reversibility, conservation of energy and preservation of volume. It explains why the leapfrog scheme keeps the first and third exactly and the second approximately, and why the accept-reject step then yields an exact sampler.
+
+    The analysis of scaling is the part most often cited. For a target with d unknowns, random-walk Metropolis needs a number of density evaluations that grows in proportion to d² to produce an independent point, counting the cost of each evaluation as proportional to d. Hamiltonian Monte Carlo needs a number that grows like d^(5/4). The paper also covers the choice of step size and trajectory length, the benefit of randomising them, the use of a mass matrix to rescale unknowns, and the funnel example that has been used to test samplers ever since.
+  impact: |-
+    It is the document from which a generation of practitioners and the authors of Stan learned the method. Its explanations, its notation and its test problems became the field's common language.
+  read: |-
+    Long, clear and worth reading in full if you intend to use these samplers seriously. Sections 1 to 3 give the method. Section 4 covers tuning and scaling. Section 5 on variations can wait. Michael Betancourt's 2017 *A Conceptual Introduction to Hamiltonian Monte Carlo* is the companion for geometric intuition.
+  tracks: [ai]
+
+hoffman-2014:
+  title: "The No-U-Turn Sampler: Adaptively Setting Path Lengths in Hamiltonian Monte Carlo"
+  authors: "Matthew D. Hoffman, Andrew Gelman"
+  year: 2014
+  venue: "Journal of Machine Learning Research"
+  url: "https://arxiv.org/abs/1111.4246"
+  tier: landmark
+  why: "Removed the two hand-tuned settings of Hamiltonian Monte Carlo, the step size and the trajectory length, which made it usable as an automatic general-purpose sampler."
+  problem: |-
+    Hamiltonian Monte Carlo has two settings and is sensitive to both. If the step size is too large, trajectories are rejected. If it is too small, computation is wasted. If the trajectory is too short, the sampler falls back to a random walk. If it is too long, the ball swings past the far side of the distribution and comes back towards where it started, having spent the effort for nothing. The right trajectory length also differs from one region of a distribution to another. Tuning required expertise and repeated preliminary runs, which kept the method out of general use.
+  idea: |-
+    Let the trajectory decide its own length. Starting from the current point, the sampler extends the path forwards and backwards in time, doubling its length at each stage, and stops as soon as the two ends begin to move towards each other: a U-turn. That is the moment at which going further would stop increasing the distance travelled. The next draw is then selected from among the points on the path, in a way constructed to keep the sampler exactly valid, which is the technically delicate part of the paper.
+
+    The step size is handled separately. During warm-up, an optimisation scheme called dual averaging adjusts it until the average acceptance rate reaches a chosen target.
+  impact: |-
+    The No-U-Turn Sampler, NUTS, was built into Stan from its first release and later into PyMC, NumPyro and others, and became the default way to fit Bayesian models. Because it needs no tuning by the user, a statistical model could for the first time be written down and fitted without designing a sampler for it. Later refinements changed how the next draw is chosen from the path and how the scales of the unknowns are adapted, and kept the central idea.
+  read: |-
+    Sections 1 and 2 review Hamiltonian Monte Carlo and are a good short introduction in themselves. Section 3 builds the sampler in stages, from a simple version to the efficient one, and repays slow reading. The experiments show the tuned-by-hand method being matched without tuning.
+  tracks: [ai]

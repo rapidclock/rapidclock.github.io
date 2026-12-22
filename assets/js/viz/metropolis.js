@@ -82,7 +82,7 @@ export default {
     { name: "start", label: "Start at", type: "range", min: 0.02, max: 0.98, step: 0.02, value: 0.04, format: (v) => fmt(Number(v), 2) },
     { name: "seed", label: "Seed", type: "number", value: 1 },
   ],
-  actions: [{ id: "one", label: "One step", primary: true }, { id: "run", label: "Run 200 steps" }, { id: "long", label: "Run 5,000 steps" }],
+  actions: [{ id: "one", label: "One step", primary: true }, { id: "batch", label: "Run 200 steps" }, { id: "long", label: "Run 5,000 steps" }],
   runLabel: "Start over",
   setup(params) {
     const key = TARGETS[params.target] ? params.target : "coin";
@@ -107,7 +107,7 @@ export default {
         { scene: b.scene, caption: `${rule} ${m.accepted ? "The chain moves" : "The chain stays, and the current value is recorded again"}. The histogram and the trace gain one entry either way.`, line: m.accepted ? 3 : 4, panels: b.panels },
       ];
     }
-    const n = id === "run" ? 200 : id === "long" ? 5000 : 0;
+    const n = id === "batch" ? 200 : id === "long" ? 5000 : 0;
     if (!n) return null;
     for (let i = 0; i < n; i++) step(state);
     const v = draw(state, null);

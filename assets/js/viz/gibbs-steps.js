@@ -84,7 +84,7 @@ export default {
     { name: "rho", label: "Correlation", type: "range", min: 0, max: 0.99, step: 0.01, value: 0.8, format: (v) => fmt(Number(v), 2) },
     { name: "seed", label: "Seed", type: "number", value: 2 },
   ],
-  actions: [{ id: "one", label: "One update", primary: true }, { id: "run", label: "Run 100 sweeps" }, { id: "long", label: "Run 2,000 sweeps" }],
+  actions: [{ id: "one", label: "One update", primary: true }, { id: "batch", label: "Run 100 sweeps" }, { id: "long", label: "Run 2,000 sweeps" }],
   runLabel: "Start over",
   setup(params) {
     const rho = Math.max(0, Math.min(0.99, Number(params.rho)));
@@ -109,7 +109,7 @@ export default {
         { scene: b.scene, caption: `Draw the new ${axis} from that curve: ${fmt(axis === "x" ? state.x : state.y, 2)}. There is nothing to accept or reject. ${axis === "y" ? "Both coordinates have now been updated, which completes one sweep, and the point is recorded." : "Next, y is updated with this new x held fixed."}`, line: axis === "y" ? 3 : 1, panels: b.panels },
       ];
     }
-    const n = id === "run" ? 100 : id === "long" ? 2000 : 0;
+    const n = id === "batch" ? 100 : id === "long" ? 2000 : 0;
     if (!n) return null;
     for (let i = 0; i < n; i++) {
       if (state.next === "x") half(state, "x");
