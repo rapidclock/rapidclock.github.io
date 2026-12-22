@@ -256,6 +256,8 @@
       url: /ai/monte-carlo/error-and-sample-size/
     - title: Where Random Numbers Come From
       url: /ai/monte-carlo/random-numbers/
+    - title: Sampling from Any Distribution
+      url: /ai/monte-carlo/sampling-from-distributions/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
