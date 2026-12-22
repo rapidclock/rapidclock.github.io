@@ -296,6 +296,8 @@
       url: /ai/monte-carlo/project-early-exercise-and-risk/
     - title: "Project: Comparing Two Models"
       url: /ai/monte-carlo/project-comparing-models/
+    - title: Choosing a Method
+      url: /ai/monte-carlo/choosing-a-method/
   - title: Classical Machine Learning
     url: /ai/ml/
     children:
