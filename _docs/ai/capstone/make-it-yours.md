@@ -1022,7 +1022,7 @@ Three of these rows change what "tested" means, and that is the reason to try th
 **A bigger model is the one thing on the list that needs no new idea.** Everything you built scales. What a large laboratory has that you do not is the data, the machines and the people who run the tests of Stages 6 and 7 at a size where they take months.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** three open data sets for these directions, with the terms that their own pages state. [RecipeNLG](https://huggingface.co/datasets/mbien/recipe_nlg) has over a million recipes, for non-commercial research and education only. [tiny-codes](https://huggingface.co/datasets/nampdn-ai/tiny-codes) has 1.6 million short programs written by a language model, under the MIT licence, after you agree to share your contact details. [MBPP](https://huggingface.co/datasets/mbpp) has 974 small Python problems, each with a solution and three tests, under CC BY 4.0. It is a test, far too small to learn from. We have trained on none of them.
+**As of December 2026:** three open data sets for these directions, with the terms that their own pages state. [RecipeNLG](https://huggingface.co/datasets/mbien/recipe_nlg) has over a million recipes, for non-commercial research and education only. [tiny-codes](https://huggingface.co/datasets/nampdn-ai/tiny-codes) has 1.6 million short programs written by a language model, under the MIT licence, after you agree to share your contact details. [MBPP](https://huggingface.co/datasets/google-research-datasets/mbpp) has 974 small Python problems, each with a solution and three tests, under CC BY 4.0. It is a test, far too small to learn from. We have trained on none of them.
 </div>
 
 ## The papers

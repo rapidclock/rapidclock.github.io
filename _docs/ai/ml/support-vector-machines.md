@@ -304,7 +304,7 @@ The fitting has one best answer. All the difficulty is in two settings, and an S
 
 ### It predicts the same class for everything
 
-Usually the features were not scaled. The RBF kernel measures distance, and a column in large units drowns the others. The authors of LIBSVM, the most used SVM library, tell beginners in their [practical guide](https://www.ee.columbia.edu/~sfchang/course/svia/papers/svm-practical-guide.pdf) to scale first. On one vehicle dataset they got 2% accuracy raw, 12% after scaling, and 88% once `C` and gamma were tuned as well.
+Usually the features were not scaled. The RBF kernel measures distance, and a column in large units drowns the others. The authors of LIBSVM, the most used SVM library, tell beginners in their [practical guide](https://www.csie.ntu.edu.tw/~cjlin/papers/guide/guide.pdf) to scale first. On one vehicle dataset they got 2% accuracy raw, 12% after scaling, and 88% once `C` and gamma were tuned as well.
 
 ### Which `C`, and which gamma?
 
