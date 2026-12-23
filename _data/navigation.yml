@@ -712,6 +712,29 @@
       url: /ai/frontier/beyond-the-transformer/
     - title: The Field in 2026
       url: /ai/frontier/state-of-the-field/
+  - title: "Capstone: Build Your Own LLM"
+    url: /ai/capstone/
+    children:
+    - title: "Stage 0: The Plan"
+      url: /ai/capstone/the-plan/
+    - title: "Stage 1: The Data"
+      url: /ai/capstone/the-data/
+    - title: "Stage 2: The Tokenizer"
+      url: /ai/capstone/the-tokenizer/
+    - title: "Stage 3: The Model"
+      url: /ai/capstone/the-model/
+    - title: "Stage 4: Pre-training"
+      url: /ai/capstone/pre-training/
+    - title: "Stage 5: Chat"
+      url: /ai/capstone/chat/
+    - title: "Stage 6: Testing"
+      url: /ai/capstone/testing/
+    - title: "Stage 7: Safeguards"
+      url: /ai/capstone/safeguards/
+    - title: "Stage 8: Eyes"
+      url: /ai/capstone/eyes/
+    - title: "Stage 9: Make It Yours"
+      url: /ai/capstone/make-it-yours/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary

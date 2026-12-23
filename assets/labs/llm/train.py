@@ -1,0 +1,224 @@
+"""Stage 4 of the capstone: pre-training. The loop, the rate finder, save points, and a look at what the model writes.
+
+    python train.py                   rehearsal: a tiny model on made-up stories, interrupted and continued on purpose
+    python train.py find-rate         150 steps with a rising learning rate: where does the loss fall fastest, where does it blow up?
+    python train.py train             pre-train on train.bin. Stop it whenever you like; the same command continues.
+    python train.py sample "Once"     continue a text
+    python train.py loss              the loss on val.bin
+"""
+import argparse
+import json
+import math
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from data import consistent, made_up
+from model import DEVICE, Size, TinyLLM
+from tokenizer import Tokenizer, numbers
+
+
+def windows(data: np.ndarray, batch: int, context: int, seed: tuple) -> tuple[torch.Tensor, torch.Tensor]:
+    """Random stretches of the token row. The target is the same stretch, one token later."""
+    starts = np.random.default_rng(seed).integers(0, len(data) - context - 1, batch)
+    rows = np.stack([data[i:i + context + 1] for i in starts]).astype(np.int64)
+    return torch.from_numpy(rows[:, :-1]).to(DEVICE), torch.from_numpy(rows[:, 1:]).to(DEVICE)
+
+
+def loss_of(model: TinyLLM, batch: tuple, half: bool = False) -> torch.Tensor:
+    tokens, targets, *prefix = batch                      # targets of -100 are not graded
+    with torch.autocast(DEVICE, dtype=torch.bfloat16, enabled=half):
+        scores = model(tokens, *prefix)
+    scores = scores[:, -targets.shape[1]:]                # a prefix (a picture) has no targets
+    return F.cross_entropy(scores.float().flatten(0, 1), targets.flatten(), ignore_index=-100)
+
+
+@torch.no_grad()
+def held_out(model: TinyLLM, data: np.ndarray, context: int, batches: int = 20, batch: int = 32, half: bool = False) -> float:
+    """The loss on text the model never trained on. Always the same windows, so two measurements can be compared."""
+    model.eval()
+    total = sum(loss_of(model, windows(data, batch, context, (1234, i)), half).item() for i in range(batches))
+    model.train()
+    return total / batches
+
+
+def schedule(step: int, steps: int, peak: float, warm: int) -> float:
+    """Climb in a straight line for `warm` steps, then follow a cosine down to a tenth of the peak."""
+    if step < warm:
+        return peak * (step + 1) / warm
+    return peak * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * (step - warm) / max(1, steps - warm))))
+
+
+def optimiser(model: torch.nn.Module, rate: float, decay: float = 0.1) -> torch.optim.Optimizer:
+    """AdamW. Matrices are pulled towards zero a little at every step; scales of the norms are not."""
+    learn = [p for p in model.parameters() if p.requires_grad]
+    groups = [{"params": [p for p in learn if p.ndim > 1], "weight_decay": decay},
+              {"params": [p for p in learn if p.ndim < 2], "weight_decay": 0.0}]
+    return torch.optim.AdamW(groups, lr=rate, betas=(0.9, 0.95))
+
+
+def fit(model, batches, steps: int, rate: float, point: Path | None = None, check=None, every: int = 250,
+        half: bool = False, pile: int = 1, warm: int | None = None, extra: dict | None = None) -> list[dict]:
+    """The training loop that every later stage reuses.
+
+    batches(step) gives one batch. check(model) gives a dictionary to print and log, for example the held-out loss.
+    pile > 1 adds up the gradients of several batches before each step: a larger batch without the memory.
+    """
+    opt, first, log, recent, start = optimiser(model, rate), 0, [], [], time.time()
+    warm = min(200, steps // 10) if warm is None else warm
+    if point and point.exists():
+        kept = torch.load(point, map_location=DEVICE, weights_only=True)
+        model.load_state_dict(kept["model"])
+        opt.load_state_dict(kept["opt"])
+        first, log = kept["step"], kept["log"]
+        print(f"  continuing from step {first}")
+    model.train()
+    for step in range(first, steps):
+        for group in opt.param_groups:
+            group["lr"] = schedule(step, steps, rate, warm)
+        for part in range(pile):
+            loss = loss_of(model, batches(step * pile + part), half)
+            (loss / pile).backward()
+        if not math.isfinite(loss.item()):
+            raise SystemExit(f"the loss is {loss.item()} at step {step}: lower the learning rate")
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        recent.append(loss.item())
+        if (step + 1) % every == 0 or step + 1 == steps:
+            row = {"step": step + 1, "train": round(float(np.mean(recent)), 4), "seconds": round(time.time() - start),
+                   **(check(model) if check else {})}
+            log.append(row)
+            recent = []
+            print("  " + "  ".join(f"{k} {v}" for k, v in row.items() if k != "sample"), flush=True)
+            if point:                                     # written under another name first: a crash never leaves half a file
+                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step + 1, "log": log,
+                            **(extra or {})}, point.with_suffix(".part"))
+                point.with_suffix(".part").replace(point)
+    return log
+
+
+def load(point: Path) -> TinyLLM:
+    """Open a save point. weights_only refuses anything but plain numbers, so the file cannot run code."""
+    kept = torch.load(point, map_location=DEVICE, weights_only=True)
+    model = TinyLLM(Size(**kept["size"])).to(DEVICE)
+    model.load_state_dict(kept["model"])
+    return model.eval()
+
+
+def write(model: TinyLLM, tok: Tokenizer, text: str, limit: int = 200, **how) -> str:
+    """Continue one text until <|end|> or the limit."""
+    ids = tok.encode(text) or [tok.special["<|end|>"]]    # an empty prompt starts a new story
+    out = [o[0] for o in model.generate([ids], limit, tok.special["<|end|>"], **how)]
+    return text + tok.decode([i for i in out if i != tok.special["<|end|>"]])
+
+
+def find_rate(model: TinyLLM, data: np.ndarray, batch: int, half: bool, steps: int = 150) -> None:
+    """Raise the rate from 0.00001 to 0.1 in equal ratios and watch the loss."""
+    opt, smooth = optimiser(model, 1e-5), None
+    for step in range(steps):
+        rate = 1e-5 * (1e-1 / 1e-5) ** (step / (steps - 1))
+        for group in opt.param_groups:
+            group["lr"] = rate
+        loss = loss_of(model, windows(data, batch, model.size.context, (0, step)), half)
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        smooth = loss.item() if smooth is None else 0.8 * smooth + 0.2 * loss.item()
+        if step % 10 == 9:
+            print(f"  rate {rate:.5f}  loss {smooth:.3f}", flush=True)
+        if not math.isfinite(loss.item()) or smooth > 12:
+            print("  the loss has blown up: stop")
+            break
+
+
+def rehearse(steps: int = 400) -> None:
+    stories = made_up(3000, np.random.default_rng(0))
+    tok = Tokenizer.train(stories, 512)
+    data, val = numbers(tok, stories[:2800]), numbers(tok, stories[2800:])
+    size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
+    point = Path("rehearsal.pt")
+    point.unlink(missing_ok=True)
+
+    def run(keep: Path | None, stop_at: int | None = None) -> tuple[TinyLLM, list[dict]]:
+        torch.manual_seed(0)
+        model = TinyLLM(size).to(DEVICE)
+
+        def batches(step: int):
+            if step == stop_at:
+                raise KeyboardInterrupt                   # somebody closes the laptop
+            return windows(data, 32, size.context, (0, step))
+
+        def check(m: TinyLLM) -> dict:
+            written = [write(m, tok, "", 48, seed=i) for i in range(30)]
+            return {"held-out": round(held_out(m, val, size.context, 4, 32), 3), "consistent": f"{consistent(written):.0f}%"}
+        log = fit(model, batches, steps, 1e-2, keep, check, every=steps // 4, warm=40, extra={"size": asdict(size)})
+        return model, log
+
+    print(f"{len(data):,} training tokens, vocabulary {tok.size}, {sum(p.numel() for p in TinyLLM(size).parameters()):,} "
+          f"weights. A model that knows nothing scores {math.log(tok.size):.2f}.")
+    model, straight = run(None)
+    print(f"the same run again, interrupted at step {steps * 5 // 8}:")
+    try:
+        run(point, stop_at=steps * 5 // 8)
+    except KeyboardInterrupt:
+        print("  interrupted")
+    _, continued = run(point)
+    point.unlink()
+    same = abs(straight[-1]["held-out"] - continued[-1]["held-out"]) < 0.002
+    print(f"the interrupted run ends where the straight one did: {same}")
+    print("a story from nothing:", write(model, tok, "", 48, seed=0))
+    assert same and straight[-1]["held-out"] < 1.0
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "find-rate", "train", "sample", "loss"])
+    p.add_argument("text", nargs="?", default="")
+    p.add_argument("--folder", type=Path, default=Path("stories"))
+    p.add_argument("--steps", type=int, default=4000)
+    p.add_argument("--batch", type=int, default=32)
+    p.add_argument("--rate", type=float, default=1e-3)
+    p.add_argument("--pile", type=int, default=1, help="batches whose gradients are added up before one step")
+    p.add_argument("--half", action="store_true", help="16-bit arithmetic: faster on recent NVIDIA cards and server CPUs")
+    p.add_argument("--dim", type=int, default=256)
+    p.add_argument("--depth", type=int, default=6)
+    p.add_argument("--temperature", type=float, default=0.8)
+    a = p.parse_args()
+    if a.command == "rehearse":
+        return rehearse(400 if a.steps == 4000 else a.steps)
+    tok = Tokenizer.load(a.folder / "tokenizer.json")
+    point = a.folder / "base.pt"
+    if a.command in ("sample", "loss"):
+        model = load(point)
+        if a.command == "sample":
+            print(write(model, tok, a.text, temperature=a.temperature))
+        else:
+            val = np.memmap(a.folder / "val.bin", np.uint16, "r")
+            loss = held_out(model, val, model.size.context, 50, half=a.half)
+            print(f"held-out loss {loss:.3f}: on average the model gives the right token a chance of 1 in {math.exp(loss):.1f}")
+        return
+    torch.manual_seed(0)
+    size = Size(vocab=tok.size, dim=a.dim, depth=a.depth)
+    model = TinyLLM(size).to(DEVICE)
+    data, val = (np.memmap(a.folder / f"{name}.bin", np.uint16, "r") for name in ("train", "val"))
+    print(f"{len(data):,} training tokens, {sum(p.numel() for p in model.parameters()):,} weights, on {DEVICE}")
+    if a.command == "find-rate":
+        return find_rate(model, data, a.batch, a.half)
+
+    def check(m: TinyLLM) -> dict:
+        return {"held-out": round(held_out(m, val, size.context, half=a.half), 4), "sample": write(m, tok, "", 120, seed=0)}
+
+    log = fit(model, lambda step: windows(data, a.batch, size.context, (0, step)), a.steps, a.rate, point, check,
+              half=a.half, pile=a.pile, extra={"size": asdict(size)})
+    (a.folder / "log.json").write_text(json.dumps(log, indent=1))
+    print(log[-1]["sample"])
+
+
+if __name__ == "__main__":
+    main()
