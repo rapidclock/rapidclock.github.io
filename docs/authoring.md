@@ -15,6 +15,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `_data/language_references.yml` | Official documentation links, keyed by page URL, rendered at the end of Languages pages. |
 | `_data/papers.yml` | Papers explained on the site, keyed `author-year`. See [Papers](#papers). |
 | `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
+| `_data/drills.yml` | The click exercises. See [Click exercises](#click-exercises). |
 | `_data/tracks/<track>.yml` | A track's learning map: its columns and suggested routes. See [The learning map](#the-learning-map). |
 | `_layouts/` | `doc` (normal pages), `section` (index pages that list their children), `home`, `default`. |
 | `_includes/` | `viz.html` (embeds a visual), sidebar, breadcrumbs, topic links. |
@@ -25,7 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_tools.py`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -118,6 +119,28 @@ say its name. Required sections, in this order:
 
 All programs of a page print the same output in all three languages, and the text
 quotes only numbers that a program on the page or its visual produces.
+
+### Workshops (`kind: list`)
+
+A workshop explains nothing new. It trains one skill that the pages before it have
+shown, such as finding the reason why a rule always works. The two greedy workshops
+are the models. No sections are required, but these rules make the difference:
+
+- **The help fades.** At first, one sentence is missing. Then the sentences are in
+  the wrong order, then somebody makes a mistake, then there are only questions, and
+  at the end there is only the problem. Say at the start of each part what is no
+  longer there.
+- **The reader decides.** Some of the rules are right, some are wrong, and some
+  problems belong to neither kind. Do not say which before the reader has decided.
+- **Wrong answers teach.** The first parts are [click exercises](#click-exercises),
+  and every line has a reply. A wrong line is a mistake that people really make, and
+  its reply names the kind of mistake. It never says only "wrong".
+- **Hints open one by one**, each in its own `<details class="check">`, and none of
+  them gives the answer away. The answer itself comes with the reason, and with a
+  complete program and a judge that tries everything, so CI runs it. Keep program
+  lines at 80 characters or less: a closed box is narrower than the page.
+- **The end sorts readers by where they got stuck**, not by how much they solved, and
+  sends each of them to the page that helps.
 
 ### Language guides (`_docs/languages/`, outside `frameworks/`)
 
@@ -541,6 +564,42 @@ Callout variants: `callout` (neutral), `callout-tip`, `callout-warn`.
 A recipe card (`<div class="recipe" markdown="1">` around a two-column table) sums
 up a dynamic program or a greedy rule. See [Technique pages](#technique-pages-kind-technique).
 
+Two ways that a reader can take stand side by side, and one below the other on a phone:
+`<div class="roads">` around two `<div markdown="1">`, each with a title
+(`<p class="road-name">`) and a numbered list of questions. A bullet point inside a
+question says where its answer leads. See the map in
+[The Whole Path](../_docs/algorithms/greedy/the-whole-path.md).
+
+### Click exercises
+
+```liquid
+{% include drill.html id="ice-why" %}
+```
+
+The exercise with this id is in `_data/drills.yml`. There are three kinds:
+
+| `kind` | The reader |
+| --- | --- |
+| `pick` | chooses the one line that is right. `[gap]` in `text` is filled with it |
+| `flaw` | reads an argument, and finds the first line that is not true |
+| `order` | builds an argument, one sentence after the other |
+
+| Key | What it holds |
+| --- | --- |
+| `text` | what stands above the lines (optional, Markdown) |
+| `ask` | the question |
+| `lines` | the lines, each with `text` and `reply`. In `pick` and `flaw`, one of them has `right: true` |
+| `done` | the last words, when it is solved. Say what the reader can take along to the next one |
+
+The lines of an `order` exercise are written in a right order, and each one has an `id`.
+`after` names the lines that it builds on. The reader may put them in any order that
+respects this, so think about which lines are free. A line with a `reply` does not
+belong in the argument at all. `mixed` is the order in which the page shows the lines.
+
+`assets/js/drill.js` makes the lines clickable, and remembers in the browser what is
+solved. An empty `<p class="drill-score"></p>` near the top of a page shows the count.
+Without JavaScript, the lines are a list, and the answers are folded.
+
 ```html
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -784,6 +843,11 @@ with arrows to the fields it looks up. A new problem is one more entry in
 `dp-problems.js`, picked with `problem="stalls"`: what a field means, which other
 fields it needs, and in which order a loop may go.
 
+For greedy rules, `break-it` lets the reader type a small example, and compares a rule
+with a judge that tries everything. It also finds the smallest example on which the rule
+loses. A new problem is one more entry in `break-games.js`, picked with `game="lift"`.
+Add what its page says to `scripts/check_break_games.mjs`, which plays all the games.
+
 For networking, `net-core.js` is a small IPv4 network with real routing, ARP,
 switching, NAT and ICMP, and `packet-walk.js` draws a packet's way through it.
 `scripts/check_net.mjs` tests it. Two visuals take their content from data, so a
@@ -825,7 +889,8 @@ node scripts/smoke_visuals.js /data-structures/trees/heaps/   # terminal 2
 
 The smoke test presses every action, plays every trace to the end, tries every
 option of every select (including those revealed by `when`), and fails on
-console errors or error captions. It needs Playwright (`npm i -g playwright`).
+console errors or error captions. It also clicks every line of every
+[click exercise](#click-exercises), and expects an answer each time. It needs Playwright (`npm i -g playwright`).
 An `inputError` caption is fine; a real exception is a failure.
 
 To check a module's narration quickly without a browser, import it in Node
@@ -842,6 +907,7 @@ bundle exec jekyll build                          # the site builds
 node scripts/smoke_visuals.js /path/              # if the page has a visual
 node scripts/check_protocols.mjs                  # if you changed raft-core.js or paxos.js
 node scripts/check_net.mjs                        # if you changed net-core.js
+node scripts/check_break_games.mjs                # if you changed break-games.js
 python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
 ```
 

@@ -211,6 +211,23 @@
     });
   }
 
+  /* Wide programs and tables ---------------------------------------- */
+  // What is wider than the screen gets a shadow on the side where it goes on,
+  // and the keyboard can reach it, so that the arrow keys move it.
+  function setupWide() {
+    const paint = (el) => {
+      const rest = el.scrollWidth - el.clientWidth - el.scrollLeft;
+      el.classList.toggle("has-more", rest > 1);
+      if (el.scrollWidth > el.clientWidth + 1) el.tabIndex = 0;
+      else el.removeAttribute("tabindex");
+    };
+    const watch = new ResizeObserver((entries) => entries.forEach((e) => paint(e.target)));
+    document.querySelectorAll(".prose pre, .prose table").forEach((el) => {
+      watch.observe(el);
+      el.addEventListener("scroll", () => paint(el), { passive: true });
+    });
+  }
+
   /* Table of contents ---------------------------------------------- */
   function slugify(text) {
     return (
@@ -543,6 +560,7 @@
   setupTrackMenu();
   setupCodeTabs();
   setupCopy();
+  setupWide();
   setupToc();
   setupSearch();
   setupMermaid();

@@ -146,8 +146,10 @@
       url: /algorithms/greedy/from-zero/
     - title: Find a Rule, Then Break It
       url: /algorithms/greedy/find-and-break/
-    - title: Proving a Rule
+    - title: Why a Rule Always Works
       url: /algorithms/greedy/proving/
+    - title: Workshop, Does It Always Work?
+      url: /algorithms/greedy/does-it-always-work/
     - title: Intervals and Reach
       url: /algorithms/greedy/intervals-and-reach/
     - title: The Right Order
@@ -160,6 +162,8 @@
       url: /algorithms/greedy/good-enough/
     - title: Greedy, DP or Neither?
       url: /algorithms/greedy/which-one/
+    - title: Workshop, The Whole Path
+      url: /algorithms/greedy/the-whole-path/
     - title: Field Test
       url: /algorithms/greedy/field-test/
   - title: Trees

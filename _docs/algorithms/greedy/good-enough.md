@@ -91,7 +91,7 @@ And if you put the **longest jobs first**, it is at most a third more than the b
 
 ### Step 5: The floor
 
-How do you compare yourself with a best solution that you do not know? You look for a **floor**: a number that *no* solution can get below, and that is easy to calculate. (It is the same idea as the *ceiling* on the page [Proving a Rule](/algorithms/greedy/proving/), a limit that nobody can beat. Here, you want small numbers, so it lies below you.)
+How do you compare yourself with a best solution that you do not know? You look for a **floor**: a number that *no* solution can get below, and that is easy to calculate. (It is the same idea as the *ceiling* on the page [Why a Rule Always Works](/algorithms/greedy/proving/), a limit that nobody can beat. Here, you want small numbers, so it lies below you.)
 
 | Problem | A floor for the best solution |
 | --- | --- |

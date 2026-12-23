@@ -25,4 +25,4 @@ Every page works in the same way. It begins with a problem on which the obvious 
 
 Only one evening? Read the first three pages, then [Knapsacks](/algorithms/dynamic-programming/knapsack/) and the [Workshop](/algorithms/dynamic-programming/workshop/).
 
-Sometimes you need no table at all, because one choice is always safe. That is the subject of the next section, [Greedy Algorithms](/algorithms/greedy/), and it is much easier to understand when you know this one.
+Sometimes you need no table at all, because one choice is always safe. That is the subject of the next section, [Greedy Algorithms](/algorithms/greedy/), and it is much easier to understand when you know this one. Near its end, a second [workshop](/algorithms/greedy/the-whole-path/) trains the whole path for both of them: which one is it, why, and how do you get to the solution?
