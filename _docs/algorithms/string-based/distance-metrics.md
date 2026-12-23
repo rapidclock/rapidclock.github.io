@@ -64,7 +64,7 @@ Here is the idea on which everything rests. Think about the **last** letter of b
 2. The `g` is **inserted**. Before that, `kitten` had to become `sittin`.
 3. The `n` **becomes** the `g`. Before that, `kitte` had to become `sittin`. (If both letters are equal, this costs nothing.)
 
-Each is the same question with shorter words. If we knew these three answers, we would take the smallest one, and add 1.
+Each is the same question with shorter words. If we knew these three answers, we would add to each of them what the last step costs: 1, 1, and in the third case 1 or nothing. Then we would take the smallest.
 
 ### Step 5: Do not ask the same thing twice
 
@@ -173,6 +173,8 @@ func hamming(a, b string) (count int) {
 
 </div>
 </div>
+
+In Python, `x != y` is either `True` or `False`, and when you add them up, `True` counts as 1 and `False` as 0. You will see this again below.
 
 ### Build 2: The table
 
@@ -690,7 +692,6 @@ func hamming(a, b string) (count int) {
 	return count
 }
 
-
 // table: rows[i][j] is how many edits from the first i letters of a to the first j of b.
 func table(a, b []rune) [][]int {
 	rows := make([][]int, len(a)+1)
@@ -716,7 +717,6 @@ func differ(x, y rune) int {
 	return 1
 }
 
-
 func edits(first, second string) (steps []string) {
 	a, b := []rune(first), []rune(second)
 	rows, i, j := table(a, b), len(a), len(b)
@@ -739,7 +739,6 @@ func edits(first, second string) (steps []string) {
 	return steps
 }
 
-
 // distance is only the number, with one row of memory.
 func distance(a, b string) int {
 	letters := []rune(b)
@@ -757,7 +756,6 @@ func distance(a, b string) int {
 	}
 	return row[len(letters)]
 }
-
 
 func main() {
 	fmt.Println("karolin, kathrin:", hamming("karolin", "kathrin"))
@@ -969,11 +967,17 @@ Look at the second line. `receive` comes only third! `relieve` is closer, with o
 
 Real spelling correction therefore allows a fourth edit, *swap two neighbours* (exercise 3), and prefers common words to rare ones. And it does not compare with all 100,000 words. It walks through a [trie](/data-structures/trees/trie/), and carries one row of the table along each branch. Words that begin the same way share the work.
 
+**Turn the search round.** Sometimes there is a much shorter way. A shop has two million product codes with 8 characters, such as `K7QM20XA`. Somebody types one of them, and a single character is wrong. Do you have to compare it with two million codes?
+
+No. Ask what the right code *can* be. One of 8 places is wrong, and at this place stands one of the 35 other characters. That makes only 8 · 35 = **280 candidates**. Make all of them, and look up each one in a [hash table](/data-structures/hashing/hash-table/) with the codes. That takes less than a thousandth of a second, no matter how many codes there are.
+
+So before you compare one thing with a million others, count how many answers there could be. This only works if there are few: with two wrong characters, it is already 34,300, and with long words and missing letters, it is hopeless.
+
 ### What has changed in this file?
 
 *Compare two versions of a program and show which lines were removed and which were added.*
 
-This is the same table, with **lines** in place of letters. Replacing is not allowed, only deleting and inserting. Then the smallest number of edits means: keep as many lines as possible.
+Again there is a table with one cell for each pair of places, but with **lines** in place of letters. And two things are different. Replacing is not allowed, only deleting and inserting. Then the smallest number of edits means: **keep as many lines as possible**. So this time, the table counts what is *kept*, and the **larger** number wins.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1209,6 +1213,18 @@ Git uses a cleverer order (by Eugene Myers, 1986), which only looks at cells nea
 | The same meaning | Embeddings | Compares meaning and not letters. |
 | Is this long passage in both? | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One pass per length. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "with typing errors", "did you mean …?" | How many small changes lie in between? |
+| "what has changed between the two versions?" | The way through the table is the list of changes. |
+| "what do both have in common, in the same order?" | The same table, counted the other way round. |
+
+**Change one sentence.** "In how many digits do these two card numbers differ?" Same length, place by place: count. "One of them may have a digit *missing*." Then everything behind it is shifted, and that is the edit distance.
+
+**The question that decides.** If one letter is missing at the front, should the rest still count as equal? If yes, you need the table.
+
 ## Check yourself
 
 <details class="check">
@@ -1238,19 +1254,161 @@ Git uses a cleverer order (by Eugene Myers, 1986), which only looks at cells nea
 
 ## Practice
 
-1. **Exactly one edit?** Say whether two words are exactly one edit apart, in one pass and without a table.
-2. **Keep as much as possible.** What is the longest sequence of letters that occurs in both words in this order, not necessarily side by side?
-3. **Swapped neighbours** should count as one edit.
-4. **A place with something similar.** Find the place in a long text where something is most like a given word.
-5. **Costs from the keyboard.** Replacing a letter by its neighbour on the keyboard costs only half.
-6. **A whole dictionary.** Find all words with a distance of at most 2, using a trie.
+The expected results are in brackets.
+
+1. **Exactly one edit?** Say whether two words are exactly one edit apart, in one pass and without a table. (`cat` with `cart`, `cut` and `at`: yes. `cat` with `cat` and `dog`: no)
+2. **Keep as much as possible.** What is the longest sequence of letters that occurs in both words in this order, not necessarily side by side? (For `kitten` and `sitting`: `ittn`)
+3. **Swapped neighbours** should count as one edit. (`recieve` and `receive`: 1, and not 2)
+4. **A place with something similar.** Find the place in a long text where something is most like a given word. (`receive` in “did you ever recieve my letter”: `recieve`, with 2 edits. The shorter `recie` would be just as good.)
+5. **Costs from the keyboard.** Replacing a letter by its neighbour in the same row of the keyboard costs only half. (`cat` and `car`: 0.5. `cat` and `cap`: 1)
+6. **A whole dictionary.** Find all words with a distance of at most 2, using a trie. (For `recieve`, in the list `algorithm rhythm receive relieve recipe believe necessary`: believe 2, receive 2, recipe 2 and relieve 1)
+7. **The same from both sides.** You may insert letters into a word, anywhere. How many do you need at the least, so that it reads the same forwards and backwards? For `mbadm` it is 2 (`mbdadbm`), and for `leetcode` it is 5.
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Go to the first difference. Then the rest has to be equal: either both rests, or one of them shortened by one letter.</p>
 <p><strong>2.</strong> That is <code>same</code> from the diff program, with letters.</p>
 <p><strong>3.</strong> A fourth value for the smallest: if the last two letters are swapped, take the cell two up and two to the left, plus 1.</p>
-<p><strong>4.</strong> First row all zeros, and the smallest number in the last row. The table is <code>word × text</code>.</p>
+<p><strong>4.</strong> First row all zeros, and the smallest number in the last row. The table is <code>word × text</code>. That gives you the <em>end</em> of the place. For its beginning, go back through the table, as in <code>edits</code>.</p>
 <p><strong>5.</strong> Replace <code>(x != y)</code> by a function <code>cost(x, y)</code>.</p>
 <p><strong>6.</strong> Walk down through the trie and compute the next row for each letter, from the row of the parent. If the smallest value in it is above 2, do not go deeper.</p>
+<p><strong>7.</strong> Turn the question round: how many letters can stay as they are, without a new partner? Compare the word with itself backwards, but not with the edit distance. Use exercise 2. Every letter that is not kept needs one new letter.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def one_edit(a: str, b: str) -> bool:  # 1. go to the first difference
+    i = 0
+    while i < min(len(a), len(b)) and a[i] == b[i]:
+        i += 1
+    if len(a) == len(b):
+        return i < len(a) and a[i + 1 :] == b[i + 1 :]
+    if len(a) > len(b):
+        a, b = b, a  # now b is the longer one
+    return a[i:] == b[i + 1 :]
+
+
+def keep(a: str, b: str) -> str:  # 2. how much can be kept from here on?
+    same = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in reversed(range(len(a))):
+        for j in reversed(range(len(b))):
+            if a[i] == b[j]:
+                same[i][j] = same[i + 1][j + 1] + 1
+            else:
+                same[i][j] = max(same[i + 1][j], same[i][j + 1])
+    out, i, j = "", 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out, i, j = out + a[i], i + 1, j + 1
+        elif same[i + 1][j] >= same[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return out
+
+
+def with_swaps(a: str, b: str) -> int:  # 3. one more value for the smallest
+    rows = [list(range(len(b) + 1))]
+    for i, x in enumerate(a, start=1):
+        above, row = rows[-1], [i]
+        for j, y in enumerate(b, start=1):
+            best = min(above[j] + 1, row[j - 1] + 1, above[j - 1] + (x != y))
+            if i > 1 and j > 1 and x == b[j - 2] and y == a[i - 2]:
+                best = min(best, rows[i - 2][j - 2] + 1)
+            row.append(best)
+        rows.append(row)
+    return rows[-1][-1]
+
+
+def most_similar(word: str, text: str) -> tuple[int, str]:  # 4.
+    rows = [[0] * (len(text) + 1)]  # beginning later in the text costs nothing
+    for i, x in enumerate(word, start=1):
+        above, row = rows[-1], [i]
+        for j, y in enumerate(text, start=1):
+            slanted = above[j - 1] + (x != y)
+            row.append(min(above[j] + 1, row[j - 1] + 1, slanted))
+        rows.append(row)
+    fewest = min(rows[-1])
+    end = j = max(j for j, value in enumerate(rows[-1]) if value == fewest)
+    i = len(word)
+    while i > 0:  # back to the first row: there the place begins
+        other = word[i - 1] != text[j - 1]
+        if j and rows[i][j] == rows[i - 1][j - 1] + other:
+            i, j = i - 1, j - 1
+        elif rows[i][j] == rows[i - 1][j] + 1:
+            i -= 1
+        else:
+            j -= 1
+    return fewest, text[j:end]
+
+
+def typing(a: str, b: str) -> float:  # 5. a function instead of (x != y)
+    keyboard = "qwertyuiop asdfghjkl zxcvbnm"
+
+    def cost(x: str, y: str) -> float:
+        if x == y:
+            return 0
+        return 0.5 if x + y in keyboard or y + x in keyboard else 1
+
+    row: list[float] = list(range(len(b) + 1))
+    for i, x in enumerate(a, start=1):
+        above, row = row, [i]
+        for j, y in enumerate(b, start=1):
+            slanted = above[j - 1] + cost(x, y)
+            row.append(min(above[j] + 1, row[j - 1] + 1, slanted))
+    return row[-1]
+
+
+# 6.
+def in_dictionary(typed: str, words: list[str], most: int) -> dict[str, int]:
+    trie: dict = {}
+    for word in words:
+        node = trie
+        for letter in word:
+            node = node.setdefault(letter, {})
+        node["end"] = word
+    found = {}
+
+    def go_on(node: dict, above: list[int]) -> None:
+        if "end" in node and above[-1] <= most:
+            found[node["end"]] = above[-1]
+        for x, child in node.items():
+            if x == "end":
+                continue
+            row = [above[0] + 1]
+            for j, y in enumerate(typed, start=1):
+                slanted = above[j - 1] + (x != y)
+                row.append(min(above[j] + 1, row[j - 1] + 1, slanted))
+            # otherwise nothing further on can be close enough
+            if min(row) <= most:
+                go_on(child, row)
+
+    go_on(trie, list(range(len(typed) + 1)))
+    return dict(sorted(found.items()))
+
+
+# 7. everything that is not kept needs a partner
+def to_insert(word: str) -> int:
+    return len(word) - len(keep(word, word[::-1]))
+
+
+if __name__ == "__main__":
+    others = ("cart", "cut", "at", "cat", "dog")
+    print([one_edit("cat", other) for other in others])
+    print(keep("kitten", "sitting"))
+    print(with_swaps("recieve", "receive"), distance("recieve", "receive"))
+    print(most_similar("receive", "did you ever recieve my letter"))
+    print(typing("cat", "car"), typing("cat", "cap"))
+    words = "algorithm rhythm receive relieve recipe believe necessary".split()
+    print(in_dictionary("recieve", words, 2))
+    print(to_insert("mbadm"), to_insert("leetcode"))
+```
+
+In exercise 6, words with the same beginning share the rows of that beginning. For `receive` and `recipe`, the first three rows are computed only once.
+
 </details>

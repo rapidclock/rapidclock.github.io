@@ -131,7 +131,7 @@ The ring is how to think about it, and the row beside it is what is in memory.
 | Search | `O(n)` | |
 | Memory | `capacity` slots | One block, no pointers. |
 
-If the capacity is a power of two, the remainder can be a bitwise "and", since `x % 8` equals `x & 7`. That is quicker than a division, so most fast implementations round the capacity up to a power of two.
+If the capacity is a power of two, the remainder can be a bitwise "and", since `x % 8` equals `x & 7`. Why? In decimal, `x % 1000` only keeps the last three digits. In [binary](/data-structures/foundations/binary-numbers/) it is the same with powers of two: `x % 8` keeps the last three binary digits, and so does `& 7`, because 7 is `111`. That is quicker than a division, so most fast implementations round the capacity up to a power of two.
 
 ## Build it by hand
 
@@ -143,6 +143,9 @@ You will write a deque that grows.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Deque:
     def __init__(self, capacity: int = 4) -> None:
         self.slots: list[str | None] = [None] * capacity
@@ -340,6 +343,11 @@ def pop_back(self) -> str | None:
     slot = self.at(self.count)
     item, self.slots[slot] = self.slots[slot], None
     return item
+
+def show(self, label: str) -> None:
+    slots = " ".join(s or "." for s in self.slots)
+    order = " ".join(self.slots[self.at(i)] or "?" for i in range(self.count))
+    print(f"{label:<12} [{slots}]  head {self.head}  queue: {order}")
 ```
 
 </div>
@@ -359,6 +367,16 @@ fn pop_back(&mut self) -> Option<char> {
     self.count = self.count.checked_sub(1)?;
     let slot = self.at(self.count);
     self.slots[slot].take()
+}
+
+fn show(&self, label: &str) {
+    let text = |slot: &Option<char>| slot.unwrap_or('.').to_string();
+    let slots: Vec<_> = self.slots.iter().map(text).collect();
+    let order: Vec<_> = (0..self.count)
+        .map(|i| text(&self.slots[self.at(i)]))
+        .collect();
+    let (slots, order) = (slots.join(" "), order.join(" "));
+    println!("{label:<12} [{slots}]  head {}  queue: {order}", self.head);
 }
 ```
 
@@ -384,10 +402,27 @@ func (d *Deque) PopBack() (item string, ok bool) {
 	item, d.slots[slot] = d.slots[slot], ""
 	return item, true
 }
+
+func (d *Deque) Show(label string) {
+	slots, order := make([]string, len(d.slots)), []string{}
+	for i, s := range d.slots {
+		slots[i] = s
+		if s == "" {
+			slots[i] = "."
+		}
+	}
+	for i := range d.count {
+		order = append(order, d.slots[d.at(i)])
+	}
+	fmt.Printf("%-12s [%s]  head %d  queue: %s\n",
+		label, strings.Join(slots, " "), d.head, strings.Join(order, " "))
+}
 ```
 
 </div>
 </div>
+
+`show` is only there to look inside. It prints the block as it lies in memory, and next to it the queue that this block means.
 
 ### Check it
 
@@ -702,7 +737,6 @@ func (d *Deque) at(i int) int {
 	return (d.head + i) % len(d.slots)
 }
 
-
 func (d *Deque) PushBack(item string) {
 	if d.count == len(d.slots) {
 		d.grow()
@@ -722,7 +756,6 @@ func (d *Deque) PopFront() (item string, ok bool) {
 	return item, true
 }
 
-
 func (d *Deque) grow() {
 	bigger := make([]string, 2*len(d.slots))
 	for i := range d.count {
@@ -730,7 +763,6 @@ func (d *Deque) grow() {
 	}
 	d.slots, d.head = bigger, 0
 }
-
 
 func (d *Deque) PushFront(item string) {
 	if d.count == len(d.slots) {
@@ -750,7 +782,6 @@ func (d *Deque) PopBack() (item string, ok bool) {
 	item, d.slots[slot] = d.slots[slot], ""
 	return item, true
 }
-
 
 func (d *Deque) Show(label string) {
 	slots, order := make([]string, len(d.slots)), []string{}
@@ -912,7 +943,9 @@ The Go version is the bare ring: when it is full, the oldest slot is exactly whe
 
 *Allow each customer at most 3 requests in any 10 seconds.*
 
-Remember when the accepted requests happened. When a new one arrives, throw away every time that is more than 10 seconds old, then count what is left. The oldest time is always at the front, so throwing away stops at the first one that is still recent.
+The class below looks after one customer. For many, keep one of them per customer, in a hash map from the name to the limiter.
+
+Remember when the accepted requests happened. When a new one arrives, throw away every time that is 10 seconds old or older, then count what is left. The oldest time is always at the front, so throwing away stops at the first one that is still recent.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1098,6 +1131,21 @@ The Go version never needs more than 3 slots, so it uses a fixed ring. **When th
 | Items cancelled while waiting | [Doubly linked list](/data-structures/lists/linked-list/doubly/) and a hash map | Leave from the middle in `O(1)`. |
 | The queue must survive a crash, or cross machines | A log on disk, or a message broker | Memory is lost when the power goes. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "first come, first served" | The oldest one goes next. |
+| "the last 50 readings" | When a new one comes, the oldest one goes. |
+| "one part is quicker than the other" | The work has to wait somewhere in between. |
+| "at most five within a minute" | Only the recent ones count. The old ones leave at the other end. |
+
+**Change one sentence.** "Print the orders as they arrive." A queue. "Print them as they arrive, but express orders first." Now it depends on something other than time, and that is a [heap](/data-structures/trees/heaps/).
+
+**The question that decides.** Who leaves next? If it is always the one who has been inside for the longest, it is a queue.
+
+**You have met this before.** The limit on requests returns on [Sliding Window](/algorithms/lists/sliding-window/). It is the same program, seen from another side: the queue *is* the window.
+
 ## Check yourself
 
 <details class="check">
@@ -1127,12 +1175,14 @@ The Go version never needs more than 3 slots, so it uses a fixed ring. **When th
 
 ## Practice
 
-1. **Moving average.** Return the average of the last `k` readings after each new one, in `O(1)`.
-2. **Queue from two stacks.** Build a queue that uses only two stacks. What does each operation cost on average?
-3. **Rotate.** Rotate an array of `n` items by `k` places. How would a ring do it in `O(1)`?
-4. **Round robin.** Processes need given amounts of time. Each runs for at most 10 ms, then goes to the back of the queue. In what order do they finish?
-5. **Power of two.** Change the program to round capacities up to a power of two, and replace `%` with `&`.
-6. **Overwriting log.** Many threads write to one ring, and one reader falls behind. How can the reader find out that it missed something?
+The expected results are in brackets.
+
+1. **Moving average.** Return the average of the last `k` readings after each new one, in `O(1)`. (`k = 3` and the readings 4 8 6 10 2 give 4, 6, 6, 8 and 6)
+2. **Queue from two stacks.** A [stack](/data-structures/lists/stack/) is a list that is only changed at its end, with `append` and `pop`. Build a queue that uses only two of them. What does each operation cost on average? (Put 1 2 3, take one, put 4, take three. They come out as 1 2 3 4, and no item is ever moved twice.)
+3. **Rotate.** Rotate an array of `n` items by `k` places. How would a ring do it in `O(1)`? (`a b c d e` by 2 to the left is `c d e a b`)
+4. **Round robin.** Processes need given amounts of time. Each runs for at most 10 ms, then goes to the back of the queue. In what order do they finish? (A needs 25 ms, B 5 and C 15. B is ready after 15 ms, C after 40, and A after 45.)
+5. **Power of two.** Change the program to round capacities up to a power of two, and replace `%` with `&`. (A ring for 5 items has 8 slots, for 8 it has 8, and for 9 it has 16.)
+6. **Overwriting log.** Many threads write to one ring, and one reader falls behind. How can the reader find out that it missed something? (The ring has 8 slots. The reader has read the messages 0 to 4, and the last one written is 19. It has missed 7, and goes on with 12.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1141,5 +1191,126 @@ The Go version never needs more than 3 slots, so it uses a fixed ring. **When th
 <p><strong>3.</strong> If the ring is exactly full, rotating is only changing <code>head</code>.</p>
 <p><strong>4.</strong> A deque of (name, time left). Pop the front, subtract, and push back if any time is left.</p>
 <p><strong>5.</strong> <code>x &amp; (capacity − 1)</code>. It also makes the step backwards safe in every language.</p>
-<p><strong>6.</strong> Give every message a number that only ever grows, and store it in the slot. If the reader expects number 500 and finds 1,524 there, it has missed 1,024.</p>
+<p><strong>6.</strong> Give every message a number that only ever grows, and store it in the slot. If the ring has 1,024 slots, and the reader expects number 500 and finds 1,524 there, then 500 is gone. It has to go on with the oldest message that is still there.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import deque
+
+
+class MovingAverage:  # 1. a full ring gives back the reading that leaves
+    def __init__(self, k: int) -> None:
+        self.slots = [0] * k
+        self.count = self.total = 0
+
+    def add(self, reading: float) -> float:
+        place = self.count % len(self.slots)
+        self.total += reading - self.slots[place]  # an empty slot counts 0
+        self.slots[place] = reading
+        self.count += 1
+        return self.total / min(self.count, len(self.slots))
+
+
+class TwoStacks:  # 2. pouring one stack into the other turns the order round
+    def __init__(self) -> None:
+        self.fresh: list[int] = []
+        self.ready: list[int] = []
+        self.moved = 0
+
+    def put(self, item: int) -> None:
+        self.fresh.append(item)
+
+    def take(self) -> int:
+        if not self.ready:  # only then, or the order gets mixed up
+            while self.fresh:
+                self.ready.append(self.fresh.pop())
+                self.moved += 1
+        return self.ready.pop()
+
+
+def rotate(ring: Deque, k: int) -> None:  # 3. the ring must be exactly full
+    assert ring.count == len(ring.slots)
+    ring.head = ring.at(k)
+
+
+Job = tuple[str, int]
+
+
+def round_robin(jobs: list[Job], turn: int) -> list[Job]:  # 4. back to the end
+    waiting, clock, finished = deque(jobs), 0, []
+    while waiting:
+        name, left = waiting.popleft()
+        runs = min(left, turn)
+        clock += runs
+        if left > runs:
+            waiting.append((name, left - runs))
+        else:
+            finished.append((name, clock))
+    return finished
+
+
+class PowerOfTwo(Deque):  # 5. x % 8 is x & 7
+    def __init__(self, wanted: int = 4) -> None:
+        capacity = 1
+        while capacity < wanted:
+            capacity *= 2
+        super().__init__(capacity)
+
+    def at(self, i: int) -> int:
+        return (self.head + i) & (len(self.slots) - 1)
+
+
+# 6. the number of a message says where it is, and whether it is still there
+class Log:
+    def __init__(self, size: int) -> None:
+        self.slots: list[tuple[int, str] | None] = [None] * size
+        self.written = 0
+
+    def write(self, text: str) -> None:
+        self.slots[self.written % len(self.slots)] = (self.written, text)
+        self.written += 1
+
+    def read(self, wanted: int) -> tuple[int, int, str]:
+        """How many are missed, the number of the message, and the message."""
+        found, text = self.slots[wanted % len(self.slots)]
+        if found == wanted:
+            return 0, found, text
+        oldest = self.written - len(self.slots)
+        return oldest - wanted, *self.slots[oldest % len(self.slots)]
+
+
+if __name__ == "__main__":
+    average = MovingAverage(3)
+    print([average.add(reading) for reading in (4, 8, 6, 10, 2)])
+    line = TwoStacks()
+    for item in (1, 2, 3):
+        line.put(item)
+    print(line.take(), end=" ")
+    line.put(4)
+    print(line.take(), line.take(), line.take(), "moved:", line.moved)
+    ring = Deque(5)
+    for item in "abcde":
+        ring.push_back(item)
+    rotate(ring, 2)
+    ring.show("by 2")
+    print(round_robin([("A", 25), ("B", 5), ("C", 15)], 10))
+    print([len(PowerOfTwo(wanted).slots) for wanted in (5, 8, 9)])
+    q = PowerOfTwo(5)
+    q.push_front("x")
+    q.push_back("y")
+    q.show("both ends")
+    log = Log(8)
+    for i in range(20):
+        log.write(f"message {i}")
+    print(log.read(5), log.read(12))
+```
+
+In exercise 6, a real log needs one more look. Another thread may overwrite the slot *while* you read it. So the reader copies the message and then checks the number once more.
+
 </details>

@@ -61,7 +61,7 @@ Yes, this means that deleting makes the database *larger* at first.
 
 With every run, there is one more place to look. After a day there would be thousands.
 
-So from time to time, **merge** several runs into one. They are sorted, so that is easy: look at the first key of each, take the smallest, write it, and go on. (That is the merging step of [merge sort](/algorithms/searching/merge-sort/).) If the same key is at the front of several runs, only the newest value is copied. The old runs are then deleted.
+So from time to time, **merge** several runs into one. They are sorted, so that is easy: look at the first key of each, take the smallest, write it, and go on. ([Merging sorted files](/data-structures/trees/heaps/#merging-sorted-files) on the heap page does the same.) If the same key is at the front of several runs, only the newest value is copied. The old runs are then deleted.
 
 It runs in the background, reads from beginning to end and writes from beginning to end. That is what disks do best.
 
@@ -128,6 +128,11 @@ The runs are lists in memory here. On disk they would be files, and everything e
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+from bisect import bisect_left
+
+
 class Filter:
     """A Bloom filter: 'surely not here', or 'perhaps'. Ten bits for each key."""
 
@@ -237,6 +242,8 @@ class Run:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Entry = (u64, Option<i64>); // None: this key was deleted
+
 /// Sorted, and never changed again. On disk, this is a file.
 struct Run {
     entries: Vec<Entry>,
@@ -260,6 +267,13 @@ impl Run {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+const gone = -1 // the value of a key that was deleted
+
+type Entry struct {
+	key   uint64
+	value int
+}
+
 // Run is sorted, and never changed again. On disk, this is a file.
 type Run struct {
 	entries []Entry
@@ -365,41 +379,72 @@ func merge(runs []Run, dropDeleted bool) (out []Entry) {
 
 ### Build 4: Write
 
+The store holds the newest changes in memory, and a list of runs. It counts two things for the test at the end: how many entries were written, and into how many runs it had to look.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def put(self, key: int, value: int | None) -> None:
-    self.memory[key] = value
-    if len(self.memory) == self.limit:
-        self.flush()
+class Store:
+    def __init__(self, limit: int) -> None:
+        self.limit = limit  # entries in memory
+        self.memory: dict[int, int | None] = {}
+        self.runs: list[Run] = []  # oldest first
+        self.written = self.looks = 0
 
-def delete(self, key: int) -> None:
-    self.put(key, None)  # a note that it is gone
+    def put(self, key: int, value: int | None) -> None:
+        self.memory[key] = value
+        if len(self.memory) == self.limit:
+            self.flush()
 
-def flush(self) -> None:
-    self.add(Run(sorted(self.memory.items()), level=0))
-    self.memory = {}
-    while len(self.runs) >= 4 and self.runs[-4].level == self.runs[-1].level:
-        group, self.runs = self.runs[-4:], self.runs[:-4]
-        nothing_older = not self.runs
-        if merged := merge(group, drop_deleted=nothing_older):  # empty if all of it was deleted
-            self.add(Run(merged, group[0].level + 1))
+    def delete(self, key: int) -> None:
+        self.put(key, None)  # a note that it is gone
 
-def add(self, run: Run) -> None:
-    self.runs.append(run)
-    self.written += len(run.keys)
+    def flush(self) -> None:
+        self.add(Run(sorted(self.memory.items()), level=0))
+        self.memory = {}
+        while len(self.runs) >= 4 and self.runs[-4].level == self.runs[-1].level:
+            group, self.runs = self.runs[-4:], self.runs[:-4]
+            nothing_older = not self.runs
+            if merged := merge(group, drop_deleted=nothing_older):  # empty if all of it was deleted
+                self.add(Run(merged, group[0].level + 1))
+
+    def add(self, run: Run) -> None:
+        self.runs.append(run)
+        self.written += len(run.keys)
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+struct Store {
+    limit: usize, // entries in memory
+    memory: BTreeMap<u64, Option<i64>>,
+    runs: Vec<Run>, // oldest first
+    written: usize,
+    looks: usize,
+}
+
+fn new(limit: usize) -> Self {
+    Store {
+        limit,
+        memory: BTreeMap::new(),
+        runs: vec![],
+        written: 0,
+        looks: 0,
+    }
+}
+
 fn put(&mut self, key: u64, value: Option<i64>) {
-    self.memory.insert(key, value); // None is a note that it is gone
+    self.memory.insert(key, value);
     if self.memory.len() == self.limit {
         self.flush();
     }
+}
+
+fn delete(&mut self, key: u64) {
+    self.put(key, None); // a note that it is gone
 }
 
 fn flush(&mut self) {
@@ -429,6 +474,22 @@ fn add(&mut self, run: Run) {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Store struct {
+	limit          int // entries in memory
+	memory         map[uint64]int
+	runs           []Run // oldest first
+	written, looks int
+}
+
+func newStore(limit int) *Store { return &Store{limit: limit, memory: map[uint64]int{}} }
+
+func (s *Store) sorted() (entries []Entry) {
+	for _, key := range slices.Sorted(maps.Keys(s.memory)) {
+		entries = append(entries, Entry{key, s.memory[key]})
+	}
+	return entries
+}
+
 func (s *Store) put(key uint64, value int) {
 	s.memory[key] = value
 	if len(s.memory) == s.limit {
@@ -460,7 +521,7 @@ func (s *Store) add(run Run) {
 </div>
 </div>
 
-Deleting is a `put`. After a flush, look at the last four runs: if they are on the same level, merge them. The result may be the fourth one on *its* level, so check again. If everything in the four was deleted, nothing is left, and no run is written at all.
+Deleting is a `put`. After a flush, look at the last four runs: if they are on the same level, merge them. (Comparing the first and the last of the four is enough. Levels never go up from an older run to a newer one, so the two in between are on the same level too.) The result may be the fourth one on *its* level, so check again. If everything in the four was deleted, nothing is left, and no run is written at all.
 
 ### Build 5: Read
 
@@ -532,6 +593,80 @@ func (s *Store) get(key uint64) (int, bool) {
 
 `return run.values[i]` also returns "deleted". It must not go on looking in this case.
 
+### Build 6: Show what is there
+
+This is only for us: the memory, and then the runs from the newest to the oldest.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def show(self) -> str:
+    def part(entries) -> str:
+        return "[" + " ".join(f"{k}={'gone' if v is None else v}" for k, v in entries) + "]"
+
+    runs = [part(zip(run.keys, run.values)) for run in self.runs]
+    return "  ".join(["memory " + part(sorted(self.memory.items())), *reversed(runs)])
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn show(&self) -> String {
+    let one = |(k, v): (&u64, &Option<i64>)| match v {
+        Some(v) => format!("{k}={v}"),
+        None => format!("{k}=gone"),
+    };
+    let memory: Vec<_> = self.memory.iter().map(one).collect();
+    let mut parts = vec![format!("memory [{}]", memory.join(" "))];
+    for run in self.runs.iter().rev() {
+        let run: Vec<_> = run.entries.iter().map(|(k, v)| one((k, v))).collect();
+        parts.push(format!("[{}]", run.join(" ")));
+    }
+    parts.join("  ")
+}
+
+fn word(value: Option<i64>) -> String {
+    value.map_or("None".to_string(), |v| v.to_string())
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func show(entries []Entry) string {
+	var parts []string
+	for _, e := range entries {
+		if e.value == gone {
+			parts = append(parts, fmt.Sprintf("%d=gone", e.key))
+		} else {
+			parts = append(parts, fmt.Sprintf("%d=%d", e.key, e.value))
+		}
+	}
+	return "[" + strings.Join(parts, " ") + "]"
+}
+
+func (s *Store) show() string {
+	parts := []string{"memory " + show(s.sorted())}
+	for _, run := range slices.Backward(s.runs) {
+		parts = append(parts, show(run.entries))
+	}
+	return strings.Join(parts, "  ")
+}
+
+func word(value int, found bool) string {
+	if !found {
+		return "None"
+	}
+	return fmt.Sprint(value)
+}
+```
+
+</div>
+</div>
+
 ### Check it
 
 <div class="code-tabs">
@@ -544,10 +679,22 @@ for step, (key, value) in enumerate(
     + [(2, 20), (6, 61), (7, 70), (5, 50), (4, None)],
     start=1,
 ):
-    store.put(key, value)
+    if value is None:
+        store.delete(key)
+    else:
+        store.put(key, value)
     if step in (2, 3, 6, 7, 9, 12):
         print(f"after {step}: {store.show()}")
+    if step in (6, 7):
+        print(f"  get 1 = {store.get(1)}, get 3 = {store.get(3)}")
 print(f"get 1: {store.get(1)}, get 7: {store.get(7)}, get 5: {store.get(5)}")
+
+store = Store(limit=1)  # memory holds one entry, so each put makes a run
+for key in (5, 6, 7, 8, 2, 3):
+    store.put(key, 10 * key)
+store.delete(5)
+store.put(9, 90)
+print(f"{store.show()}  get 5 = {store.get(5)}")
 store = Store(limit=1)
 for value in (10, None, None, None):  # after this merge, nothing at all is left
     store.put(1, value)
@@ -576,13 +723,28 @@ let mut store = Store::new(3);
 let puts = [(3, 30), (1, 10), (6, 60), (1, 11), (4, 40), (3, 0), (8, 80)];
 let more = [(2, 20), (6, 61), (7, 70), (5, 50), (4, 0)];
 for (step, &(key, value)) in puts.iter().chain(&more).enumerate() {
-    store.put(key, (value > 0).then_some(value)); // 0 stands for "delete" here
+    match value {
+        0 => store.delete(key), // 0 stands for "delete" here
+        _ => store.put(key, Some(value)),
+    }
     if [2, 3, 6, 7, 9, 12].contains(&(step + 1)) {
         println!("after {}: {}", step + 1, store.show());
     }
+    if [6, 7].contains(&(step + 1)) {
+        let (one, three) = (word(store.get(1)), word(store.get(3)));
+        println!("  get 1 = {one}, get 3 = {three}");
+    }
 }
-let mut get = |key| store.get(key).unwrap();
+let mut get = |key| word(store.get(key));
 println!("get 1: {}, get 7: {}, get 5: {}", get(1), get(7), get(5));
+
+let mut store = Store::new(1); // memory holds one entry, so each put makes a run
+for key in [5, 6, 7, 8, 2, 3] {
+    store.put(key, Some(10 * key as i64));
+}
+store.delete(5);
+store.put(9, Some(90));
+println!("{}  get 5 = {}", store.show(), word(store.get(5)));
 let mut store = Store::new(1);
 for value in [Some(10), None, None, None] {
     store.put(1, value); // after this merge, nothing at all is left
@@ -617,15 +779,28 @@ for step, e := range []Entry{
 	{3, 30}, {1, 10}, {6, 60}, {1, 11}, {4, 40}, {3, gone}, {8, 80},
 	{2, 20}, {6, 61}, {7, 70}, {5, 50}, {4, gone},
 } {
-	store.put(e.key, e.value)
+	if e.value == gone {
+		store.delete(e.key)
+	} else {
+		store.put(e.key, e.value)
+	}
 	if slices.Contains([]int{2, 3, 6, 7, 9, 12}, step+1) {
 		fmt.Printf("after %d: %s\n", step+1, store.show())
 	}
+	if step+1 == 6 || step+1 == 7 {
+		fmt.Printf("  get 1 = %s, get 3 = %s\n", word(store.get(1)), word(store.get(3)))
+	}
 }
-one, _ := store.get(1)
-seven, _ := store.get(7)
-five, _ := store.get(5)
-fmt.Printf("get 1: %d, get 7: %d, get 5: %d\n", one, seven, five)
+fmt.Printf("get 1: %s, get 7: %s, get 5: %s\n",
+	word(store.get(1)), word(store.get(7)), word(store.get(5)))
+
+store = newStore(1) // memory holds one entry, so each put makes a run
+for _, key := range []uint64{5, 6, 7, 8, 2, 3} {
+	store.put(key, int(10*key))
+}
+store.delete(5)
+store.put(9, 90)
+fmt.Printf("%s  get 5 = %s\n", store.show(), word(store.get(5)))
 store = newStore(1)
 for _, value := range []int{10, gone, gone, gone} { // after this merge, nothing at all is left
 	store.put(1, value)
@@ -664,10 +839,13 @@ for step, name := range []string{"keys that are there", "keys that are not"} {
 after 2: memory [1=10 3=30]
 after 3: memory []  [1=10 3=30 6=60]
 after 6: memory []  [1=11 3=gone 4=40]  [1=10 3=30 6=60]
+  get 1 = 11, get 3 = None
 after 7: memory [8=80]  [1=11 3=gone 4=40]  [1=10 3=30 6=60]
+  get 1 = 11, get 3 = None
 after 9: memory []  [2=20 6=61 8=80]  [1=11 3=gone 4=40]  [1=10 3=30 6=60]
 after 12: memory []  [1=11 2=20 5=50 6=61 7=70 8=80]
 get 1: 11, get 7: 70, get 5: 50
+memory []  [2=20 3=30 5=gone 9=90]  [5=50 6=60 7=70 8=80]  get 5 = None
 4 runs, sizes [64000, 16000, 16000, 4000]
 100000 keys put, 360000 entries written
 10000 keys that are there: looked into 10251 runs
@@ -676,31 +854,31 @@ get 1: 11, get 7: 70, get 5: 50
 
 After step 6, the old 1=10 and the new 1=11 are both there. After step 12 there were four runs, and they became one. Keys 3 and 4 have disappeared, together with their notes.
 
+The line that begins with "memory []" is a second, tiny store. Four entries were merged into one large run, and then the next four into another. The note 5=gone had to stay, because the older run still contains 5=50.
+
 Then the large test. 100,000 entries were put in, and 360,000 were written, so each was copied 3.6 times. With 16 bytes each, that is 5.8 MB. A B-tree that writes a block of 4 KB for each change would write up to 400 MB. (Real ones collect some changes too, so the gap is smaller in practice. But it is large.)
 
 And reading? There are four runs. For a key that exists, 1.03 of them were read on average. For one that does not, 0.03.
 
 **Break it on purpose.**
 
-**Break 1: search the oldest run first.**
+**Break 1: search the oldest run first.** In `get`, go through the runs without turning them round.
 
 ```text
-after 6: get 1 = 10, get 3 = 30
-after 7: get 1 = 10, get 3 = 30
+  get 1 = 10, get 3 = 30
 ```
 
-Both answers are values from the past. Key 1 is 11 by now, and key 3 was deleted.
+This line now comes after steps 6 and 7. Both answers are values from the past. Key 1 is 11 by now, and key 3 was deleted. Look at the end of the output as well: it says that fewer runs were opened than before. **A wrong answer can look like a faster program.**
 
-**Break 2: really delete.** Remove the key from memory, and write no note.
+**Break 2: really delete.** Let `delete` remove the key from memory, and write no note.
 
 ```text
-after 6: get 1 = 11, get 3 = 30
-after 7: get 1 = 11, get 3 = 30
+  get 1 = 11, get 3 = 30
 ```
 
 Key 3 is back with its old value 30. Nothing in the newer data says that it should not be.
 
-**Break 3: throw tombstones away too early.** Drop them in every merge, even when older runs are left. Here memory holds one entry, so each `put` makes a run.
+**Break 3: throw tombstones away too early.** Drop them in every merge, even when older runs are left. Look at the line of the tiny store:
 
 ```text
 memory []  [2=20 3=30 9=90]  [5=50 6=60 7=70 8=80]  get 5 = 50
@@ -818,10 +996,22 @@ if __name__ == "__main__":
         + [(2, 20), (6, 61), (7, 70), (5, 50), (4, None)],
         start=1,
     ):
-        store.put(key, value)
+        if value is None:
+            store.delete(key)
+        else:
+            store.put(key, value)
         if step in (2, 3, 6, 7, 9, 12):
             print(f"after {step}: {store.show()}")
+        if step in (6, 7):
+            print(f"  get 1 = {store.get(1)}, get 3 = {store.get(3)}")
     print(f"get 1: {store.get(1)}, get 7: {store.get(7)}, get 5: {store.get(5)}")
+
+    store = Store(limit=1)  # memory holds one entry, so each put makes a run
+    for key in (5, 6, 7, 8, 2, 3):
+        store.put(key, 10 * key)
+    store.delete(5)
+    store.put(9, 90)
+    print(f"{store.show()}  get 5 = {store.get(5)}")
     store = Store(limit=1)
     for value in (10, None, None, None):  # after this merge, nothing at all is left
         store.put(1, value)
@@ -937,10 +1127,14 @@ impl Store {
     }
 
     fn put(&mut self, key: u64, value: Option<i64>) {
-        self.memory.insert(key, value); // None is a note that it is gone
+        self.memory.insert(key, value);
         if self.memory.len() == self.limit {
             self.flush();
         }
+    }
+
+    fn delete(&mut self, key: u64) {
+        self.put(key, None); // a note that it is gone
     }
 
     fn flush(&mut self) {
@@ -997,18 +1191,37 @@ impl Store {
     }
 }
 
+fn word(value: Option<i64>) -> String {
+    value.map_or("None".to_string(), |v| v.to_string())
+}
+
 fn main() {
     let mut store = Store::new(3);
     let puts = [(3, 30), (1, 10), (6, 60), (1, 11), (4, 40), (3, 0), (8, 80)];
     let more = [(2, 20), (6, 61), (7, 70), (5, 50), (4, 0)];
     for (step, &(key, value)) in puts.iter().chain(&more).enumerate() {
-        store.put(key, (value > 0).then_some(value)); // 0 stands for "delete" here
+        match value {
+            0 => store.delete(key), // 0 stands for "delete" here
+            _ => store.put(key, Some(value)),
+        }
         if [2, 3, 6, 7, 9, 12].contains(&(step + 1)) {
             println!("after {}: {}", step + 1, store.show());
         }
+        if [6, 7].contains(&(step + 1)) {
+            let (one, three) = (word(store.get(1)), word(store.get(3)));
+            println!("  get 1 = {one}, get 3 = {three}");
+        }
     }
-    let mut get = |key| store.get(key).unwrap();
+    let mut get = |key| word(store.get(key));
     println!("get 1: {}, get 7: {}, get 5: {}", get(1), get(7), get(5));
+
+    let mut store = Store::new(1); // memory holds one entry, so each put makes a run
+    for key in [5, 6, 7, 8, 2, 3] {
+        store.put(key, Some(10 * key as i64));
+    }
+    store.delete(5);
+    store.put(9, Some(90));
+    println!("{}  get 5 = {}", store.show(), word(store.get(5)));
     let mut store = Store::new(1);
     for value in [Some(10), None, None, None] {
         store.put(1, value); // after this merge, nothing at all is left
@@ -1079,7 +1292,6 @@ func (f Filter) perhaps(key uint64) bool {
 	return true
 }
 
-
 const gone = -1 // the value of a key that was deleted
 
 type Entry struct {
@@ -1097,7 +1309,6 @@ type Run struct {
 func newRun(entries []Entry, level int) Run {
 	return Run{entries, level, newFilter(entries)}
 }
-
 
 // merge makes one sorted list out of several, oldest run first. For each key, the newest wins.
 func merge(runs []Run, dropDeleted bool) (out []Entry) {
@@ -1125,7 +1336,6 @@ func merge(runs []Run, dropDeleted bool) (out []Entry) {
 		}
 	}
 }
-
 
 type Store struct {
 	limit          int // entries in memory
@@ -1170,7 +1380,6 @@ func (s *Store) add(run Run) {
 	s.written += len(run.entries)
 }
 
-
 func (s *Store) get(key uint64) (int, bool) {
 	if value, ok := s.memory[key]; ok {
 		return value, value != gone
@@ -1189,7 +1398,6 @@ func (s *Store) get(key uint64) (int, bool) {
 	}
 	return 0, false
 }
-
 
 func show(entries []Entry) string {
 	var parts []string
@@ -1211,21 +1419,41 @@ func (s *Store) show() string {
 	return strings.Join(parts, "  ")
 }
 
+func word(value int, found bool) string {
+	if !found {
+		return "None"
+	}
+	return fmt.Sprint(value)
+}
+
 func main() {
 	store := newStore(3)
 	for step, e := range []Entry{
 		{3, 30}, {1, 10}, {6, 60}, {1, 11}, {4, 40}, {3, gone}, {8, 80},
 		{2, 20}, {6, 61}, {7, 70}, {5, 50}, {4, gone},
 	} {
-		store.put(e.key, e.value)
+		if e.value == gone {
+			store.delete(e.key)
+		} else {
+			store.put(e.key, e.value)
+		}
 		if slices.Contains([]int{2, 3, 6, 7, 9, 12}, step+1) {
 			fmt.Printf("after %d: %s\n", step+1, store.show())
 		}
+		if step+1 == 6 || step+1 == 7 {
+			fmt.Printf("  get 1 = %s, get 3 = %s\n", word(store.get(1)), word(store.get(3)))
+		}
 	}
-	one, _ := store.get(1)
-	seven, _ := store.get(7)
-	five, _ := store.get(5)
-	fmt.Printf("get 1: %d, get 7: %d, get 5: %d\n", one, seven, five)
+	fmt.Printf("get 1: %s, get 7: %s, get 5: %s\n",
+		word(store.get(1)), word(store.get(7)), word(store.get(5)))
+
+	store = newStore(1) // memory holds one entry, so each put makes a run
+	for _, key := range []uint64{5, 6, 7, 8, 2, 3} {
+		store.put(key, int(10*key))
+	}
+	store.delete(5)
+	store.put(9, 90)
+	fmt.Printf("%s  get 5 = %s\n", store.show(), word(store.get(5)))
 	store = newStore(1)
 	for _, value := range []int{10, gone, gone, gone} { // after this merge, nothing at all is left
 		store.put(1, value)
@@ -1282,7 +1510,9 @@ In a project, use a finished one, such as RocksDB. Go has two well-known ones wr
 
 Write each change to the end of a file, and wait until it is really on the disk. After a crash, read the file from the start and do everything again.
 
-Two details matter. **Writing to a file does not mean that it is on the disk.** The operating system keeps it in memory for a while. `fsync` waits until it is there. And the power may fail *in the middle* of a line. So each line carries a checksum. If it does not fit, the line is damaged, and reading stops there.
+Two details matter. **Writing to a file does not mean that it is on the disk.** The operating system keeps it in memory for a while. `fsync` waits until it is there. And the power may fail *in the middle* of a line. So each line carries a **checksum**, a number that is computed from the text of the line. If a single letter changes, or some are missing, the number no longer fits. Then the line is damaged, and reading stops there.
+
+And one thing is easily forgotten: **cut off the damaged rest before you go on writing.** Otherwise the next change is glued to half a line. It would look damaged too, and at the next crash it would be lost with everything after it, although we had said "done".
 
 {% raw %}
 <div class="code-tabs">
@@ -1309,14 +1539,18 @@ class Log:
 
 
 def recover(path: Path) -> dict[str, int]:
-    """Do again whatever the log says, up to the first line that is damaged."""
+    """Do again whatever the log says, and cut it off at the first line that is damaged."""
     memory: dict[str, int] = {}
-    for line in path.read_bytes().split(b"\n"):
-        checksum, _, text = line.partition(b" ")
-        if checksum != str(crc32(text)).encode():
-            break
-        key, value = text.decode().split(" ")
-        memory[key] = int(value)
+    good = 0  # the length of the part that is all right
+    with path.open("rb") as file:
+        for line in file:
+            checksum, _, text = line.rstrip(b"\n").partition(b" ")
+            if not line.endswith(b"\n") or checksum != str(crc32(text)).encode():
+                break
+            good += len(line)
+            key, value = text.decode().split(" ")
+            memory[key] = int(value)
+    os.truncate(path, good)  # new lines must not be glued to a damaged one
     return memory
 
 
@@ -1331,6 +1565,8 @@ if __name__ == "__main__":
 
         path.write_bytes(whole[:-4])  # the power failed while writing the last line
         print("last line cut off: ", recover(path))
+        Log(path).write("dan", 20)  # the work goes on
+        print("one more change:   ", recover(path))
 
         path.write_bytes(whole.replace(b"bob 50", b"bob 90"))  # a bad spot on the disk
         print("second line wrong: ", recover(path))
@@ -1372,20 +1608,24 @@ impl Log {
     }
 }
 
-/// Do again whatever the log says, up to the first line that is damaged.
+/// Do again whatever the log says, and cut it off at the first line that is damaged.
 fn recover(path: &Path) -> Result<BTreeMap<String, i32>> {
     let mut memory = BTreeMap::new();
-    let whole = fs::read_to_string(path)?;
-    for line in whole.lines() {
-        let Some((sum, text)) = line.split_once(' ') else {
+    let mut good = 0; // the length of the part that is all right
+    for line in fs::read_to_string(path)?.split_inclusive('\n') {
+        let whole = line.strip_suffix('\n'); // None: the end of the line is missing
+        let Some((sum, text)) = whole.and_then(|line| line.split_once(' ')) else {
             break;
         };
         if sum != checksum(text).to_string() {
             break;
         }
+        good += line.len() as u64;
         let (key, value) = text.split_once(' ').expect("the checksum was right");
         memory.insert(key.to_string(), value.parse().unwrap());
     }
+    // new lines must not be glued to a damaged one
+    File::options().write(true).open(path)?.set_len(good)?;
     Ok(memory)
 }
 
@@ -1405,6 +1645,8 @@ fn main() -> Result<()> {
 
     fs::write(&path, &whole[..whole.len() - 4])?; // power failed during the last line
     println!("last line cut off:  {}", show(recover(&path)?));
+    log.write("dan", 20)?; // the work goes on
+    println!("one more change:    {}", show(recover(&path)?));
 
     fs::write(&path, whole.replace("bob 50", "bob 90"))?; // a bad spot on the disk
     println!("second line wrong:  {}", show(recover(&path)?));
@@ -1441,21 +1683,25 @@ func (l Log) write(key string, value int) error {
 	return l.file.Sync() // really onto the disk
 }
 
-// recoverLog does again whatever the log says, up to the first line that is damaged.
+// recoverLog does again whatever the log says, and cuts it off at the first line that is damaged.
 func recoverLog(path string) map[string]int {
 	whole, err := os.ReadFile(path)
 	check(err)
 	memory := map[string]int{}
-	for _, line := range strings.Split(string(whole), "\n") {
-		sum, text, _ := strings.Cut(line, " ")
-		if sum != fmt.Sprint(crc32.ChecksumIEEE([]byte(text))) {
+	good := 0 // the length of the part that is all right
+	for line := range strings.Lines(string(whole)) {
+		text, complete := strings.CutSuffix(line, "\n")
+		sum, text, _ := strings.Cut(text, " ")
+		if !complete || sum != fmt.Sprint(crc32.ChecksumIEEE([]byte(text))) {
 			break
 		}
+		good += len(line)
 		var key string
 		var value int
 		fmt.Sscan(text, &key, &value)
 		memory[key] = value
 	}
+	check(os.Truncate(path, int64(good))) // new lines must not be glued to a damaged one
 	return memory
 }
 
@@ -1492,6 +1738,8 @@ func main() {
 
 	check(os.WriteFile(path, whole[:len(whole)-4], 0o600)) // power failed in the last line
 	fmt.Println("last line cut off: ", show(recoverLog(path)))
+	check(Log{file}.write("dan", 20)) // the work goes on
+	fmt.Println("one more change:   ", show(recoverLog(path)))
 
 	damaged := strings.Replace(string(whole), "bob 50", "bob 90", 1) // a bad spot on the disk
 	check(os.WriteFile(path, []byte(damaged), 0o600))
@@ -1506,12 +1754,13 @@ func main() {
 ```text
 after a crash:      {'ada': 70, 'bob': 50, 'cyd': 30}
 last line cut off:  {'ada': 70, 'bob': 50}
+one more change:    {'ada': 70, 'bob': 50, 'dan': 20}
 second line wrong:  {'ada': 100}
 ```
 
-In the second case, the last change is lost. That is all right: since it was never complete, nobody was told "done".
+In the second case, the last change is lost. That is all right: since it was never complete, nobody was told "done". The half line was cut off, so the next change is safe.
 
-In the third case, a line in the middle is damaged. We stop there, although the later lines are intact. Why? They may depend on the one we lost. A clear state from the past is better than a mixture.
+In the last case, a line in the middle is damaged. We stop there, although the later lines are intact. Why? They may depend on the one we lost. A clear state from the past is better than a mixture. (For such a case, a real system first puts a copy of the damaged file aside.)
 
 This is called a **write-ahead log**, and nearly every database has one, B-trees included. Waiting for the disk is slow, so real ones collect the changes of many users for a millisecond, and wait once for all of them.
 
@@ -1763,6 +2012,18 @@ Databases for measurements and logs all work this way. The lesson goes beyond LS
 | Only appending, and reading from the start | A plain log file | There is nothing to search for. |
 | Written once, read often | One sorted file with an index | It is an LSM tree with one run. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "every second, from every device" | A stream of writes that never ends. |
+| "we write all the time, and look at it now and then" | Writing must be cheap, and reading may cost more. |
+| "after 30 days, it can go" | Whole files can be thrown away. |
+
+**Change one sentence.** "Keep the *current* temperature of 10,000 rooms." That is one value for each room, and a [hash table](/data-structures/hashing/hash-table/) in memory will do. "Keep *every* temperature of 10,000 rooms, for a year." Now it is a stream, and that is an LSM tree.
+
+**The question that decides.** Are there many more writes than reads? With about the same number of both, a [B-tree](/data-structures/storage/b-tree/) is the quieter choice.
+
 ## Check yourself
 
 <details class="check">
@@ -1792,19 +2053,205 @@ Databases for measurements and logs all work this way. The lesson goes beyond LS
 
 ## Practice
 
-1. **Range.** Write `range(low, high)` that returns the valid entries in order, across memory and all runs.
-2. **Smallest and largest.** Note both for each run, and skip runs that cannot contain the key. When does this help more than the filter?
-3. **Merge everything at once.** Merge into a single run after each flush. How many entries are written for 100,000 puts?
-4. **On disk.** Write runs as files, with an entry of fixed size, and search in them by halving.
-5. **Put it together.** Add the log to the store. Stop the program at any moment, and check that nothing is lost.
-6. **Snapshots.** Someone wants to read the state of ten minutes ago, while writing goes on. What do you have to keep?
+The expected results are in brackets. “The store of this page” is the first one in the complete program, after its twelve steps.
+
+1. **Range.** Write `range(low, high)` that returns the valid entries in order, across memory and all runs. (In the store of this page, from 2 to 6: 2 with 20, 5 with 50, and 6 with 61. The 3 and the 4 are gone.)
+2. **Smallest and largest.** Note both for each run, and skip runs that cannot contain the key. When does this help more than the filter? (Put 10,000 keys in order, with 100 in memory. Without the note, each search asks 3.4 filters on average, and with it only 1. With shuffled keys, the note hardly saves anything.)
+3. **Merge everything at once.** Merge into a single run after each flush. How many entries are written for 10,000 puts? (With 100 in memory: 505,000)
+4. **On disk.** Write runs as files, with an entry of fixed size, and search in them by halving. (10,000 entries take 160,000 bytes, and a search reads at most 14 of them.)
+5. **Put it together.** Add the log to the store. Stop the program at any moment, and check that nothing is lost. (Cut the log off after every possible number of bytes. Each time, everything up to the last complete line must be there again.)
+6. **Snapshots.** Someone wants to read the state of ten minutes ago, while writing goes on. What do you have to keep? (Take a snapshot, set key 1 to 99, and delete key 5. The snapshot still says 11 and 50, however much is written afterwards.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Merge as in <code>merge</code>, with memory as the newest run. Begin in each run at <code>bisect_left(low)</code>.</p>
 <p><strong>2.</strong> When keys arrive roughly in order, such as times. For random keys, every run covers nearly the whole range.</p>
-<p><strong>3.</strong> The first thousand is written 100 times, the next 99 times. Together about 5 million.</p>
+<p><strong>3.</strong> The first hundred is written 100 times, the next hundred 99 times, and so on. A year of data would be written thousands of times.</p>
 <p><strong>4.</strong> Place number <code>i</code> starts at byte <code>i × 16</code>. The reader from the B-tree page can be reused.</p>
-<p><strong>5.</strong> Write to the log first, then to memory. Empty the log only when the run is safely on disk.</p>
+<p><strong>5.</strong> Write to the log first, then to memory. Empty the log only when the run is safely on disk. A run can be cut in half by a crash too, so write it under a temporary name and rename it when it is complete. To test "at any moment", cut the log file off after every possible number of bytes, start again, and compare with what had been confirmed by then.</p>
 <p><strong>6.</strong> The list of runs at that moment, and a copy of the memory. The runs themselves never change, so it is enough not to delete them.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+import os
+import tempfile
+from pathlib import Path
+from struct import pack, unpack
+
+
+def entries_between(store: Store, low: int, high: int) -> list[tuple[int, int]]:
+    parts = []  # 1. cut the part out of each run, and merge the parts
+    memory = Run(sorted(store.memory.items()), level=0)
+    # the oldest first, and memory is the newest
+    for run in [*store.runs, memory]:
+        a, b = bisect_left(run.keys, low), bisect_left(run.keys, high + 1)
+        entries = list(zip(run.keys[a:b], run.values[a:b]))
+        parts.append(Run(entries, run.level))
+    return merge(parts, drop_deleted=True)
+
+
+def filters_asked(store: Store, key: int, note: bool) -> int:  # 2.
+    asked = 0
+    for run in reversed(store.runs):
+        if note and not run.keys[0] <= key <= run.keys[-1]:
+            continue  # it cannot be in here
+        asked += 1
+        if run.filter.perhaps(key) and key in run.keys:
+            break
+    return asked
+
+
+class OneRun(Store):  # 3. always merge everything
+    def flush(self) -> None:
+        self.runs.append(Run(sorted(self.memory.items()), level=0))
+        self.memory = {}
+        merged = merge(self.runs, drop_deleted=True)
+        self.runs = []
+        self.add(Run(merged, level=0))
+
+
+def write_run(path: Path, entries: list[tuple[int, int]]) -> None:  # 4.
+    path.write_bytes(b"".join(pack("<qq", *entry) for entry in entries))
+
+
+def find_in_file(path: Path, key: int) -> tuple[int | None, int]:
+    """The value, and how many entries were read."""
+    reads = 0
+    with path.open("rb") as file:
+        low, high = 0, path.stat().st_size // 16 - 1
+        while low <= high:
+            middle = (low + high) // 2
+            file.seek(16 * middle)
+            here, value = unpack("<qq", file.read(16))
+            reads += 1
+            if here == key:
+                return value, reads
+            if here < key:
+                low = middle + 1
+            else:
+                high = middle - 1
+    return None, reads
+
+
+class Durable:  # 5. first the log, then memory
+    def __init__(self, folder: Path, limit: int) -> None:
+        self.folder, self.limit = folder, limit
+        self.memory: dict[str, str] = {}
+        self.runs: list[dict[str, str]] = []
+        for path in sorted(folder.glob("run-*")):  # a ".tmp" does not fit
+            self.runs.append(dict(self.lines(path)))
+        self.log = folder / "log"
+        if self.log.exists():
+            self.memory = dict(self.lines(self.log))
+        self.file = self.log.open("ab")
+
+    def lines(self, path: Path) -> list[list[str]]:
+        text = path.read_text()
+        whole = text[: text.rfind("\n") + 1]  # the last line may be cut off
+        if len(whole) < len(text):
+            os.truncate(path, len(whole))
+        return [line.split() for line in whole.splitlines()]
+
+    def put(self, key: str, value: str) -> None:
+        self.file.write(f"{key} {value}\n".encode())
+        self.file.flush()
+        os.fsync(self.file.fileno())  # from now on, it cannot get lost
+        self.memory[key] = value
+        if len(self.memory) == self.limit:
+            self.flush()
+
+    def flush(self) -> None:
+        text = "".join(f"{k} {v}\n" for k, v in sorted(self.memory.items()))
+        path = self.folder / f"run-{len(self.runs):04}"
+        with (self.folder / "new.tmp").open("w") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        (self.folder / "new.tmp").rename(path)  # it appears all at once
+        self.runs.append(self.memory)
+        self.memory = {}
+        self.file.truncate(0)  # only now, when the run is safe
+
+    def everything(self) -> dict[str, str]:
+        out = {}
+        for part in [*self.runs, self.memory]:
+            out.update(part)
+        return out
+
+
+def snapshot(store: Store) -> Store:  # 6. the runs never change, so share them
+    out = Store(store.limit)
+    out.runs, out.memory = list(store.runs), dict(store.memory)
+    return out
+
+
+def page_store() -> Store:
+    store = Store(limit=3)
+    for key, value in [(3, 30), (1, 10), (6, 60), (1, 11), (4, 40), (3, None)]:
+        store.put(key, value)
+    for key, value in [(8, 80), (2, 20), (6, 61), (7, 70), (5, 50), (4, None)]:
+        store.put(key, value)
+    return store
+
+
+if __name__ == "__main__":
+    store = page_store()
+    print(entries_between(store, 2, 6))
+
+    shuffled, x = [], 1
+    for _ in range(10_000):
+        x = x * 48271 % 2147483647
+        shuffled.append(x)
+    for keys in (range(10_000), shuffled):
+        full = Store(limit=100)
+        for key in keys:
+            full.put(key, 1)
+        for note in (False, True):
+            asked = sum(filters_asked(full, key, note) for key in keys[::50])
+            print(asked / 200, end=" ")
+    print("filters for each search")
+
+    one = OneRun(limit=100)
+    for key in range(10_000):
+        one.put(key, 1)
+    print("written:", one.written)
+
+    with tempfile.TemporaryDirectory() as name:
+        path = Path(name) / "run"
+        write_run(path, [(3 * i, i) for i in range(10_000)])
+        most = max(find_in_file(path, key)[1] for key in range(0, 30_000, 7))
+        print(path.stat().st_size, find_in_file(path, 3000), "most:", most)
+
+    changes = [(f"k{i % 5}", str(i)) for i in range(15)]
+    with tempfile.TemporaryDirectory() as name:
+        durable = Durable(Path(name), limit=4)
+        for key, value in changes:
+            durable.put(key, value)
+        log, runs = durable.log.read_bytes(), len(durable.runs)
+        # the power fails after so many bytes
+        for cut in range(len(log), -1, -1):
+            durable.log.write_bytes(log[:cut])
+            lost = log.count(b"\n") - log[:cut].count(b"\n")
+            expected = dict(changes[: len(changes) - lost])
+            assert Durable(Path(name), 4).everything() == expected
+        print("nothing was lost,", runs, "runs,", len(log), "bytes in the log")
+
+    before = snapshot(store)
+    store.put(1, 99)
+    store.delete(5)
+    for key in range(100, 200):
+        store.put(key, 0)
+    print(before.get(1), before.get(5), "and now", store.get(1), store.get(5))
+```
+
+Exercise 5 leaves out the merging, to keep it short. The order is what matters. The run must be complete on the disk, under its final name, before the log is emptied. If the program stops between these two, the entries are in both places, and that does no harm.
+
+In exercise 6, merging must not delete a file that a snapshot still needs. So a real store counts for each run how many are reading it.
+
 </details>

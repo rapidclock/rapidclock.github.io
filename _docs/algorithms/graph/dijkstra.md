@@ -7,6 +7,7 @@ prereqs:
   - /algorithms/graph/traversals-bfs-dfs/
   - /data-structures/trees/heaps/
 next:
+  - /algorithms/graph/when-a-node-is-a-state/
   - /algorithms/graph/bellman-ford/
   - /algorithms/graph/minimum-spanning-tree/
 ---
@@ -103,7 +104,7 @@ As in breadth-first search: for each village, remember from where its best dista
 | From one place to a single one | the same in the worst case, but you may stop early | |
 | Read out one way | `O(length)` | |
 
-Every road puts something into the heap once in each direction at most. A map with a million crossings has about three million roads. A program in Rust or Go does this in less than a second or two.
+Every road puts something into the heap once in each direction at most. A map with a million crossings has about three million roads. A program in Rust or Go does this in a second or two.
 
 If nearly every place has a road to every other one, the simple version without a heap is the better one: `n²` instead of `n² log n`.
 
@@ -111,7 +112,91 @@ If nearly every place has a road to every other one, the simple version without 
 
 ### Build 1: The map
 
-A map from each place to its neighbours, with the lengths. `AB4` is a road between A and B that is 4 km long, and it is entered in both directions. You find this function at the top of the complete program below.
+A map from each place to its neighbours, with the lengths. `AB4` is a road between A and B that is 4 km long, and it is entered in both directions.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import heapq
+from math import inf
+
+Graph = dict[str, list[tuple[str, int]]]  # each place with its neighbours and the way there
+
+
+def roads(text: str) -> Graph:
+    """AB4 is a road between A and B that is 4 long."""
+    graph: Graph = {}
+    for road in text.split():
+        a, b, length = road[0], road[1], int(road[2:])
+        graph.setdefault(a, []).append((b, length))
+        graph.setdefault(b, []).append((a, length))
+    return graph
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap, HashSet};
+
+type Graph = BTreeMap<char, Vec<(char, u32)>>; // each place with its neighbours and the way there
+
+/// AB4 is a road between A and B that is 4 long.
+fn roads(text: &str) -> Graph {
+    let mut graph = Graph::new();
+    for road in text.split(' ') {
+        let (a, b) = (road.chars().next().unwrap(), road.chars().nth(1).unwrap());
+        let length = road[2..].parse().unwrap();
+        graph.entry(a).or_default().push((b, length));
+        graph.entry(b).or_default().push((a, length));
+    }
+    graph
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+type Road struct {
+	to     string
+	length int
+}
+
+type Graph map[string][]Road // each place with its neighbours and the way there
+
+// roads: AB4 is a road between A and B that is 4 long.
+func roads(text string) Graph {
+	graph := Graph{}
+	for _, road := range strings.Fields(text) {
+		a, b := road[:1], road[1:2]
+		length, _ := strconv.Atoi(road[2:])
+		graph[a] = append(graph[a], Road{b, length})
+		graph[b] = append(graph[b], Road{a, length})
+	}
+	return graph
+}
+
+// Nearest is a heap of places, with the one that is closest to the start on top.
+type Nearest []Road
+
+func (h Nearest) Len() int           { return len(h) }
+func (h Nearest) Less(i, j int) bool { return h[i].length < h[j].length }
+func (h Nearest) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *Nearest) Push(x any)        { *h = append(*h, x.(Road)) }
+func (h *Nearest) Pop() any {
+	last := (*h)[len(*h)-1]
+	*h = (*h)[:len(*h)-1]
+	return last
+}
+```
+
+</div>
+</div>
+
+In Go, the heap of the library needs to be told how to compare and swap two entries. That is what the methods of `Nearest` are for. The page about [heaps](/data-structures/trees/heaps/) explains them.
 
 ### Build 2: Always the nearest one
 
@@ -414,7 +499,7 @@ right on 200 random maps
 
 **Break it on purpose.**
 
-**Break 1: the first number counts.**
+**Break 1: the first number counts.** In Build 2, write `if there not in distance`, and do not ask whether the new way is shorter.
 
 ```text
 from A: A0 B4 C2 D10 E12 F16 G17 H21
@@ -423,13 +508,19 @@ the way to H: A C E H
 
 That is what breadth-first search does. B is discovered from A, at 4 km, and it stays at that. The error is passed on. The way to H is now 21 km long, and the program says so with full confidence.
 
-**Break 2: a road that gives something back.**
+**Break 2: a road that gives something back.** Try four places with one-way streets. The road from C to B has the length −2:
+
+```text
+graph = {"A": [("B", 2), ("C", 3)], "B": [("D", 1)], "C": [("B", -2)], "D": []}
+distance, came_from = shortest(graph, "A")
+print("from A:", *(f"{place}{distance[place]}" for place in sorted(distance)))
+```
 
 ```text
 from A: A0 B1 C3 D3
 ```
 
-Four places, one-way streets, and the road from C to B has the length −2. B is finished with 2, and D follows with 3. Only then does it turn out that B could be reached with 1, over C. But B has already had its turn. So D stays at 3, and it would be 2.
+B is finished with 2, and D follows with 3. Only then does it turn out that B could be reached with 1, over C. But B has already had its turn. So D stays at 3, and it would be 2.
 
 **Break 3: do not throw away old entries.** Take out the two lines with `if here in done`. All results stay right, and no test complains. But each old entry looks at all its neighbours again. With 1,000 places that are all connected to each other, this makes 6 million looks instead of 1 million. Mistakes that only cost time are the ones that stay in a program the longest.
 
@@ -686,7 +777,6 @@ func shortest(graph Graph, start string) (distance map[string]int, cameFrom map[
 	return distance, cameFrom
 }
 
-
 func route(cameFrom map[string]string, goal string) string {
 	way := []string{goal}
 	for here := cameFrom[goal]; here != ""; here = cameFrom[here] {
@@ -695,7 +785,6 @@ func route(cameFrom map[string]string, goal string) string {
 	slices.Reverse(way)
 	return strings.Join(way, " ")
 }
-
 
 // slowly improves the distances until nothing changes. Slow, but simple.
 func slowly(graph Graph, start string) map[string]int {
@@ -717,7 +806,6 @@ func slowly(graph Graph, start string) map[string]int {
 	}
 	return distance
 }
-
 
 func main() {
 	graph := roads("AB4 AC2 BC1 BD5 CD8 CE10 DE2 DF6 EF3 DG7 FG1 FH5 EH9 GH2")
@@ -794,7 +882,7 @@ def cheapest(start: str, goal: str) -> tuple[int, list[str]]:
         here, used = state
         if here == goal:
             break  # the first time that we get there is the cheapest
-        if so_far > price[state]:
+        if so_far > price[state]:  # an old entry, seen by its price. So no set is needed
             continue
         for a, b, full in FLIGHTS:
             choices = [(full, used)] if used else [(full, False), (full // 2, True)]
@@ -1193,7 +1281,7 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 - **The internet.** Within a large network, each router calculates the ways to all others with it ([OSPF](/networking/ip/ospf/)).
 - **Games**: ways over swamps, streets and mountains.
 - **Images**: magnetic scissors follow the cheapest line along an edge.
-- **Text and speech**: the most probable sequence is a shortest path. Probabilities are multiplied, so take their negative logarithms and add them.
+- **Text and speech**: the most probable sequence is a shortest path. Probabilities are multiplied, and not added. That is fine, since they never get larger by going on. Always take the *largest* one first.
 - **Puzzles** in which moves cost different amounts.
 
 ## When to use it
@@ -1203,7 +1291,7 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 
 ### Good fit
 
-- Steps have costs, they add up, and none of them is negative.
+- Steps have costs, and going on never makes a way cheaper. That is so for sums without negative numbers.
 - From one place to one or to all others.
 - States with something to remember, such as the voucher.
 
@@ -1223,7 +1311,7 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 
 - **It is blind.** On the way from Paris to Berlin, it also searches in Spain. The wave is round.
 - **A single negative number** makes the result wrong, without an error message.
-- **It only knows sums.** *As few changes as possible, and among those the shortest* works with pairs. *Beautiful* does not.
+- **It needs a cost that never gets better when you go on.** Sums without negative numbers are like that. So is "the steepest piece so far", where you take the larger of two numbers instead of adding them. And so is the chance that all connections work, where you multiply, and take the *largest* first. *As few changes as possible, and among those the shortest* works with pairs. *Beautiful* does not work.
 - **If a road changes**, everything has to be calculated again.
 
 ## What to use instead
@@ -1237,6 +1325,18 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 | No circles | In [topological order](/algorithms/graph/topological-sort/) | One pass, even with negative costs. |
 | From each to each, few places | Floyd-Warshall, on the page about [Bellman-Ford](/algorithms/graph/bellman-ford/) | Three loops. |
 | Everybody connected, as cheaply as possible | [Minimum spanning tree](/algorithms/graph/minimum-spanning-tree/) | A different question. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the cheapest way", "the quickest way" | The steps cost different amounts. |
+| "how early can I be there?" | Times add up like lengths. |
+| "the way whose worst part is as good as possible" | Take the larger one, instead of the sum. |
+
+**Change one sentence.** "The shortest way from A to every village." Dijkstra. "The shortest *cable* that connects all villages." Nobody travels here, and that is a [spanning tree](/algorithms/graph/minimum-spanning-tree/). "On one of the roads, you *get* money." Then going on can make a way better, and that is [Bellman-Ford](/algorithms/graph/bellman-ford/).
+
+**The question that decides.** Can a way ever become better by going on? If never, the nearest one is final, and Dijkstra is right.
 
 ## Check yourself
 
@@ -1267,12 +1367,14 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 
 ## Practice
 
-1. **Everybody within 10 km.** Which villages are they?
-2. **When does everyone have the news?** A message goes from one computer to all others, along lines of different speed. When does the last one get it?
-3. **The gentlest path.** You walk over a grid of heights. What counts is not the sum, but the **greatest** difference between two neighbouring fields.
-4. **How many shortest ways** are there from A to H?
-5. **At most two changes.** The cheapest connection with no more than three flights.
-6. **Several hospitals.** For each village, find the distance to the nearest one, with a single run.
+The expected results are in brackets. “The map” is the one of this page, with the villages A to H.
+
+1. **Everybody within 10 km.** Which villages are they? (On the map, from A: C 2, B 3, D 8 and E 10)
+2. **When does everyone have the news?** A message goes from one computer to all others, along lines of different speed. When does the last one get it? (Take the map, with minutes instead of km. From A, everyone has it after 16 minutes, and from D after 8.)
+3. **The gentlest path.** You walk over a grid of heights, from the top left to the bottom right. What counts is not the sum, but the **greatest** difference between two neighbouring fields on your way. (For the rows `1 2 2`, `3 8 2` and `5 3 5`, it is 2.)
+4. **How many shortest ways** are there from A to H, if the road from D to F is only 5 km long, and not 6? (2, and both are 16 km long)
+5. **Not too many roads.** What is the shortest way from A to H with at most 3 roads? And with at most 4? (21 km, and 18 km)
+6. **Several hospitals.** For each village, find the distance to the nearest one, with a single run. (With hospitals in A and H: A 0, B 3, C 2, D 8, E 6, F 3, G 2, H 0)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1280,6 +1382,108 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 <p><strong>2.</strong> The largest one of all distances.</p>
 <p><strong>3.</strong> Instead of <code>so_far + length</code>, take the larger of the two. The argument from Step 3 still holds. Why?</p>
 <p><strong>4.</strong> Keep a number along with the distance. If it is equal, add. If it is better, replace.</p>
-<p><strong>5.</strong> The state is the city and the number of flights so far.</p>
+<p><strong>5.</strong> The state is the village and the number of roads so far. So the same village can be in the heap several times, once for each number of roads.</p>
 <p><strong>6.</strong> Put all of them in the heap at the start, each with 0.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def within(graph: Graph, start: str, most: int) -> dict[str, int]:  # 1.
+    done: dict[str, int] = {}
+    nearest = [(0, start)]
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if so_far > most:
+            break  # everything that is still in the heap is even further away
+        if here not in done:
+            done[here] = so_far
+            for there, length in graph[here]:
+                heapq.heappush(nearest, (so_far + length, there))
+    return done
+
+
+def gentlest(heights: list[list[int]]) -> int:  # 3. the larger one, not the sum
+    goal = (len(heights) - 1, len(heights[0]) - 1)
+    done, nearest = set(), [(0, (0, 0))]
+    while nearest:
+        worst, here = heapq.heappop(nearest)
+        if here == goal:
+            return worst
+        if here in done:
+            continue
+        done.add(here)
+        y, x = here
+        for b, a in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= b < len(heights) and 0 <= a < len(heights[0]):
+                step = abs(heights[b][a] - heights[y][x])
+                heapq.heappush(nearest, (max(worst, step), (b, a)))
+    raise ValueError("an empty grid")
+
+
+# 4.
+def count_shortest(graph: Graph, start: str, goal: str) -> tuple[int, int]:
+    distance, ways = {start: 0}, {start: 1}
+    done, nearest = set(), [(0, start)]
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if here in done:
+            continue
+        done.add(here)
+        for there, length in graph[here]:
+            new = so_far + length
+            if new < distance.get(there, inf):
+                distance[there], ways[there] = new, ways[here]
+                heapq.heappush(nearest, (new, there))
+            elif new == distance[there]:
+                ways[there] += ways[here]  # just as short, over another village
+    return distance[goal], ways[goal]
+
+
+# 5.
+def few_roads(graph: Graph, start: str, goal: str, most: int) -> int | None:
+    done, nearest = set(), [(0, start, 0)]
+    while nearest:
+        so_far, here, roads_used = heapq.heappop(nearest)
+        if here == goal:
+            return so_far
+        if (here, roads_used) in done or roads_used == most:
+            continue
+        done.add((here, roads_used))
+        for there, length in graph[here]:
+            heapq.heappush(nearest, (so_far + length, there, roads_used + 1))
+    return None
+
+
+def nearest_of(graph: Graph, starts: list[str]) -> dict[str, int]:  # 6.
+    done: dict[str, int] = {}
+    nearest = [(0, start) for start in starts]  # all of them are 0 km away
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if here not in done:
+            done[here] = so_far
+            for there, length in graph[here]:
+                heapq.heappush(nearest, (so_far + length, there))
+    return dict(sorted(done.items()))
+
+
+if __name__ == "__main__":
+    text = "AB4 AC2 BC1 BD5 CD8 CE10 DE2 DF6 EF3 DG7 FG1 FH5 EH9 GH2"
+    graph = roads(text)
+    print(within(graph, "A", 10))
+    for start in "AD":  # 2. the last one is the one with the largest distance
+        print(start, max(shortest(graph, start)[0].values()), end=" ")
+    print()
+    print(gentlest([[1, 2, 2], [3, 8, 2], [5, 3, 5]]))
+    print(count_shortest(roads(text.replace("DF6", "DF5")), "A", "H"))
+    print(few_roads(graph, "A", "H", 3), few_roads(graph, "A", "H", 4))
+    print(nearest_of(graph, ["A", "H"]))
+```
+
+In exercise 3, the argument of Step 3 still holds, because a way never gets better by going on: the greatest difference so far can only stay or grow. In exercise 4, `ways[here]` may be handed on because `here` is done. All ways that lead to it have been counted by then, since every road is longer than 0.
+
 </details>

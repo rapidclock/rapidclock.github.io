@@ -119,7 +119,7 @@ That is why Python refuses lists as keys, and why Go refuses slices.
 
 ### Step 7: When someone wants you to collide
 
-"About one look" is an average over keys that spread well. What if they do not? In Python, the hash of a whole number is simply the number, reduced by a fixed amount, so it is easy to make thousands of different numbers with the same hash. Here is the time to put them in a dict:
+"About one look" is an average over keys that spread well. What if they do not? In Python, the hash of a whole number is the remainder after dividing it by one fixed, very large number, 2⁶¹ − 1. So 5 has the hash 5, and so has 5 plus that number, and 5 plus twice that number. It is easy to make thousands of different numbers with the same hash. Here is the time to put them in a dict:
 
 | Keys | Ordinary numbers | Numbers made to collide |
 | --- | --- | --- |
@@ -166,6 +166,9 @@ Four times the keys, sixteen times the time. If those keys come from a web reque
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 def hash_of(key: str) -> int:
     """FNV-1a: mix in one byte at a time, so that every byte and its place count."""
     h = 0x811C9DC5
@@ -205,9 +208,9 @@ func hashOf(key string) int {
 </div>
 </div>
 
-This one is called **FNV-1a**. For every byte it does two things: mix it in with XOR, then multiply by a large odd number, which smears the change over the whole result. Because of the multiplication in between, "stop" and "pots" come out different.
+This one is called **FNV-1a**. For every byte it does two things: mix it in with [XOR](/data-structures/foundations/binary-numbers/) (written `^`), then multiply by a large odd number, which smears the change over the whole result. Because of the multiplication in between, "stop" and "pots" come out different.
 
-The last line matters more than it looks. The slot is chosen by the *low* bits of the result, and with multiplication, changes travel from low bits to high bits but never the other way. Folding the high bits back in repairs that. Without this line, the 95 percent row above says 1,111 looks where it now says 217.
+The last line matters more than it looks. The remainder with 8 or 65,536 slots only looks at the *low* bits of the result, the ones at the right end, just as the remainder by 100 only looks at the last two digits. And multiplying never carries a change to the right: 123 × 7 = 861 and 923 × 7 = 6461 still end in the same two digits, although the numbers were different. So keys that differ further left would get the same slot. `h >> 15` pushes the high bits to the right end, and the XOR folds them in there. Without this line, the 95 percent row above says 1,111 looks where it now says 217.
 
 ### Build 2: The table
 
@@ -400,7 +403,7 @@ def place(self, key: str, value: int) -> None:
     i = hash_of(key) % len(self.slots)
     while self.slots[i] is not EMPTY and self.slots[i] is not GONE:
         i = (i + 1) % len(self.slots)
-    self.used += self.slots[i] is EMPTY
+    self.used += self.slots[i] is EMPTY  # True counts as 1
     self.count += 1
     self.slots[i] = [key, value]
 ```
@@ -537,6 +540,10 @@ def delete(self, key: str) -> bool:
     self.slots[i] = GONE  # not EMPTY: others may have walked past here
     self.count -= 1
     return True
+
+def show(self, label: str) -> None:
+    names = ["." if s is EMPTY else "x" if s is GONE else s[0] for s in self.slots]
+    print(f"{label:<13} [{' '.join(names)}]")
 ```
 
 </div>
@@ -550,6 +557,19 @@ fn delete(&mut self, key: &str) -> bool {
     self.slots[i] = Gone; // not Empty: others may have walked past here
     self.count -= 1;
     true
+}
+
+fn show(&self, label: &str) {
+    let names: Vec<_> = self
+        .slots
+        .iter()
+        .map(|slot| match slot {
+            Empty => ".",
+            Gone => "x",
+            Full(key, _) => key,
+        })
+        .collect();
+    println!("{label:<13} [{}]", names.join(" "));
 }
 ```
 
@@ -566,10 +586,20 @@ func (m *HashMap) Delete(key string) bool {
 	m.count--
 	return true
 }
+
+func (m *HashMap) Show(label string) {
+	names := make([]string, len(m.slots))
+	for i, s := range m.slots {
+		names[i] = [...]string{".", "x", s.key}[s.state]
+	}
+	fmt.Printf("%-13s [%s]\n", label, strings.Join(names, " "))
+}
 ```
 
 </div>
 </div>
+
+`show` prints the slots in order, with a dot for an empty one and an `x` for a tombstone.
 
 ### Check it
 
@@ -716,14 +746,14 @@ plum costs None
 
 Plum is plainly there and the table swears that it is not. In a real program this appears as "sometimes, after deleting something, an unrelated customer disappears".
 
-**Break 2: copy the slots when growing.** Replace the loop in `resize` so that every entry keeps its slot number.
+**Break 2: copy the slots when growing.** In `resize`, keep the lines up to the one that makes the new slots. Replace everything after it with a single line, `self.slots[: len(old)] = old`, so that every slot keeps its number.
 
 ```text
 put lime      [x plum banana . fig . . apple . . lime . . . . .]
 plum costs 12  fruits: 5
 ```
 
-By chance, plum can still be found, since its path starts at 0 in both sizes. Ask for fig, whose slot is now 12, and it is lost. A test with one lucky key would pass.
+By chance, plum can still be found: its path starts at 0 in both sizes, and the tombstone there was copied as well, so the search walks on to slot 1. Ask for fig, whose slot is now 12, and it is lost. A test with one lucky key would pass.
 
 **Break 3: use a lazy hash function.** Add up the bytes, in a table with 1,024 slots.
 
@@ -796,7 +826,7 @@ class HashMap:
         i = hash_of(key) % len(self.slots)
         while self.slots[i] is not EMPTY and self.slots[i] is not GONE:
             i = (i + 1) % len(self.slots)
-        self.used += self.slots[i] is EMPTY
+        self.used += self.slots[i] is EMPTY  # True counts as 1
         self.count += 1
         self.slots[i] = [key, value]
 
@@ -1028,7 +1058,6 @@ func hashOf(key string) int {
 	return int(h ^ h>>15) // stir the high bits into the low ones, which choose the slot
 }
 
-
 type state byte
 
 const (
@@ -1055,7 +1084,6 @@ func NewHashMap(slots int, maxLoad float64) *HashMap {
 	return &HashMap{slots: make([]slot, slots), maxLoad: maxLoad}
 }
 
-
 // find returns the slot that holds key, or -1.
 func (m *HashMap) find(key string) int {
 	i := hashOf(key) % len(m.slots)
@@ -1078,7 +1106,6 @@ func (m *HashMap) Get(key string) (value int, ok bool) {
 	}
 	return m.slots[i].value, true
 }
-
 
 func (m *HashMap) Put(key string, value int) {
 	if i := m.find(key); i >= 0 {
@@ -1104,7 +1131,6 @@ func (m *HashMap) place(key string, value int) {
 	m.slots[i] = slot{full, key, value}
 }
 
-
 func (m *HashMap) resize() {
 	old, size := m.slots, len(m.slots)
 	if float64(m.count+1) > m.maxLoad*float64(size)/2 {
@@ -1119,7 +1145,6 @@ func (m *HashMap) resize() {
 	}
 }
 
-
 func (m *HashMap) Delete(key string) bool {
 	i := m.find(key)
 	if i < 0 {
@@ -1129,7 +1154,6 @@ func (m *HashMap) Delete(key string) bool {
 	m.count--
 	return true
 }
-
 
 func (m *HashMap) Show(label string) {
 	names := make([]string, len(m.slots))
@@ -1532,6 +1556,19 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 | "Is it in there?" for far too many keys | [Bloom filter](/data-structures/hashing/bloom-filter/) | About 10 bits per key, and it is sometimes wrong. |
 | Throw out what has not been used | [LRU cache](/data-structures/hashing/lru-cache/) | A hash table and a list together. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "every name only once" | *Have I seen this one before?* |
+| "how often does each one occur?" | One counter for each key. |
+| "all orders of the same customer" | Collect by key. |
+| "for each one, find the one that fits" | You can work out what the partner must look like. So look it up. |
+
+**Change one sentence.** "Is 17 in the list?" A hash table. "Which number in the list is *closest* to 17?" A hash table knows only *equal* and *not equal*. For "closest", you need order: a sorted array, or a [balanced tree](/data-structures/trees/red-black-tree/).
+
+**The question that decides.** Can I say *exactly* what I am looking for, letter by letter? Then a hash table finds it with one look.
+
 ## Check yourself
 
 <details class="check">
@@ -1561,19 +1598,169 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 
 ## Practice
 
-1. **First letter that does not repeat.** In "swiss", it is `w`.
-2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"?
-3. **Longest run.** In `[100, 4, 200, 1, 3, 2]` the longest run of consecutive numbers is 1, 2, 3, 4. Find its length in `O(n)`, without sorting.
-4. **Count the stretches.** How many stretches of a list add up to exactly `k`? Numbers may be negative.
-5. **Chaining.** Rewrite the program with a list in every slot. Which parts disappear?
-6. **No pause.** Design a table that grows without moving everything at once.
+The expected results are in brackets. For the first four, use the hash map or the set of your language.
+
+1. **First letter that does not repeat.** In "swiss", it is `w`. (In "aabb", there is none)
+2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"? And "ab" and "cc"? (Yes, no, no)
+3. **Longest run.** In `[100, 4, 200, 1, 3, 2]` the longest run of consecutive numbers is 1, 2, 3, 4. Find its length in `O(n)`, without sorting. (for these it is 4, and for `[1, 1, 1]` it is 1)
+4. **Count the stretches.** How many stretches of a list add up to exactly `k`? Numbers may be negative. (`1 2 3` with `k = 3`: 2. And `1 -1 0` with `k = 0`: 3)
+5. **Chaining.** Rewrite the program with a list in every slot. Which parts disappear? (Put 20 words into 8 slots, without growing. All of them are found, and after deleting one, the other 19 still are.)
+6. **No pause.** Design a table that grows without moving everything at once. (Put in 10,000 words, and note the most entries that one `put` has moved. The ordinary table once moves several thousand. Yours should stay below 20.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Two passes: count, then find the first with a count of 1.</p>
-<p><strong>2.</strong> Two maps, one in each direction. One is not enough: "ab" and "cc" would pass.</p>
-<p><strong>3.</strong> Put all of them in a set. Start counting only from numbers whose predecessor is <em>not</em> in the set, so every number is visited at most twice.</p>
-<p><strong>4.</strong> Keep a running total and count how often each total has occurred. A stretch ending here adds up to <code>k</code> if the total was <code>total − k</code> at some earlier point. See <a href="/algorithms/lists/prefix-sums/">Prefix Sums</a>.</p>
+<p><strong>2.</strong> Two maps, one in each direction. With only one, "ab" and "cc" would pass.</p>
+<p><strong>3.</strong> Put all of them in a set. Go through the set, not through the list, which may hold the same number a thousand times. Start counting only from numbers whose predecessor is <em>not</em> in the set, so every number is visited at most twice.</p>
+<p><strong>4.</strong> Keep a running total and count how often each total has occurred. A stretch ending here adds up to <code>k</code> if the total was <code>total − k</code> at some earlier point. Before the first item, the total 0 has occurred once. Leave that out, and you miss every stretch that begins at the first item. See <a href="/algorithms/lists/prefix-sums/">Prefix Sums</a>.</p>
 <p><strong>5.</strong> Tombstones and the probing loop go. You can delete from a list directly, and the table still works when it is more than 100 percent full.</p>
 <p><strong>6.</strong> Keep the old and the new table side by side. Every operation moves a few entries across, and lookups check both until the old one is empty. Redis does this.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import Counter, defaultdict
+
+
+def first_single(text: str) -> str | None:  # 1. count, then look again
+    count = Counter(text)
+    for letter in text:
+        if count[letter] == 1:
+            return letter
+    return None
+
+
+def same_pattern(a: str, b: str) -> bool:  # 2. a map in each direction
+    if len(a) != len(b):
+        return False
+    there: dict[str, str] = {}
+    back: dict[str, str] = {}
+    for x, y in zip(a, b):
+        if there.get(x, y) != y or back.get(y, x) != x:
+            return False
+        there[x], back[y] = y, x
+    return True
+
+
+def longest_run(numbers: list[int]) -> int:  # 3. count only from a beginning
+    known, best = set(numbers), 0
+    for number in known:
+        if number - 1 not in known:
+            end = number
+            while end in known:
+                end += 1
+            best = max(best, end - number)
+    return best
+
+
+# 4. which totals came before?
+def stretches(numbers: list[int], k: int) -> int:
+    seen: defaultdict[int, int] = defaultdict(int)
+    seen[0] = 1  # before the first item
+    total = found = 0
+    for number in numbers:
+        total += number
+        found += seen[total - k]
+        seen[total] += 1
+    return found
+
+
+class Chained:  # 5. every slot holds a list of [key, value]
+    def __init__(self, slots: int = 8) -> None:
+        self.slots: list[list] = [[] for _ in range(slots)]
+        self.count = 0
+
+    def chain(self, key: str) -> list:
+        return self.slots[hash_of(key) % len(self.slots)]
+
+    def get(self, key: str) -> int | None:
+        for entry in self.chain(key):
+            if entry[0] == key:
+                return entry[1]
+        return None
+
+    def put(self, key: str, value: int) -> None:
+        for entry in self.chain(key):
+            if entry[0] == key:
+                entry[1] = value
+                return
+        self.chain(key).append([key, value])
+        self.count += 1
+
+    def delete(self, key: str) -> bool:
+        chain = self.chain(key)
+        for i, entry in enumerate(chain):
+            if entry[0] == key:
+                del chain[i]  # nobody else is touched, so no mark is needed
+                self.count -= 1
+                return True
+        return False
+
+
+class NoPause:  # 6. two tables, and every call carries one slot across
+    def __init__(self) -> None:
+        self.old = Chained(0)  # nothing to carry at the beginning
+        self.new = Chained(8)
+        self.next_slot = 0  # the slots before this one are empty already
+        self.moved = 0  # by the last call
+
+    def carry(self) -> None:
+        self.moved = 0
+        if self.next_slot < len(self.old.slots):
+            for key, value in self.old.slots[self.next_slot]:
+                self.new.put(key, value)
+                self.moved += 1
+            self.old.slots[self.next_slot] = []
+            self.next_slot += 1
+
+    def get(self, key: str) -> int | None:
+        self.carry()
+        value = self.new.get(key)
+        if value is None and self.old.slots:
+            value = self.old.get(key)
+        return value
+
+    def put(self, key: str, value: int) -> None:
+        self.carry()
+        if self.old.slots:
+            self.old.delete(key)  # or an old value could come across later
+        self.new.put(key, value)
+        # full: this is the old one now
+        if self.new.count > len(self.new.slots):
+            self.old, self.new = self.new, Chained(2 * len(self.new.slots))
+            self.next_slot = 0
+
+
+if __name__ == "__main__":
+    print(first_single("swiss"), first_single("aabb"))
+    for a, b in (("egg", "add"), ("foo", "bar"), ("ab", "cc")):
+        print(same_pattern(a, b), end=" ")
+    print()
+    print(longest_run([100, 4, 200, 1, 3, 2]), longest_run([1, 1, 1]))
+    print(stretches([1, 2, 3], 3), stretches([1, -1, 0], 0))
+
+    words = [f"word{i}" for i in range(10_000)]
+    small = Chained(8)
+    for i in range(20):
+        small.put(words[i], i)
+    print([small.get(word) for word in words[:20]] == list(range(20)), end=" ")
+    small.delete("word7")
+    print([i for i in range(20) if small.get(words[i]) is None])
+
+    table, most = NoPause(), 0
+    for i, word in enumerate(words):
+        table.put(word, i)
+        most = max(most, table.moved)
+    print("most:", most, all(table.get(w) == i for i, w in enumerate(words)))
+```
+
+In exercise 5, the mark `GONE`, the walk to the next slot and the count of used slots disappear.
+
+In exercise 6, the old table must be empty before the new one is full. It is: after a change of tables, the new one has room for as many further words as the old one had slots, and each new word carries one slot across. What is left of the pause is the time for making the empty table.
+
 </details>

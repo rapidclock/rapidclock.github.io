@@ -61,15 +61,17 @@ With at least two ways on from each group, a tree with 100,000 keys has at most 
 
 Groups are easy to think about and awkward to program: nodes of three kinds, keys to be shifted, and special cases for each kind.
 
-So store a group as a **small binary tree**. The middle key is on top, and the others hang from it. To remember that they belong together, paint them red:
+So store a group as a **small binary tree**. One key is on top, and the others hang from it. To remember that they belong together, paint them red:
 
 ```text
-   [8]           [8 9]               [7 8 9]
+   [8]              [8 9]                      [7 8 9]
 
-    8              8                    8
-                    \                 /   \
-                     9 (red)     7 (red)   9 (red)
+    8          8              9                   8
+                \      or    /                  /   \
+                 9 (red)    8 (red)        7 (red)   9 (red)
 ```
+
+With three keys, the middle one must be on top. With two keys there is no middle, so either of them may be on top. Both forms mean the same group.
 
 Read *red* as: **"I am glued to my parent. We are one group."** Every group has exactly one black node, on top.
 
@@ -127,10 +129,43 @@ As in every search tree, a key with two children is replaced by the next larger 
 
 **It was black and alone.** Now a whole group is gone, and this way down has one black too few. That side is **one short**. Where can we get a replacement? There is one place to look: the neighbouring group.
 
-- **The neighbour has a key to spare** (at least one red child). *Borrow* it. But not directly, since then the order would be wrong. The parent's key comes down to us, and the neighbour's key goes up in its place. In the binary tree, that is a rotation. Done.
-- **The neighbour is alone too.** Then *merge*: take the parent's key down between us, and make one group out of what is left. In colours: the neighbour becomes red. If the parent's own group had more keys (the parent was red), it can do without this one. Done. If not, now the *parent's* place is one short, so go on one level up.
+**The neighbour has a key to spare** (at least one red child). Then *borrow* one. But not directly, since then the order would be wrong. The parent's key comes down to us, and the neighbour's key goes up in its place. Here the 1 has just been deleted, and the 3 is the spare key next door:
 
-There is one trap. Sometimes the sibling in the binary tree is **red**. Then it is not a neighbouring group. It is part of the parent's group. Rotate it to the top, and the real neighbour comes into view.
+```text
+        [2]                          [3]
+       /   \             →          /   \
+     [ ]   [3 4]                  [2]   [4]
+```
+
+Every group has a key again. In the binary tree, that is a rotation. Done.
+
+**The neighbour is alone too.** Then *merge*: take the parent's key down between us, and make one group out of what is left. Here the 3 has been deleted, and next door there is only a 1:
+
+```text
+        [2 5]                        [5]
+       /  |  \           →          /   \
+     [1] [ ] [6]                 [1 2]  [6]
+```
+
+In colours: the neighbour becomes red. The parent's group had a second key, so it can do without this one. Done. But what if it had only this one?
+
+```text
+   [2]                          [ ]        now this place is one short
+  /   \             →           |
+[1]   [ ]                     [1 2]
+```
+
+Then the debt has moved one level up. Go on there, in the same way.
+
+There is one trap. Sometimes the sibling in the binary tree is **red**. Then it is not a neighbouring group. It is part of the parent's group. Below, the group is `[2 4]`, and the missing 1 has the red 4 as its sibling. Rotate, so that the 4 is on top. It is still the group `[2 4]`, but now the sibling is the 3, and that is the real neighbour:
+
+```text
+       2                                4
+     /   \                            /   \
+   ( )    4 (red)        →      2 (red)    5
+         /  \                   /   \
+        3    5                ( )    3
+```
 
 If the root is one short, everything is. Then all ways are equally long again, and the tree has lost a level.
 
@@ -178,6 +213,9 @@ Every case has a mirror image. To write each only once, keep the two children in
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("key", "red", "kids")
 
@@ -237,6 +275,9 @@ func sideOf(key int, n *Node) int {
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+rotations = 0
+
+
 def rotate(node: Node, side: int) -> Node:
     """`node` moves down to `side`. The new top takes over its colour."""
     global rotations
@@ -251,6 +292,10 @@ def rotate(node: Node, side: int) -> Node:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+static ROTATIONS: AtomicUsize = AtomicUsize::new(0);
+
 /// `node` moves down to `side`. The new top takes over its colour.
 fn rotate(mut node: Box<Node>, side: usize) -> Box<Node> {
     ROTATIONS.fetch_add(1, Relaxed);
@@ -266,6 +311,8 @@ fn rotate(mut node: Box<Node>, side: usize) -> Box<Node> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+var rotations int
+
 // rotate: n moves down to side. The new top takes over its colour.
 func rotate(n *Node, side int) *Node {
 	rotations++
@@ -544,7 +591,7 @@ def repay(node: Node, side: int) -> tuple[Node, bool]:
         sibling.red = True  # nothing to lend: merge
         was_red, node.red = node.red, False
         return node, not was_red  # still short? Then the next one up must pay
-    if not is_red(sibling.kids[other]):
+    if not is_red(sibling.kids[other]):  # the spare key is on our side: a zigzag, make it a line
         node.kids[other] = rotate(sibling, other)
     top = rotate(node, side)  # borrow, by way of the parent
     top.kids[0].red = top.kids[1].red = False
@@ -582,6 +629,7 @@ fn repay(mut node: Box<Node>, side: usize) -> (Box<Node>, bool) {
         return (node, !was_red); // still short? Then the next one up must pay
     }
     if !is_red(&sibling.kids[other]) {
+        // the spare key is on our side: a zigzag, so make it a line first
         node.kids[other] = node.kids[other]
             .take()
             .map(|sibling| rotate(sibling, other));
@@ -622,7 +670,7 @@ func repay(n *Node, side int) (*Node, bool) {
 		n.red = false
 		return n, !wasRed // still short? Then the next one up must pay
 	}
-	if !isRed(sibling.kids[other]) {
+	if !isRed(sibling.kids[other]) { // the spare key is on our side: a zigzag, make it a line
 		n.kids[other] = rotate(sibling, other)
 	}
 	top := rotate(n, side) // borrow, by way of the parent
@@ -644,12 +692,17 @@ func remove(root *Node, key int) *Node {
 
 The three parts are the three situations from Step 6: a sibling from our own group, a neighbour that has nothing to lend, and one that has. In the first part, the function calls itself once. By then the node is red, so the debt is certainly settled there.
 
+Borrowing sometimes takes two rotations. If the neighbour's spare key hangs on the side towards us, the three keys form a zigzag, just as they can when you insert. The first rotation makes them a line, and the second one lends the key.
+
 ### Build 6: Check, and show the groups
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import math
+
+
 def check(node: Node | None, low: float = -math.inf, high: float = math.inf) -> int:
     """The number of black nodes on every way down. Complains if they differ."""
     if node is None:
@@ -660,6 +713,9 @@ def check(node: Node | None, low: float = -math.inf, high: float = math.inf) -> 
     blacks = check(left, low, node.key)
     assert blacks == check(right, node.key, high), f"black counts differ at {node.key}"
     return blacks + (not node.red)
+
+def height(node: Node | None) -> int:
+    return 1 + max(map(height, node.kids)) if node else 0
 ```
 
 </div>
@@ -688,6 +744,11 @@ fn check(tree: &Tree, low: i64, high: i64) -> usize {
     );
     blacks + !node.red as usize
 }
+
+fn height(tree: &Tree) -> usize {
+    tree.as_ref()
+        .map_or(0, |n| 1 + height(&n.kids[0]).max(height(&n.kids[1])))
+}
 ```
 
 </div>
@@ -714,6 +775,13 @@ func check(n *Node, low, high int) int {
 		blacks++
 	}
 	return blacks
+}
+
+func height(n *Node) int {
+	if n == nil {
+		return 0
+	}
+	return 1 + max(height(n.kids[0]), height(n.kids[1]))
 }
 ```
 
@@ -1066,7 +1134,7 @@ def repay(node: Node, side: int) -> tuple[Node, bool]:
         sibling.red = True  # nothing to lend: merge
         was_red, node.red = node.red, False
         return node, not was_red  # still short? Then the next one up must pay
-    if not is_red(sibling.kids[other]):
+    if not is_red(sibling.kids[other]):  # the spare key is on our side: a zigzag, make it a line
         node.kids[other] = rotate(sibling, other)
     top = rotate(node, side)  # borrow, by way of the parent
     top.kids[0].red = top.kids[1].red = False
@@ -1269,6 +1337,7 @@ fn repay(mut node: Box<Node>, side: usize) -> (Box<Node>, bool) {
         return (node, !was_red); // still short? Then the next one up must pay
     }
     if !is_red(&sibling.kids[other]) {
+        // the spare key is on our side: a zigzag, so make it a line first
         node.kids[other] = node.kids[other]
             .take()
             .map(|sibling| rotate(sibling, other));
@@ -1405,7 +1474,6 @@ func sideOf(key int, n *Node) int {
 	return 0
 }
 
-
 // rotate: n moves down to side. The new top takes over its colour.
 func rotate(n *Node, side int) *Node {
 	rotations++
@@ -1414,7 +1482,6 @@ func rotate(n *Node, side int) *Node {
 	top.red, n.red = n.red, true
 	return top
 }
-
 
 func insert(n *Node, key int) *Node {
 	if n == nil {
@@ -1452,7 +1519,6 @@ func add(root *Node, key int) *Node {
 	return root
 }
 
-
 // del returns the tree without key, and whether it is now one black node short.
 func del(n *Node, key int) (*Node, bool) {
 	if n == nil {
@@ -1486,7 +1552,6 @@ func del(n *Node, key int) (*Node, bool) {
 	return n, false
 }
 
-
 // repay: the tree on side is one black node short. Find one.
 func repay(n *Node, side int) (*Node, bool) {
 	other := 1 - side
@@ -1502,7 +1567,7 @@ func repay(n *Node, side int) (*Node, bool) {
 		n.red = false
 		return n, !wasRed // still short? Then the next one up must pay
 	}
-	if !isRed(sibling.kids[other]) {
+	if !isRed(sibling.kids[other]) { // the spare key is on our side: a zigzag, make it a line
 		n.kids[other] = rotate(sibling, other)
 	}
 	top := rotate(n, side) // borrow, by way of the parent
@@ -1517,7 +1582,6 @@ func remove(root *Node, key int) *Node {
 	}
 	return root
 }
-
 
 // check returns the number of black nodes on every way down. It panics if they differ.
 func check(n *Node, low, high int) int {
@@ -1540,7 +1604,6 @@ func check(n *Node, low, high int) int {
 	}
 	return blacks
 }
-
 
 func height(n *Node) int {
 	if n == nil {
@@ -1579,7 +1642,6 @@ func show(root *Node) string {
 	}
 	return strings.Join(rows, "  /  ")
 }
-
 
 func main() {
 	var root *Node
@@ -1995,7 +2057,7 @@ product 99,999: 5.00 5.00 9.99 9.99
 
 For the first change, 13 nodes were copied, out of 100,000. Product 99,999 sits at the end of the long edge, so that one took 31.
 
-This is called a **persistent** tree. The change to the program is one line: copy the node before you touch it. In Rust, `Rc::make_mut` does that by itself, and copies only if someone else still holds the node.
+This is called a **persistent** tree. The change to the program is a single thought: copy a node before you touch it. It happens on the way down in `insert`, and once more in `repair`, for the two children of a full group. In Rust, `Rc::make_mut` does that by itself, and copies only if someone else still holds the node.
 
 It also gives you undo for free, and lets one thread read an old version in peace while another makes a new one. The maps of Haskell and Scala work this way, and so do databases that let long queries read while others write.
 
@@ -2003,7 +2065,7 @@ It also gives you undo for free, and lets one thread read an old version in peac
 
 *Sellers offer pieces at different prices, and sometimes withdraw an offer. A buyer wants 60 pieces, as cheaply as possible, and at most at 104 each.*
 
-You always need the smallest price. That sounds like a [heap](/data-structures/trees/heaps/). But a seller who withdraws makes a price disappear from the **middle**, and a heap cannot find it. An ordered map can do both.
+You always need the smallest price. That sounds like a [heap](/data-structures/trees/heaps/). But a seller who withdraws makes a price disappear from the **middle**, and a heap cannot find it. (At best it can skip dead entries later, as the [heap page](/data-structures/trees/heaps/) shows.) An ordered map can do both.
 
 {% raw %}
 <div class="code-tabs">
@@ -2229,6 +2291,18 @@ This is written with the library, as you would do it. In Python and Go, a sorted
 | Order does not matter | [Hash table](/data-structures/hashing/hash-table/) | `O(1)`. |
 | Few changes | Sorted array and [binary search](/algorithms/searching/binary-search/) | Small, simple and fast. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted at any time" | An order that lives with the changes. |
+| "from here on", "up to there" | Begin in the middle, and go on in order. |
+| "it must never take long, not even once" | A firm limit for each single step. |
+
+**Change one sentence.** "Which timer fires next?" You only ever need the first one, so a [heap](/data-structures/trees/heaps/) is enough. "Which timers fire between 5 and 6 o'clock?" That is a piece of the order, and needs a tree.
+
+**The question that decides.** Do I have to *write* one? Hardly ever. You will recognise it in the documentation of your library, where it is called an ordered map or a sorted set.
+
 ## Check yourself
 
 <details class="check">
@@ -2258,19 +2332,201 @@ This is written with the library, as you would do it. In Python and Go, a sorted
 
 ## Practice
 
-1. **Draw the groups.** Insert 50, 40, 30, 20, 10 by hand, as groups first and in colours afterwards. Check with the visual.
-2. **Valid or not?** Given a tree with colours, check all the rules in one walk.
-3. **A map.** Add a value to each key. Which functions need to change?
-4. **Paint an AVL tree.** Every AVL tree can be coloured so that it is a red-black tree. Write the function.
-5. **From a sorted array.** Build a valid red-black tree in `O(n)`, without rotations.
-6. **Undo and redo.** With the persistent tree, build a list of prices with *undo* and *redo*.
+The expected results are in brackets.
+
+1. **Draw the groups.** Insert 50, 40, 30, 20, 10 by hand, as groups first and in colours afterwards. Check with the visual. (40 is on top, below it are the group 10 20 30 and the group 50. Red: 10 and 30)
+2. **Valid or not?** Given a tree with colours, check all the rules in one walk. (Try it with four broken trees: a red root, two reds in a row, a black node too many on one side, and a key on the wrong side.)
+3. **A map.** Add a value to each key. Which functions need to change? (Put 1 to 20 with their squares, put 7 again with another value, and remove 8. Then 7 has the new value, 8 is gone, and all the others still have their squares.)
+4. **Paint an AVL tree.** Every AVL tree can be coloured so that it is a red-black tree. Write the function. (Test it with the thinnest AVL trees of the heights 1 to 12, and with `check`.)
+5. **From a sorted array.** Build a valid red-black tree in `O(n)`, without rotations. (With 7 keys, all are black. With 10 keys, three are red.)
+6. **Undo and redo.** With the persistent tree, build a list of prices with *undo* and *redo*. (Product 1 costs 5, then 6, then 7. Undo twice: 5. Redo: 6. Now set 9. It costs 9, and a redo changes nothing.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> 40 becomes the root. At 20, the group is split.</p>
-<p><strong>2.</strong> Return the count of blacks, or −1 as soon as something is wrong.</p>
+<p><strong>2.</strong> Return the count of blacks, or −1 as soon as something is wrong. Do not forget the first rule. The checker on this page never asks whether the root is black.</p>
 <p><strong>3.</strong> Only <code>insert</code>, for a key that is there already, and the replacement in <code>delete</code>, which must bring its value along.</p>
 <p><strong>4.</strong> Go from the bottom to the top. With leaves of height 1, paint a node red if its height is odd and its parent's height is even. Then show that both sides of every node have the same number of blacks.</p>
 <p><strong>5.</strong> Always take the middle as the root. All levels are full except perhaps the lowest. Paint that one red.</p>
 <p><strong>6.</strong> Keep a list of roots and a position in it. Undo moves the position back. A new change cuts off everything after it.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def node(key: int, red: bool, left=None, right=None) -> Node:
+    out = Node(key)
+    out.red, out.kids = red, [left, right]
+    return out
+
+
+# 2. -1 means: wrong
+def blacks(n: Node | None, low: float, high: float) -> int:
+    if n is None:
+        return 0
+    left, right = blacks(n.kids[0], low, n.key), blacks(n.kids[1], n.key, high)
+    two_reds = n.red and (is_red(n.kids[0]) or is_red(n.kids[1]))
+    if left == -1 or left != right or two_reds or not low < n.key < high:
+        return -1
+    return left + (not n.red)
+
+
+def is_valid(root: Node | None) -> bool:
+    return not is_red(root) and blacks(root, -math.inf, math.inf) != -1
+
+
+class Entry(Node):  # 3. in your own file, just add "value" to the slots
+    __slots__ = ("value",)
+
+
+def put(root: Entry | None, key: int, value: int) -> Entry:
+    def insert(n: Entry | None) -> Entry:
+        if n is None:
+            n = Entry(key)
+        if n.key == key:
+            n.value = value  # new or not: this is the value now
+            return n
+        side = int(key > n.key)
+        n.kids[side] = insert(n.kids[side])
+        return repair(n, side)
+
+    root = insert(root)
+    root.red = False
+    return root
+
+
+def find(n: Entry | None, key: int) -> Entry | None:
+    while n is not None and n.key != key:
+        n = n.kids[key > n.key]
+    return n
+
+
+def remove_entry(root: Entry | None, key: int) -> Entry | None:
+    gone = find(root, key)
+    # the next key will move up here
+    if gone is not None and None not in gone.kids:
+        next_up = gone.kids[1]
+        while next_up.kids[0] is not None:
+            next_up = next_up.kids[0]
+        gone.value = next_up.value  # so its value has to come along
+    return remove(root, key)
+
+
+# as on the AVL page
+def thinnest(h: int, first: int = 1) -> tuple[Node | None, int]:
+    if h <= 0:
+        return None, first
+    left, key = thinnest(h - 1, first)
+    right, after = thinnest(h - 2, key + 1)
+    return node(key, False, left, right), after
+
+
+def paint(n: Node | None) -> int:  # 4. returns the height
+    if n is None:
+        return 0
+    heights = [paint(kid) for kid in n.kids]
+    mine = 1 + max(heights)
+    for kid, h in zip(n.kids, heights):
+        if kid is not None:
+            kid.red = h % 2 == 1 and mine % 2 == 0
+    return mine  # the root stays black, because nobody above paints it
+
+
+def from_sorted(keys: list[int], level: int | None = None) -> Node | None:  # 5.
+    if not keys:
+        return None
+    if level is None:  # how many levels are completely full?
+        level = (len(keys) + 1).bit_length() - 1
+    middle = len(keys) // 2
+    return node(
+        keys[middle],
+        level == 0,  # below the last full level
+        from_sorted(keys[:middle], level - 1),
+        from_sorted(keys[middle + 1 :], level - 1),
+    )
+
+
+def reds(n: Node | None) -> list[int]:
+    if n is None:
+        return []
+    return reds(n.kids[0]) + ([n.key] if n.red else []) + reds(n.kids[1])
+
+
+if __name__ == "__main__":
+    root = None
+    for key in (50, 40, 30, 20, 10):
+        root = add(root, key)
+    print(show(root), " red:", reds(root), is_valid(root))
+    broken = [
+        node(1, True),
+        node(3, False, node(2, True, node(1, True))),
+        node(2, False, node(1, False)),
+        node(2, False, node(3, True)),
+    ]
+    print([is_valid(tree) for tree in broken])
+
+    squares = None
+    for i in range(1, 21):
+        squares = put(squares, i, i * i)
+    squares = remove_entry(put(squares, 7, 0), 8)
+    wrong = [
+        i for i in range(1, 21)
+        if (entry := find(squares, i)) is None or entry.value != i * i
+    ]
+    print("not a square:", wrong, find(squares, 7).value, is_valid(squares))
+
+    for h in range(1, 13):
+        root, _ = thinnest(h)
+        paint(root)
+        assert is_valid(root)
+    print("painted trees are fine")
+    print([reds(from_sorted(list(range(1, n + 1)))) for n in (7, 10)])
+    print(all(is_valid(from_sorted(list(range(n)))) for n in range(300)))
+```
+
+This goes below the program from [Keep every old version](#keep-every-old-version), in place of its last part.
+
+```python
+# Goes below the program from "Keep every old version".
+class PriceList:  # 6. a list of roots, and a finger
+    def __init__(self) -> None:
+        self.roots: list[Node | None] = [None]
+        self.now = 0
+
+    def set(self, product: int, price: str) -> None:
+        root = with_change(self.roots[self.now], product, price)
+        # no way forward any more
+        self.roots = self.roots[: self.now + 1] + [root]
+        self.now += 1
+
+    def undo(self) -> None:
+        self.now = max(self.now - 1, 0)
+
+    def redo(self) -> None:
+        self.now = min(self.now + 1, len(self.roots) - 1)
+
+    def price(self, product: int) -> str:
+        return get(self.roots[self.now], product)
+
+
+if __name__ == "__main__":
+    prices = PriceList()
+    for price in "567":
+        prices.set(1, price)
+    prices.undo()
+    prices.undo()
+    print(prices.price(1), end=" ")
+    prices.redo()
+    print(prices.price(1), end=" ")
+    prices.set(1, "9")
+    prices.redo()
+    print(prices.price(1))
+```
+
+Why does exercise 4 work? In an AVL tree, the height drops by 1 or by 2 with each step down. Take the heights in pairs: 2 and 1, 4 and 3, 6 and 5. No way down can jump over a whole pair. If it comes past both, the even one is black and the odd one is red. If it comes past only one of them, that one is black. So there is **exactly one black node for each pair**, on every way down. And two reds never follow each other, because a red node has an odd height, and its parent an even one.
+
 </details>

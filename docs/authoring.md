@@ -67,9 +67,22 @@ sections, in this order:
     the situations it fits, and those it does not.
 12. **Drawbacks**: what it costs you and when it bites.
 13. **What to use instead**: a table of similar situations where something else wins, and why.
-14. **Check yourself**: about five questions with answers. They need the mental model, not recall.
-15. **Practice**: about six exercises from easy to hard, followed by a `details` block
-    with one hint for each.
+14. **How to recognise it**: a small table of phrases from real tasks, and what they mean.
+    Then "Change one sentence" (a task that changes its method when one sentence changes),
+    and "The question that decides" (what the reader must ask before using the method).
+    If the idea has appeared on another page in other clothes, say so.
+15. **Check yourself**: about five questions with answers. They need the mental model, not recall.
+16. **Practice**: about six exercises from easy to hard, each with an example and its
+    result in brackets, so that readers can check their own program. Then a `details`
+    block with one hint for each, and one with the solutions.
+
+The solutions are one Python program that prints the results from the exercises, in a
+`<details class="check" markdown="1">` block. If they need the page's own program,
+begin them with `# Goes below the program above.`, and leave out what is there already.
+That is the program under "Implementation", or under "In code" on a technique page.
+For the program of a worked problem, write
+`# Goes below the program from "Who gets which room?".`, with the heading of that problem.
+CI puts the two together and runs them.
 
 No heading before the tenth may start with "Where" or "When", because the
 validator would take it for section 10 or 11.

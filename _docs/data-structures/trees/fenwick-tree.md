@@ -5,7 +5,7 @@ level: Intermediate
 time: 35 min
 prereqs:
   - /data-structures/trees/segment-tree/
-  - /data-structures/hashing/bitset/
+  - /data-structures/foundations/binary-numbers/
 next:
   - /data-structures/misc/union-find/
   - /algorithms/lists/prefix-sums/
@@ -20,13 +20,13 @@ Here are the takings of a bakery for eight hours again: 5, 3, 7, 2, 9, 4, 6, 1. 
 
 A [segment tree](/data-structures/trees/segment-tree/) does both in a few steps. But it takes at least twice the memory of the list, and a page of code. For sums, half of that tree is not even needed.
 
-Peter Fenwick described in 1994 how to do with **one list, as long as the data, and two very short loops**. It is also called a *binary indexed tree*. The code is so short that many copy it without knowing why it works. We will take it apart.
+Peter Fenwick described in 1994 how to do with **one list, as long as the data, and two very short loops**. The list is called a *Fenwick tree* after him, or a *binary indexed tree*. The code is so short that many copy it without knowing why it works. We will take it apart.
 
 ## Building the idea
 
 ### Step 1: How do you pay 7 with few coins?
 
-There are coins of 8, 4, 2 and 1. You pay 7 as 4 + 2 + 1, and 6 as 4 + 2. Every amount can be paid with at most one coin of each kind. That is what a binary number says: 7 is `0111`, and 6 is `0110`.
+There are coins of 8, 4, 2 and 1. You pay 7 as 4 + 2 + 1, and 6 as 4 + 2. Every amount can be paid with at most one coin of each kind. That is what a [binary number](/data-structures/foundations/binary-numbers/) says: 7 is `0111`, and 6 is `0110`.
 
 Do the same with *stretches*. For the total of the first 7 hours, take a stretch of 4, then one of 2, then one of 1:
 
@@ -67,13 +67,31 @@ Hour 3 gets 5 more. Which places must know? All those whose stretch contains hou
 
 How do you find them without searching? From 3, the next one is 3 + 1 = 4. From 4, the next is 4 + 4 = 8. **Each step adds the last 1.**
 
-Why is that right? Place `i` holds a stretch of a certain length. The next larger stretch that contains it ends as many places further on as `i`'s own stretch is long. It is like the segment tree: two neighbours of the same length share a parent. Here the parent has the number of the right neighbour.
+Why is that right? Draw the eight stretches as bars:
+
+```text
+hour      1   2   3   4   5   6   7   8
+
+place 1  [ ]
+place 2  [     ]
+place 3          [ ]
+place 4  [             ]
+place 5                  [ ]
+place 6                  [     ]
+place 7                          [ ]
+place 8  [                             ]
+```
+
+Whoever changes an hour has to go to every bar above or below it. Take place 6, with hours 5 and 6. Which is the next bar that covers both?
+
+- **It cannot be one of the next few.** The bar of place 7 begins after ours. In general, the last 1 of our number says how long our bar is, here 2. A place that is less than 2 further on has a smaller last 1, so its bar is too short to reach back to us.
+- **It is the one exactly 2 further on.** 6 + 2 = 8. When you add the last 1, it is carried over to the left, and the new last 1 stands for at least twice as much. So the bar there is at least twice as long as ours. It begins where ours begins, or earlier, and covers us completely.
+
+So `i` plus its last 1 is always the next bar that covers `i`'s own, and from there the same reasoning starts again.
 
 ### Step 5: Get the last 1
 
-There is a well-known expression for that: `i & -i`.
-
-Computers store −6 by inverting all digits of 6 and adding 1. `0110` becomes `1001`, and with the 1 it is `1010`. Compare `0110` with `1010`: in front, every digit is inverted. At the end, from the last 1 on, they are the same. So `&` leaves only that one: `0010`, which is 2.
+There is a well-known expression for that: `i & -i`. [Binary Numbers and Bits](/data-structures/foundations/binary-numbers/) takes it apart. In short: computers store −6 by inverting all digits of 6 and adding 1. `0110` becomes `1001`, and with the 1 it is `1010`. Compare `0110` with `1010`: in front, every digit is inverted. At the end, from the last 1 on, they are the same. So `&` leaves only that one: `0010`, which is 2.
 
 That is all there is to it. The two loops are three lines each.
 
@@ -87,7 +105,7 @@ For "3 to 7", take the total up to 7 and subtract the total up to 2. That is whe
 - **"`add` sets the value."** It adds. To *set* a value, add the difference between new and old. For that you have to know the old one, so keep the list as well.
 - **"It is a tree, so there are nodes and links."** There is only a list. The tree is in the numbers.
 - **"I can use it for the maximum."** Only for the maximum from the start, and only if values never get smaller.
-- **"It is faster than a segment tree by an order of magnitude."** Both take `O(log n)`. This one is smaller and simpler, and faster by a factor of two or so.
+- **"It is faster than a segment tree by an order of magnitude."** Both take `O(log n)`. This one is smaller, simpler, and a few times faster.
 
 ## Try it yourself
 
@@ -118,19 +136,32 @@ Memory: as much as the list itself.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def __init__(self, size: int) -> None:
-    self.sums = [0] * (size + 1)  # positions count from 1, and place 0 is not used
+from __future__ import annotations
 
-def add(self, i: int, amount: int) -> None:
-    while i < len(self.sums):
-        self.sums[i] += amount
-        i += i & -i  # the next stretch that contains position i
+
+class Fenwick:
+    def __init__(self, size: int) -> None:
+        self.sums = [0] * (size + 1)  # positions count from 1, and place 0 is not used
+
+    def add(self, i: int, amount: int) -> None:
+        while i < len(self.sums):
+            self.sums[i] += amount
+            i += i & -i  # the next stretch that contains position i
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+struct Fenwick {
+    sums: Vec<i64>, // positions count from 1, and place 0 is not used
+}
+
+/// The lowest 1 bit: 6 = 0110 gives 2.
+fn last_bit(i: usize) -> usize {
+    i & i.wrapping_neg()
+}
+
 fn new(size: usize) -> Self {
     Fenwick {
         sums: vec![0; size + 1],
@@ -149,6 +180,9 @@ fn add(&mut self, mut i: usize, amount: i64) {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Fenwick counts positions from 1. Place 0 is not used.
+type Fenwick []int
+
 func newFenwick(size int) Fenwick { return make(Fenwick, size+1) }
 
 func (f Fenwick) add(i, amount int) {
@@ -288,6 +322,8 @@ func (f Fenwick) find(amount int) int {
 </div>
 
 Is the sum of the first 4 hours still below 20? Then the position is after 4. Take those four hours, and subtract their sum. Now try 2 more, then 1 more. Each try looks at one place in the list. In the end, `i` is the last position at which the total is still too small, so the answer is the next one.
+
+What if the total never gets that far? Then `i` is the last place of all, and the answer is one place past the end: 9, for our eight hours. Check for that if it can happen to you.
 
 ### Check it
 
@@ -570,7 +606,6 @@ func (f Fenwick) add(i, amount int) {
 	}
 }
 
-
 // total is the sum of the positions 1 to i.
 func (f Fenwick) total(i int) int {
 	result := 0
@@ -582,7 +617,6 @@ func (f Fenwick) total(i int) int {
 }
 
 func (f Fenwick) between(first, last int) int { return f.total(last) - f.total(first-1) }
-
 
 // find gives the first position at which the running total reaches amount.
 func (f Fenwick) find(amount int) int {
@@ -598,7 +632,6 @@ func (f Fenwick) find(amount int) int {
 	}
 	return i + 1
 }
-
 
 func main() {
 	values := []int{5, 3, 7, 2, 9, 4, 6, 1}
@@ -841,7 +874,7 @@ cat: 10 of 10 pairs differ
 
 2.5 billion pairs were counted in fewer than 2 million steps. In a random order, half of all pairs differ, as you would expect.
 
-The same count tells you how far a list is from being sorted. It is the number of swaps that a simple sorting method would need. There, one of the lists is simply the sorted one.
+The same count tells you how far a list is from being sorted. There, one of the two lists is simply the sorted one. Pairs in the wrong order are called **inversions**, and their number is exactly the number of swaps of neighbours that it takes to sort the list.
 
 ### A raffle with unequal chances
 
@@ -1139,6 +1172,18 @@ This is how to draw at random with weights that change: servers with different c
 | Keys unknown in advance | [Balanced tree](/data-structures/trees/avl-tree/) with sizes | It grows with the keys. |
 | A few hundred values | A plain loop | Simple, and fast enough. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "so far", "up to today", and numbers are corrected | Totals from the beginning, with changes. |
+| "how many have fewer points than I do?" | Count by value, and not by name. |
+| "for each one, how many of the later ones are smaller?" | Go through them backwards, and count as you go. |
+
+**Change one sentence.** "What was the balance on day 200?" If no day is ever corrected, [prefix sums](/algorithms/lists/prefix-sums/) are enough. "Day 17 was wrong, please correct it." Now every total after it changes, and that is a Fenwick tree.
+
+**The question that decides.** Do I get the middle by *subtracting*? The total from 5 to 9 is the total up to 9, minus the total up to 4. With "largest", this does not work.
+
 ## Check yourself
 
 <details class="check">
@@ -1163,24 +1208,136 @@ This is how to draw at random with weights that change: servers with different c
 
 <details class="check">
 <summary>You need "how many of the last orders were above 50 euros", for changing limits. What are the positions, and what do you add?</summary>
-<p>The positions are amounts. For each order, add 1 at its amount. The answer is the number of all orders minus the total up to 50.</p>
+<p>The positions are amounts. For each order, add 1 at its amount. The answer is the number of all orders minus the total up to 50. And when an order is no longer one of the last, add −1 at its amount.</p>
 </details>
 
 ## Practice
 
-1. **Build in `O(n)`.** Fill the list with the values, and then visit each place only once.
-2. **Read one value** without a second list, in fewer steps than two full totals.
-3. **How many smaller ones follow?** For each number in a list, count the smaller ones to its right.
-4. **Change a stretch, read a position.** Add 3 to all hours from 2 to 6, and then ask for a single hour.
-5. **The median of a stream.** Whole numbers from 0 to 1,000 keep arriving. Tell the median at any time.
-6. **In two directions.** A grid of numbers changes. Give the sum of any rectangle.
+The expected results are in brackets.
+
+1. **Build in `O(n)`.** Fill the list with the values, and then visit each place only once. (With 1 to 8, the list is `1 3 3 10 5 11 7 36`, the same as with eight calls of `add`)
+2. **Read one value** without a second list, in fewer steps than two full totals. (In the tree with 1 to 8, position 8 holds the value 8. It takes 3 steps back from the 36.)
+3. **How many smaller ones follow?** For each number in a list, count the smaller ones to its right. (`5 2 6 1` gives `2 1 1 0`, and `3 3 1` gives `1 1 0`)
+4. **Change a stretch, read a position.** Add 3 to all hours from 2 to 6, and then ask for a single hour. (The hours 1 to 8 are then `0 3 3 3 3 3 0 0`)
+5. **The median of a stream.** Whole numbers from 0 to 1,000 keep arriving. Tell the median at any time. (After each of 5, 15, 1 and 3: `5 5 5 3`, if you take the smaller one of the two in the middle)
+6. **In two directions.** A grid of numbers changes. Give the sum of the rectangle from the top left corner to any cell, and then of any rectangle. (With the rows `1 2 3`, `4 5 6` and `7 8 9`, the four cells at the bottom right add up to 28. After the 5 has become 10, they add up to 33.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Go from left to right. Each place adds its own sum to the next one, <code>i + (i & -i)</code>.</p>
-<p><strong>2.</strong> Start at place <code>i</code>. Subtract what is in its stretch besides <code>i</code>, and stop where the two paths meet.</p>
+<p><strong>2.</strong> Place <code>i</code> holds a few hours, and the last of them is <code>i</code>. So take away the others: walk down from <code>i - 1</code> as for a total, and stop as soon as you reach the hour before the stretch of <code>i</code> begins. That is <code>i - (i & -i)</code>.</p>
 <p><strong>3.</strong> Go from right to left. The positions are the values themselves, or their ranks.</p>
 <p><strong>4.</strong> Store differences: add 3 at 2, and −3 at 7. The value at a position is then the total up to it.</p>
 <p><strong>5.</strong> Count each number at its position. The median is <code>find</code> of half the count.</p>
-<p><strong>6.</strong> A Fenwick tree whose places are Fenwick trees: two loops, one inside the other. Then four corners, as with prefix sums in two dimensions.</p>
+<p><strong>6.</strong> A Fenwick tree whose places are Fenwick trees: two loops, one inside the other. That gives rectangles from the top left corner. For any other, take the big one, take away the strip above and the strip to the left, and add the corner that was taken away twice.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def built(values: list[int]) -> Fenwick:  # 1. everybody hands on what they have
+    tree = Fenwick(len(values))
+    tree.sums[1:] = values
+    for i in range(1, len(tree.sums)):
+        after = i + (i & -i)
+        if after < len(tree.sums):
+            tree.sums[after] += tree.sums[i]
+    return tree
+
+
+def read(tree: Fenwick, i: int) -> tuple[int, int]:  # 2. (the value, the steps)
+    value, steps = tree.sums[i], 0
+    start = i - (i & -i)  # the hour before the stretch of i
+    i -= 1
+    while i > start:
+        value -= tree.sums[i]
+        i -= i & -i
+        steps += 1
+    return value, steps
+
+
+def smaller_after(numbers: list[int]) -> list[int]:  # 3. from right to left
+    order = sorted(set(numbers))
+    ranks = {number: i for i, number in enumerate(order, start=1)}
+    seen, out = Fenwick(len(ranks)), []
+    for number in reversed(numbers):
+        out.append(seen.total(ranks[number] - 1))
+        seen.add(ranks[number], 1)
+    return out[::-1]
+
+
+class Hours:  # 4. store only where something changes
+    def __init__(self, hours: int) -> None:
+        self.changes = Fenwick(hours + 1)
+
+    def add(self, first: int, last: int, amount: int) -> None:
+        self.changes.add(first, amount)
+        self.changes.add(last + 1, -amount)
+
+    def at(self, hour: int) -> int:
+        return self.changes.total(hour)
+
+
+class Median:  # 5. position 1 stands for the number 0
+    def __init__(self) -> None:
+        self.seen, self.count = Fenwick(1001), 0
+
+    def add(self, number: int) -> int:
+        self.seen.add(number + 1, 1)
+        self.count += 1
+        return self.seen.find((self.count + 1) // 2) - 1
+
+
+class Grid:  # 6. each row of the tree is a tree
+    def __init__(self, rows: int, columns: int) -> None:
+        self.rows = [Fenwick(columns) for _ in range(rows + 1)]
+
+    def add(self, r: int, c: int, amount: int) -> None:
+        while r < len(self.rows):
+            self.rows[r].add(c, amount)
+            r += r & -r
+
+    def corner(self, r: int, c: int) -> int:
+        """The sum of the rectangle from the top left corner to (r, c)."""
+        result = 0
+        while r > 0:
+            result += self.rows[r].total(c)
+            r -= r & -r
+        return result
+
+    def rectangle(self, top: int, left: int, bottom: int, right: int) -> int:
+        return (
+            self.corner(bottom, right)
+            - self.corner(top - 1, right)
+            - self.corner(bottom, left - 1)
+            + self.corner(top - 1, left - 1)  # taken away twice
+        )
+
+
+if __name__ == "__main__":
+    tree = built([1, 2, 3, 4, 5, 6, 7, 8])
+    one_by_one = Fenwick(8)
+    for i in range(1, 9):
+        one_by_one.add(i, i)
+    print(tree.sums[1:], tree.sums == one_by_one.sums)
+    print(read(tree, 8), [read(tree, i)[0] for i in range(1, 9)])
+    print(smaller_after([5, 2, 6, 1]), smaller_after([3, 3, 1]))
+    hours = Hours(8)
+    hours.add(2, 6, 3)
+    print([hours.at(hour) for hour in range(1, 9)])
+    median = Median()
+    print([median.add(number) for number in (5, 15, 1, 3)])
+    grid = Grid(3, 3)
+    for r in range(1, 4):
+        for c in range(1, 4):
+            grid.add(r, c, 3 * (r - 1) + c)
+    print(grid.rectangle(2, 2, 3, 3), end=" ")
+    grid.add(2, 2, 5)
+    print(grid.rectangle(2, 2, 3, 3))
+```
+
 </details>

@@ -61,6 +61,7 @@ TOPIC_SECTIONS = [
     ("When to use it", r"^## (When|Choosing)\b"),
     ("Drawbacks", r"^## Drawbacks\b"),
     ("What to use instead", r"^## What to use instead\b"),
+    ("How to recognise it", r"^## How to recognise it\b"),
     ("Check yourself", r"^## Check yourself\b"),
     ("Practice", r"^## Practice\b"),
 ]
@@ -678,11 +679,11 @@ def main() -> int:
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
+        if MAIN_GUARD not in h2_section(body, r"Practice\b"):
+            errors.append(f"{rel}: the exercises under 'Practice' need a solution: a complete Python program in a details block")
         if kind == "technique":
             if '<div class="recipe"' not in body:
                 errors.append(f'{rel}: technique pages need a recipe card (<div class="recipe" markdown="1">)')
-            if MAIN_GUARD not in h2_section(body, r"Practice\b"):
-                errors.append(f"{rel}: the exercises under 'Practice' need a solution: a complete Python program in a details block")
             continue
         # Extensions live under "Practice" on topic pages.
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))

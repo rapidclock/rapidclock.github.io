@@ -9,6 +9,13 @@ failures. Languages whose toolchain is missing are skipped with a note.
     python3 scripts/check_examples.py                 # every page
     python3 scripts/check_examples.py _docs/data-structures/trees/heaps.md
 
+A Python block whose first line is one of these continues another program of its
+page, as the solutions of the exercises do. It runs below that program, which
+loses its own `if __name__ == "__main__":` part:
+
+    # Goes below the program above.                  (the one under "Implementation")
+    # Goes below the program from "Who is first?".   (the one under that heading)
+
 Pages that use third-party packages declare them in front matter:
 
     requires:
@@ -46,6 +53,28 @@ MAIN = {
 }
 TOOLS = {"python": "python3", "rust": "rustc", "go": "go"}
 CARGO_TARGET = Path(tempfile.gettempdir()) / "check-examples-target"
+
+
+BELOW = re.compile(r'# Goes below the program (?:above|from "(.+)")\.\n')
+
+
+def with_program_above(text: str, code: str) -> str:
+    """Put the program that a block continues in front of it. Other blocks stay as they are."""
+    marker = BELOW.match(code)
+    if not marker:
+        return code
+    title = marker.group(1) or "Implementation or In code"  # topic pages or technique pages
+    names = re.escape(marker.group(1)) if marker.group(1) else "(?:Implementation|In code)"
+    prose = FENCE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)  # comments are not headings
+    heading = re.search(rf"^(##+) {names}\s*$", prose, re.M)
+    if not heading:
+        raise ValueError(f"goes below the program from {title!r}, but the page has no such heading")
+    end = re.compile(rf"^#{{2,{len(heading.group(1))}}} ", re.M).search(prose, heading.end())
+    for m in FENCE.finditer(text, heading.end(), end.start() if end else len(text)):
+        main_part = MAIN["python"].search(m.group(2))
+        if m.group(1) == "python" and main_part:
+            return m.group(2)[: main_part.start()].rstrip() + "\n\n\n" + code
+    raise ValueError(f"goes below the program from {title!r}, but there is no complete Python program")
 
 
 def requirements(text: str) -> dict[str, list[str]]:
@@ -146,6 +175,13 @@ def main() -> int:
                 print(f"skip {rel} [rust]: cargo not found")
                 continue
             checked += 1
+            if lang == "python":
+                try:
+                    code = with_program_above(text, code)
+                except ValueError as wrong:
+                    failures += 1
+                    print(f"FAIL {rel} [{lang} block {i}]\n{wrong}")
+                    continue
             with tempfile.TemporaryDirectory() as tmp:
                 result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
             if result.returncode != 0:

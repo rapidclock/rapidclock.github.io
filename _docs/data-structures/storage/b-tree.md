@@ -17,6 +17,8 @@ A table with a million customers is stored on disk. Find customer 1,234,569.
 
 A balanced [search tree](/data-structures/trees/binary-search-tree/) needs about 20 steps for a million keys. In memory that takes a microsecond or two. But on a disk, each step means reading from another place. A good SSD needs about 0.1 milliseconds for that, a spinning disk about 10. So 20 steps cost 2 ms on the one, and **a fifth of a second** on the other. For one customer.
 
+(The list of all keys in order, with the place of each customer's record on the disk, is what a database calls an **index**. It lies next to the table like the index at the back of a book, and this page is about how to store it.)
+
 Now look at what each step brings home. A disk does not hand out single bytes. It reads a whole **block**, usually 4,096 bytes. A node of a binary tree fills perhaps 32 of them. The remaining 4,064 bytes were read, paid for, and thrown away.
 
 So the waste is not in the number of keys that we compare. It is in the number of *trips*. **We want a tree in which every trip is worth it.**
@@ -142,16 +144,28 @@ Memory: nodes are between half full and full. With keys in random order, about 7
 
 This is the plain B-tree, with keys in all nodes. The number of keys per node is a parameter, so that you can watch what it does.
 
-### Build 1: The node
+### Build 1: The node and the tree
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+from bisect import bisect_left
+
+
 class Node:
     def __init__(self, keys: list[int], kids: list[Node]) -> None:
         self.keys = keys  # in order
         self.kids = kids  # none in a leaf, otherwise one more than there are keys
+
+
+class BTree:
+    def __init__(self, most: int) -> None:
+        self.most = most  # keys in a node
+        self.root = Node([], [])
+        self.count = 0
 ```
 
 </div>
@@ -161,6 +175,23 @@ class Node:
 struct Node {
     keys: Vec<i64>,  // in order
     kids: Vec<Node>, // none in a leaf, otherwise one more than there are keys
+}
+
+struct BTree {
+    most: usize, // keys in a node
+    root: Node,
+    count: usize,
+}
+
+fn new(most: usize) -> Self {
+    BTree {
+        most,
+        root: Node {
+            keys: vec![],
+            kids: vec![],
+        },
+        count: 0,
+    }
 }
 ```
 
@@ -172,10 +203,20 @@ type Node struct {
 	keys []int   // in order
 	kids []*Node // none in a leaf, otherwise one more than there are keys
 }
+
+type BTree struct {
+	most  int // keys in a node
+	root  *Node
+	count int
+}
+
+func newBTree(most int) *BTree { return &BTree{most: most, root: &Node{}} }
 ```
 
 </div>
 </div>
+
+The tree itself knows three things: how many keys may go into a node, where the root is, and how many keys there are in all. It starts with one empty leaf as its root.
 
 ### Build 2: Search
 
@@ -1181,7 +1222,6 @@ type Node struct {
 	kids []*Node // none in a leaf, otherwise one more than there are keys
 }
 
-
 type BTree struct {
 	most  int // keys in a node
 	root  *Node
@@ -1202,7 +1242,6 @@ func (t *BTree) find(key int) (bool, int) {
 		looks++
 	}
 }
-
 
 func (t *BTree) insert(key int) {
 	if middle, right := t.insertInto(t.root, key); right != nil {
@@ -1238,7 +1277,6 @@ func (t *BTree) insertInto(node *Node, key int) (int, *Node) {
 	return middle, right
 }
 
-
 func (t *BTree) delete(key int) {
 	t.deleteFrom(t.root, key)
 	if len(t.root.keys) == 0 && t.root.kids != nil { // the root is empty: one level less
@@ -1269,7 +1307,6 @@ func (t *BTree) deleteFrom(node *Node, key int) {
 		refill(node, i, t.most/2)
 	}
 }
-
 
 // refill: child i has too few keys. Borrow from a neighbour, or merge with one.
 func refill(node *Node, i, least int) {
@@ -1302,7 +1339,6 @@ func refill(node *Node, i, least int) {
 	}
 }
 
-
 func (t *BTree) rows() [][]*Node {
 	rows := [][]*Node{{t.root}}
 	for {
@@ -1328,7 +1364,6 @@ func (t *BTree) show() string {
 	}
 	return strings.Join(rows, "  /  ")
 }
-
 
 func main() {
 	tree := newBTree(4)
@@ -1410,8 +1445,8 @@ def write_index(file, entries: list[tuple[int, int]]) -> int:
         above = []
         for i in range(0, len(entries), FITS):
             part = entries[i : i + FITS]
-            data = b"".join(pack("<QQ", *entry) for entry in part)
-            file.write(data.ljust(BLOCK, b"\xff"))
+            data = b"".join(pack("<QQ", *entry) for entry in part)  # two numbers, 8 bytes each
+            file.write(data.ljust(BLOCK, b"\xff"))  # fill up with a key larger than all others
             above.append((part[0][0], blocks))  # smallest key inside, and where it is
             blocks += 1
         if len(above) == 1:
@@ -1433,7 +1468,8 @@ def by_tree(reader: Reader, root: int, levels: int, key: int) -> int | None:
     number = root
     for _ in range(levels - 1):
         entries = reader.block(number)
-        number = entries[bisect_right(entries, key, key=lambda e: e[0]) - 1][1]
+        after = bisect_right(entries, key, key=lambda e: e[0])  # the first larger key
+        number = entries[max(after - 1, 0)][1]  # below the smallest key: go left
     entries = reader.block(number)
     i = bisect_left(entries, key, key=lambda e: e[0])
     return entries[i][1] if i < len(entries) and entries[i][0] == key else None
@@ -1457,7 +1493,7 @@ if __name__ == "__main__":
     records = [(3 * i, i) for i in range(1_000_000)]  # the key, and where its record is
     with tempfile.TemporaryFile() as file:
         root = write_index(file, records)
-        leaves = -(-len(records) // FITS)
+        leaves = (len(records) + FITS - 1) // FITS  # divided, and rounded up
         print(f"{root + 1} blocks, of which {leaves} are leaves")
         for key in (1_234_567, 1_234_569):
             reader = Reader(file)
@@ -1492,7 +1528,7 @@ fn write_index(file: &File, mut entries: Vec<Entry>) -> Result<u64> {
                 data.extend(key.to_le_bytes());
                 data.extend(value.to_le_bytes());
             }
-            data.resize(BLOCK, 0xff);
+            data.resize(BLOCK, 0xff); // fill up with a key larger than all others
             out.write_all(&data)?;
             above.push((part[0].0, blocks)); // smallest key inside, and where it is
             blocks += 1;
@@ -1528,7 +1564,8 @@ fn by_tree(reader: &mut Reader, root: u64, levels: u32, key: u64) -> Result<Opti
     let mut number = root;
     for _ in 1..levels {
         let entries = reader.block(number)?;
-        number = entries[entries.partition_point(|e| e.0 <= key) - 1].1;
+        let after = entries.partition_point(|e| e.0 <= key); // the first larger key
+        number = entries[after.max(1) - 1].1; // below the smallest key: go left
     }
     let entries = reader.block(number)?;
     Ok(entries
@@ -1619,7 +1656,7 @@ func writeIndex(file *os.File, entries []Entry) (uint64, error) {
 				data = binary.LittleEndian.AppendUint64(data, e.key)
 				data = binary.LittleEndian.AppendUint64(data, e.value)
 			}
-			for len(data) < block {
+			for len(data) < block { // fill up with a key larger than all others
 				data = append(data, 0xff)
 			}
 			out.Write(data)
@@ -1664,8 +1701,8 @@ func byTree(r *Reader, root uint64, levels int, key uint64) string {
 	number := root
 	for range levels - 1 {
 		entries := r.block(number)
-		i := sort.Search(fits, func(i int) bool { return entries[i].key > key })
-		number = entries[i-1].value
+		after := sort.Search(fits, func(i int) bool { return entries[i].key > key }) // the first larger key
+		number = entries[max(after-1, 0)].value                                      // below the smallest key: go left
 	}
 	return lookUp(r.block(number), key)
 }
@@ -1727,6 +1764,8 @@ func main() {
 
 3,907 leaves need 16 blocks above them, and one root. The same file can also be searched by halving, as in a sorted array. That takes 12 reads and not 3. And the more often you search, the bigger the difference: the 17 upper blocks take 68 KB. Keep them in memory, and the tree needs one read.
 
+Two details decide whether this works for every key. The last block of a row is rarely full, so the rest is filled with bytes of 255. Read as numbers, they are larger than any real key, and the halving never stops among them. With zeros, it would. And a key smaller than all others has no signpost to its left. The program then goes to the first child, and finds out there that the key does not exist.
+
 This is a small B+ tree, and close to what databases do for `CREATE INDEX` on a full table: sort first, then write from the bottom up.
 
 ### Does the order of columns matter?
@@ -1760,7 +1799,7 @@ if __name__ == "__main__":
         people.append((CITIES[x % 5], 18 + x // 5 % 60))
     index = index_on_city_and_age(people)
 
-    part = between(index, ("Oslo",), ("Oslo\0",))
+    part = between(index, ("Oslo",), ("Oslo\0",))  # "Oslo\0" is the very next text after "Oslo"
     print(f"in Oslo:             looked at {len(part)}, found {len(part)}")
 
     part = between(index, ("Oslo", 30), ("Oslo", 31))
@@ -1928,6 +1967,18 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 | Data that never changes | A sorted file with one level of signposts | No free space, no splitting. |
 | Places on a map | [k-d tree](/data-structures/trees/k-d-tree/) or its relatives | A B-tree has only one order. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "50 million rows", and "from … to …" | An index on a disk. |
+| "sorted by date, page 3" | Begin somewhere, and read on in order. |
+| "it does not fit into memory", and mostly reading | Few reads, with a lot in each of them. |
+
+**Change one sentence.** "The shop has 40,000 articles, and every click reads some of them." A B-tree. "Store every click of every visitor." That is mostly writing, and a case for an [LSM tree](/data-structures/storage/lsm-tree/).
+
+**The question that decides.** How many times does it have to go to the disk for one answer? In memory, you count steps. Here, you count reads.
+
 ## Check yourself
 
 <details class="check">
@@ -1957,12 +2008,14 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 
 ## Practice
 
-1. **By hand.** With at most 2 keys per node, insert 10, 20, 30, 40, 50, 60, 70. Draw every split.
-2. **Range.** Write `range(low, high)` that returns all keys between, in order.
-3. **Smallest and largest.** Without comparing any keys.
-4. **How full?** Measure how full the nodes are after 100,000 random insertions, and again after deleting half of the keys.
-5. **Split at the end.** If the new key is the largest of all, leave the old leaf full. Measure with sorted keys.
-6. **A growing file.** Extend the index in the file so that a new record can be added, with splits.
+The expected results are in brackets.
+
+1. **By hand.** With at most 2 keys per node, insert 10, 20, 30, 40, 50, 60, 70. Draw every split. (At the end: 40 on top, 20 and 60 below, and 10, 30, 50, 70 in the lowest row)
+2. **Range.** Write `range(low, high)` that returns all keys between, in order. (In the tree with 1 to 18, from 5 to 9: `5 6 7 8 9`)
+3. **Smallest and largest.** Without comparing any keys. (1 and 18)
+4. **How full?** Measure how full the nodes are after 100,000 random insertions, and again after deleting half of the keys. (With at most 32 keys per node: about 69 percent, and then about 62)
+5. **Split at the end.** If the new key is the largest of all, leave the old leaf as full as possible. Measure with sorted keys. (100,000 sorted keys fill the nodes to 50 percent before, and to about 97 percent afterwards.)
+6. **A growing file.** Extend the index in the file so that a new record can be added, with splits. (Begin with an empty file, and add 20,000 records in a shuffled order. All of them are found, with 2 reads each.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1970,6 +2023,165 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 <p><strong>2.</strong> In a node, visit child, key, child, key and so on, and skip the parts that lie entirely outside.</p>
 <p><strong>3.</strong> Always the first child, or always the last one.</p>
 <p><strong>4.</strong> Count keys and nodes with <code>rows</code>. Expect about 70 percent, and about 60 afterwards.</p>
-<p><strong>5.</strong> Split after the last key but one, so that the new node starts with one key. That is below the minimum, and allowed for the last leaf only.</p>
-<p><strong>6.</strong> New blocks go at the end of the file. The root gets a fixed place, or block 0 says where it is.</p>
+<p><strong>5.</strong> The last key but one moves up, and the new key begins a leaf of its own. Everything before them stays where it is. One key is below the minimum, and that is allowed for the last leaf only.</p>
+<p><strong>6.</strong> Go down as in the search, and remember the blocks that you pass, because splits travel back the same way. The real entries of a block are those before the first padding key. If there is still room, put the new entry in and write the block back. If not, split: the right half goes into a new block at the end of the file, and its smallest key and its number go into the block above, which may have to be split as well. When the root is split, a new block with two entries becomes the root. So keep the number of the root and of the levels in a place that never moves, for example in block 0. A key smaller than all others goes into the first leaf. The signposts above need no change for it, because the search goes left anyway.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def between(node: Node, low: int, high: int) -> list[int]:  # 2.
+    out = []
+    first = bisect_left(node.keys, low)
+    for i in range(first, len(node.keys) + 1):
+        if node.kids:
+            out += between(node.kids[i], low, high)  # the gap before keys[i]
+        if i == len(node.keys) or node.keys[i] > high:
+            break
+        out.append(node.keys[i])
+    return out
+
+
+# 3. always the first, always the last
+def ends(tree: BTree) -> tuple[int, int]:
+    first = last = tree.root
+    while first.kids:
+        # all leaves are equally deep
+        first, last = first.kids[0], last.kids[-1]
+    return first.keys[0], last.keys[-1]
+
+
+def full(tree: BTree) -> str:  # 4.
+    nodes = [node for row in tree.rows() for node in row]
+    return f"{sum(len(n.keys) for n in nodes) / (len(nodes) * tree.most):.1%}"
+
+
+class AtTheEnd(BTree):  # 5. only the place of the split is different
+    def insert(self, key: int) -> None:
+        self.new_end = self.count == 0 or key > ends(self)[1]
+        super().insert(key)
+
+    def _insert(self, node: Node, key: int) -> tuple[int, Node] | None:
+        i = bisect_left(node.keys, key)
+        if i < len(node.keys) and node.keys[i] == key:
+            return None
+        if not node.kids:
+            node.keys.insert(i, key)
+            self.count += 1
+        elif split := self._insert(node.kids[i], key):
+            middle, right = split
+            node.keys.insert(i, middle)
+            node.kids.insert(i + 1, right)
+        if len(node.keys) <= self.most:
+            return None
+        half = len(node.keys) - 2 if self.new_end else len(node.keys) // 2
+        middle = node.keys[half]
+        right = Node(node.keys[half + 1 :], node.kids[half + 1 :])
+        del node.keys[half:], node.kids[half + 1 :]
+        return middle, right
+
+
+if __name__ == "__main__":
+    small = BTree(2)
+    for key in range(10, 80, 10):  # 1.
+        small.insert(key)
+        print(small.show())
+    tree = BTree(4)
+    for key in range(1, 19):
+        tree.insert(key)
+    print(between(tree.root, 5, 9), ends(tree))
+
+    tree, keys, x = BTree(32), [], 1
+    for _ in range(100_000):
+        x = x * 48271 % 2147483647
+        keys.append(x)
+        tree.insert(x)
+    print("full:", full(tree), end=", ")
+    for key in keys[::2]:
+        tree.delete(key)
+    print("after deleting half:", full(tree))
+    assert between(tree.root, 0, x * x) == sorted(keys[1::2])
+
+    for kind in (BTree, AtTheEnd):
+        tree = kind(32)
+        for key in range(100_000):
+            tree.insert(key)
+        print(kind.__name__, full(tree), end="  ")
+    print()
+```
+
+This goes below the program from [An index in a file](#an-index-in-a-file), in place of its last part.
+
+```python
+# Goes below the program from "An index in a file".
+PADDING = 2**64 - 1
+Entries = list[tuple[int, int]]
+
+
+class GrowingIndex:  # 6. block 0 never moves. It says where the root is
+    def __init__(self, file) -> None:
+        self.file, self.reader = file, Reader(file)
+        self.root, self.levels, self.blocks = 1, 1, 2
+        self.write(1, [])  # the first leaf, still empty
+        self.write_start()
+
+    def write_start(self) -> None:
+        self.write(0, [(self.root, self.levels)])
+
+    def write(self, number: int, entries: Entries) -> None:
+        data = b"".join(pack("<QQ", *entry) for entry in entries)
+        self.file.seek(number * BLOCK)
+        self.file.write(data.ljust(BLOCK, b"\xff"))
+
+    def read(self, number: int) -> Entries:
+        entries = self.reader.block(number)
+        return entries[: bisect_left(entries, (PADDING,))]  # only the real ones
+
+    def add(self, key: int, record: int) -> None:
+        way, number = [], self.root
+        for _ in range(self.levels - 1):
+            way.append(number)  # splits travel back along this way
+            entries = self.read(number)
+            after = bisect_right(entries, key, key=lambda e: e[0])
+            number = entries[max(after - 1, 0)][1]
+        new = (key, record)
+        while True:
+            entries = self.read(number)
+            entries.insert(bisect_left(entries, new), new)
+            if len(entries) <= FITS:
+                self.write(number, entries)
+                return
+            left, right = entries[: FITS // 2], entries[FITS // 2 :]
+            self.write(number, left)
+            self.write(self.blocks, right)  # a new block at the end of the file
+            new = (right[0][0], self.blocks)
+            self.blocks += 1
+            if not way:  # the root was split: the only way to grow taller
+                break
+            number = way.pop()
+        self.write(self.blocks, [(left[0][0], number), new])
+        self.root, self.levels = self.blocks, self.levels + 1
+        self.blocks += 1
+        self.write_start()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryFile() as file:
+        index, x, keys = GrowingIndex(file), 1, []
+        for i in range(20_000):
+            x = x * 48271 % 2147483647
+            index.add(x, i)
+            keys.append(x)
+        [(root, levels)] = index.read(0)
+        reader = Reader(file)
+        found = [by_tree(reader, root, levels, key) for key in keys]
+        print(found == list(range(20_000)), reader.reads / 20_000, "reads each")
+```
+
+Exercise 5 is what real databases do, because keys that grow are very common: numbers of orders, times, positions in a log. The last leaf is left with a single key, which is below the minimum. It fills up with the next keys.
+
 </details>

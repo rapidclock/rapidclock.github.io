@@ -9,6 +9,10 @@
     children:
     - title: Counting the Cost
       url: /data-structures/foundations/cost/
+    - title: Recursion from Zero
+      url: /data-structures/foundations/recursion/
+    - title: Binary Numbers and Bits
+      url: /data-structures/foundations/binary-numbers/
     - title: Dynamic Array
       url: /data-structures/foundations/dynamic-array/
   - title: Lists
@@ -75,6 +79,8 @@
       url: /data-structures/misc/union-find/
   - title: Choosing a Data Structure
     url: /data-structures/choosing/
+  - title: Field Test
+    url: /data-structures/field-test/
 - title: Algorithms
   url: /algorithms/
   summary: Reusable problem-solving techniques, from binary search to shortest paths and searching for thousands of words at once, with a full course on dynamic programming and greedy algorithms. Each is traced on input you choose.
@@ -84,6 +90,8 @@
     children:
     - title: Binary Search
       url: /algorithms/searching/binary-search/
+    - title: Sorting as a Tool
+      url: /algorithms/searching/sorting-as-a-tool/
     - title: Merge Sort
       url: /algorithms/searching/merge-sort/
     - title: Quicksort and Quickselect
@@ -106,6 +114,8 @@
   - title: Techniques
     url: /algorithms/techniques/
     children:
+    - title: Divide and Conquer
+      url: /algorithms/techniques/divide-and-conquer/
     - title: Backtracking
       url: /algorithms/techniques/backtracking/
     - title: Reservoir Sampling
@@ -182,7 +192,9 @@
       url: /algorithms/graph/topological-sort/
     - title: Dijkstra's Shortest Path
       url: /algorithms/graph/dijkstra/
-    - title: Bellman-Ford
+    - title: When a Node Is a State
+      url: /algorithms/graph/when-a-node-is-a-state/
+    - title: Bellman-Ford and Floyd-Warshall
       url: /algorithms/graph/bellman-ford/
     - title: Minimum Spanning Tree
       url: /algorithms/graph/minimum-spanning-tree/
@@ -191,6 +203,8 @@
   - title: Strings
     url: /algorithms/string-based/
     children:
+    - title: Working with Text
+      url: /algorithms/string-based/working-with-text/
     - title: Edit and Hamming Distance
       url: /algorithms/string-based/distance-metrics/
     - title: KMP String Search
@@ -199,6 +213,10 @@
       url: /algorithms/string-based/rabin-karp/
     - title: Aho-Corasick
       url: /algorithms/string-based/aho-corasick/
+  - title: Choosing an Algorithm
+    url: /algorithms/choosing/
+  - title: Field Test
+    url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
   summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'

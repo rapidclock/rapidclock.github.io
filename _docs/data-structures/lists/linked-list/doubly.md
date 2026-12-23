@@ -83,7 +83,7 @@ The last one deserves a second look. Moving any item to the front, from anywhere
 
 To remove a song in `O(1)`, somebody has to be *holding its node*. So `push_back` returns the node it made, and the caller keeps it: in the button that draws the ×, or in a hash map from song id to node. Such a kept reference is called a **handle**.
 
-This is the part people forget. A doubly linked list on its own cannot find anything quickly. It nearly always comes with a **partner that finds the node**, usually a hash map, while the list keeps the order.
+This is the part people forget. A doubly linked list on its own cannot find anything quickly. It nearly always comes with a **partner that finds the node**, usually a [hash map](/data-structures/hashing/hash-table/), while the list keeps the order. In Python, that partner is an ordinary `dict`: the key is the name of the song, and the value is its node.
 
 Handles bring one danger. After a song is removed, someone may still hold its node and remove it again. The node's old arrows still point at its old neighbours, which may have changed since, and the second removal quietly damages the list. A cheap defence is to point a removed node at itself. Then unlinking it again only joins it to itself.
 
@@ -132,6 +132,9 @@ Every item pays for two arrows. That is 16 bytes on a 64-bit machine, on top of 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("value", "prev", "next")
 
@@ -360,6 +363,9 @@ def backward(self) -> str:
         out.append(node.value)
         node = node.prev
     return " ".join(out)
+
+def show(self, label: str) -> None:
+    print(f"{label:<14} {self.forward():<10} back: {self.backward()}")
 ```
 
 </div>
@@ -383,6 +389,14 @@ fn forward(&self) -> String {
 fn backward(&self) -> String {
     self.walk(|node| node.prev)
 }
+
+fn show(&self, label: &str) {
+    println!(
+        "{label:<14} {:<10} back: {}",
+        self.forward(),
+        self.backward()
+    );
+}
 ```
 
 </div>
@@ -404,12 +418,16 @@ func (p *Playlist) Backward() string {
 	}
 	return strings.Join(out, " ")
 }
+
+func (p *Playlist) Show(label string) {
+	fmt.Printf("%-14s %-10s back: %s\n", label, p.Forward(), p.Backward())
+}
 ```
 
 </div>
 </div>
 
-Stop when you arrive back at the ring. Walking backward is more than a feature here. It is the best **test** you have: if the forward and backward readings disagree, some arrow is wrong.
+Stop when you arrive back at the ring. `show` prints both readings side by side, because walking backward is the best **test** you have: if the forward and backward readings disagree, some arrow is wrong.
 
 ### Check it
 
@@ -512,7 +530,7 @@ remove B again C A C A C  back: X A C A C
 push front D   D C A C A  back: X A C D
 ```
 
-Removing B a second time brings back its old idea of the world, in which A and C are neighbours. C has moved to the front since, so now A leads back to C and C to A, and a walk goes round between the two for ever. X cannot be reached at all.
+Removing B a second time brings back its old idea of the world, in which A and C are neighbours. C has moved to the front since, so now A leads back to C and C to A, and a walk goes round between the two for ever. Forwards, X cannot be reached any more. Backwards, it is still there. Two readings that disagree always mean a broken arrow.
 
 ## Implementation
 
@@ -738,7 +756,6 @@ type Playlist struct {
 
 func NewPlaylist() *Playlist { return &Playlist{ring: newNode("")} }
 
-
 // LinkAfter puts node between spot and whatever follows it.
 func (p *Playlist) LinkAfter(spot, node *Node) {
 	node.prev, node.next = spot, spot.next // the newcomer's own arrows first
@@ -751,7 +768,6 @@ func (p *Playlist) Unlink(node *Node) {
 	node.next.prev = node.prev
 	node.prev, node.next = node, node // so a second unlink does no harm
 }
-
 
 func (p *Playlist) PushFront(value string) *Node {
 	node := newNode(value)
@@ -770,7 +786,6 @@ func (p *Playlist) MoveToFront(node *Node) {
 	p.LinkAfter(p.ring, node)
 }
 
-
 func (p *Playlist) Forward() string {
 	var out []string
 	for node := p.ring.next; node != p.ring; node = node.next {
@@ -786,7 +801,6 @@ func (p *Playlist) Backward() string {
 	}
 	return strings.Join(out, " ")
 }
-
 
 func (p *Playlist) Show(label string) {
 	fmt.Printf("%-14s %-10s back: %s\n", label, p.Forward(), p.Backward())
@@ -826,7 +840,7 @@ The Rust version never reuses the slot of a removed node. A real one keeps the e
 
 Rust's list is missing the one thing that makes a linked list worth having. The *cursors* that would allow it exist, and are still marked unstable in Rust 1.97. In practice, people use an arena as above, or a crate built that way.
 
-An ordinary Python `dict` also remembers insertion order, and yet it is not a linked list, and it has no cheap way to move a key to the front.
+An ordinary Python `dict` also remembers the order of insertion, and yet it is not a linked list. It has no cheap way to move a key to the front. And taking out the oldest entry again and again is slow, because the holes at the front stay: with 50,000 entries it took 4 µs a time, where an `OrderedDict` needed 0.2.
 
 ## Put it to work
 
@@ -856,7 +870,7 @@ class IdleTimeout:
     def close_idle(self, now: int) -> list[str]:
         closed = []
         while self.last:
-            client, seen = next(iter(self.last.items()))
+            client, seen = next(iter(self.last.items()))  # the first entry, without a loop
             if now - seen < self.limit:
                 break  # everyone behind was active even more recently
             del self.last[client]
@@ -1191,6 +1205,19 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 | Order is by some value, not by arrival or use | [Balanced tree](/data-structures/trees/red-black-tree/) or a [skip list](/data-structures/lists/skip-lists/) | They keep the order for you. |
 | Order matters and removals are rare | Array with a "deleted" mark | Skip the marked ones, and rebuild when half are marked. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "whoever is used moves to the front" | Somebody jumps out of the middle, all the time. |
+| "can leave at any moment", and has a ticket | The ticket can be the node itself. |
+| "the one that has been quiet for the longest" | An order by last use, and not by arrival. |
+| "cut this part out and put it in there" | Four arrows, however long the part is. |
+
+**Change one sentence.** "Close the connection that was *opened* first." Nobody ever leaves the middle, so a [queue](/data-structures/lists/linked-list/circular-ring-buffer/) is enough. "Close the connection that has been *quiet* for the longest." Every message moves one from the middle to the end, and that is this list.
+
+**The question that decides.** When something leaves, am I holding it already? If not, you need a [hash table](/data-structures/hashing/hash-table/) next to the list that tells you where it is.
+
 ## Check yourself
 
 <details class="check">
@@ -1220,19 +1247,216 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 
 ## Practice
 
-1. **Swap neighbours.** Swap a node with the one after it, using only `unlink` and `link_after`.
-2. **Remove while walking.** Delete every song by one artist in a single pass.
-3. **Browser history.** Support `visit(page)`, `back()` and `forward()`. Visiting a page after going back discards the pages ahead.
-4. **Free list.** Extend the Rust version so that the slots of removed nodes are used again.
-5. **Two lists at once.** A song belongs to the "up next" list and to a "recently added" list. Removing it must take it out of both in `O(1)`.
-6. **Least *frequently* used.** Design a structure that can always throw out the item used the fewest times, with every operation `O(1)`.
+The expected results are in brackets.
+
+1. **Swap neighbours.** Swap a node with the one after it, using only `unlink` and `link_after`. (swapping B in `A B C D` gives `A C B D`. The last one has nobody to swap with)
+2. **Remove while walking.** Delete every song by one artist in a single pass. (From `abba-1 queen-1 abba-2 abba-3 queen-2`, only the two by Queen are left.)
+3. **Browser history.** Support `visit(page)`, `back()` and `forward()`. Visiting a page after going back discards the pages ahead. (Visit a, b and c. Go back twice, forward once, and visit d. Now `forward` stays at d, and `back` leads to b.)
+4. **Free list.** Write the ring as in Step 5, with three lists `value`, `prev` and `next`, in which arrows are plain numbers. Then use the slots of removed nodes again. (Add A, B, C and D. Remove B and C. Add E and F. The order is `A D E F`, and the lists still have only 5 places.)
+5. **Two lists at once.** A song belongs to the "up next" list and to a "recently added" list. Removing it must take it out of both in `O(1)`. (Up next `A B C`, recently added `C B A`. Without B: `A C` and `C A`.)
+6. **Least *frequently* used.** Design a structure that can always throw out the item used the fewest times, with every operation `O(1)`. (With room for two: put a, put b, use a, put c. That throws out b. With room for one: put a, use a, put b. That throws out a.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Unlink the node, then link it after the one that used to follow it. Save that one first.</p>
 <p><strong>2.</strong> Keep two variables, the current node and the saved next.</p>
 <p><strong>3.</strong> A list and a "current" node. Visiting cuts the list after the current node by joining it to the ring. An array and an index also work: which is simpler?</p>
-<p><strong>4.</strong> Keep a <code>Vec</code> of free positions. <code>node()</code> pops from it when it is not empty.</p>
+<p><strong>4.</strong> The ring is number 0. Everything else stays as it is, only that <code>node.next</code> becomes <code>next[node]</code>. For the slots, keep a fourth list of free positions: removing a node adds its number, and a new node takes a number from there before it asks for a new slot. The complete Rust program above is built like this, without the fourth list.</p>
 <p><strong>5.</strong> Two pairs of arrows in one node. This is what an intrusive list gives you.</p>
-<p><strong>6.</strong> A list of lists: one inner list per use count, kept in order of count. Using an item moves it from its list to the next one along, creating that list if it is missing. The victim is the oldest in the first list.</p>
+<p><strong>6.</strong> A list of lists: one inner list per use count, kept in order of count. Using an item moves it from its list to the next one along, creating that list if it is missing. <strong>A list that has become empty must be taken out</strong>, or one day the first list has nobody to throw out. The victim is the oldest in the first list.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import OrderedDict
+
+
+def swap_with_next(songs: Playlist, node: Node) -> None:  # 1. out, and in again
+    after = node.next
+    if after is not songs.ring:  # the last one has nobody behind it
+        songs.unlink(node)
+        songs.link_after(after, node)
+
+
+# 2. first save the next
+def remove_artist(songs: Playlist, artist: str) -> None:
+    node = songs.ring.next
+    while node is not songs.ring:
+        after = node.next
+        if node.value.startswith(artist + "-"):
+            songs.unlink(node)
+        node = after
+
+
+class History:  # 3. a list and a finger are enough here
+    def __init__(self) -> None:
+        self.pages: list[str] = []
+        self.now = -1
+
+    def visit(self, page: str) -> str:
+        # what was ahead is gone
+        self.pages = self.pages[: self.now + 1] + [page]
+        self.now += 1
+        return page
+
+    def back(self) -> str:
+        self.now = max(self.now - 1, 0)
+        return self.pages[self.now]
+
+    def forward(self) -> str:
+        self.now = min(self.now + 1, len(self.pages) - 1)
+        return self.pages[self.now]
+
+
+class Slots:  # 4. arrows are numbers, and number 0 is the ring
+    def __init__(self) -> None:
+        self.value: list[str | None] = [None]
+        self.prev, self.next = [0], [0]
+        self.free: list[int] = []
+
+    def push_back(self, value: str) -> int:
+        if self.free:
+            new = self.free.pop()  # an old slot
+        else:
+            new = len(self.value)  # a new one
+            for column in (self.value, self.prev, self.next):
+                column.append(None)
+        last = self.prev[0]
+        self.value[new], self.prev[new], self.next[new] = value, last, 0
+        self.next[last] = self.prev[0] = new
+        return new
+
+    def remove(self, node: int) -> None:
+        self.next[self.prev[node]] = self.next[node]
+        self.prev[self.next[node]] = self.prev[node]
+        self.free.append(node)
+
+    def order(self) -> str:
+        out, node = [], self.next[0]
+        while node != 0:
+            out.append(self.value[node])
+            node = self.next[node]
+        return " ".join(out)
+
+
+UP_NEXT, RECENT = 0, 1
+
+
+class Song:  # 5. two pairs of arrows in one node
+    def __init__(self, title: str) -> None:
+        self.title = title
+        self.prev, self.next = [self, self], [self, self]
+
+
+class Player:
+    def __init__(self) -> None:
+        self.ring = Song("")  # one sentinel, and it is in both rings, too
+
+    def put(self, which: int, spot: Song, song: Song) -> None:
+        song.prev[which], song.next[which] = spot, spot.next[which]
+        spot.next[which].prev[which] = song
+        spot.next[which] = song
+
+    def add(self, title: str) -> Song:
+        song = Song(title)
+        self.put(UP_NEXT, self.ring.prev[UP_NEXT], song)  # at the end
+        self.put(RECENT, self.ring, song)  # at the front
+        return song
+
+    def remove(self, song: Song) -> None:
+        for which in (UP_NEXT, RECENT):
+            song.prev[which].next[which] = song.next[which]
+            song.next[which].prev[which] = song.prev[which]
+
+    def order(self, which: int) -> str:
+        out, song = [], self.ring.next[which]
+        while song is not self.ring:
+            out.append(song.title)
+            song = song.next[which]
+        return " ".join(out)
+
+
+class LeastFrequent:  # 6. one list for each count
+    def __init__(self, room: int) -> None:
+        self.room = room
+        self.uses: dict[str, int] = {}
+        self.lists: dict[int, OrderedDict[str, None]] = {}  # oldest first
+        self.lowest = 1
+
+    def move(self, item: str, count: int) -> None:
+        self.uses[item] = count
+        self.lists.setdefault(count, OrderedDict())[item] = None
+
+    def use(self, item: str) -> None:
+        count = self.uses[item]
+        del self.lists[count][item]
+        if not self.lists[count]:  # an empty list must go
+            del self.lists[count]
+            if self.lowest == count:
+                self.lowest += 1  # the item itself will be there in a moment
+        self.move(item, count + 1)
+
+    def put(self, item: str) -> str | None:
+        victim = None
+        if len(self.uses) == self.room:
+            victim, _ = self.lists[self.lowest].popitem(last=False)
+            del self.uses[victim]
+        self.move(item, 1)
+        self.lowest = 1  # nobody can be below a new item
+        return victim
+
+
+if __name__ == "__main__":
+    songs = Playlist()
+    a, b, c, d = (songs.push_back(title) for title in "ABCD")
+    swap_with_next(songs, b)
+    swap_with_next(songs, d)
+    print(songs.forward(), "and back:", songs.backward())
+
+    songs = Playlist()
+    for title in ("abba-1", "queen-1", "abba-2", "abba-3", "queen-2"):
+        songs.push_back(title)
+    remove_artist(songs, "abba")
+    print(songs.forward())
+
+    history = History()
+    for page in "abc":
+        history.visit(page)
+    print(history.back(), history.back(), history.forward(), end=" ")
+    print(history.visit("d"), history.forward(), history.back())
+
+    slots = Slots()
+    numbers = [slots.push_back(title) for title in "ABCD"]
+    slots.remove(numbers[1])
+    slots.remove(numbers[2])
+    slots.push_back("E")
+    slots.push_back("F")
+    print(slots.order(), len(slots.value))
+
+    player = Player()
+    a, b, c = (player.add(title) for title in "ABC")
+    print(player.order(UP_NEXT), "|", player.order(RECENT), end=" | ")
+    player.remove(b)
+    print(player.order(UP_NEXT), "|", player.order(RECENT))
+
+    two = LeastFrequent(2)
+    two.put("a")
+    two.put("b")
+    two.use("a")
+    print("out:", two.put("c"), end=", ")
+    one = LeastFrequent(1)
+    one.put("a")
+    one.use("a")
+    print("out:", one.put("b"))
+```
+
+Exercise 3 is one of the cases in which the linked list is *not* the better choice: a list and an index are shorter, and nobody ever needs to remove a page from the middle.
+
+In exercise 6, `OrderedDict` is a hash map with a doubly linked list through its items, so it is what this page builds. `lowest` never has to be searched for. If the lowest list becomes empty, its last item has just moved to the next count, so that is the lowest one now. And a new item always starts at 1.
+
 </details>

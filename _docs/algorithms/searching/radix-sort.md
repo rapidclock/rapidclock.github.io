@@ -75,14 +75,18 @@ This is *radix sort*. It is older than computers. Machines for punched cards wor
 
 ### Step 5: Larger digits, fewer rounds
 
-Nobody says that a digit has to be from 0 to 9. Take eight bits at once, and there are 256 possible digits. A number with 32 bits then has **four digits**. Four rounds, each with two passes: that is about ten steps per number, for any amount of numbers. With a comparison sort, a million numbers take about 20 comparisons each.
+First, how do you get a single digit out of a number? Take 802, and its middle digit. Divide by 10, without the rest: that cuts the last digit off and leaves 80. Then take what is left over when you divide *that* by 10: the last digit of 80, which is 0. In code, that is `802 // 10 % 10`. For the first digit, it is `802 // 100 % 10`, which is 8.
+
+Now nobody says that a digit has to be from 0 to 9. Do the same with **256** in place of 10, and there are 256 possible digits. 802 is 3 · 256 + 34. So in base 256 it has only two digits, a 3 and a 34. The nine numbers above need two rounds then, and not three. And every number below four billion has at most **four digits**. Four rounds, each with two passes: that is about ten steps per number, for any amount of numbers. With a comparison sort, a million numbers take about 20 comparisons each.
+
+Why 256 and not 1,000? Because of the way a computer stores numbers. 256 is 2 to the power of 8, so a digit in base 256 is simply eight neighbouring [bits](/data-structures/foundations/binary-numbers/). They can be cut out without dividing: `v // 256 % 256` is the same as `v >> 8 & 255`. You will see that second form in most programs.
 
 ## What people get wrong
 
 - **"It is `O(n)`, so it beats everything."** The number of rounds depends on the length of the numbers. And each round jumps to 256 different places in memory.
 - **"Begin with the first digit."** With this method, that gives a wrong result. The most important one comes **last**.
 - **"It does not matter how the piles are collected."** It does. If a single round is not stable, all rounds before it were for nothing.
-- **"It works for all values."** You have to be able to cut them into digits. For negative numbers and decimals, you need a trick (see the exercises).
+- **"It works for all values."** You have to be able to cut them into digits. For negative numbers, you need a trick (exercise 3).
 - **"Counting sort for ages from 0 to 120, and for ids up to a billion."** For the second one, almost all counters stay at zero, and yet you have to go through all of them.
 
 ## Try it yourself
@@ -115,6 +119,9 @@ As a rule of thumb: count if `k` is not much larger than `n`. Use digits if the 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from typing import Callable
+
+
 def by_key(items: list, key: Callable, keys: int) -> list:
     """Sorts by a key from 0 to keys - 1. Equal keys keep their order."""
     count = [0] * keys
@@ -192,29 +199,33 @@ It has three parts: count, add up, and put in place. The function does not know 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def radix_sort(values: list[int]) -> list[int]:
-    """For whole numbers from 0 on."""
-    shift, largest = 0, max(values, default=0)
-    while largest >> shift:
-        values = by_key(values, lambda v: v >> shift & 255, 256)
-        shift += 8  # the next eight bits are the next digit
-    return values
+def radix_sort(values: list[int], base: int) -> tuple[list[int], int]:
+    """For whole numbers from 0 on. Also says how many rounds it took."""
+    worth, rounds = 1, 0  # what the digit is worth: 1, 10, 100 and so on in base 10
+    while worth <= max(values, default=0):
+        values = by_key(values, lambda v: v // worth % base, base)
+        worth, rounds = worth * base, rounds + 1
+    return values, rounds
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn radix_sort(values: &[u32]) -> Vec<u32> {
+/// For whole numbers from 0 on. Also says how many rounds it took.
+fn radix_sort(values: &[usize], base: usize) -> (Vec<usize>, usize) {
     let mut values = values.to_vec();
     let largest = values.iter().copied().max().unwrap_or(0);
-    for shift in [0, 8, 16, 24] {
-        // eight bits at a time are one digit
-        if largest >> shift > 0 {
-            values = by_key(&values, 256, |v| (v >> shift & 255) as usize);
+    let (mut worth, mut rounds) = (1, 0); // what the digit is worth: 1, 10, 100 in base 10
+    while largest > 0 {
+        values = by_key(&values, base, |v| v / worth % base);
+        rounds += 1;
+        if largest / worth < base {
+            break; // that was the first digit of the largest number
         }
+        worth *= base;
     }
-    values
+    (values, rounds)
 }
 ```
 
@@ -222,23 +233,30 @@ fn radix_sort(values: &[u32]) -> Vec<u32> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-// radixSort is for whole numbers from 0 on.
-func radixSort(values []int) []int {
-	if len(values) == 0 {
-		return values
+// radixSort is for whole numbers from 0 on. Also says how many rounds it took.
+func radixSort(values []int, base int) ([]int, int) {
+	largest, rounds := 0, 0
+	for _, v := range values {
+		largest = max(largest, v)
 	}
-	largest := slices.Max(values)
-	for shift := 0; largest>>shift > 0; shift += 8 { // eight bits at a time are one digit
-		values = byKey(values, 256, func(v int) int { return v >> shift & 255 })
+	// what the digit is worth: 1, 10, 100 and so on in base 10
+	for worth := 1; largest > 0; worth *= base {
+		values = byKey(values, base, func(v int) int { return v / worth % base })
+		rounds++
+		if largest/worth < base {
+			break // that was the first digit of the largest number
+		}
 	}
-	return values
+	return values, rounds
 }
 ```
 
 </div>
 </div>
 
-`v >> shift & 255` cuts eight bits out of the number. That is the digit. The loop ends as soon as the largest number has no digits left. So small numbers take fewer rounds.
+`v // worth % base` is the digit, as in Step 5. The loop ends as soon as the largest number has no digits left. So small numbers take fewer rounds.
+
+Rust and Go stop *before* they multiply `worth` once more. With a number close to the limit of 64 bits, the next place would not fit any more, and both programs would crash. In Python, whole numbers have no limit.
 
 ### Build 3: Words
 
@@ -248,8 +266,13 @@ func radixSort(values []int) []int {
 ```python
 def sort_words(words: list[str]) -> list[str]:
     """Words made of a to z, of any length. A missing letter counts as 0."""
-    for i in reversed(range(max(map(len, words), default=0))):
-        words = by_key(words, lambda w: ord(w[i]) - 96 if i < len(w) else 0, 27)
+
+    def letter(word: str, i: int) -> int:
+        return ord(word[i]) - 96 if i < len(word) else 0  # a is 1, and z is 26
+
+    longest = max((len(word) for word in words), default=0)
+    for i in range(longest - 1, -1, -1):  # the last letter first
+        words = by_key(words, lambda word: letter(word, i), 27)
     return words
 ```
 
@@ -259,14 +282,19 @@ def sort_words(words: list[str]) -> list[str]:
 ```rust
 /// Words made of a to z, of any length. A missing letter counts as 0.
 fn sort_words<'a>(words: &[&'a str]) -> Vec<&'a str> {
+    // a is 1, and z is 26
+    let letter = |word: &str, i| word.as_bytes().get(i).map_or(0, |&b| b as usize - 96);
     let longest = words.iter().map(|word| word.len()).max().unwrap_or(0);
     let mut words = words.to_vec();
     for i in (0..longest).rev() {
-        words = by_key(&words, 27, |w| {
-            w.as_bytes().get(i).map_or(0, |&b| b as usize - 96)
-        });
+        words = by_key(&words, 27, |word| letter(word, i)); // the last letter first
     }
     words
+}
+
+fn show(list: &[usize]) -> String {
+    let words: Vec<_> = list.iter().map(usize::to_string).collect();
+    words.join(" ")
 }
 ```
 
@@ -280,22 +308,24 @@ func sortWords(words []string) []string {
 	for _, word := range words {
 		longest = max(longest, len(word))
 	}
-	for i := longest - 1; i >= 0; i-- {
+	for i := longest - 1; i >= 0; i-- { // the last letter first
 		words = byKey(words, 27, func(word string) int {
 			if i >= len(word) {
 				return 0
 			}
-			return int(word[i]) - 96
+			return int(word[i]) - 96 // a is 1, and z is 26
 		})
 	}
 	return words
 }
+
+func show(list any) string { return strings.Trim(fmt.Sprint(list), "[]") }
 ```
 
 </div>
 </div>
 
-Letters are digits, too. A word that is too short has "nothing" at that place, and nothing comes before `a`. That is why `to` is in front of `ton` in a dictionary.
+Letters are digits, too. `ord` gives the number of a letter in the computer's own table, where `a` is 97. So `ord(…) - 96` makes 1 out of `a`, and 26 out of `z`. A word that is too short has "nothing" at that place, and nothing comes before `a`. That is why `to` is in front of `ton` in a dictionary.
 
 ### Check it
 
@@ -304,74 +334,83 @@ Letters are digits, too. A word that is too short has "nothing" at that place, a
 
 ```python
 print(*by_key([4, 1, 3, 4, 0, 1], lambda v: v, 5))
-print(*by_key(["b2", "a1", "b1", "a2"], lambda s: ord(s[0]) - 97, 2))
-print(*radix_sort([170, 45, 75, 90, 802, 24, 2, 66, 175]))
+print(*by_key(["b2", "a1", "b1", "a2"], lambda s: ord(s[0]) - ord("a"), 2))
+
+numbers = [170, 45, 75, 90, 802, 24, 2, 66, 175]
+for worth in (1, 10, 100):  # the three rounds of Step 4
+    numbers = by_key(numbers, lambda v: v // worth % 10, 10)
+    print(f"by the digit worth {worth}:", *numbers)
 print(*sort_words(["tea", "to", "a", "ten", "team", "i", "in"]))
 
 x, values = 1, []
 for _ in range(50_000):
-    x = x * 48271 % 2147483647
+    x = x * 48271 % 2147483647  # looks random, and is the same every time
     values.append(x)
-assert radix_sort(values) == sorted(values)
-print("50000 random numbers: right, in 4 rounds")
+for base in (10, 256):
+    in_order, rounds = radix_sort(values, base)
+    assert in_order == sorted(values)
+    print(f"50000 random numbers in base {base}: right, in {rounds} rounds")
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-let show = |list: Vec<u32>| {
-    list.iter()
-        .map(u32::to_string)
-        .collect::<Vec<_>>()
-        .join(" ")
-};
-println!("{}", show(by_key(&[4, 1, 3, 4, 0, 1], 5, |v| v as usize)));
+println!("{}", show(&by_key(&[4, 1, 3, 4, 0, 1], 5, |v| v)));
 let first = |s: &str| (s.as_bytes()[0] - b'a') as usize;
 println!("{}", by_key(&["b2", "a1", "b1", "a2"], 2, first).join(" "));
-println!(
-    "{}",
-    show(radix_sort(&[170, 45, 75, 90, 802, 24, 2, 66, 175]))
-);
-println!(
-    "{}",
-    sort_words(&["tea", "to", "a", "ten", "team", "i", "in"]).join(" ")
-);
 
-let (mut x, mut values) = (1u64, Vec::new());
+let mut numbers = vec![170, 45, 75, 90, 802, 24, 2, 66, 175];
+for worth in [1, 10, 100] {
+    numbers = by_key(&numbers, 10, |v| v / worth % 10); // the three rounds of Step 4
+    println!("by the digit worth {worth}: {}", show(&numbers));
+}
+let words = ["tea", "to", "a", "ten", "team", "i", "in"];
+println!("{}", sort_words(&words).join(" "));
+
+let (mut x, mut values) = (1, Vec::new());
 for _ in 0..50_000 {
-    x = x * 48271 % 2147483647;
-    values.push(x as u32);
+    x = x * 48271 % 2147483647; // looks random, and is the same every time
+    values.push(x);
 }
 let mut expected = values.clone();
 expected.sort();
-assert_eq!(radix_sort(&values), expected);
-println!("50000 random numbers: right, in 4 rounds");
+for base in [10, 256] {
+    let (in_order, rounds) = radix_sort(&values, base);
+    assert_eq!(in_order, expected);
+    println!("50000 random numbers in base {base}: right, in {rounds} rounds");
+}
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-show := func(list any) string { return strings.Trim(fmt.Sprint(list), "[]") }
 fmt.Println(show(byKey([]int{4, 1, 3, 4, 0, 1}, 5, func(v int) int { return v })))
 first := func(s string) int { return int(s[0] - 'a') }
 fmt.Println(show(byKey([]string{"b2", "a1", "b1", "a2"}, 2, first)))
-fmt.Println(show(radixSort([]int{170, 45, 75, 90, 802, 24, 2, 66, 175})))
+
+numbers := []int{170, 45, 75, 90, 802, 24, 2, 66, 175}
+for _, worth := range []int{1, 10, 100} { // the three rounds of Step 4
+	numbers = byKey(numbers, 10, func(v int) int { return v / worth % 10 })
+	fmt.Printf("by the digit worth %d: %s\n", worth, show(numbers))
+}
 fmt.Println(show(sortWords([]string{"tea", "to", "a", "ten", "team", "i", "in"})))
 
 x := 1
 var values []int
 for range 50_000 {
-	x = x * 48271 % 2147483647
+	x = x * 48271 % 2147483647 // looks random, and is the same every time
 	values = append(values, x)
 }
-sorted := radixSort(values)
-slices.Sort(values)
-if !slices.Equal(sorted, values) {
-	panic("not sorted")
+expected := slices.Sorted(slices.Values(values))
+for _, base := range []int{10, 256} {
+	inOrder, rounds := radixSort(values, base)
+	if !slices.Equal(inOrder, expected) {
+		panic("not sorted")
+	}
+	fmt.Printf("50000 random numbers in base %d: right, in %d rounds\n", base, rounds)
 }
-fmt.Println("50000 random numbers: right, in 4 rounds")
 ```
 
 </div>
@@ -380,16 +419,21 @@ fmt.Println("50000 random numbers: right, in 4 rounds")
 ```text
 0 1 1 3 4 4
 a1 a2 b2 b1
-2 24 45 66 75 90 170 175 802
+by the digit worth 1: 170 90 802 2 24 45 75 175 66
+by the digit worth 10: 802 2 24 45 66 170 75 175 90
+by the digit worth 100: 2 24 45 66 75 90 170 175 802
 a i in tea team ten to
-50000 random numbers: right, in 4 rounds
+50000 random numbers in base 10: right, in 10 rounds
+50000 random numbers in base 256: right, in 4 rounds
 ```
 
 In the second line, only the first letter was the key. `b2` came before `b1`, and it still does. That is what stable means.
 
+The next three lines are the table from Step 4, round by round. And at the end you can see what larger digits are good for: the same 50,000 numbers take ten rounds in base 10, and four in base 256.
+
 **Break it on purpose.**
 
-**Break 1: the most important letter first.**
+**Break 1: the most important letter first.** In `sort_words`, let `i` go forwards.
 
 ```text
 a i in to tea ten team
@@ -402,13 +446,15 @@ Now the *last* place counts most. `team` is at the end, because it is the only w
 ```text
 0 1 1 3 4 4
 a2 a1 b1 b2
-175 170 90 75 66 45 24 2 802
+by the digit worth 1: 90 170 2 802 24 175 75 45 66
+by the digit worth 10: 802 2 24 45 66 75 175 170 90
+by the digit worth 100: 90 75 66 45 24 2 170 175 802
 a in i to team tea ten
 ```
 
-The first line is still right, since one 4 looks like the other. In the second one, `b1` and `b2` have changed places. And the last two are wrong. Each round turns round what the one before has done.
+The first line is still right, since one 4 looks like the other. In the second one, `b1` and `b2` have changed places. And the numbers and words are wrong at the end. Each round turns round what the one before has done.
 
-**Break 3: count twice with different keys.** If `key` gives another value in the second pass than in the first, for example because it depends on the time, items overwrite each other. Some disappear, and others come out twice. The key must depend only on the item.
+**Break 3: count twice with different keys.** Suppose `key` gives another value in the second pass than in the first, for example because it depends on the time. Then two items can be sent to the same place. The second one overwrites the first, and somewhere else a place stays empty. Or a place lies outside the list, and the program stops. The key must depend only on the item.
 
 ## Implementation
 
@@ -436,34 +482,45 @@ def by_key(items: list, key: Callable, keys: int) -> list:
     return out
 
 
-def radix_sort(values: list[int]) -> list[int]:
-    """For whole numbers from 0 on."""
-    shift, largest = 0, max(values, default=0)
-    while largest >> shift:
-        values = by_key(values, lambda v: v >> shift & 255, 256)
-        shift += 8  # the next eight bits are the next digit
-    return values
+def radix_sort(values: list[int], base: int) -> tuple[list[int], int]:
+    """For whole numbers from 0 on. Also says how many rounds it took."""
+    worth, rounds = 1, 0  # what the digit is worth: 1, 10, 100 and so on in base 10
+    while worth <= max(values, default=0):
+        values = by_key(values, lambda v: v // worth % base, base)
+        worth, rounds = worth * base, rounds + 1
+    return values, rounds
 
 
 def sort_words(words: list[str]) -> list[str]:
     """Words made of a to z, of any length. A missing letter counts as 0."""
-    for i in reversed(range(max(map(len, words), default=0))):
-        words = by_key(words, lambda w: ord(w[i]) - 96 if i < len(w) else 0, 27)
+
+    def letter(word: str, i: int) -> int:
+        return ord(word[i]) - 96 if i < len(word) else 0  # a is 1, and z is 26
+
+    longest = max((len(word) for word in words), default=0)
+    for i in range(longest - 1, -1, -1):  # the last letter first
+        words = by_key(words, lambda word: letter(word, i), 27)
     return words
 
 
 if __name__ == "__main__":
     print(*by_key([4, 1, 3, 4, 0, 1], lambda v: v, 5))
-    print(*by_key(["b2", "a1", "b1", "a2"], lambda s: ord(s[0]) - 97, 2))
-    print(*radix_sort([170, 45, 75, 90, 802, 24, 2, 66, 175]))
+    print(*by_key(["b2", "a1", "b1", "a2"], lambda s: ord(s[0]) - ord("a"), 2))
+
+    numbers = [170, 45, 75, 90, 802, 24, 2, 66, 175]
+    for worth in (1, 10, 100):  # the three rounds of Step 4
+        numbers = by_key(numbers, lambda v: v // worth % 10, 10)
+        print(f"by the digit worth {worth}:", *numbers)
     print(*sort_words(["tea", "to", "a", "ten", "team", "i", "in"]))
 
     x, values = 1, []
     for _ in range(50_000):
-        x = x * 48271 % 2147483647
+        x = x * 48271 % 2147483647  # looks random, and is the same every time
         values.append(x)
-    assert radix_sort(values) == sorted(values)
-    print("50000 random numbers: right, in 4 rounds")
+    for base in (10, 256):
+        in_order, rounds = radix_sort(values, base)
+        assert in_order == sorted(values)
+        print(f"50000 random numbers in base {base}: right, in {rounds} rounds")
 ```
 
 </div>
@@ -489,58 +546,64 @@ fn by_key<T: Copy>(items: &[T], keys: usize, key: impl Fn(T) -> usize) -> Vec<T>
     out
 }
 
-fn radix_sort(values: &[u32]) -> Vec<u32> {
+/// For whole numbers from 0 on. Also says how many rounds it took.
+fn radix_sort(values: &[usize], base: usize) -> (Vec<usize>, usize) {
     let mut values = values.to_vec();
     let largest = values.iter().copied().max().unwrap_or(0);
-    for shift in [0, 8, 16, 24] {
-        // eight bits at a time are one digit
-        if largest >> shift > 0 {
-            values = by_key(&values, 256, |v| (v >> shift & 255) as usize);
+    let (mut worth, mut rounds) = (1, 0); // what the digit is worth: 1, 10, 100 in base 10
+    while largest > 0 {
+        values = by_key(&values, base, |v| v / worth % base);
+        rounds += 1;
+        if largest / worth < base {
+            break; // that was the first digit of the largest number
         }
+        worth *= base;
     }
-    values
+    (values, rounds)
 }
 
 /// Words made of a to z, of any length. A missing letter counts as 0.
 fn sort_words<'a>(words: &[&'a str]) -> Vec<&'a str> {
+    // a is 1, and z is 26
+    let letter = |word: &str, i| word.as_bytes().get(i).map_or(0, |&b| b as usize - 96);
     let longest = words.iter().map(|word| word.len()).max().unwrap_or(0);
     let mut words = words.to_vec();
     for i in (0..longest).rev() {
-        words = by_key(&words, 27, |w| {
-            w.as_bytes().get(i).map_or(0, |&b| b as usize - 96)
-        });
+        words = by_key(&words, 27, |word| letter(word, i)); // the last letter first
     }
     words
 }
 
+fn show(list: &[usize]) -> String {
+    let words: Vec<_> = list.iter().map(usize::to_string).collect();
+    words.join(" ")
+}
+
 fn main() {
-    let show = |list: Vec<u32>| {
-        list.iter()
-            .map(u32::to_string)
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
-    println!("{}", show(by_key(&[4, 1, 3, 4, 0, 1], 5, |v| v as usize)));
+    println!("{}", show(&by_key(&[4, 1, 3, 4, 0, 1], 5, |v| v)));
     let first = |s: &str| (s.as_bytes()[0] - b'a') as usize;
     println!("{}", by_key(&["b2", "a1", "b1", "a2"], 2, first).join(" "));
-    println!(
-        "{}",
-        show(radix_sort(&[170, 45, 75, 90, 802, 24, 2, 66, 175]))
-    );
-    println!(
-        "{}",
-        sort_words(&["tea", "to", "a", "ten", "team", "i", "in"]).join(" ")
-    );
 
-    let (mut x, mut values) = (1u64, Vec::new());
+    let mut numbers = vec![170, 45, 75, 90, 802, 24, 2, 66, 175];
+    for worth in [1, 10, 100] {
+        numbers = by_key(&numbers, 10, |v| v / worth % 10); // the three rounds of Step 4
+        println!("by the digit worth {worth}: {}", show(&numbers));
+    }
+    let words = ["tea", "to", "a", "ten", "team", "i", "in"];
+    println!("{}", sort_words(&words).join(" "));
+
+    let (mut x, mut values) = (1, Vec::new());
     for _ in 0..50_000 {
-        x = x * 48271 % 2147483647;
-        values.push(x as u32);
+        x = x * 48271 % 2147483647; // looks random, and is the same every time
+        values.push(x);
     }
     let mut expected = values.clone();
     expected.sort();
-    assert_eq!(radix_sort(&values), expected);
-    println!("50000 random numbers: right, in 4 rounds");
+    for base in [10, 256] {
+        let (in_order, rounds) = radix_sort(&values, base);
+        assert_eq!(in_order, expected);
+        println!("50000 random numbers in base {base}: right, in {rounds} rounds");
+    }
 }
 ```
 
@@ -576,19 +639,22 @@ func byKey[T any](items []T, keys int, key func(T) int) []T {
 	return out
 }
 
-
-// radixSort is for whole numbers from 0 on.
-func radixSort(values []int) []int {
-	if len(values) == 0 {
-		return values
+// radixSort is for whole numbers from 0 on. Also says how many rounds it took.
+func radixSort(values []int, base int) ([]int, int) {
+	largest, rounds := 0, 0
+	for _, v := range values {
+		largest = max(largest, v)
 	}
-	largest := slices.Max(values)
-	for shift := 0; largest>>shift > 0; shift += 8 { // eight bits at a time are one digit
-		values = byKey(values, 256, func(v int) int { return v >> shift & 255 })
+	// what the digit is worth: 1, 10, 100 and so on in base 10
+	for worth := 1; largest > 0; worth *= base {
+		values = byKey(values, base, func(v int) int { return v / worth % base })
+		rounds++
+		if largest/worth < base {
+			break // that was the first digit of the largest number
+		}
 	}
-	return values
+	return values, rounds
 }
-
 
 // sortWords: words made of a to z, of any length. A missing letter counts as 0.
 func sortWords(words []string) []string {
@@ -596,38 +662,45 @@ func sortWords(words []string) []string {
 	for _, word := range words {
 		longest = max(longest, len(word))
 	}
-	for i := longest - 1; i >= 0; i-- {
+	for i := longest - 1; i >= 0; i-- { // the last letter first
 		words = byKey(words, 27, func(word string) int {
 			if i >= len(word) {
 				return 0
 			}
-			return int(word[i]) - 96
+			return int(word[i]) - 96 // a is 1, and z is 26
 		})
 	}
 	return words
 }
 
+func show(list any) string { return strings.Trim(fmt.Sprint(list), "[]") }
 
 func main() {
-	show := func(list any) string { return strings.Trim(fmt.Sprint(list), "[]") }
 	fmt.Println(show(byKey([]int{4, 1, 3, 4, 0, 1}, 5, func(v int) int { return v })))
 	first := func(s string) int { return int(s[0] - 'a') }
 	fmt.Println(show(byKey([]string{"b2", "a1", "b1", "a2"}, 2, first)))
-	fmt.Println(show(radixSort([]int{170, 45, 75, 90, 802, 24, 2, 66, 175})))
+
+	numbers := []int{170, 45, 75, 90, 802, 24, 2, 66, 175}
+	for _, worth := range []int{1, 10, 100} { // the three rounds of Step 4
+		numbers = byKey(numbers, 10, func(v int) int { return v / worth % 10 })
+		fmt.Printf("by the digit worth %d: %s\n", worth, show(numbers))
+	}
 	fmt.Println(show(sortWords([]string{"tea", "to", "a", "ten", "team", "i", "in"})))
 
 	x := 1
 	var values []int
 	for range 50_000 {
-		x = x * 48271 % 2147483647
+		x = x * 48271 % 2147483647 // looks random, and is the same every time
 		values = append(values, x)
 	}
-	sorted := radixSort(values)
-	slices.Sort(values)
-	if !slices.Equal(sorted, values) {
-		panic("not sorted")
+	expected := slices.Sorted(slices.Values(values))
+	for _, base := range []int{10, 256} {
+		inOrder, rounds := radixSort(values, base)
+		if !slices.Equal(inOrder, expected) {
+			panic("not sorted")
+		}
+		fmt.Printf("50000 random numbers in base %d: right, in %d rounds\n", base, rounds)
 	}
-	fmt.Println("50000 random numbers: right, in 4 rounds")
 }
 ```
 
@@ -940,6 +1013,18 @@ You can use the same trick with any stable sort, and without counting anything: 
 | Ranks while values change | [Fenwick tree](/data-structures/trees/fenwick-tree/) | Counting anew each time is wasteful. |
 | Many words with common beginnings | [Trie](/data-structures/trees/trie/) | Reads every beginning only once. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "by age", "by grade", "points from 0 to 100" | Few different values, however many items. |
+| "how many have each value?" | Count, and do not compare. |
+| "a hundred million numbers with nine digits" | Each digit is one pass. |
+
+**Change one sentence.** "Sort a million people by *age*." There are about 120 boxes, so count. "Sort them by *income*, to the cent." There would be millions of boxes for a million people, most of them empty. Call `sort`.
+
+**The question that decides.** Could I prepare a box for *every possible* value? Then nobody has to be compared.
+
 ## Check yourself
 
 <details class="check">
@@ -969,12 +1054,14 @@ You can use the same trick with any stable sort, and without counting anything: 
 
 ## Practice
 
-1. **Is it an anagram?** Do two words have the same letters?
-2. **Half have more.** In a list of publications with their numbers of citations, find the largest `h` such that `h` of them have at least `h` citations. In one pass, without sorting.
-3. **Negative numbers.** Make `radix_sort` work for them.
-4. **Sort by how often** a letter occurs in a text, the most frequent first.
-5. **First digit first.** Write the version from Step 3, with a call for each box. When can it stop early?
-6. **The largest gap.** Find the largest distance between two neighbours in the sorted order, in `O(n)`.
+The expected results are in brackets.
+
+1. **Is it an anagram?** Do two words have the same letters? (`listen` and `silent` do. `aab` and `abb` do not)
+2. **As many papers as citations.** In a list of publications with their numbers of citations, find the largest `h` such that `h` of them have at least `h` citations. In one pass, without sorting. (For `3 0 6 1 5` it is 3, and for `10 10` it is 2)
+3. **Negative numbers.** Make `radix_sort` work for them. (`5 -3 12 -40 0` becomes `-40 -3 0 5 12`)
+4. **Sort by how often** a letter occurs in a text, the most frequent first. (`mississippi` gives i 4, s 4, p 2, m 1. With equal counts, the alphabet decides.)
+5. **First digit first.** Write the version from Step 3, with a call for each box. When can it stop early? (For `banana band ant bandana ant be`, it reads 21 letters. There are 25.)
+6. **The largest gap.** Find the largest distance between two neighbours in the sorted order, in `O(n)`. (For `3 6 9 1` it is 3, and for `1 10000000` it is 9,999,999)
 
 <details class="check">
 <summary>Hints</summary>
@@ -982,6 +1069,103 @@ You can use the same trick with any stable sort, and without counting anything: 
 <p><strong>2.</strong> More than <code>n</code> citations count as <code>n</code>. Then go through the counters from the top and add up.</p>
 <p><strong>3.</strong> Add a number to all of them so that none is negative, and subtract it at the end.</p>
 <p><strong>4.</strong> Count the letters. Then use the counts as keys. No count is larger than the length of the text.</p>
-<p><strong>5.</strong> A box with one number or none is finished. For words, that means it only reads as many letters as are needed to tell them apart.</p>
-<p><strong>6.</strong> Make <code>n − 1</code> boxes of the same width between the smallest and the largest. The largest gap is never inside a box, so it is enough to know the smallest and largest value of each.</p>
+<p><strong>5.</strong> A box with one item or none is finished. For words, that means it only reads as many letters as are needed to tell them apart. A box is also finished when no letters are left. Otherwise two equal words would go on for ever.</p>
+<p><strong>6.</strong> <code>radix_sort</code>, and then one look at all neighbours. There is also a way without sorting. The <code>n − 1</code> gaps add up to the largest value minus the smallest, so the largest gap is at least the average one. Make boxes of exactly that width. Two values in the same box are closer together than that. So the largest gap always leads from one box to the next one that is not empty, and it is enough to know the smallest and the largest value of each box. Give the largest value of all a box of its own.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def anagram(a: str, b: str) -> bool:  # 1. one counts up, the other counts down
+    count = [0] * 26
+    for word, step in ((a, 1), (b, -1)):
+        for letter in word:
+            count[ord(letter) - ord("a")] += step
+    return not any(count)
+
+
+def h_index(citations: list[int]) -> int:  # 2. from the top
+    n = len(citations)
+    count = [0] * (n + 1)
+    for c in citations:
+        count[min(c, n)] += 1
+    papers = 0
+    for h in range(n, -1, -1):
+        papers += count[h]  # so many have at least h
+        if papers >= h:
+            return h
+    return 0
+
+
+def sort_any(values: list[int]) -> list[int]:  # 3. push all of them above zero
+    lowest = min(values, default=0)
+    values, _ = radix_sort([value - lowest for value in values], 256)
+    return [value + lowest for value in values]
+
+
+# 4. sort twice, and stably
+def by_frequency(text: str) -> list[tuple[str, int]]:
+    count: dict[str, int] = {}
+    for letter in text:
+        count[letter] = count.get(letter, 0) + 1
+    letters = by_key(list(count), lambda letter: ord(letter), 256)
+    most = len(text)
+    letters = by_key(letters, lambda letter: most - count[letter], most + 1)
+    return [(letter, count[letter]) for letter in letters]
+
+
+reads = 0
+
+
+def first_letter_first(words: list[str], i: int = 0) -> list[str]:  # 5.
+    """All of these words have the same first i letters."""
+    global reads
+    if len(words) <= 1:
+        return words  # nobody to tell apart
+    boxes: list[list[str]] = [[] for _ in range(27)]
+    for word in words:
+        if i < len(word):
+            reads += 1
+            boxes[ord(word[i]) - 96].append(word)
+        else:
+            boxes[0].append(word)  # it ends here, so it comes first
+    out = boxes[0]  # these are all equal, and finished
+    for box in boxes[1:]:
+        out += first_letter_first(box, i + 1)
+    return out
+
+
+# 6. a box as wide as the average gap
+def largest_gap(values: list[int]) -> int:
+    low, high = min(values), max(values)
+    if low == high:
+        return 0
+    width = max((high - low) // (len(values) - 1), 1)
+    boxes: dict[int, tuple[int, int]] = {}  # number -> (smallest, largest)
+    for value in values:
+        box = (value - low) // width
+        a, b = boxes.get(box, (value, value))
+        boxes[box] = min(a, value), max(b, value)
+    best, end = 0, low
+    for box in range((high - low) // width + 1):
+        if box in boxes:
+            a, b = boxes[box]
+            best, end = max(best, a - end), b
+    return best
+
+
+if __name__ == "__main__":
+    print(anagram("listen", "silent"), anagram("aab", "abb"))
+    print(h_index([3, 0, 6, 1, 5]), h_index([10, 10]))
+    print(sort_any([5, -3, 12, -40, 0]))
+    print(by_frequency("mississippi"))
+    words = "banana band ant bandana ant be".split()
+    print(first_letter_first(words), "with", reads, "letters")
+    print(largest_gap([3, 6, 9, 1]), largest_gap([1, 10_000_000]))
+```
+
 </details>

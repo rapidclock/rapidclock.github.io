@@ -91,6 +91,7 @@ It still is an exponential method. With pruning, the tree is much smaller, but i
 
 - **"Undoing is a formality."** It is where most mistakes are. *Everything* that was changed has to be changed back: the list, the sets, the counters.
 - **"I found a solution, so I store the list."** Then you store a reference to a list that is changed a moment later. In the end, all solutions are empty. Store a **copy**.
+- **"Equal items need no special care."** From `a a b`, you get `ab` twice: once with the first `a`, and once with the second. The remedy: sort the items. And if you leave one out, leave out all equal ones behind it as well.
 - **"Checking at the end is enough."** Then it is a complete search. Check at each step.
 - **"Recursion is slow."** The recursion is not the problem. The number of nodes is.
 - **"If it takes too long, I need a faster language."** That gives a factor of 50. Better pruning can give a factor of a million.
@@ -202,7 +203,20 @@ func allSelections(items []string) (found []string) {
 </div>
 </div>
 
-First with the item, then without it. In between, it is taken out again. Say aloud what `taken` contains at each moment, for two items. After that, you have understood backtracking.
+First with the item, then without it. In between, it is taken out again.
+
+A function that calls itself is easiest to read by its [promise](/data-structures/foundations/recursion/). This one says: **`decide(i)` goes through all choices from item `i` on, and leaves `taken` exactly as it found it.** The first half does the work. The second half is why there is a `pop`. All calls share one single list. So whoever puts something in has to take it out again.
+
+Before you go on, say what `taken` contains at each moment for the two items `a` and `b`. Then compare:
+
+```text
+decide(0) with a             taken: a
+    decide(1) with b         taken: a b       found: ab
+    decide(1) without b      taken: a         found: a
+decide(0) without a          taken: nothing
+    decide(1) with b         taken: b         found: b
+    decide(1) without b      taken: nothing   found: nothing
+```
 
 ### Build 2: Queens
 
@@ -311,7 +325,100 @@ The function says *whether* it worked. As soon as one says yes, all the others a
 
 Two queens stand on a diagonal if they are as many columns apart as rows. That is all the geometry there is.
 
-### Build 3: Count all of them, with bits
+### Build 3: The best one
+
+There are 700 megabytes free on a memory stick. Which of the files with 320, 290, 270, 210, 180 and 130 megabytes fill it best? Now neither the first solution nor all of them are wanted, but the **best**. So never stop, and always remember the best one so far:
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def fill_best(sizes: list[int], space: int) -> list[int]:
+    """Which of these files fill the space best?"""
+    best: list[int] = []
+
+    def decide(i: int, taken: list[int]) -> None:
+        nonlocal best
+        if sum(taken) > sum(best):
+            best = taken  # better than everything so far
+        if sum(taken) + sum(sizes[i:]) <= sum(best):
+            return  # even with all the rest, it would not get any better
+        if sum(taken) + sizes[i] <= space:
+            decide(i + 1, taken + [sizes[i]])  # with it: a new list
+        decide(i + 1, taken)  # without it: the old list, which nobody has changed
+
+    decide(0, [])
+    return best
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Which of these files fill the space best?
+fn fill_best(sizes: &[u32], space: u32) -> Vec<u32> {
+    fn decide(rest: &[u32], taken: Vec<u32>, space: u32, best: &mut Vec<u32>) {
+        let used: u32 = taken.iter().sum();
+        if used > best.iter().sum() {
+            *best = taken.clone(); // better than everything so far
+        }
+        if used + rest.iter().sum::<u32>() <= best.iter().sum() {
+            return; // even with all the rest, it would not get any better
+        }
+        if used + rest[0] <= space {
+            let with_it = [&taken[..], &rest[..1]].concat(); // with it: a new list
+            decide(&rest[1..], with_it, space, best);
+        }
+        decide(&rest[1..], taken, space, best); // without it: the old list, unchanged
+    }
+    let mut best = Vec::new();
+    decide(sizes, Vec::new(), space, &mut best);
+    best
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func sum(list []int) (total int) {
+	for _, value := range list {
+		total += value
+	}
+	return total
+}
+
+// fillBest: which of these files fill the space best?
+func fillBest(sizes []int, space int) (best []int) {
+	var decide func(i int, taken []int)
+	decide = func(i int, taken []int) {
+		if sum(taken) > sum(best) {
+			best = taken // better than everything so far
+		}
+		if sum(taken)+sum(sizes[i:]) <= sum(best) {
+			return // even with all the rest, it would not get any better
+		}
+		if sum(taken)+sizes[i] <= space {
+			decide(i+1, slices.Concat(taken, sizes[i:i+1])) // with it: a new list
+		}
+		decide(i+1, taken) // without it: the old list, which nobody has changed
+	}
+	decide(0, nil)
+	return best
+}
+```
+
+</div>
+</div>
+
+Two things are new here:
+
+- **The best so far helps you to turn back.** If even all the rest cannot beat it, this branch is not worth anything any more. The earlier you find a good solution, the more you save.
+- **Nothing is undone.** `taken + [sizes[i]]` is a *new* list. It is handed down, and the old one stays as it is. What nobody has changed does not have to be changed back. That is the safest way, as long as copying is cheap.
+
+### Build 4: Count all of them, with bits
+
+(You can skip this one if you have not read about [binary numbers](/data-structures/foundations/binary-numbers/) yet. The page does not need it any more.)
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -396,7 +503,7 @@ func countQueens(size int) (ways, placed int) {
 
 Instead of looking at all earlier queens, remember which columns are attacked, as one [bitset](/data-structures/hashing/bitset/) each for columns and for both kinds of diagonals. In the next row, the diagonals have moved by one place. So shift them.
 
-Did you notice that nothing is undone here? The numbers are handed down as **new** values. What is not changed does not have to be changed back. That is the safest way, as long as copying is cheap.
+Nothing is undone here either. The numbers are handed down as new values, and copying a number costs nothing. In Build 2, you can do the same with `columns`. Try it.
 
 ### Check it
 
@@ -408,6 +515,7 @@ print(*all_selections(["a", "b", "c"]))
 for size in (3, 4, 8):
     columns = place_queens(size)
     print(f"{size} queens:", *(columns if columns else ["not possible"]))
+print("700 megabytes:", *fill_best([320, 290, 270, 210, 180, 130], 700))
 for size in (4, 8, 10):
     ways, placed = count_queens(size)
     print(f"size {size}: {ways} ways, {placed} queens placed, not {size**size}")
@@ -428,6 +536,9 @@ for size in [3, 4, 8] {
     });
     println!("{size} queens: {columns}");
 }
+let files = fill_best(&[320, 290, 270, 210, 180, 130], 700);
+let files: Vec<String> = files.iter().map(u32::to_string).collect();
+println!("700 megabytes: {}", files.join(" "));
 for size in [4u32, 8, 10] {
     let (ways, placed) = count_queens(size);
     println!(
@@ -449,6 +560,8 @@ for _, size := range []int{3, 4, 8} {
 	}
 	fmt.Printf("%d queens: %s\n", size, columns)
 }
+files := fillBest([]int{320, 290, 270, 210, 180, 130}, 700)
+fmt.Println("700 megabytes:", strings.Trim(fmt.Sprint(files), "[]"))
 for _, size := range []int{4, 8, 10} {
 	ways, placed := countQueens(size)
 	all := int(math.Pow(float64(size), float64(size)))
@@ -464,6 +577,7 @@ abc ab ac a bc b c nothing
 3 queens: not possible
 4 queens: 1 3 0 2
 8 queens: 0 4 7 5 2 6 1 3
+700 megabytes: 290 270 130
 size 4: 2 ways, 16 queens placed, not 256
 size 8: 92 ways, 2056 queens placed, not 16777216
 size 10: 724 ways, 35538 queens placed, not 10000000000
@@ -532,6 +646,24 @@ def place_queens(size: int) -> list[int] | None:
     return columns if place() else None
 
 
+def fill_best(sizes: list[int], space: int) -> list[int]:
+    """Which of these files fill the space best?"""
+    best: list[int] = []
+
+    def decide(i: int, taken: list[int]) -> None:
+        nonlocal best
+        if sum(taken) > sum(best):
+            best = taken  # better than everything so far
+        if sum(taken) + sum(sizes[i:]) <= sum(best):
+            return  # even with all the rest, it would not get any better
+        if sum(taken) + sizes[i] <= space:
+            decide(i + 1, taken + [sizes[i]])  # with it: a new list
+        decide(i + 1, taken)  # without it: the old list, which nobody has changed
+
+    decide(0, [])
+    return best
+
+
 def count_queens(size: int) -> tuple[int, int]:
     """In how many ways is it possible? And how many queens were placed to find out?"""
     everything = (1 << size) - 1
@@ -556,6 +688,7 @@ if __name__ == "__main__":
     for size in (3, 4, 8):
         columns = place_queens(size)
         print(f"{size} queens:", *(columns if columns else ["not possible"]))
+    print("700 megabytes:", *fill_best([320, 290, 270, 210, 180, 130], 700))
     for size in (4, 8, 10):
         ways, placed = count_queens(size)
         print(f"size {size}: {ways} ways, {placed} queens placed, not {size**size}")
@@ -616,6 +749,27 @@ fn place_queens(size: usize) -> Option<Vec<usize>> {
     place(&mut columns, size).then_some(columns)
 }
 
+/// Which of these files fill the space best?
+fn fill_best(sizes: &[u32], space: u32) -> Vec<u32> {
+    fn decide(rest: &[u32], taken: Vec<u32>, space: u32, best: &mut Vec<u32>) {
+        let used: u32 = taken.iter().sum();
+        if used > best.iter().sum() {
+            *best = taken.clone(); // better than everything so far
+        }
+        if used + rest.iter().sum::<u32>() <= best.iter().sum() {
+            return; // even with all the rest, it would not get any better
+        }
+        if used + rest[0] <= space {
+            let with_it = [&taken[..], &rest[..1]].concat(); // with it: a new list
+            decide(&rest[1..], with_it, space, best);
+        }
+        decide(&rest[1..], taken, space, best); // without it: the old list, unchanged
+    }
+    let mut best = Vec::new();
+    decide(sizes, Vec::new(), space, &mut best);
+    best
+}
+
 /// In how many ways is it possible? And how many queens were placed to find out?
 fn count_queens(size: u32) -> (u32, u32) {
     fn place(everything: u32, columns: u32, left: u32, right: u32) -> (u32, u32) {
@@ -652,6 +806,9 @@ fn main() {
         });
         println!("{size} queens: {columns}");
     }
+    let files = fill_best(&[320, 290, 270, 210, 180, 130], 700);
+    let files: Vec<String> = files.iter().map(u32::to_string).collect();
+    println!("700 megabytes: {}", files.join(" "));
     for size in [4u32, 8, 10] {
         let (ways, placed) = count_queens(size);
         println!(
@@ -671,6 +828,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -695,7 +853,6 @@ func allSelections(items []string) (found []string) {
 	decide(0)
 	return found
 }
-
 
 func isFree(columns []int, column int) bool {
 	for r, c := range columns {
@@ -730,6 +887,31 @@ func placeQueens(size int) []int {
 	return columns // empty if it is not possible
 }
 
+func sum(list []int) (total int) {
+	for _, value := range list {
+		total += value
+	}
+	return total
+}
+
+// fillBest: which of these files fill the space best?
+func fillBest(sizes []int, space int) (best []int) {
+	var decide func(i int, taken []int)
+	decide = func(i int, taken []int) {
+		if sum(taken) > sum(best) {
+			best = taken // better than everything so far
+		}
+		if sum(taken)+sum(sizes[i:]) <= sum(best) {
+			return // even with all the rest, it would not get any better
+		}
+		if sum(taken)+sizes[i] <= space {
+			decide(i+1, slices.Concat(taken, sizes[i:i+1])) // with it: a new list
+		}
+		decide(i+1, taken) // without it: the old list, which nobody has changed
+	}
+	decide(0, nil)
+	return best
+}
 
 // countQueens: in how many ways is it possible? And how many queens were placed to find out?
 func countQueens(size int) (ways, placed int) {
@@ -752,7 +934,6 @@ func countQueens(size int) (ways, placed int) {
 	return ways, placed
 }
 
-
 func main() {
 	fmt.Println(strings.Join(allSelections([]string{"a", "b", "c"}), " "))
 	for _, size := range []int{3, 4, 8} {
@@ -762,6 +943,8 @@ func main() {
 		}
 		fmt.Printf("%d queens: %s\n", size, columns)
 	}
+	files := fillBest([]int{320, 290, 270, 210, 180, 130}, 700)
+	fmt.Println("700 megabytes:", strings.Trim(fmt.Sprint(files), "[]"))
 	for _, size := range []int{4, 8, 10} {
 		ways, placed := countQueens(size)
 		all := int(math.Pow(float64(size), float64(size)))
@@ -894,9 +1077,8 @@ impl Sudoku {
 
     fn candidates(&self, cell: usize) -> Vec<usize> {
         let [row, column, square] = groups(cell);
-        let is_used = |d: usize| {
-            self.used[0][row][d] || self.used[1][column][d] || self.used[2][square][d]
-        };
+        let is_used =
+            |d: usize| self.used[0][row][d] || self.used[1][column][d] || self.used[2][square][d];
         (1..10).filter(|&d| !is_used(d)).collect()
     }
 
@@ -1063,7 +1245,7 @@ For the second one, compute beforehand how much the rest is worth: these are [pr
 def which_invoices(amounts: list[int], total: int, careful: bool) -> tuple[list[int], int]:
     """Which of them add up to exactly this total? Also counts the decisions."""
     amounts = sorted(amounts, reverse=True)
-    rest = [0]  # rest[-1 - i] is the sum of all amounts from i on
+    rest = [0]  # add up from the back. Turned round, rest[i] is the sum of all amounts from i on
     for amount in reversed(amounts):
         rest.append(rest[-1] + amount)
     rest.reverse()
@@ -1248,7 +1430,8 @@ It also helps to begin with the large amounts. They decide more.
 
 - A row of decisions with strict rules.
 - You can tell early that something cannot work.
-- Small sizes, or you need only *one* solution.
+- Small sizes: up to about 20 items for "take it or leave it", and up to about 10 for orders. With good pruning, much more is possible.
+- You need only *one* solution.
 - You want to be certain that there is none.
 
 </div>
@@ -1277,6 +1460,18 @@ It also helps to begin with the large amounts. They decide more.
 | The best choice is always clear | [Greedy](/algorithms/greedy/) | No going back needed. |
 | The *shortest* solution | [Breadth-first search](/algorithms/graph/traversals-bfs-dfs/) | Finds the closest one first. |
 | Large plans with many rules | A solver | Far better pruning than you can write yourself. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "*all* ways to …", "every possible order" | You have to list them, so you have to walk all of them. |
+| "fill in the rest, so that all rules are kept" | One decision after the other, with rules. |
+| "is there any at all?", with at most 20 things | Try it out, and turn back early. |
+
+**Change one sentence.** "*Print* all ways to pay 10 euros." Backtracking. "*How many* ways are there to pay 10 euros?" Nobody wants to see them, so you do not have to walk them one by one. The same rest comes up again and again, and that is [dynamic programming](/algorithms/dynamic-programming/counting-chance-games/).
+
+**The question that decides.** Can I see early that a beginning leads nowhere? The earlier, the better. If you only see it at the very end, you have to try everything.
 
 ## Check yourself
 
@@ -1307,12 +1502,15 @@ It also helps to begin with the large amounts. They decide more.
 
 ## Practice
 
-1. **All orders** of a list, without the library.
-2. **All ways to set `n` pairs of brackets** correctly: for 2, `(())` and `()()`.
-3. **Letters on a phone.** On old phones, 2 stands for `abc`, 3 for `def`. Which words can 4-3-5-5-6 be?
-4. **A word in a grid.** Can you find it by going from letter to letter, without using one twice?
-5. **Colour a map** with four colours, so that neighbours are different.
-6. **Fair teams.** Divide 20 people into two groups with nearly the same total weight.
+The expected results are in brackets.
+
+1. **All orders** of a list with different items, without the library. (For `abc` there are 6, and for `abcd` 24)
+2. **All ways to set `n` pairs of brackets** correctly: for 2, `(())` and `()()`. (There are 5 for 3 pairs, and 14 for 4)
+3. **Letters on a phone.** On old phones, 2 stands for `abc`, 3 for `def`, 4 for `ghi`, 5 for `jkl`, and 6 for `mno`. Print all rows of letters that 4-3-5-5-6 can be. (There are 243, and one of them is a well-known word.)
+4. **A word in a grid.** Can you find it by going from letter to letter, up, down, left or right, without using one twice? (In the rows `tap`, `oce` and `nst`: `taco` yes, `coc` no)
+5. **Colour a map** with four colours, so that neighbours are different. (One country lies in the middle, and five others lie around it in a ring. Each of these has the middle and two others as neighbours. With four colours it works, with three it does not.)
+6. **Fair teams.** Divide 20 people into two groups, so that the total weights are as close to each other as possible. (For `4 7 1 9 6 8`, the totals are 17 and 18. For the 20 weights 50, 53, 56 and so on up to 107, they are equal.)
+7. **Twice the same.** All selections of `a a b`, but each one only once. (6: `aab aa ab a b` and nothing)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1321,5 +1519,155 @@ It also helps to begin with the large amounts. They decide more.
 <p><strong>3.</strong> Three possibilities for each place. With a <a href="/data-structures/trees/trie/">trie</a> of all words, you notice early that no word begins like that.</p>
 <p><strong>4.</strong> Mark the field while you are on the path, and remove the mark when going back.</p>
 <p><strong>5.</strong> Next is always the country with the fewest colours left.</p>
-<p><strong>6.</strong> Fix the first person in group one, since otherwise you find everything twice. For more people, use dynamic programming over the weight.</p>
+<p><strong>6.</strong> Take or leave, with "the best so far" as in Build 3. The best is the one whose weight is closest to one half of all. Put the first person into group one, since otherwise you find everything twice. For many more people, use dynamic programming over the weight.</p>
+<p><strong>7.</strong> Sort, and use Build 1. Before you go on <em>without</em> an item, skip all items that are equal to it.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def all_orders(items: str) -> list[str]:  # 1. who comes next?
+    found, row, used = [], [], [False] * len(items)
+
+    def place() -> None:
+        if len(row) == len(items):
+            found.append("".join(row))
+            return
+        for i, item in enumerate(items):
+            if not used[i]:
+                used[i] = True
+                row.append(item)
+                place()
+                row.pop()
+                used[i] = False
+
+    place()
+    return found
+
+
+def brackets(pairs: int) -> list[str]:  # 2. two rules
+    found = []
+
+    def go_on(text: str, opened: int, closed: int) -> None:
+        if len(text) == 2 * pairs:
+            found.append(text)
+            return
+        if opened < pairs:
+            go_on(text + "(", opened + 1, closed)
+        if closed < opened:
+            go_on(text + ")", opened, closed + 1)
+
+    go_on("", 0, 0)
+    return found
+
+
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno"}
+
+
+def phone(number: str) -> list[str]:  # 3. one decision for each digit
+    if number == "":
+        return [""]
+    rest = phone(number[1:])
+    return [letter + end for letter in KEYS[number[0]] for end in rest]
+
+
+def in_grid(grid: list[str], word: str) -> bool:  # 4. mark, go on, unmark
+    used = set()
+
+    def step(y: int, x: int, i: int) -> bool:
+        if i == len(word):
+            return True
+        if not (0 <= y < len(grid) and 0 <= x < len(grid[0])):
+            return False
+        if (y, x) in used or grid[y][x] != word[i]:
+            return False
+        used.add((y, x))
+        around = ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+        found = any(step(b, a, i + 1) for b, a in around)
+        used.remove((y, x))
+        return found
+
+    fields = [(y, x) for y in range(len(grid)) for x in range(len(grid[0]))]
+    return any(step(y, x, 0) for y, x in fields)
+
+
+# 5.
+def colour(borders: dict[str, str], colours: int) -> dict[str, int] | None:
+    chosen: dict[str, int] = {}
+
+    def free(country: str) -> list[int]:
+        taken = {chosen.get(other) for other in borders[country]}
+        return [c for c in range(colours) if c not in taken]
+
+    def paint() -> bool:
+        waiting = [country for country in borders if country not in chosen]
+        if not waiting:
+            return True
+        # the hardest one next
+        country = min(waiting, key=lambda c: len(free(c)))
+        for c in free(country):
+            chosen[country] = c
+            if paint():
+                return True
+            del chosen[country]
+        return False
+
+    return chosen if paint() else None
+
+
+def teams(weights: list[int]) -> tuple[int, int]:  # 6. close to one half
+    total, best = sum(weights), 0
+
+    def decide(i: int, taken: int) -> None:
+        nonlocal best
+        if 2 * taken > total or best == total // 2:
+            return  # too heavy already, or it cannot get any better
+        best = max(best, taken)
+        if i < len(weights):
+            decide(i + 1, taken + weights[i])
+            decide(i + 1, taken)
+
+    decide(0, 0)
+    return best, total - best
+
+
+def different_selections(items: str) -> list[str]:  # 7. skip the equal ones
+    items, found = "".join(sorted(items)), []
+
+    def decide(i: int, taken: str) -> None:
+        if i == len(items):
+            found.append(taken or "nothing")
+            return
+        decide(i + 1, taken + items[i])
+        after = i
+        while after < len(items) and items[after] == items[i]:
+            after += 1
+        decide(after, taken)  # without this one, and without its copies
+
+    decide(0, "")
+    return found
+
+
+if __name__ == "__main__":
+    print(all_orders("abc"), len(all_orders("abcd")))
+    print(brackets(2), len(brackets(3)), len(brackets(4)))
+    words = phone("43556")
+    print(len(words), "hello" in words)
+    grid = ["tap", "oce", "nst"]
+    print(in_grid(grid, "taco"), in_grid(grid, "coc"))
+    ring = {"M": "ABCDE", "A": "MBE", "B": "MAC"}
+    ring |= {"C": "MBD", "D": "MCE", "E": "MDA"}
+    print(colour(ring, 4), colour(ring, 3))
+    print(teams([4, 7, 1, 9, 6, 8]), teams(list(range(50, 108, 3))))
+    print(different_selections("aab"))
+```
+
+In exercise 6, `decide` stops as soon as one group is heavier than one half. That group could just as well be the other one. So nothing is lost, and there is no need to put the first person anywhere.
+
+In exercise 7, think of the copies of `a` as “how many of them do I take?”. `aab` with the first `a` and without the second is the same selection as the other way round. So whoever leaves out one `a` must leave out all that are still to come.
+
 </details>

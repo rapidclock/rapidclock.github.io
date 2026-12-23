@@ -6,25 +6,28 @@ const W = 720;
 const N = 12;
 const SIZE = 40;
 const GAP = 6;
-const X0 = 132;
+const X0 = 118;
 
 const x = (bit) => X0 + (N - 1 - bit) * (SIZE + GAP) + SIZE / 2;
 const has = (word, bit) => (word >> bit) & 1;
 const members = (word) => Array.from({ length: N }, (_, i) => i).filter((i) => has(word, i));
 const list = (word) => members(word).join(", ") || "nothing";
+// The number that a row of bits stands for, as a sum: "2 + 8 + 16 = 26".
+const asNumber = (word) => (members(word).length > 1 ? `${members(word).map((bit) => 1 << bit).join(" + ")} = ${word}` : String(word));
 
-function row(id, y, label, word, states = {}) {
+function row(id, y, label, word, states = {}, note = undefined) {
   const prims = [{ k: "text", id: `${id}-label`, x: 18, y, text: label, anchor: "start" }];
   for (let bit = 0; bit < N; bit++) {
     prims.push({ k: "node", id: `${id}${bit}`, shape: "rect", x: x(bit), y, w: SIZE, h: 36, label: String(has(word, bit)), state: states[bit] || (has(word, bit) ? undefined : "ghost") });
   }
+  prims.push({ k: "text", id: `${id}-value`, x: W - 8, y, text: note ?? `= ${word}`, anchor: "end", variant: "muted" });
   return prims;
 }
 
 function draw(rows) {
-  const prims = [{ k: "text", id: "pos", x: 18, y: 30, text: "number", anchor: "start", variant: "muted" }];
+  const prims = [{ k: "text", id: "pos", x: 18, y: 30, text: "place", anchor: "start", variant: "muted" }];
   for (let bit = 0; bit < N; bit++) prims.push({ k: "text", id: `p${bit}`, x: x(bit), y: 30, text: String(bit), variant: "muted" });
-  rows.forEach((r, i) => prims.push(...row(r.id, 64 + i * 58, r.label, r.word, r.states)));
+  rows.forEach((r, i) => prims.push(...row(r.id, 64 + i * 58, r.label, r.word, r.states, r.note)));
   return prims;
 }
 
@@ -81,7 +84,7 @@ export default {
       { id: "a", label: "A", word: a },
       { id: "b", label: "B", word: b },
     ];
-    rec.snap(`Each number has a place of its own, counted from the right. A holds ${list(a)}. B holds ${list(b)}.`, { code: "build", line: 2 });
+    rec.snap(`Each member has a place of its own, counted from the right. A holds ${list(a)}. Place 0 is worth 1, place 1 is worth 2, then 4, 8 and so on. So to the program, the whole row A is one number: ${asNumber(a)}.`, { code: "build", line: 2 });
     const out = op.rule(a, b) & ((1 << N) - 1);
     const states = {};
     for (const bit of members(out)) states[bit] = "new";
@@ -103,14 +106,14 @@ export default {
       const bit = Math.log2(low);
       rows = [
         { id: "a", label: "word", word, states: { [bit]: "active" } },
-        { id: "n", label: "−word", word: -word & ((1 << N) - 1) },
+        { id: "n", label: "−word", word: -word & ((1 << N) - 1), note: `= −${word}` },
         { id: "r", label: "AND", word: low, states: { [bit]: "active" } },
       ];
       rec.snap(`−word is the word with every bit flipped, plus one. The two rows agree on a single 1: the lowest one, at place ${bit}.`, { code: "walk", line: 3, panels: panels() });
       found.push(bit);
       word ^= low;
       rows = [{ id: "a", label: "word", word, states: { [bit]: "done" } }];
-      rec.snap(`Report ${bit} and switch it off. ${word ? "On to the next lowest." : "The word is 0, so that was all."}`, { code: "walk", line: 5, panels: panels() });
+      rec.snap(`Place ${bit} is worth ${low}. Report ${bit} and switch it off. ${word ? `The word is now ${word}. On to the next lowest.` : "The word is 0, so that was all."}`, { code: "walk", line: 5, panels: panels() });
     }
     return rec.frames;
   },

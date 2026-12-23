@@ -207,6 +207,16 @@ tasks in a red-black tree keyed by virtual runtime". -->
 | --- | --- | --- |
 | You need ordered iteration | [Balanced BST](/data-structures/trees/avl-tree/) | Keeps keys sorted at the same cost. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "a phrase from a real task" | What it says about the problem, without naming the method. |
+
+**Change one sentence.** A short task that fits. "One sentence that is *different*." Now another method is right, with a link.
+
+**The question that decides.** What must be true, or this method gives wrong answers?
+
 ## Check yourself
 
 <details class="check">
@@ -216,11 +226,30 @@ tasks in a red-black tree keyed by virtual runtime". -->
 
 ## Practice
 
-1. **A short name.** An exercise that needs one small change.
-2. **A harder one.** Up to about six, the last ones really hard.
+The expected results are in brackets.
+
+1. **A short name.** An exercise that needs one small change. (For `3 1 2`: 6)
+2. **A harder one.** Up to about six, the last ones really hard. (With an example, and its result.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> One sentence that points in the right direction, without the solution.</p>
 <p><strong>2.</strong> The same here.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def first_exercise() -> int:
+    ...
+
+
+if __name__ == "__main__":
+    print(first_exercise())  # the result from the exercise
+```
+
 </details>
