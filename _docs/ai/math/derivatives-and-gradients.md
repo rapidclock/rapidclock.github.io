@@ -10,7 +10,7 @@ prereqs:
 next:
   - /ai/math/gradient-descent/
   - /ai/math/gradient-of-a-layer/
-  - /ai/neural-networks/backpropagation/
+  - /ai/neural-networks/how-a-neuron-learns/
 ---
 
 ## The problem
@@ -396,7 +396,7 @@ The gradient by rule matches the gradient by nudging. The dot product of gradien
 ## Where it shows up
 
 - **Training anything.** Every learning algorithm on this track after [Linear Regression](/ai/ml/linear-regression/) computes a gradient and steps against it.
-- **Automatic differentiation** in PyTorch, JAX and TensorFlow is Steps 5 and 6 run by the framework ([Backpropagation](/ai/neural-networks/backpropagation/) builds a tiny one).
+- **Automatic differentiation** in PyTorch, JAX and TensorFlow is Steps 5 and 6 run by the framework ([Build an Autograd Engine](/ai/neural-networks/autograd/) makes a tiny one).
 - **Residual connections** in transformers are a deliberate fork: one route goes straight past the layer, with slope 1, so blame always gets through ([The Transformer](/ai/transformers/transformer-architecture/)).
 - **Sensitivity analysis and saliency maps:** "which input pixels would change the output most?" is a gradient with respect to the input.
 

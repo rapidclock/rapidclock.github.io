@@ -564,10 +564,22 @@
   - title: Neural Networks
     url: /ai/neural-networks/
     children:
+    - title: One Neuron
+      url: /ai/neural-networks/one-neuron/
     - title: Perceptron to Network
       url: /ai/neural-networks/perceptron-to-mlp/
+    - title: A Network, Forward
+      url: /ai/neural-networks/forward-pass/
+    - title: How One Neuron Learns
+      url: /ai/neural-networks/how-a-neuron-learns/
     - title: Backpropagation
       url: /ai/neural-networks/backpropagation/
+    - title: Backprop for Whole Layers
+      url: /ai/neural-networks/backpropagation-in-numpy/
+    - title: Build an Autograd Engine
+      url: /ai/neural-networks/autograd/
+    - title: Backprop Workshop
+      url: /ai/neural-networks/backpropagation-workshop/
     - title: Training in Practice
       url: /ai/neural-networks/training-in-practice/
     - title: Choosing the Layers

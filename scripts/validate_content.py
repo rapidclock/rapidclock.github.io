@@ -245,6 +245,8 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
 
     for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
         if MAIN_GUARD in frag:
+            if frag.startswith('"""'):
+                continue    # a second complete program: it stands alone, and check_examples.py runs it
             errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
         lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
         # A fragment may also be shown with a fixed indentation removed, for

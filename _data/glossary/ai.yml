@@ -377,7 +377,7 @@
   definition: "Replacing a long conversation history with a summary so an agent can keep working within its context window."
 - term: "computation graph"
   also: ["computation graphs"]
-  home: /ai/neural-networks/backpropagation/
+  home: /ai/neural-networks/autograd/
   definition: "A record of every operation that produced a result, so that gradients can be passed backward through the same steps."
 - term: "concept erasure"
   home: /ai/safety/safe-image-generation/
@@ -2087,7 +2087,7 @@
   definition: "A function a model may ask the surrounding program to run for it."
 - term: "topological order"
   also: ["topological orders"]
-  home: /ai/neural-networks/backpropagation/
+  home: /ai/neural-networks/autograd/
   definition: "An ordering of a graph's nodes in which every node comes after the nodes it depends on."
 - term: "tornado chart"
   home: /ai/monte-carlo/simulating-systems/

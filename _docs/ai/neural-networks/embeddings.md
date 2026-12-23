@@ -2,9 +2,9 @@
 title: "Embeddings"
 description: "Words are not numbers, and networks only eat numbers. Embeddings give each word a vector such that words with similar meaning are close, learned from nothing but which words appear near which."
 level: Intermediate
-time: 23 min
+time: 31 min
 prereqs:
-  - /ai/neural-networks/perceptron-to-mlp/
+  - /ai/neural-networks/backpropagation/
   - /ai/math/vectors-and-matrices/
 next:
   - /ai/neural-networks/recurrent-networks/
@@ -124,7 +124,7 @@ Each dot is one of the 25 words from the program's corpus, placed by a flat view
 
 ## Build it by hand
 
-**What you will have at the end.** Word vectors built from nothing but a few sentences, in which king lands next to queen and dog next to cat.
+**What you will have at the end.** Word vectors built from nothing but a few sentences, in which king lands next to queen. You will build them twice: by counting, and then by learning, the way word2vec does.
 
 **Before you start.** [Vectors](/ai/math/vectors/) and [Matrices](/ai/math/vectors-and-matrices/). [NumPy for this track](/ai/math/numpy/), builds 3, 4 and 6.
 
@@ -244,12 +244,130 @@ vocabulary: 25 words, each stored as 1 numbers
 
 Each word is now a single number. After scaling to length 1 that number is +1 or -1, so every word is either identical or opposite to every other and the neighbours are meaningless. Meaning needs room: several independent directions, so that king can be close to queen in one respect and close to man in another.
 
+### Now learn the vectors: word2vec
+
+Step 4 claimed that a network can learn these vectors by guessing neighbours. That method is **word2vec**. Here is its network, and it is smaller than you may expect.
+
+**One guess.** Take a word and another word. Question: are they neighbours? Multiply their two vectors together and squash the sum to a probability:
+
+```text
+z = centre · context          p = sigmoid(z)
+```
+
+Look at the shape of that. Multiply, add, bend. It is [one neuron](/ai/neural-networks/one-neuron/), with one word's vector as the inputs and the other's as the weights. So you already know how it learns. With cross-entropy as the loss, the blame on `z` is `p − truth` ([Logistic Regression](/ai/ml/logistic-regression/)). Then each side of a multiplication gets the other side times that:
+
+| Forward line | It read | Backward line |
+| --- | --- | --- |
+| `loss = cross_entropy(p, truth)`, `p = sigmoid(z)` | `z` | `d_z = p - truth` |
+| `z = centre @ context` | `centre` | `d_centre = d_z * context` |
+| | `context` | `d_context = d_z * centre` |
+
+**With numbers.** Centre `(1, 0)`, context `(0, 2)`, and they *are* neighbours. z = 0, so p = 0.5 and the blame on z is −0.5. The centre gets −0.5 × (0, 2) = (0, −1). Step against it and the centre moves *towards* the context vector. For two words that are *not* neighbours the sign flips, and they move apart. That is all of "push closer, push apart".
+
+**Why wrong pairs are needed.** If every answer were "yes", the network could win by making all vectors point the same way. So each true pair comes with a few random words, whose answer is "no". This is **negative sampling**.
+
+**Why two tables.** Each word has one vector for when it is in the centre and one for when it is the neighbour. A word is rarely its own neighbour, and with a single table it could never say so, because a vector times itself is never negative. The second table is thrown away at the end.
+
+**The lookup, backward.** Fetching a row is a layer too. Its mirror: the blame goes to the row that was fetched and to no other. In code, `centres[word] -= rate * d_centre`. That is how every embedding table learns, in every language model.
+
+**Write it yourself first.** Write `pair_step(centre, context, truth)`, returning the loss and both blames, and check it with the numbers above. Then loop over the pairs of the corpus.
+
+<details class="check" markdown="1">
+<summary>The complete program</summary>
+
+```python
+"""word2vec: learn word vectors by guessing which words are neighbours."""
+import numpy as np
+
+SENTENCES = """
+the king rules the kingdom . the queen rules the kingdom .
+the king wears a crown . the queen wears a crown .
+the man walks to work . the woman walks to work .
+the man eats bread . the woman eats bread .
+the dog chases the cat . the cat chases the mouse .
+the dog eats meat . the cat eats fish .
+the king is a man . the queen is a woman .
+the dog sleeps . the cat sleeps .
+the prince is a boy . the princess is a girl .
+the boy plays . the girl plays .
+the king has a prince . the queen has a princess .
+""".split(" .")
+FILLER = {"the", "a", "to", "is"}
+SIZE = 5                                               # numbers per word
+
+def pair_step(centre: np.ndarray, context: np.ndarray, truth: float) -> tuple[float, np.ndarray, np.ndarray]:
+    """One guess: are these two words neighbours? Loss, and the blame on both vectors."""
+    z = centre @ context
+    p = 1 / (1 + np.exp(-z))
+    loss = -np.log(p if truth else 1 - p)
+    d_z = p - truth
+    return loss, d_z * context, d_z * centre
+
+def main() -> None:
+    sentences = [[w for w in s.split() if w not in FILLER] for s in SENTENCES if s.strip()]
+    vocab = sorted({w for s in sentences for w in s})
+    index = {w: i for i, w in enumerate(vocab)}
+    pairs = [(index[s[i]], index[s[j]]) for s in sentences for i in range(len(s))
+             for j in range(max(0, i - 2), min(len(s), i + 3)) if i != j]
+
+    rng = np.random.default_rng(0)
+    centres = rng.normal(0, 0.1, (len(vocab), SIZE))   # the vectors we keep
+    contexts = rng.normal(0, 0.1, (len(vocab), SIZE))  # a second set, thrown away at the end
+
+    # The example from the page.
+    loss, d_centre, d_context = pair_step(np.array([1.0, 0.0]), np.array([0.0, 2.0]), 1)
+    print(f"by hand: loss {loss:.2f}  blame on centre {d_centre.tolist()}  on context {d_context.tolist()}")
+
+    print(f"{len(vocab)} words, {len(pairs)} true pairs")
+    for epoch in range(1, 201):
+        total = 0.0
+        for k in rng.permutation(len(pairs)):
+            word, neighbour = pairs[k]
+            tests = [(neighbour, 1.0)] + [(r, 0.0) for r in rng.integers(0, len(vocab), 3)]
+            for other, truth in tests:                 # one true neighbour, three random words
+                loss, d_centre, d_context = pair_step(centres[word], contexts[other], truth)
+                centres[word] -= 0.05 * d_centre       # only two rows move
+                contexts[other] -= 0.05 * d_context
+                total += loss
+        if epoch in (1, 20, 200):
+            print(f"epoch {epoch:3d}  loss per guess {total / (4 * len(pairs)):.3f}")
+
+    unit = centres / np.linalg.norm(centres, axis=1, keepdims=True)
+    for word in ("king", "dog", "man", "prince"):
+        scores = unit @ unit[index[word]]
+        scores[index[word]] = -1                       # a word is not its own neighbour
+        print(f"{word:6s} is closest to {vocab[int(scores.argmax())]}")
+    print(f"king~queen {unit[index['king']] @ unit[index['queen']]:.2f}   king~bread {unit[index['king']] @ unit[index['bread']]:.2f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+It prints:
+
+```text
+by hand: loss 0.69  blame on centre [-0.0, -1.0]  on context [-0.5, -0.0]
+25 words, 100 true pairs
+epoch   1  loss per guess 0.693
+epoch  20  loss per guess 0.539
+epoch 200  loss per guess 0.307
+king   is closest to queen
+dog    is closest to meat
+man    is closest to woman
+prince is closest to plays
+king~queen 0.99   king~bread 0.58
+```
+
+"king" found "queen" and "man" found "woman", from vectors that began as noise, and nobody counted anything. We ran it from six different starts, and those two came out right every time. "dog" is less lucky: only one start in six gave "cat". The others settled on a word from the same few sentences, such as "meat" or "fish". In the run above "prince" went astray in the same way. One hundred pairs are very little to learn from, and here the counting version is better, because it sees the whole table at once. The learning version earns its place at the other end of the scale: it never needs the table, and it can read text for as long as you have text.
+
 ### Take it further
 
 - Add ten sentences of your own about a new topic and check that its words cluster.
 - Empty the `FILLER` set so that "the" and "a" stay in. The neighbours do not change. Which step makes common words harmless?
 - Compute `king - man + woman` and find the nearest word. With a corpus this small it may or may not be queen; explain what would have to be true of the data for it to work.
-- Implement **word2vec**: give each word a random vector and, for each word and neighbour in the corpus, nudge the two vectors together and a few random pairs apart, by gradient descent on a logistic loss. It learns similar vectors without ever building the count table, which is what let it scale to billions of words.
+- Train the word2vec program from several seeds and compare the neighbours of "dog". Then write twenty more sentences about animals. How many does it take before "cat" wins every time?
 
 ## In code
 

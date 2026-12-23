@@ -2,8 +2,9 @@
 title: "Convolutional Networks"
 description: "Images have structure a plain network ignores: nearby pixels belong together and a cat is a cat anywhere in the frame. Convolutions build that in, and the 2012 result that used them started the deep-learning era."
 level: Intermediate
-time: 25 min
+time: 33 min
 prereqs:
+  - /ai/neural-networks/backpropagation-in-numpy/
   - /ai/neural-networks/training-in-practice/
 next:
   - /ai/images/images-as-data/
@@ -129,9 +130,9 @@ The filter's nine weights slide over the image. At each position, every weight i
 
 ## Build it by hand
 
-**What you will have at the end.** A convolution and a pooling layer written as loops, applied to an image with an edge in it, and the arithmetic that explains why vision models are built this way.
+**What you will have at the end.** A convolution and a pooling layer written as loops, applied to an image with an edge in it. Then the backward pass of the convolution, and a filter that learns to find edges without being told how.
 
-**Before you start.** [From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/). [NumPy for this track](/ai/math/numpy/), builds 2 and 5.
+**Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/), for the last part. [NumPy for this track](/ai/math/numpy/), builds 2 and 5.
 
 ### Build 1: Slide a small filter across the image
 
@@ -216,12 +217,146 @@ edge moved, response moved: [0.0, 0.0, 0.0, 0.0]
 
 The kernel now looks for brightness rising from top to bottom. This image has no such edge, so every response is zero. A filter sees only the pattern it is shaped for; a trained network learns dozens of different ones per layer.
 
+### Now learn the filter
+
+So far you typed the nine weights. A network has to find them, so blame must reach the filter. You already have all it takes.
+
+**On paper.** One row of three pixels, `0 1 3`, and a filter of two weights, `1 2`. It fits in two places:
+
+```text
+map[0] = 0×1 + 1×2 = 2
+map[1] = 1×1 + 3×2 = 7
+```
+
+Say the blame arriving on the map is 2 for the first value and −1 for the second. Each weight was used **twice**, so it collects blame twice. Each time that is what it carried, times the blame where it led:
+
+```text
+first weight:   0 × 2  +  1 × (−1)  = −1
+second weight:  1 × 2  +  3 × (−1)  = −1
+```
+
+The middle pixel was used twice as well, once under each weight: 2 × 2 + 1 × (−1) = 3. That is the blame it hands to the layer before.
+
+**In code.** Write the convolution with nothing hidden, down to a single multiplication. Then mirror that one line, once for each number it read:
+
+| Forward line | It read | Backward line |
+| --- | --- | --- |
+| `out[r, c] += image[r+i, c+j] * kernel[i, j]` | `kernel[i, j]` | `d_kernel[i, j] += image[r+i, c+j] * d_out[r, c]` |
+| | `image[r+i, c+j]` | `d_image[r+i, c+j] += kernel[i, j] * d_out[r, c]` |
+
+The four loops around it stay exactly as they are. The `+=` does the collecting: the same `kernel[i, j]` comes by at every position.
+
+**Write it yourself first.** Write `conv2d_back(image, kernel, d_out)`, returning both blames. Check it against the paper example, then with a nudge on a random image. After that, train: start from a random 3 × 3 filter, show it random pictures together with the map you want, and step against the blame.
+
+<details class="check" markdown="1">
+<summary>The complete program</summary>
+
+```python
+"""Learn a filter: the backward pass of a convolution, checked by nudging, then used."""
+import numpy as np
+
+def conv2d(image: np.ndarray, kernel: np.ndarray) -> np.ndarray:
+    kh, kw = kernel.shape
+    out = np.zeros((image.shape[0] - kh + 1, image.shape[1] - kw + 1))
+    for r in range(out.shape[0]):
+        for c in range(out.shape[1]):
+            for i in range(kh):
+                for j in range(kw):
+                    out[r, c] += image[r + i, c + j] * kernel[i, j]
+    return out
+
+def conv2d_back(image: np.ndarray, kernel: np.ndarray, d_out: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    d_image, d_kernel = np.zeros_like(image), np.zeros_like(kernel)
+    for r in range(d_out.shape[0]):
+        for c in range(d_out.shape[1]):
+            for i in range(kernel.shape[0]):
+                for j in range(kernel.shape[1]):
+                    d_kernel[i, j] += image[r + i, c + j] * d_out[r, c]
+                    d_image[r + i, c + j] += kernel[i, j] * d_out[r, c]
+    return d_image, d_kernel
+
+def loss_of(image: np.ndarray, kernel: np.ndarray, truth: np.ndarray) -> float:
+    return float(np.mean((conv2d(image, kernel) - truth) ** 2))
+
+def nudge(array: np.ndarray, loss) -> np.ndarray:
+    """Measure every slope: move one entry, look at the loss, put it back."""
+    slopes, e = np.zeros_like(array), 1e-5
+    for where in np.ndindex(array.shape):
+        old = array[where]
+        array[where] = old + e
+        up = loss()
+        array[where] = old - e
+        down = loss()
+        array[where] = old
+        slopes[where] = (up - down) / (2 * e)
+    return slopes
+
+def main() -> None:
+    # The example from the page: one row of pixels, a filter of two weights.
+    row, pair = np.array([[0.0, 1.0, 3.0]]), np.array([[1.0, 2.0]])
+    d_row, d_pair = conv2d_back(row, pair, np.array([[2.0, -1.0]]))
+    print("by hand: map", conv2d(row, pair)[0].tolist(), " filter", d_pair[0].tolist(), " pixels", d_row[0].tolist())
+
+    rng = np.random.default_rng(0)
+    image, kernel, truth = rng.normal(0, 1, (6, 6)), rng.normal(0, 1, (3, 3)), rng.normal(0, 1, (4, 4))
+    d_out = 2 * (conv2d(image, kernel) - truth) / truth.size
+    d_image, d_kernel = conv2d_back(image, kernel, d_out)
+    loss = lambda: loss_of(image, kernel, truth)
+    gap = max(np.abs(d_kernel - nudge(kernel, loss)).max(), np.abs(d_image - nudge(image, loss)).max())
+    print(f"largest gap between the slopes and a nudge: {gap:.0e}")
+    patches = np.lib.stride_tricks.sliding_window_view(image, kernel.shape).reshape(-1, kernel.size)
+    print("patches as rows give the same map:", np.allclose(patches @ kernel.ravel(), conv2d(image, kernel).ravel()),
+          " and slopes:", np.allclose(patches.T @ d_out.ravel(), d_kernel.ravel()))
+
+    # Training: random pictures, and for each the map of where brightness rises.
+    # The learner sees pictures and maps. It never sees the filter that made them.
+    hidden = np.array([[-1.0, 0, 1], [-1, 0, 1], [-1, 0, 1]])
+    kernel = rng.normal(0, 0.1, (3, 3))
+    for step in range(1, 301):
+        image = rng.random((8, 8))
+        truth = conv2d(image, hidden)
+        error = conv2d(image, kernel) - truth
+        _, d_kernel = conv2d_back(image, kernel, 2 * error / error.size)
+        kernel -= 0.2 * d_kernel
+        if step in (1, 30, 300):
+            print(f"step {step:3d}  loss {np.mean(error ** 2):.4f}")
+    print("the filter it found:")
+    for line in kernel:
+        print("  ".join(f"{w:5.2f}" for w in np.round(line, 2) + 0.0))
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+It prints:
+
+```text
+by hand: map [2.0, 7.0]  filter [-1.0, -1.0]  pixels [2.0, 3.0, -2.0]
+largest gap between the slopes and a nudge: 2e-10
+patches as rows give the same map: True  and slopes: True
+step   1  loss 1.0926
+step  30  loss 0.0385
+step 300  loss 0.0000
+the filter it found:
+-1.00   0.00   1.00
+-1.00   0.00   1.00
+-1.00   0.00   1.00
+```
+
+There it is: minus one, zero, one, in every row. The learner never saw that filter. It saw pictures and the maps it should have made, and it rebuilt the edge detector from its mistakes. A real network isn't even given the maps. Its blame arrives from the layers above, and the filters become whatever those layers need.
+
+**From loops to arrays.** Four loops in Python are far too slow for a photograph. Lay every 3 × 3 patch out as a row of nine numbers, and the filter as a column of nine. The whole convolution is now one matrix product, `patches @ kernel`, and you know its mirror from [Backprop for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/): `patches.T @ d_out`. The program checks that both agree with the loops. So a convolution is an ordinary layer whose examples are patches. The larger program further down trains its filters in just this way.
+
+**Pooling, backward.** The largest value in a block passed through, so it gets all of the block's blame. The other three get nothing. That is the bend of a ReLU again: blame goes only where the signal went.
+
 ### Take it further
 
 - Replace the two loops in `conv2d` with one call using `np.lib.stride_tricks.sliding_window_view`.
 - Add **padding** (a border of zeros) so the output is the same size as the input, and **stride** (move the kernel two pixels at a time).
 - Stack two convolutions with a ReLU between them and work out how many input pixels one output value can see. That area is its **receptive field**.
-- Make the kernel learnable: write the backward pass for `conv2d` (each kernel weight's gradient is a sum over positions) and train it to detect edges from examples.
+- Put a ReLU after the learned filter, give the learner only a yes or no per picture ("is there an edge?"), and find out whether it still finds the filter.
 
 ## In code
 
