@@ -2,7 +2,7 @@
 layout: home
 title: CS Cookbook
 permalink: /
-description: Data structures, algorithms, distributed systems and language techniques explained step by step, with visuals you can run yourself.
+description: Data structures, algorithms, computer networking, distributed systems and language techniques explained step by step, with visuals you can run yourself.
 ---
 <div class="home">
   <section class="home-hero">
@@ -19,7 +19,7 @@ description: Data structures, algorithms, distributed systems and language techn
 
   <section class="home-section" aria-labelledby="tracks">
     <h2 id="tracks">Pick a track</h2>
-    <p>The data structure, algorithm and distributed systems tracks are ordered so each page builds on the ones before it, and the distributed systems track has a map so you can choose your own route. The language track is a practical reference for Python, Rust, and Go.</p>
+    <p>The data structure, algorithm, networking and distributed systems tracks are ordered so each page builds on the ones before it, and the larger tracks have a map so you can choose your own route. The language track is a practical reference for Python, Rust, and Go.</p>
     <div class="track-grid">
       {% for item in site.data.navigation %}
         {% if item.url == '/' %}{% continue %}{% endif %}

@@ -123,7 +123,7 @@
   }
 
   /* Code tabs ------------------------------------------------------ */
-  const LANG_NAMES = { pseudocode: "Pseudocode", python: "Python", rust: "Rust", go: "Go", javascript: "JavaScript", typescript: "TypeScript", bash: "Shell" };
+  const LANG_NAMES = { pseudocode: "Pseudocode", python: "Python", rust: "Rust", go: "Go", javascript: "JavaScript", typescript: "TypeScript", bash: "Shell", linux: "Linux", macos: "macOS and BSD" };
 
   function setupCodeTabs() {
     const groups = Array.from(document.querySelectorAll(".code-tabs"));
@@ -134,8 +134,9 @@
       // Pseudocode/Python groups remember their choice separately from the
       // Python/Rust/Go groups, so picking Pseudocode on one page does not
       // hide the programs on another.
-      const family = panels.some((p) => p.dataset.lang === "pseudocode") ? "pseudo" : "lang";
-      const key = family === "pseudo" ? `${LANG_KEY}_pseudo` : LANG_KEY;
+      // Linux/macOS groups follow the operating system switch (nettool.js).
+      const family = panels.some((p) => p.dataset.lang === "pseudocode") ? "pseudo" : panels.some((p) => p.dataset.lang === "macos") ? "os" : "lang";
+      const key = family === "pseudo" ? `${LANG_KEY}_pseudo` : family === "os" ? "cs_os" : LANG_KEY;
       group.classList.add("is-enhanced");
       const list = document.createElement("div");
       list.className = "code-tab-list";
@@ -157,6 +158,7 @@
         b.addEventListener("click", () => {
           localStorage.setItem(key, lang);
           setters.forEach((fn) => fn.family === family && fn(lang));
+          if (family === "os") document.dispatchEvent(new CustomEvent("oschange", { detail: lang }));
         });
         b.addEventListener("keydown", (e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -181,9 +183,10 @@
       };
       set.family = family;
       setters.push(set);
-      const preferred = localStorage.getItem(key);
+      const preferred = family === "os" ? document.documentElement.dataset.os : localStorage.getItem(key);
       set(panels.some((p) => p.dataset.lang === preferred) ? preferred : panels[0].dataset.lang);
     });
+    document.addEventListener("oschange", (e) => setters.forEach((fn) => fn.family === "os" && fn(e.detail)));
   }
 
   /* Copy buttons --------------------------------------------------- */
@@ -226,7 +229,7 @@
     const doc = document.querySelector(".doc");
     if (!toc || !list || !doc) return;
     const used = new Set();
-    const heads = Array.from(doc.querySelectorAll(".prose > h2, .prose > h3, .up-next > h2, .reference-hub > h2"));
+    const heads = Array.from(doc.querySelectorAll(".prose > h2, .prose > h3, .prose .all-tool > h2, .up-next > h2, .reference-hub > h2"));
     if (heads.length < 3) return;
     heads.forEach((h) => {
       let id = h.id || slugify(h.textContent);

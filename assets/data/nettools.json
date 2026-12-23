@@ -1,0 +1,6 @@
+---
+layout: null
+sitemap: false
+---
+{%- comment -%} The option data of every tool page in one file, for the page with all commands (assets/js/nettool.js). {%- endcomment -%}
+{ {%- for f in site.data.nettools -%}{%- assign t = f[1] -%}{{ f[0] | jsonify }}: {"name": {{ t.name | jsonify }}, "short": {{ t.short | jsonify }}, "aliases": {{ t.aliases | default: empty | jsonify }}, "options": {{ t.options | jsonify }}, "words": {{ t.words | jsonify }}, "args": {{ t.args | jsonify }}}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%} }

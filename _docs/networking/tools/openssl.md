@@ -1,0 +1,257 @@
+---
+title: "openssl: Look Inside the Lock"
+description: When the padlock is the problem, look at what the server really shows. Learn to read a certificate in one line, to find the three usual mistakes, and to warn yourself before one expires.
+kind: tool
+tool: openssl
+level: Intermediate
+time: 25 min
+prereqs:
+  - /networking/services/tls/
+  - /networking/tools/curl/
+next:
+  - /networking/tools/tcpdump/
+  - /networking/design/attacks-and-defences/
+---
+
+## What it is for
+
+Monday, nine o'clock. "Your connection is not private." Nobody has changed anything since Friday. The browser shows a red page and lets you guess.
+
+There are only a few possible reasons: the certificate has expired, it was made for another name, the server does not send all of it, or your machine does not know the authority behind it. Each has another cure, and another person who has to do it. To tell them apart, you need to see **what the server really shows**, without a browser in between.
+
+`openssl` is a large toolbox for everything about encryption. For networks you need two of its tools. `s_client` opens a TLS connection and tells you everything that happens in it. `x509` reads certificates. Put together, they answer the question above in one line.
+
+## Your first run
+
+{% capture out %}
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+depth=1 CN = [[Harbor Lab CA]]
+verify return:1
+depth=0 CN = www.harbor.example
+verify return:1
+CONNECTED(00000003)
+---
+[[Certificate chain]]
+ 0 s:CN = www.harbor.example
+   i:CN = Harbor Lab CA
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 22 23:55:05 2026 GMT; [[NotAfter: Mar 22 23:55:05 2027 GMT]]
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDSjCCAjKgAwIBAgIUZu5wTbbMjc9TocoeoOz8CwPm/1QwDQYJKoZIhvcNAQEL
+  (more lines like this one)
+-----END CERTIFICATE-----
+---
+New, [[TLSv1.3]], Cipher is TLS_AES_256_GCM_SHA384
+Verify return code: [[0 (ok)]]
+---
+DONE
+```
+
+{% endcapture %}
+{% capture notes %}
+
+1. The authority that has signed. `depth=1` is one step above the server, and `depth=0` is the server itself.
+2. **What the server has sent.** `s` is the owner (*subject*), `i` is who has signed it (*issuer*). Here it is a single certificate. On the internet you usually see two or three, each signed by the next one.
+3. The day on which everything will stop. It is always in GMT.
+4. The version that both have agreed on. 1.2 and 1.3 are fine. Everything older is not.
+5. **The verdict.** 0 is good. Any other number comes with the reason in brackets.
+{% endcapture %}
+{% include anatomy.html out=out notes=notes %}
+
+Three parts of the command are easy to forget:
+
+- **`-servername`** says which name you want. One server often has many sites with many certificates. Without it, you may be shown the wrong one, and you go looking for a fault that does not exist.
+- **`</dev/null`** means: I have nothing to say. Without it, `s_client` waits for you to type something, and seems to hang.
+- **`-CAfile ca.crt`** is needed only for a private authority, as in the lab. For public web sites, leave it out.
+
+If the page is too long for you, `-brief` gives you nine lines:
+
+```text
+laptop$ openssl s_client -brief -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Peer certificate: CN = www.harbor.example
+Hash used: SHA256
+Signature type: RSA-PSS
+Verification: OK
+Server Temp Key: X25519, 253 bits
+DONE
+```
+
+## What happens underneath
+
+Before a single byte of the page is sent, the two sides agree on a key, and the server proves who it is. Watch one that works, and one that breaks off.
+
+{% include viz.html type="message-ladder" group="tls" title="What s_client shows you" %}
+
+1. Play the first conversation. The certificate comes from the server in the second message. This is the one that `s_client` prints.
+2. Choose the one that fails. Who says no, the server or the client? That is important: **the server never knows why a browser is unhappy.** You will not find it in the server's log.
+3. In which message does the client say the name that it wants? This is what `-servername` sets.
+
+## Level by level
+
+### Level 1: The one-line check
+
+This is the line to remember. It gets the certificate and prints only what matters:
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
+subject=CN = www.harbor.example
+issuer=CN = Harbor Lab CA
+notBefore=Dec 22 23:55:05 2026 GMT
+notAfter=Mar 22 23:55:05 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:www.harbor.example, DNS:harbor.example, DNS:web.harbor.example
+```
+
+Read it with three questions:
+
+1. **Until when?** `notAfter`.
+2. **For whom?** The name that you typed must be in the list `Subject Alternative Name`. The name in `subject` does not count: browsers have ignored it for years.
+3. **From whom?** `issuer`. Is it the authority that you expect? If you see the name of your own company's filter there, somebody in between is opening the encryption.
+
+### Level 2: The three usual mistakes
+
+**It has expired.** Run `netlab.sh break expired-cert` in the lab:
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null 2>/dev/null | openssl x509 -noout -dates
+notBefore=Jan  1 00:00:00 2026 GMT
+notAfter=Apr  1 00:00:00 2026 GMT
+```
+
+Clear. But often somebody says: "I have renewed it last week!" Then the new file is on the disk, and the server is still showing the old one, because it reads the file only when it starts. **Look at what the server shows, not at the file.** The cure is to reload the service.
+
+**It is for another name.** The certificate is good, and your name is not in the list. Typical cases: `harbor.example` is in it and `www.harbor.example` is not. Or there is a star. `*.harbor.example` fits `www.harbor.example`, but neither `harbor.example` nor `a.b.harbor.example`.
+
+**Something is missing in the middle.** Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
+
+```text
+verify error:num=20:unable to get local issuer certificate
+verify error:num=21:unable to verify the first certificate
+```
+
+This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, the middle one is missing.
+
+You also get the same message with a private authority that this machine does not know. In the lab, that is the reason, and `-CAfile` is the cure.
+
+### Level 3: Not only for the web
+
+Many protocols begin without encryption and switch it on later. `s_client` can speak the first few words for you:
+
+```text
+openssl s_client -starttls smtp -connect mail.harbor.example:25
+openssl s_client -starttls imap -connect mail.harbor.example:143
+openssl s_client -starttls postgres -connect db.harbor.example:5432
+```
+
+Mail servers have certificates too, and nobody looks at them in a browser. They are the ones that expire unnoticed.
+
+If you point `s_client` at a port that does not speak TLS, you get a message that misleads everybody once:
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:80 </dev/null
+error:0A00010B:SSL routines:ssl3_get_record:wrong version number
+```
+
+It has nothing to do with versions. The server has answered in plain text, and openssl tried to read a version number in it. Wrong port, or STARTTLS is missing.
+
+### Level 4: Warn yourself in time
+
+`-checkend` answers one question, for scripts: will this certificate still be good in so many seconds? 2,592,000 seconds are thirty days.
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null 2>/dev/null | openssl x509 -noout -checkend 2592000
+Certificate will not expire
+```
+
+The exit code is 0 for "still good" and 1 for "no longer". One line in a nightly job is a complete alarm:
+
+```bash
+for site in www.harbor.example mail.harbor.example:465; do
+  case $site in *:*) at=$site ;; *) at=$site:443 ;; esac
+  openssl s_client -connect "$at" -servername "${site%%:*}" </dev/null 2>/dev/null |
+    openssl x509 -noout -checkend 1209600 >/dev/null || echo "$site: less than 14 days, or no answer"
+done
+```
+
+Certificates live [for a shorter and shorter time](/networking/design/where-networking-stands/). Renewing them by hand will soon no longer be possible, and renewing them automatically works so well that nobody notices when it stops. That is why you need the alarm **as well**.
+
+### Level 5: Speak through the tunnel
+
+Without `</dev/null` the connection stays open, and what you type goes to the server, encrypted. This is [nc](/networking/tools/netcat/) for TLS:
+
+```text
+laptop$ printf 'HEAD / HTTP/1.0\r\nHost: web.harbor.example\r\n\r\n' |
+  openssl s_client -quiet -connect web.harbor.example:443 -servername web.harbor.example
+```
+
+`-quiet` leaves out everything about the certificate and does not hang up when your text is finished. So you can test a mail server or a database that only speaks TLS by hand.
+
+And you can ask for a certain version. `-tls1_2` or `-tls1_3` insist on it. This answers the question "does this server still accept old versions?", as long as your own openssl is still able to speak them.
+
+### Level 6: The Mac has two of them
+
+Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options. `openssl version` tells you which one you have. The one-line check from Level 1 works with both, except for `-ext`. There, write `-text` instead, and look for *Alternative Name*. If an option is unknown, install the other one with `brew install openssl@3`. Homebrew does not put it in front of Apple's, so call it by its full path.
+
+## Reading the answer
+
+| You see | It means | Do next |
+| --- | --- | --- |
+| `Verify return code: 0 (ok)` | The certificate is trusted | Does the **name** fit as well? `s_client` does not check that by itself. Add `-verify_hostname NAME` |
+| `10 (certificate has expired)` | The date has passed | Renew. Or reload the service, if that has been done |
+| `18 (self-signed certificate)` | Nobody has signed it, only the server itself | Fine for a test. Otherwise a device with its factory certificate |
+| `19 (self-signed certificate in certificate chain)` | An authority that this machine does not know | A private authority, or a filter in between |
+| `20`, `21` | A piece of the chain is missing, or the authority is unknown | `-showcerts`: is there more than number 0? |
+| `no peer certificate available` | It never came to that | Is it a TLS port? |
+| `wrong version number` | The other side does not speak TLS here | Port, or `-starttls` |
+| `alert handshake failure` | They have no version or cipher in common | Very old or very strict server. Try `-tls1_2` |
+| `alert unrecognized name` | The server does not know this name | `-servername` |
+| `alert certificate required` | The server wants a certificate from **you** | `-cert` and `-key` |
+| It hangs after `CONNECTED` | The port is open, and the answer does not come | A filter for encrypted traffic, or [large packets get lost](/networking/ip/the-ip-packet/) |
+
+## What people get wrong
+
+- **"The code is 0, so the site is fine."** `s_client` checks who has signed, not whether the name is right. You have to compare that yourself.
+- **"The file on the server is valid until June."** And what does the server show? They are two different things until the service has been reloaded.
+- **"The clock can't be the reason."** If a machine believes it is 1970, or 2031, no certificate in the world is valid. After a dead battery, check `date` first.
+- **"A valid certificate means that the site is honest."** It means that you are really talking to the owner of this name. The owner may still be a crook.
+
+## Practise
+
+<details class="check">
+<summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run the one-line check for <code>192.0.2.80:443</code> without <code>-servername</code>. Do you get the same certificate? What would happen with a server that has fifty sites?</summary>
+<p>In the lab yes, because there is only one. With fifty sites, the server does not know which one you want and shows its default one. You would think that the certificate is for the wrong name.</p>
+</details>
+
+<details class="check">
+<summary>Check a public site of your choice: until when, for which names, from whom? How many certificates does it send?</summary>
+<p>Most have less than 90 days left, a list of several names, and two or three certificates in the chain. The last one, the root, is usually not sent. Your machine must have it already, otherwise it would be worth nothing.</p>
+</details>
+
+<details class="check">
+<summary>Try <code>expired.badssl.com</code>, <code>wrong.host.badssl.com</code> and <code>incomplete-chain.badssl.com</code>. These sites are broken on purpose. Which code do you get for each of them?</summary>
+<p>10 for the first. 0 for the second, unless you add <code>-verify_hostname</code>: the certificate is valid, only not for this name. 20 or 21 for the third.</p>
+</details>
+
+## Check yourself
+
+<details class="check">
+<summary>A phone app cannot connect, and every browser can. Name the first thing that you check.</summary>
+<p>Whether the server sends the intermediate certificate. Browsers often fill the gap from memory, and apps don't. <code>openssl s_client -showcerts</code> shows what is really sent.</p>
+</details>
+
+<details class="check">
+<summary>The certificate is for <code>*.harbor.example</code>. Which of these does it fit: <code>www.harbor.example</code>, <code>harbor.example</code>, <code>eu.api.harbor.example</code>?</summary>
+<p>Only the first. The star stands for exactly one part of the name, and not for none and not for two.</p>
+</details>
+
+<details class="check">
+<summary>In a hotel, the <code>issuer</code> of your bank's certificate is "Hotel Guest Network". What is happening?</summary>
+<p>Somebody between you and the bank ends the encryption and starts a new one, with a certificate that they have made themselves. Your machine warns you because it does not know this authority. Do not click it away. Do your banking elsewhere.</p>
+</details>

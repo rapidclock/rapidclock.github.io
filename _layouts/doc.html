@@ -23,9 +23,21 @@ layout: default
       {% endif %}
       {% if page_track %}<nav class="route-bar" aria-label="Your route" hidden></nav>{% endif %}
     </header>
+    {% if page.tool %}
+    {% include tool-bar.html %}
+    <div class="tool-view" data-view="learn">
     <div class="prose">
       {{ content }}
     </div>
+    </div>
+    <div class="tool-view" data-view="reference">
+    {% include tool-reference.html %}
+    </div>
+    {% else %}
+    <div class="prose">
+      {{ content }}
+    </div>
+    {% endif %}
     {% if page.next_pages %}
     <section class="up-next" aria-labelledby="up-next-title">
       <h2 id="up-next-title">Where to go next</h2>

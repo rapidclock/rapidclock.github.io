@@ -1,0 +1,166 @@
+# Learning map for the Computer Networking track. Edges come from each
+# page's prereqs; see docs/authoring.md ("The learning map").
+id: networking
+title: Computer Networking
+root: /networking/
+columns:
+  - { id: foundations, title: Foundations }
+  - { id: link, title: The Next Machine }
+  - { id: ip, title: Across the World }
+  - { id: transport, title: From Program to Program }
+  - { id: services, title: What People Use }
+  - { id: machines, title: Inside the Machine }
+  - { id: design, title: The Whole Picture }
+  - { id: tools, title: The Toolbox }
+  - { id: diagnosis, title: Finding Faults }
+routes:
+  - id: road
+    title: "The main road"
+    blurb: "34 pages, about 16 hours. Concepts and tools take turns. What everybody should know, from the first cable to the first solved cases."
+    pages:
+      - /networking/foundations/what-a-network-does/
+      - /networking/foundations/layers/
+      - /networking/foundations/the-lab/
+      - /networking/link/cables-and-cards/
+      - /networking/link/ethernet/
+      - /networking/link/switching/
+      - /networking/link/arp/
+      - /networking/ip/addresses-and-subnets/
+      - /networking/ip/the-ip-packet/
+      - /networking/ip/routing/
+      - /networking/tools/ip/
+      - /networking/ip/icmp/
+      - /networking/tools/ping/
+      - /networking/tools/traceroute/
+      - /networking/ip/nat/
+      - /networking/transport/ports-and-udp/
+      - /networking/transport/tcp-connections/
+      - /networking/tools/ss/
+      - /networking/tools/netcat/
+      - /networking/services/dhcp/
+      - /networking/services/dns/
+      - /networking/tools/dig/
+      - /networking/transport/tcp-reliability/
+      - /networking/transport/tcp-congestion/
+      - /networking/services/tls/
+      - /networking/services/http/
+      - /networking/tools/curl/
+      - /networking/tools/tcpdump/
+      - /networking/diagnosis/the-method/
+      - /networking/diagnosis/error-messages/
+      - /networking/diagnosis/cannot-connect/
+      - /networking/tools/iperf3/
+      - /networking/diagnosis/slow/
+      - /networking/diagnosis/case-files/
+  - id: faults
+    title: "I have to repair something"
+    blurb: "15 pages, about 11 hours. The method, the five tools that find most faults, and a path for each of the great complaints."
+    pages:
+      - /networking/foundations/what-a-network-does/
+      - /networking/foundations/layers/
+      - /networking/tools/ping/
+      - /networking/diagnosis/the-method/
+      - /networking/tools/traceroute/
+      - /networking/tools/netcat/
+      - /networking/tools/dig/
+      - /networking/tools/tcpdump/
+      - /networking/diagnosis/error-messages/
+      - /networking/diagnosis/cannot-connect/
+      - /networking/diagnosis/slow/
+      - /networking/diagnosis/intermittent/
+      - /networking/diagnosis/map-a-network/
+      - /networking/diagnosis/case-files/
+      - /networking/diagnosis/final-challenge/
+  - id: programmer
+    title: "I write programs"
+    blurb: "15 pages, about 7 hours. From the port to HTTP and QUIC: why your request is slow, refused or silent, and how to see it."
+    pages:
+      - /networking/foundations/what-a-network-does/
+      - /networking/foundations/layers/
+      - /networking/transport/ports-and-udp/
+      - /networking/transport/tcp-connections/
+      - /networking/transport/tcp-reliability/
+      - /networking/transport/tcp-congestion/
+      - /networking/services/dns/
+      - /networking/services/dns-in-practice/
+      - /networking/services/tls/
+      - /networking/services/http/
+      - /networking/transport/quic/
+      - /networking/tools/curl/
+      - /networking/tools/tcpdump/
+      - /networking/diagnosis/error-messages/
+      - /networking/diagnosis/slow/
+  - id: servers
+    title: "I run servers and containers"
+    blurb: "14 pages, about 7 hours. What the kernel does with a packet, and what is built from that."
+    pages:
+      - /networking/ip/routing/
+      - /networking/ip/nat/
+      - /networking/tools/ip/
+      - /networking/tools/ss/
+      - /networking/machines/a-packet-in-the-kernel/
+      - /networking/machines/firewalls/
+      - /networking/tools/nft/
+      - /networking/machines/load-balancers/
+      - /networking/machines/tunnels-and-vpns/
+      - /networking/machines/container-networks/
+      - /networking/tools/tcpdump/
+      - /networking/tools/tc/
+      - /networking/diagnosis/cannot-connect/
+      - /networking/diagnosis/intermittent/
+  - id: internet
+    title: "Side quest: how the internet holds together"
+    blurb: "7 pages, about 3 hours. Nobody is in charge, and it works. How routers and providers tell each other where to go."
+    pages:
+      - /networking/ip/routing/
+      - /networking/ip/ospf/
+      - /networking/ip/bgp/
+      - /networking/ip/broadcast-multicast-anycast/
+      - /networking/tools/whois/
+      - /networking/design/topologies/
+      - /networking/design/where-networking-stands/
+  - id: ipv6
+    title: "Side quest: IPv6"
+    blurb: "3 pages, about 1.3 hours. The addresses that your computer probably uses already."
+    pages:
+      - /networking/ip/addresses-and-subnets/
+      - /networking/ip/ipv6-addresses/
+      - /networking/ip/ipv6-in-practice/
+  - id: cable
+    title: "Side quest: cable and air"
+    blurb: "8 pages, about 3 hours. Everything below IP: signals, cards, switches, VLANs and Wi-Fi."
+    pages:
+      - /networking/link/cables-and-cards/
+      - /networking/link/ethernet/
+      - /networking/link/switching/
+      - /networking/link/vlans-and-bonding/
+      - /networking/link/wifi/
+      - /networking/tools/ethtool/
+      - /networking/link/arp/
+      - /networking/tools/arp/
+  - id: office
+    title: "Side quest: the office"
+    blurb: "6 pages, about 2 hours. Addresses, remote login, files, e-mail and a wall of green lights."
+    pages:
+      - /networking/services/dhcp/
+      - /networking/services/ssh/
+      - /networking/services/file-transfer/
+      - /networking/services/file-sharing/
+      - /networking/services/email/
+      - /networking/services/monitoring/
+  - id: security
+    title: "Side quest: attack and defence"
+    blurb: "8 pages, about 4 hours. How networks are attacked, and which locks help."
+    pages:
+      - /networking/link/arp/
+      - /networking/services/tls/
+      - /networking/tools/openssl/
+      - /networking/machines/firewalls/
+      - /networking/tools/nft/
+      - /networking/tools/nmap/
+      - /networking/machines/tunnels-and-vpns/
+      - /networking/design/attacks-and-defences/
+  - id: all
+    title: "Everything, in order"
+    blurb: "All 69 pages, about 34 hours."
+    pages: all

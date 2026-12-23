@@ -1,0 +1,312 @@
+# Case files on /networking/diagnosis/case-files/. The outputs that belong to
+# each case were recorded in the lab (assets/labs/netlab.sh) and live in
+# assets/data/net-cases/<id>.json. `cause` is a key of `causes` below and the
+# name of the fault in netlab.sh, so that a reader can cause it too.
+# `proof` lists the shortest way to it: a command's id and how to read it.
+causes:
+  mask: "The laptop's prefix length is wrong"
+  gateway: "The laptop has the wrong default router"
+  resolver: "The laptop asks the wrong name server"
+  stale-arp: "The laptop has a wrong hardware address for the router"
+  cable: "The laptop's cable is not plugged in"
+  duplicate-ip: "Two machines have the same address"
+  no-nat: "Our router no longer translates addresses (NAT)"
+  firewall: "A rule on our router blocks this one port"
+  dns-drop: "A rule on our router blocks DNS"
+  return-route: "The provider's side has lost the way back to us"
+  loop: "Two routers send the packets back and forth"
+  mtu: "Large packets disappear on the way"
+  loss: "The line loses packets"
+  slow-line: "The line has too little capacity"
+  ipv6-only-broken: "IPv6 is broken on the way, IPv4 is fine"
+  wrong-record: "The name leads to the wrong address"
+  server-off: "The server is switched off"
+  service-down: "The program on the server is not running"
+  localhost-only: "The program on the server listens only for its own machine"
+  expired-cert: "The certificate has expired"
+
+cases:
+  - id: shop-down
+    title: "The shop is down"
+    cause: service-down
+    level: 1
+    who: "Ann, at the laptop"
+    says: "The web site of the shop does not open. My colleague at the next desk can't open it either. It worked an hour ago."
+    hints:
+      - "Two computers have the same trouble. So look at what they have in common, and that is not their settings."
+      - "Is it silence, or is it an answer? Knock on the door of the server and read the message word for word."
+    proof:
+      - ["nc443ip", "**Refused.** This is an answer, and it came from the server itself. The machine is running, and the whole way there and back works."]
+      - ["ss", "On the server, nobody is listening. The list is empty. Port 443 and port 80 are both missing."]
+    fix: "Start the web server program again, and read its log first: why did it stop? A program that has died once will do it again."
+    lesson: "\"Refused\" within milliseconds clears the entire network with one command."
+
+  - id: only-me
+    title: "Nothing works, but only for me"
+    cause: resolver
+    level: 1
+    who: "Ben, at the laptop"
+    says: "No web page opens at all. Everything is fine for the others. I installed some 'internet accelerator' yesterday, but I have removed it again."
+    hints:
+      - "Only this one computer, but all sites. What does a computer need for every site?"
+      - "Try the same site once with its name and once with its number."
+    proof:
+      - ["curlip", "With the number, the page comes at once. So the way is fine, and so is the server."]
+      - ["dig", "The question goes to 192.168.10.53 (it is in the first line), and nobody answers there."]
+      - ["neigh", "`192.168.10.53 INCOMPLETE`: no machine with this address exists on the cable. The office's name server is the router, 192.168.10.1."]
+    fix: "Put the right name server back, `nameserver 192.168.10.1`, or fetch the settings from the DHCP server again. See [nmcli](/networking/tools/nmcli/)."
+    lesson: "If numbers work and names do not, it is DNS. This comparison takes ten seconds."
+
+  - id: not-private
+    title: "Your connection is not private"
+    cause: expired-cert
+    level: 1
+    who: "A customer, on the phone"
+    says: "Your shop shows me a red page: 'Your connection is not private'. Have you been hacked?"
+    hints:
+      - "A connection exists, otherwise there would be nothing to complain about. So leave the network in peace."
+      - "Look at the certificate that the server really shows. It has three interesting lines."
+    proof:
+      - ["curl4", "Curl names the reason by itself: `certificate has expired`."]
+      - ["cert", "`notAfter=Apr  1 00:00:00 2026`. The recording was made in December 2026."]
+    fix: "Renew the certificate **and** reload the server. Then find out why the automatic renewal has failed, and set up a warning for two weeks before the date. See [openssl](/networking/tools/openssl/)."
+    lesson: "An error message of TLS means that the network below is working."
+
+  - id: files-gone
+    title: "The internet works, the file server does not"
+    cause: mask
+    level: 1
+    who: "Clara, at the laptop"
+    says: "I can surf, but the file server at 192.168.20.5 is gone. For the others it is there. I typed in my address by hand this morning, I am sure it is the right one."
+    hints:
+      - "The laptop reaches the far internet, but not the room next door. Who decides whether something is 'next door'?"
+      - "Ask the kernel what it would do with a packet for 192.168.20.5. One word is missing in its answer."
+    proof:
+      - ["addr", "`192.168.10.20/16`. The address is right. The part after the slash is not: all others here have /24."]
+      - ["routefiles", "There is no `via` in it. With /16, everything that begins with 192.168 counts as next door. The laptop looks for the file server on its own cable."]
+      - ["neigh", "And that is why nobody answers: `192.168.20.5 FAILED`."]
+    fix: "`ip addr` with `/24` instead of `/16`. Better: let DHCP do it."
+    lesson: "A wrong prefix does not break everything. It breaks only those networks that suddenly look like next door."
+
+  - id: half-dead
+    title: "The browser is fine, the rest is dead"
+    cause: gateway
+    level: 1
+    who: "Dana, at the laptop"
+    says: "The web shop opens. But the file server doesn't, and the old till program doesn't either. At the desk next to me both work."
+    hints:
+      - "The browser can speak IPv6. The file server and the till program only know IPv4. Test the two separately."
+      - "IPv4 works to the desk, and not to anything further away. Who is responsible for 'further away'?"
+    proof:
+      - ["route", "`default via 192.168.10.254`. Compare it with the desk next door: there it is 192.168.10.1."]
+      - ["neigh", "`192.168.10.254 FAILED`. There is no such machine. Every IPv4 packet that has to leave the office ends right here."]
+    fix: "`ip route replace default via 192.168.10.1`, and then repair the place where the wrong number is written down."
+    lesson: "Two protocols run side by side. When something works 'partly', find out first which of the two you are looking at."
+
+  - id: till
+    title: "The till says: timed out"
+    cause: firewall
+    level: 2
+    who: "Ann, at the till"
+    says: "The old till program (it speaks only IPv4) can't reach https://web.harbor.example any more: 'connection timed out'. Last night somebody tidied up the firewall."
+    hints:
+      - "Does the server answer to anything at all? Try other things on the same machine."
+      - "Ping comes through, port 80 comes through. Who along the way knows the difference between ports?"
+    proof:
+      - ["pingweb", "The server is there, and the way works in both directions."]
+      - ["nc443ip", "Only port 443 is silent. Not refused, but silent: somebody swallows the packets."]
+      - ["gwrules", "The first rule on our router: `ip daddr 192.0.2.80 tcp dport 443 drop`."]
+    fix: "Delete this rule on the router. See [nft](/networking/tools/nft/)."
+    lesson: "Silence on one port, answers on another: a filter. Refused would be the program."
+
+  - id: works-there
+    title: "But it works on the server!"
+    cause: localhost-only
+    level: 2
+    who: "Ben, who looks after the server"
+    says: "Since the update nobody can open the shop. But I am sitting at the server right now, and here it works perfectly. It must be your network."
+    hints:
+      - "Believe him, and look at how he has tested. Which address did he use?"
+      - "'Refused' comes from the server. The program is running. So why does it not feel responsible?"
+    proof:
+      - ["nc443ip", "**Refused**, so the network has delivered the packet."]
+      - ["websvc", "Ben is right. On the server itself, the page comes. But he has asked `127.0.0.1`."]
+      - ["ss", "`127.0.0.1:443` instead of `0.0.0.0:443`. The program accepts only calls that come from its own machine."]
+    fix: "In the server's settings: `listen 443` instead of `listen 127.0.0.1:443`. The update has probably put back a default file."
+    lesson: "Always look at the column **Local Address** in `ss`. That a port is in the list is not enough."
+
+  - id: since-the-move
+    title: "Since the move"
+    cause: wrong-record
+    level: 2
+    who: "Clara, at the laptop"
+    says: "The shop has moved to new hardware over the weekend. In the browser it works. The till, which speaks only IPv4, says that it can't connect."
+    hints:
+      - "Which address does the till use? It does not know it itself. It asks."
+      - "Compare the number that you get for the name with the number of the server on the map."
+    proof:
+      - ["dig", "The name leads to 192.0.2.88. On the map, the server is 192.0.2.80."]
+      - ["digdirect", "The responsible server says the same. So it is not an old answer that somebody has remembered. The record itself is wrong."]
+      - ["nc443ip", "And at the right address, the door is open."]
+    fix: "Correct the record. Then wait until the old answer has run out everywhere: that takes as long as its TTL says, here 300 seconds."
+    lesson: "Before you look for a fault on the way, look at whether you are on the way to the right place."
+
+  - id: new-router
+    title: "After the new router"
+    cause: stale-arp
+    level: 2
+    who: "Dana, at the laptop"
+    says: "At lunchtime the office got a new router. Since then nothing works for me. For everybody else it does. My settings are the same as theirs, I have compared them three times."
+    hints:
+      - "The settings are really right. What else does a computer know about its router, besides the IP address?"
+      - "Look at the list of the neighbours, and at the last word in the line of the router."
+    proof:
+      - ["pinggw", "Not even the router answers, although it is on the same cable, and the desk is reachable."]
+      - ["neigh", "The router's hardware address ends in `10:99`, and it says `PERMANENT`: somebody has entered it by hand. The IPv6 lines show the real one, `10:01`."]
+    fix: "`ip neigh del 192.168.10.1 dev eth0`. Then the laptop asks again, and learns the right one. Look for the script that has set it."
+    lesson: "Right address, right route and still silence on your own cable: look at the hardware addresses."
+
+  - id: no-names
+    title: "Nobody knows any names"
+    cause: dns-drop
+    level: 2
+    who: "The whole office"
+    says: "No web site opens, for anybody. 'Could not resolve host.' Internal names such as files.harbor.internal still work. The provider says that their name server is running."
+    hints:
+      - "Internal names are known by our router itself. For all others, it has to ask outside."
+      - "Ask the name server outside yourself. Then ask it again over TCP instead of UDP."
+    proof:
+      - ["pingdns", "The name server's machine is reachable."]
+      - ["digdirect", "But it does not answer a question about a name."]
+      - ["digtcp", "Over TCP it does! Same machine, same service. So somebody on the way throws away exactly UDP port 53."]
+      - ["gwrules", "There it is: `udp dport 53 drop`."]
+    fix: "Delete the rule. If it had a purpose (computers should only ask the office's own server), then the router itself needs an exception."
+    lesson: "\"DNS is broken\" can mean four things: the wrong server, a dead server, a wrong answer, or a blocked way."
+
+  - id: provider-fine
+    title: "The provider says it is fine"
+    cause: loop
+    level: 2
+    who: "Ann, at the till"
+    says: "The till can't reach the shop over IPv4. The provider was working on the line last night. They say: everything is green on our side."
+    hints:
+      - "Follow the way of the packets, line by line."
+      - "Do you see the same address twice?"
+    proof:
+      - ["trace", "203.0.113.1, 198.51.100.2, and then the same two again, and again. The packets go back and forth until their TTL is used up."]
+      - ["isp2route", "The far router has a special entry for exactly this one server, and it points back to where the packet came from."]
+    fix: "Only the provider can do it. Send them the traceroute: it shows between which two of their machines it happens. That is worth more than \"it does not work\"."
+    lesson: "The same two addresses taking turns is a routing loop. Nothing else looks like this."
+
+  - id: after-maintenance
+    title: "After the maintenance"
+    cause: no-nat
+    level: 3
+    who: "The whole office"
+    says: "The router was restarted at night. Since then, no old program (IPv4) gets out to the internet. Inside, everything works, and so do web sites that have IPv6."
+    hints:
+      - "Traceroute ends after our own router. Either the packets do not get out, or the answers do not come back. How can you tell which?"
+      - "Look at what arrives at the web server. Pay attention to the sender's address."
+    proof:
+      - ["tcpdump", "The laptop calls, and calls again. No answer."]
+      - ["tcpdumpweb", "But the calls do arrive at the server! From `192.168.10.20`. This is a private address, and the server answers to it. No router in the internet knows a way there."]
+      - ["gwrules", "The second table, `ip nat`, is there, but its chain is empty. Normally a `masquerade` rule stands in it, and writes the router's public address over the sender."]
+    fix: "Load the NAT rule again, and put it into the file that is read at the start. It had been typed in by hand once, and the restart has shown it."
+    lesson: "\"No answer\" has two halves. If you listen at the far end, you know which one is missing."
+
+  - id: half-world
+    title: "Half of the world is gone"
+    cause: return-route
+    level: 3
+    who: "The whole office"
+    says: "Since this morning nothing outside can be reached over IPv4, not even the name server. Our router was not touched. NAT is on, I have looked."
+    hints:
+      - "How far do you get? Look at the last line of the traceroute that still has an address."
+      - "Listen at the server: does the call arrive, and with which sender? Does the server answer?"
+    proof:
+      - ["trace", "The provider's first router answers. After that comes silence."]
+      - ["tcpdumpweb", "The calls arrive at the server, with the right public sender, 203.0.113.2. The server answers each of them. The answers never reach us."]
+      - ["isp2route", "The far router has no line for 203.0.113.0/29. It does not know where we are."]
+    fix: "Call the provider and say it like this: \"Packets from 203.0.113.2 arrive at 192.0.2.80, the answers don't come back. Please check the route to 203.0.113.0/29.\""
+    lesson: "Traceroute shows only the way there. A fault on the way back looks exactly the same from here."
+
+  - id: crawling
+    title: "Every download crawls"
+    cause: loss
+    level: 3
+    who: "Ben, at the laptop"
+    says: "Pages open, although a bit sluggishly. But the 20 MB file, which used to take four seconds, is not finished after twenty. The provider says that we have the full bandwidth."
+    hints:
+      - "Slow has only a few causes: far away, narrow, lossy, or the other side is thinking. Look at the ping: is it slower than usual (about 25 ms)?"
+      - "The time is fine. Now look at the losses, and only at the **last** line."
+    proof:
+      - ["big", "300 kilobytes per second instead of five megabytes."]
+      - ["mtr", "In the last line there are losses. (In the lines above there are even more, but those are routers that answer only sometimes. In a healthy network you see the same there.)"]
+      - ["ping50", "Counted with fifty pings: packets really are lost. The round trip time is normal, so it is not a queue."]
+    fix: "Find out where it begins: ping the router, then the provider, fifty times each. Here the first two are clean, so the loss lies behind the provider's first router. Then it is the provider's turn, and you have numbers."
+    lesson: "A few per cent of loss make TCP ten times slower, because it takes every loss for a traffic jam."
+
+  - id: call-breaks-up
+    title: "When somebody downloads, the call breaks up"
+    cause: slow-line
+    level: 3
+    who: "Clara, on a video call"
+    says: "My calls are perfect, until somebody in the office downloads something. Then I sound like a robot. Nobody finds packet loss."
+    hints:
+      - "Measure the ping twice: when nothing is happening, and while something is being downloaded."
+      - "If the time goes up and nothing gets lost, the packets are waiting somewhere."
+    proof:
+      - ["pingweb", "With an empty line: about 30 ms, once the first packet is through."]
+      - ["pingload", "During a download: several hundred milliseconds, and more with every second. The packets stand in a queue in front of the narrow line."]
+      - ["iperfr", "Only a few megabits per second come towards us."]
+      - ["iperf", "In the other direction there are ten times as many. So it is one direction of one line."]
+    fix: "In the short term, put a fair queue (`fq_codel` or `cake`) in front of the narrow place, slightly slower than the line. Then small packets no longer wait behind big ones. See [tc](/networking/tools/tc/). In the long term, a faster line."
+    lesson: "Always measure delay **under load**. An empty line looks good at any time."
+
+  - id: small-yes-large-no
+    title: "Small pages yes, large ones no"
+    cause: mtu
+    level: 3
+    who: "Dana, at the laptop"
+    says: "Over IPv4, the start page of the shop opens at once. The price list hangs for ever, always at 0 per cent. Ping is fine, and the port is open. The provider has 'optimised' something in the night."
+    hints:
+      - "Everything small works. What is different about the first **large** packet?"
+      - "Send large pings that must not be cut up: 1300 bytes, and then the full 1472."
+    proof:
+      - ["ping1300", "1300 bytes of data come through."]
+      - ["pingbig", "1472 do not, and nobody says why. Normally a router would answer: \"too big, at most so many\"."]
+      - ["tcpdumpweb", "On the server you see it happen: it sends full packets of 1448 bytes, again and again, and none of them is confirmed."]
+    fix: "The provider has to let the ICMP messages through again (\"fragmentation needed\"). Until then, let your router write a smaller size into every connection: `tcp option maxseg size set rt mtu`, or 1360."
+    lesson: "Connects, and then hangs with the first large answer: think of the packet size before you think of anything else."
+
+  - id: wrong-desk
+    title: "Sometimes it is another computer"
+    cause: duplicate-ip
+    level: 3
+    who: "Ann, who works on the desk machine from afar"
+    says: "I connect to the desk machine, 192.168.10.30. Some days it is fine. On other days the connection breaks off, or it says that the computer's key has changed. Ping always works!"
+    hints:
+      - "Ping works, that is true. But **who** is answering?"
+      - "Ask on the cable: who has 192.168.10.30? Count the answers."
+    proof:
+      - ["neigh", "The desk's hardware address on the map ends in `10:30`. Here it says `10:40`."]
+      - ["arping", "Two different hardware addresses answer to the same question. Two machines believe that they are 192.168.10.30. Whoever is quicker gets your packets."]
+    fix: "Find the second one: look up the hardware address in the switch, and you know the port. Take its address away. Then give out addresses by DHCP only, and keep the fixed ones out of its range."
+    lesson: "\"Sometimes\" and \"on some days\" on your own cable: count who answers. See [arp](/networking/tools/arp/)."
+
+  - id: new-program
+    title: "Only the new program hesitates"
+    cause: ipv6-only-broken
+    level: 3
+    who: "Ben, who has written a program"
+    says: "In my browser the shop opens. My new program hangs for a long time, and then it says that the connection timed out. The till is fine. I am using the same name!"
+    hints:
+      - "One name can have two addresses. Which one does each program take?"
+      - "Test the same page with `-4` and with `-6`."
+    proof:
+      - ["curl4", "With IPv4: at once."]
+      - ["curl6", "With IPv6: silence, until the time is up."]
+      - ["trace6", "The IPv6 packets get to our router. After it comes only silence."]
+      - ["timing", "This is why nobody notices: after 200 ms without an answer, curl and browsers take the other one. `from 192.0.2.80`, and the connection took a little longer. Ben's program does not do that."]
+    fix: "The provider has to repair the IPv6 route. Ben should try all addresses of a name, one shortly after the other, as browsers do (*happy eyeballs*)."
+    lesson: "If a site has two addresses, there are two ways to it, and each can break on its own. See [IPv6 in practice](/networking/ip/ipv6-in-practice/)."
