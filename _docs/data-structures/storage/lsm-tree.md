@@ -383,7 +383,8 @@ def flush(self) -> None:
     while len(self.runs) >= 4 and self.runs[-4].level == self.runs[-1].level:
         group, self.runs = self.runs[-4:], self.runs[:-4]
         nothing_older = not self.runs
-        self.add(Run(merge(group, drop_deleted=nothing_older), group[0].level + 1))
+        if merged := merge(group, drop_deleted=nothing_older):  # empty if all of it was deleted
+            self.add(Run(merged, group[0].level + 1))
 
 def add(self, run: Run) -> None:
     self.runs.append(run)
@@ -410,7 +411,11 @@ fn flush(&mut self) {
         }
         let group = self.runs.split_off(self.runs.len() - 4);
         let nothing_older = self.runs.is_empty();
-        self.add(Run::new(merge(&group, nothing_older), group[0].level + 1));
+        let merged = merge(&group, nothing_older);
+        if !merged.is_empty() {
+            // it is empty if all of it was deleted
+            self.add(Run::new(merged, group[0].level + 1));
+        }
     }
 }
 
@@ -440,7 +445,9 @@ func (s *Store) flush() {
 		group := slices.Clone(s.runs[n-4:])
 		s.runs = s.runs[:n-4]
 		nothingOlder := len(s.runs) == 0
-		s.add(newRun(merge(group, nothingOlder), group[0].level+1))
+		if merged := merge(group, nothingOlder); len(merged) > 0 { // empty if all of it was deleted
+			s.add(newRun(merged, group[0].level+1))
+		}
 	}
 }
 
@@ -453,7 +460,7 @@ func (s *Store) add(run Run) {
 </div>
 </div>
 
-Deleting is a `put`. After a flush, look at the last four runs: if they are on the same level, merge them. The result may be the fourth one on *its* level, so check again.
+Deleting is a `put`. After a flush, look at the last four runs: if they are on the same level, merge them. The result may be the fourth one on *its* level, so check again. If everything in the four was deleted, nothing is left, and no run is written at all.
 
 ### Build 5: Read
 
@@ -541,6 +548,10 @@ for step, (key, value) in enumerate(
     if step in (2, 3, 6, 7, 9, 12):
         print(f"after {step}: {store.show()}")
 print(f"get 1: {store.get(1)}, get 7: {store.get(7)}, get 5: {store.get(5)}")
+store = Store(limit=1)
+for value in (10, None, None, None):  # after this merge, nothing at all is left
+    store.put(1, value)
+assert store.get(1) is None and not store.runs
 
 store, x = Store(limit=1000), 1
 for _ in range(100_000):
@@ -572,6 +583,11 @@ for (step, &(key, value)) in puts.iter().chain(&more).enumerate() {
 }
 let mut get = |key| store.get(key).unwrap();
 println!("get 1: {}, get 7: {}, get 5: {}", get(1), get(7), get(5));
+let mut store = Store::new(1);
+for value in [Some(10), None, None, None] {
+    store.put(1, value); // after this merge, nothing at all is left
+}
+assert!(store.get(1).is_none() && store.runs.is_empty());
 
 let (mut store, mut x) = (Store::new(1000), 1);
 for _ in 0..100_000 {
@@ -610,6 +626,13 @@ one, _ := store.get(1)
 seven, _ := store.get(7)
 five, _ := store.get(5)
 fmt.Printf("get 1: %d, get 7: %d, get 5: %d\n", one, seven, five)
+store = newStore(1)
+for _, value := range []int{10, gone, gone, gone} { // after this merge, nothing at all is left
+	store.put(1, value)
+}
+if _, found := store.get(1); found || len(store.runs) > 0 {
+	panic("wrong")
+}
 
 store = newStore(1000)
 x := uint64(1)
@@ -761,7 +784,8 @@ class Store:
         while len(self.runs) >= 4 and self.runs[-4].level == self.runs[-1].level:
             group, self.runs = self.runs[-4:], self.runs[:-4]
             nothing_older = not self.runs
-            self.add(Run(merge(group, drop_deleted=nothing_older), group[0].level + 1))
+            if merged := merge(group, drop_deleted=nothing_older):  # empty if all of it was deleted
+                self.add(Run(merged, group[0].level + 1))
 
     def add(self, run: Run) -> None:
         self.runs.append(run)
@@ -798,6 +822,10 @@ if __name__ == "__main__":
         if step in (2, 3, 6, 7, 9, 12):
             print(f"after {step}: {store.show()}")
     print(f"get 1: {store.get(1)}, get 7: {store.get(7)}, get 5: {store.get(5)}")
+    store = Store(limit=1)
+    for value in (10, None, None, None):  # after this merge, nothing at all is left
+        store.put(1, value)
+    assert store.get(1) is None and not store.runs
 
     store, x = Store(limit=1000), 1
     for _ in range(100_000):
@@ -924,7 +952,11 @@ impl Store {
             }
             let group = self.runs.split_off(self.runs.len() - 4);
             let nothing_older = self.runs.is_empty();
-            self.add(Run::new(merge(&group, nothing_older), group[0].level + 1));
+            let merged = merge(&group, nothing_older);
+            if !merged.is_empty() {
+                // it is empty if all of it was deleted
+                self.add(Run::new(merged, group[0].level + 1));
+            }
         }
     }
 
@@ -977,6 +1009,11 @@ fn main() {
     }
     let mut get = |key| store.get(key).unwrap();
     println!("get 1: {}, get 7: {}, get 5: {}", get(1), get(7), get(5));
+    let mut store = Store::new(1);
+    for value in [Some(10), None, None, None] {
+        store.put(1, value); // after this merge, nothing at all is left
+    }
+    assert!(store.get(1).is_none() && store.runs.is_empty());
 
     let (mut store, mut x) = (Store::new(1000), 1);
     for _ in 0..100_000 {
@@ -1122,7 +1159,9 @@ func (s *Store) flush() {
 		group := slices.Clone(s.runs[n-4:])
 		s.runs = s.runs[:n-4]
 		nothingOlder := len(s.runs) == 0
-		s.add(newRun(merge(group, nothingOlder), group[0].level+1))
+		if merged := merge(group, nothingOlder); len(merged) > 0 { // empty if all of it was deleted
+			s.add(newRun(merged, group[0].level+1))
+		}
 	}
 }
 
@@ -1187,6 +1226,13 @@ func main() {
 	seven, _ := store.get(7)
 	five, _ := store.get(5)
 	fmt.Printf("get 1: %d, get 7: %d, get 5: %d\n", one, seven, five)
+	store = newStore(1)
+	for _, value := range []int{10, gone, gone, gone} { // after this merge, nothing at all is left
+		store.put(1, value)
+	}
+	if _, found := store.get(1); found || len(store.runs) > 0 {
+		panic("wrong")
+	}
 
 	store = newStore(1000)
 	x := uint64(1)

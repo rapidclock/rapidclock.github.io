@@ -238,15 +238,15 @@ The inner loop runs while the window is **good**. The width is written down insi
 ```python
 def longest_unique(text: str) -> str:
     """The longest piece in which no letter occurs twice."""
-    best, left, inside = "", 0, set()
+    start, end, left, inside = 0, 0, 0, set()
     for right, letter in enumerate(text):
         while letter in inside:  # not allowed: let the left side follow until it is
             inside.remove(text[left])
             left += 1
         inside.add(letter)
-        if right - left + 1 > len(best):
-            best = text[left : right + 1]
-    return best
+        if right - left + 1 > end - start:
+            start, end = left, right + 1  # only remember where it is, and cut it out at the end
+    return text[start:end]
 ```
 
 </div>
@@ -254,9 +254,9 @@ def longest_unique(text: str) -> str:
 
 ```rust
 /// The longest piece in which no letter occurs twice.
-fn longest_unique(text: &str) -> &str {
-    let letters = text.as_bytes();
-    let (mut best, mut left, mut inside) = ("", 0, HashSet::new());
+fn longest_unique(text: &str) -> String {
+    let letters: Vec<char> = text.chars().collect(); // é is one letter, but two bytes
+    let (mut best, mut left, mut inside) = (0..0, 0, HashSet::new());
     for (right, letter) in letters.iter().enumerate() {
         while inside.contains(letter) {
             inside.remove(&letters[left]); // not allowed: let the left side follow until it is
@@ -264,10 +264,10 @@ fn longest_unique(text: &str) -> &str {
         }
         inside.insert(letter);
         if right - left + 1 > best.len() {
-            best = &text[left..=right];
+            best = left..right + 1; // only remember where it is, and cut it out at the end
         }
     }
-    best
+    letters[best].iter().collect()
 }
 ```
 
@@ -276,19 +276,20 @@ fn longest_unique(text: &str) -> &str {
 
 ```go
 // longestUnique is the longest piece in which no letter occurs twice.
-func longestUnique(text string) (best string) {
-	left, inside := 0, map[byte]bool{}
-	for right := range len(text) {
-		for inside[text[right]] { // not allowed: let the left side follow until it is
-			delete(inside, text[left])
+func longestUnique(text string) string {
+	letters := []rune(text) // é is one letter, but two bytes
+	start, end, left, inside := 0, 0, 0, map[rune]bool{}
+	for right, letter := range letters {
+		for inside[letter] { // not allowed: let the left side follow until it is
+			delete(inside, letters[left])
 			left++
 		}
-		inside[text[right]] = true
-		if right-left+1 > len(best) {
-			best = text[left : right+1]
+		inside[letter] = true
+		if right-left+1 > end-start {
+			start, end = left, right+1 // only remember where it is, and cut it out at the end
 		}
 	}
-	return best
+	return string(letters[start:end])
 }
 ```
 
@@ -306,6 +307,7 @@ The inner loop runs while the window is **not allowed**. The width is written do
 print("three days:", largest_sum([4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3))
 print("at least 7:", shortest_run([2, 3, 1, 2, 4, 3], 7), "neighbours")
 print("no repeats:", longest_unique("abcabcdbb"))
+assert longest_unique("ééñ") == "éñ"
 
 x = 1
 for _ in range(300):  # compare with trying every window
@@ -328,6 +330,7 @@ println!(
 let width = shortest_run(&[2, 3, 1, 2, 4, 3], 7).unwrap();
 println!("at least 7: {width} neighbours");
 println!("no repeats: {}", longest_unique("abcabcdbb"));
+assert_eq!(longest_unique("ééñ"), "éñ");
 
 let mut x = 1;
 for _ in 0..300 {
@@ -351,6 +354,9 @@ println!("right for 300 random lists");
 fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
 fmt.Println("at least 7:", shortestRun([]int{2, 3, 1, 2, 4, 3}, 7), "neighbours")
 fmt.Println("no repeats:", longestUnique("abcabcdbb"))
+if longestUnique("ééñ") != "éñ" {
+	panic("wrong")
+}
 
 x := 1
 for range 300 { // compare with trying every window
@@ -435,21 +441,22 @@ def shortest_run(values: list[int], target: int) -> int | None:
 
 def longest_unique(text: str) -> str:
     """The longest piece in which no letter occurs twice."""
-    best, left, inside = "", 0, set()
+    start, end, left, inside = 0, 0, 0, set()
     for right, letter in enumerate(text):
         while letter in inside:  # not allowed: let the left side follow until it is
             inside.remove(text[left])
             left += 1
         inside.add(letter)
-        if right - left + 1 > len(best):
-            best = text[left : right + 1]
-    return best
+        if right - left + 1 > end - start:
+            start, end = left, right + 1  # only remember where it is, and cut it out at the end
+    return text[start:end]
 
 
 if __name__ == "__main__":
     print("three days:", largest_sum([4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3))
     print("at least 7:", shortest_run([2, 3, 1, 2, 4, 3], 7), "neighbours")
     print("no repeats:", longest_unique("abcabcdbb"))
+    assert longest_unique("ééñ") == "éñ"
 
     x = 1
     for _ in range(300):  # compare with trying every window
@@ -495,9 +502,9 @@ fn shortest_run(values: &[i64], target: i64) -> Option<usize> {
 }
 
 /// The longest piece in which no letter occurs twice.
-fn longest_unique(text: &str) -> &str {
-    let letters = text.as_bytes();
-    let (mut best, mut left, mut inside) = ("", 0, HashSet::new());
+fn longest_unique(text: &str) -> String {
+    let letters: Vec<char> = text.chars().collect(); // é is one letter, but two bytes
+    let (mut best, mut left, mut inside) = (0..0, 0, HashSet::new());
     for (right, letter) in letters.iter().enumerate() {
         while inside.contains(letter) {
             inside.remove(&letters[left]); // not allowed: let the left side follow until it is
@@ -505,10 +512,10 @@ fn longest_unique(text: &str) -> &str {
         }
         inside.insert(letter);
         if right - left + 1 > best.len() {
-            best = &text[left..=right];
+            best = left..right + 1; // only remember where it is, and cut it out at the end
         }
     }
-    best
+    letters[best].iter().collect()
 }
 
 fn main() {
@@ -519,6 +526,7 @@ fn main() {
     let width = shortest_run(&[2, 3, 1, 2, 4, 3], 7).unwrap();
     println!("at least 7: {width} neighbours");
     println!("no repeats: {}", longest_unique("abcabcdbb"));
+    assert_eq!(longest_unique("ééñ"), "éñ");
 
     let mut x = 1;
     for _ in 0..300 {
@@ -578,19 +586,20 @@ func shortestRun(values []int, target int) (best int) {
 
 
 // longestUnique is the longest piece in which no letter occurs twice.
-func longestUnique(text string) (best string) {
-	left, inside := 0, map[byte]bool{}
-	for right := range len(text) {
-		for inside[text[right]] { // not allowed: let the left side follow until it is
-			delete(inside, text[left])
+func longestUnique(text string) string {
+	letters := []rune(text) // é is one letter, but two bytes
+	start, end, left, inside := 0, 0, 0, map[rune]bool{}
+	for right, letter := range letters {
+		for inside[letter] { // not allowed: let the left side follow until it is
+			delete(inside, letters[left])
 			left++
 		}
-		inside[text[right]] = true
-		if right-left+1 > len(best) {
-			best = text[left : right+1]
+		inside[letter] = true
+		if right-left+1 > end-start {
+			start, end = left, right+1 // only remember where it is, and cut it out at the end
 		}
 	}
-	return best
+	return string(letters[start:end])
 }
 
 
@@ -598,6 +607,9 @@ func main() {
 	fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
 	fmt.Println("at least 7:", shortestRun([]int{2, 3, 1, 2, 4, 3}, 7), "neighbours")
 	fmt.Println("no repeats:", longestUnique("abcabcdbb"))
+	if longestUnique("ééñ") != "éñ" {
+		panic("wrong")
+	}
 
 	x := 1
 	for range 300 { // compare with trying every window
