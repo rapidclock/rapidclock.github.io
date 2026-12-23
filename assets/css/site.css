@@ -718,6 +718,49 @@ h3:hover .heading-anchor,
   border-bottom: 0;
 }
 
+/* Two ways side by side, one below the other on a phone:
+   <div class="roads"> around two <div markdown="1"> with a list of questions. */
+.roads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 14px;
+  margin: 1.6rem 0;
+}
+
+.roads > div {
+  padding: 4px 18px 10px;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.prose .roads .road-name {
+  margin: 0.7rem 0 0;
+  font-weight: 700;
+}
+
+.prose .roads ol {
+  margin: 0.6rem 0;
+  padding-left: 1.3em;
+}
+
+.prose .roads ol > li {
+  margin: 0 0 0.7rem;
+}
+
+.prose .roads ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .roads ul > li {
+  padding: 3px 11px;
+  border-left: 3px solid var(--v-done);
+  background: var(--v-done-soft);
+}
+
 /* Step lists: an ordered list that reads as a procedure */
 .steps {
   counter-reset: step;
@@ -901,6 +944,11 @@ details.check > :last-child {
   font-size: 0.85rem;
   line-height: 1.6;
   tab-size: 4;
+}
+
+/* There is more on this side (setupWide in site.js) */
+.prose .has-more {
+  box-shadow: inset -14px 0 12px -12px var(--ink-3);
 }
 
 .prose pre code {

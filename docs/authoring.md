@@ -130,12 +130,15 @@ are the models. No sections are required, but these rules make the difference:
   the wrong order, then somebody makes a mistake, then there are only questions, and
   at the end there is only the problem. Say at the start of each part what is no
   longer there.
+- **The reader decides.** Some of the rules are right, some are wrong, and some
+  problems belong to neither kind. Do not say which before the reader has decided.
 - **Wrong answers teach.** The first parts are [click exercises](#click-exercises),
   and every line has a reply. A wrong line is a mistake that people really make, and
   its reply names the kind of mistake. It never says only "wrong".
 - **Hints open one by one**, each in its own `<details class="check">`, and none of
   them gives the answer away. The answer itself comes with the reason, and with a
-  complete program and a judge that tries everything, so CI runs it.
+  complete program and a judge that tries everything, so CI runs it. Keep program
+  lines at 80 characters or less: a closed box is narrower than the page.
 - **The end sorts readers by where they got stuck**, not by how much they solved, and
   sends each of them to the page that helps.
 
@@ -560,6 +563,12 @@ Callout variants: `callout` (neutral), `callout-tip`, `callout-warn`.
 
 A recipe card (`<div class="recipe" markdown="1">` around a two-column table) sums
 up a dynamic program or a greedy rule. See [Technique pages](#technique-pages-kind-technique).
+
+Two ways that a reader can take stand side by side, and one below the other on a phone:
+`<div class="roads">` around two `<div markdown="1">`, each with a title
+(`<p class="road-name">`) and a numbered list of questions. A bullet point inside a
+question says where its answer leads. See the map in
+[The Whole Path](../_docs/algorithms/greedy/the-whole-path.md).
 
 ### Click exercises
 

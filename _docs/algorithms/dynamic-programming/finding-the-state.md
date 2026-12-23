@@ -916,7 +916,7 @@ It is not dynamic programming if step 4 never ends, and the note finally has to 
 
 ## Practice
 
-**Too little, too much, or just right?** In these four, the note has already been written. You only have to judge it. Do the test before you click: look for two histories with the same note and different futures. Then cross out one thing after the other, and ask whether anybody would miss it.
+**Too little, too much, or just right?** In these four, the note has already been written. You only have to judge it. Do the test before you click: look for two histories with the same note and different futures. Then cross out one thing after the other, and ask whether anybody would miss it. And keep in mind that only what depends on **what you have done so far** belongs on the note. What is the same for everybody, such as a list of prices, stands in the problem.
 
 *The stairs.*
 

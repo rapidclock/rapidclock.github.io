@@ -120,24 +120,26 @@ Before all three, ask a question that is so simple that most people forget it: *
 
 To read an argument is easy. To stand in front of an empty page is not. So do not look for beautiful sentences. Ask questions, and write down the answers. The answers *are* the argument.
 
-Take the biscuits from [Greedy from Zero](/algorithms/greedy/from-zero/). Each child wants a biscuit of at least some size, and as many children as possible should be happy. **The rule:** always give a child the *smallest* biscuit that is enough. Let us call one of the children Mia, and the smallest biscuit that is enough for Mia B. Now somebody comes with another plan.
+Take the biscuits from [Greedy from Zero](/algorithms/greedy/from-zero/). Each child wants a biscuit of at least some size, and as many children as possible should be happy. **The rule:** always give a child the *smallest* biscuit that is enough. One of the children is Mia. The smallest biscuit that is enough for Mia is called B. Now somebody comes with another plan.
 
 | The question | The answer |
 | --- | --- |
 | Is there a choice at all? | Yes. A larger biscuit would be enough for Mia, too |
-| Where is my choice in their plan? | Mia has another biscuit, X, or none at all. And B is with another child, or still in the box |
-| I give B to Mia, and X goes where B was. Who notices? | Mia, and the child who had B. Nobody else |
+| Where is my choice in their plan? | In their plan, Mia has another biscuit that is enough, X, or no biscuit that is enough. And B is with another child, or still in the box |
+| I put my choice in. What goes out for it? | I give B to Mia, and X goes to the place where B was |
+| Who notices? | Mia, and the child who had B. Nobody else |
 | Is anybody worse off? | Not Mia, because B is enough. The other child now has X instead of B. But X was enough for Mia, and B is the **smallest one** that is enough. So X is not smaller than B, and this child is still happy |
-| And if there was no X? | Then Mia is happy now, and the other child is not. One for one |
+| And if there was no X? | Then Mia is happy now, and the other child perhaps not any more. One for one, so not fewer children are happy than before |
+| And now? | Mia and B are done. The same again with the other children, until their plan is my plan |
 
-Now cover the left side, and read only the right one from top to bottom. It is complete. You have not needed a clever idea, only five questions.
+Now cover the left side, and read only the right one from top to bottom. It is complete. You have not needed a clever idea, only seven questions. And they do not speak of biscuits, so you can ask them about every other rule, too.
 
 (By the way: is there anything in it about *which* child comes first? No. So the order of the children does not matter here at all. A good argument often tells you more than you have asked for.)
 
 For the other two pictures, the questions are these:
 
 - **Always ahead.** What does "ahead" mean here: further, earlier, more left over? Can anybody be ahead after the first step? If somebody is *not* ahead, can one single step change that?
-- **The ceiling.** What can nobody avoid, whatever they do? Do I reach exactly that?
+- **The ceiling.** What can nobody avoid, whatever they do? Do I reach exactly that? (If you do not find it, look at the moments at which your rule had to begin something new: a new room, a new bag, a new trip. Why did it have to?)
 
 The next page is a [workshop](/algorithms/greedy/does-it-always-work/) for these questions. It begins very gently: at first, only one sentence is missing.
 

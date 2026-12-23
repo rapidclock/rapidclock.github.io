@@ -1061,7 +1061,7 @@ You know the families now. If you do not see at once which one it is, go through
 
 **With half of the card.** Two problems to warm up. Somebody has begun the card, and you finish it. Then write the program.
 
-*The garden path.* A path is 2 metres wide and 7 metres long. You have slabs of 1 × 2 metres, which you may lay across or along, and square ones of 2 × 2 metres. In how many ways can you pave the path?
+*The garden path.* A path is 2 metres wide and 7 metres long. You have slabs of 1 × 2 metres, which you may lay across or along, and square ones of 2 × 2 metres. In how many ways can you pave the path? (A path and its mirror image count as two ways, if they look different.)
 
 <div class="recipe" markdown="1">
 
@@ -1076,7 +1076,7 @@ You know the families now. If you do not see at once which one it is, go through
 
 </div>
 
-*The training plan.* On each of five days, you train hard, you train lightly, or you rest. Hard training brings 4, 8, 3, 9 and 7 points, and light training brings 3, 2, 4, 3 and 3. But you may only train hard on the first day, or if you have rested the day before. How many points can you get? (20)
+*The training plan.* On each of five days, you train hard, you train lightly, or you rest. Hard training brings 7, 8, 3, 9 and 7 points, and light training brings 3, 2, 4, 3 and 3. But you may only train hard on the first day, or if you have rested the day before. How many points can you get? (21)
 
 <div class="recipe" markdown="1">
 
@@ -1094,7 +1094,7 @@ You know the families now. If you do not see at once which one it is, go through
 <details class="check" markdown="1">
 <summary>The missing lines</summary>
 
-**The garden path.** One slab across leaves `n - 1` metres. Two slabs along leave `n - 2` metres, and so does a square one. Two different choices have the same rest, so it counts twice: `ways(n - 1) + 2 * ways(n - 2)`. That gives 1, 1, 3, 5, 11, 21, 43 and **85**.
+**The garden path.** (Why is there never *one* slab along at the end, with something else beside it? Beside it, there is only a strip of 1 metre, and nothing but a second slab along fits into it.) One slab across leaves `n - 1` metres. Two slabs along leave `n - 2` metres, and so does a square one. Two different choices have the same rest, so it counts twice: `ways(n - 1) + 2 * ways(n - 2)`. That gives 1, 1, 3, 5, 11, 21, 43 and **85**.
 
 **The training plan.** Whoever trains today, hard or lightly, cannot train hard tomorrow. So you cannot simply take the best of each day, and `rested` has to be on the note.
 
@@ -1106,7 +1106,7 @@ You know the families now. If you do not see at once which one it is, go through
 | Order | later days before earlier ones |
 | Answer | `best(0, True)`, because on the first day, you may train hard |
 
-The best plan is: rest, hard, rest, hard, lightly. That is 8 + 9 + 3 = 20.
+The best plan is: hard, lightly, rest, hard, lightly. That is 7 + 2 + 9 + 3 = 21. If you have got 20, you have begun with `best(0, False)`, and so you were not allowed to train hard on the first day.
 
 ```python
 from functools import cache
@@ -1136,17 +1136,23 @@ def most_points(hard: list[int], light: list[int]) -> int:  # the training plan
 def judge(hard: list[int], light: list[int]) -> int:  # every plan for all days
     most = 0
     for plan in product(("rest", "light", "hard"), repeat=len(hard)):
-        if all(day != "hard" or i == 0 or plan[i - 1] == "rest" for i, day in enumerate(plan)):
-            points = [{"rest": 0, "light": light[i], "hard": hard[i]}[day] for i, day in enumerate(plan)]
-            most = max(most, sum(points))
+        points, rested = 0, True
+        for i, day in enumerate(plan):
+            if day == "hard" and not rested:
+                break  # this plan is not allowed
+            points += {"rest": 0, "light": light[i], "hard": hard[i]}[day]
+            rested = day == "rest"
+        else:
+            most = max(most, points)
     return most
 
 
 if __name__ == "__main__":
     print([ways(n) for n in range(8)])  # [1, 1, 3, 5, 11, 21, 43, 85]
-    print(most_points([4, 8, 3, 9, 7], [3, 2, 4, 3, 3]))  # 20
-    small = [(list(row[:3]), list(row[3:])) for row in product((1, 2, 3), repeat=6)]
-    assert all(most_points(hard, light) == judge(hard, light) for hard, light in small)
+    print(most_points([7, 8, 3, 9, 7], [3, 2, 4, 3, 3]))  # 21
+    for row in product((1, 2, 3), repeat=6):
+        hard, light = list(row[:3]), list(row[3:])
+        assert most_points(hard, light) == judge(hard, light)
 ```
 
 </details>

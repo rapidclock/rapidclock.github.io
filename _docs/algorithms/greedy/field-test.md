@@ -833,7 +833,7 @@ What counts is not how many you solved. It is *where* you got stuck.
 | --- | --- |
 | I trusted a rule, and it was wrong | [Find a Rule, Then Break It](/algorithms/greedy/find-and-break/). The hunt takes ten minutes, and it would have told you |
 | My rule broke, and then I did not know how to go on | The bridge in [The Whole Path](/algorithms/greedy/the-whole-path/). The broken example contains nearly the whole table |
-| My rule was right, but I could not say why | [Does It Always Work?](/algorithms/greedy/does-it-always-work/) Do Stations 3 and 4 again |
+| My rule was right, but I could not say why | [Does It Always Work?](/algorithms/greedy/does-it-always-work/) Do Stations 4 and 5 again |
 | I wrote a table, and one rule would have been enough | That is not a mistake. Your solution is right. If you want the faster one: [Why a Rule Always Works](/algorithms/greedy/proving/) |
 | I knew that it was a table, but did not find the note | [Finding the Subproblem](/algorithms/dynamic-programming/finding-the-state/), and there the two histories |
 | My note was right, but my program was not | [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/), and the list of symptoms in the [Workshop](/algorithms/dynamic-programming/workshop/) |

@@ -8,8 +8,11 @@
 //   rules          one or more rules, each with plan(input)
 //   judge(input)   a best plan. It tries everything
 //   small()        small inputs, the smallest first
+//   only           which small inputs it leaves out, if it leaves out any
 //   more           true if more is better, otherwise less is better
-// and a plan is { total, cells, groups }: what it is worth, and what to draw.
+//   tip            what to try next (a rule can have a tip of its own)
+// and a plan is { total, where, cells, groups }: what it is worth, and what to
+// draw. `where` is a place that belongs to the plan, such as "at number 3".
 
 // A sentence for the reader. The engine shows it instead of an error.
 const complaint = (message) => Object.assign(new Error(message), { userMessage: message });
@@ -17,6 +20,7 @@ const complaint = (message) => Object.assign(new Error(message), { userMessage: 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
 function numbers(text, { least = 1, most, high, what }) {
+  if (/[-−]\s*\d|\d[.]\d/.test(text)) throw complaint("Only whole numbers, please, and none below 0.");
   const list = String(text ?? "").match(/\d+/g)?.map(Number) || [];
   if (list.length < least || list.length > most) throw complaint(`Type ${least} to ${most} ${what}, with commas between them.`);
   if (list.some((n) => n > high)) throw complaint(`Numbers up to ${high} are enough here.`);
@@ -68,7 +72,7 @@ const shelfPlan = (prices, paid) => ({
 
 const crossings = (steps) => ({
   total: sum(steps.map((s) => Math.max(...s.who))),
-  cells: steps.map((s) => ({ label: s.back ? `← ${s.who.join(" ")}` : `${s.who.join(" ")} →`, sub: `${Math.max(...s.who)} min`, on: !s.back })),
+  cells: steps.map((s) => ({ label: s.back ? `← ${s.who.join(" ")}` : `${s.who.join(" ")} →`, sub: `${Math.max(...s.who)} min`, on: true })),
 });
 
 const pathPlan = (path) => ({
@@ -77,6 +81,7 @@ const pathPlan = (path) => ({
 });
 
 const meetPlan = (homes, at) => ({
+  where: `at number ${Math.round(10 * at) / 10}`,
   total: Math.round(10 * sum(homes.map((h) => Math.abs(h - at)))) / 10,
   cells: homes.map((h) => ({ label: h, sub: `walks ${Math.round(10 * Math.abs(h - at)) / 10}`, on: true })),
 });
@@ -196,6 +201,7 @@ export const GAMES = {
         },
       },
     },
+    only: "I leave out rows in which two neighbours are equal, so that nobody can blame bad luck",
     judge: (rents) => most(selections(rents.length).filter((s) => s.every((t, i) => !t || !s[i - 1])).map((s) => stallPlan(rents, s))),
     tip: "Let the most expensive one stand between two others that are nearly as good.",
     look: "Look at the most expensive one. Who had to go because of it?",
@@ -232,8 +238,13 @@ export const GAMES = {
     },
     rules: {
       average: { label: "Meet at the average of all numbers", plan: (homes) => meetPlan(homes, sum(homes) / homes.length) },
-      middle: { label: "Meet at the home of the middle person", plan: (homes) => meetPlan(homes, homes[(homes.length - 1) >> 1]) },
+      middle: {
+        label: "Meet at the home of the middle person",
+        tip: "If you cannot break this one, let the machine try. And if the machine cannot do it either, look for a reason.",
+        plan: (homes) => meetPlan(homes, homes[(homes.length - 1) >> 1]),
+      },
     },
+    only: "I leave out those in which the average is not a whole number",
     judge: (homes) => least(homes.map((h) => meetPlan(homes, h))),
     tip: "Three people are enough. Let two of them live next door to each other.",
     look: "Move the meeting point by one step. How many people gain a step, and how many lose one?",
@@ -284,7 +295,9 @@ export const GAMES = {
       const things = [...String(p.list ?? "").matchAll(/(\d+)\s*[:/]\s*(\d+)/g)].map((m) => ({ price: Number(m[1]), stars: Number(m[2]) }));
       if (!things.length || things.length > 7) throw complaint("Type 1 to 7 ice creams such as 1:2, 2:3. First the euros, then the stars.");
       if (things.some((t) => !t.price || t.price > 30 || t.stars > 30)) throw complaint("Prices from 1 to 30 euros and up to 30 stars are enough here.");
-      return { things, money: Math.max(1, Math.min(30, Math.round(Number(p.money)) || 1)) };
+      const money = Number(p.money);
+      if (!Number.isInteger(money) || money < 1 || money > 30) throw complaint("How many euros do you have? Type a whole number from 1 to 30.");
+      return { things, money };
     },
     write: ({ things, money }) => ({ list: things.map((t) => `${t.price}:${t.stars}`).join(", "), money: String(money) }),
     *small() {
@@ -313,9 +326,9 @@ export const GAMES = {
     small: () => lists(4, 5),
     rules: {
       full: { label: "Always two together", plan: (floors) => inPairs(floors, () => true) },
-      same: { label: "Two together only if they want the same floor", plan: (floors) => inPairs(floors, (a, b) => a === b) },
-      close: { label: "Two together if their floors are at most 1 apart", plan: (floors) => inPairs(floors, (a, b) => Math.abs(a - b) <= 1) },
-      higher: { label: "Two together if the second one does not go higher than the first", plan: (floors) => inPairs(floors, (a, b) => b <= a) },
+      same: { label: "Together if they want the same floor", plan: (floors) => inPairs(floors, (a, b) => a === b) },
+      close: { label: "Together if at most 1 floor apart", plan: (floors) => inPairs(floors, (a, b) => Math.abs(a - b) <= 1) },
+      higher: { label: "Together if the second is not higher", plan: (floors) => inPairs(floors, (a, b) => b <= a) },
     },
     judge(floors) {
       const ways = (n) => (n < 0 ? [] : n === 0 ? [[]] : [2, 1].flatMap((size) => ways(n - size).map((rest) => [size, ...rest])));
@@ -330,8 +343,8 @@ export const GAMES = {
     unit: ["press", "presses"],
     fields: [{ name: "goal", label: "The number that you want", type: "number", value: 12, min: 1, max: 200, size: 5 }],
     read(p) {
-      const goal = Math.round(Number(p.goal));
-      if (!(goal >= 1 && goal <= 200)) throw complaint("Type a number from 1 to 200.");
+      const goal = Number(p.goal);
+      if (!Number.isInteger(goal) || goal < 1 || goal > 200) throw complaint("Type a whole number from 1 to 200.");
       return goal;
     },
     write: (goal) => ({ goal: String(goal) }),
@@ -339,8 +352,8 @@ export const GAMES = {
       for (let goal = 1; goal <= 200; goal++) yield goal;
     },
     rules: {
-      three: { label: "From the end: divide by 3 if you can, otherwise by 2, otherwise take 1 away", plan: (goal) => backwards(goal, [3, 2]) },
-      two: { label: "From the end: divide by 2 if you can, otherwise by 3, otherwise take 1 away", plan: (goal) => backwards(goal, [2, 3]) },
+      three: { label: "From the end: ÷3, else ÷2, else −1", plan: (goal) => backwards(goal, [3, 2]) },
+      two: { label: "From the end: ÷2, else ÷3, else −1", plan: (goal) => backwards(goal, [2, 3]) },
     },
     judge(goal) {
       const best = [[0]];
@@ -365,13 +378,13 @@ export const GAMES = {
     },
     rules: {
       gap: {
-        label: "Two groups, divided where the gap is the largest",
+        label: "Two groups, cut at the largest gap",
         plan(homes) {
           const gaps = homes.slice(1).map((h, i) => h - homes[i]);
           return twoVans(homes, gaps.indexOf(Math.max(...gaps)) + 1);
         },
       },
-      half: { label: "Two groups with the same number of children", plan: (homes) => twoVans(homes, homes.length >> 1) },
+      half: { label: "Two groups, equally many children", plan: (homes) => twoVans(homes, homes.length >> 1) },
     },
     judge: (homes) => least(homes.slice(1).map((_, i) => twoVans(homes, i + 1))),
     tip: "Let one single child live a little apart from the others.",
