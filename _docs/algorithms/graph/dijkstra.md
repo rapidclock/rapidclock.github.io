@@ -7,6 +7,7 @@ prereqs:
   - /algorithms/graph/traversals-bfs-dfs/
   - /data-structures/trees/heaps/
 next:
+  - /algorithms/graph/when-a-node-is-a-state/
   - /algorithms/graph/bellman-ford/
   - /algorithms/graph/minimum-spanning-tree/
 ---

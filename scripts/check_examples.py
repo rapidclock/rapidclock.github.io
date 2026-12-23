@@ -63,9 +63,10 @@ def with_program_above(text: str, code: str) -> str:
     marker = BELOW.match(code)
     if not marker:
         return code
-    title = marker.group(1) or "Implementation"
+    title = marker.group(1) or "Implementation or In code"  # topic pages or technique pages
+    names = re.escape(marker.group(1)) if marker.group(1) else "(?:Implementation|In code)"
     prose = FENCE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)  # comments are not headings
-    heading = re.search(rf"^(##+) {re.escape(title)}\s*$", prose, re.M)
+    heading = re.search(rf"^(##+) {names}\s*$", prose, re.M)
     if not heading:
         raise ValueError(f"goes below the program from {title!r}, but the page has no such heading")
     end = re.compile(rf"^#{{2,{len(heading.group(1))}}} ", re.M).search(prose, heading.end())

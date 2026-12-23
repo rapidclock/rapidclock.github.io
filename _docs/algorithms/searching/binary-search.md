@@ -6,6 +6,7 @@ time: 40 min
 prereqs:
   - /data-structures/foundations/cost/
 next:
+  - /algorithms/searching/sorting-as-a-tool/
   - /algorithms/searching/merge-sort/
   - /data-structures/trees/binary-search-tree/
 ---

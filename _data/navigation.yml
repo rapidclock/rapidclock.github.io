@@ -90,6 +90,8 @@
     children:
     - title: Binary Search
       url: /algorithms/searching/binary-search/
+    - title: Sorting as a Tool
+      url: /algorithms/searching/sorting-as-a-tool/
     - title: Merge Sort
       url: /algorithms/searching/merge-sort/
     - title: Quicksort and Quickselect
@@ -112,6 +114,8 @@
   - title: Techniques
     url: /algorithms/techniques/
     children:
+    - title: Divide and Conquer
+      url: /algorithms/techniques/divide-and-conquer/
     - title: Backtracking
       url: /algorithms/techniques/backtracking/
     - title: Reservoir Sampling
@@ -188,6 +192,8 @@
       url: /algorithms/graph/topological-sort/
     - title: Dijkstra's Shortest Path
       url: /algorithms/graph/dijkstra/
+    - title: When a Node Is a State
+      url: /algorithms/graph/when-a-node-is-a-state/
     - title: Bellman-Ford and Floyd-Warshall
       url: /algorithms/graph/bellman-ford/
     - title: Minimum Spanning Tree
@@ -197,6 +203,8 @@
   - title: Strings
     url: /algorithms/string-based/
     children:
+    - title: Working with Text
+      url: /algorithms/string-based/working-with-text/
     - title: Edit and Hamming Distance
       url: /algorithms/string-based/distance-metrics/
     - title: KMP String Search

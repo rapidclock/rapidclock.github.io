@@ -587,7 +587,7 @@ This table is for later, when you have found the question and only want to remem
 | | the list is sorted | [binary search](/algorithms/searching/binary-search/) | `log n` |
 | | it is asked very often | a [hash table](/data-structures/hashing/hash-table/) | 1 each |
 | What is the smallest value that is enough? | if one is enough, every larger one is | [binary search](/algorithms/searching/binary-search/) for the answer | `log` of the range, times one check |
-| Put them in order | nothing | your library, usually a [merge sort](/algorithms/searching/merge-sort/) or [quicksort](/algorithms/searching/quicksort/) | `n log n` |
+| Put them in order | nothing | your library, and [the right key](/algorithms/searching/sorting-as-a-tool/) | `n log n` |
 | | whole numbers, and few different ones | [counting](/algorithms/searching/radix-sort/) | `n` |
 | The `k` best ones | `k` is small | a [heap](/data-structures/trees/heaps/) with `k` places | `n log k` |
 | Who is number `k`? | it is asked once | [quickselect](/algorithms/searching/quicksort/) | about `n` |
@@ -596,6 +596,7 @@ This table is for later, when you have found the question and only want to remem
 | Two things that fit together | the order does not count | sort, and [two pointers](/algorithms/lists/two-pointers/) | `n log n` |
 | The next one that is larger | | [monotonic stack](/algorithms/lists/monotonic-stack/) | `n` |
 | What overlaps? | each thing has a beginning and an end | sort by the beginning: [intervals](/algorithms/lists/intervals/) | `n log n` |
+| The best one, and the data is spread over several computers | two reports can be joined | [divide and conquer](/algorithms/techniques/divide-and-conquer/) | `n`, or `n log n` |
 | All selections, orders or placements | | [backtracking](/algorithms/techniques/backtracking/) | very many |
 | The best selection | the rest is the same question, and there are few different rests | [dynamic programming](/algorithms/dynamic-programming/) | rests × choices |
 | | one choice is always safe | a [greedy rule](/algorithms/greedy/) | usually `n log n` |
@@ -604,11 +605,13 @@ This table is for later, when you have found the question and only want to remem
 | The cheapest way | no step costs less than nothing | [Dijkstra](/algorithms/graph/dijkstra/) | about the same, times `log` |
 | | some steps do | [Bellman-Ford](/algorithms/graph/bellman-ford/) | places × connections |
 | | you need it from everywhere to everywhere | [Floyd-Warshall](/algorithms/graph/bellman-ford/) | places³ |
+| The fewest moves in a puzzle, or a way with keys, tickets or a tank | what somebody must know to go on | [a node is a state](/algorithms/graph/when-a-node-is-a-state/) | number of states |
 | In which order, if some depend on others? | nothing depends on itself | [topological sort](/algorithms/graph/topological-sort/) | places + connections |
 | Connect everything as cheaply as possible | | [minimum spanning tree](/algorithms/graph/minimum-spanning-tree/) | connections × `log` |
 | Who can get to whom, and back? | the connections go one way | [strongly connected components](/algorithms/graph/strongly-connected-components/) | places + connections |
 | Something about a node and all that is below it | it is a tree | [post-order](/algorithms/tree/traversals/): the children first | `n` |
 | What do two nodes have in common above them? | it is asked very often | [lowest common ancestor](/algorithms/tree/lowest-common-ancestor/) | `log n` each |
+| Are two words the same, apart from order, rotation or case? | what stays the same | [compare only that](/algorithms/string-based/working-with-text/) | length of the word |
 | Does this word occur in the text? | | your library, or [KMP](/algorithms/string-based/kmp/) if it must never be slow | length of the text |
 | Do thousands of words occur in it? | you know them beforehand | [Aho-Corasick](/algorithms/string-based/aho-corasick/) | length of the text |
 | Which long pieces occur twice? | | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | length of the text |

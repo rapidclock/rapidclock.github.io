@@ -79,6 +79,7 @@ sections, in this order:
 The solutions are one Python program that prints the results from the exercises, in a
 `<details class="check" markdown="1">` block. If they need the page's own program,
 begin them with `# Goes below the program above.`, and leave out what is there already.
+That is the program under "Implementation", or under "In code" on a technique page.
 For the program of a worked problem, write
 `# Goes below the program from "Who gets which room?".`, with the heading of that problem.
 CI puts the two together and runs them.

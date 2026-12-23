@@ -9,6 +9,7 @@ prereqs:
   - /algorithms/searching/binary-search/
 next:
   - /algorithms/searching/quicksort/
+  - /algorithms/techniques/divide-and-conquer/
   - /data-structures/storage/lsm-tree/
 ---
 
