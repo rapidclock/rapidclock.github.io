@@ -73,17 +73,21 @@ function start() {
     score.textContent = n ? `${n} of ${cases.length} solved.` : "";
   };
 
+  let asked = 0;  // counts the cases opened, so that a slow answer for an earlier one is ignored
   async function open(i, move) {
     const c = cases[i];
+    const mine = ++asked;
     desk.dataset.id = c.id;
     paintList();
     let outputs = {};
     try {
       outputs = await (await fetch(`${root.dataset.src}${c.id}.json?v=${root.dataset.v}`)).json();
     } catch (_) {
+      if (mine !== asked) return;
       desk.replaceChildren(make("p", { textContent: "The recordings of this case could not be loaded. Reload the page to try again." }));
       return;
     }
+    if (mine !== asked) return;
     const used = [];
     const term = make("div", { className: "case-term", tabIndex: 0 });
     term.setAttribute("role", "log");
