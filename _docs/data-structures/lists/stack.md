@@ -56,7 +56,7 @@ So why give it a name, if it is just an array? Because the name is a promise. Wh
 
 What happens when `a()` calls `b()`, and `b()` calls `c()`? When `c` finishes, the program returns to `b`, exactly where it left off. When `b` finishes, it returns to `a`. Last called, first finished.
 
-The computer keeps a pile, the **call stack**. Each call puts a **frame** on top with its local variables and the place to return to, and returning takes that frame off. This is why each call of a recursive function has its own `i`: each one has its own frame. It is also what you are reading when a program crashes and prints a *stack trace*.
+The computer keeps a pile, the **call stack**. Each call puts a **frame** on top with its local variables and the place to return to, and returning takes that frame off. ([Recursion from Zero](/data-structures/foundations/recursion/) shows this pile at work.) This is why each call of a recursive function has its own `i`: each one has its own frame. It is also what you are reading when a program crashes and prints a *stack trace*.
 
 The call stack has a limited size. A recursion that goes too deep fills it, and that is a **stack overflow**. The way out follows directly: if recursion is only a stack that the language manages for you, you can **manage one yourself**, in ordinary memory, where there is room for millions.
 
@@ -110,6 +110,11 @@ Pop the 8 and the 3, and the top plate says 5. Correct, with no search. The same
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+from typing import Any  # a stack may hold anything
+
+
 class Stack:
     def __init__(self) -> None:
         self.items: list[Any] = []  # the END of the list is the top
@@ -289,6 +294,8 @@ What goes on the stack? Not only the bracket but also its **position**. The prog
 
 ### Build 3: What is left over
 
+This is the end of `first_problem`, after the loop. When the text is over, the pile has to be empty.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -436,7 +443,7 @@ After the 8 and the 3 are gone, only the 5 is left, and the program still says t
 ```python
 from __future__ import annotations
 
-from typing import Any
+from typing import Any  # a stack may hold anything
 
 
 class Stack:
@@ -614,7 +621,6 @@ func (s *Stack[T]) Top() T      { return s.items[len(s.items)-1] }
 func (s *Stack[T]) Smallest() T { return s.lows[len(s.lows)-1] }
 func (s *Stack[T]) Empty() bool { return len(s.items) == 0 }
 
-
 type bracket struct {
 	at int
 	ch rune
@@ -643,7 +649,6 @@ func firstProblem(text string) string {
 	}
 	return "ok"
 }
-
 
 func main() {
 	s := Stack[int]{less: func(a, b int) bool { return a < b }}
@@ -687,7 +692,24 @@ After `s = s[:len(s)-1]` in Go, the popped value is still in the block behind th
 
 Reading from the left, you meet `2 + 3` and want to add. You must not, because a `*` is coming and it goes first. But you cannot know that until you see it. So keep the unfinished business on two stacks: the **values**, and the **operators still waiting** for their turn.
 
-When a new operator arrives, look at the one on top of the waiting pile. If that one binds at least as tightly, it can go now: take two values, apply it, and put the result back. Otherwise the new one goes on top, and will be used first. An open bracket is a wall that nothing reaches past until it closes.
+When a new operator arrives, look at the one on top of the waiting pile. If that one binds at least as tightly, it can go now: take two values, apply it, and put the result back. **Then look at the next one below, and ask again.** When nobody below may go any more, the new one goes on top. Here is `10 - 2 * 3 + 4`:
+
+| Read | Values | Waiting | What happens |
+| --- | --- | --- | --- |
+| `10` | 10 | | |
+| `-` | 10 | `-` | Nobody is waiting, so it waits |
+| `2` | 10 2 | `-` | |
+| `*` | 10 2 | `- *` | `-` binds less tightly, so `*` goes on top |
+| `3` | 10 2 3 | `- *` | |
+| `+` | 10 6 | `-` | `*` binds more tightly, so it goes now: 2 × 3 |
+| | 4 | | `-` binds as tightly and came first: 10 − 6 |
+| | 4 | `+` | Nobody is left, so `+` waits |
+| `4` | 4 4 | `+` | |
+| end | 8 | | Everybody who still waits goes now: 4 + 4 |
+
+The `+` set off two calculations, one after the other. That is why the program says `while` at that place, and not `if`.
+
+An open bracket is a wall. It lies on the waiting pile too, but it has rank 0, lower than every operator, so nothing reaches past it until it closes.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -704,11 +726,11 @@ def evaluate(text: str) -> float:
     values: list[float] = []
     waiting: list[str] = []  # operators and "(" whose turn has not come
 
-    def settle() -> None:
+    def settle() -> None:  # it uses the two piles of `evaluate`
         b, a = values.pop(), values.pop()  # the right-hand side was pushed last
         values.append(APPLY[waiting.pop()](a, b))
 
-    for token in re.findall(r"\d+|[-+*/()]", text):
+    for token in re.findall(r"\d+|[-+*/()]", text):  # cut the text into numbers and signs
         if token.isdigit():
             values.append(int(token))
         elif token == "(":
@@ -718,7 +740,7 @@ def evaluate(text: str) -> float:
                 settle()
             waiting.pop()
         else:
-            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:
+            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:  # 0 is for "("
                 settle()  # it binds at least as tightly, and it came first
             waiting.append(token)
     while waiting:
@@ -727,7 +749,7 @@ def evaluate(text: str) -> float:
 
 
 if __name__ == "__main__":
-    for text in ["2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"]:
+    for text in ["2 + 3 * 4", "10 - 2 * 3 + 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"]:
         print(f"{text} = {evaluate(text):g}")
 ```
 
@@ -790,7 +812,13 @@ fn evaluate(text: &str) -> f64 {
 }
 
 fn main() {
-    for text in ["2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"] {
+    for text in [
+        "2 + 3 * 4",
+        "10 - 2 * 3 + 4",
+        "(2 + 3) * 4",
+        "20 - 6 - 4",
+        "18 / (1 + 2) * 5",
+    ] {
         println!("{text} = {}", evaluate(text));
     }
 }
@@ -855,7 +883,7 @@ func evaluate(text string) float64 {
 }
 
 func main() {
-	for _, text := range []string{"2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"} {
+	for _, text := range []string{"2 + 3 * 4", "10 - 2 * 3 + 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"} {
 		fmt.Printf("%s = %g\n", text, evaluate(text))
 	}
 }
@@ -866,6 +894,7 @@ func main() {
 
 ```text
 2 + 3 * 4 = 14
+10 - 2 * 3 + 4 = 8
 (2 + 3) * 4 = 20
 20 - 6 - 4 = 10
 18 / (1 + 2) * 5 = 30
@@ -1027,7 +1056,7 @@ recursive: 68  stack: 68
 100,000 levels deep: 7
 ```
 
-The loop visits the folders in a different order, which does not matter for a sum. When you need the results of the children *before* handling the parent, push the parent again behind its children with a mark that says "second visit". [Tree Traversals](/algorithms/tree/traversals/) works that out in full.
+The loop visits the folders in a different order, which does not matter for a sum. Sometimes you need the results of the children *before* you can handle the parent. Then take the parent off, put it back **first**, with a mark that says "second visit", and put its children on top of it. The children come off before it does. When the marked parent turns up again, all of them are done. [Tree Traversals](/algorithms/tree/traversals/#step-6-the-children-first-without-recursion) works that out in full.
 
 ## Where it is used
 
@@ -1076,6 +1105,18 @@ The loop visits the folders in a different order, which does not matter for a su
 | Depth is small and known | Plain recursion | The language keeps the stack for you. |
 | The next larger item to the right of each one | [Monotonic Stack](/algorithms/lists/monotonic-stack/) | A stack with one extra rule. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the most recent one that is still open" | Brackets, folders, function calls. |
+| "inside it, there can be the same thing again" | Something begins before the last one has ended. |
+| "take back the last step", "go back" | The newest one goes first. |
+
+**Change one sentence.** "Does every `(` have a `)`?" With one kind of bracket, a *counter* is enough. "Are `(` and `[` closed in the right order?" Now you must know *which* one is open, and that needs a stack.
+
+**The question that decides.** What began last, does it end first? If yes, it is a stack. If what began *first* ends first, it is a [queue](/data-structures/lists/linked-list/circular-ring-buffer/).
+
 ## Check yourself
 
 <details class="check">
@@ -1105,12 +1146,14 @@ The loop visits the folders in a different order, which does not matter for a su
 
 ## Practice
 
-1. **Tidy a path.** Turn `/home/../usr/./bin//tools` into `/usr/bin/tools`.
-2. **Backspaces.** In `ab#c`, a `#` deletes the letter before it. Do two such strings give the same text?
-3. **Undo and redo.** Add both to a text field. What must happen to redo when the user types something new?
-4. **Decode.** Turn `3[a2[b]]` into `abbabbabb`.
-5. **Minus signs.** Let the calculator accept `-3 * (-2 + 5)`.
-6. **Folder sizes for each folder.** Print the total size of *every* folder, not only the top one, without recursion.
+The expected results are in brackets.
+
+1. **Tidy a path.** Turn `/home/../usr/./bin//tools` into `/usr/bin/tools`. (And `/../a/` becomes `/a`, because above the top there is nothing.)
+2. **Backspaces.** In `ab#c`, a `#` deletes the letter before it. Do two such strings give the same text? (`ab#c` and `axx##c` do, `a##c` and `#c` do, `a#c` and `ac` do not)
+3. **Undo and redo.** Add both to a text field. What must happen to redo when the user types something new? (Type a, b and c. Undo twice, and type x. The text is `ax`, and a redo changes nothing.)
+4. **Decode.** Turn `3[a2[b]]` into `abbabbabb`. (And `12[a]c` into twelve times `a` and a `c`)
+5. **Minus signs.** Let the calculator accept `-3 * (-2 + 5)`. (−9. And `2 / -3 * 4` is −2.67)
+6. **Folder sizes for each folder.** Print the total size of *every* folder, not only the top one, without recursion. (For `home` from the problem above: `old` 25, `photos` 65, `home` 68)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1120,4 +1163,159 @@ The loop visits the folders in a different order, which does not matter for a su
 <p><strong>4.</strong> At <code>[</code>, push the text so far and the count, and start afresh. At <code>]</code>, pop them and join.</p>
 <p><strong>5.</strong> A minus where a number should be is a different operator, with a higher rank and one operand. You need to know whether you are expecting a number or an operator.</p>
 <p><strong>6.</strong> A folder's total is known only after all its children are done. Push it a second time under its children with a "finish" mark, and add its total to its parent when it comes up again.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+from __future__ import annotations
+
+import operator
+import re
+
+
+def tidy(path: str) -> str:  # 1. a stack of the folders on the way
+    folders: list[str] = []
+    for part in path.split("/"):
+        if part == "..":
+            if folders:
+                folders.pop()
+        elif part not in ("", "."):
+            folders.append(part)
+    return "/" + "/".join(folders)
+
+
+def typed(keys: str) -> list[str]:  # 2. what is left at the end
+    text: list[str] = []
+    for key in keys:
+        if key != "#":
+            text.append(key)
+        elif text:
+            text.pop()
+    return text
+
+
+class TextField:  # 3. two stacks, and something new empties the second one
+    def __init__(self) -> None:
+        self.done: list[str] = []
+        self.undone: list[str] = []
+
+    def type(self, letter: str) -> None:
+        self.done.append(letter)
+        self.undone.clear()
+
+    def undo(self) -> None:
+        if self.done:
+            self.undone.append(self.done.pop())
+
+    def redo(self) -> None:
+        if self.undone:
+            self.done.append(self.undone.pop())
+
+
+def decode(text: str) -> str:  # 4. at "[", put away what you have so far
+    waiting: list[tuple[str, int]] = []
+    so_far, count = "", 0
+    for ch in text:
+        if ch.isdigit():
+            count = 10 * count + int(ch)  # 12 is a 1, and then a 2
+        elif ch == "[":
+            waiting.append((so_far, count))
+            so_far, count = "", 0
+        elif ch == "]":
+            before, times = waiting.pop()
+            so_far = before + times * so_far
+        else:
+            so_far += ch
+    return so_far
+
+
+# 5. "~" is the minus of a number
+RANK = {"+": 1, "-": 1, "*": 2, "/": 2, "~": 3}
+APPLY = {
+    "+": operator.add, "-": operator.sub,
+    "*": operator.mul, "/": operator.truediv,
+}
+
+
+def evaluate(text: str) -> float:
+    values: list[float] = []
+    waiting: list[str] = []
+    expect_number = True  # at the beginning, after an operator and after "("
+
+    def settle() -> None:
+        sign = waiting.pop()
+        b = values.pop()
+        values.append(-b if sign == "~" else APPLY[sign](values.pop(), b))
+
+    for token in re.findall(r"\d+|[-+*/()]", text):
+        if token.isdigit():
+            values.append(int(token))
+            expect_number = False
+        elif token == "-" and expect_number:
+            waiting.append("~")  # nobody can go yet: its number has not come
+        elif token == "(":
+            waiting.append(token)
+            expect_number = True
+        elif token == ")":
+            while waiting[-1] != "(":
+                settle()
+            waiting.pop()
+            expect_number = False
+        else:
+            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:
+                settle()
+            waiting.append(token)
+            expect_number = True
+    while waiting:
+        settle()
+    return values[0]
+
+
+# 6. twice each
+def all_totals(name: str, folder: dict) -> list[tuple[str, int]]:
+    out = []
+    totals = [0]  # the last one belongs to the folder we are in
+    todo = [(name, folder, False)]
+    while todo:
+        name, folder, finished = todo.pop()
+        if finished:
+            size = totals.pop()
+            totals[-1] += size  # it counts for its parent, too
+            out.append((name, size))
+            continue
+        todo.append((name, folder, True))  # again, after everything inside
+        totals.append(0)
+        for item, content in folder.items():
+            if isinstance(content, dict):
+                todo.append((item, content, False))
+            else:
+                totals[-1] += content
+    return out
+
+
+if __name__ == "__main__":
+    print(tidy("/home/../usr/./bin//tools"), tidy("/../a/"))
+    for a, b in (("ab#c", "axx##c"), ("a##c", "#c"), ("a#c", "ac")):
+        print(typed(a) == typed(b), end=" ")
+    print()
+    field = TextField()
+    for letter in "abc":
+        field.type(letter)
+    field.undo()
+    field.undo()
+    field.type("x")
+    field.redo()
+    print("".join(field.done))
+    print(decode("3[a2[b]]"), decode("12[a]c"))
+    print(evaluate("-3 * (-2 + 5)"), round(evaluate("2 / -3 * 4"), 2))
+    home = {"notes.txt": 3, "photos": {"cat.png": 40, "old": {"dog.png": 25}}}
+    print(all_totals("home", home))
+```
+
+In exercise 5, the minus in front of a number goes on the pile without settling anybody. Its own number has not arrived yet, so nothing can be worked out.
+
+In exercise 6, a second pile holds the totals. The folder you are in is on top. When it comes up for the second time, everything inside it has been added, and it hands its total down to its parent.
+
 </details>

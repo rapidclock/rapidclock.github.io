@@ -78,7 +78,10 @@ There is a loop inside the loop, and that looks like `n²`. But count the values
 
 The window must know what to do. That is only the case if it always goes in one direction: **taking in more makes the sum larger, and taking away makes it smaller.** With values that are never negative, that is so.
 
-If there are negative values, it breaks. A sum that is not enough might become enough if you *leave out* a −5 on the left. The window would never notice. It gives a wrong answer, without any warning. For such questions, there are [prefix sums](/algorithms/lists/prefix-sums/).
+If there are negative values, it breaks. A sum that is not enough might become enough if you *leave out* a −5 on the left. The window would never notice. It gives a wrong answer, without any warning. What can you do then?
+
+- The sum must be **exactly** something: [prefix sums](/algorithms/lists/prefix-sums/) and a hash table do it in one pass.
+- The sum must be **at least** something: this is a harder question. There is a method in one pass, with prefix sums and the queue from [Monotonic Stack](/algorithms/lists/monotonic-stack/). But for a few thousand values, simply try every beginning with every end.
 
 ## What people get wrong
 
@@ -409,7 +412,7 @@ no repeats: abcd
 
 After a large value comes in, the left side may have to follow by several places. Now the shortest run is too long. The second result is still right, but only by luck: try it with `abcbd`, and you get `bcbd`.
 
-**Break 3: take out the wrong thing.** In `longest_unique`, remove `letter` and not `text[left]`. Then the set says that the letter is gone, but it is still in the window. The set and the window no longer agree, and from then on, nothing is right. What you carry along must always describe **exactly what is in the window**.
+**Break 3: take out the wrong thing.** In `longest_unique`, remove `letter` and not `text[left]`. Run it, and all lines are the same as before! Now try `abcbd`: you get `bcbd`, with two `b`. The set said that the first `b` was gone, but it was still in the window. A test with one lucky example shows nothing. What you carry along must always describe **exactly what is in the window**.
 
 ## Implementation
 
@@ -566,7 +569,6 @@ func largestSum(values []int, width int) int {
 	return best
 }
 
-
 // shortestRun: how few neighbours add up to at least target? For values from 0 on.
 // It is 0 if there are none.
 func shortestRun(values []int, target int) (best int) {
@@ -584,7 +586,6 @@ func shortestRun(values []int, target int) (best int) {
 	return best
 }
 
-
 // longestUnique is the longest piece in which no letter occurs twice.
 func longestUnique(text string) string {
 	letters := []rune(text) // é is one letter, but two bytes
@@ -601,7 +602,6 @@ func longestUnique(text string) string {
 	}
 	return string(letters[start:end])
 }
-
 
 func main() {
 	fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
@@ -992,9 +992,9 @@ tulips: nothing
 
 ### Poor fit
 
-- The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/techniques/dynamic-programming/).
+- The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/dynamic-programming/).
 - A breathing window with negative numbers.
-- Many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
+- The sums of many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
 
 </div>
 </div>
@@ -1013,6 +1013,20 @@ tulips: nothing
 | Stretches with a given sum, negative values | Prefix sums and a hash table | Does not need "more is more". |
 | The largest value in the window | [Monotonic deque](/algorithms/lists/monotonic-stack/) | Remembers who comes next. |
 | The middle value in the window | Two [heaps](/data-structures/trees/heaps/) | For small and large values. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "in a row", "one after the other", "without a break" | Neighbours only. |
+| "within ten minutes", "in the last seven days" | A width that is measured in time. |
+| "the longest piece with at most …" | A window that grows and shrinks. |
+
+**Change one sentence.** "You have 100 euros. How many books can you buy?" Take the cheapest first, wherever they stand. "How many books can you buy that stand *next to each other*?" Now it is one piece of the shelf, and that is a window.
+
+**The question that decides.** If a piece is too much already, is every longer piece too much as well? With negative numbers, it is not, and then [prefix sums](/algorithms/lists/prefix-sums/) help.
+
+**You have met this before.** On [Queue and Ring Buffer](/data-structures/lists/linked-list/circular-ring-buffer/), you have limited requests with a queue. The queue held exactly what the window holds here.
 
 ## Check yourself
 
@@ -1043,12 +1057,15 @@ tulips: nothing
 
 ## Practice
 
-1. **The best average** of `k` neighbours.
-2. **At most two kinds of fruit.** The longest stretch with at most two different kinds.
-3. **Does it contain a mixed-up version?** Does a text contain the letters of `abc` side by side in any order?
-4. **Turn zeros into ones.** You may turn at most `k` zeros. How long can a stretch of ones become?
-5. **How many stretches** have a product below 100? All values are positive.
-6. **Two equal ones nearby.** Are there two equal values at most `k` places apart?
+The expected results are in brackets.
+
+1. **The best average** of `k` neighbours. (for `1 12 -5 -6 50 3` with `k = 4` it is 12.75)
+2. **At most two kinds of fruit.** The longest stretch with at most two different kinds. (In `a b c b b c a`, it is `b c b b c`, which is 5)
+3. **Does it contain a mixed-up version?** Does a text contain the letters of `abc` side by side in any order? (`xaacbx` does, `abbc` does not)
+4. **Turn zeros into ones.** You may turn at most `k` zeros. How long can a stretch of ones become? (For `1 1 0 0 1 1 1 0 1 1`, it is 6 with one zero, and 7 with two)
+5. **How many stretches** have a product below 100? All values are positive. (In `10 5 2 6` there are 8. In `100` there is none.)
+6. **Two equal ones nearby.** Are there two equal values at most `k` places apart? (In `1 2 3 1`: with `k = 3` yes, with `k = 2` no)
+7. **Rainy days.** A list has a 1 for each rainy day and a 0 for each dry one: `1 0 0 1 0 1 1 0 0`. What is the shortest stretch with at least three rainy days? (4 days, `1 0 1 1`)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1056,6 +1073,95 @@ tulips: nothing
 <p><strong>2.</strong> A counter for each kind. Remove a kind from the table when its count is 0. Shrink while there are more than two.</p>
 <p><strong>3.</strong> A fixed width of 3. Compare the counts of the letters.</p>
 <p><strong>4.</strong> The longest stretch with at most <code>k</code> zeros.</p>
-<p><strong>5.</strong> For each right side, all beginnings from <code>left</code> on are good. So add the width each time.</p>
+<p><strong>5.</strong> For each right side, all beginnings from <code>left</code> on are good. So add the width each time. A single value of 100 or more leaves an empty window, and its width is 0.</p>
 <p><strong>6.</strong> A set with the last <code>k</code> values.</p>
+<p><strong>7.</strong> The number of rainy days is the sum of the list. So this is Build 2. When is the window good, and where do you write down its width?</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import Counter
+
+
+def best_average(values: list[float], k: int) -> float:  # 1.
+    return largest_sum(values, k) / k
+
+
+def two_kinds(fruit: str) -> int:  # 2. a counter for each kind
+    inside, left, best = Counter(), 0, 0
+    for right, kind in enumerate(fruit):
+        inside[kind] += 1
+        while len(inside) > 2:
+            inside[fruit[left]] -= 1
+            if inside[fruit[left]] == 0:
+                # otherwise it would still count as a kind
+                del inside[fruit[left]]
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+
+def has_mix(text: str, letters: str) -> bool:  # 3. a fixed width
+    width, wanted, inside = len(letters), Counter(letters), Counter()
+    for right, letter in enumerate(text):
+        inside[letter] += 1
+        if right >= width:
+            inside[text[right - width]] -= 1
+        if inside == wanted:  # a Counter treats a count of 0 as missing
+            return True
+    return False
+
+
+def turned_ones(bits: list[int], k: int) -> int:  # 4. at most k zeros inside
+    zeros = left = best = 0
+    for right, bit in enumerate(bits):
+        zeros += bit == 0
+        while zeros > k:
+            zeros -= bits[left] == 0
+            left += 1
+        best = max(best, right - left + 1)
+    return best
+
+
+def products_below(values: list[int], limit: int) -> int:  # 5. add the width
+    product, left, count = 1, 0, 0
+    for right, value in enumerate(values):
+        product *= value
+        while left <= right and product >= limit:
+            product //= values[left]
+            left += 1
+        count += right - left + 1  # one for each place where it can begin
+    return count
+
+
+def equal_nearby(values: list[int], k: int) -> bool:  # 6. the last k values
+    inside: set[int] = set()
+    for right, value in enumerate(values):
+        if value in inside:
+            return True
+        inside.add(value)
+        if right >= k:
+            inside.remove(values[right - k])
+    return False
+
+
+def rainy(days: list[int], wanted: int) -> int | None:  # 7. it is Build 2
+    return shortest_run(days, wanted)
+
+
+if __name__ == "__main__":
+    print(best_average([1, 12, -5, -6, 50, 3], 4), two_kinds("abcbbca"))
+    print(has_mix("xaacbx", "abc"), has_mix("abbc", "abc"))
+    bits = [1, 1, 0, 0, 1, 1, 1, 0, 1, 1]
+    print(turned_ones(bits, 1), turned_ones(bits, 2))
+    print(products_below([10, 5, 2, 6], 100), products_below([100], 100))
+    print(equal_nearby([1, 2, 3, 1], 3), equal_nearby([1, 2, 3, 1], 2))
+    print(rainy([1, 0, 0, 1, 0, 1, 1, 0, 0], 3))
+```
+
 </details>

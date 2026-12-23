@@ -79,7 +79,7 @@ What if you are unlucky, and all coins come up tails? Then you have a plain link
 
 Insertion in a linked list needs the node before the new one. Here you need the node before it **on each lane**. The search passes through exactly those nodes: they are the places where it changed down. So write them down on the way.
 
-Insert 50 with height 2. The search goes down at 42 on every lane except the top ones, where it also goes down at 42. So 42 is the node before it on lanes 0 and 1, and four writes put it in:
+Insert 50 with height 2, which means lanes 0 and 1. The search changes down at 42 on lane 1, and on lane 0 it stops at 42 as well, because the next stop would be 57. So 42 is the node before it on both lanes, and four writes put it in:
 
 ```text
 lane 1:   … → 42 ──→ [50] ──────→ 66
@@ -141,6 +141,12 @@ Ten times as many keys costs about six more looks. It is roughly 1.8 × log₂ `
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
+MAX_LEVELS = 20  # enough for a million items
+
+
 class Node:
     __slots__ = ("key", "next")
 
@@ -160,6 +166,8 @@ class SkipList:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+const MAX_LEVELS: usize = 20; // enough for a million items
+
 struct Node {
     key: i64,
     next: Vec<Option<usize>>, // one arrow per lane: a position in `nodes`
@@ -189,6 +197,8 @@ impl SkipList {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+const maxLevels = 20 // enough for a million items
+
 type Node struct {
 	key  int
 	next []*Node // one arrow per lane
@@ -277,7 +287,7 @@ func (s *SkipList) randomHeight() int {
 </div>
 </div>
 
-In your own code, use the random numbers of your language. Here we want all three programs to print the same thing, so they use the same tiny generator.
+In your own code, use the random numbers of your language. Here we want all three programs to print the same thing, so they use the same tiny generator. You do not have to follow the lines in `coin`. They stir the [bits](/data-structures/foundations/binary-numbers/) of a number, and the result is as good as a coin: heads about half of the time.
 
 ### Build 3: The search, which does everything
 
@@ -361,7 +371,7 @@ func (s *SkipList) Contains(key int) bool {
 </div>
 </div>
 
-This is the heart of it. `node` is **not** set back to the head when changing down. You carry on from where you are. The result holds the place where the search went down on every lane, which is the answer to "what comes before `key`?" at every level of detail.
+This is the heart of it. (In Python, `:=` gives the next node a name in the middle of the condition.) `node` is **not** set back to the head when changing down. You carry on from where you are. The result holds the place where the search went down on every lane, which is the answer to "what comes before `key`?" at every level of detail.
 
 `contains` then asks one question: is the next node on lane 0 the one we want?
 
@@ -484,6 +494,13 @@ def between(self, low: int, high: int) -> list[int]:
         out.append(node.key)
         node = node.next[0]
     return out
+
+def lane(self, level: int) -> list[int]:
+    out, node = [], self.head.next[level]
+    while node is not None:
+        out.append(node.key)
+        node = node.next[level]
+    return out
 ```
 
 </div>
@@ -501,6 +518,19 @@ fn between(&mut self, low: i64, high: i64) -> Vec<i64> {
     }
     out
 }
+
+fn lane(&self, level: usize) -> Vec<i64> {
+    std::iter::successors(self.nodes[0].next[level], |&id| self.nodes[id].next[level])
+        .map(|id| self.nodes[id].key)
+        .collect()
+}
+
+fn join(keys: &[i64]) -> String {
+    keys.iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 ```
 
 </div>
@@ -516,10 +546,22 @@ func (s *SkipList) Between(low, high int) []int {
 	}
 	return out
 }
+
+func (s *SkipList) lane(level int) []int {
+	var out []int
+	for node := s.head.next[level]; node != nil; node = node.next[level] {
+		out = append(out, node.key)
+	}
+	return out
+}
+
+func join(keys []int) string { return strings.Trim(fmt.Sprint(keys), "[]") }
 ```
 
 </div>
 </div>
+
+`lane` walks along a single lane from its beginning. We need it only for looking at the result.
 
 ### Check it
 
@@ -952,7 +994,6 @@ func NewSkipList() *SkipList {
 	return &SkipList{head: &Node{-1, make([]*Node, maxLevels)}, seed: 870}
 }
 
-
 // coin: any random source will do. This one gives the same coins in every language.
 func (s *SkipList) coin() bool {
 	s.seed ^= s.seed << 13
@@ -968,7 +1009,6 @@ func (s *SkipList) randomHeight() int {
 	}
 	return height
 }
-
 
 // nodesBefore is the last node smaller than key, on every lane.
 func (s *SkipList) nodesBefore(key int) (before [maxLevels]*Node) {
@@ -992,7 +1032,6 @@ func (s *SkipList) Contains(key int) bool {
 	return node != nil && node.key == key
 }
 
-
 func (s *SkipList) Insert(key int) {
 	before := s.nodesBefore(key)
 	node := &Node{key, make([]*Node, s.randomHeight())}
@@ -1001,7 +1040,6 @@ func (s *SkipList) Insert(key int) {
 		before[lane].next[lane] = node
 	}
 }
-
 
 func (s *SkipList) Delete(key int) bool {
 	before := s.nodesBefore(key)
@@ -1015,7 +1053,6 @@ func (s *SkipList) Delete(key int) bool {
 	return true
 }
 
-
 // Between returns all keys with low <= key < high, in order.
 func (s *SkipList) Between(low, high int) []int {
 	var out []int
@@ -1025,7 +1062,6 @@ func (s *SkipList) Between(low, high int) []int {
 	}
 	return out
 }
-
 
 func (s *SkipList) lane(level int) []int {
 	var out []int
@@ -1101,25 +1137,31 @@ This one is small, so use what the library has:
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from bisect import bisect_right, insort
+from bisect import bisect_right
 
 
 class PriceHistory:
     def __init__(self) -> None:
-        self.changes: list[tuple[int, float]] = []  # (day, price), always sorted
+        self.days: list[int] = []  # the days with a change, always sorted
+        self.prices: list[float] = []  # prices[i] begins on days[i]
 
     def set(self, day: int, price: float) -> None:
-        insort(self.changes, (day, price))  # finds the place, then shifts the rest
+        i = bisect_right(self.days, day)  # how many days in the list are not after `day`?
+        if i > 0 and self.days[i - 1] == day:
+            self.prices[i - 1] = price  # a correction
+        else:
+            self.days.insert(i, day)
+            self.prices.insert(i, price)
 
     def on(self, day: int) -> float | None:
-        i = bisect_right(self.changes, day, key=lambda change: change[0])
-        return self.changes[i - 1][1] if i else None  # the last change not after `day`
+        i = bisect_right(self.days, day)
+        return self.prices[i - 1] if i > 0 else None  # the last change not after `day`
 
 
 if __name__ == "__main__":
     coffee = PriceHistory()
-    for day, price in [(1, 2.50), (90, 2.80), (200, 3.10), (45, 2.65)]:
-        coffee.set(day, price)  # the last one was entered late
+    for day, price in [(1, 2.50), (90, 2.80), (200, 3.10), (45, 2.65), (90, 2.75)]:
+        coffee.set(day, price)  # day 45 was entered late, and day 90 is corrected
     for day in [44, 45, 199, 365, 0]:
         price = coffee.on(day)
         print(f"day {day}:", f"{price:.2f}" if price else "not sold yet")
@@ -1147,8 +1189,8 @@ impl PriceHistory {
 
 fn main() {
     let mut coffee = PriceHistory::default();
-    for (day, price) in [(1, 2.50), (90, 2.80), (200, 3.10), (45, 2.65)] {
-        coffee.changes.insert(day, price); // the last one was entered late
+    for (day, price) in [(1, 2.50), (90, 2.80), (200, 3.10), (45, 2.65), (90, 2.75)] {
+        coffee.changes.insert(day, price); // the same day again replaces the price
     }
     for day in [44, 45, 199, 365, 0] {
         match coffee.on(day) {
@@ -1188,7 +1230,12 @@ func (p *PriceHistory) find(day int) int {
 }
 
 func (p *PriceHistory) Set(day int, price float64) {
-	p.changes = slices.Insert(p.changes, p.find(day), change{day, price})
+	i := p.find(day)
+	if i < len(p.changes) && p.changes[i].day == day {
+		p.changes[i].price = price // a correction
+		return
+	}
+	p.changes = slices.Insert(p.changes, i, change{day, price})
 }
 
 func (p *PriceHistory) On(day int) (price float64, ok bool) {
@@ -1201,8 +1248,8 @@ func (p *PriceHistory) On(day int) (price float64, ok bool) {
 
 func main() {
 	coffee := &PriceHistory{}
-	for _, c := range []change{{1, 2.50}, {90, 2.80}, {200, 3.10}, {45, 2.65}} {
-		coffee.Set(c.day, c.price) // the last one was entered late
+	for _, c := range []change{{1, 2.50}, {90, 2.80}, {200, 3.10}, {45, 2.65}, {90, 2.75}} {
+		coffee.Set(c.day, c.price) // day 45 was entered late, and day 90 is corrected
 	}
 	for _, day := range []int{44, 45, 199, 365, 0} {
 		if price, ok := coffee.On(day); ok {
@@ -1221,10 +1268,12 @@ func main() {
 ```text
 day 44: 2.50
 day 45: 2.65
-day 199: 2.80
+day 199: 2.75
 day 365: 3.10
 day 0: not sold yet
 ```
+
+In Python, everything rests on `bisect_right(days, day)`. It answers one question about a sorted list: **how many entries are not after `day`?** For the days 1, 45, 90, 200 and day 199, the answer is 3. So the entry we want is the third one, which has index 2, and that is why the program says `i - 1`. If the answer is 0, every change came later.
 
 With a skip list it is `nodes_before(day + 1)[0]`: the search hands you the node on the left as a by-product.
 
@@ -1236,7 +1285,9 @@ Finding a player's place in the order is easy. But how do you turn a place into 
 
 Write on every arrow **how many places it moves forward**. An arrow from 21 to 42 that flies over 30 moves 2 places. Then a search can add up the numbers as it rides along, and when it arrives, the sum is the rank. It works the other way too: to find number 5,000, go right as long as the total stays within 5,000.
 
-Updating is the careful part. When a new node lands in the middle of an arrow, that arrow is split in two and its number is shared out. Arrows that fly over the new node, on lanes too high for it to reach, get one longer.
+Updating is the careful part. When a new node lands in the middle of an arrow, that arrow is split in two and its number is shared out. Suppose an arrow leads from place 2 to place 7, so it says 5. A new player becomes number 4. Everybody behind moves back by one, so the arrow now has to end at place 8. Its first half goes from 2 to 4 and says **2**. The second half goes from 4 to 8 and says **4**. In the program below, those are `mine - places[lane]` and `places[lane] + node.jump[lane] + 1 - mine`, with `mine` = 4.
+
+Arrows that fly over the new node, on lanes too high for it to reach, get one longer.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1413,8 +1464,7 @@ impl Leaderboard {
             let left = ids[lane];
             if lane < height {
                 self.nodes[id].next[lane] = self.nodes[left].next[lane].replace(id);
-                self.nodes[id].jump[lane] =
-                    places[lane] + self.nodes[left].jump[lane] + 1 - mine;
+                self.nodes[id].jump[lane] = places[lane] + self.nodes[left].jump[lane] + 1 - mine;
                 self.nodes[left].jump[lane] = mine - places[lane];
             } else {
                 self.nodes[left].jump[lane] += 1; // this arrow now flies over one more
@@ -1649,6 +1699,19 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 | Up to about 100,000 items | Sorted array | Shifting is quicker than chasing arrows. |
 | Data on disk | [B-tree](/data-structures/storage/b-tree/) or [LSM tree](/data-structures/storage/lsm-tree/) | Read a block at a time, not a node at a time. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted at any time", and it keeps changing | Order *and* changes. |
+| "the next one after half past five" | Neighbours, and not equal ones. |
+| "place 4,000 of the ranking" | Each arrow knows how many it jumps over. |
+| "many threads write at the same time" | A change touches only a few arrows. |
+
+**Change one sentence.** "What did it cost on 3 May?" If the list of prices is loaded once and never changes, a sorted array and [binary search](/algorithms/searching/binary-search/) will do. "New prices are entered all day long." That is a skip list, or a [balanced tree](/data-structures/trees/red-black-tree/).
+
+**The question that decides.** Do I need the order *while* it changes? With only one of the two, something simpler is enough: a [hash table](/data-structures/hashing/hash-table/) for changes, a sorted array for order.
+
 ## Check yourself
 
 <details class="check">
@@ -1678,12 +1741,14 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 
 ## Practice
 
-1. **No duplicates.** Make `insert` return `False` when the key is there.
-2. **A map.** Store values, and support `get(key)` and `put(key, value)`.
-3. **Neighbours.** Return the closest key on each side of a given number.
-4. **Delete a range.** Remove all keys from `a` to `b`, faster than one at a time.
-5. **Merge.** Join two skip lists into one in `O(n + m)`.
-6. **Expiring sessions.** Sessions end at different times. Support "add", "extend", and "remove everything that ended before now". Which key do you sort by, and what else do you need?
+The expected results are in brackets.
+
+1. **No duplicates.** Make `insert` return `False` when the key is there. (Insert 3, 7 and 3: `True`, `True`, `False`)
+2. **A map.** Store values, and support `get(key)` and `put(key, value)`. (Put 5 with `old`, and 5 with `new`. `get(5)` gives `new`, and there is only one key.)
+3. **Neighbours.** Return the closest key on each side of a given number. (In 10 20 30 40: for 25 it is 20 and 30, for 20 it is 10 and 30, and for 5 it is nothing and 10)
+4. **Delete a range.** Remove all keys from `a` to `b`, faster than one at a time. (From 10 20 … 90, remove 30 to 60. What is left is 10 20 70 80 90, on *every* lane.)
+5. **Merge.** Join two skip lists into one in `O(n + m)`. (1 4 6 9 and 2 3 6 10 give 1 2 3 4 6 6 9 10)
+6. **Expiring sessions.** Sessions end at different times. Support "add", "extend", and "remove everything that ended before now". Which key do you sort by, and what else do you need? (Anna ends at 10, Ben at 12, Cara at 10. Anna is extended to 20. At 15, Cara and Ben go, in this order.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1693,4 +1758,129 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 <p><strong>4.</strong> Search for both ends. On every lane, join the node before <code>a</code> to the first node after <code>b</code>.</p>
 <p><strong>5.</strong> Merge the two bottom lanes as in a merge sort, and keep each node's height. Remember the last node on every lane as you go.</p>
 <p><strong>6.</strong> Sort by (end time, session id), because two sessions can end at the same moment. A hash map from session id to end time lets you find the entry when a session is extended. It is the leaderboard again.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+class NoDoubles(SkipList):  # 1. look first, then insert
+    def insert(self, key: int) -> bool:
+        if self.contains(key):
+            return False
+        super().insert(key)  # the insert of the page
+        return True
+
+
+class ValueNode(Node):  # 2. in your own file, just add "value" to the slots
+    __slots__ = ("value",)
+
+
+Node = ValueNode  # `insert` makes its nodes with this name
+
+
+class SkipMap(SkipList):
+    def node_of(self, key: int) -> Node | None:
+        node = self.nodes_before(key)[0].next[0]
+        return node if node is not None and node.key == key else None
+
+    def get(self, key: int) -> str | None:
+        node = self.node_of(key)
+        return None if node is None else node.value
+
+    def put(self, key: int, value: str) -> None:
+        if self.node_of(key) is None:
+            self.insert(key)
+        self.node_of(key).value = value
+
+
+def neighbours(keys: SkipList, key: int) -> tuple[int | None, int | None]:  # 3.
+    left = keys.nodes_before(key)[0]
+    right = left.next[0]
+    if right is not None and right.key == key:
+        right = right.next[0]  # not the key itself
+    return (
+        None if left is keys.head else left.key,
+        None if right is None else right.key,
+    )
+
+
+def delete_range(keys: SkipList, a: int, b: int) -> None:  # 4. one cut per lane
+    before = keys.nodes_before(a)
+    last = keys.nodes_before(b + 1)  # the last one to go, on each lane
+    for lane in range(MAX_LEVELS):
+        before[lane].next[lane] = last[lane].next[lane]
+
+
+# 5. always take the smaller one
+def merge(a: SkipList, b: SkipList) -> SkipList:
+    out = SkipList()
+    end = [out.head] * MAX_LEVELS  # the last node on every lane
+    x, y = a.head.next[0], b.head.next[0]
+    while x is not None or y is not None:
+        if y is None or (x is not None and x.key <= y.key):
+            node, x = x, x.next[0]
+        else:
+            node, y = y, y.next[0]
+        for lane in range(len(node.next)):  # its height stays
+            end[lane].next[lane] = node
+            node.next[lane] = None
+            end[lane] = node
+    return out
+
+
+class Sessions:  # 6. sorted by the end, and a map to find a session again
+    def __init__(self) -> None:
+        self.by_end = SkipList()  # its keys are pairs: (end, name)
+        self.end: dict[str, int] = {}
+
+    def set(self, name: str, end: int) -> None:  # both "add" and "extend"
+        if name in self.end:
+            self.by_end.delete((self.end[name], name))
+        self.end[name] = end
+        self.by_end.insert((end, name))
+
+    def remove_ended(self, now: int) -> list[str]:
+        gone = []
+        node = self.by_end.head.next[0]
+        while node is not None and node.key[0] < now:
+            gone.append(node.key[1])
+            del self.end[node.key[1]]
+            self.by_end.delete(node.key)
+            node = self.by_end.head.next[0]  # the next one to end
+        return gone
+
+
+def filled(keys: list[int]) -> SkipList:
+    out = SkipList()
+    for key in keys:
+        out.insert(key)
+    return out
+
+
+if __name__ == "__main__":
+    once = NoDoubles()
+    print(once.insert(3), once.insert(7), once.insert(3), once.lane(0))
+    pairs = SkipMap()
+    pairs.put(5, "old")
+    pairs.put(5, "new")
+    print(pairs.get(5), pairs.lane(0))
+    tens = filled([10, 20, 30, 40])
+    print(neighbours(tens, 25), neighbours(tens, 20), neighbours(tens, 5))
+    many = filled(list(range(10, 100, 10)))
+    delete_range(many, 30, 60)
+    print([many.lane(level) for level in range(4)])
+    both = merge(filled([1, 4, 6, 9]), filled([2, 3, 6, 10]))
+    print(both.lane(0), both.lane(1))
+    sessions = Sessions()
+    for name, end in (("anna", 10), ("ben", 12), ("cara", 10), ("anna", 20)):
+        sessions.set(name, end)
+    print(sessions.remove_ended(15), sessions.by_end.lane(0))
+```
+
+In exercise 6, the first arrow of the head always leads to the session that ends next. So removing all that have ended looks at no session that is still running, except for one.
+
 </details>

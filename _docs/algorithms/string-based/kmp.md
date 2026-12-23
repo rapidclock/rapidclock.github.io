@@ -70,7 +70,7 @@ Under the fourth letter is a 2: `abab` has a border of two letters.
 While reading the text, keep a single number `k`: **how many letters of the word have just gone by.** For each new letter:
 
 - It is the next letter of the word: `k` grows by one.
-- It is not: make `k` smaller, down to the length of the border, and try once more. If that fails as well, take the border of the border, and so on, down to 0.
+- It is not: make `k` smaller, down to the length of the border, and try once more. If that fails as well, take the border of the border, and so on, down to 0. (Why the border of the border? See Step 6.)
 - `k` has reached the length of the word: found.
 
 Follow it once. `k` is 4, after `abab`. The letter is a `c`. The word would need a `d`. So `k` becomes 2. Now the word would need an `a`. So `k` becomes 0. It needs an `a` again. So `k` stays 0, and the `c` is dealt with.
@@ -83,7 +83,19 @@ You have seen this kind of argument before, with the [array that doubles](/data-
 
 ### Step 6: The table comes from the same trick
 
-How do we find the borders? By searching for the word **in itself**. Suppose we know that `abab` has a border of 2, and the next letter comes. If it is equal to the third letter of the word, the border grows to 3. If not, try the next shorter border. These are the same steps as in the search, with the word in place of the text. The program is almost the same, too.
+How do we find the borders? By searching for the word **in itself**. Suppose we know that `abab` has a border of 2, and the next letter comes. If it is equal to the third letter of the word, the border grows to 3. If not, try the next shorter border.
+
+And where do you find the next shorter one? In the table already. Take `aabaa`. Its longest border is `aa`:
+
+```text
+    a a b a a
+    a a             the border at the beginning
+          a a       the border at the end: the same two letters
+```
+
+A shorter border of `aabaa` has to stand at the very beginning, so it is a beginning of the left `aa`. And it has to stand at the very end, so it is an end of the right `aa`. But both are the same letters. So it is at the beginning **and** at the end of `aa`, and that means: it is a border of `aa`. That is `a`. So **the next shorter border is always the border of the border.**
+
+These are the same steps as in the search, with the word in place of the text. The program is almost the same, too.
 
 ## What people get wrong
 
@@ -181,7 +193,7 @@ func borders(word string) []int {
 </div>
 </div>
 
-`k` is the length of the border so far. Since the border of a border is the next shorter border, `back[k - 1]` always leads to the next candidate, and none is left out.
+`k` is the length of the border so far. `back[k - 1]` is the border of this border, which is the next shorter one (Step 6). So none is left out.
 
 ### Build 2: The search
 
@@ -648,7 +660,6 @@ func borders(word string) []int {
 	return back
 }
 
-
 func findAll(text, word string) (found []int) {
 	back := borders(word)
 	k := 0 // this many letters of the word have just gone by
@@ -667,7 +678,6 @@ func findAll(text, word string) (found []int) {
 	return found
 }
 
-
 func naive(text, word string) (found []int, compared int) {
 	for start := 0; start+len(word) <= len(text); start++ {
 		k := 0
@@ -684,7 +694,6 @@ func naive(text, word string) (found []int, compared int) {
 	}
 	return found, compared
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -720,7 +729,7 @@ func main() {
 </div>
 </div>
 
-The programs compare bytes. That works for every text in UTF-8, since the bytes of one letter are never the beginning of another one. Only the positions are then positions of bytes.
+The Python program compares letters. The programs in Rust and Go compare bytes. That works for every text in UTF-8, since the bytes of one letter are never the beginning of another one. Only the positions are then positions of bytes, and not of letters. In `é a`, the `a` is at place 2 in Python, and at place 3 in Rust and Go.
 
 ## In your standard library
 
@@ -802,8 +811,7 @@ fn rhythm<T: PartialEq>(items: &[T]) -> usize {
 }
 
 fn main() {
-    let lamp =
-        "green green green yellow red red green green green yellow red red green green";
+    let lamp = "green green green yellow red red green green green yellow red red green green";
     let lamp: Vec<&str> = lamp.split(' ').collect();
     println!("the lamp repeats every {} seconds", rhythm(&lamp));
     println!("abcabcab repeats every {}", rhythm(b"abcabcab"));
@@ -1090,6 +1098,18 @@ The last line shows the same with pieces of a genome. Machines that read genes d
 | Many words of the same length | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One hash per position. |
 | Many searches in the same text | A search index | Prepares the text and not the word. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "it arrives piece by piece", "you cannot go back" | All that you may keep is how far you have got. |
+| "after how many days does it start again?" | The rhythm, from the longest border. |
+| "the end of one piece is the beginning of the next" | A border across two words. |
+
+**Change one sentence.** "Where does this word stand in the document?" Your library. "The word goes by in a stream, and what has gone by is gone." That is KMP.
+
+**The question that decides.** Is it about a *beginning* that stands at an *end* as well? That is a border.
+
 ## Check yourself
 
 <details class="check">
@@ -1119,19 +1139,84 @@ The last line shows the same with pieces of a genome. Machines that read genes d
 
 ## Practice
 
-1. **Count overlapping finds.** How often does `aa` occur in `aaaa`?
-2. **Made of copies.** Is `abcabcabc` made of several copies of a shorter word? Is `abcabcab`?
-3. **Turned round.** Is `cdeab` the same as `abcde`, only started at another place?
-4. **Every border.** List *all* borders of a word, not only the longest.
-5. **Shortest palindrome.** Which letters do you have to put in front of a word, as few as possible, so that it reads the same in both directions?
-6. **In a stream.** Write a class with `feed(piece)` that says how often the word has occurred so far, across the pieces.
+The expected results are in brackets.
+
+1. **Count overlapping finds.** How often does `aa` occur in `aaaa`? (3 times)
+2. **Made of copies.** Is `abcabcabc` made of several copies of a shorter word? Is `abcabcab`? And `abc`? (Yes, 3 copies of `abc`. No. No)
+3. **Turned round.** Is `cdeab` the same as `abcde`, only started at another place? And `cdeba`? (Yes. No)
+4. **Every border.** List *all* borders of a word, not only the longest. (For `abacaba`: `aba` and `a`)
+5. **Shortest palindrome.** Which letters do you have to put in front of a word, as few as possible, so that it reads the same in both directions? (For `racecars`: `s`. For `abc`: `cb`)
+6. **In a stream.** Write a class with `feed(piece)` that says how often the word has occurred so far, across the pieces. (Look for `aa`, and feed `ba`, `a` and `ab`: 0, 1, 2)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Three times. Your program from above gives it.</p>
-<p><strong>2.</strong> Only if the length can be divided by the rhythm: 9 / 3 works, and 8 / 3 does not.</p>
+<p><strong>1.</strong> The end of one find may be the beginning of the next one. Look at what your program from above does with <code>k</code> after a find.</p>
+<p><strong>2.</strong> The rhythm is the length of the word minus its longest border. The rhythm has to be shorter than the word, and the length has to be divisible by it: 9 / 3 works, and 8 / 3 does not.</p>
 <p><strong>3.</strong> Look for <code>cdeab</code> in <code>abcdeabcde</code>.</p>
 <p><strong>4.</strong> Start with the longest, then its border, and so on.</p>
 <p><strong>5.</strong> Write the word, a sign that occurs nowhere, and then the word backwards. The longest border is the part that is a palindrome already.</p>
 <p><strong>6.</strong> Keep <code>k</code> and the count in the class. Nothing else is needed.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def copies(word: str) -> int | None:  # 2. how many copies, or None
+    rhythm = len(word) - borders(word)[-1]
+    if rhythm < len(word) and len(word) % rhythm == 0:
+        return len(word) // rhythm
+    return None
+
+
+def turned(word: str, other: str) -> bool:  # 3. twice in a row, it is in there
+    return len(word) == len(other) and bool(find_all(other + other, word))
+
+
+def all_borders(word: str) -> list[str]:  # 4. the border of the border
+    back = borders(word)
+    out, k = [], back[-1]
+    while k > 0:
+        out.append(word[:k])
+        k = back[k - 1]
+    return out
+
+
+def put_in_front(word: str) -> str:  # 5. the front part that is a palindrome
+    ready = borders(word + "\0" + word[::-1])[-1]
+    return word[ready:][::-1]
+
+
+class Counter:  # 6. only k and the count survive from piece to piece
+    def __init__(self, word: str) -> None:
+        self.word, self.back = word, borders(word)
+        self.k = self.count = 0
+
+    def feed(self, piece: str) -> int:
+        for letter in piece:
+            while self.k > 0 and letter != self.word[self.k]:
+                self.k = self.back[self.k - 1]
+            if letter == self.word[self.k]:
+                self.k += 1
+            if self.k == len(self.word):
+                self.count += 1
+                self.k = self.back[self.k - 1]
+        return self.count
+
+
+if __name__ == "__main__":
+    print(len(find_all("aaaa", "aa")))  # 1.
+    print(copies("abcabcabc"), copies("abcabcab"), copies("abc"))
+    print(turned("cdeab", "abcde"), turned("cdeba", "abcde"))
+    print(all_borders("abacaba"))
+    print(put_in_front("racecars"), put_in_front("abc"))
+    counter = Counter("aa")
+    print([counter.feed(piece) for piece in ("ba", "a", "ab")])
+```
+
+In exercise 5, a border of “the word, a strange sign, the word backwards” is a front part of the word that reads the same backwards. The strange sign makes sure that the border cannot become longer than the word.
+
 </details>

@@ -14,7 +14,7 @@ next:
 
 Someone taps on a map and asks: where is the nearest pharmacy? There are 20,000 in the database.
 
-You can measure the distance to each and keep the smallest. That is 20,000 distances for a tap. With a thousand people tapping at once, it is too much. And nearly all of it is wasted. A pharmacy 300 kilometres away was never going to be the answer.
+You can measure the distance to each and keep the smallest. In Python, 20,000 distances take about 3 milliseconds. For one tap, that is fine. With a thousand taps per second, it is 3 seconds of work in every second. And nearly all of it is wasted. A pharmacy 300 kilometres away was never going to be the answer.
 
 With a single number, we would know what to do. "Which price is nearest to 40?" is a question for a sorted list or a [search tree](/data-structures/trees/binary-search-tree/): halve, halve again, and look at the two neighbours.
 
@@ -56,17 +56,17 @@ Can we stop now? No. We are in the right rectangle, but the nearest point may li
 
 ### Step 3: May I skip the other side?
 
-Now go back up. At each line that we crossed, there is another side that we have not seen. For each, ask one question:
+Now go back up. At each line that we passed, there is another side that we have not seen. For each, ask one question:
 
 > How far is it to the line?
 
 Every point behind the line is at least that far away. If that is **more** than our best distance, nothing behind it can be better. Skip the whole side, with everything in it, unseen.
 
-At `90,60`, the line is at y = 60. We are at y = 5, so it is 55 away. That is more than 29. Skip. At `50,20`, the line is at x = 50, and 45 away. Skip. That was half of the map, for one subtraction.
+We are at `80,30`. Its line, at x = 80, is only 15 away. That is less than 29. So something behind it could be better, and we have to look. There is `65,45`, 50 away. No improvement.
 
-At `80,30`, the line at x = 80 is only 15 away. That is less than 29. So something behind it could be better, and we have to look. There is `65,45`, 50 away. No improvement.
+One up, at `90,60`, the line is at y = 60. We are at y = 5, so it is 55 away. That is more than 29. Skip. At the top, at `50,20`, the line is at x = 50, and 45 away. Skip. That was half of the map, for one subtraction.
 
-4 of 11 points were measured. Think of a **circle** around our place, with the best distance as its radius. A line that cuts the circle has to be crossed. All others can be ignored. And with each better point, the circle shrinks.
+4 of 11 points were measured. Think of a **circle** around our place, with the best distance as its radius. Where a line cuts the circle, we have to look behind it. All other lines can be ignored. And with each better point, the circle shrinks.
 
 ### Step 4: Why the near side comes first
 
@@ -134,6 +134,13 @@ A point is a list of numbers. The code does not care how many there are.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+import math
+
+Point = tuple[int, ...]  # any number of coordinates
+
+
 class Node:
     def __init__(self, point: Point, axis: int, less: Node | None, more: Node | None) -> None:
         self.point, self.axis = point, axis  # 0 splits by x, 1 by y, and so on
@@ -153,6 +160,8 @@ def build(points: list[Point], axis: int = 0) -> Node | None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Point = Vec<i64>;
+
 struct Node {
     point: Point,
     axis: usize, // 0 splits by x, 1 by y, and so on
@@ -184,6 +193,8 @@ fn build(points: &mut [Point], axis: usize) -> Tree {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Point []int
+
 type Node struct {
 	point      Point
 	axis       int // 0 splits by x, 1 by y, and so on
@@ -357,6 +368,14 @@ def within(node: Node | None, low: Point, high: Point) -> list[Point]:
     if here <= high[node.axis]:
         found += within(node.more, low, high)
     return found
+
+def show(node: Node | None) -> str:
+    if node is None:
+        return "-"
+    name = ",".join(map(str, node.point))
+    if node.less is None and node.more is None:
+        return name
+    return f"{name} [{show(node.less)} {show(node.more)}]"
 ```
 
 </div>
@@ -381,6 +400,39 @@ fn within<'a>(tree: &'a Tree, low: &Point, high: &Point, found: &mut Vec<&'a Poi
     }
     if here <= high[node.axis] {
         within(&node.more, low, high, found);
+    }
+}
+
+fn name(point: &Point, between: &str) -> String {
+    point
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(between)
+}
+
+fn show(tree: &Tree) -> String {
+    match tree {
+        None => "-".to_string(),
+        Some(n) if n.less.is_none() && n.more.is_none() => name(&n.point, ","),
+        Some(n) => format!(
+            "{} [{} {}]",
+            name(&n.point, ","),
+            show(&n.less),
+            show(&n.more)
+        ),
+    }
+}
+
+struct Random(i64);
+
+impl Random {
+    fn point(&mut self, axes: usize) -> Point {
+        let mut number = || {
+            self.0 = self.0 * 48271 % 2147483647;
+            self.0 % 10_000
+        };
+        (0..axes).map(|_| number()).collect()
     }
 }
 ```
@@ -410,10 +462,37 @@ func within(node *Node, low, high Point) (found []Point) {
 	}
 	return found
 }
+
+func (p Point) name(between string) string {
+	return strings.ReplaceAll(strings.Trim(fmt.Sprint([]int(p)), "[]"), " ", between)
+}
+
+func show(node *Node) string {
+	if node == nil {
+		return "-"
+	}
+	if node.less == nil && node.more == nil {
+		return node.point.name(",")
+	}
+	return fmt.Sprintf("%s [%s %s]", node.point.name(","), show(node.less), show(node.more))
+}
+
+var x = 1
+
+func randomPoint(axes int) Point {
+	point := make(Point, axes)
+	for i := range point {
+		x = x * 48271 % 2147483647
+		point[i] = x % 10_000
+	}
+	return point
+}
 ```
 
 </div>
 </div>
+
+`show` is only there to print the tree: each point, with its two halves in brackets behind it.
 
 ### Check it
 
@@ -571,7 +650,7 @@ from __future__ import annotations
 
 import math
 
-type Point = tuple[int, ...]
+Point = tuple[int, ...]  # any number of coordinates
 
 
 class Node:
@@ -862,7 +941,6 @@ func build(points []Point, axis int) *Node {
 	return &Node{points[half], axis, build(points[:half], after), build(points[half+1:], after)}
 }
 
-
 func squared(a, b Point) (sum int) {
 	for i := range a {
 		sum += (a[i] - b[i]) * (a[i] - b[i])
@@ -902,7 +980,6 @@ func (s *Search) visit(node *Node) {
 	}
 }
 
-
 // within finds all points in the rectangle from low to high.
 func within(node *Node, low, high Point) (found []Point) {
 	if node == nil {
@@ -924,7 +1001,6 @@ func within(node *Node, low, high Point) (found []Point) {
 	}
 	return found
 }
-
 
 func (p Point) name(between string) string {
 	return strings.ReplaceAll(strings.Trim(fmt.Sprint([]int(p)), "[]"), " ", between)
@@ -991,7 +1067,7 @@ None of the three has one. In Python, `scipy.spatial.KDTree` is the usual choice
 
 Often you can do without. Three simple ways, in this order:
 
-1. **Measure all.** For a few thousand points, and now and then a question, that takes well under a millisecond in Rust or Go. `math.dist` in Python and `f64::hypot` in Rust give the distance.
+1. **Measure all.** Multiply the number of points by the number of questions per second. A plain loop measures about 5 million points per second in Python, and several hundred million in Rust or Go. If your product is well below that, you are done. `math.dist` in Python and `f64::hypot` in Rust give the distance.
 2. **A grid.** Divide the map into squares, and keep a list for each in a hash map. See the second problem.
 3. **Your database.** PostgreSQL with PostGIS, SQLite with its R*Tree module, and most others can index places.
 
@@ -1013,7 +1089,7 @@ from __future__ import annotations
 from bisect import insort
 from math import isqrt
 
-type Shop = tuple[int, int, str]  # metres east, metres north, name
+Shop = tuple[int, int, str]  # metres east, metres north, name
 
 
 def build(shops: list[Shop], axis: int = 0):
@@ -1467,7 +1543,11 @@ measured 1849 pairs of 1999000
 
 2 million pairs, and 1,849 of them were measured. No tree, no recursion, and building it takes one pass.
 
-The choice between the two is easy to remember. **Is the distance known in advance, and are the points spread evenly? Take a grid. Otherwise, a tree**, because it makes small squares where there are many points, and large ones where there are few.
+So there are three ways, and this is the order in which to try them:
+
+1. **Points times questions per second is small? Measure all.** With 5,000 taxis and 10 questions per second, that is 50,000 distances per second. Python does that in a hundredth of the time. It does not matter whether the taxis move.
+2. **The distance is known in advance, and the points are spread evenly? Take a grid.** Here, measuring all would be 2 million pairs, 20 times a second. That is 40 million, far too much for Python and a waste in any language.
+3. **Otherwise, take a tree.** It makes small regions where there are many points, and large ones where there are few.
 
 ## Where it is used
 
@@ -1494,7 +1574,8 @@ The choice between the two is easy to remember. **Is the distance known in advan
 ### Poor fit
 
 - Vectors with hundreds of numbers.
-- Points that move all the time. Use a grid.
+- Few points or few questions. Measure all.
+- Points that move all the time. Measure all, or use a grid.
 - Distances along roads. The nearest as the crow flies may be on the other side of a river. See [Dijkstra](/algorithms/graph/dijkstra/).
 
 </div>
@@ -1511,11 +1592,24 @@ The choice between the two is easy to remember. **Is the distance known in advan
 
 | Situation | Better choice | Why |
 | --- | --- | --- |
-| Fixed distance, or moving points | A grid in a [hash table](/data-structures/hashing/hash-table/) | Simple, and quickly rebuilt. |
+| A few thousand points and a few questions per second | A plain loop | Points times questions is small, and nothing has to be built. |
+| Fixed distance, or many moving points | A grid in a [hash table](/data-structures/hashing/hash-table/) | Simple, and quickly rebuilt. |
 | Roads, buildings, areas | An R-tree, as in PostGIS | Works with rectangles, not only with points. |
 | Vectors of text and images | Approximate search, such as HNSW | Gives up a little accuracy for a lot of speed. |
 | Places in an ordinary database | Geohash, S2 or H3 | Turns a place into a single sortable key for a [B-tree](/data-structures/storage/b-tree/). |
 | One coordinate | Sorted list or [search tree](/data-structures/trees/binary-search-tree/) | There, an order is enough. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the nearest", "within 2 km", "in this part of the map" | Two or more numbers for each thing. |
+| "the most similar colour", "a customer like this one" | A few numbers are a place, too. |
+| "thousands of questions, and the places stay" | It pays to prepare. |
+
+**Change one sentence.** "Where is the nearest free taxi?", asked a few times per second. They move all the time, so measure all of them. "Where is the nearest post office?", asked a thousand times per second. Post offices do not move, and that is a k-d tree.
+
+**The question that decides.** Are there at least two numbers, and does neither of them help alone? With one number, sorting is enough.
 
 ## Check yourself
 
@@ -1546,12 +1640,14 @@ The choice between the two is easy to remember. **Is the distance known in advan
 
 ## Practice
 
-1. **By hand.** Build the tree for (1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2).
-2. **All within 10 metres.** Return every point within a given distance.
-3. **Count only.** How many points are in a rectangle? Can you do it without visiting each of them?
-4. **Name of a colour.** Given 20 colours with names, find the best name for any red, green and blue.
-5. **Nearest pair.** Which two of 10,000 points are closest to each other?
-6. **New points.** Keep a tree and a short extra list. When do you rebuild?
+The expected results are in brackets. “The points of this page” are the 11 from the complete program.
+
+1. **By hand.** Build the tree for (1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2). (On top is (4, 1). Below it on the left is (3, 7), with (2, 3) and (1, 9) under it. On the right is (5, 4), with (7, 2) and (6, 8).)
+2. **All within reach.** Return every point within a given distance. (Of the points of this page, (40, 65) and (65, 45) are at most 20 away from (55, 52). With 25, (70, 70) joins them.)
+3. **Count only.** How many points are in a rectangle? Can you do it without visiting each of them? (Of the points of this page, 6 lie between (10, 40) and (65, 90). With 10,000 points and half of them inside, you should look at only a few hundred nodes.)
+4. **Name of a colour.** Given some colours with names, find the best name for any red, green and blue. (With black 0 0 0, white 255 255 255, red 255 0 0, green 0 128 0, blue 0 0 255, orange 255 165 0 and grey 128 128 128: the colour 240 150 30 is orange, and 100 110 140 is grey.)
+5. **Nearest pair.** Which two of 10,000 points are closest to each other? (For the points of this page, it is (15, 55) and (30, 40). Compare with two loops on 500 random points, too.)
+6. **New points.** Keep a tree and a short extra list. When do you rebuild? (Add 2,000 points one at a time. After each one, the nearest to a random place must be the same as with a loop over all. If you rebuild after 100 new ones, that makes 20 trees.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1561,4 +1657,137 @@ The choice between the two is easy to remember. **Is the distance known in advan
 <p><strong>4.</strong> Three coordinates. With only 20 colours, a loop is just as good.</p>
 <p><strong>5.</strong> For each point, look for the nearest one other than itself.</p>
 <p><strong>6.</strong> When the list is so long that going through it costs as much as the tree. With 100,000 points, that is after some hundreds.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def nearby(node: Node | None, middle: Point, reach: int) -> list[Point]:  # 2.
+    if node is None:
+        return []
+    found = [node.point] if squared(node.point, middle) <= reach**2 else []
+    beyond = middle[node.axis] - node.point[node.axis]
+    if beyond <= reach:  # the circle reaches over to the smaller ones
+        found += nearby(node.less, middle, reach)
+    if beyond >= -reach:
+        found += nearby(node.more, middle, reach)
+    return found
+
+
+# 3. each node knows its number of points, and the box around them
+class Counted:
+    visited = 0
+
+    def __init__(self, node: Node) -> None:
+        self.point = node.point
+        self.kids = [Counted(kid) for kid in (node.less, node.more) if kid]
+        self.count = 1 + sum(kid.count for kid in self.kids)
+        lows = [self.point] + [kid.low for kid in self.kids]
+        highs = [self.point] + [kid.high for kid in self.kids]
+        self.low = tuple(map(min, zip(*lows)))  # the smallest x, the smallest y
+        self.high = tuple(map(max, zip(*highs)))
+
+    def inside(self, low: Point, high: Point) -> int:
+        Counted.visited += 1
+        axes = list(zip(self.low, self.high, low, high))
+        if any(b < first or a > last for a, b, first, last in axes):
+            return 0  # all of them are outside
+        if all(first <= a and b <= last for a, b, first, last in axes):
+            return self.count  # all of them are inside
+        here = all(c <= x <= d for x, c, d in zip(self.point, low, high))
+        return here + sum(kid.inside(low, high) for kid in self.kids)
+
+
+def colour_name(names: dict[Point, str], colour: Point) -> str:  # 4. three axes
+    return names[Search(build(list(names)), colour).best]
+
+
+def closest_pair(points: list[Point]) -> tuple[int, Point, Point]:  # 5.
+    root = build(points)
+    best = (math.inf, None, None)
+
+    def visit(node: Node | None, me: Point) -> None:
+        nonlocal best
+        if node is None:
+            return
+        if node.point is not me:  # not the point itself
+            best = min(best, (squared(node.point, me), me, node.point))
+        beyond = me[node.axis] - node.point[node.axis]
+        near, far = node.less, node.more
+        if beyond >= 0:
+            near, far = far, near
+        visit(near, me)
+        if beyond**2 < best[0]:
+            visit(far, me)
+
+    for point in points:
+        visit(root, point)
+    return best
+
+
+class Growing:  # 6. a tree for the old ones, and a list for the new ones
+    def __init__(self, limit: int) -> None:
+        self.limit, self.trees = limit, 0
+        self.root: Node | None = None
+        self.old: list[Point] = []
+        self.new: list[Point] = []
+
+    def add(self, point: Point) -> None:
+        self.new.append(point)
+        if len(self.new) == self.limit:
+            self.old, self.new = self.old + self.new, []
+            self.root = build(self.old)
+            self.trees += 1
+
+    def nearest(self, target: Point) -> Point:
+        candidates = list(self.new)
+        if self.old:
+            candidates.append(Search(self.root, target).best)
+        return min(candidates, key=lambda point: squared(point, target))
+
+
+def shuffled(count: int, seed: int = 1) -> list[Point]:
+    out = []
+    for _ in range(count):
+        x = seed * 48271 % 2147483647
+        seed = x * 48271 % 2147483647
+        out.append((x % 10_000, seed % 10_000))
+    return out
+
+
+if __name__ == "__main__":
+    print(show(build([(1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2)])))
+    points = [(30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15)]
+    points += [(60, 90), (90, 60), (40, 65), (65, 45), (15, 55)]
+    root = build(points)
+    print(nearby(root, (55, 52), 20), nearby(root, (55, 52), 25))
+    print(Counted(root).inside((10, 40), (65, 90)))
+    many = shuffled(10_000)
+    counted, Counted.visited = Counted(build(many)), 0
+    low, high = (0, 0), (7000, 7000)
+    loop = sum(x <= 7000 and y <= 7000 for x, y in many)
+    print(counted.inside(low, high), loop, "visited:", Counted.visited)
+    names = {
+        (0, 0, 0): "black", (255, 255, 255): "white", (255, 0, 0): "red",
+        (0, 128, 0): "green", (0, 0, 255): "blue", (255, 165, 0): "orange",
+        (128, 128, 128): "grey",
+    }
+    print([colour_name(names, c) for c in ((240, 150, 30), (100, 110, 140))])
+    print(closest_pair(points), end=" ")
+    few = many[:500]
+    loops = min(squared(a, b) for i, a in enumerate(few) for b in few[:i])
+    print(closest_pair(few)[0] == loops, closest_pair(many)[0])
+    growing, seen = Growing(100), []
+    for point, target in zip(shuffled(2000, 7), shuffled(2000, 8)):
+        growing.add(point)
+        seen.append(point)
+        found = squared(growing.nearest(target), target)
+        assert found == min(squared(other, target) for other in seen)
+    print("trees:", growing.trees)
+```
+
 </details>

@@ -577,7 +577,7 @@ The random test uses only three letters, so that words are inside each other all
 
 **he** is gone.
 
-**Break 2: go back to the root when stuck.** That is, use the trie without the ways back.
+**Break 2: go back to the root when stuck.** In `step`, write `node = 0` and do not take the way back.
 
 ```text
 1 she
@@ -839,7 +839,6 @@ func newFinder(words ...string) *Finder {
 	return f
 }
 
-
 // step: where are we after this letter?
 func (f *Finder) step(node int, letter byte) int {
 	for {
@@ -852,7 +851,6 @@ func (f *Finder) step(node int, letter byte) int {
 		node = f.back[node]
 	}
 }
-
 
 func (f *Finder) connect() {
 	f.back = make([]int, len(f.children))
@@ -875,7 +873,6 @@ func (f *Finder) connect() {
 	}
 }
 
-
 type Match struct {
 	start int
 	word  string
@@ -896,7 +893,6 @@ func (f *Finder) findAll(text string) (found []Match) {
 	}
 	return found
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -1042,7 +1038,7 @@ struct Watcher {
     back: Vec<usize>,
     length: Vec<usize>, // of the longest secret that ends here
     longest: usize,
-    node: usize, // where we are. This is all that has to be kept between two pieces
+    node: usize,   // where we are. This is all that has to be kept between two pieces
     held: Vec<u8>, // not passed on yet: a secret could still begin here
 }
 
@@ -1491,7 +1487,7 @@ The last line is the bad case: 500 words `a`, `aa`, `aaa` and so on, in a thousa
 </div>
 </div>
 
-The third point in the box on the right is worth a second look. "Which of these 10,000 forbidden words are in the message?" often means whole words. Then a hash set is shorter, quicker, and good enough.
+"Whole words only" is worth a second look. "Which of these 10,000 forbidden words are in the message?" often means whole words. Then a hash set is shorter, quicker, and good enough.
 
 ## Drawbacks
 
@@ -1509,6 +1505,18 @@ The third point in the box on the right is worth a second look. "Which of these 
 | Many words of the same length | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One hash per position, and a set of hashes. |
 | Many different searches in the same text | An index of the text | The text is prepared, and not the words. |
 | Which words begin like this? | [Trie](/data-structures/trees/trie/) | No text, no ways back. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "any of these 5,000 names", in running text | Many words, and one pass. |
+| "while it is being written" | A stream that you cannot read twice. |
+| "how often does each of them occur?" | Count at the ends, and hand the counts on. |
+
+**Change one sentence.** "Is one of these words in the text, as a *whole word*?" Split the text at the spaces, and use a [hash set](/data-structures/hashing/hash-table/). "Also *inside* other words, and with spaces in between." That is Aho-Corasick.
+
+**The question that decides.** Would I otherwise read the same text once *for each word*? With five words, do exactly that. With five thousand, do not.
 
 ## Check yourself
 
@@ -1539,12 +1547,14 @@ The third point in the box on the right is worth a second look. "Which of these 
 
 ## Practice
 
-1. **Is there anything at all?** Say only whether one of the words occurs. When can you stop?
-2. **Whole words only.** `he` must not be found in `the`.
-3. **The longest one from the left.** With `new`, `new york` and `new york times` in the list, mark only the longest one in "the new york times".
-4. **Without any ways back at run time.** Work out in advance, for each node and each letter, where to go. Then every letter takes exactly one step.
-5. **Cut it into words.** Can `catsanddog` be divided completely into words from a list?
-6. **How many texts are clean?** How many different texts of length 10 with the letters `a` and `b` contain neither `aba` nor `bb`?
+The expected results are in brackets.
+
+1. **Is there anything at all?** Say only whether one of the words occurs. When can you stop? (With the words `he`, `she` and `his`: in `ushers` after 4 letters, and in `rust` never)
+2. **Whole words only.** `he` must not be found in `the`. (In “the man said he saw the he-goat”: at 13 and at 24)
+3. **The longest one from the left.** With `new`, `new york` and `new york times` in the list, mark only the longest one in “the new york times”. (`new york times`, at 4)
+4. **Without any ways back at run time.** Work out in advance, for each node and each letter, where to go. Then every letter takes exactly one step. (The finds must be the same as before. With `he`, `she`, `his` and `hers`, the table has 10 nodes.)
+5. **Cut it into words.** Can `catsanddog` be divided completely into words from a list? (With `cat`, `cats`, `and`, `sand` and `dog`: yes. `catsandog`: no)
+6. **How many texts are clean?** How many different texts of length 10 with the letters `a` and `b` contain neither `aba` nor `bbb`? (For length 3 there are 6, and for length 10 there are 88.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1552,6 +1562,106 @@ The third point in the box on the right is worth a second look. "Which of these 
 <p><strong>2.</strong> Check the letter before the start and the one after the end.</p>
 <p><strong>3.</strong> Collect all finds as pairs of start and length, sort by start and then by length, longest first, and skip those that begin before the last one ended.</p>
 <p><strong>4.</strong> Go level by level. If a node has no way for a letter, copy the one from its way back.</p>
-<p><strong>5.</strong> For each position, note whether the text up to there can be divided. At each find, look at the position where it starts. This is <a href="/algorithms/techniques/dynamic-programming/">dynamic programming</a>.</p>
-<p><strong>6.</strong> Count how many texts lead to each node, letter by letter. Nodes where a word ends are forbidden.</p>
+<p><strong>5.</strong> For each position, note whether the text up to there can be divided. At each find, look at the position where it starts. This is <a href="/algorithms/dynamic-programming/along-a-line/">dynamic programming</a>.</p>
+<p><strong>6.</strong> Count how many texts lead to each node, letter by letter. Nodes where a word ends are forbidden, and so are those with <code>also</code>.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. after how many letters?
+def anything(finder: Finder, text: str) -> int | None:
+    node = 0
+    for i, letter in enumerate(text, start=1):
+        node = finder.step(node, letter)
+        if finder.ends[node] or finder.also[node]:
+            return i
+    return None
+
+
+def whole_words(finder: Finder, text: str) -> list[tuple[int, str]]:  # 2.
+    out = []
+    for start, word in finder.find_all(text):
+        around = text[start - 1 : start] + text[start + len(word) :][:1]
+        if not any(letter.isalpha() for letter in around):
+            out.append((start, word))
+    return out
+
+
+def longest_from_left(finder: Finder, text: str) -> list[tuple[int, str]]:  # 3.
+    out, free = [], 0  # up to where the text has been marked already
+    finds = finder.find_all(text)
+    for start, word in sorted(finds, key=lambda find: (find[0], -len(find[1]))):
+        if start >= free:
+            out.append((start, word))
+            free = start + len(word)
+    return out
+
+
+class Table(Finder):  # 4. one step for each letter
+    def connect(self) -> None:
+        super().connect()
+        letters = {letter for ways in self.children for letter in ways}
+        self.go: list[dict[str, int]] = [{} for _ in self.children]
+        line = [0]
+        for node in line:  # level by level, so the way back is ready before us
+            line += self.children[node].values()
+            for letter in letters:
+                other = self.go[self.back[node]].get(letter, 0)
+                self.go[node][letter] = self.children[node].get(letter, other)
+
+    def step(self, node: int, letter: str) -> int:
+        if not hasattr(self, "go"):
+            return super().step(node, letter)  # the table is still being built
+        return self.go[node].get(letter, 0)
+
+
+def can_be_cut(finder: Finder, text: str) -> bool:  # 5.
+    possible = [True] + [False] * len(text)  # up to here, it can be divided
+    node = 0
+    for i, letter in enumerate(text, start=1):
+        node = finder.step(node, letter)
+        here = node if finder.ends[node] else finder.also[node]
+        while here:
+            if possible[i - len(finder.ends[here])]:
+                possible[i] = True
+            here = finder.also[here]
+    return possible[-1]
+
+
+def clean_texts(finder: Finder, letters: str, length: int) -> int:  # 6.
+    count = {0: 1}  # how many texts lead to this node?
+    for _ in range(length):
+        after: dict[int, int] = {}
+        for node, texts in count.items():
+            for letter in letters:
+                there = finder.step(node, letter)
+                if not finder.ends[there] and not finder.also[there]:
+                    after[there] = after.get(there, 0) + texts
+        count = after
+    return sum(count.values())
+
+
+if __name__ == "__main__":
+    finder = Finder(["he", "she", "his"])
+    print(anything(finder, "ushers"), anything(finder, "rust"))
+    print(whole_words(Finder(["he"]), "the man said he saw the he-goat"))
+    names = Finder(["new", "new york", "new york times"])
+    print(longest_from_left(names, "the new york times"))
+    words = ["he", "she", "his", "hers"]
+    slow, fast = Finder(words), Table(words)
+    text = "ushers his"
+    print(len(fast.go), slow.find_all(text) == fast.find_all(text))
+    pets = Finder(["cat", "cats", "and", "sand", "dog"])
+    print(can_be_cut(pets, "catsanddog"), can_be_cut(pets, "catsandog"))
+    clean = Finder(["aba", "bbb"])
+    print(clean_texts(clean, "ab", 3), clean_texts(clean, "ab", 10))
+```
+
+In exercise 4, the table costs memory: one entry for each node *and* each letter, whether the letter occurs there or not. With 100,000 nodes and 26 letters, there are 2.6 million of them. So most programs keep the ways back, and the few extra steps.
+
 </details>

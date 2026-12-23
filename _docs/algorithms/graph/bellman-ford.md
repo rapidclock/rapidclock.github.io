@@ -1,11 +1,11 @@
 ---
-title: Bellman-Ford
+title: Bellman-Ford and Floyd-Warshall
 description: Shortest ways when some steps give something back. Improve everything with every edge until nothing gets better, and find out when there is no best way at all.
 level: Intermediate
 time: 40 min
 prereqs:
   - /algorithms/graph/dijkstra/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/from-zero/
 next:
   - /algorithms/graph/minimum-spanning-tree/
 ---
@@ -69,7 +69,23 @@ What if you need the distance between *all* pairs? There is a surprisingly short
 
 > Is it better to drive from a to b **over this place**?
 
-When all places have been allowed once, the table is finished. It is three loops, and one line in the middle. It is worth it for a few hundred places.
+What does the table hold in between? After A, B and C have been allowed, it knows the best ways that stop **nowhere except at A, B or C**. Then comes D. A best way with D among its stops goes to D, and from D on, and both parts only stop at A, B or C. So both are in the table already. That is why one turn for each place is enough. When all of them have been allowed, the table is finished. It is three loops, and one line in the middle. It is worth it for a few hundred places.
+
+### Step 6: Rules are roads, too
+
+Here is something surprising. You are planning a day, and there are rules:
+
+- B is **at most 5** minutes after A.
+- B is not before A.
+- C is **at least 3** minutes after B.
+
+When Bellman-Ford is finished, no road can improve anything any more. For a road from A to B with the cost 5, that means: *the number at B is at most the number at A plus 5*. Read this aloud as a time, and it is the first rule! So **"b at most x after a" is a road from a to b with the cost x.**
+
+The other two have to be turned round first. "C is at least 3 after B" is the same as "B is at most −3 after C": a road from C to B with −3. And "B is not before A" becomes "A is at most 0 after B": a road from B to A with 0.
+
+Now begin **everywhere** with 0, since no place is the start here, and go round after round. C → B makes −3 out of the 0 at B. B → A makes −3 out of the 0 at A. After that, nothing changes any more: A −3, B −3, C 0. Only the differences matter, so add 3 to all of them: **A at 0, B at 0, C at 3.** All three rules are kept.
+
+And a circle below 0? Then the rules contradict each other. "B at most 5 after A" and "B at least 6 after A" are A → B with 5 and B → A with −6. Together, that makes −1.
 
 ## What people get wrong
 
@@ -109,6 +125,11 @@ With 1,000 places and 5,000 roads, it is 5 million steps in the worst case. That
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from math import inf
+
+Road = tuple[str, str, int]  # from, to, and how much energy it takes. Below 0, the battery is charged
+
+
 def least_energy(roads: list[Road], start: str) -> tuple[dict[str, float], dict[str, str], int]:
     """Improves every place with every road, until nothing gets better."""
     places = {place for a, b, _ in roads for place in (a, b)}
@@ -131,11 +152,10 @@ def least_energy(roads: list[Road], start: str) -> tuple[dict[str, float], dict[
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Road = (char, char, i32); // from, to, and how much energy. Below 0, the battery is charged
+
 /// Improves every place with every road, until nothing gets better.
-fn least_energy(
-    roads: &[Road],
-    start: char,
-) -> (BTreeMap<char, i32>, BTreeMap<char, char>, usize) {
+fn least_energy(roads: &[Road], start: char) -> (BTreeMap<char, i32>, BTreeMap<char, char>, usize) {
     let places: BTreeSet<char> = roads.iter().flat_map(|&(a, b, _)| [a, b]).collect();
     let (mut energy, mut came_from) = (BTreeMap::from([(start, 0)]), BTreeMap::new());
     let (mut rounds, mut better) = (0, true);
@@ -162,6 +182,20 @@ fn least_energy(
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Road takes some energy. Below 0, the battery is charged.
+type Road struct {
+	from, to string
+	cost     int
+}
+
+func placesOf(roads []Road) []string {
+	places := map[string]bool{}
+	for _, r := range roads {
+		places[r.from], places[r.to] = true, true
+	}
+	return slices.Sorted(maps.Keys(places))
+}
+
 // leastEnergy improves every place with every road, until nothing gets better.
 func leastEnergy(roads []Road, start string) (energy map[string]int, cameFrom map[string]string, rounds int) {
 	energy, cameFrom = map[string]int{start: 0}, map[string]string{}
@@ -197,6 +231,7 @@ def endless_gain(roads: list[Road], start: str) -> list[str] | None:
     energy, came_from, _ = least_energy(roads, start)
     for a, b, cost in roads:
         if energy[a] + cost < energy[b]:  # still better, although we should be finished
+            came_from[b] = a  # so that we go back along this road first
             here = b
             for _ in came_from:  # go back far enough to be on the circle for certain
                 here = came_from[here]
@@ -213,13 +248,14 @@ def endless_gain(roads: list[Road], start: str) -> list[str] | None:
 ```rust
 /// Is there a circle that costs less than nothing? Then there is no cheapest way.
 fn endless_gain(roads: &[Road], start: char) -> Option<Vec<char>> {
-    let (energy, came_from, _) = least_energy(roads, start);
+    let (energy, mut came_from, _) = least_energy(roads, start);
     let still_better = |&&(a, b, cost): &&Road| {
         energy
             .get(&a)
             .is_some_and(|so_far| so_far + cost < energy[&b])
     };
-    let mut here = roads.iter().find(still_better)?.1; // although we should be finished
+    let &(before, mut here, _) = roads.iter().find(still_better)?; // although we should be finished
+    came_from.insert(here, before); // so that we go back along this road first
     for _ in &came_from {
         here = came_from[&here]; // go back far enough to be on the circle for certain
     }
@@ -244,7 +280,8 @@ func endlessGain(roads []Road, start string) []string {
 		if !reached || soFar+r.cost >= energy[r.to] {
 			continue
 		}
-		here := r.to // still better, although we should be finished
+		here := r.to            // still better, although we should be finished
+		cameFrom[here] = r.from // so that we go back along this road first
 		for range cameFrom {
 			here = cameFrom[here] // go back far enough to be on the circle for certain
 		}
@@ -263,7 +300,7 @@ func endlessGain(roads []Road, start string) []string {
 </div>
 </div>
 
-If a road can still improve something, there is a circle. But the place at its end is perhaps not *on* the circle, but only somewhere behind it. So go back `n` steps. After that, you are on the circle for certain, because there is nowhere else to be. Then go round once.
+If a road can still improve something, there is a circle. But the place at its end is perhaps not *on* the circle, but only somewhere behind it. So go back `n` steps. There are only `n` places. So on the way, you must have come to one of them for the second time, and from then on, you have been going round. After `n` steps, you are on the circle for certain. Then go round it once.
 
 ### Build 3: All pairs
 
@@ -291,8 +328,7 @@ def all_pairs(roads: list[Road]) -> dict[tuple[str, str], float]:
 /// The least energy from everywhere to everywhere (Floyd and Warshall).
 fn all_pairs(roads: &[Road]) -> BTreeMap<(char, char), i32> {
     let places: BTreeSet<char> = roads.iter().flat_map(|&(a, b, _)| [a, b]).collect();
-    let mut energy: BTreeMap<(char, char), i32> =
-        places.iter().map(|&a| ((a, a), 0)).collect();
+    let mut energy: BTreeMap<(char, char), i32> = places.iter().map(|&a| ((a, a), 0)).collect();
     for &(a, b, cost) in roads {
         let known = energy.entry((a, b)).or_insert(cost);
         *known = cost.min(*known);
@@ -310,6 +346,14 @@ fn all_pairs(roads: &[Road]) -> BTreeMap<(char, char), i32> {
         }
     }
     energy
+}
+
+fn show(places: &[char]) -> String {
+    places
+        .iter()
+        .map(char::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 ```
 
@@ -527,6 +571,7 @@ def endless_gain(roads: list[Road], start: str) -> list[str] | None:
     energy, came_from, _ = least_energy(roads, start)
     for a, b, cost in roads:
         if energy[a] + cost < energy[b]:  # still better, although we should be finished
+            came_from[b] = a  # so that we go back along this road first
             here = b
             for _ in came_from:  # go back far enough to be on the circle for certain
                 here = came_from[here]
@@ -575,10 +620,7 @@ use std::collections::{BTreeMap, BTreeSet};
 type Road = (char, char, i32); // from, to, and how much energy. Below 0, the battery is charged
 
 /// Improves every place with every road, until nothing gets better.
-fn least_energy(
-    roads: &[Road],
-    start: char,
-) -> (BTreeMap<char, i32>, BTreeMap<char, char>, usize) {
+fn least_energy(roads: &[Road], start: char) -> (BTreeMap<char, i32>, BTreeMap<char, char>, usize) {
     let places: BTreeSet<char> = roads.iter().flat_map(|&(a, b, _)| [a, b]).collect();
     let (mut energy, mut came_from) = (BTreeMap::from([(start, 0)]), BTreeMap::new());
     let (mut rounds, mut better) = (0, true);
@@ -602,13 +644,14 @@ fn least_energy(
 
 /// Is there a circle that costs less than nothing? Then there is no cheapest way.
 fn endless_gain(roads: &[Road], start: char) -> Option<Vec<char>> {
-    let (energy, came_from, _) = least_energy(roads, start);
+    let (energy, mut came_from, _) = least_energy(roads, start);
     let still_better = |&&(a, b, cost): &&Road| {
         energy
             .get(&a)
             .is_some_and(|so_far| so_far + cost < energy[&b])
     };
-    let mut here = roads.iter().find(still_better)?.1; // although we should be finished
+    let &(before, mut here, _) = roads.iter().find(still_better)?; // although we should be finished
+    came_from.insert(here, before); // so that we go back along this road first
     for _ in &came_from {
         here = came_from[&here]; // go back far enough to be on the circle for certain
     }
@@ -623,8 +666,7 @@ fn endless_gain(roads: &[Road], start: char) -> Option<Vec<char>> {
 /// The least energy from everywhere to everywhere (Floyd and Warshall).
 fn all_pairs(roads: &[Road]) -> BTreeMap<(char, char), i32> {
     let places: BTreeSet<char> = roads.iter().flat_map(|&(a, b, _)| [a, b]).collect();
-    let mut energy: BTreeMap<(char, char), i32> =
-        places.iter().map(|&a| ((a, a), 0)).collect();
+    let mut energy: BTreeMap<(char, char), i32> = places.iter().map(|&a| ((a, a), 0)).collect();
     for &(a, b, cost) in roads {
         let known = energy.entry((a, b)).or_insert(cost);
         *known = cost.min(*known);
@@ -737,7 +779,6 @@ func leastEnergy(roads []Road, start string) (energy map[string]int, cameFrom ma
 	return energy, cameFrom, rounds
 }
 
-
 // endlessGain: is there a circle that costs less than nothing? Then there is no cheapest way.
 func endlessGain(roads []Road, start string) []string {
 	energy, cameFrom, _ := leastEnergy(roads, start)
@@ -746,7 +787,8 @@ func endlessGain(roads []Road, start string) []string {
 		if !reached || soFar+r.cost >= energy[r.to] {
 			continue
 		}
-		here := r.to // still better, although we should be finished
+		here := r.to            // still better, although we should be finished
+		cameFrom[here] = r.from // so that we go back along this road first
 		for range cameFrom {
 			here = cameFrom[here] // go back far enough to be on the circle for certain
 		}
@@ -760,7 +802,6 @@ func endlessGain(roads []Road, start string) []string {
 	}
 	return nil
 }
-
 
 type Pair struct{ from, to string }
 
@@ -791,7 +832,6 @@ func allPairs(roads []Road) map[Pair]int {
 	}
 	return energy
 }
-
 
 func main() {
 	roads := []Road{{"D", "E", -2}, {"B", "E", 4}, {"B", "D", 5}, {"C", "B", -4}, {"C", "D", 9}, {"A", "C", 7}, {"A", "B", 6}}
@@ -883,11 +923,7 @@ const FLIGHTS: [(&str, &str, u32); 6] = [
 ];
 
 /// With at most this many flights. Round number n knows all ways with n flights.
-fn cheapest(
-    start: &'static str,
-    goal: &str,
-    flights: u32,
-) -> Option<(u32, Vec<&'static str>)> {
+fn cheapest(start: &'static str, goal: &str, flights: u32) -> Option<(u32, Vec<&'static str>)> {
     let mut best = HashMap::from([(start, (0, vec![start]))]);
     for _ in 0..flights {
         let mut after = best.clone(); // only look at the last round, or two flights count as one
@@ -978,7 +1014,13 @@ Dijkstra would not be able to do this without further ado. It would have to incl
 
 *You have a table with exchange rates. Is there a circle of exchanges after which you have more than before?*
 
-Exchange rates are **multiplied**, but our algorithm adds. The logarithm turns one into the other: `log(a · b) = log(a) + log(b)`. And we are looking for *more* than before, while the algorithm finds *less than nothing*. So take the negative logarithm. A circle with a gain is then precisely a circle below 0.
+Exchange rates are **multiplied**, but our algorithm adds. The logarithm turns one into the other: `log(a · b) = log(a) + log(b)`. You do not have to know more about it than this:
+
+- A factor of 1 changes nothing. Its logarithm is 0.
+- A factor above 1 makes the money more. Its logarithm is above 0.
+- A factor below 1 makes it less. Its logarithm is below 0.
+
+So a circle with a gain is a circle whose logarithms add up to **more than 0**. Our algorithm finds circles with *less* than 0. So put a minus in front of each logarithm, and they are the same thing.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1220,6 +1262,19 @@ Note the small `1e-9`. With decimal numbers, tiny errors of rounding would other
 | All pairs, up to a few hundred places | Floyd-Warshall | Five lines. |
 | All pairs, large and sparse | Johnson | One Bellman-Ford, then Dijkstra from each place. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "a refund", "the battery is charged on the way" | Costs below zero. |
+| "with at most three stops" | One round for each step. |
+| "exchange it, exchange it again, and have more than before" | A circle with a gain. |
+| "at the latest 5 minutes after", "at least 10 before" | Every rule is an edge. |
+
+**Change one sentence.** "Every road costs between 0 and 5 euros." [Dijkstra](/algorithms/graph/dijkstra/). "One road pays you 2 euros." This page. "You may use that road as often as you like." Look for a circle first. If there is one that gains, there is no cheapest way at all.
+
+**The question that decides.** Is there a step that makes the total *smaller*? And if yes: could I go round in a circle and gain each time?
+
 ## Check yourself
 
 <details class="check">
@@ -1249,19 +1304,146 @@ Note the small `1e-9`. With decimal numbers, tiny errors of rounding would other
 
 ## Practice
 
-1. **Only what has changed.** Keep a queue with the places that have got better, and look only at their roads.
-2. **Who is affected?** For each place, print whether a bad circle spoils it.
-3. **The town with the fewest neighbours.** For each town, count how many others lie within 100 km. Which one has the fewest?
-4. **Rules in time.** *B at the latest 5 minutes after A*, *C at least 3 minutes after B*. Find times that fit, or say that it is not possible.
-5. **Potion.** Each step multiplies your points by a factor. Can you get infinitely many?
-6. **The way, too.** Extend Floyd-Warshall so that it can also print the ways.
+The expected results are in brackets. “The roads” are the seven of this page, from A to E. `AB6` means a road from A to B that costs 6.
+
+1. **Only what has changed.** Keep a queue with the places that have got better, and look only at their roads. (For the roads: A 0, B 3, C 7, D 8, E 6, as before. With `EC0` as well, there is a bad circle.)
+2. **Who is affected?** For each place, print whether a bad circle spoils it. (With the roads `AB1 BC-2 CB1 CD3 AE4` and the start A: B, C and D are spoiled. A and E are not.)
+3. **The town with the fewest neighbours.** For each town, count how many others lie within 100 km. Which one has the fewest? (With `AB40 BC50 CD30 AD90 DE80`, in both directions: E has 1, and all others have 3.)
+4. **Rules in time.** Write Step 6 as a program. It gets a list of rules, and finds times that fit, or says that it is not possible. The earliest time shall be 0. (With the three rules of Step 6: A 0, B 0, C 3. With “B is at least 6 minutes after A” as well, it is not possible.)
+5. **Potion.** Each step multiplies your points by a factor. Can you get infinitely many? (Water to herb × 2, herb to potion × 0.7, potion to water × 0.8: yes, since a round is × 1.12. With × 0.6 at the end: no)
+6. **The way, too.** Extend Floyd-Warshall so that it can also print the ways. (For the roads, from A to E: A C B D E)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Do not put anybody in twice at the same time. Count how often each one was in it. If it is more than n times, there is a bad circle.</p>
 <p><strong>2.</strong> After n rounds: everybody who still gets better, and everybody who can be reached from them.</p>
 <p><strong>3.</strong> Floyd-Warshall, then count.</p>
-<p><strong>4.</strong> "B − A ≤ 5" is an edge from A to B with 5. "C − B ≥ 3" is "B − C ≤ −3", so an edge from C to B with −3. Begin everywhere with 0.</p>
+<p><strong>4.</strong> "At most" is a road forwards, and "at least" is a road back with a minus. Begin everywhere with 0. If something still gets better in round n, the rules contradict each other. At the end, subtract the smallest time from all of them.</p>
 <p><strong>5.</strong> Negative logarithms, as with the money.</p>
 <p><strong>6.</strong> For each pair, remember the first stop on the way. If "over via" is better, take the first stop of the way from a to via.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import deque
+from math import log
+
+
+# 1.
+def only_changed(roads: list[Road], start: str) -> dict[str, float] | None:
+    places = {place for a, b, _ in roads for place in (a, b)}
+    energy = dict.fromkeys(places, inf) | {start: 0}
+    line, visits = deque([start]), dict.fromkeys(places, 0)
+    while line:
+        here = line.popleft()
+        visits[here] += 1
+        if visits[here] > len(places):
+            return None  # a circle that costs less than nothing
+        for a, b, cost in roads:  # better: a list of roads for each place
+            if a == here and energy[a] + cost < energy[b]:
+                energy[b] = energy[a] + cost
+                if b not in line:
+                    line.append(b)
+    return dict(sorted(energy.items()))
+
+
+def spoiled(roads: list[Road], start: str) -> list[str]:  # 2.
+    energy, _, _ = least_energy(roads, start)
+    bad = {b for a, b, cost in roads if energy[a] + cost < energy[b]}
+    waiting = list(bad)
+    while waiting:  # and everybody who can be reached from them
+        here = waiting.pop()
+        for a, b, _ in roads:
+            if a == here and b not in bad:
+                bad.add(b)
+                waiting.append(b)
+    return sorted(bad)
+
+
+def neighbours(roads: list[Road], most: int) -> dict[str, int]:  # 3.
+    energy = all_pairs(roads + [(b, a, length) for a, b, length in roads])
+    count = dict.fromkeys((a for a, _ in energy), 0)
+    for (a, b), length in energy.items():
+        if a != b and length <= most:
+            count[a] += 1
+    return count
+
+
+# 4.
+def times(rules: list[tuple[str, str, int, str]]) -> dict[str, int] | None:
+    """("B", "at most", 5, "A"): B is at most 5 minutes after A."""
+    roads = []
+    for b, kind, minutes, a in rules:
+        if kind == "at most":
+            roads.append((a, b, minutes))
+        else:
+            roads.append((b, a, -minutes))
+    time = {name: 0 for a, b, _ in roads for name in (a, b)}
+    for _ in range(len(time)):
+        better = False
+        for a, b, cost in roads:
+            if time[a] + cost < time[b]:
+                time[b], better = time[a] + cost, True
+        if not better:
+            first = min(time.values())
+            return {name: time[name] - first for name in sorted(time)}
+    # still better in the last round: the rules contradict each other
+    return None
+
+
+def endless(steps: list[tuple[str, str, float]], start: str) -> bool:  # 5.
+    roads = [(a, b, -log(factor)) for a, b, factor in steps]
+    return endless_gain(roads, start) is not None
+
+
+# 6. the first stop
+def all_ways(roads: list[Road]) -> dict[tuple[str, str], str]:
+    places = sorted({place for a, b, _ in roads for place in (a, b)})
+    energy = {(a, b): 0 if a == b else inf for a in places for b in places}
+    first = {}
+    for a, b, cost in roads:
+        if cost < energy[a, b]:
+            energy[a, b], first[a, b] = cost, b
+    for via in places:
+        for a in places:
+            for b in places:
+                if energy[a, via] + energy[via, b] < energy[a, b]:
+                    energy[a, b] = energy[a, via] + energy[via, b]
+                    first[a, b] = first[a, via]
+    return first
+
+
+def way(first: dict[tuple[str, str], str], start: str, goal: str) -> list[str]:
+    out = [start]
+    while out[-1] != goal:
+        out.append(first[out[-1], goal])
+    return out
+
+
+def read(text: str) -> list[Road]:
+    return [(road[0], road[1], int(road[2:])) for road in text.split()]
+
+
+if __name__ == "__main__":
+    roads = read("DE-2 BE4 BD5 CB-4 CD9 AC7 AB6")
+    print(only_changed(roads, "A"), only_changed(roads + [("E", "C", 0)], "A"))
+    print(spoiled(read("AB1 BC-2 CB1 CD3 AE4"), "A"))
+    print(neighbours(read("AB40 BC50 CD30 AD90 DE80"), 100))
+    rules = [("B", "at most", 5, "A"), ("B", "at least", 0, "A")]
+    rules += [("C", "at least", 3, "B")]
+    print(times(rules), times(rules + [("B", "at least", 6, "A")]))
+    steps = [("water", "herb", 2), ("herb", "potion", 0.7)]
+    for last in (0.8, 0.6):
+        print(endless(steps + [("potion", "water", last)], "water"), end=" ")
+    print()
+    print(way(all_ways(roads), "A", "E"))
+```
+
+Why do the times in exercise 4 fit the rules? When nothing gets better any more, no road from a to b is too good: the number at b is *at most* the number at a plus the cost. That is the rule itself, word for word. And why may everybody begin with 0? Imagine one more place, with a road that costs 0 to everybody. Then 0 is simply the first number that each one gets.
+
 </details>

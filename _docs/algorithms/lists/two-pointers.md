@@ -59,12 +59,18 @@ The fingers do not have to come from both ends. In the second form, both go from
 Remove the repeated values from a sorted list, without a second list. The reading finger looks at every value. The writing finger only moves when something is to be kept:
 
 ```text
-    1  1  2  3  3  3  5  8  8
-          ▲     ▲
-        write  read        everything in front of "write" is finished
+1  1  2  3  3  3  5  8  8   the list at the beginning
+
+1  2  2  3  3  3  5  8  8   a little later: 1 and 2 are kept
+      ▲  ▲
+  write  read               everything in front of "write" is finished
+
+1  2  3  3  3  3  5  8  8   the 3 is new: write it, and both move on
+         ▲  ▲
+     write  read
 ```
 
-Writing is never ahead of reading. So nothing gets lost.
+The next two values are 3 as well, and the last one kept is a 3. So the reading finger goes on alone, and the writing finger waits. Writing is never ahead of reading, so nothing gets lost. At the end, what lies behind "write" is cut off.
 
 ### Step 5: One finger in each list
 
@@ -391,10 +397,10 @@ right for every target from 0 to 34
 **Break 1: move the wrong finger.** If the sum is too small, move the right one.
 
 ```text
-AssertionError: 17 was not found
+TypeError: print() argument after * must be an iterable, not NoneType
 ```
 
-It starts with 16, which is too small, and makes it even smaller. The pair is there, and the program says that there is none.
+It starts with 1 + 15 = 16, which is too small, and makes it even smaller. In the end it returns `None`, although the pair is there. (The message only says that `print` cannot do anything with `None`.)
 
 **Break 2: use a list that is not sorted.** With `[8, 1, 13, 4]` and the target 17, the program compares 8 + 4 and crosses out the 8. Then 1 + 4, and it crosses out the 1. Then 13 + 4 = 17, found. That was luck! With `[4, 1, 13, 8]`: 4 + 8 = 12, and the 4 is out, although 4 + 13 would have been right. **An error that only sometimes shows is the worst kind.**
 
@@ -566,7 +572,6 @@ func pairWithSum(values []int, target int) (left, right int, ok bool) {
 	return 0, 0, false
 }
 
-
 // keepUnique removes repeated values from a sorted list, in place.
 func keepUnique(values []int) []int {
 	write := 0
@@ -578,7 +583,6 @@ func keepUnique(values []int) []int {
 	}
 	return values[:write]
 }
-
 
 // inBoth gives the values that two sorted lists have in common.
 func inBoth(a, b []int) (out []int) {
@@ -596,7 +600,6 @@ func inBoth(a, b []int) (out []int) {
 	}
 	return out
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -907,7 +910,12 @@ right for 300 random rows of walls
 
 There is no sorted list here! But there is an argument for why a value can be crossed out, and that is all we need.
 
-(If both walls are equally high, you may move either one. Can you say why?)
+If both walls are equally high, you may move either one. Can you say why?
+
+<details class="check">
+<summary>Answer</summary>
+<p>For each of the two, all other partners are closer, and the water cannot stand higher than the wall itself. So neither of them can be part of anything better. Both are finished, and it does not matter which one goes first.</p>
+</details>
 
 ## Where it is used
 
@@ -956,6 +964,19 @@ There is no sorted list here! But there is an argument for why a value can be cr
 | A stretch of neighbours | [Sliding window](/algorithms/lists/sliding-window/) | The fingers mark a stretch, and not a pair. |
 | Several sorted lists | [Heap](/data-structures/trees/heaps/) | Finds the smallest front among many. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted", and "two of them together make 100" | One finger at each end. |
+| "what is in both lists?", and both are sorted | One finger in each list. |
+| "without a second list" | One finger reads, and one writes. |
+| "the same from both sides" | From the outside to the middle. |
+
+**Change one sentence.** "Find two numbers in a *sorted* list that add up to 100." Two fingers. "Find them in a list that is *not* sorted, and print their places." Sorting would mix up the places, so take a [hash table](/data-structures/hashing/hash-table/).
+
+**The question that decides.** After each look, can I cross out one value for good, and say why? If you cannot say why, the two fingers may walk past the answer.
+
 ## Check yourself
 
 <details class="check">
@@ -985,19 +1006,120 @@ There is no sorted list here! But there is an argument for why a value can be cr
 
 ## Practice
 
-1. **The same in both directions.** Is a text a palindrome? Ignore spaces and capital letters.
-2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass.
-3. **Three values** with the sum 0, and each group of three only once.
-4. **Zeros to the end**, with the others in their old order.
-5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether?
-6. **How many pairs** have a sum below the target?
+The expected results are in brackets.
+
+1. **The same in both directions.** Is a text a palindrome? Ignore everything that is not a letter, and the difference between large and small letters. (“Never odd or even” is one, “Race a car” is not)
+2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass. (`0 1 9 16 100`)
+3. **Three values** with the sum 0, and each group of three only once. (`-1 0 1 2 -1 -4` has two: −1 −1 2 and −1 0 1. `0 0 0 0` has one.)
+4. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`? (Yes, and no)
+5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether? (For `0 1 0 2 1 0 1 3 2 1 2 1` it is 6, and for `3 0 2 0 4` it is 7)
+6. **How many pairs** have a sum below the target? (In `-1 1 2 3 5`, with the target 4, there are 4)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> From both ends. Skip what is not a letter.</p>
 <p><strong>2.</strong> The largest square is at one of the two ends. Write the result from the back.</p>
 <p><strong>3.</strong> Sort. Choose the first one with a loop, and find the other two with this method. Skip equal values.</p>
-<p><strong>4.</strong> Read and write. Then fill up with zeros.</p>
-<p><strong>5.</strong> For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
+<p><strong>4.</strong> One finger in each text. The one in the long text always moves on. The one in the short text only moves when both point to the same letter.</p>
+<p><strong>5.</strong> Above one wall, the water stands as high as the <em>lower</em> of two walls: the highest one to its left, and the highest one to its right. For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
 <p><strong>6.</strong> If <code>left + right</code> is below the target, then so are all pairs of <code>left</code> with everything in between. Count them all at once.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def is_palindrome(text: str) -> bool:  # 1. from both ends
+    left, right = 0, len(text) - 1
+    while left < right:
+        if not text[left].isalpha():
+            left += 1
+        elif not text[right].isalpha():
+            right -= 1
+        elif text[left].lower() != text[right].lower():
+            return False
+        else:
+            left, right = left + 1, right - 1
+    return True
+
+
+def squares(values: list[int]) -> list[int]:  # 2. the largest one first
+    out = [0] * len(values)
+    left, right = 0, len(values) - 1
+    for write in range(len(values) - 1, -1, -1):
+        if abs(values[left]) > abs(values[right]):
+            out[write], left = values[left] ** 2, left + 1
+        else:
+            out[write], right = values[right] ** 2, right - 1
+    return out
+
+
+def three_with_zero(values: list[int]) -> list[tuple[int, int, int]]:  # 3.
+    values, out = sorted(values), []
+    for i, a in enumerate(values):
+        if i > 0 and a == values[i - 1]:
+            continue  # we had this first one already
+        left, right = i + 1, len(values) - 1
+        while left < right:
+            total = a + values[left] + values[right]
+            if total < 0:
+                left += 1
+            elif total > 0:
+                right -= 1
+            else:
+                out.append((a, values[left], values[right]))
+                left += 1
+                while left < right and values[left] == values[left - 1]:
+                    left += 1  # the same second one would give the same three
+    return out
+
+
+def in_order(short: str, long: str) -> bool:  # 4. one finger in each text
+    i = 0
+    for letter in long:
+        if i < len(short) and short[i] == letter:
+            i += 1
+    return i == len(short)
+
+
+def rain(walls: list[int]) -> int:  # 5. the lower side can be worked out
+    left, right = 0, len(walls) - 1
+    highest_left = highest_right = water = 0
+    while left <= right:
+        if highest_left <= highest_right:
+            highest_left = max(highest_left, walls[left])
+            water += highest_left - walls[left]
+            left += 1
+        else:
+            highest_right = max(highest_right, walls[right])
+            water += highest_right - walls[right]
+            right -= 1
+    return water
+
+
+def pairs_below(values: list[int], target: int) -> int:  # 6. many at once
+    left, right, pairs = 0, len(values) - 1, 0
+    while left < right:
+        if values[left] + values[right] < target:
+            pairs += right - left  # `left` with everybody up to `right`
+            left += 1
+        else:
+            right -= 1
+    return pairs
+
+
+if __name__ == "__main__":
+    print(is_palindrome("Never odd or even"), is_palindrome("Race a car"))
+    print(squares([-4, -1, 0, 3, 10]))
+    print(three_with_zero([-1, 0, 1, 2, -1, -4]), three_with_zero([0, 0, 0, 0]))
+    print(in_order("grn", "garden"), in_order("gnr", "garden"))
+    print(rain([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]), rain([3, 0, 2, 0, 4]))
+    print(pairs_below([-1, 1, 2, 3, 5], 4))
+```
+
+In exercise 5, why is the water on the left known, although we have not seen all the walls on the right? If the highest wall on the left is not higher than the highest one on the right, then the left one is the lower of the two. Whatever still comes in between can only make the right side higher.
+
 </details>

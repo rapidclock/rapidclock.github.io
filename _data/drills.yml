@@ -1,0 +1,1050 @@
+# Click exercises for the workshops. A page shows one with
+#   {% include drill.html id="ice-why" %}
+# and assets/js/drill.js makes it clickable. docs/authoring.md describes the
+# keys. In short:
+#   kind   pick    one line is right (right: true), the others are not
+#          flaw    the lines are an argument, and right: true marks the first
+#                  one that is not true
+#          order   the lines are an argument in a right order. `after` names the
+#                  lines that have to come before. A line with a `reply` does
+#                  not belong in it. `mixed` is the order on the page
+#   text   what stands above the lines. [gap] is filled with the right line
+#   ask    the question
+#   done   the last words, shown when it is solved
+
+# ---------------------------------------------------------------- #
+# Greedy: "Workshop: Does It Always Work?"                          #
+# ---------------------------------------------------------------- #
+
+ice-why:
+  kind: pick
+  text: |-
+    Somebody else has bought as many ice creams as they could. The cheapest one of all is not among them.
+
+    I say: "Give one of yours back, and take the cheapest one for it." That is one ice cream for one ice cream, so they still have as many as before. And they can still pay for it, because [gap].
+
+    What is left is the same problem again, with one ice cream less and a little less money. So we go on like this, until they have everything that I have. And if they had one more in the end, I could have paid for that one, too.
+  ask: Which words belong in the gap?
+  lines:
+    - text: 1 + 2 + 3 is only 6 euros
+      reply: >-
+        True, but only for these six ice creams. Tomorrow there are others, and then the sentence says nothing.
+        This is an **example**, and an example never fills the gap.
+    - text: I always buy the cheapest one that is left
+      reply: >-
+        True, but this is only your **rule**. Why does it help *them*? Go one step further: what do they give
+        back, and what did it cost?
+    - text: the one that they give back costs at least as much
+      right: true
+      reply: >-
+        Yes. And why does it cost at least as much? Because mine is the **cheapest of all**. That is the rule,
+        and this is the place where it has to help.
+    - text: my plan is the best one for 7 euros
+      reply: >-
+        That is what you want to show in the end. So you cannot use it on the way. This is the **wish**, and not
+        the reason.
+  done: |-
+    You will meet these four again and again: the **reason**, an **example**, the **wish**, and **only the rule**. A fifth one waits in the next exercise: something that is **true only sometimes**. From now on, say which one a line is before you click.
+
+sign-why:
+  kind: pick
+  text: |-
+    "Ahead" means here: after the same number of lines, more words are written. After the first line, nobody is ahead of me, because no more words fit on it.
+
+    Now the next line. Somebody else begins it at the same word as I do, or at an earlier one. With this line, nobody gets ahead of me either, because [gap].
+
+    And so it goes on, line after line. So nobody needs fewer lines than I do.
+  ask: Which words belong in the gap?
+  lines:
+    - text: their line would have to hold all the words of mine and at least one more, and mine was already full
+      right: true
+      reply: >-
+        Yes. They begin at your word or before it. So to get ahead, they need everything that stands on your
+        line, and the next word as well. And this word did not fit, because you have filled your line **as far
+        as possible**. There is the rule again.
+    - text: they have left some space empty before
+      reply: >-
+        Perhaps they have. But somebody may also be exactly where you are, with no empty space at all. The
+        sentence has to be true for **everybody**, and this one is **true only sometimes**.
+    - text: I put as many words as possible on each line
+      reply: >-
+        This is only the **rule**, and it says something about *your* line. What about theirs? What would have
+        to stand on it, if they got further than you?
+    - text: my lines have 12, 10, 10 and 8 letters
+      reply: >-
+        An **example**. It is true for this sign, and for no other one.
+  done: |-
+    This is the whole picture of the race: whoever is not ahead of me begins no better than I do. And with **one** step, nobody gets further than I do.
+
+third-why:
+  kind: pick
+  text: |-
+    Put everything in a row, the most expensive thing first. (Of two things with the same price, the one that is paid for stands first.) How far to the left can a free thing stand?
+
+    For each free thing, two others are paid for, and they cost at least as much. So the first free thing is the third in the row, at best. The second free thing is the sixth, at best, because [gap].
+
+    My rule gets the third and the sixth for free. So nobody can save more than I do.
+  ask: Which words belong in the gap?
+  lines:
+    - text: my rule takes the sixth one
+      reply: >-
+        This is only the **rule**. It says what *you* get. A ceiling has to say what *nobody* can beat.
+    - text: otherwise somebody would save more than I do
+      reply: >-
+        Could they? That is exactly the question. This is the **wish**.
+    - text: 2 euros is the lowest price of all
+      reply: >-
+        An **example**. It is true in this shop today. With nine things, the sixth one is not the cheapest any
+        more.
+    - text: four paid things and the first free one stand before it
+      right: true
+      reply: >-
+        Yes. That makes five, so it is the sixth at best. And the third free thing would have eight before it.
+  done: |-
+    With a ceiling, you do not look at your own plan at all. You look for something that **nobody** can avoid: here, the two paid things for every free one. And then you see that you reach exactly that.
+
+shelves-order:
+  kind: order
+  ask: Click the sentence that comes next. Two of them do not belong here at all.
+  lines:
+    - id: theirs
+      text: Somebody has another plan. In it, the heaviest suitcase H does not stand together with the lightest one, L.
+    - id: names
+      text: So H stands with some X, and L stands with some Y.
+      after: [theirs]
+    - id: swap
+      text: I swap L and X. Now H stands with L, and X stands with Y.
+      after: [names]
+    - id: notice
+      text: Only these two shelves notice the swap. All the others stay as they are.
+      after: [swap]
+    - id: first
+      text: H + L is not more than H + X was, because L is the **lightest** of all.
+      after: [swap]
+    - id: second
+      text: X + Y is not more than H + X was either, because H is the **heaviest** of all.
+      after: [swap]
+    - id: so
+      text: So neither of the two shelves carries more now than the heavier one of them did before.
+      after: [first, second]
+    - id: repeat
+      text: I put the shelf with H and L aside. What is left is the same problem with two suitcases less.
+      after: [so, notice]
+    - id: guess
+      text: X is heavier than Y.
+      reply: >-
+        Nobody knows that. It can be the other way round. And you do not need it for anything.
+    - id: example
+      text: 28 + 6 is 34, and no other partner for the 28 gives less.
+      reply: >-
+        An **example**. It is true for these six suitcases, and it says nothing about others.
+  mixed: [second, example, swap, theirs, repeat, guess, notice, names, so, first]
+  done: |-
+    Read it once more from the beginning. The rule stands in it twice, once as "the lightest" and once as "the heaviest". Leave out one of the two, and the argument falls down.
+
+cook-order:
+  kind: order
+  ask: Click the sentence that comes next. Two of them do not belong here at all.
+  lines:
+    - id: theirs
+      text: Somebody cooks in an order that does not go from long to short. Then somewhere, X is cooked directly before Y, although Y eats for longer.
+    - id: swap
+      text: I swap these two.
+      after: [theirs]
+    - id: notice
+      text: Nobody else notices it, because the two dishes together take the cook as long as before.
+      after: [swap]
+    - id: earlier
+      text: Y gets the food earlier now, so Y is also finished earlier.
+      after: [swap]
+    - id: later
+      text: X gets the food later now, at the same moment at which Y got it before.
+      after: [swap]
+    - id: shorter
+      text: But X eats for a **shorter** time than Y. So X is finished before Y was.
+      after: [later]
+    - id: so
+      text: So the last one of the two is not finished later than before.
+      after: [earlier, shorter]
+    - id: repeat
+      text: I go on like this, until nobody stands directly before somebody who eats for longer. That is my order.
+      after: [so, notice]
+    - id: wrong
+      text: X is finished earlier than before.
+      reply: >-
+        No, X is served later, and so X is finished *later*. X is the one who loses something. So look at X
+        very closely: later than before, but not later than whom?
+    - id: more
+      text: Now the whole meal is over earlier than before.
+      reply: >-
+        Perhaps, but perhaps not. If somebody else is the last one, nothing has changed at all. "Not later" is
+        enough, and more than that you cannot promise.
+  mixed: [shorter, wrong, notice, repeat, theirs, earlier, more, so, swap, later]
+  done: |-
+    In many swaps, somebody is worse off, and that is allowed. Look for this one first, and say why it does not matter for the whole plan. Here, it is X: later than before, but **not later than Y was**.
+
+stalls-flaw:
+  kind: flaw
+  text: |-
+    "The most expensive stall that is still allowed" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: Take any best plan in which the most expensive stall, M, is not rented out.
+      reply: >-
+        A good beginning. Every swap begins with somebody who does **not** have your choice.
+    - text: Put M into this plan.
+      reply: >-
+        You may do that. It is your swap. The question is only what happens then.
+    - text: Now its neighbour is in the way, so take the neighbour out.
+      right: true
+      reply: >-
+        Here it is. M has **two** neighbours, and both of them can be in the plan. Then both have to go, and M
+        has to be worth at least as much as the two *together*. Nobody has promised that.
+    - text: M brings at least as much as the neighbour did, because M is the most expensive stall of all.
+      reply: >-
+        This is true, for *one* neighbour. But something has already gone wrong before this line.
+    - text: So the plan is allowed again, and it is not worse than before.
+      reply: >-
+        This is not true any more. But that is only the consequence. The mistake was made earlier.
+    - text: What is left is the same problem with fewer stalls.
+      reply: >-
+        There would be nothing wrong with this line, if the ones before it were right.
+  done: |-
+    **Somebody was forgotten.** This is the most common mistake of all. The question "who notices?" finds it, but you have to *count*.
+
+    Now use it: what do the **two** neighbours of the most expensive stall have to look like, so that the rule loses?
+
+torch-flaw:
+  kind: flaw
+  text: |-
+    "The fastest one brings all the others over" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: As long as somebody is still waiting here, the torch has to come back.
+      reply: >-
+        True. Nobody goes without the torch.
+    - text: Somebody has to bring it. It is best if the fastest one of those who are over there does it.
+      reply: >-
+        True. Everybody else over there would need at least as long for the way back.
+    - text: Nobody is faster than the fastest one, F.
+      reply: >-
+        True. That is what "the fastest" means.
+    - text: So F has to go over with every group, to be there for the way back.
+      right: true
+      reply: >-
+        Here it is. This line quietly says that only somebody who has *just arrived* can bring the torch back.
+        But somebody else can be **waiting over there already**.
+    - text: So every other person goes over together with F, and that takes this person's own time.
+      reply: >-
+        If the line before were true, this one would be true as well. So the mistake is not here.
+    - text: So nobody can be quicker than with this rule.
+      reply: >-
+        That is what everybody would like to have. But the mistake was made before.
+  done: |-
+    **Something was assumed, and nobody has said it aloud.** Such mistakes are hard to see, because the wrong sentence is not even there. So stop at every "so" and at every "has to", and ask: *really? And if not?*
+
+    Now use it: let somebody wait on the other side who can bring the torch back.
+
+meet-flaw:
+  kind: flaw
+  text: |-
+    "They meet at the average" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: The distances to the left of the average and those to the right of it are equally long. Here, 6 + 5 + 4 is as much as 3 + 12.
+      reply: >-
+        True. This is just what an average does.
+    - text: If they meet a little further to the left, everybody on the left saves this little way, and everybody on the right walks this little way more.
+      reply: >-
+        True. The same little way for each **person**. Keep this in mind.
+    - text: The two sides are equal, so together they save as much as they lose.
+      right: true
+      reply: >-
+        Here it is. The two sides are equal in **steps**, but not in **people**. Three live on the left, and only
+        two on the right. One step to the left saves 3 and costs 2.
+    - text: So it does not help to move the meeting point.
+      reply: >-
+        No, this is not true. But it only follows from the line before it.
+    - text: So nobody can find a better place than the average.
+      reply: >-
+        No, this is not true. But look for the *first* wrong line.
+  done: |-
+    **The wrong thing was counted.** The average makes the *distances* equal, but one step more or less is a matter of *people*. The question that finds this mistake: what changes by one, and for how many?
+
+    And this time, the mistake even hands you the right rule. Move the meeting point to the side on which **more people** live, step by step. Where do you stop?
+
+# ---------------------------------------------------------------- #
+# Greedy: "Workshop: The Whole Path"                                #
+# ---------------------------------------------------------------- #
+
+which-podcasts:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Greedy.** Always the longest one that still fits, because it fills the most."
+      reply: >-
+        The rule takes the 40, and then the 15. That makes 55 minutes. But 25 + 35 fills the whole hour. The
+        longest one leaves a gap that nothing fits into.
+    - text: "**Dynamic programming.** The text says \"as well as possible\"."
+      reply: >-
+        The name is right, but the reason is not. "As well as possible" also stands in problems where a simple
+        rule is enough. What is left, once you have decided about the first podcast?
+    - text: "**Dynamic programming.** After each yes or no, only two things matter: which one comes next, and how many minutes are left."
+      right: true
+      reply: >-
+        Yes. With 30 podcasts there are a billion selections, but only 30 × 61 different rests. That is the
+        reason, and nothing else.
+    - text: "**Neither.** You have to try all selections."
+      reply: >-
+        It looks like that. But different selections can leave the same rest. The 40 alone, and 25 + 15: after both,
+        the last podcast comes next, and 20 minutes are left. Why should you work that out twice? With 30 podcasts,
+        this happens nearly all the time.
+  done: |-
+    It is the bag from [Knapsacks](/algorithms/dynamic-programming/knapsack/) in other clothes. The minutes are the weight, and at the same time the value.
+
+which-apples:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** There is a new decision every day."
+      reply: >-
+        There are decisions in every greedy problem, too. The question is whether *one choice is always safe*.
+        Take a plan in which another apple is eaten today, and swap the two. Does anybody notice?
+    - text: "**Greedy.** Always the apple that goes bad first. Every other one can wait at least as long."
+      right: true
+      reply: >-
+        Yes. Somebody eats another apple today, and yours later, or never. Swap the two. The other apple is
+        still good on that later day, because it lasts **at least as long**. So nothing is lost. (And whoever eats
+        nothing today could eat this one.)
+    - text: "**Greedy.** Always the freshest apple, because it stays good for the longest time."
+      reply: >-
+        Then you should not eat it now. Two apples, one is good for today only, the other one also tomorrow.
+        With the fresh one first, the other one goes bad, and you have eaten one instead of two.
+    - text: "**Neither.** Nobody knows how many apples will come tomorrow."
+      reply: >-
+        You do not need to know it. Whatever comes tomorrow, today you eat one apple. Is there one that is
+        always the right one?
+  done: |-
+    There is even a small bonus: a rule that only looks at *today* also works if nobody tells you what comes tomorrow. A table cannot do that.
+
+which-chocolate:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** The note says how large the piece is, and the choices are the lines."
+      reply: >-
+        It works, but something much simpler works as well, and then the simpler one counts. Look into the table: a
+        part of 1 × 2 squares needs 1 break, 1 × 3 needs 2, and 2 × 2 needs 3. What do you see?
+    - text: "**Greedy.** Always break it in the middle, because then both halves are small."
+      reply: >-
+        You get 23 breaks. Now try it from the edge, line after line. 23 again. If every rule is right, the
+        rule is not the point.
+    - text: "**Neither.** There are too many ways to break it."
+      reply: >-
+        The name is right, but the reason is not. With a table over the sizes, there would be only 24 fields.
+        Try two different ways with a small bar, and compare them.
+    - text: "**Neither.** Every break makes one part more, whatever you do."
+      right: true
+      reply: >-
+        Yes. You begin with 1 part, and you want 24, so it is always 23. There is **nothing to decide**.
+  done: |-
+    Two or three tiny examples show you this at once: all ways give the same number. So before anything else, play.
+
+which-books:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** The note says which book was kept last, because only that decides what may follow."
+      right: true
+      reply: >-
+        Yes. Keep the 8, and the 4 and the 5 are lost. Whether that is good depends on what comes behind them.
+        So no choice is safe, but there are only as many notes as books.
+    - text: "**Greedy.** All books count the same, so there is only one thing that matters."
+      reply: >-
+        That is a good sign, but it is only a sign. Which rule would it be? "Keep the next one that is larger"
+        keeps 3, 8 and 9. But 3, 4, 5, 6 and 7 are possible.
+    - text: "**Dynamic programming.** You have to look at all ways to take books out."
+      reply: >-
+        The name is right, but the reason is not. With 40 books, there are a million million ways. A table is
+        only possible because very many of them leave the **same rest**. Which one?
+    - text: "**Neither.** You only have to sort the books."
+      reply: >-
+        Sorting would move them, and the text does not allow that. They keep their places.
+  done: |-
+    You know this problem already. It is the rising row from [Along a Line](/algorithms/dynamic-programming/along-a-line/): as few as possible out means as many as possible in. Here, 2 books go.
+
+which-baskets:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Greedy.** Walk until a third kind comes, and start again at this tree."
+      reply: >-
+        Nearly. But the better start may lie *before* this tree. With `A B C B`, you walk over A B, and then
+        over C B. But B C B would have been three trees.
+    - text: "**Dynamic programming.** The note says where I am, and which two kinds are in the baskets."
+      reply: >-
+        It works, but something simpler works as well. What do you *decide* at a tree? You have to pick, and you
+        have to walk on. The only choice is the place where you begin.
+    - text: "**Neither.** You cannot know at which tree you should begin."
+      reply: >-
+        The name is right, but the reason is not. You could simply try every tree. What makes it possible to do
+        it in one go?
+    - text: "**Neither.** It is one piece of the road, and a longer piece never has fewer kinds."
+      right: true
+      reply: >-
+        Yes. So when the right end goes on, the left end never has to go back. Let the right end walk, and whenever
+        there are three kinds inside, let the left end follow. That is a
+        [window](/algorithms/lists/sliding-window/). It finds the 6 trees `B B A B A A`.
+  done: |-
+    "Neither" is not a sad answer. Most of the time, it means that something **simpler** is enough.
+
+note-free:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: Which thing comes next.
+      reply: >-
+        **Too little.** After both beginnings, the next thing is the 2. But in the one plan it has to be paid,
+        and in the other one it is free. The same note, and two different rests. (It would be enough if you always
+        decided about two things at once, as in the lift. Here, we go one by one.)
+    - text: Which things were paid for, and which ones were free.
+      reply: >-
+        **Too much.** That is the whole story. Does the rest care about things that you took long ago? What was
+        different at the moment when they came to the 2?
+    - text: Which thing comes next, and whether it is free.
+      right: true
+      reply: >-
+        **Just right.** For each thing, there are only two notes: free or not. This is where the two plans were
+        different.
+    - text: Which thing comes next, and how much was paid so far.
+      reply: >-
+        What was paid is over. Whether it was 1 euro or 100, the best way for the rest is the same. This number
+        does not go on the note. It belongs to the **number in the field**.
+  done: |-
+    So the question is `best(i, free)`: the least money for everything from thing `i` on. Now the rule. What can you do if thing `i` is free, and what if it is not? For each choice: what does it cost, and which field comes next?
+
+note-stars:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: Which ice creams are gone, and how much money is left.
+      reply: >-
+        Nothing is missing, but it is far **too much**. With 30 ice creams, there would be a billion notes. The
+        rest is full of holes: this one is gone, that one is not. What helps against holes?
+    - text: Which ice cream comes next, and how much money is left.
+      right: true
+      reply: >-
+        **Just right.** Go through the ice creams in a **fixed order**, and decide one after the other: with it,
+        or without it. Then everything before this place is decided, and everything after it is still there. No
+        holes.
+    - text: How much money is left.
+      reply: >-
+        **Too little.** Your colleague will ask: "And which ones are still there?" With this note, you could buy
+        the best ice cream twice.
+    - text: Which ice cream comes next, how much money is left, and how many stars I have so far.
+      reply: >-
+        The stars do not help anybody with the rest. Whether you have 3 or 30, the best rest is the same. They
+        belong to the **number in the field**.
+  done: |-
+    So the question is `best(i, money)`: the most stars with the ice creams from number `i` on. Now the rule. There are two choices for number `i`. What does each of them bring, and which field comes next?
+
+note-torch:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: How many people are still here.
+      right: true
+      reply: >-
+        **Just right.** After a whole round, the *slowest* ones have gone, and the *fastest* ones are here again. So
+        the number is enough: "3" means the three fastest.
+    - text: Who is still here.
+      reply: >-
+        Nothing is missing, but it is a whole set. With 20 people, there would be a million notes. Look at the
+        two rests once more: 1, 2, 5 and 1, 2. With these two rounds, can it happen that the 5 is still here, and the 2 is not?
+    - text: How many people are still here, and where the torch is.
+      reply: >-
+        After every round, the torch is back here. So this word would be the same on every note. What is always
+        the same, you can leave out.
+    - text: How many minutes are over.
+      reply: >-
+        The time that is over does not help anybody with the rest. It belongs to the **number in the field**.
+  done: |-
+    So the question is `best(n)`: the fewest minutes for the `n` fastest people. Now the rule. How many minutes does each of the two rounds take, and how many people are here after it?
+
+machine-why:
+  kind: pick
+  text: |-
+    Somebody comes from the end, too, and stands on an even number. They could halve it, but they take 1 away. Now the number is odd, so they have to take 1 away once more. And then they halve.
+
+    I say: "Halve first, and then take 1 away." We both land on the same number, and I have saved a step, because [gap].
+
+    So with an even number, halving is always safe. And with an odd number, there is no choice at all.
+  ask: Which words belong in the gap?
+  lines:
+    - text: halving brings you down much faster than taking 1 away
+      reply: >-
+        This is a feeling, and not a reason. Remember it well. In the next exercise, the same feeling will be
+        wrong.
+    - text: taking 1 away twice before halving is the same as taking 1 away once after it
+      right: true
+      reply: >-
+        Yes. 22, 21, 20, 10 are three steps, and 22, 11, 10 are only two. It is the same for every even number.
+        (And if they wait even longer? Every two steps before the halving are one step after it. And whoever never
+        halves at all goes the whole way in steps of 1. That is never better.)
+    - text: I always halve if I can
+      reply: >-
+        This is only your **rule**. Why does it cost the other one a step more?
+    - text: 22 needs only 7 presses
+      reply: >-
+        An **example**. It is true for the 22. What about all the other numbers?
+  done: |-
+    The table would have needed a field for every number up to 22. The rule goes straight through: 22, 11, 10, 5, 4, 2, 1, 0. For a number with a million digits, that is the difference between possible and impossible.
+
+machine-back:
+  kind: pick
+  ask: What do you do with this one?
+  lines:
+    - text: "**A rule, from the end.** An even number has come from its half, as with the first machine."
+      reply: >-
+        Then the 20 has come from the 10. From 11 to 10, you need three presses, such as 12, 13, 10. Together, that
+        makes four. But 22, 19, 20 are only three. With the −3, the 20 can also come from above.
+    - text: "**A table.** The note is the number on the display."
+      reply: >-
+        The note is fine. But in which order do you fill the table? From the 4, one press leads to the 1. From the
+        1, one press leads to the 2. And from the 2, one press leads to the 4 again. That is a circle: each of these
+        fields waits for the next one.
+    - text: "**Neither.** The numbers can become as large as they like."
+      reply: >-
+        The name is right, but the reason is not. Even if the machine stopped at 100, the table would not have an
+        order.
+    - text: "**Neither.** I can come back to a number, so there is no order in which I could fill a table."
+      right: true
+      reply: >-
+        Yes. What is left does not get *smaller*, and no button is always the right one. So search in **waves**:
+        everything that you reach with one press, then with two, then with three. That is [breadth-first
+        search](/algorithms/graph/traversals-bfs-dfs/).
+  done: |-
+    Three machines that look almost the same, and three different answers. The story does not decide it, and neither do the words. Two questions do: is **one choice always safe**? And does what is left get **smaller**?
+
+# ---------------------------------------------------------------- #
+# Dynamic programming: "Finding the Subproblem"                     #
+# ---------------------------------------------------------------- #
+
+note-stairs:
+  kind: pick
+  text: |-
+    You go up a staircase, one step or two steps at a time, but **never two steps twice in a row**. In how many ways can you get to the top?
+
+    The note says: *on which step I stand.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** Whoever stands on the same step has the same stairs above."
+      reply: >-
+        The same stairs, yes. But also the same *moves*? One person has just come up with two steps at once, and
+        another one with a single step. What may each of them do now?
+    - text: "**Too little.** It also matters whether my last move was a double one."
+      right: true
+      reply: >-
+        Yes. After a double move, only a single step is allowed. After a single one, you may choose. The same
+        note, and two different futures. So the second thing goes on the note.
+    - text: "**Too much.** It is enough to know how many steps are still missing."
+      reply: >-
+        That is the same number, only counted from the other end. It says no more and no less.
+  done: |-
+    The rule of the game looks **one move back**, and so must the note. Which step you stood on three moves ago does not matter to anybody.
+
+note-petrol:
+  kind: pick
+  text: |-
+    You drive 600 km. Along the road there are petrol stations, each one with its own price, and your tank holds 50 litres. You want to pay as little as possible.
+
+    The note says: *which station comes next, how many litres are in the tank, and how much I have paid so far.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** With this note, nobody has to ask anything any more."
+      reply: >-
+        True, nothing is missing. But that is only half of the test. Now cross out one thing after the other, and
+        ask each time: does the best way for the rest change?
+    - text: "**Too little.** The prices are missing."
+      reply: >-
+        The prices stand in the problem, and they are the same for everybody. Only what depends on **what you
+        have done so far** belongs on the note.
+    - text: "**Too much.** What I have paid does not change the rest."
+      right: true
+      reply: >-
+        Yes. With 12 litres in front of the third station, the best way for the rest is always the same, whether
+        you have paid 20 euros or 80. With the money on the note, hardly any two ways would ever meet.
+  done: |-
+    What was paid so far feels important, and so it lands on the note again and again. It is the **answer**, and not the question.
+
+note-digits:
+  kind: pick
+  text: |-
+    How many numbers with five digits have the digit sum 20? You write the digits from left to right.
+
+    The note says: *how many digits are still to come, and how much is still missing from 20.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** After 5 8 and after 9 4, I can go on in exactly the same ways."
+      right: true
+      reply: >-
+        Yes. At most 6 × 21 = 126 notes, instead of 90,000 numbers. (In 4,998 of these numbers, the digit sum is
+        20.)
+    - text: "**Too little.** It does not say which digits I have written."
+      reply: >-
+        Does anybody need them? One person has written 5 8, and another one 9 4. Both still need 7, with three
+        digits. Is there anything that only one of them can write now?
+    - text: "**Too much.** How much is missing would be enough."
+      reply: >-
+        Try it. 7 is still missing. With one digit to come, there is a single way. With two digits, there are
+        eight: 07, 16, 25, 34, 43, 52, 61 and 70. So the number of digits makes a difference.
+  done: |-
+    A number must not begin with 0. Does that need one more thing on the note? No. Whoever still has all five digits to come knows that this is the first one.
+
+note-knight:
+  kind: pick
+  text: |-
+    A knight should visit every square of a chessboard exactly once.
+
+    The note says: *on which square it stands.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** From the same square, a knight always has the same moves."
+      reply: >-
+        It would, if it could go back to a square. But it must not. So some of these moves are closed. Which
+        ones?
+    - text: "**Too little.** But with the number of visited squares, it would be enough."
+      reply: >-
+        Too little is right. But does the number help? Two knights stand on the same square, and both have visited
+        20 squares, but not the same ones. Where may each of them go?
+    - text: "**Too little.** And there is no small note at all: it has to say *which* squares are done."
+      right: true
+      reply: >-
+        Yes. With 64 squares, there are far more of these selections than anybody can store.
+  done: |-
+    So this is **no** dynamic programming. When the note never gets small, try, and go back when you are stuck: [backtracking](/algorithms/techniques/backtracking/). To notice this early is worth as much as a good note.
+
+# ---------------------------------------------------------------- #
+# "Choosing a Data Structure"                                       #
+# ---------------------------------------------------------------- #
+
+ds-bus:
+  kind: pick
+  text: |-
+    90 buses leave from a stop each day. The sign above the stop shows the next one, and looks it up every 10 seconds.
+  ask: Where do you keep the departures?
+  lines:
+    - text: In a balanced tree, ordered by time. The next one takes about 7 steps instead of 90.
+      reply: >-
+        The number is right. Now multiply. 90 steps every 10 seconds are 9 steps per second. You would save 8 of
+        them, and pay with a structure that Python and Go do not even bring along.
+    - text: In a list. A loop goes through it and takes the first one that has not left yet.
+      right: true
+      reply: >-
+        Yes. **9 steps per second.** Even if the city had a thousand of these signs on a single computer, that would be
+        nothing.
+    - text: In a hash table, with the time as the key
+      reply: >-
+        That answers the question "what leaves at 14:07?". But the sign asks: "what comes **after** 14:06?" There is
+        no key for that. A hash table knows nothing about before and after.
+    - text: In a heap, with the next departure on top
+      reply: >-
+        That works on the first day. But whatever has left is taken out, and in the evening the heap is empty. So
+        you need a second place for the timetable anyway, and that one is a list.
+  done: |-
+    90 items sound like very few, and so the choice was easy. In the next ones, the numbers get larger, but not always the work. **Always multiply both.**
+
+ds-login:
+  kind: pick
+  text: |-
+    A website has 3 million users. 2,000 of them log in every second, each with an email address. The program needs what belongs to that address. A few hundred new users come every hour.
+  ask: How do you keep the users?
+  lines:
+    - text: In a list. A loop finds the address.
+      reply: >-
+        Multiply: 3 million users, 2,000 times per second. That is **6 billion** steps per second. No language will
+        do that for you.
+    - text: In a trie, because an address is a word
+      reply: >-
+        A trie is good at everything that **begins** with some letters. Nobody asks that here. For complete words, it
+        needs a step for each letter, and a lot of memory.
+    - text: In an array, sorted by address, with binary search
+      reply: >-
+        That would even be quick enough: 22 looks for each login. But what do you pay for? The array keeps an
+        **order**, and nobody asks for it. In return, each new user has to be squeezed in between the others.
+    - text: In a hash table, with the address as the key
+      right: true
+      reply: >-
+        Yes. The question is always "what belongs to exactly this one?", and nothing else is asked. That is what a
+        hash table is for, and it does not matter whether there are 3 thousand users or 3 million.
+  done: |-
+    Look at the third answer again. It was not wrong. But it kept a promise that nobody needed. **What you do not need costs you something, too.**
+
+ds-alarm:
+  kind: pick
+  text: |-
+    200,000 people have set an alarm for a share, each with their own price: "Tell me as soon as it costs 18.50 or less." A new price arrives 50 times per second. After every new price, the program has to know who gets a message. Each alarm rings only once, and new ones keep coming in.
+  ask: Where do you keep the alarms?
+  lines:
+    - text: In a heap, with the highest price limit on top
+      right: true
+      reply: >-
+        Yes. Whoever has the highest limit is the first one to get a message when the price falls. If not even
+        that one is reached, **all others are not reached either**, and you are finished after one look. Otherwise
+        take them out one by one, until the top is not reached any more.
+    - text: In a list. Go through it after each new price.
+      reply: >-
+        Multiply: 200,000 alarms, 50 times per second. That is 10 million steps per second. Python has nothing left for
+        anything else then. And nearly every time, the result is: nobody.
+    - text: In a hash table, with the price limit as the key and the people as the value
+      reply: >-
+        If the price goes from 18.60 to 18.40, it was never 18.50. All who are waiting for 18.50 would get no message.
+        "**18.50 or less**" is not a question about one key.
+    - text: In a queue. Whoever has been waiting the longest is first.
+      reply: >-
+        How long somebody has been waiting does not matter to the price. The last one to come may have the highest
+        limit.
+  done: |-
+    The question sounded like "who, of 200,000?". But it can be asked differently: "has the **first** one been reached?" Whenever only the outermost one counts, think of a heap.
+
+ds-plates:
+  kind: pick
+  text: |-
+    A camera above a motorway reads 3 number plates per second. Each one is compared with a list of 800 stolen cars.
+  ask: What do you take?
+  lines:
+    - text: A trie, because many number plates begin with the same letters
+      reply: >-
+        They do, and the trie would share these beginnings. But the question is about the **whole** number plate. The
+        camera does not ask which ones begin with an M.
+    - text: A Bloom filter, because this must never be slow
+      reply: >-
+        The filter saves memory, and with 800 entries, there is nothing to save. And in return, it is wrong once in
+        a while. Then somebody is stopped by the police who has not done anything.
+    - text: A set from the library, and no more thinking about it
+      right: true
+      reply: >-
+        Yes. A plain list would need 2,400 steps per second, and that is nothing as well. But `plate in stolen` reads
+        best with a set, and it says what is meant. If speed does not decide, **the reader decides**.
+    - text: A sorted array with binary search, since 10 looks are fewer than 800
+      reply: >-
+        True. And 30 steps per second are fewer than 2,400. Nobody will ever notice, except for whoever has to keep the
+        array sorted.
+  done: |-
+    If each of the answers is quick enough, take the one that needs the least explanation.
+
+ds-sensor:
+  kind: pick
+  text: |-
+    A power station keeps the last million measurements in memory. 5,000 new ones arrive per second, and each one pushes out the oldest. If something goes wrong, somebody reads all of them, from the oldest to the newest.
+  ask: What do you take?
+  lines:
+    - text: A plain list. New ones at the end, and the oldest one is removed from the front.
+      reply: >-
+        If the first one is removed, all others move up by one place. That is a million moves, 5,000 times per
+        second: **5 billion**. Try it. In Python, `del numbers[0]` needs more than a tenth of a millisecond here, and
+        in each millisecond, five new ones arrive.
+    - text: A ring buffer, or a `deque`
+      right: true
+      reply: >-
+        Yes. In at one end, out at the other end, and nobody moves. The new one simply takes the place of the
+        oldest. And everything stands in its order when somebody wants to read it.
+    - text: A heap, ordered by time, so that the oldest one is always on top
+      reply: >-
+        You would get the oldest one, that is true. But they arrive **in the right order already**. The heap would do 20
+        steps for each one, in order to find out what you know anyway. And it cannot be read from beginning to end.
+    - text: A linked list
+      reply: >-
+        Nothing has to move, so this does work. But each measurement gets its own small object with a pointer. In
+        Python, that is many times the memory, and reading a million of them is slow. The ring does the same
+        without all that.
+  done: |-
+    "In at one end, out at the other" is a **queue**. The list looks like one, but it is only quick at one of its two ends.
+
+ds-drones:
+  kind: pick
+  text: |-
+    300 drones are flying over a city, and each one reports its place once per second. Each second, find all pairs that are closer to each other than 50 metres.
+  ask: What do you do?
+  lines:
+    - text: A k-d tree finds the nearest one without looking at all of them.
+      reply: >-
+        It does, for points that stand still. But these are **all in another place** one second later. So the tree has to be
+        built again, 300 drones each time, only to save a part of 45,000 steps.
+    - text: Divide the city into squares, and look only at the squares next to each drone.
+      reply: >-
+        A good idea, and with 30,000 drones it would be the right one. That would be 450 million pairs. But how many
+        are they with 300?
+    - text: Sort them by their east-west position. Then only neighbours in the list have to be compared.
+      reply: >-
+        Two drones may be next to each other in the list and 10 kilometres apart, one in the north, and one in the
+        south. And between two that are really close, there may be a third one that is far away.
+    - text: Compare each one with each other one.
+      right: true
+      reply: >-
+        Yes. 300 × 299 / 2 is about **45,000 pairs per second**. Even Python does that in a hundredth of a second. Four
+        lines, and nobody has to check whether they are right.
+  done: |-
+    Write a sentence next to a decision like this one: "300 drones, 45,000 pairs per second. **From about 3,000 drones on, divide the city into squares.**" Whoever comes after you will be grateful.
+
+ds-pipes:
+  kind: pick
+  text: |-
+    A new part of town with 100,000 houses gets its water pipes, one after the other. After each new pipe, somebody asks for some house: "Is it connected to the waterworks now?" No pipe is ever taken away.
+  ask: What do you take?
+  lines:
+    - text: A graph, and a search from the house after each question
+      reply: >-
+        That answers it. But the search walks through all houses that are connected already, and in the end that
+        is up to 100,000. Times 100,000 questions: **10 billion** steps. And nearly everything was the same one pipe ago.
+    - text: A hash table that says for each house whether it has water
+      reply: >-
+        Two streets are connected with each other first, and get their water later, with one single pipe. Then
+        hundreds of houses change at once. Who tells them? You would have to know which ones **belong together**.
+    - text: Union-find
+      right: true
+      reply: >-
+        Yes. "Are these two in one group?", and groups only ever **grow together**. That is exactly what it can do, with
+        a few steps each time. It cannot say on which way the water comes. But nobody asks for that.
+    - text: The minimum spanning tree, because a pipe network should be cheap
+      reply: >-
+        That sounds like pipes. But nobody asks which pipes should be laid. They are given, and the question is a
+        different one.
+  done: |-
+    "**No pipe is ever taken away**" was the most important sentence. With it, union-find is perfect. Without it, it would be of no use at all, because it cannot take anything apart.
+
+ds-places:
+  kind: pick
+  text: |-
+    A map service knows a million place names. While somebody types, it shows ten names that begin with the letters so far. All visitors together press 200 keys per second. The names change once a month.
+  ask: What is the simplest thing that is fast enough?
+  lines:
+    - text: A hash table with all names
+      reply: >-
+        "Ber" is not a name in the table. A hash table finds what is **exactly** the same, and "Berlin" and "Bern" lie
+        somewhere, far away from each other.
+    - text: A sorted array. Binary search finds the first one, and the others stand right behind it.
+      right: true
+      reply: >-
+        Yes. All names with the same beginning stand **next to each other**. 20 looks find the first one. And
+        keeping it sorted costs nothing, because it only has to be done once a month.
+    - text: A trie, because "begins with" is what tries are for
+      reply: >-
+        That is right, and it would work. But a trie for a million names has several million small nodes. What do you
+        get for it? Quick changes, and these happen once a month. So there is something simpler.
+    - text: A list. A loop goes through all names.
+      reply: >-
+        A million names, 200 times per second: **200 million** steps per second. In Rust, that might even work. But you
+        would be paying for a whole processor.
+  done: |-
+    When does the trie win? As soon as names are added all the time, or when you want to know something about each beginning, such as how often it is searched for.
+
+# ---------------------------------------------------------------- #
+# "Choosing an Algorithm"                                           #
+# ---------------------------------------------------------------- #
+
+alg-tickets:
+  kind: pick
+  text: |-
+    A cinema has sold 2 million tickets, each with a number. By mistake, one number was given twice. You have the list of all numbers, in the order of the sales. Which number is it?
+  ask: What do you do?
+  lines:
+    - text: Compare each ticket with all others.
+      reply: >-
+        Right, and hopeless. Two million things have about **2 trillion** pairs. At 10 million steps per second, that is
+        more than two days.
+    - text: Go through the list once, and put each number into a set. The first one that is in it already is the answer.
+      right: true
+      reply: >-
+        Yes. The slow way looks for each number in the whole list. The waste is the **looking for something**, and
+        the remedy is a hash table. Sorting works as well: then the two stand next to each other.
+    - text: Binary search, because the list is so long
+      reply: >-
+        The list is not sorted, so one look in the middle says nothing about either half. And what would you
+        search for? You **do not know** the number yet.
+    - text: Add up all numbers, and subtract the sum that they should have
+      reply: >-
+        A nice trick, if the numbers are 1, 2, 3 and so on without a gap. **Who promised you that?** Nobody. The task only
+        says that each ticket has a number.
+  done: |-
+    Two of the wrong answers used something that is not in the task: that the list is sorted, and that there are no gaps. That is the most common way to a wrong program.
+
+alg-masts:
+  kind: pick
+  text: |-
+    10,000 villages lie along a road of 800 km. You may put up 20 radio masts, wherever you like along the road. All of them have the same range. How small can the range be, in whole metres, so that every village is reached?
+  ask: What do you do, and why?
+  lines:
+    - text: Guess a range, and check it. Halve each time, because there are so many villages.
+      reply: >-
+        The method is the right one, but the **reason** is not. A large number alone never allows you to halve. What has
+        to be true, so that one check rules out half of all ranges?
+    - text: 800 km for 20 masts are 40 km each. So the range is 20 km.
+      reply: >-
+        With 20 km, everything is reached, that is true. But is it the *smallest* one? Suppose that all villages lie near the
+        two ends of the road.
+    - text: Try all places for the 20 masts.
+      reply: >-
+        800,000 metres, and 20 masts. The number of these selections has about a hundred digits. **Hopeless.**
+    - text: Guess a range, and check it. Halve each time, because if one range is enough, every larger one is, too.
+      right: true
+      reply: >-
+        Yes. There is **one border** between "too small" and "enough". The check is a single pass: put the first mast as
+        far to the right as it may stand, so that the first village is still reached, and go on behind it. About 20 guesses.
+  done: |-
+    "How small can it be, so that it is still enough?" That is the sentence to remember. If you cannot compute an answer, but you can **check** one, think of guessing.
+
+alg-parking:
+  kind: pick
+  text: |-
+    100,000 cars used a large car park yesterday. For each one, you know the second in which it came, and the second in which it left. How many cars were in there at the same time, at most?
+  ask: What do you do?
+  lines:
+    - text: Count for each car how many others were there at some time during its stay. The largest number is the answer.
+      reply: >-
+        That is slow, with 5 billion pairs, and it is also **wrong**. A car that stays all day meets thousands of others.
+        But they did not all meet each other.
+    - text: Go through all 86,400 seconds, and count the cars that are there.
+      reply: >-
+        That is right. Now multiply: 86,400 seconds and 100,000 cars are **8.6 billion** steps. From one second to the
+        next, hardly anything changes. So why count again?
+    - text: Put all arrivals and departures into one sorted list, and go through it with a counter, plus one and minus one.
+      right: true
+      reply: >-
+        Yes. The number only changes when a car comes or leaves. So 200,000 moments are enough. Decide
+        what comes first if one car leaves and another one comes in the same second.
+    - text: Sort the cars by how long they stayed, and take them from the longest one on.
+      reply: >-
+        How long somebody stays says nothing about **when**. Two cars may both stay for five hours, one in the morning,
+        and one in the evening.
+  done: |-
+    The second answer was the way to the third one. It is right, and it does the same work again and again. Ask what changes from one step to the next, and only do that.
+
+alg-plane:
+  kind: pick
+  text: |-
+    A small plane can carry 900 kg. There are 18 crates, each with its own weight in grams and its own value. Which of them should fly, so that the value is as high as possible?
+  ask: What do you do?
+  lines:
+    - text: Always take the crate with the highest value for each kilogram, as long as it fits.
+      reply: >-
+        A good rule, if you may cut crates into pieces. With whole ones, it may leave a hole that costs a lot.
+        Try it with a limit of 10 kg: one crate with 6 kg worth 7 euros, and two with 5 kg worth 5 euros each.
+    - text: Dynamic programming, with a table for each weight from 0 to 900,000 grams
+      reply: >-
+        This is right, and it is what you would do with 200 crates. But the table has 18 rows with 900,000 fields:
+        16 million. Look at the **other** number in the task once more.
+    - text: Try all selections.
+      right: true
+      reply: >-
+        Yes. 18 crates have 2¹⁸ = **262,144** selections. That is done in about a second, even in Python, and
+        nobody has to think about whether it is right.
+    - text: Backtracking, and stop as soon as it is too heavy, because all selections are too many
+      reply: >-
+        Going back early does no harm. But "too many" is not true. **Compute it** before you say it.
+  done: |-
+    The number of things comes first. Up to about 20, you may try all selections, and most of the clever methods are not needed at all.
+
+alg-balance:
+  kind: pick
+  text: |-
+    A company has written down for each of the last 400,000 hours how much money came in or went out. Which is the longest stretch in which exactly as much came in as went out?
+  ask: What do you do?
+  lines:
+    - text: A sliding window. If the sum is too large, drop the first hour, and if it is too small, take in the next one.
+      reply: >-
+        The next hour may bring money or cost some. So the sum may rise **or fall** when the window grows, and you
+        cannot know what helps. The window needs numbers that all pull in the same direction.
+    - text: Write down the total from the beginning after each hour. If the same total appears twice, everything in between adds up to 0.
+      right: true
+      reply: >-
+        Yes. For each total, remember in a hash table when it came up for the **first** time. Then each hour needs a
+        single look. (The total before the first hour is 0, and it counts, too.)
+    - text: Sort the numbers, and use two pointers, one from the left and one from the right.
+      reply: >-
+        After sorting, nobody knows any more which hours were next to each other. "**Stretch**" means neighbours, so the
+        order must stay.
+    - text: Add up all stretches.
+      reply: >-
+        There are 80 **billion** of them. And in nearly every one, you would add up again what you have just added up.
+  done: |-
+    Positive and negative numbers together: then the window is out, and the totals from the beginning still work.
+
+alg-bonus:
+  kind: pick
+  text: |-
+    A map has 500 places and 3,000 one-way roads, each with a price for the fuel. On a few of the roads, the driver can take along goods, and earns more than the fuel costs. Nobody can earn money by going round in circles. What is the cheapest way from A to B?
+  ask: What do you do?
+  lines:
+    - text: Dijkstra. It is the method for the cheapest way.
+      reply: >-
+        Dijkstra finishes with a place as soon as it is the nearest one, because every other way there can only get
+        more expensive. Here, a way that is expensive at first may **get cheaper later**. Then the answer is wrong, and
+        nothing tells you.
+    - text: Add the same amount to every road, so that none is below zero. Then take Dijkstra.
+      reply: >-
+        Nearly everybody has this idea once. But a way with ten roads gets the amount ten times, and one with two
+        roads only twice. So long ways become more expensive than they are, and **another one wins**.
+    - text: Breadth first, because it always finds the shortest way
+      reply: >-
+        The one with the fewest **roads**. But here, every road has its own price.
+    - text: Bellman-Ford. Go through all roads again and again, until nothing gets cheaper.
+      right: true
+      reply: >-
+        Yes. It never finishes with a place too early, and so it does not mind when a road brings money. 500 rounds with 3,000
+        roads are at most **1.5 million** steps.
+  done: |-
+    One property has changed, "no road costs less than nothing", and the best-known method is wrong. So always say aloud what your method **relies on**.
+
+alg-medicines:
+  kind: pick
+  text: |-
+    When a doctor saves a prescription, the program should check whether one of 50 dangerous medicines is named in it. Some of these names consist of two words. A prescription has about 2,000 letters, and the doctor saves one every few minutes.
+  ask: What do you do?
+  lines:
+    - text: Aho-Corasick, because it looks for many words at the same time
+      reply: >-
+        That is what it is for. But not for 50 words and 2,000 letters. Multiply: **100,000** steps, every few minutes. So
+        there is nothing to win, and 60 lines of code to look after.
+    - text: The edit distance between each name and each part of the text
+      reply: >-
+        That would help if the names could be misspelled. An important question, and you should **ask** it. But the task
+        does not say so, and "nearly the same" would also bring many false alarms.
+    - text: Split the text into words, and look up each one in a set of the names.
+      reply: >-
+        Quick and simple. But a name with **two words** is never found that way. For a list of dangerous medicines,
+        that is a bad surprise.
+    - text: Go through the 50 names, and ask the library for each one whether the text contains it.
+      right: true
+      reply: >-
+        Yes. At most 100,000 steps, done in far less time than the doctor needs to look up. And it is one line, which
+        everybody can check.
+  done: |-
+    You know a method that is made for exactly this kind of task, and still it is not the right one. That is the most difficult thing about knowing many methods.
+
+alg-table:
+  kind: pick
+  text: |-
+    12 friends sit down at a round table. For some pairs, you know that they must not sit next to each other. Find one order in which everybody is happy, or say that there is none.
+  ask: What do you do?
+  lines:
+    - text: Fill one chair after the other. If nobody fits next to the last one, go back one chair, and try somebody else.
+      right: true
+      reply: >-
+        Yes. If the first two do not get along, all orders that begin with them are done with, more than **3 million** of them in
+        one step. And you may stop at the first order that works.
+    - text: Go through all orders of the 12, and check each one.
+      reply: >-
+        12! is **479 million**, and with three more friends, it would be more than a trillion. Most of these orders are
+        wrong after a few chairs already. Why finish them?
+    - text: Seat the ones with the most enemies first, each on the next chair where they fit, and never change anything.
+      reply: >-
+        A good order to try them in. But without **going back**, you may end up with two people who cannot sit next to each
+        other, although another order exists. And you could never say "there is none".
+    - text: Draw a line between two people who get along, and look for the shortest way round with a breadth-first search.
+      reply: >-
+        The drawing is good. But a breadth-first search finds the way with the *fewest* steps from one person to another one.
+        You need a round trip through **all** of them, each one exactly once. That is a different question, and a much
+        more difficult one.
+  done: |-
+    "Find one, or say that there is none" and few things: then try, and go back early. That is [backtracking](/algorithms/techniques/backtracking/).

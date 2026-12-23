@@ -7,7 +7,7 @@ prereqs:
   - /algorithms/searching/merge-sort/
   - /algorithms/lists/two-pointers/
 next:
-  - /algorithms/techniques/greedy/
+  - /algorithms/greedy/from-zero/
   - /data-structures/trees/avl-tree/
 ---
 
@@ -49,7 +49,7 @@ These two comparisons cover all cases: partly, one inside the other, or exactly 
     8–9    9–11    10–12    13–14    13–15    14–17
 ```
 
-Now go through from the left, and keep the piece that you are working on. The next one either begins **before that piece has ended**. Then it belongs to it, and the piece perhaps gets longer. Or it begins afterwards. Then there is a gap. And because all others begin even later, **the piece is finished for good**.
+Now go through from the left, and keep the piece that you are working on. The next one either begins **before that piece has ended, or just then**. Then it belongs to it, and the piece perhaps gets longer. Or it begins later. Then there is a gap. And because all others begin even later, **the piece is finished for good**.
 
 ```text
     8–9, 9–11, 10–12          → 8–12
@@ -72,7 +72,7 @@ Forget the meetings. Look only at the moments when something changes. At each st
 
 The largest number is 2, so two rooms are enough. This is called a **sweep**: a line goes over the time, and stops only where something happens.
 
-At the same time, **ends come before starts**. Otherwise, at 9 o'clock two meetings would be running for a moment, and you would book one room too many.
+At the same time, **ends come before starts**. Otherwise, at 14 o'clock three meetings would be running for a moment, and you would book one room too many.
 
 You may recognise the [difference array](/algorithms/lists/prefix-sums/) here. It is the same, but without a place for every minute.
 
@@ -80,7 +80,8 @@ You may recognise the [difference array](/algorithms/lists/prefix-sums/) here. I
 
 - *Merge, gaps, is anything overlapping at all?* Sort by start, one pass.
 - *How many at once, when is it busiest?* Sweep over the ends.
-- *What is the largest number that fits without overlaps?* Sort by **end**. That is explained on the page about [greedy algorithms](/algorithms/techniques/greedy/).
+- *How many are running at 3 o'clock?*, and that a thousand times? Two binary searches. See [below](#how-many-are-running-at-3-oclock).
+- *What is the largest number that fits without overlaps?* Sort by **end**. Why that is right is explained in [Greedy from Zero](/algorithms/greedy/from-zero/).
 - *Two calendars, both sorted?* One finger in each, as with [two pointers](/algorithms/lists/two-pointers/).
 
 ## What people get wrong
@@ -109,7 +110,7 @@ You may recognise the [difference array](/algorithms/lists/prefix-sums/) here. I
 | Most at the same time | `O(n log n)` |
 | Both of two sorted lists | `O(n + m)`, no sorting |
 | Add one to a finished, sorted list | `O(n)`, or `O(log n)` to find the place |
-| "What is happening at 3 o'clock?", again and again | `O(log n)` with an [interval tree](/data-structures/trees/avl-tree/) |
+| How many are running at 3 o'clock, again and again | `O(log n)` per question, after sorting once |
 
 ## Build it by hand
 
@@ -119,6 +120,9 @@ You may recognise the [difference array](/algorithms/lists/prefix-sums/) here. I
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+Interval = tuple[int, int]  # from, and up to but without
+
+
 def merge(intervals: list[Interval]) -> list[Interval]:
     out: list[Interval] = []
     for start, end in sorted(intervals):
@@ -133,6 +137,8 @@ def merge(intervals: list[Interval]) -> list[Interval]:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Interval = (i64, i64); // from, and up to but without
+
 fn merge(intervals: &[Interval]) -> Vec<Interval> {
     let mut sorted = intervals.to_vec();
     sorted.sort();
@@ -152,6 +158,9 @@ fn merge(intervals: &[Interval]) -> Vec<Interval> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Interval goes from start up to, but without, end.
+type Interval struct{ start, end int }
+
 func merge(intervals []Interval) (out []Interval) {
 	sorted := slices.SortedFunc(slices.Values(intervals), func(a, b Interval) int {
 		return cmp.Compare(a.start, b.start)
@@ -638,7 +647,6 @@ func merge(intervals []Interval) (out []Interval) {
 	return out
 }
 
-
 func mostAtOnce(intervals []Interval) (most int) {
 	type event struct{ time, change int }
 	var events []event
@@ -656,7 +664,6 @@ func mostAtOnce(intervals []Interval) (most int) {
 	return most
 }
 
-
 // inBoth: both sorted, and without overlaps of their own. When are both at the same time?
 func inBoth(a, b []Interval) (out []Interval) {
 	i, j := 0, 0
@@ -673,7 +680,6 @@ func inBoth(a, b []Interval) (out []Interval) {
 	}
 	return out
 }
-
 
 func main() {
 	show := func(intervals []Interval) string {
@@ -758,6 +764,7 @@ def free_for_all(calendars: list[str], opens: int, closes: int, length: int) -> 
             busy.append((minutes(start), minutes(end)))
     gaps, free_from = [], opens
     for start, end in sorted(busy) + [(closes, closes)]:  # the evening ends the last gap
+        start = min(start, closes)  # what happens after closing time does not matter
         if start - free_from >= length:
             gaps.append(f"{clock(free_from)}-{clock(start)}")
         free_from = max(free_from, end)
@@ -795,6 +802,7 @@ fn free_for_all(calendars: &[&str], opens: u32, closes: u32, length: u32) -> Vec
     busy.push((closes, closes)); // the evening ends the last gap
     let (mut gaps, mut free_from) = (Vec::new(), opens);
     for (start, end) in busy {
+        let start = start.min(closes); // what happens after closing time does not matter
         if start >= free_from + length {
             gaps.push(format!("{}-{}", clock(free_from), clock(start)));
         }
@@ -841,8 +849,9 @@ func freeForAll(calendars []string, opens, closes, length int) (gaps []string) {
 	slices.SortFunc(busy, func(a, b interval) int { return cmp.Compare(a.start, b.start) })
 	freeFrom := opens
 	for _, next := range append(busy, interval{closes, closes}) { // the evening ends the last gap
-		if next.start-freeFrom >= length {
-			gaps = append(gaps, clock(freeFrom)+"-"+clock(next.start))
+		start := min(next.start, closes) // what happens after closing time does not matter
+		if start-freeFrom >= length {
+			gaps = append(gaps, clock(freeFrom)+"-"+clock(start))
 		}
 		freeFrom = max(freeFrom, next.end)
 	}
@@ -1015,6 +1024,131 @@ choir: room 2
 
 This never uses more rooms than necessary. A new one is only opened if all others are in use at that very moment. So that many courses really do run at the same time, and nobody could do it with fewer.
 
+### How many are running at 3 o'clock?
+
+*A thousand people ask, each about another moment: how many meetings are running then?*
+
+You do not have to know which ones. All meetings that have begun by then, minus all that are over by then: the rest is running. So sort all the starts, and sort all the ends, each **for itself**. Then each question is answered by two [binary searches](/algorithms/searching/binary-search/).
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from bisect import bisect_right
+
+
+class Running:
+    """How many intervals are running at a certain moment?"""
+
+    def __init__(self, intervals: list[tuple[int, int]]) -> None:
+        self.starts = sorted(start for start, _ in intervals)
+        self.ends = sorted(end for _, end in intervals)
+
+    def at(self, time: int) -> int:
+        begun = bisect_right(self.starts, time)  # how many starts up to now, now included?
+        over = bisect_right(self.ends, time)
+        return begun - over
+
+
+if __name__ == "__main__":
+    running = Running([(9, 11), (13, 15), (10, 12), (14, 17), (8, 9), (13, 14)])
+    for hour in (7, 9, 10, 12, 14, 16):
+        print(f"at {hour} o'clock: {running.at(hour)}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// How many intervals are running at a certain moment?
+struct Running {
+    starts: Vec<i64>,
+    ends: Vec<i64>,
+}
+
+impl Running {
+    fn new(intervals: &[(i64, i64)]) -> Self {
+        let mut starts: Vec<i64> = intervals.iter().map(|interval| interval.0).collect();
+        let mut ends: Vec<i64> = intervals.iter().map(|interval| interval.1).collect();
+        starts.sort();
+        ends.sort();
+        Running { starts, ends }
+    }
+
+    fn at(&self, time: i64) -> usize {
+        // how many starts up to now, now included?
+        let begun = self.starts.partition_point(|&start| start <= time);
+        let over = self.ends.partition_point(|&end| end <= time);
+        begun - over
+    }
+}
+
+fn main() {
+    let running = Running::new(&[(9, 11), (13, 15), (10, 12), (14, 17), (8, 9), (13, 14)]);
+    for hour in [7, 9, 10, 12, 14, 16] {
+        println!("at {hour} o'clock: {}", running.at(hour));
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+)
+
+// Running says how many intervals are running at a certain moment.
+type Running struct{ starts, ends []int }
+
+func NewRunning(intervals [][2]int) *Running {
+	r := &Running{}
+	for _, interval := range intervals {
+		r.starts = append(r.starts, interval[0])
+		r.ends = append(r.ends, interval[1])
+	}
+	slices.Sort(r.starts)
+	slices.Sort(r.ends)
+	return r
+}
+
+func (r *Running) At(time int) int {
+	begun := sort.SearchInts(r.starts, time+1) // how many starts up to now, now included?
+	over := sort.SearchInts(r.ends, time+1)
+	return begun - over
+}
+
+func main() {
+	running := NewRunning([][2]int{{9, 11}, {13, 15}, {10, 12}, {14, 17}, {8, 9}, {13, 14}})
+	for _, hour := range []int{7, 9, 10, 12, 14, 16} {
+		fmt.Printf("at %d o'clock: %d\n", hour, running.At(hour))
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+at 7 o'clock: 0
+at 9 o'clock: 1
+at 10 o'clock: 2
+at 12 o'clock: 0
+at 14 o'clock: 2
+at 16 o'clock: 1
+```
+
+At 14 o'clock, all six have begun, and four are over. So two are running. It does not matter that a start and its end are torn apart when sorting. They are only counted.
+
+If you want to know *which* ones are running, this is not enough. That is what an [interval tree](/data-structures/trees/avl-tree/) is for.
+
 ## Where it is used
 
 - **Calendars and bookings**: rooms, cars, holiday homes, operating theatres.
@@ -1056,10 +1190,22 @@ This never uses more rooms than necessary. A new one is only opened if all other
 
 | Situation | Better choice | Why |
 | --- | --- | --- |
-| "What is running at 3 o'clock?", many times | [Interval tree](/data-structures/trees/avl-tree/) | `O(log n)` per question. |
+| "*Which* ones are running at 3 o'clock?", many times | [Interval tree](/data-structures/trees/avl-tree/) | It names them. For the number alone, two binary searches are enough. |
 | Small whole numbers as times | [Difference array](/algorithms/lists/prefix-sums/) | No sorting. |
-| As many as possible without overlaps | [Greedy](/algorithms/techniques/greedy/), sorted by end | A different order. |
-| The most *valuable* selection | [Dynamic programming](/algorithms/techniques/dp-patterns/) | Greedy fails with values. |
+| As many as possible without overlaps | [Greedy](/algorithms/greedy/from-zero/), sorted by end | A different order. |
+| The most *valuable* selection | [Dynamic programming](/algorithms/dynamic-programming/along-a-line/) | Greedy fails with values. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "from … to …", for each thing | Two numbers that belong together. |
+| "at the same time", "how many do we need at the peak?" | Count +1 at each start, and −1 at each end. |
+| "is there a gap?", "does it overlap?" | Sort by start, and look at the neighbour. |
+
+**Change one sentence.** "How many rooms do all these courses need?" That is the busiest moment. "There is only one room. How many courses fit?" That is a [greedy rule](/algorithms/greedy/intervals-and-reach/), sorted by the *end*. "Which ones bring the most money?" That is [dynamic programming](/algorithms/dynamic-programming/along-a-line/).
+
+**The question that decides.** Does anything change *between* two of these moments? No. So only the starts and the ends count, and there are only twice as many as things.
 
 ## Check yourself
 
@@ -1090,19 +1236,97 @@ This never uses more rooms than necessary. A new one is only opened if all other
 
 ## Practice
 
-1. **Can one person attend all?** Given a list of meetings, yes or no?
-2. **Add one.** The list is sorted and without overlaps. Insert a new interval, and merge if necessary. Without sorting again.
-3. **How long in total?** For how many minutes was at least one light on?
-4. **As few as possible removed.** How many meetings have to be cancelled, so that no two overlap?
-5. **The ends of the busiest time.** From when to when were the most visitors in the museum?
-6. **A room that is used the most.** With `giveRooms`: in which room do the most courses take place?
+The expected results are in brackets. An interval ends *before* its last number, as on the whole page: 9–10 and 10–11 do not overlap.
+
+1. **Can one person attend all?** Given a list of meetings, yes or no? (13–14, 9–10, 10–11: yes. 9–11, 10–12: no)
+2. **Add one.** The list is sorted and without overlaps. Insert a new interval, and merge if necessary. Without sorting again. (1–2, 3–5, 6–7, 8–10, 12–16 and the new one 4–8 give 1–2, 3–10, 12–16)
+3. **How long in total?** For how many minutes was at least one light on? (0–30, 20–50 and 60–70: 60 minutes)
+4. **As few as possible removed.** How many meetings have to be cancelled, so that no two overlap? (1–2, 2–3, 3–4, 1–3: one. 1–10, 2–3, 4–5, 6–7: one)
+5. **The ends of the busiest time.** From when to when were the most visitors in the museum? (9–12, 10–13, 12–14, 10–11: from 10 to 11, with three. 8–9, 9–10: from 8 to 10, with one)
+6. **The room that is used the most.** With `give_rooms`: in which room do the most courses take place? (Add a seventh course from 17 to 18. Then it is room 1, with 4 of them)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Sort, and compare neighbours.</p>
 <p><strong>2.</strong> Three parts: those that end before, those that touch (merge), and the rest.</p>
 <p><strong>3.</strong> Merge, and add up the lengths.</p>
-<p><strong>4.</strong> Sort by end, and always keep the one that ends first and does not overlap with the last one kept.</p>
-<p><strong>5.</strong> In the sweep, remember when a new largest number was reached. It lasts until the next change.</p>
+<p><strong>4.</strong> Sort by end, and always keep the one that ends first and does not overlap with the last one kept. The others are cancelled. Why this is right: whoever ends first leaves the most time for the rest.</p>
+<p><strong>5.</strong> First find the largest number with one sweep. Then sweep again: each time the number is reached, it lasts until it drops again. There can be several such times. Work out all changes of one moment together, so that 8–9 and 9–10 become one time from 8 to 10.</p>
 <p><strong>6.</strong> Count the courses per room.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def can_attend_all(meetings: list[Interval]) -> bool:  # 1. compare neighbours
+    meetings = sorted(meetings)
+    return all(a[1] <= b[0] for a, b in zip(meetings, meetings[1:]))
+
+
+def insert(intervals: list[Interval], new: Interval) -> list[Interval]:  # 2.
+    before = [i for i in intervals if i[1] < new[0]]
+    after = [i for i in intervals if i[0] > new[1]]
+    touching = intervals[len(before) : len(intervals) - len(after)]
+    start = min([new[0]] + [i[0] for i in touching])
+    end = max([new[1]] + [i[1] for i in touching])
+    return before + [(start, end)] + after
+
+
+def minutes(lights: list[Interval]) -> int:  # 3.
+    return sum(end - start for start, end in merge(lights))
+
+
+def cancelled(meetings: list[Interval]) -> int:  # 4. keep who ends first
+    kept, free_from = 0, float("-inf")
+    for start, end in sorted(meetings, key=lambda meeting: meeting[1]):
+        if start >= free_from:
+            kept, free_from = kept + 1, end
+    return len(meetings) - kept
+
+
+def busiest(visits: list[Interval]) -> tuple[int, list[Interval]]:  # 5.
+    changes: dict[int, int] = {}
+    for start, end in visits:
+        changes[start] = changes.get(start, 0) + 1
+        changes[end] = changes.get(end, 0) - 1  # all of one moment together
+    most, now, times = most_at_once(visits), 0, []
+    begin = None
+    for time in sorted(changes):
+        now += changes[time]
+        if now == most and begin is None:
+            begin = time
+        elif now < most and begin is not None:
+            times.append((begin, time))
+            begin = None
+    return most, times
+
+
+if __name__ == "__main__":
+    print(can_attend_all([(13, 14), (9, 10), (10, 11)]), end=" ")
+    print(can_attend_all([(9, 11), (10, 12)]))
+    print(insert([(1, 2), (3, 5), (6, 7), (8, 10), (12, 16)], (4, 8)))
+    print(minutes([(0, 30), (20, 50), (60, 70)]))
+    print(cancelled([(1, 2), (2, 3), (3, 4), (1, 3)]), end=" ")
+    print(cancelled([(1, 10), (2, 3), (4, 5), (6, 7)]))
+    print(busiest([(9, 12), (10, 13), (12, 14), (10, 11)]), end=" ")
+    print(busiest([(8, 9), (9, 10)]))
+```
+
+This goes below the program from [Who gets which room?](#who-gets-which-room), in place of its last part.
+
+```python
+# Goes below the program from "Who gets which room?".
+from collections import Counter
+
+if __name__ == "__main__":  # 6. count the rooms
+    courses = [("yoga", 9, 11), ("dance", 13, 15), ("chess", 10, 12)]
+    courses += [("choir", 14, 17), ("tea", 8, 9), ("maths", 13, 14)]
+    courses += [("film", 17, 18)]
+    print(Counter(give_rooms(courses).values()).most_common(1))
+```
+
 </details>

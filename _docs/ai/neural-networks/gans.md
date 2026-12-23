@@ -178,7 +178,7 @@ def backward(net: list, values: list[np.ndarray], blame: np.ndarray) -> tuple[li
     return grads[::-1], blame
 ```
 
-This is [Backpropagation](/ai/neural-networks/backpropagation/)'s backward pass with one addition that matters: it also returns the blame on the network's input. For most models nobody needs that. Here it is the whole trick. The discriminator's blame on its input says, for each generated point, which way that point should move to look more real.
+These are the three moves from [Backpropagation](/ai/neural-networks/backpropagation/), and here the last one matters for once. When the loop has finished, `blame` holds the blame on the network's *input*. Most models throw that away. Here it is the whole trick. The discriminator's blame on its input says, for each generated point, which way that point should move to look more real.
 
 ### Build 4: An optimiser and a squashing function
 

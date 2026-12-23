@@ -15,6 +15,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `_data/language_references.yml` | Official documentation links, keyed by page URL, rendered at the end of Languages pages. |
 | `_data/papers.yml` | Papers explained on the site, keyed `author-year`. See [Papers](#papers). |
 | `_data/glossary/<track>.yml` | A track's glossary. See [The glossary](#the-glossary). |
+| `_data/drills.yml` | The click exercises. See [Click exercises](#click-exercises). |
 | `_data/tracks/<track>.yml` | A track's learning map: its columns and suggested routes. See [The learning map](#the-learning-map). |
 | `_layouts/` | `doc` (normal pages), `section` (index pages that list their children), `home`, `default`. |
 | `_includes/` | `viz.html` (embeds a visual), sidebar, breadcrumbs, topic links. |
@@ -25,7 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_tools.py`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -35,7 +36,7 @@ module loaded on demand when it scrolls into view.
 Every content page has a kind. The kind decides which sections
 `scripts/validate_content.py` requires, in order. Extra sections are welcome
 between them. The folder implies the kind (Data Structures and Algorithms are
-topic pages, Languages are guides or libraries, Distributed Systems and AI are
+topic pages, except for the technique pages, Languages are guides or libraries, Distributed Systems and AI are
 concept pages, Networking has its own three kinds); `kind:` in front matter overrides it.
 
 ### Topic pages (Data Structures and Algorithms)
@@ -66,9 +67,22 @@ sections, in this order:
     the situations it fits, and those it does not.
 12. **Drawbacks**: what it costs you and when it bites.
 13. **What to use instead**: a table of similar situations where something else wins, and why.
-14. **Check yourself**: about five questions with answers. They need the mental model, not recall.
-15. **Practice**: about six exercises from easy to hard, followed by a `details` block
-    with one hint for each.
+14. **How to recognise it**: a small table of phrases from real tasks, and what they mean.
+    Then "Change one sentence" (a task that changes its method when one sentence changes),
+    and "The question that decides" (what the reader must ask before using the method).
+    If the idea has appeared on another page in other clothes, say so.
+15. **Check yourself**: about five questions with answers. They need the mental model, not recall.
+16. **Practice**: about six exercises from easy to hard, each with an example and its
+    result in brackets, so that readers can check their own program. Then a `details`
+    block with one hint for each, and one with the solutions.
+
+The solutions are one Python program that prints the results from the exercises, in a
+`<details class="check" markdown="1">` block. If they need the page's own program,
+begin them with `# Goes below the program above.`, and leave out what is there already.
+That is the program under "Implementation", or under "In code" on a technique page.
+For the program of a worked problem, write
+`# Goes below the program from "Who gets which room?".`, with the heading of that problem.
+CI puts the two together and runs them.
 
 No heading before the tenth may start with "Where" or "When", because the
 validator would take it for section 10 or 11.
@@ -87,6 +101,59 @@ Rules for topic pages:
   does *not* break anything is welcome if it corrects a belief.
 - **The visual and the text use the same example**, so that the numbers agree.
 - The list in "Teaching the idea, not summarising it" below applies here, too.
+
+### Technique pages (`kind: technique`)
+
+Template: [`templates/technique.md`](../templates/technique.md). The sections
+Dynamic Programming and Greedy use this kind. Such a page does not teach one
+data structure or one algorithm but a way of thinking, on a family of problems.
+Its goal is that the reader recognises the family in a problem that does not
+say its name. Required sections, in this order:
+
+1. **The problem**: one concrete case with numbers, and the obvious attempt that fails.
+2. **Building the idea**: small steps on that one case, with the table or the plan
+   worked out by hand. It ends with a **recipe card**, a two-column table in
+   `<div class="recipe" markdown="1">`. The lines of the card are always the same.
+   Dynamic programming: Question, Choices, Rule, Stop, Order, Answer, Cost.
+   Greedy: Rule, Why it is safe, What is left, Tested, Cost.
+3. **What people get wrong**: beliefs in quotation marks, each corrected.
+4. **Try it yourself**: a visual, and numbered things to try in it. `dp-table` draws
+   any dynamic program from a few lines in `dp-problems.js`.
+5. **In code**: complete programs in Python, Rust and Go tabs, and their output. For
+   dynamic programming, the recursive and the iterative version stand side by side
+   and check each other. A greedy rule is checked by a judge that tries everything.
+6. **Put it to work**: one or two relatives of the problem, as complete programs. Say
+   what changed on the recipe card, and what did not.
+7. **How to recognise it**: the words and numbers in a problem that give the family
+   away, and what looks similar but is something else.
+8. **Check yourself**: questions that need the mental model.
+9. **Practice**: exercises, then hints, then solutions. The solutions are one complete
+   Python program in a `<details class="check" markdown="1">` block, so CI runs them.
+
+All programs of a page print the same output in all three languages, and the text
+quotes only numbers that a program on the page or its visual produces.
+
+### Workshops (`kind: list`)
+
+A workshop explains nothing new. It trains one skill that the pages before it have
+shown, such as finding the reason why a rule always works. The two greedy workshops
+are the models. No sections are required, but these rules make the difference:
+
+- **The help fades.** At first, one sentence is missing. Then the sentences are in
+  the wrong order, then somebody makes a mistake, then there are only questions, and
+  at the end there is only the problem. Say at the start of each part what is no
+  longer there.
+- **The reader decides.** Some of the rules are right, some are wrong, and some
+  problems belong to neither kind. Do not say which before the reader has decided.
+- **Wrong answers teach.** The first parts are [click exercises](#click-exercises),
+  and every line has a reply. A wrong line is a mistake that people really make, and
+  its reply names the kind of mistake. It never says only "wrong".
+- **Hints open one by one**, each in its own `<details class="check">`, and none of
+  them gives the answer away. The answer itself comes with the reason, and with a
+  complete program and a judge that tries everything, so CI runs it. Keep program
+  lines at 80 characters or less: a closed box is narrower than the page.
+- **The end sorts readers by where they got stuck**, not by how much they solved, and
+  sends each of them to the page that helps.
 
 ### Language guides (`_docs/languages/`, outside `frameworks/`)
 
@@ -204,7 +271,38 @@ The validator holds it to these rules: at least three `### Build n:` steps,
 lines appear in the complete program in the same order (the body of
 `if __name__ == "__main__":` is compared without its indentation). A fragment
 must not contain the main guard itself, or `check_examples.py` would run it as
-a program. So write the program first, then cut it into fragments.
+a program. So write the program first, then cut it into fragments. The one
+exception is a second complete program, one that opens with a docstring and
+runs on its own. It is not compared with the first, and CI runs it.
+
+#### From idea to code
+
+Understanding an idea and being able to write it are two skills, and the
+second has to be taught. A finished program with an explanation under it
+doesn't do that. Pages with maths in them do it like this:
+
+1. **Climb the ladder.** Write the idea with plain numbers, then with names,
+   then as a loop, then as arrays. Each rung is a small change to the one
+   before, and the program checks that all rungs agree. Never start at the
+   arrays.
+2. **Map formula to code, symbol by symbol.** A table with the formula's parts
+   on one side and the code on the other.
+3. **Backward passes use the mirror method.** One small operation per forward
+   line. Then go up from the last line, and write one line per input: blame of
+   the input = blame of the result × the slope of that line. The blame on `x`
+   is called `d_x`. Show it as a table (forward line, what it read, backward
+   line), and check the result by nudging.
+4. **Ask the reader to write it first.** Say what the function takes and
+   returns and which numbers must come out. Put the solution in a
+   `<details class="check" markdown="1">` block underneath.
+
+[Backpropagation](../_docs/ai/neural-networks/backpropagation.md) is the model
+for this. Its small network (two inputs, two hidden neurons, one output) is
+shared by four pages and lives in `assets/js/viz/net-221-core.js`: change the
+numbers there and the pages' text, programs and visuals no longer agree. A page
+of pure practice, such as the
+[workshop](../_docs/ai/neural-networks/backpropagation-workshop.md), uses
+`kind: list`.
 
 Before writing a protocol visual, write the protocol as plain functions with a
 seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,
@@ -476,6 +574,45 @@ Jekyll runs Liquid over the whole page, code blocks included.
 
 Callout variants: `callout` (neutral), `callout-tip`, `callout-warn`.
 
+A recipe card (`<div class="recipe" markdown="1">` around a two-column table) sums
+up a dynamic program or a greedy rule. See [Technique pages](#technique-pages-kind-technique).
+
+Two ways that a reader can take stand side by side, and one below the other on a phone:
+`<div class="roads">` around two `<div markdown="1">`, each with a title
+(`<p class="road-name">`) and a numbered list of questions. A bullet point inside a
+question says where its answer leads. See the map in
+[The Whole Path](../_docs/algorithms/greedy/the-whole-path.md).
+
+### Click exercises
+
+```liquid
+{% include drill.html id="ice-why" %}
+```
+
+The exercise with this id is in `_data/drills.yml`. There are three kinds:
+
+| `kind` | The reader |
+| --- | --- |
+| `pick` | chooses the one line that is right. `[gap]` in `text` is filled with it |
+| `flaw` | reads an argument, and finds the first line that is not true |
+| `order` | builds an argument, one sentence after the other |
+
+| Key | What it holds |
+| --- | --- |
+| `text` | what stands above the lines (optional, Markdown) |
+| `ask` | the question |
+| `lines` | the lines, each with `text` and `reply`. In `pick` and `flaw`, one of them has `right: true` |
+| `done` | the last words, when it is solved. Say what the reader can take along to the next one |
+
+The lines of an `order` exercise are written in a right order, and each one has an `id`.
+`after` names the lines that it builds on. The reader may put them in any order that
+respects this, so think about which lines are free. A line with a `reply` does not
+belong in the argument at all. `mixed` is the order in which the page shows the lines.
+
+`assets/js/drill.js` makes the lines clickable, and remembers in the browser what is
+solved. An empty `<p class="drill-score"></p>` near the top of a page shows the count.
+Without JavaScript, the lines are a list, and the answers are folded.
+
 ```html
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -714,6 +851,16 @@ that can be down, cut off or show a timer), `message` (a message in flight),
 simulator with nodes, timers, crashes, restarts and partitions.
 `raft-core.js` is a complete Raft cluster that several visuals share.
 
+For dynamic programming, `dp-table` fills a table by a loop or by recursion,
+with arrows to the fields it looks up. A new problem is one more entry in
+`dp-problems.js`, picked with `problem="stalls"`: what a field means, which other
+fields it needs, and in which order a loop may go.
+
+For greedy rules, `break-it` lets the reader type a small example, and compares a rule
+with a judge that tries everything. It also finds the smallest example on which the rule
+loses. A new problem is one more entry in `break-games.js`, picked with `game="lift"`.
+Add what its page says to `scripts/check_break_games.mjs`, which plays all the games.
+
 For networking, `net-core.js` is a small IPv4 network with real routing, ARP,
 switching, NAT and ICMP, and `packet-walk.js` draws a packet's way through it.
 `scripts/check_net.mjs` tests it. Two visuals take their content from data, so a
@@ -755,7 +902,8 @@ node scripts/smoke_visuals.js /data-structures/trees/heaps/   # terminal 2
 
 The smoke test presses every action, plays every trace to the end, tries every
 option of every select (including those revealed by `when`), and fails on
-console errors or error captions. It needs Playwright (`npm i -g playwright`).
+console errors or error captions. It also clicks every line of every
+[click exercise](#click-exercises), and expects an answer each time. It needs Playwright (`npm i -g playwright`).
 An `inputError` caption is fine; a real exception is a failure.
 
 To check a module's narration quickly without a browser, import it in Node
@@ -772,6 +920,7 @@ bundle exec jekyll build                          # the site builds
 node scripts/smoke_visuals.js /path/              # if the page has a visual
 node scripts/check_protocols.mjs                  # if you changed raft-core.js or paxos.js
 node scripts/check_net.mjs                        # if you changed net-core.js
+node scripts/check_break_games.mjs                # if you changed break-games.js
 python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
 ```
 

@@ -6,6 +6,7 @@ time: 40 min
 prereqs:
   - /data-structures/foundations/cost/
 next:
+  - /algorithms/searching/sorting-as-a-tool/
   - /algorithms/searching/merge-sort/
   - /data-structures/trees/binary-search-tree/
 ---
@@ -87,6 +88,23 @@ Look at Step 1 once more. We did not need the list. We needed **a question whose
 
 This is called **binary search on the answer**. You do not search in data. You search among the possible solutions.
 
+### Step 7: The largest that still works
+
+All of these asked for the *smallest* one that works. What about the largest?
+
+Three ropes are 8, 6 and 9 metres long. You need 5 pieces of the same length. How long can they be? Checking is easy again. With 4 metres you get 2 + 1 + 2 = 5 pieces. With 5 metres, only 1 + 1 + 1 = 3. But now "does it work?" goes the wrong way: first yes, then no.
+
+So ask the opposite question. **"Is it too long?"** goes from no to yes, like all the others:
+
+```text
+length            1  2  3  4  5  6  7  8  9
+too long?         n  n  n  n  y  y  y  y  y
+                             ▲
+                           border
+```
+
+The border is the first length that no longer works. **The answer is one place to the left of it: 4.** You do not need a second kind of loop for this. People who try to turn the loop round nearly always end up with one that never stops.
+
 ## What people get wrong
 
 - **"Stop as soon as the value is found."** Then you find *one* of the three 23s, and not the first. And it saves next to nothing: half of all values take the full number of steps anyway.
@@ -124,6 +142,9 @@ The memory needed is two numbers.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from typing import Callable
+
+
 def first(n: int, fits: Callable[[int], bool]) -> int:
     """The first place from 0 to n - 1 that fits, or n if none does.
 
@@ -182,7 +203,7 @@ func first(n int, fits func(int) bool) int {
 </div>
 </div>
 
-These ten lines are the whole algorithm. `fits` is the question. The function does not know anything about lists, and that is what makes it so useful.
+These ten lines are the whole algorithm. `fits` is the question. It is itself a function: it gets a place, and answers yes or no. (`Callable[[int], bool]` says just that.) `first` does not know anything about lists, and that is what makes it so useful.
 
 ### Build 2: Is it there?
 
@@ -217,6 +238,8 @@ func find(values []int, x int) (int, bool) {
 
 </div>
 </div>
+
+`lambda i: values[i] >= x` is a small function without a name. It gets a place `i`, and answers whether the value there is at least `x`. Rust writes it as `|i| values[i] >= x`, and Go as `func(i int) bool { … }`.
 
 Do not forget the first part of the check. If everything is too small, `place` is behind the end.
 
@@ -528,12 +551,10 @@ func first(n int, fits func(int) bool) int {
 	return low
 }
 
-
 func find(values []int, x int) (int, bool) {
 	place := first(len(values), func(i int) bool { return values[i] >= x })
 	return place, place < len(values) && values[place] == x
 }
-
 
 // countBetween: how many values are at least a and at most b?
 func countBetween(values []int, a, b int) int {
@@ -541,7 +562,6 @@ func countBetween(values []int, a, b int) int {
 	end := first(len(values), func(i int) bool { return values[i] > b })
 	return end - start
 }
-
 
 func main() {
 	values := []int{2, 5, 8, 12, 16, 23, 23, 23, 38, 41, 56, 60, 72, 85, 91}
@@ -588,7 +608,7 @@ You do not have to write it yourself. But check **which border** you get:
 - Go's `sort.Search` is our `first`, exactly. `slices.BinarySearch` also says whether the value is there.
 - Rust's `partition_point` asks the question the other way round: it wants to know how long the "no" part is.
 - Rust's `a.binary_search(&x)` returns *any* of several equal values, and not always the first.
-- For a search on the answer in Python, use a range as the list: `a + bisect_left(range(a, b), True, key=fits)`.
+- For a search on the answer in Python, use a range as the list: `low + bisect_left(range(low, high), True, key=fits)`. For Python, `False` is smaller than `True`. So a row of "no" and then "yes" is a sorted list, and the first `True` in it is the border.
 
 ## Put it to work
 
@@ -738,13 +758,13 @@ at most 10 trips: a truck for 45 kg, 7 trips
 
 Look at the borders. A truck that is smaller than the heaviest box can never be enough. One that takes everything always is. Everything else is the same loop as before.
 
-Remember the pattern: **"find the smallest … such that …"**. If checking is easy and calculating is hard, search for the answer.
+Remember the pattern: **"find the smallest … such that …"**, or the largest, as in Step 7. If checking is easy and calculating is hard, search for the answer.
 
 ### Find a time in a huge log file
 
 *A log file has 200,000 lines, sorted by time. Show what happened from 1 o'clock on, without reading the whole file.*
 
-The lines have different lengths, so nobody knows where line 100,000 begins. But we can jump to any **byte** of the file. So search among the bytes: jump to the middle, go on to the beginning of the next line, and read the time that is written there.
+The lines have different lengths, so nobody knows where line 100,000 begins. But we can jump to any **byte** of the file. So search among the bytes: jump to the middle, go on to the beginning of the next line, and read the time that is written there. (The program jumps one byte less far. Otherwise it would skip a line that begins exactly there.)
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -757,7 +777,7 @@ def make_log() -> io.BytesIO:
     """200,000 lines, sorted by time. In real life, this is a file on a disk."""
     log, seconds, x = io.BytesIO(), 0, 1
     for number in range(200_000):
-        x = x * 48271 % 2147483647
+        x = x * 48271 % 2147483647  # looks random, and is the same every time
         h, m, s = seconds // 3600, seconds // 60 % 60, seconds % 60
         log.write(f"{h:02}:{m:02}:{s:02} request {number}\n".encode())
         seconds += x % 40 == 0
@@ -948,7 +968,7 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 - **Tables of ranges**: which country does this internet address belong to? Which tax rate applies to this income?
 - **Games and graphics**: at which key frame are we at 3.7 seconds?
 - **Setting things up**: the highest load at which a server still answers in time.
-- **Random choice with weights**: add up the weights, draw a number, and look for its place. ([Prefix sums](/algorithms/lists/prefix-sums/) shows how.)
+- **Random choice with weights**: add up the weights, draw a number, and look for its place. ([A raffle](/data-structures/trees/fenwick-tree/#a-raffle-with-unequal-chances) works like that.)
 
 ## When to use it
 
@@ -992,6 +1012,19 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 | No end is known | Double: look at 1, 2, 4, 8, and then search between the last two | Finds the area first. |
 | The highest point of a curve that goes up and then down | Search for the place where it starts to fall | "Is the next one smaller?" is a yes/no question with one border. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted", "in order of time", "with rising numbers" | Half of the work has been done for you. |
+| "how small can it be, so that it still works?" | Guess an answer, and check it. Every check rules out half. |
+| "since when has it been broken?" | There is one border between good and bad. |
+| "every try takes an hour" | Ten tries are enough for a thousand candidates. |
+
+**Change one sentence.** "We carry 20 kg a day. How many days does it take?" You simply work it out. "It has to be done in 5 days. How much must we carry a day?" You cannot work that out directly. But for each guess, you can check it, and if 20 kg is enough, 21 kg is as well.
+
+**The question that decides.** If it works for 10, does it certainly work for 11 as well? Then there is one border, and you can halve.
+
 ## Check yourself
 
 <details class="check">
@@ -1021,21 +1054,101 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 
 ## Practice
 
-1. **Square root.** Find the largest whole number whose square is at most `n`.
-2. **The first bad version**, with as few tests as possible.
-3. **A turned list.** `[15, 17, 20, 2, 5, 8, 12]` was sorted, and then cut and swapped. Find the smallest value.
-4. **A mountain.** The values go up, and then down. Where is the top?
-5. **A table** whose rows are sorted, and each row begins above the end of the last. Is `x` in it?
-6. **Bananas.** There are piles with 3, 6, 7 and 11 bananas. Each hour, someone eats up to `k` from one pile. What is the smallest `k` with which they are finished in 8 hours?
-7. **The middle of two lists.** Two sorted lists: which value would be in the middle if they were merged? Without merging.
+The expected results are in brackets.
+
+1. **Square root.** Find the largest whole number whose square is at most `n`. (For 30 it is 5, for 36 it is 6, and for 10¹⁸ it is 10⁹)
+2. **The first bad version**, with as few tests as possible. (Of 1,000 versions, all from number 653 on are bad. 10 tests are enough.)
+3. **A turned list.** `[15, 17, 20, 2, 5, 8, 12]` was sorted, and then cut and swapped. Find the smallest value. (2. And a list that was not turned at all, such as `[1, 2, 3]`, gives 1.)
+4. **A mountain.** The values go up, and then down. Where is the top? (In `1 3 8 12 9 4`, at place 3. In `1 2 3`, which only goes up, at place 2)
+5. **A table** whose rows are sorted. The first value of each row is larger than the last value of the row before. Is `x` in it? (With the rows `1 3 5`, `7 10 11` and `13 16 20`: 10 is, and 12 is not)
+6. **Bananas.** There are piles with 3, 6, 7 and 11 bananas. Each hour, someone eats up to `k` from one pile. What is the smallest `k` with which they are finished in 8 hours? (4. In 4 hours it would take 11.)
+7. **The middle of two lists.** Two sorted lists of whole numbers, with an odd number of values together: which value would be in the middle if they were merged? Without merging. (For `1 3 8 9 15` and `7 11 18 19 21 25`, it is 11)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> "Is <code>k · k</code> above <code>n</code>?" One place left of the border.</p>
 <p><strong>2.</strong> <code>first(n, is_bad)</code>.</p>
 <p><strong>3.</strong> "Is it at most the last value?" No for the front part, yes from the smallest one on.</p>
-<p><strong>4.</strong> "Is the next one smaller than this one?"</p>
+<p><strong>4.</strong> "Is the next one smaller than this one?" The last place has no next one, so search only among the first <code>n − 1</code>.</p>
 <p><strong>5.</strong> Think of it as one long list. Place <code>i</code> is in row <code>i // columns</code>.</p>
-<p><strong>6.</strong> Like the truck. Each pile takes <code>ceil(pile / k)</code> hours. The answer is 4.</p>
-<p><strong>7.</strong> Take <code>i</code> values from the first list, and the rest of the half from the second. "Is the next one in the first list at least the last one taken from the second?" has one border.</p>
+<p><strong>6.</strong> Like the truck. Each pile takes <code>ceil(pile / k)</code> hours. No <code>k</code> above the largest pile is ever needed.</p>
+<p><strong>7.</strong> Search for the answer, like the truck. Ask of a number <code>v</code>: are at least <code>(n + 1) / 2</code> of all values at most <code>v</code>? That turns from no to yes once, and it does so exactly at the middle value. Counting the values up to <code>v</code> is one border in each list, as in Build 3.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from bisect import bisect_right
+
+
+def root(n: int) -> int:  # 1. one place left of the border
+    return first(n + 1, lambda k: k * k > n) - 1
+
+
+def first_bad(versions: int, is_bad: Callable[[int], bool]) -> int:  # 2.
+    return first(versions, is_bad)
+
+
+def smallest(turned: list[int]) -> int:  # 3. is it in the second part?
+    return turned[first(len(turned), lambda i: turned[i] <= turned[-1])]
+
+
+def top(values: list[int]) -> int:  # 4. is it downhill from here?
+    return first(len(values) - 1, lambda i: values[i] > values[i + 1])
+
+
+def in_table(rows: list[list[int]], x: int) -> bool:  # 5. one long list
+    columns = len(rows[0])
+
+    def value(i: int) -> int:
+        return rows[i // columns][i % columns]
+
+    size = len(rows) * columns
+    place = first(size, lambda i: value(i) >= x)
+    return place < size and value(place) == x
+
+
+def speed(piles: list[int], hours: int) -> int:  # 6. fast enough?
+    def in_time(k: int) -> bool:
+        return k > 0 and sum((pile + k - 1) // k for pile in piles) <= hours
+
+    # with the largest pile as k, it always fits
+    return first(max(piles), in_time)
+
+
+def middle(a: list[int], b: list[int]) -> int:  # 7. half of them are at most v
+    need = (len(a) + len(b) + 1) // 2
+    low = min(a[:1] + b[:1])  # one of the lists may be empty
+    span = max(a[-1:] + b[-1:]) - low + 1
+
+    def enough(step: int) -> bool:
+        v = low + step
+        return bisect_right(a, v) + bisect_right(b, v) >= need
+
+    return low + first(span, enough)
+
+
+if __name__ == "__main__":
+    print(root(30), root(36), root(10**18))
+    tests = []
+
+    def is_bad(version: int) -> bool:
+        tests.append(version)
+        return version >= 653
+
+    print(first_bad(1000, is_bad), "after", len(tests), "tests")
+    print(smallest([15, 17, 20, 2, 5, 8, 12]), smallest([1, 2, 3]))
+    print(top([1, 3, 8, 12, 9, 4]), top([1, 2, 3]))
+    rows = [[1, 3, 5], [7, 10, 11], [13, 16, 20]]
+    print(in_table(rows, 10), in_table(rows, 12))
+    print(speed([3, 6, 7, 11], 8), speed([3, 6, 7, 11], 4))
+    print(middle([1, 3, 8, 9, 15], [7, 11, 18, 19, 21, 25]))
+```
+
+All seven use the same `first`. Only the question changes. In exercise 7, the question is asked of numbers that may occur in neither list. But at the border, the count goes up, so the number at the border must be one of the values.
+
 </details>

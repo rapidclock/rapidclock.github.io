@@ -5,6 +5,8 @@ Checks that run on every page:
   * every page in _data/navigation.yml exists, and every page is in the nav
   * `prereqs:` and `next:` front matter point at real pages
   * every `{% include viz.html type="x" %}` has assets/js/viz/x.js
+  * every `{% include drill.html id="x" %}` is a complete click exercise in
+    _data/drills.yml, and every exercise there is on a page
 
 Checks for topic pages (Data Structures and Algorithms leaf pages that have
 `level:` in front matter, which marks them as written to the current template):
@@ -13,6 +15,10 @@ Checks for topic pages (Data Structures and Algorithms leaf pages that have
   * code tabs cover Python, Rust and Go
   * "Build it by hand" builds the complete program: every Python fragment's
     lines appear in it, in order
+
+Technique pages (`kind: technique`: Dynamic Programming and Greedy) teach one
+way of thinking on many problems; see TECHNIQUE_SECTIONS. Their exercises are
+solved on the page, so that the reader can compare.
 
 Language guides (leaf pages under languages/) and library pages (under
 languages/frameworks/) have their own, shorter section lists; see
@@ -55,10 +61,26 @@ TOPIC_SECTIONS = [
     ("When to use it", r"^## (When|Choosing)\b"),
     ("Drawbacks", r"^## Drawbacks\b"),
     ("What to use instead", r"^## What to use instead\b"),
+    ("How to recognise it", r"^## How to recognise it\b"),
     ("Check yourself", r"^## Check yourself\b"),
     ("Practice", r"^## Practice\b"),
 ]
 TOPIC_ROOTS = ("data-structures", "algorithms")
+
+# Technique pages: one way of thinking, on a family of problems. Complete
+# programs take the place of "Build it by hand", and the signs by which the
+# reader recognises the family take the place of the reference sections.
+TECHNIQUE_SECTIONS = [
+    ("The problem", r"^## The problem\b"),
+    ("Building the idea", r"^## Building the idea\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
+    ("Try it yourself", r"^## Try it yourself\b"),
+    ("In code", r"^## In code\b"),
+    ("Put it to work", r"^## Put it to work\b"),
+    ("How to recognise it", r"^## How to recognise it\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+    ("Practice", r"^## Practice\b"),
+]
 
 # Language guides (leaf pages under languages/, except frameworks/).
 GUIDE_SECTIONS = [
@@ -133,7 +155,7 @@ PLAYBOOK_SECTIONS = [
 
 # Folders whose pages default to a kind of their own.
 CONCEPT_ROOTS = ("distributed-systems", "ai")
-KINDS = ("topic", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
+KINDS = ("topic", "technique", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
 MAIN_GUARD = 'if __name__ == "__main__":'
 
 
@@ -245,6 +267,8 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
 
     for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
         if MAIN_GUARD in frag:
+            if frag.startswith('"""'):
+                continue    # a second complete program: it stands alone, and check_examples.py runs it
             errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
         lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
         # A fragment may also be shown with a fixed indentation removed, for
@@ -291,6 +315,23 @@ def load_papers() -> dict[str, dict[str, object]]:
         if kv and current is not None:
             current[kv.group(1)] = yaml_value(kv.group(2))
     return papers
+
+
+def load_drills() -> dict[str, dict[str, object]]:
+    """The click exercises: their keys, and those of every line (texts only as far as they fit on one line)."""
+    drills: dict[str, dict[str, object]] = {}
+    lines: list[dict[str, object]] = []
+    for raw in (ROOT / "_data" / "drills.yml").read_text().splitlines():
+        if top := re.match(r"^([a-z0-9-]+):\s*$", raw):
+            lines = []
+            drills[top.group(1)] = {"lines": lines}
+        elif kv := re.match(r"^  ([a-z]+):\s*(\S.*)$", raw):
+            drills[next(reversed(drills))][kv.group(1)] = yaml_value(kv.group(2))
+        elif item := re.match(r"^    - ([a-z]+):\s*(.*)$", raw):
+            lines.append({item.group(1): yaml_value(item.group(2))})
+        elif kv := re.match(r"^      ([a-z]+):\s*(.*)$", raw):
+            lines[-1][kv.group(1)] = yaml_value(kv.group(2))
+    return drills
 
 
 def load_glossary(path: Path) -> list[dict[str, object]]:
@@ -420,6 +461,42 @@ def check_papers(pages, errors: list[str]) -> None:
             errors.append(f"_data/papers.yml: '{pid}' has no notes for: {', '.join(missing)}")
         if p.get("tier") and p["tier"] != "landmark":
             errors.append(f"_data/papers.yml: '{pid}' has tier '{p['tier']}' (the only tier is landmark)")
+
+
+def check_drills(pages, errors: list[str]) -> None:
+    drills = load_drills()
+    used: set[str] = set()
+    for path, text, _ in pages.values():
+        for did in re.findall(r'\{%\s*include\s+drill\.html\s+id="([^"]+)"', text):
+            used.add(did)
+            if did not in drills:
+                errors.append(f"{path.relative_to(ROOT)}: exercise '{did}' is not in _data/drills.yml")
+    for did, d in drills.items():
+        where = f"_data/drills.yml: '{did}'"
+        lines = d["lines"]
+        if did not in used:
+            errors.append(f"{where} is not on any page")
+        missing = [key for key in ("ask", "done") if not d.get(key)]
+        if missing or not all(line.get("text") for line in lines):
+            errors.append(f"{where} needs {', '.join(missing) or 'a text for every line'}")
+        if d.get("kind") in ("pick", "flaw"):
+            if sum("right" in line for line in lines) != 1:
+                errors.append(f"{where}: exactly one line is marked with right: true")
+            if not all(line.get("reply") for line in lines):
+                errors.append(f"{where}: every line needs a reply, the wrong ones most of all")
+        elif d.get("kind") == "order":
+            ids = [line.get("id") for line in lines]
+            if sorted(map(str, d.get("mixed", []))) != sorted(map(str, ids)) or d.get("mixed") == ids:
+                errors.append(f"{where}: mixed needs the id of every line once, in another order")
+            said: set[object] = set()
+            for line in lines:
+                if line.get("reply"):
+                    continue  # it does not belong in the argument
+                if not set(line.get("after", [])) <= said:
+                    errors.append(f"{where}: line '{line.get('id')}' stands before a line that it builds on (after)")
+                said.add(line.get("id"))
+        else:
+            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order)")
 
 
 def bold_phrases(text: str) -> set[str]:
@@ -596,16 +673,23 @@ def main() -> int:
             check_build_by_hand(rel, text, body, errors)
             continue
 
-        check_sections(rel, body_no_code, TOPIC_SECTIONS, errors)
+        check_sections(rel, body_no_code, TOPIC_SECTIONS if kind == "topic" else TECHNIQUE_SECTIONS, errors)
         if "include viz.html" not in text:
-            errors.append(f"{rel}: topic pages need an interactive visual ({{% include viz.html ... %}})")
+            errors.append(f"{rel}: {kind} pages need an interactive visual ({{% include viz.html ... %}})")
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
+        if MAIN_GUARD not in h2_section(body, r"Practice\b"):
+            errors.append(f"{rel}: the exercises under 'Practice' need a solution: a complete Python program in a details block")
+        if kind == "technique":
+            if '<div class="recipe"' not in body:
+                errors.append(f'{rel}: technique pages need a recipe card (<div class="recipe" markdown="1">)')
+            continue
         # Extensions live under "Practice" on topic pages.
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 
     check_papers(pages, errors)
+    check_drills(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)
 

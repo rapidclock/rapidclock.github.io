@@ -7,16 +7,16 @@ prereqs:
   - /algorithms/graph/traversals-bfs-dfs/
 next:
   - /algorithms/graph/strongly-connected-components/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/trees-and-dags/
 ---
 
 ## The problem
 
-You are getting dressed. Socks go on before shoes, and trousers before shoes as well. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
+You are getting dressed. Socks go on before shoes, and pants before shoes as well. And before the pants, you need your shorts, which are underwear here. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
 
 ```text
-    shorts → pants, shoes        pants → shoes, belt        tie  → jacket
-    socks  → shoes               shirt → belt, tie          belt → jacket
+shorts → pants, shoes        pants → shoes, belt        tie  → jacket
+socks  → shoes               shirt → belt, tie          belt → jacket
 ```
 
 You know this without thinking. But now replace the clothes with 3,000 packages of an operating system, each of which needs others. Or with the tasks of a building site, or the cells of a spreadsheet. **In which order** can you deal with them, so that everything that is needed is always there already?
@@ -96,10 +96,25 @@ With it, you also find **the circle itself**. During the search, you are on a pa
 
 ### Build 1: Count
 
+The graph is made out of a text such as `"shirt>tie tie>jacket"`. For each name, it stores what comes later. The counting begins below that.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections import deque
+
+Graph = dict[str, list[str]]  # what has to be done before what
+
+
+def graph_of(names: str, rules: str) -> Graph:
+    graph: Graph = {name: [] for name in names.split()}
+    for rule in rules.split():
+        first, then = rule.split(">")
+        graph[first].append(then)
+    return graph
+
+
 def in_order(graph: Graph) -> list[str] | None:
     """Always take one for which nothing is missing. None if there is a circle."""
     missing = dict.fromkeys(graph, 0)
@@ -122,14 +137,41 @@ def in_order(graph: Graph) -> list[str] | None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+use std::collections::{HashSet, VecDeque};
+
+/// What has to be done before what. Each name with the places of those that come later.
+struct Graph {
+    names: Vec<&'static str>,
+    next: Vec<Vec<usize>>,
+}
+
+impl Graph {
+    fn new(names: &'static str, rules: &str) -> Self {
+        let names: Vec<&str> = names.split(' ').collect();
+        let place = |name: &str| names.iter().position(|n| *n == name).unwrap();
+        let mut next = vec![Vec::new(); names.len()];
+        for (first, then) in rules.split(' ').filter_map(|rule| rule.split_once('>')) {
+            next[place(first)].push(place(then));
+        }
+        Graph { names, next }
+    }
+
+    fn show(&self, order: &[usize]) -> String {
+        order
+            .iter()
+            .map(|&i| self.names[i])
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
 /// Always take one for which nothing is missing. None if there is a circle.
 fn in_order(graph: &Graph) -> Option<Vec<usize>> {
     let mut missing = vec![0; graph.names.len()];
     for &then in graph.next.iter().flatten() {
         missing[then] += 1;
     }
-    let mut ready: VecDeque<usize> =
-        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
+    let mut ready: VecDeque<usize> = (0..missing.len()).filter(|&i| missing[i] == 0).collect();
     let mut order = Vec::new();
     while let Some(i) = ready.pop_front() {
         order.push(i);
@@ -148,6 +190,21 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Graph says what has to be done before what.
+type Graph struct {
+	names []string
+	next  map[string][]string
+}
+
+func NewGraph(names, rules string) Graph {
+	graph := Graph{strings.Fields(names), map[string][]string{}}
+	for _, rule := range strings.Fields(rules) {
+		first, then, _ := strings.Cut(rule, ">")
+		graph.next[first] = append(graph.next[first], then)
+	}
+	return graph
+}
+
 // inOrder always takes one for which nothing is missing. nil if there is a circle.
 func inOrder(graph Graph) (order []string) {
 	missing := map[string]int{}
@@ -209,12 +266,7 @@ def in_order_from_behind(graph: Graph) -> list[str]:
 ```rust
 /// Whoever is finished has everything that comes later behind them already.
 fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
-    fn visit(
-        graph: &Graph,
-        i: usize,
-        seen: &mut HashSet<usize>,
-        finished: &mut Vec<usize>,
-    ) {
+    fn visit(graph: &Graph, i: usize, seen: &mut HashSet<usize>, finished: &mut Vec<usize>) {
         if seen.insert(i) {
             for &then in &graph.next[i] {
                 visit(graph, then, seen, finished);
@@ -277,13 +329,18 @@ def find_circle(graph: Graph) -> list[str] | None:
         if name not in done:
             path.append(name)
             for then in graph[name]:
-                if circle := visit(then):
-                    return circle
+                circle = visit(then)
+                if circle:
+                    return circle  # found: tell everybody above
             path.pop()
             done.add(name)
         return None
 
-    return next((circle for name in graph if (circle := visit(name))), None)
+    for name in graph:
+        circle = visit(name)
+        if circle:
+            return circle
+    return None
 ```
 
 </div>
@@ -452,7 +509,7 @@ what is ready first: watch shirt tie socks shorts pants belt jacket shoes
 
 That was a trap: nothing is broken. The list is a different one, and all rules are kept. Whoever is ready stays ready, so it does not matter who of them goes first. The queue is only a habit here.
 
-**Break 2: write down the node on arrival.**
+**Break 2: write down the node on arrival.** In Build 2, move `finished.append(name)` up, to the line below `seen.add(name)`. And do not turn the list round at the end.
 
 ```text
 from behind: shorts pants shoes belt jacket socks shirt tie watch
@@ -528,13 +585,18 @@ def find_circle(graph: Graph) -> list[str] | None:
         if name not in done:
             path.append(name)
             for then in graph[name]:
-                if circle := visit(then):
-                    return circle
+                circle = visit(then)
+                if circle:
+                    return circle  # found: tell everybody above
             path.pop()
             done.add(name)
         return None
 
-    return next((circle for name in graph if (circle := visit(name))), None)
+    for name in graph:
+        circle = visit(name)
+        if circle:
+            return circle
+    return None
 
 
 if __name__ == "__main__":
@@ -592,8 +654,7 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
     for &then in graph.next.iter().flatten() {
         missing[then] += 1;
     }
-    let mut ready: VecDeque<usize> =
-        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
+    let mut ready: VecDeque<usize> = (0..missing.len()).filter(|&i| missing[i] == 0).collect();
     let mut order = Vec::new();
     while let Some(i) = ready.pop_front() {
         order.push(i);
@@ -609,12 +670,7 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
 
 /// Whoever is finished has everything that comes later behind them already.
 fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
-    fn visit(
-        graph: &Graph,
-        i: usize,
-        seen: &mut HashSet<usize>,
-        finished: &mut Vec<usize>,
-    ) {
+    fn visit(graph: &Graph, i: usize, seen: &mut HashSet<usize>, finished: &mut Vec<usize>) {
         if seen.insert(i) {
             for &then in &graph.next[i] {
                 visit(graph, then, seen, finished);
@@ -735,7 +791,6 @@ func inOrder(graph Graph) (order []string) {
 	return order
 }
 
-
 // inOrderFromBehind: whoever is finished has everything that comes later behind them already.
 func inOrderFromBehind(graph Graph) (finished []string) {
 	seen := map[string]bool{}
@@ -756,7 +811,6 @@ func inOrderFromBehind(graph Graph) (finished []string) {
 	slices.Reverse(finished)
 	return finished
 }
-
 
 // findCircle: if there is no order, who is to blame?
 func findCircle(graph Graph) []string {
@@ -786,7 +840,6 @@ func findCircle(graph Graph) []string {
 	}
 	return nil
 }
-
 
 func main() {
 	clothes := "shorts socks shirt pants tie shoes belt watch jacket"
@@ -1043,7 +1096,7 @@ no day may be lost with: plan, walls, cables, paint, move in
 
 The windows could take three days longer, and nothing would happen. If the cables take one day longer, you move in one day later. This chain is called the **critical path**. It is the *longest* path through the graph.
 
-In general graphs, longest paths are terribly hard to find. Without circles, it is a single pass, since each node only needs those before it. That is [dynamic programming](/algorithms/techniques/dynamic-programming/): the topological order is the order in which the table is filled in.
+In general graphs, longest paths are terribly hard to find. Without circles, it is a single pass, since each node only needs those before it. That is [dynamic programming](/algorithms/dynamic-programming/trees-and-dags/): the topological order is the order in which the table is filled in.
 
 ### A spreadsheet
 
@@ -1126,8 +1179,7 @@ fn value(
 
 fn compute(sheet: &Sheet) -> Option<Vec<String>> {
     let mut known = BTreeMap::new();
-    let cell =
-        |cell: &&'static str| Some(format!("{cell} = {}", value(cell, sheet, &mut known)?));
+    let cell = |cell: &&'static str| Some(format!("{cell} = {}", value(cell, sheet, &mut known)?));
     sheet.keys().map(cell).collect()
 }
 
@@ -1277,6 +1329,18 @@ If somebody changes `A1`, a real spreadsheet does not calculate everything again
 | Circles are allowed | [Strongly connected components](/algorithms/graph/strongly-connected-components/) | Finds the groups, already in order. |
 | Undirected connections | [Union-find](/data-structures/misc/union-find/) or BFS | Without arrows, there is no "before". |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "only after", "needs", "requires" | An arrow from the one to the other. |
+| "what can be done at the same time?" | Everybody for whom nothing is missing. |
+| "they are waiting for each other" | A circle, and no order at all. |
+
+**Change one sentence.** "Every task has a *date*." Then [sort](/algorithms/searching/merge-sort/) by date. "Every task has a *list of others* that must be finished first." There is no number to sort by, and that is a topological order.
+
+**The question that decides.** Is there a number for each thing? If you only know about *pairs* who comes first, this is it.
+
 ## Check yourself
 
 <details class="check">
@@ -1306,19 +1370,112 @@ If somebody changes `A1`, a real spreadsheet does not calculate everything again
 
 ## Practice
 
-1. **Can the studies be finished?** Given are courses and their requirements. Yes or no?
-2. **As few terms as possible.** Any number of courses at once. How many terms does it take?
-3. **Always the first in the alphabet.** Among all possible orders, find the one that comes first in a dictionary.
-4. **A strange alphabet.** You get a sorted list of words in an unknown language: `wrt, wrf, er, ett, rftt`. In what order are the letters?
-5. **How many ways** lead from A to B, in a graph without circles?
-6. **Only one order?** Do the rules allow exactly one?
+The expected results are in brackets.
+
+1. **Can the studies be finished?** Given are courses and their requirements. Yes or no? (With maths before physics, and physics before engines: yes. With engines before maths as well: no)
+2. **As few terms as possible.** Any number of courses at once. How many terms does it take? (For the courses `A B C D E F` with the rules `A>C B>C C>D A>E`, it takes 3: first A, B and F, then C and E, then D.)
+3. **Always the first in the alphabet.** Among all possible orders, find the one that comes first in a dictionary. (For the rules `D>A C>B`: C B D A)
+4. **A strange alphabet.** You get a sorted list of words in an unknown language: `wrt, wrf, er, ett, rftt`. In what order are the letters? (w e r t f)
+5. **How many ways** lead from A to B, in a graph without circles? (With the arrows `A>C A>D C>D C>B D>B`, there are 3: A C B, A D B and A C D B.)
+6. **Only one order?** Do the rules allow exactly one? (For `A>B B>C A>C`: yes. For `A>B A>C`: no)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Kahn, and count at the end.</p>
 <p><strong>2.</strong> Take everybody out of the queue at once. That is one term.</p>
 <p><strong>3.</strong> A heap instead of the queue.</p>
-<p><strong>4.</strong> Compare each word with the next one. The first letter that is different gives you one rule. The result is <code>wertf</code>.</p>
+<p><strong>4.</strong> Compare each word with the next one. The first letter that is different gives you one rule. For example, <code>wrt</code> before <code>wrf</code> says that t comes before f.</p>
 <p><strong>5.</strong> In topological order: each node adds its number to all its successors. A has 1.</p>
 <p><strong>6.</strong> There must never be more than one in the queue. Or: is there an arrow between each two neighbours in the result?</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+import heapq
+
+
+# 2. everybody who is ready, at once
+def terms(graph: Graph) -> list[list[str]]:
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = [name for name in graph if missing[name] == 0]
+    out = []
+    while ready:
+        out.append(ready)
+        after = []
+        for name in ready:
+            for then in graph[name]:
+                missing[then] -= 1
+                if missing[then] == 0:
+                    after.append(then)
+        ready = after
+    return out
+
+
+def first_in_alphabet(graph: Graph) -> list[str]:  # 3. a heap of those ready
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = [name for name in graph if missing[name] == 0]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        name = heapq.heappop(ready)
+        order.append(name)
+        for then in graph[name]:
+            missing[then] -= 1
+            if missing[then] == 0:
+                heapq.heappush(ready, then)
+    return order
+
+
+# 4. one rule from each pair
+def alphabet(words: list[str]) -> list[str] | None:
+    graph: Graph = {letter: [] for word in words for letter in word}
+    for word, after in zip(words, words[1:]):
+        for a, b in zip(word, after):
+            if a != b:
+                graph[a].append(b)
+                break  # what comes later says nothing about the order
+    return in_order(graph)
+
+
+# 5. each hands on its number
+def ways(graph: Graph, start: str, goal: str) -> int:
+    count = dict.fromkeys(graph, 0) | {start: 1}
+    for name in in_order(graph):
+        for then in graph[name]:
+            count[then] += count[name]
+    return count[goal]
+
+
+def only_one(graph: Graph) -> bool:  # 6. neighbours must not be free to swap
+    order = in_order(graph)
+    if order is None:
+        return False
+    return all(b in graph[a] for a, b in zip(order, order[1:]))
+
+
+if __name__ == "__main__":
+    rules = "maths>physics physics>engines"
+    for more in ("", " engines>maths"):  # 1. None means: there is a circle
+        print(in_order(graph_of("maths physics engines", rules + more)))
+    print(terms(graph_of("A B C D E F", "A>C B>C C>D A>E")))
+    print(first_in_alphabet(graph_of("A B C D", "D>A C>B")))
+    print(alphabet(["wrt", "wrf", "er", "ett", "rftt"]))
+    print(ways(graph_of("A B C D", "A>C A>D C>D C>B D>B"), "A", "B"))
+    print(only_one(graph_of("A B C", "A>B B>C A>C")), end=" ")
+    print(only_one(graph_of("A B C", "A>B A>C")))
+```
+
+Exercise 1 needs nothing new: `in_order` gives `None` when there is a circle. In exercise 2, the number of terms is the longest chain of requirements. No plan can be shorter, since the courses of a chain must come one after the other.
+
 </details>

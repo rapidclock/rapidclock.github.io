@@ -59,9 +59,9 @@ Why does that help so much? When does somebody get one more person above them? O
 
 ### Step 4: Shorten the way while walking it
 
-Whoever has walked the way once knows more than before. So use that. On the way up, let everyone point to the one **two steps above** instead of one.
+Whoever has walked the way once knows more than before. So use that. On the way up, let the one you are standing on point to the one **two steps above** instead of one. Then go there, and do the same again. So every second one on the way gets a shorter way.
 
-That costs one more line. Each walk halves the way for the next one. Ways that are used often become very short, all by themselves.
+That costs one more line. Each walk about halves the way for the next one. Ways that are used often become very short, all by themselves.
 
 ### Step 5: Both together
 
@@ -108,6 +108,9 @@ In books, "about 1 step" is written as `O(α(n))`, with the function mentioned a
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Groups:
     """Which things belong together? They are numbered from 0."""
 
@@ -424,7 +427,7 @@ The chain that would have been a disaster is harmless. Every element is at most 
 
 **Break it on purpose.**
 
-**Break 1: join without finding the heads.**
+**Break 1: join without finding the heads.** Drop the line with the two calls of `head`. Join only up to `6 5`, then add `join(6, 0)`, and ask for 0 and 1 as well.
 
 ```text
 join 3 1: 1 3 3 3 4 5 6 7 8 9, 7 groups
@@ -643,7 +646,6 @@ func newGroups(things int) *Groups {
 	return g
 }
 
-
 func (g *Groups) head(a int) int {
 	for g.above[a] != a {
 		g.above[a] = g.above[g.above[a]] // skip one, and stay there
@@ -654,7 +656,6 @@ func (g *Groups) head(a int) int {
 }
 
 func (g *Groups) together(a, b int) bool { return g.head(a) == g.head(b) }
-
 
 // join says whether they were still apart.
 func (g *Groups) join(a, b int) bool {
@@ -670,7 +671,6 @@ func (g *Groups) join(a, b int) bool {
 	g.count--
 	return true
 }
-
 
 func main() {
 	groups := newGroups(10)
@@ -715,7 +715,7 @@ func main() {
 
 None of the three has it, since it is so short. It is worth knowing by heart. For Python, SciPy has `scipy.cluster.hierarchy.DisjointSet`. Rust and Go have packages (in Rust, `petgraph::unionfind`), but most people write the ten lines.
 
-If your things are names and not numbers, use a map from name to number, as in the first problem below.
+If your things are names and not numbers, give each new name the next free number, with a map from name to number. The page about [graphs](/data-structures/graphs/#step-8-names-become-numbers) shows the three lines.
 
 ## Put it to work
 
@@ -1153,6 +1153,19 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 | Connections disappear, and all is known in advance | Go through it backwards, with union-find | Disappearing becomes appearing. |
 | Groups never change | A number for each thing | One lookup. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "belong together", "are the same person" | Groups that grow together. |
+| "connect A with B", one after the other | Connections only get more. |
+| "from when on is everybody connected?" | Count the groups until one is left. |
+| "is this one superfluous?" | Both ends are in the same group already. |
+
+**Change one sentence.** "Can I get from A to B?", while streets are being *built*. Union-find. "*How* do I get from A to B?" It does not know. That is a [search](/algorithms/graph/traversals-bfs-dfs/). "Can I get from A to B?", while streets are being *closed*. It cannot do that either, unless you know all closings in advance and go through them backwards.
+
+**The question that decides.** Once two are together, do they stay together for ever?
+
 ## Check yourself
 
 <details class="check">
@@ -1182,12 +1195,14 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 
 ## Practice
 
-1. **How large is my group?** Give the size of the group of any thing.
-2. **The one cable too many.** A network should be a tree, but one cable was added. Which one closes the circle?
-3. **How many islands?** Land appears on a map, one square at a time. Give the number of islands after each square.
-4. **Friends of friends.** At which moment did everyone know everyone else, directly or by way of others? You have a log with times.
-5. **Equal and not equal.** Given statements such as `a == b`, `b == c`, `a != c`, are they possible together?
-6. **Bridges fall.** A list says in which order bridges collapse. After each one, how many islands can still be reached from island 0?
+The expected results are in brackets.
+
+1. **How large is my group?** Give the size of the group of any thing. (Six things. Join 0 with 1, 1 with 2, and 3 with 4. Then 2 is in a group of 3, 4 in a group of 2, and 5 in a group of 1.)
+2. **The one cable too many.** A network should be a tree, but one cable was added. Which one closes the circle? (0–1, 1–2, 3–4, 2–3, 1–4, 4–5: it is 1–4)
+3. **How many islands?** Land appears on a map, one square at a time. Give the number of islands after each square. (In a map of 3 × 3, the squares (0, 0), (0, 1), (1, 2), (2, 1), (1, 1) and once more (1, 1) give 1 1 2 3 1 1)
+4. **Friends of friends.** At which moment did everyone know everyone else, directly or by way of others? You have a log with times. (At 20, Ann meets Ben. At 5, Cat meets Dan. At 30, Ben meets Cat. At 25, Ann meets Dan. The answer is 25.)
+5. **Equal and not equal.** Given statements such as `a == b`, `b == c`, `a != c`, are they possible together? (These are not, in whatever order they come. `a == b`, `b != c`, `c == d` are possible.)
+6. **Bridges fall.** A list says in which order bridges collapse. After each one, how many islands can still be reached from island 0? (The bridges fall in this order: 0–2, 2–3, 0–1, 1–2. With island 0 itself, the numbers are 4 3 1 1.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1195,6 +1210,94 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 <p><strong>2.</strong> The first one for which <code>join</code> finds nothing to do.</p>
 <p><strong>3.</strong> A new square adds one island. Join it with its up to four neighbours. Each successful join takes one away.</p>
 <p><strong>4.</strong> Sort by time and join, until one group is left.</p>
-<p><strong>5.</strong> First all equal ones, then check the others.</p>
+<p><strong>5.</strong> First join everything that is said to be equal. Only then check the others: two things that should differ must not be in the same group.</p>
 <p><strong>6.</strong> Go backwards. Start without any bridge, and build the last one that fell first.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def group_size(groups: Groups, a: int) -> int:  # 1. only the head knows
+    return groups.size[groups.head(a)]
+
+
+Pair = tuple[int, int]
+
+
+def extra_cable(cables: list[Pair], things: int) -> Pair | None:
+    groups = Groups(things)  # 2. both ends were connected already
+    for a, b in cables:
+        if not groups.join(a, b):
+            return a, b
+    return None
+
+
+def islands(rows: int, columns: int, squares: list[Pair]) -> list[int]:
+    groups = Groups(rows * columns)  # 3. one more for each square of land
+    land, count, out = set(), 0, []
+    for r, c in squares:
+        if (r, c) not in land:
+            land.add((r, c))
+            count += 1
+            for beside in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+                if beside in land:
+                    there = beside[0] * columns + beside[1]
+                    count -= groups.join(r * columns + c, there)  # True is 1
+        out.append(count)
+    return out
+
+
+def all_know_each_other(log: list[tuple[int, str, str]]) -> int | None:  # 4.
+    number: dict[str, int] = {}
+    for _, a, b in log:
+        for name in (a, b):
+            number.setdefault(name, len(number))  # only if the name is new
+    groups = Groups(len(number))
+    for time, a, b in sorted(log):
+        groups.join(number[a], number[b])
+        if groups.count == 1:
+            return time
+    return None
+
+
+def possible(statements: list[str]) -> bool:  # 5. first all that are equal
+    groups = Groups(26)
+    place = "abcdefghijklmnopqrstuvwxyz".index
+    parts = [statement.split() for statement in statements]
+    for a, sign, b in parts:
+        if sign == "==":
+            groups.join(place(a), place(b))
+    for a, sign, b in parts:
+        if sign == "!=" and groups.together(place(a), place(b)):
+            return False
+    return True
+
+
+def reachable(falling: list[Pair], things: int) -> list[int]:  # 6.
+    groups, out = Groups(things), []
+    for a, b in reversed(falling):
+        out.append(group_size(groups, 0))  # before this bridge is built again
+        groups.join(a, b)
+    return out[::-1]
+
+
+if __name__ == "__main__":
+    groups = Groups(6)
+    for a, b in ((0, 1), (1, 2), (3, 4)):
+        groups.join(a, b)
+    print([group_size(groups, a) for a in (2, 4, 5)])
+    print(extra_cable([(0, 1), (1, 2), (3, 4), (2, 3), (1, 4), (4, 5)], 6))
+    print(islands(3, 3, [(0, 0), (0, 1), (1, 2), (2, 1), (1, 1), (1, 1)]))
+    log = [(20, "Ann", "Ben"), (5, "Cat", "Dan")]
+    log += [(30, "Ben", "Cat"), (25, "Ann", "Dan")]
+    print(all_know_each_other(log))
+    print(possible(["a != c", "a == b", "b == c"]), end=" ")
+    print(possible(["a == b", "b != c", "c == d"]))
+    print(reachable([(0, 2), (2, 3), (0, 1), (1, 2)], 4))
+```
+
 </details>

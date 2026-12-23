@@ -9,6 +9,10 @@
     children:
     - title: Counting the Cost
       url: /data-structures/foundations/cost/
+    - title: Recursion from Zero
+      url: /data-structures/foundations/recursion/
+    - title: Binary Numbers and Bits
+      url: /data-structures/foundations/binary-numbers/
     - title: Dynamic Array
       url: /data-structures/foundations/dynamic-array/
   - title: Lists
@@ -75,15 +79,19 @@
       url: /data-structures/misc/union-find/
   - title: Choosing a Data Structure
     url: /data-structures/choosing/
+  - title: Field Test
+    url: /data-structures/field-test/
 - title: Algorithms
   url: /algorithms/
-  summary: Reusable problem-solving techniques, from binary search and dynamic programming to shortest paths and searching for thousands of words at once. Each is built by hand and traced on input you choose.
+  summary: Reusable problem-solving techniques, from binary search to shortest paths and searching for thousands of words at once, with a full course on dynamic programming and greedy algorithms. Each is traced on input you choose.
   children:
   - title: Searching and Sorting
     url: /algorithms/searching/
     children:
     - title: Binary Search
       url: /algorithms/searching/binary-search/
+    - title: Sorting as a Tool
+      url: /algorithms/searching/sorting-as-a-tool/
     - title: Merge Sort
       url: /algorithms/searching/merge-sort/
     - title: Quicksort and Quickselect
@@ -106,16 +114,68 @@
   - title: Techniques
     url: /algorithms/techniques/
     children:
+    - title: Divide and Conquer
+      url: /algorithms/techniques/divide-and-conquer/
     - title: Backtracking
       url: /algorithms/techniques/backtracking/
-    - title: Greedy Algorithms
-      url: /algorithms/techniques/greedy/
-    - title: Dynamic Programming
-      url: /algorithms/techniques/dynamic-programming/
-    - title: Dynamic Programming Patterns
-      url: /algorithms/techniques/dp-patterns/
     - title: Reservoir Sampling
       url: /algorithms/techniques/reservoir-sampling/
+  - title: Dynamic Programming
+    url: /algorithms/dynamic-programming/
+    children:
+    - title: Dynamic Programming from Zero
+      url: /algorithms/dynamic-programming/from-zero/
+    - title: Finding the Subproblem
+      url: /algorithms/dynamic-programming/finding-the-state/
+    - title: Recursive to Iterative and Back
+      url: /algorithms/dynamic-programming/recursive-and-iterative/
+    - title: Decisions Along a Line
+      url: /algorithms/dynamic-programming/along-a-line/
+    - title: Knapsacks
+      url: /algorithms/dynamic-programming/knapsack/
+    - title: Grids and Two Sequences
+      url: /algorithms/dynamic-programming/grids-and-sequences/
+    - title: States That Switch
+      url: /algorithms/dynamic-programming/modes/
+    - title: Ranges
+      url: /algorithms/dynamic-programming/ranges/
+    - title: Trees and Graphs Without Circles
+      url: /algorithms/dynamic-programming/trees-and-dags/
+    - title: Subsets
+      url: /algorithms/dynamic-programming/subsets/
+    - title: Counting, Chance and Games
+      url: /algorithms/dynamic-programming/counting-chance-games/
+    - title: Faster and Smaller
+      url: /algorithms/dynamic-programming/faster-and-smaller/
+    - title: Workshop, From a Blank Page
+      url: /algorithms/dynamic-programming/workshop/
+  - title: Greedy Algorithms
+    url: /algorithms/greedy/
+    children:
+    - title: Greedy from Zero
+      url: /algorithms/greedy/from-zero/
+    - title: Find a Rule, Then Break It
+      url: /algorithms/greedy/find-and-break/
+    - title: Why a Rule Always Works
+      url: /algorithms/greedy/proving/
+    - title: Workshop, Does It Always Work?
+      url: /algorithms/greedy/does-it-always-work/
+    - title: Intervals and Reach
+      url: /algorithms/greedy/intervals-and-reach/
+    - title: The Right Order
+      url: /algorithms/greedy/the-right-order/
+    - title: Changing Your Mind Cheaply
+      url: /algorithms/greedy/heaps-and-regret/
+    - title: Where Greedy Is Always Right
+      url: /algorithms/greedy/graphs-and-matroids/
+    - title: Good Enough
+      url: /algorithms/greedy/good-enough/
+    - title: Greedy, DP or Neither?
+      url: /algorithms/greedy/which-one/
+    - title: Workshop, The Whole Path
+      url: /algorithms/greedy/the-whole-path/
+    - title: Field Test
+      url: /algorithms/greedy/field-test/
   - title: Trees
     url: /algorithms/tree/
     children:
@@ -132,7 +192,9 @@
       url: /algorithms/graph/topological-sort/
     - title: Dijkstra's Shortest Path
       url: /algorithms/graph/dijkstra/
-    - title: Bellman-Ford
+    - title: When a Node Is a State
+      url: /algorithms/graph/when-a-node-is-a-state/
+    - title: Bellman-Ford and Floyd-Warshall
       url: /algorithms/graph/bellman-ford/
     - title: Minimum Spanning Tree
       url: /algorithms/graph/minimum-spanning-tree/
@@ -141,6 +203,8 @@
   - title: Strings
     url: /algorithms/string-based/
     children:
+    - title: Working with Text
+      url: /algorithms/string-based/working-with-text/
     - title: Edit and Hamming Distance
       url: /algorithms/string-based/distance-metrics/
     - title: KMP String Search
@@ -149,6 +213,10 @@
       url: /algorithms/string-based/rabin-karp/
     - title: Aho-Corasick
       url: /algorithms/string-based/aho-corasick/
+  - title: Choosing an Algorithm
+    url: /algorithms/choosing/
+  - title: Field Test
+    url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
   summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
@@ -564,10 +632,22 @@
   - title: Neural Networks
     url: /ai/neural-networks/
     children:
+    - title: One Neuron
+      url: /ai/neural-networks/one-neuron/
     - title: Perceptron to Network
       url: /ai/neural-networks/perceptron-to-mlp/
+    - title: A Network, Forward
+      url: /ai/neural-networks/forward-pass/
+    - title: How One Neuron Learns
+      url: /ai/neural-networks/how-a-neuron-learns/
     - title: Backpropagation
       url: /ai/neural-networks/backpropagation/
+    - title: Backprop for Whole Layers
+      url: /ai/neural-networks/backpropagation-in-numpy/
+    - title: Build an Autograd Engine
+      url: /ai/neural-networks/autograd/
+    - title: Backprop Workshop
+      url: /ai/neural-networks/backpropagation-workshop/
     - title: Training in Practice
       url: /ai/neural-networks/training-in-practice/
     - title: Choosing the Layers

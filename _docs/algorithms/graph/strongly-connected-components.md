@@ -52,36 +52,83 @@ Start a search at **I**. It finds only I, because no arrow leads out. That is ex
 
 Start at A instead, and you get A, B, C, D, E, F and I. That is three groups mixed up.
 
-So if you **begin at the end** and work your way forwards, each search finds exactly one group, because everything behind it is gone already. But how do you know where the end is? You do not know the groups yet.
+So if you **begin at the end** and work your way towards the beginning, each search finds exactly one group, because everything behind it is gone already. But how do you know where the end is? You do not know the groups yet.
 
-### Step 4: Two walks (Kosaraju)
+### Step 4: Who is finished last? (Kosaraju)
 
-Do you remember topological sorting with depth-first search? *Whoever is finished last stands at the front.* With circles, this is no longer true for each place, but it is still true for the **groups**: the place that is finished last of all lies in a group into which no arrow leads.
+Walk through the graph in [depth-first order](/algorithms/graph/traversals-bfs-dfs/), and write down each place when it is **finished**, that is, when nothing new is left behind it. Begin at A:
 
-So we know a safe place at the **beginning**. But we need one at the **end**. Then simply **turn all arrows round**. The groups stay the same, because there and back is there and back in the other direction, too. But the beginning is now the end.
+```text
+A → B → C → D → E → F → I     I is a dead end, so it is first
+then back: F, E, D, C, B, A   nobody finds anything new
+G is still unknown. G → H     H is finished, and then G
+
+finished:   I  F  E  D  C  B  A  H  G
+```
+
+Whoever has read about [topological sorting](/algorithms/graph/topological-sort/) knows the rule: *whoever is finished last stands at the front*. With circles, that is no longer true for each place. But it is still true for the **groups**.
+
+Why? Take two groups, with an arrow from the first one to the second, such as A B C → D E F. The first group is always finished later. There are only two cases:
+
+- **The walk comes to the first group first**, as above. Then it goes on into the second one, and has to come back out of it, before it can finish the place where it came in.
+- **The walk comes to the second group first.** From there, no way leads back into the first one. So the second one is finished completely, before the first one has even begun.
+
+So the place that is finished last of all lies in a group into which **no arrow leads**. Here, that is G. If an arrow led into its group from another one, a place of that other group would have been finished even later.
+
+Now we know a safe place at the **beginning**. But Step 3 needs one at the **end**. So simply **turn all arrows round**. The groups stay the same, because there and back is there and back in the other direction, too. But the beginning is now the end.
 
 1. Walk through the graph, and write down each place when it is finished.
 2. Turn all arrows round.
 3. Take the places in reverse order, the one that was finished last first. Everybody new who can be reached from there is one group.
 
 ```text
-    finished:   I  F  E  D  C  B  A  H  G
     from G, against the arrows:   G H
     from A:                       A C B
     from D:                       D F E
     from I:                       I
 ```
 
-From A, against the arrows, you do not get to D. The arrow from C to D now leads the other way.
+From G, you do not get to F, because the arrow between them now leads the other way. And from A, you do not get to D.
 
-### Step 5: One walk (Tarjan)
+### Step 5: One walk is enough (Tarjan)
 
-It works with a single walk, too. Give each place a number, in the order in which you discover it. And ask at each place: **how far up can I get from here?** *Up* means back to a place that was discovered earlier, and that lies on the way here.
+In the walk above, I was finished first, and I is a group. Then F, E and D were finished, and they are a group. On its way back, the walk passes one group after the other, from the end to the beginning. That is exactly the order that Step 3 asks for! It only has to notice when a group is **complete**.
 
-- In A, B, C: from C, an arrow leads back to A, number 0. So C gets up to 0, and with it B, and A itself.
-- In D, E, F: from F, an arrow leads to D, number 3. Nobody gets further up than that.
+For that, it needs two things:
 
-If a place **does not get any further up than itself**, then it is the entrance to a group. Everybody who was discovered after it and does not belong to a finished group yet is part of it. They lie on a stack, from the entrance to the top.
+- Each place gets a **number**, in the order of discovery.
+- Each place is **open** from its discovery until its group is complete. The open ones lie on a stack.
+
+And at each place, there is one question: **how far back can I get from here?** It means: what is the smallest number of an *open* place that can be reached from me, or from anybody who was discovered behind me?
+
+```text
+what happens                                   open           complete
+A 0, B 1 and C 2 are discovered                A B C
+C sees A, which is open. So C gets back to 0   A B C
+D 3, E 4 and F 5 are discovered                A B C D E F
+F sees D, which is open. So F gets back to 3   A B C D E F
+I 6 is discovered, and gets back to nobody     A B C D E F I
+  6 is its own number: a group begins at I     A B C D E F    I
+back over F and E to D. All get back to 3
+  3 is D's own number: a group begins at D     A B C          D E F
+back over C and B to A. All get back to 0
+  0 is A's own number: a group begins at A     nobody         A B C
+G 7 is discovered. It sees F, which is closed  G
+H 8 is discovered. H sees G, so it gets to 7   G H
+  7 is G's own number: a group begins at G     nobody         G H
+```
+
+If a place gets back **only to itself**, then nobody who was discovered behind it gets any further back either. So it is the entrance to a group. All those who lie on the stack from this place to the top belong to it. They leave the stack, and are closed.
+
+Why does it have to be an *open* place, and not one "on the way here"? Look at this little town:
+
+```text
+    A → B    B → A    A → C    C → B
+```
+
+The walk goes from A to B, and back to A. B is finished, but it stays open, since it gets back to A. Then the walk goes from A to C. From C, the only arrow leads to B. B is not on the way from A to C. But it is open, and *open* means: from there, one gets back to somebody on our way. So C gets back, too, and all three are one group.
+
+And why not a *closed* one, such as F, when G sees it? From F, nobody gets back to G. Otherwise, F would not have been closed without it.
 
 Both methods take the same time. Kosaraju's is easier to remember. Tarjan's needs no second graph.
 
@@ -91,7 +138,7 @@ Both methods take the same time. Kosaraju's is easier to remember. Tarjan's need
 - **"Every group is a circle."** It can be many circles that hang together, and it can be a single place without any arrows.
 - **"With union-find, it is easier."** [Union-find](/data-structures/misc/union-find/) knows no directions. It would join A and D.
 - **"In the second walk, I may start anywhere."** Then several groups run into each other. See Break 2.
-- **"In Tarjan's method, any arrow to a known place counts."** Only if the place is still on the stack. If its group is finished, there is no way back from there.
+- **"In Tarjan's method, any arrow to a known place counts."** Only if the place is still open. If its group is closed, there is no way back from there.
 
 ## Try it yourself
 
@@ -99,7 +146,7 @@ Both methods take the same time. Kosaraju's is easier to remember. Tarjan's need
 
 1. Run it with **Two walks (Kosaraju)**. Who is finished first, and who last?
 2. In the second part, the arrows are turned round. From D, try to find a way out of the group.
-3. Choose **One walk (Tarjan)**. The numbers next to each place are *its own* and *the highest that it can reach*. For which places are both the same at the end?
+3. Choose **One walk (Tarjan)**. The numbers next to each place are *its own* and *the furthest that it gets back to*. For which places are both the same at the end?
 4. Watch the arrow from G to F in this method. Why is it ignored?
 
 ## Operations and their cost
@@ -121,20 +168,43 @@ Both methods take the same time. Kosaraju's is easier to remember. Tarjan's need
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def walk(graph: Graph, start: str, seen: set[str]) -> list[str]:
-    """All new places that can be reached. Each one is written down when it is finished."""
-    finished = []
-    seen.add(start)
-    for there in graph[start]:
-        if there not in seen:
-            finished += walk(graph, there, seen)
-    return finished + [start]
+Graph = dict[str, list[str]]
+
+
+def one_way(edges: str) -> Graph:
+    graph: Graph = {place: [] for place in sorted(set(edges) - {" "})}
+    for a, b in edges.split():
+        graph[a].append(b)
+    return graph
+
+
+def walk(graph: Graph, here: str, seen: set[str], finished: list[str]) -> None:
+    """Goes to all new places that can be reached. Each one is written down when it is finished."""
+    if here in seen:
+        return
+    seen.add(here)
+    for there in graph[here]:
+        walk(graph, there, seen, finished)
+    finished.append(here)
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+use std::collections::{BTreeMap, BTreeSet};
+
+type Graph = BTreeMap<char, Vec<char>>;
+
+fn one_way(edges: &[(char, char)]) -> Graph {
+    let mut graph = Graph::new();
+    for &(a, b) in edges {
+        graph.entry(a).or_default().push(b);
+        graph.entry(b).or_default();
+    }
+    graph
+}
+
 /// All new places that can be reached. Each one is written down when it is finished.
 fn walk(graph: &Graph, here: char, seen: &mut BTreeSet<char>, finished: &mut Vec<char>) {
     if seen.insert(here) {
@@ -150,22 +220,35 @@ fn walk(graph: &Graph, here: char, seen: &mut BTreeSet<char>, finished: &mut Vec
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-// walk gives all new places that can be reached. Each one is written down when it is finished.
-func walk(graph Graph, here string, seen map[string]bool) (finished []string) {
+type Graph map[string][]string
+
+func oneWay(edges []string) Graph {
+	graph := Graph{}
+	for _, edge := range edges {
+		a, b := edge[:1], edge[1:]
+		graph[a] = append(graph[a], b)
+		graph[b] = append(graph[b], []string{}...) // so that it is in the map
+	}
+	return graph
+}
+
+// walk goes to all new places that can be reached. Each one is written down when it is finished.
+func walk(graph Graph, here string, seen map[string]bool, finished *[]string) {
+	if seen[here] {
+		return
+	}
 	seen[here] = true
 	for _, there := range graph[here] {
-		if !seen[there] {
-			finished = append(finished, walk(graph, there, seen)...)
-		}
+		walk(graph, there, seen, finished)
 	}
-	return append(finished, here)
+	*finished = append(*finished, here)
 }
 ```
 
 </div>
 </div>
 
-You know this from topological sorting. It is used twice, for both walks.
+`one_way` makes the graph out of the text. `walk` is the depth-first search from Step 4. All calls share the lists `seen` and `finished`. It is used for both walks.
 
 ### Build 2: Two walks
 
@@ -175,20 +258,23 @@ You know this from topological sorting. It is used twice, for both walks.
 ```python
 def groups(graph: Graph) -> list[list[str]]:
     """Places that can all reach each other. The groups come in the order of the arrows."""
-    order, seen = [], set()
+    order: list[str] = []
+    seen: set[str] = set()
     for place in graph:
-        if place not in seen:
-            order += walk(graph, place, seen)
+        walk(graph, place, seen, order)
 
     turned: Graph = {place: [] for place in graph}
     for a, nexts in graph.items():
         for b in nexts:
             turned[b].append(a)
 
-    found, seen = [], set()
+    found = []
+    seen = set()
     for place in reversed(order):  # whoever was finished last comes first
         if place not in seen:
-            found.append(sorted(walk(turned, place, seen)))
+            group: list[str] = []
+            walk(turned, place, seen, group)
+            found.append(sorted(group))
     return found
 ```
 
@@ -232,9 +318,7 @@ func groups(graph Graph) (found []string) {
 	var order []string
 	seen, turned := map[string]bool{}, Graph{}
 	for _, a := range slices.Sorted(maps.Keys(graph)) {
-		if !seen[a] {
-			order = append(order, walk(graph, a, seen)...)
-		}
+		walk(graph, a, seen, &order)
 		for _, b := range graph[a] {
 			turned[b] = append(turned[b], a)
 		}
@@ -242,7 +326,8 @@ func groups(graph Graph) (found []string) {
 	clear(seen)
 	for _, place := range slices.Backward(order) { // whoever was finished last comes first
 		if !seen[place] {
-			group := walk(turned, place, seen)
+			var group []string
+			walk(turned, place, seen, &group)
 			slices.Sort(group)
 			found = append(found, strings.Join(group, ""))
 		}
@@ -261,25 +346,28 @@ func groups(graph Graph) (found []string) {
 
 ```python
 def groups_in_one_walk(graph: Graph) -> list[list[str]]:
-    """Tarjan's way: how far up can one get back from here?"""
+    """Tarjan's way: how far back can one get from here?"""
     number: dict[str, int] = {}  # in the order of discovery
-    highest: dict[str, int] = {}  # the earliest open one that can be reached from here
-    is_open: list[str] = []  # places whose group is not complete yet
+    back_to: dict[str, int] = {}  # the smallest number of an open place that can be reached
+    is_open: list[str] = []  # a stack of places whose group is not finished yet
+    closed: set[str] = set()
     found = []
 
     def visit(here: str) -> None:
-        number[here] = highest[here] = len(number)
+        number[here] = back_to[here] = len(number)
         is_open.append(here)
         for there in graph[here]:
             if there not in number:
                 visit(there)
-                highest[here] = min(highest[here], highest[there])
-            elif there in is_open:
-                highest[here] = min(highest[here], number[there])
-        if highest[here] == number[here]:  # no way leads further up: a group begins here
-            start = is_open.index(here)
-            found.append(sorted(is_open[start:]))
-            del is_open[start:]
+                back_to[here] = min(back_to[here], back_to[there])
+            elif there not in closed:
+                back_to[here] = min(back_to[here], number[there])
+        if back_to[here] == number[here]:  # nobody gets further back: a group begins here
+            group = []
+            while here not in closed:  # take everybody from the stack, down to this place
+                group.append(is_open.pop())
+                closed.add(group[-1])
+            found.append(sorted(group))
 
     for place in graph:
         if place not in number:
@@ -291,40 +379,42 @@ def groups_in_one_walk(graph: Graph) -> list[list[str]]:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-/// Tarjan's way: how far up can one get back from here?
+/// Tarjan's way: how far back can one get from here?
 #[derive(Default)]
 struct Tarjan {
     number: BTreeMap<char, usize>, // in the order of discovery
-    is_open: Vec<char>,            // places whose group is not complete yet
+    is_open: Vec<char>,            // a stack of places whose group is not finished yet
+    closed: BTreeSet<char>,
     found: Vec<Vec<char>>,
 }
 
 impl Tarjan {
-    /// Gives the number of the earliest open place that can be reached from here.
+    /// Gives the smallest number of an open place that can be reached from here.
     fn visit(&mut self, graph: &Graph, here: char) -> usize {
         let mine = self.number.len();
         self.number.insert(here, mine);
         self.is_open.push(here);
-        let mut highest = mine;
+        let mut back_to = mine;
         for &there in &graph[&here] {
             if !self.number.contains_key(&there) {
-                highest = highest.min(self.visit(graph, there));
-            } else if self.is_open.contains(&there) {
-                highest = highest.min(self.number[&there]);
+                back_to = back_to.min(self.visit(graph, there));
+            } else if !self.closed.contains(&there) {
+                back_to = back_to.min(self.number[&there]);
             }
         }
-        if highest == mine {
-            // no way leads further up: a group begins here
-            let start = self
-                .is_open
-                .iter()
-                .position(|&place| place == here)
-                .unwrap();
-            let mut group = self.is_open.split_off(start);
+        if back_to == mine {
+            // nobody gets further back: a group begins here
+            let mut group = Vec::new();
+            while !self.closed.contains(&here) {
+                // take everybody from the stack, down to this place
+                let place = self.is_open.pop().unwrap();
+                self.closed.insert(place);
+                group.push(place);
+            }
             group.sort();
             self.found.push(group);
         }
-        highest
+        back_to
     }
 }
 
@@ -337,34 +427,44 @@ fn groups_in_one_walk(graph: &Graph) -> Vec<Vec<char>> {
     }
     tarjan.found
 }
+
+fn names(groups: &[Vec<char>]) -> Vec<String> {
+    groups.iter().map(|group| group.iter().collect()).collect()
+}
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-// groupsInOneWalk is Tarjan's way: how far up can one get back from here?
+// groupsInOneWalk is Tarjan's way: how far back can one get from here?
 func groupsInOneWalk(graph Graph) (found []string) {
-	number := map[string]int{}  // in the order of discovery
-	highest := map[string]int{} // the earliest open one that can be reached from here
-	var isOpen []string         // places whose group is not complete yet
+	number := map[string]int{} // in the order of discovery
+	backTo := map[string]int{} // the smallest number of an open place that can be reached
+	var isOpen []string        // a stack of places whose group is not finished yet
+	closed := map[string]bool{}
 	var visit func(here string)
 	visit = func(here string) {
-		number[here], highest[here] = len(number), len(number)
+		number[here], backTo[here] = len(number), len(number)
 		isOpen = append(isOpen, here)
 		for _, there := range graph[here] {
 			if _, seen := number[there]; !seen {
 				visit(there)
-				highest[here] = min(highest[here], highest[there])
-			} else if slices.Contains(isOpen, there) {
-				highest[here] = min(highest[here], number[there])
+				backTo[here] = min(backTo[here], backTo[there])
+			} else if !closed[there] {
+				backTo[here] = min(backTo[here], number[there])
 			}
 		}
-		if highest[here] == number[here] { // no way leads further up: a group begins here
-			start := slices.Index(isOpen, here)
-			group := slices.Sorted(slices.Values(isOpen[start:]))
+		if backTo[here] == number[here] { // nobody gets further back: a group begins here
+			var group []string
+			for !closed[here] { // take everybody from the stack, down to this place
+				last := isOpen[len(isOpen)-1]
+				isOpen = isOpen[:len(isOpen)-1]
+				closed[last] = true
+				group = append(group, last)
+			}
+			slices.Sort(group)
 			found = append(found, strings.Join(group, ""))
-			isOpen = isOpen[:start]
 		}
 	}
 	for _, place := range slices.Sorted(maps.Keys(graph)) {
@@ -379,9 +479,9 @@ func groupsInOneWalk(graph Graph) (found []string) {
 </div>
 </div>
 
-`highest` is allowed to be a little inaccurate: it does not always say how far up one *really* gets, but only whether one gets further up at all. That is enough.
+Compare it with the table in Step 5. `number` and `is_open` are the two things that each place needs, and `back_to` is the answer to the question.
 
-Looking something up in the stack takes time. For large graphs, keep a set or an array of flags along with it.
+`back_to` is allowed to be a little inaccurate. If C sees B, it takes the *number* of B, although one can perhaps get even further back from there. That does not matter. The only thing that counts is whether a place gets back **any further than to itself**.
 
 ### Check it
 
@@ -404,7 +504,9 @@ for _ in range(200):  # compare with asking for each pair: is there a way there 
         x = x * 48271 % 2147483647
         edges.append("ABCDEFGH"[x % 8] + "ABCDEFGH"[x // 8 % 8])
     graph = one_way(" ".join(edges))
-    reach = {place: set(walk(graph, place, set())) for place in graph}
+    reach: dict[str, list[str]] = {place: [] for place in graph}
+    for place in graph:
+        walk(graph, place, set(), reach[place])
     simple = {"".join(b for b in graph if b in reach[a] and a in reach[b]) for a in graph}
     assert simple == {"".join(group) for group in groups(graph)}
     assert simple == {"".join(g) for g in groups_in_one_walk(graph)}
@@ -495,7 +597,9 @@ for range 200 { // compare with asking for each pair: is there a way there and b
 	graph := oneWay(edges)
 	reach := map[string][]string{}
 	for place := range graph {
-		reach[place] = walk(graph, place, map[string]bool{})
+		var all []string
+		walk(graph, place, map[string]bool{}, &all)
+		reach[place] = all
 	}
 	simple := map[string]bool{}
 	for a := range graph {
@@ -533,7 +637,7 @@ The groups come out sorted: Kosaraju's from front to back, and Tarjan's from bac
 
 **Break it on purpose.**
 
-**Break 1: forget to turn the arrows round.**
+**Break 1: forget to turn the arrows round.** In Build 2, use `graph` in the second walk as well.
 
 ```text
 groups: DEFGHI ABC
@@ -541,7 +645,7 @@ groups: DEFGHI ABC
 
 The first search begins at G and runs forwards, right to the end. So it takes D, E, F and I with it.
 
-**Break 2: take those that were finished first.**
+**Break 2: take those that were finished first.** In Build 2, leave out `reversed`.
 
 ```text
 groups: ABCDEFGHI
@@ -549,13 +653,13 @@ groups: ABCDEFGHI
 
 It begins with I. Against the arrows, you get from there to every place in town.
 
-**Break 3: Tarjan without looking at the stack.**
+**Break 3: Tarjan without "open" and "closed".** In Build 3, write `else` in place of `elif there not in closed`.
 
 ```text
 Tarjan: I DEF ABC
 ```
 
-G and H have disappeared. The arrow from G to F leads to a smaller number, so G believes that it can get further up. But the group of F was finished long ago, and nobody gets back from there.
+G and H have disappeared. The arrow from G to F leads to a smaller number, so G believes that it can get further back. But the group of F was closed long ago, and nobody gets back from there.
 
 ## Implementation
 
@@ -573,55 +677,61 @@ def one_way(edges: str) -> Graph:
     return graph
 
 
-def walk(graph: Graph, start: str, seen: set[str]) -> list[str]:
-    """All new places that can be reached. Each one is written down when it is finished."""
-    finished = []
-    seen.add(start)
-    for there in graph[start]:
-        if there not in seen:
-            finished += walk(graph, there, seen)
-    return finished + [start]
+def walk(graph: Graph, here: str, seen: set[str], finished: list[str]) -> None:
+    """Goes to all new places that can be reached. Each one is written down when it is finished."""
+    if here in seen:
+        return
+    seen.add(here)
+    for there in graph[here]:
+        walk(graph, there, seen, finished)
+    finished.append(here)
 
 
 def groups(graph: Graph) -> list[list[str]]:
     """Places that can all reach each other. The groups come in the order of the arrows."""
-    order, seen = [], set()
+    order: list[str] = []
+    seen: set[str] = set()
     for place in graph:
-        if place not in seen:
-            order += walk(graph, place, seen)
+        walk(graph, place, seen, order)
 
     turned: Graph = {place: [] for place in graph}
     for a, nexts in graph.items():
         for b in nexts:
             turned[b].append(a)
 
-    found, seen = [], set()
+    found = []
+    seen = set()
     for place in reversed(order):  # whoever was finished last comes first
         if place not in seen:
-            found.append(sorted(walk(turned, place, seen)))
+            group: list[str] = []
+            walk(turned, place, seen, group)
+            found.append(sorted(group))
     return found
 
 
 def groups_in_one_walk(graph: Graph) -> list[list[str]]:
-    """Tarjan's way: how far up can one get back from here?"""
+    """Tarjan's way: how far back can one get from here?"""
     number: dict[str, int] = {}  # in the order of discovery
-    highest: dict[str, int] = {}  # the earliest open one that can be reached from here
-    is_open: list[str] = []  # places whose group is not complete yet
+    back_to: dict[str, int] = {}  # the smallest number of an open place that can be reached
+    is_open: list[str] = []  # a stack of places whose group is not finished yet
+    closed: set[str] = set()
     found = []
 
     def visit(here: str) -> None:
-        number[here] = highest[here] = len(number)
+        number[here] = back_to[here] = len(number)
         is_open.append(here)
         for there in graph[here]:
             if there not in number:
                 visit(there)
-                highest[here] = min(highest[here], highest[there])
-            elif there in is_open:
-                highest[here] = min(highest[here], number[there])
-        if highest[here] == number[here]:  # no way leads further up: a group begins here
-            start = is_open.index(here)
-            found.append(sorted(is_open[start:]))
-            del is_open[start:]
+                back_to[here] = min(back_to[here], back_to[there])
+            elif there not in closed:
+                back_to[here] = min(back_to[here], number[there])
+        if back_to[here] == number[here]:  # nobody gets further back: a group begins here
+            group = []
+            while here not in closed:  # take everybody from the stack, down to this place
+                group.append(is_open.pop())
+                closed.add(group[-1])
+            found.append(sorted(group))
 
     for place in graph:
         if place not in number:
@@ -645,7 +755,9 @@ if __name__ == "__main__":
             x = x * 48271 % 2147483647
             edges.append("ABCDEFGH"[x % 8] + "ABCDEFGH"[x // 8 % 8])
         graph = one_way(" ".join(edges))
-        reach = {place: set(walk(graph, place, set())) for place in graph}
+        reach: dict[str, list[str]] = {place: [] for place in graph}
+        for place in graph:
+            walk(graph, place, set(), reach[place])
         simple = {"".join(b for b in graph if b in reach[a] and a in reach[b]) for a in graph}
         assert simple == {"".join(group) for group in groups(graph)}
         assert simple == {"".join(g) for g in groups_in_one_walk(graph)}
@@ -705,40 +817,42 @@ fn groups(graph: &Graph) -> Vec<Vec<char>> {
     found
 }
 
-/// Tarjan's way: how far up can one get back from here?
+/// Tarjan's way: how far back can one get from here?
 #[derive(Default)]
 struct Tarjan {
     number: BTreeMap<char, usize>, // in the order of discovery
-    is_open: Vec<char>,            // places whose group is not complete yet
+    is_open: Vec<char>,            // a stack of places whose group is not finished yet
+    closed: BTreeSet<char>,
     found: Vec<Vec<char>>,
 }
 
 impl Tarjan {
-    /// Gives the number of the earliest open place that can be reached from here.
+    /// Gives the smallest number of an open place that can be reached from here.
     fn visit(&mut self, graph: &Graph, here: char) -> usize {
         let mine = self.number.len();
         self.number.insert(here, mine);
         self.is_open.push(here);
-        let mut highest = mine;
+        let mut back_to = mine;
         for &there in &graph[&here] {
             if !self.number.contains_key(&there) {
-                highest = highest.min(self.visit(graph, there));
-            } else if self.is_open.contains(&there) {
-                highest = highest.min(self.number[&there]);
+                back_to = back_to.min(self.visit(graph, there));
+            } else if !self.closed.contains(&there) {
+                back_to = back_to.min(self.number[&there]);
             }
         }
-        if highest == mine {
-            // no way leads further up: a group begins here
-            let start = self
-                .is_open
-                .iter()
-                .position(|&place| place == here)
-                .unwrap();
-            let mut group = self.is_open.split_off(start);
+        if back_to == mine {
+            // nobody gets further back: a group begins here
+            let mut group = Vec::new();
+            while !self.closed.contains(&here) {
+                // take everybody from the stack, down to this place
+                let place = self.is_open.pop().unwrap();
+                self.closed.insert(place);
+                group.push(place);
+            }
             group.sort();
             self.found.push(group);
         }
-        highest
+        back_to
     }
 }
 
@@ -833,26 +947,24 @@ func oneWay(edges []string) Graph {
 	return graph
 }
 
-// walk gives all new places that can be reached. Each one is written down when it is finished.
-func walk(graph Graph, here string, seen map[string]bool) (finished []string) {
+// walk goes to all new places that can be reached. Each one is written down when it is finished.
+func walk(graph Graph, here string, seen map[string]bool, finished *[]string) {
+	if seen[here] {
+		return
+	}
 	seen[here] = true
 	for _, there := range graph[here] {
-		if !seen[there] {
-			finished = append(finished, walk(graph, there, seen)...)
-		}
+		walk(graph, there, seen, finished)
 	}
-	return append(finished, here)
+	*finished = append(*finished, here)
 }
-
 
 // groups of places that can all reach each other. They come in the order of the arrows.
 func groups(graph Graph) (found []string) {
 	var order []string
 	seen, turned := map[string]bool{}, Graph{}
 	for _, a := range slices.Sorted(maps.Keys(graph)) {
-		if !seen[a] {
-			order = append(order, walk(graph, a, seen)...)
-		}
+		walk(graph, a, seen, &order)
 		for _, b := range graph[a] {
 			turned[b] = append(turned[b], a)
 		}
@@ -860,7 +972,8 @@ func groups(graph Graph) (found []string) {
 	clear(seen)
 	for _, place := range slices.Backward(order) { // whoever was finished last comes first
 		if !seen[place] {
-			group := walk(turned, place, seen)
+			var group []string
+			walk(turned, place, seen, &group)
 			slices.Sort(group)
 			found = append(found, strings.Join(group, ""))
 		}
@@ -868,29 +981,34 @@ func groups(graph Graph) (found []string) {
 	return found
 }
 
-
-// groupsInOneWalk is Tarjan's way: how far up can one get back from here?
+// groupsInOneWalk is Tarjan's way: how far back can one get from here?
 func groupsInOneWalk(graph Graph) (found []string) {
-	number := map[string]int{}  // in the order of discovery
-	highest := map[string]int{} // the earliest open one that can be reached from here
-	var isOpen []string         // places whose group is not complete yet
+	number := map[string]int{} // in the order of discovery
+	backTo := map[string]int{} // the smallest number of an open place that can be reached
+	var isOpen []string        // a stack of places whose group is not finished yet
+	closed := map[string]bool{}
 	var visit func(here string)
 	visit = func(here string) {
-		number[here], highest[here] = len(number), len(number)
+		number[here], backTo[here] = len(number), len(number)
 		isOpen = append(isOpen, here)
 		for _, there := range graph[here] {
 			if _, seen := number[there]; !seen {
 				visit(there)
-				highest[here] = min(highest[here], highest[there])
-			} else if slices.Contains(isOpen, there) {
-				highest[here] = min(highest[here], number[there])
+				backTo[here] = min(backTo[here], backTo[there])
+			} else if !closed[there] {
+				backTo[here] = min(backTo[here], number[there])
 			}
 		}
-		if highest[here] == number[here] { // no way leads further up: a group begins here
-			start := slices.Index(isOpen, here)
-			group := slices.Sorted(slices.Values(isOpen[start:]))
+		if backTo[here] == number[here] { // nobody gets further back: a group begins here
+			var group []string
+			for !closed[here] { // take everybody from the stack, down to this place
+				last := isOpen[len(isOpen)-1]
+				isOpen = isOpen[:len(isOpen)-1]
+				closed[last] = true
+				group = append(group, last)
+			}
+			slices.Sort(group)
 			found = append(found, strings.Join(group, ""))
-			isOpen = isOpen[:start]
 		}
 	}
 	for _, place := range slices.Sorted(maps.Keys(graph)) {
@@ -900,7 +1018,6 @@ func groupsInOneWalk(graph Graph) (found []string) {
 	}
 	return found
 }
-
 
 func main() {
 	edges := strings.Fields("AB BC CA CD DE EF FD GF GH HG FI")
@@ -929,7 +1046,9 @@ func main() {
 		graph := oneWay(edges)
 		reach := map[string][]string{}
 		for place := range graph {
-			reach[place] = walk(graph, place, map[string]bool{})
+			var all []string
+			walk(graph, place, map[string]bool{}, &all)
+			reach[place] = all
 		}
 		simple := map[string]bool{}
 		for a := range graph {
@@ -980,27 +1099,28 @@ You could calculate the groups, and then count the arrows between them. But the 
 TELLS = {"ana": ["ben"], "ben": ["cy"], "cy": ["ana", "dee"], "dee": ["eli"], "eli": ["dee"], "fay": ["gus"], "gus": ["fay", "dee"], "hal": ["ana"]}
 
 
-def reached_from(name: str, seen: set[str]) -> list[str]:
+def reached_from(name: str, seen: set[str], finished: list[str]) -> None:
     """Everybody new who hears it. Whoever has told everyone they know is written down."""
+    if name in seen:
+        return
     seen.add(name)
-    finished = []
     for other in TELLS[name]:
-        if other not in seen:
-            finished += reached_from(other, seen)
-    return finished + [name]
+        reached_from(other, seen, finished)
+    finished.append(name)
 
 
 def whom_to_tell() -> list[str]:
     """As few as possible, so that in the end everybody knows."""
-    order, seen = [], set()
+    order: list[str] = []
+    seen: set[str] = set()
     for name in TELLS:
-        if name not in seen:
-            order += reached_from(name, seen)
-    first, seen = [], set()
+        reached_from(name, seen, order)
+    first = []
+    seen = set()
     for name in reversed(order):  # whoever was finished last cannot hear it from anyone later
         if name not in seen:
             first.append(name)
-            reached_from(name, seen)
+            reached_from(name, seen, [])
     return first
 
 
@@ -1009,7 +1129,9 @@ if __name__ == "__main__":
     print("tell it to:", *first)
     seen: set[str] = set()
     for name in first:
-        print(f"from {name}:", *sorted(reached_from(name, seen)))
+        hear_it: list[str] = []
+        reached_from(name, seen, hear_it)
+        print(f"from {name}:", *sorted(hear_it))
     assert len(seen) == len(TELLS)
 ```
 
@@ -1156,7 +1278,9 @@ Two people are enough. Hal must be told, since nobody tells Hal anything. Fay an
 
 With 30 dishes, there are a billion menus. There is a better way. *Soup or no fish* means: **if there is no soup, there must be no fish. And if there is fish, there must be soup.** So each wish gives two arrows of the kind *if this, then that*.
 
-Now look at the groups. All words in one group stand or fall together. If *fish* and *no fish* are in the same group, each follows from the other, and there is no solution. Otherwise, there is always one: for each dish, take the word whose group comes **later**. Nothing that contradicts it can follow from it.
+Now look at the groups. All words in one group stand or fall together. If *fish* and *no fish* are in the same group, each follows from the other, and there is no solution. Otherwise, there is always one: for each dish, take the word whose group comes **later**.
+
+Why the later one? Arrows only lead from earlier groups to later ones, and never back. Say *no fish* comes before *fish*. Then it may well be that *fish* follows from *no fish*, so *no fish* would be a bad choice. But from *fish*, no way leads back to *no fish*. So the later word can never end up in its own opposite.
 
 {% raw %}
 <div class="code-tabs">
@@ -1176,23 +1300,24 @@ def menu(wishes: list[tuple[str, str]]) -> list[str] | None:
         follows[turn(a)].append(b)  # if the first one does not come true, the second one must
         follows[turn(b)].append(a)
 
-    def walk(graph: dict[str, list[str]], word: str, seen: set[str]) -> list[str]:
-        seen.add(word)
-        finished = []
-        for then in graph[word]:
-            if then not in seen:
-                finished += walk(graph, then, seen)
-        return finished + [word]
+    def walk(graph: dict[str, list[str]], word: str, seen: set[str], finished: list[str]) -> None:
+        if word not in seen:
+            seen.add(word)
+            for then in graph[word]:
+                walk(graph, then, seen, finished)
+            finished.append(word)
 
-    order, seen = [], set()
+    order: list[str] = []
+    seen: set[str] = set()
     for word in words:
-        if word not in seen:
-            order += walk(follows, word, seen)
+        walk(follows, word, seen, order)
     turned = {word: [other for other in words if word in follows[other]] for word in words}
-    group, seen = {}, set()
-    for number, word in enumerate(reversed(order)):
-        if word not in seen:
-            group |= dict.fromkeys(walk(turned, word, seen), number)
+    group: dict[str, int] = {}  # words in the same group get the same number
+    seen = set()
+    for place, word in enumerate(reversed(order)):  # a later group gets a larger number
+        together: list[str] = []
+        walk(turned, word, seen, together)
+        group |= dict.fromkeys(together, place)
     if any(group[word] == group[turn(word)] for word in words):
         return None  # each would follow from the other
     chosen = [word for word in words if group[word] > group[turn(word)]]  # the later one is safe
@@ -1219,12 +1344,7 @@ fn number(word: &str, dishes: &[&str]) -> usize {
     2 * dishes.iter().position(|d| *d == dish).unwrap() + word.starts_with("no ") as usize
 }
 
-fn walk(
-    graph: &[Vec<usize>],
-    here: usize,
-    seen: &mut Vec<bool>,
-    finished: &mut Vec<usize>,
-) {
+fn walk(graph: &[Vec<usize>], here: usize, seen: &mut Vec<bool>, finished: &mut Vec<usize>) {
     if !std::mem::replace(&mut seen[here], true) {
         for &then in &graph[here] {
             walk(graph, then, seen, finished);
@@ -1284,9 +1404,8 @@ fn main() {
         ("no cake", "no wine"),
         ("soup", "wine"),
     ];
-    let show = |menu: Option<Vec<String>>| {
-        menu.map_or("not possible".to_string(), |m| m.join(", "))
-    };
+    let show =
+        |menu: Option<Vec<String>>| menu.map_or("not possible".to_string(), |m| m.join(", "));
     println!("wishes of 5 guests: {}", show(menu(&wishes)));
     wishes.push(("no soup", "cake"));
     println!("and one more: {}", show(menu(&wishes)));
@@ -1408,7 +1527,7 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 
 - Arrows, and the question *who gets there and back?*
 - You need an order, but there are circles. Join them first.
-- Many conditions with two alternatives each.
+- Many conditions of the kind "at least one of these two", as with the menu.
 
 </div>
 <div class="verdict-no" markdown="1">
@@ -1436,6 +1555,18 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 | Is there a circle, and which one? | [Topological sorting](/algorithms/graph/topological-sort/) | Simpler. |
 | Few places, and *who reaches whom?* | A [bitset](/data-structures/hashing/bitset/) for each place | Tells you everything, not only the groups. |
 | Which *road* must not be closed? | Bridges, with the same numbers as in Tarjan's method | A related question, without directions. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "from each to each other", with one-way streets | There *and* back. |
+| "they depend on each other" | Everybody in a circle becomes one node. |
+| "either this or that", many times | A graph of conclusions. |
+
+**Change one sentence.** "Who can visit whom?", with ordinary streets. There and back are the same, so a [simple search](/algorithms/graph/traversals-bfs-dfs/) finds the groups. "The same, with *one-way* streets." Getting there says nothing about getting back, and that is this page.
+
+**The question that decides.** If I get from A to B, do I certainly get back? If yes, you do not need it.
 
 ## Check yourself
 
@@ -1466,19 +1597,166 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 
 ## Practice
 
-1. **One city.** Is the entire graph a single group? There is a method with only two searches.
-2. **How many streets are missing** so that everybody can reach everybody?
-3. **The most points.** Each place has points, and you get them once. You may drive wherever you like, along the arrows. How many can you get at most?
-4. **A place that everybody can reach.** Is there one? How many?
-5. **Critical connections.** In an undirected network: which cables would divide it if they broke?
-6. **Without recursion.** Rewrite the first walk with a stack of your own, including the moment at which a place is finished.
+The expected results are in brackets. “The city” is the one of this page: `AB BC CA CD DE EF FD GF GH HG FI`.
+
+1. **One city.** Is the entire graph a single group? There is a method with only two searches. (The city: no. With two more arrows, `IA` and `AG`: yes)
+2. **How many streets are missing** so that everybody can reach everybody? (In the city: 2)
+3. **The most points.** Each place has points, and you get them once. You may drive wherever you like, along the arrows, and begin anywhere. How many can you get at most? (In the city, A has 1 point, B has 2, and so on up to I with 9: 39 points)
+4. **A place that everybody can reach.** Is there one? How many? (In the city, only I)
+5. **Critical connections.** In an undirected network: which cables would divide it if they broke? (In the network `AB BC CA CD DE EF FD FG`: C–D and F–G)
+6. **Without recursion.** Rewrite the first walk with a stack of your own, including the moment at which a place is finished. (The order must be the same as before. For the city: I F E D C B A H G)
+7. **Morning or evening?** Ana, Ben, Cy and Dee each work either in the morning or in the evening. Ana and Ben never want to work at the same time. Cy and Dee only want to work at the same time. If Cy works in the morning, Ana has to as well. At least one of Ben and Dee is needed in the morning. But Ana and Dee must not both work in the morning. Who works when? Use the program for the menu. (Ben works in the morning, and all others in the evening. There is no other way.)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Can everybody be reached from A? And with the arrows turned round?</p>
-<p><strong>2.</strong> Count the groups without an arrow leading in, and those without one leading out. The larger number is the answer, unless there is only one group.</p>
+<p><strong>1.</strong> Can everybody be reached from A? And with the arrows turned round? If both are true, everybody gets to everybody: first to A, and from there on.</p>
+<p><strong>2.</strong> Count the groups without an arrow leading in, and those without one leading out. Each of these groups needs a new street. But one new street can help one of each kind. So the larger number is the answer, unless there is only one group.</p>
 <p><strong>3.</strong> Each group is one node with all its points. Then the longest path in topological order.</p>
 <p><strong>4.</strong> If exactly one group has no arrow leading out, then everybody in it. Otherwise nobody.</p>
-<p><strong>5.</strong> Tarjan's numbers. The cable from a to b is critical if nobody from b on gets up to a or further, except over this cable.</p>
+<p><strong>5.</strong> Tarjan's numbers. Every cable leads in both directions here. So hand down over which cable you have come, and do not count it as a way back. The cable from a to b is critical if b, and everybody behind it, gets back only to b itself. To check it: take out one cable after the other, and count the parts.</p>
 <p><strong>6.</strong> Put each place on the stack together with the number of its arrows that have been dealt with. When there are none left, it is finished.</p>
+<p><strong>7.</strong> The words are "ana" (Ana works in the morning) and "no ana" (in the evening), and so on. "Never at the same time" is two wishes: ana or ben, and no ana or no ben. "If Cy, then Ana" is one wish: no cy or ana.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def turn_round(graph: Graph) -> Graph:
+    turned: Graph = {place: [] for place in graph}
+    for a, nexts in graph.items():
+        for b in nexts:
+            turned[b].append(a)
+    return turned
+
+
+def one_city(graph: Graph) -> bool:  # 1. there and back from any one place
+    start = next(iter(graph))
+    for arrows in (graph, turn_round(graph)):
+        seen: set[str] = set()
+        walk(arrows, start, seen, [])
+        if len(seen) < len(graph):
+            return False
+    return True
+
+
+def between(graph: Graph) -> tuple[list[list[str]], set[tuple[int, int]]]:
+    """The groups, and the arrows between them. Needed for 2, 3 and 4."""
+    found = groups(graph)
+    number = {place: i for i, group in enumerate(found) for place in group}
+    arrows = {(number[a], number[b]) for a in graph for b in graph[a]}
+    return found, {(a, b) for a, b in arrows if a != b}
+
+
+def missing_streets(graph: Graph) -> int:  # 2.
+    found, arrows = between(graph)
+    if len(found) == 1:
+        return 0
+    nobody_in = len(found) - len({b for _, b in arrows})
+    nobody_out = len(found) - len({a for a, _ in arrows})
+    return max(nobody_in, nobody_out)
+
+
+def most_points(graph: Graph, points: dict[str, int]) -> int:  # 3.
+    found, arrows = between(graph)
+    own = [sum(points[place] for place in group) for group in found]
+    best = own[:]
+    # the groups are in the order of the arrows already
+    for a, b in sorted(arrows):
+        best[b] = max(best[b], best[a] + own[b])
+    return max(best)
+
+
+def everybody_gets_to(graph: Graph) -> list[str]:  # 4.
+    found, arrows = between(graph)
+    out = {a for a, _ in arrows}
+    dead_ends = [group for i, group in enumerate(found) if i not in out]
+    return dead_ends[0] if len(dead_ends) == 1 else []
+
+
+def critical(cables: list[str]) -> list[str]:  # 5. Tarjan's numbers
+    ends: dict[str, list[tuple[str, int]]] = {}
+    for i, (a, b) in enumerate(cables):
+        ends.setdefault(a, []).append((b, i))
+        ends.setdefault(b, []).append((a, i))
+    number: dict[str, int] = {}
+    back_to: dict[str, int] = {}
+    out = []
+
+    def visit(here: str, came_over: int | None) -> None:
+        number[here] = back_to[here] = len(number)
+        for there, cable in ends[here]:
+            if cable == came_over:
+                continue  # not a way back: it is the cable we have come over
+            if there in number:
+                back_to[here] = min(back_to[here], number[there])
+            else:
+                visit(there, cable)
+                back_to[here] = min(back_to[here], back_to[there])
+                # no other way back from there
+                if back_to[there] > number[here]:
+                    out.append(cables[cable])
+
+    for place in ends:
+        if place not in number:
+            visit(place, None)
+    return sorted(out)
+
+
+def finished_order(graph: Graph) -> list[str]:  # 6. (place, arrows dealt with)
+    seen: set[str] = set()
+    finished = []
+    for start in graph:
+        if start in seen:
+            continue
+        seen.add(start)
+        stack = [(start, 0)]
+        while stack:
+            here, done = stack.pop()
+            if done == len(graph[here]):
+                finished.append(here)  # no arrows left: now it is finished
+                continue
+            stack.append((here, done + 1))
+            there = graph[here][done]
+            if there not in seen:
+                seen.add(there)
+                stack.append((there, 0))
+    return finished
+
+
+if __name__ == "__main__":
+    text = "AB BC CA CD DE EF FD GF GH HG FI"
+    city = one_way(text)
+    print(one_city(city), one_city(one_way(text + " IA AG")))
+    print(missing_streets(city))
+    points = {place: i for i, place in enumerate(city, start=1)}
+    print(most_points(city, points))
+    print(everybody_gets_to(city))
+    print(critical("AB BC CA CD DE EF FD FG".split()))
+    order, seen = [], set()
+    for place in city:
+        walk(city, place, seen, order)
+    print(finished_order(city), finished_order(city) == order)
+```
+
+This goes below the program from [A menu for everyone](#a-menu-for-everyone), in place of its last part.
+
+```python
+# Goes below the program from "A menu for everyone".
+if __name__ == "__main__":  # 7. "ana" means: Ana works in the morning
+    wishes = [
+        ("ana", "ben"), ("no ana", "no ben"),  # never at the same time
+        ("cy", "no dee"), ("no cy", "dee"),  # only at the same time
+        ("no cy", "ana"),  # if Cy, then Ana
+        ("ben", "dee"),  # at least one of them
+        ("no ana", "no dee"),  # not both
+    ]
+    print(", ".join(menu(wishes) or ["not possible"]))
+```
+
+For exercise 2, the two streets could be I to A and C to G. After that, the arrows lead round through all four groups. In exercise 7, each wish has the form “this or that”. Whoever sees that can use the menu program, although nobody eats anything.
+
 </details>

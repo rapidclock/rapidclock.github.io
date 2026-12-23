@@ -2,7 +2,7 @@
 title: "Recurrent Networks"
 description: "Before transformers, sequences were read one step at a time by a network with a memory. Build one that reads text character by character, train it by hand, and measure why its memory fades with distance."
 level: Intermediate
-time: 25 min
+time: 31 min
 prereqs:
   - /ai/neural-networks/backpropagation/
   - /ai/neural-networks/embeddings/
@@ -52,7 +52,27 @@ So the hidden state has one job: hold whatever about the past helps predict the 
 
 Reading 24 characters is the same computation as a 24-layer network in which every layer has the same weights and a new input arrives at each layer. Seen that way, training needs nothing new. Backpropagation ([Backpropagation](/ai/neural-networks/backpropagation/)) runs through the 24 steps in reverse. This is **backpropagation through time**.
 
-At each step the hidden state is blamed from two directions: for this step's own prediction, and, through the next hidden state, for every later prediction. That second route is how the network finds out that the animal matters fifteen steps on. Since the weights are shared, their gradients from all the steps add up.
+Do it once with single numbers, and leave out the `tanh`. The memory is `h = w × h_previous + u × x`, with w = 0.5 and u = 1. The inputs are 2, 0, 1, and after the last one the memory should be 1.
+
+```text
+step   forward, going down      blame, going up
+1      h1 = 0.5×0 + 2 = 2       0.5 × 0.5     = 0.25
+2      h2 = 0.5×2 + 0 = 1       0.5 × 1       = 0.5
+3      h3 = 0.5×1 + 1 = 1.5     2 × (1.5 − 1) = 1
+```
+
+Read the last column from the bottom up. Going back one step multiplies the blame by `w`, because that is what the memory was multiplied by on the way out. Now blame the weights. Both were used three times, so each collects three times: what it carried × the blame where it led.
+
+| Step | `w` carried | `w` collects | `u` carried | `u` collects |
+| --- | --- | --- | --- | --- |
+| 3 | h2 = 1 | 1 × 1 = 1 | 1 | 1 × 1 = 1 |
+| 2 | h1 = 2 | 2 × 0.5 = 1 | 0 | 0 |
+| 1 | 0 | 0 | 2 | 2 × 0.25 = 0.5 |
+| **Total** | | **2** | | **1.5** |
+
+These are the three moves of ordinary backpropagation. The one new thing is that the "layers" share their weights. (Problem 5 of the [Workshop](/ai/neural-networks/backpropagation-workshop/) is the same thing with two steps.) Notice the column of blame, too: 1, 0.5, 0.25. Step 5 is about what is left of it after fifty steps.
+
+In a network that predicts at every step, the hidden state is blamed from two directions: for this step's own prediction, and, through the next hidden state, for every later prediction. That second route is how the network finds out that the animal matters fifteen steps on. Since the weights are shared, their gradients from all the steps add up.
 
 ### Step 4: It works on a short link
 
@@ -137,6 +157,68 @@ This is the network the program below trains, with its learned weights. In Read 
 
 **Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/) and [Training in Practice](/ai/neural-networks/training-in-practice/) (backward passes), [Entropy and Cross-Entropy](/ai/math/entropy-and-cross-entropy/) (cross-entropy). [NumPy for this track](/ai/math/numpy/), builds 2 and 6.
 
+### Build 0: One number of memory
+
+Before the matrices, write the example of Step 3 as code. The forward pass is one line in a loop, so the backward pass is the mirror of one line, in a loop that runs the other way:
+
+| Forward line | It read | Backward line |
+| --- | --- | --- |
+| `h_new = w * h_old + u * x` | `w` | `d_w += h_old * d_h_new` |
+| | `u` | `d_u += x * d_h_new` |
+| | `h_old` | `d_h_old = w * d_h_new` |
+
+Two things to watch. The weights use `+=`, because every step adds to the same total. And the backward loop needs every old memory, so the forward loop must **keep them all** in a list.
+
+**Write it yourself first**, and check for d_w = 2 and d_u = 1.5.
+
+<details class="check" markdown="1">
+<summary>The complete program</summary>
+
+```python
+"""Backpropagation through time with single numbers, checked by nudging."""
+
+def forward(w: float, u: float, xs: list[float]) -> list[float]:
+    hs = [0.0]                                         # hs[0] is the blank memory before step 1
+    for x in xs:
+        hs.append(w * hs[-1] + u * x)
+    return hs
+
+def backward(w: float, u: float, xs: list[float], hs: list[float], truth: float) -> tuple[float, float, list[float]]:
+    d_w = d_u = 0.0
+    d_h = 2 * (hs[-1] - truth)                         # the loss reads the last memory only
+    arrived = []
+    for t in reversed(range(len(xs))):                 # step t made hs[t + 1] from hs[t] and xs[t]
+        arrived.append(d_h)
+        d_w += hs[t] * d_h
+        d_u += xs[t] * d_h
+        d_h = w * d_h                                  # now it is the blame on hs[t]
+    return d_w, d_u, arrived
+
+def main() -> None:
+    w, u, xs, truth = 0.5, 1.0, [2.0, 0.0, 1.0], 1.0
+    hs = forward(w, u, xs)
+    d_w, d_u, arrived = backward(w, u, xs, hs, truth)
+    print("memory after each step:", hs[1:])
+    print("blame, from the last step to the first:", arrived)
+    print(f"d_w {d_w}   d_u {d_u}")
+    loss, e = lambda w, u: (forward(w, u, xs)[-1] - truth) ** 2, 1e-5
+    print(f"nudged: w {(loss(w + e, u) - loss(w - e, u)) / (2 * e):.4f}   u {(loss(w, u + e) - loss(w, u - e)) / (2 * e):.4f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+It prints:
+
+```text
+memory after each step: [2.0, 1.0, 1.5]
+blame, from the last step to the first: [1.0, 0.5, 0.25]
+d_w 2.0   d_u 1.5
+nudged: w 2.0000   u 1.5000
+```
+
 ### Build 1: Text whose ending depends on its beginning
 
 ```python
@@ -200,6 +282,16 @@ def loss_and_grads(P: dict[str, np.ndarray], ids: list[int], targets: list[int],
         dh_later = P["Wh"].T @ da                      # hand the blame one step back
     return loss / len(ids), G, hs[-1]
 ```
+
+This is Build 0 with matrices. Find each of its lines:
+
+| One number (Build 0) | Whole memory (here) | What is new |
+| --- | --- | --- |
+| `d_h` at the start | `P["Wy"].T @ d_scores + dh_later` | every step predicts, so blame comes from two places |
+| | `da = dh * (1 - hs[t + 1] ** 2)` | the bend, `tanh`, which Build 0 left out |
+| `d_w += hs[t] * d_h` | `G["Wh"] += np.outer(da, hs[t])` | every pair of memory cells has its own weight |
+| `d_u += xs[t] * d_h` | `G["Wx"][:, ids[t]] += da` | a one-hot input carried a 1 in one column and 0 elsewhere |
+| `d_h = w * d_h` | `dh_later = P["Wh"].T @ da` | turned over, because the blame travels the other way |
 
 The forward loop calls `step` for each character, saving every hidden state and adding up the surprise at each true next character. The backward loop walks the same steps in reverse. At each one, the hidden state receives blame from two places: from this step's prediction (`P["Wy"].T @ d_scores`) and from every later step (`dh_later`). After going back through tanh, the blame is credited to the three matrices and then passed to the previous step through `Wh`. Because the same matrices are used at every step, their gradients add up over the sentence. Running backpropagation over the steps of a sequence is called **backpropagation through time** (BPTT).
 

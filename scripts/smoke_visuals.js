@@ -1,6 +1,8 @@
 // Smoke test for interactive visuals. Loads each page that has a visual,
 // presses every action button, plays every resulting trace to the end, and
-// reports console errors or captions that show an error.
+// reports console errors or captions that show an error. In the click exercises
+// (.drill), it clicks every line: each click must get an answer, and in the end
+// the exercise must be solved.
 //
 // Needs Playwright and a running site:
 //   bundle exec jekyll serve            # in one terminal
@@ -20,7 +22,7 @@ function pagesWithVisuals() {
     for (const name of fs.readdirSync(dir)) {
       const full = path.join(dir, name);
       if (fs.statSync(full).isDirectory()) walk(full);
-      else if (name.endsWith(".md") && fs.readFileSync(full, "utf8").includes("include viz.html")) {
+      else if (name.endsWith(".md") && /include (viz|drill)\.html/.test(fs.readFileSync(full, "utf8"))) {
         const rel = path.relative(path.join(ROOT, "_docs"), full).replace(/\.md$/, "");
         out.push(`/${rel.replace(/\/index$/, "")}/`);
       }
@@ -28,6 +30,25 @@ function pagesWithVisuals() {
   };
   walk(path.join(ROOT, "_docs"));
   return out;
+}
+
+// Runs in the page. Returns what went wrong with one click exercise, or "".
+function clickThrough(drill) {
+  if (!drill.classList.contains("is-ready")) return "never loaded";
+  const lines = () => [...drill.querySelectorAll(".drill-line")].filter((b) => !b.closest("[hidden]"));
+  const all = lines().length;
+  const answered = new Set();
+  // In an argument that is put in order, a sentence may have to wait for the others.
+  for (let round = 0; round < all; round++) {
+    for (const line of lines()) {
+      line.click();
+      const moved = line.closest("[hidden]");
+      if (!moved && !line.nextElementSibling.textContent.trim()) return `no answer to "${line.textContent}"`;
+      if (moved || !line.parentElement.classList.contains("is-early")) answered.add(line);
+    }
+  }
+  if (answered.size < all) return `${all - answered.size} lines never fit in`;
+  return drill.classList.contains("is-solved") && !drill.querySelector(".drill-end").hidden ? "" : "not solved in the end";
 }
 
 (async () => {
@@ -123,11 +144,18 @@ function pagesWithVisuals() {
         }
       }
     }
+    const drills = page.locator(".drill");
+    const drillCount = await drills.count();
+    for (let d = 0; d < drillCount; d++) {
+      const wrong = await drills.nth(d).evaluate(clickThrough);
+      if (wrong) errors.push(`exercise ${await drills.nth(d).getAttribute("data-id")}: ${wrong}`);
+    }
     if (errors.length) {
       failures++;
       console.log(`FAIL ${url}\n  ${errors.join("\n  ")}`);
     } else {
-      console.log(`ok   ${url} (${vizCount} visual${vizCount === 1 ? "" : "s"})`);
+      const counts = [[vizCount, "visual"], [drillCount, "click exercise"]].filter(([n]) => n).map(([n, what]) => `${n} ${what}${n === 1 ? "" : "s"}`);
+      console.log(`ok   ${url} (${counts.join(", ")})`);
     }
     await page.close();
   }

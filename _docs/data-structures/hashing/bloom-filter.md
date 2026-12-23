@@ -49,7 +49,7 @@ add fake   ..#................###.#      2, 20, 23
 add spam   .##.#..#...........###.#      1, 4, 7
 ```
 
-`fake` wanted bit 20, which was on already. That is fine. Bits may be shared.
+`fake` wanted bit 20, which was on already. That is fine. Bits may be shared. (The places run from left to right here, as in a list. On other pages place 0 is on the right. It makes no difference, as long as everybody counts the same way.)
 
 ### Step 3: Ask four questions
 
@@ -136,6 +136,9 @@ None of this depends on how many items there are.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 def hash64(text: str) -> int:
     """FNV-1a with 64 bits, and a last stir."""
     h = 0xCBF29CE484222325
@@ -265,6 +268,9 @@ def add(self, item: str) -> None:
 
 def might_contain(self, item: str) -> bool:
     return all(self.data[place // 8] >> place % 8 & 1 for place in self.places(item))
+
+def show(self) -> str:
+    return "".join(".#"[self.data[i // 8] >> i % 8 & 1] for i in range(self.bits))
 ```
 
 </div>
@@ -280,6 +286,13 @@ fn add(&mut self, item: &str) {
 fn might_contain(&self, item: &str) -> bool {
     self.places(item)
         .all(|place| self.data[place / 8] >> (place % 8) & 1 == 1)
+}
+
+fn show(&self) -> String {
+    let is_on = |i: usize| self.data[i / 8] >> (i % 8) & 1 == 1;
+    (0..self.bits as usize)
+        .map(|i| if is_on(i) { '#' } else { '.' })
+        .collect()
 }
 ```
 
@@ -301,12 +314,20 @@ func (f *BloomFilter) MightContain(item string) bool {
 	}
 	return true
 }
+
+func (f *BloomFilter) Show() string {
+	var out strings.Builder
+	for i := range f.bits {
+		out.WriteByte(".#"[f.data[i/8]>>(i%8)&1])
+	}
+	return out.String()
+}
 ```
 
 </div>
 </div>
 
-Asking stops at the first bit that is off.
+Asking stops at the first bit that is off. `show` prints the row of bits, with a `#` for each one that is on.
 
 ### Build 4: Measure it
 
@@ -474,7 +495,7 @@ ask scam  no     [21, 20, 19]
 
 A dangerous site is now "certainly" harmless.
 
-**Break 2: use the same place for every hash.** Forget the `i` in `places`.
+**Break 2: use the same place for every hash.** In `places`, leave out `+ i * step`.
 
 ```text
             4,      1,      22.20%
@@ -671,7 +692,6 @@ func hash64(text string) uint64 {
 	return h ^ h>>32
 }
 
-
 type BloomFilter struct {
 	bits, hashes uint64
 	data         []byte
@@ -691,7 +711,6 @@ func (f *BloomFilter) places(item string) []uint64 {
 	return out
 }
 
-
 func (f *BloomFilter) Add(item string) {
 	for _, place := range f.places(item) {
 		f.data[place/8] |= 1 << (place % 8)
@@ -706,7 +725,6 @@ func (f *BloomFilter) MightContain(item string) bool {
 	}
 	return true
 }
-
 
 func (f *BloomFilter) Show() string {
 	var out strings.Builder
@@ -734,7 +752,6 @@ func falseAlarms(bitsPerItem, hashes uint64) float64 {
 	}
 	return float64(wrong) / items
 }
-
 
 func main() {
 	f := NewBloomFilter(24, 3)
@@ -1068,11 +1085,7 @@ impl Table {
     }
 }
 
-fn disk_reads(
-    tables: &mut [Table],
-    keys: std::ops::Range<usize>,
-    use_filter: bool,
-) -> usize {
+fn disk_reads(tables: &mut [Table], keys: std::ops::Range<usize>, use_filter: bool) -> usize {
     tables.iter_mut().for_each(|table| table.reads = 0);
     for key in keys.map(|i| format!("user {i}")) {
         // newest first, and stop at the first that has it
@@ -1253,6 +1266,18 @@ For rows that do not exist, 20,000 slow reads have become 151. A false alarm cos
 | *How many different* items were there? | HyperLogLog | 12 KB for any number of items, within about one percent. |
 | *How often* was this item seen? | Count-min sketch | The same idea with counters in place of bits. It may count too high, but never too low. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "is it in there?", and "not enough memory for all of them" | Give up a little certainty for a lot of room. |
+| "asking takes long, and the answer is nearly always no" | Something small in front catches most of the questions. |
+| "now and then, a mistake does no harm" | That is the permission you need. |
+
+**Change one sentence.** "Never show a customer the same advertisement twice." If the filter is wrong, somebody misses an advertisement, and nobody minds. "Never send a customer the same *bill* twice." If the filter is wrong, a bill is never sent at all. Here you need an exact set.
+
+**The question that decides.** What happens when it says "yes" by mistake? If you do not know, do not use one.
+
 ## Check yourself
 
 <details class="check">
@@ -1282,19 +1307,129 @@ For rows that do not exist, 20,000 slow reads have become 151. A false alarm cos
 
 ## Practice
 
-1. **Size it.** 50 million items, one false alarm in a thousand. How many megabytes and how many hashes?
-2. **Counting filter.** Replace each bit with a small counter so that items can be removed. What happens when a counter overflows?
-3. **How many are in there?** Estimate the number of items from the number of bits that are on.
-4. **One that grows.** Start a new, larger filter when the old one is full. How do you ask? What happens to the false alarms?
-5. **Blocks.** Put all bits of an item into one 64-byte block. Measure the speed and the false alarms.
-6. **Common customers.** Two shops want to know roughly how many customers they share, without showing each other their lists. What can they do, and what does it still give away?
+The expected results are in brackets. Where a result is measured, yours will be close to it, and not exactly the same.
+
+1. **Size it.** 50 million items, one false alarm in a thousand. How many megabytes and how many hashes? (About 94 MB and 10 hashes)
+2. **Counting filter.** Replace each bit with a small counter so that items can be removed. What happens when a counter overflows? (Add anna, ben and cara, and remove ben. Then ben is out, and the other two are still in.)
+3. **How many are in there?** Estimate the number of items from the number of bits that are on. (With 50,000 bits, 7 hashes and 5,000 items, the estimate is less than 2 percent off.)
+4. **One that grows.** Start a new, larger filter when the old one is full. How do you ask? What happens to the false alarms? (Begin with room for 1,000 at 1 percent, and put in 10,000. No member is denied, and the false alarms stay below 2 percent.)
+5. **Blocks.** Put all bits of an item into one 64-byte block. Measure the false alarms, and in Rust or Go the speed as well. (Python is too slow to show a difference.) (With 10 bits per item and 7 hashes, 0.8 percent become about 1.1.)
+6. **Common customers.** Two shops want to know roughly how many customers they share, without showing each other their lists. What can they do, and what does it still give away? (Shops with 3,000 and 2,000 customers, 500 of them in both: the estimate is between 450 and 550.)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> <code>−ln(0.001) / 0.48</code> is 14.4 bits each. That makes 90 MB and 10 hashes.</p>
-<p><strong>2.</strong> Four bits per counter are almost always enough. If one reaches 15, leave it there for good and never lower it. That costs a false alarm at worst, and never a wrong "no".</p>
-<p><strong>3.</strong> After <code>n</code> items with <code>k</code> hashes, a bit is still off with probability about <code>e^(−kn/m)</code>. Solve for <code>n</code>.</p>
+<p><strong>1.</strong> Use the three rules of Step 4. One in a hundred costs 10 bits, and 5 more make it ten times better. So 15 bits each, which is 94 MB, and 0.7 × 15 gives 10 hashes. (The exact formula, <code>-math.log(0.001) / 0.48</code>, says 14.4 bits and 90 MB.)</p>
+<p><strong>2.</strong> Four bits per counter are almost always enough. If one reaches 15, leave it there for good and never lower it. That costs a false alarm at worst. But only remove what you know you have added. An item that merely got a "maybe" stands on bits that belong to others, and removing it makes the filter deny real members.</p>
+<p><strong>3.</strong> Every time a hash switches on one of the <code>m</code> bits, the share of bits that are off is multiplied by <code>1 - 1 / m</code>, on average. After <code>n</code> items with <code>k</code> hashes that has happened <code>n × k</code> times. How often must you multiply to get down to the share you see? That question is a logarithm: <code>n = math.log(off / m) / math.log(1 - 1 / m) / k</code>, where <code>off</code> is the number of bits that are off. Test it with a filter whose size you know.</p>
 <p><strong>4.</strong> Ask all of them. The false alarms add up, so give each new filter a stricter rate than the one before.</p>
 <p><strong>5.</strong> Use a part of the hash to pick the block and the rest to pick bits inside it. Some blocks get more items than others, so false alarms rise a little.</p>
-<p><strong>6.</strong> Each builds a filter with the same settings. Estimate the size of each and of the two ORed together. But whoever has a filter can test any address against it, so it is not secret.</p>
+<p><strong>6.</strong> Each builds a filter with the same settings. Estimate the size of each, and of the two ORed together, with exercise 3. Customers of both shops are counted twice in <code>A + B</code> and once in the two together, so the difference is the number they share. But whoever has a filter can test any address against it, so it is not secret.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+import math
+
+
+class CountingFilter(BloomFilter):  # 2. one byte per counter keeps it simple
+    def __init__(self, bits: int, hashes: int) -> None:
+        super().__init__(bits, hashes)
+        self.data = bytearray(bits)
+
+    def add(self, item: str) -> None:
+        for place in self.places(item):
+            if self.data[place] < 15:
+                self.data[place] += 1
+
+    # only for items that were really added
+    def remove(self, item: str) -> None:
+        for place in self.places(item):
+            if self.data[place] < 15:  # a full counter has lost count: leave it
+                self.data[place] -= 1
+
+    def might_contain(self, item: str) -> bool:
+        return all(self.data[place] for place in self.places(item))
+
+
+def estimate(f: BloomFilter) -> float:  # 3. how often was "off" made rarer?
+    off = f.bits - sum(byte.bit_count() for byte in f.data)
+    return math.log(off / f.bits) / math.log(1 - 1 / f.bits) / f.hashes
+
+
+class GrowingFilter:  # 4. each new one is twice as large, and twice as strict
+    def __init__(self, room: int, bits_per_item: int = 10) -> None:
+        self.room, self.bits_per_item = room, bits_per_item
+        self.filters: list[BloomFilter] = []
+        self.left = 0
+
+    def add(self, item: str) -> None:
+        if self.left == 0:
+            bits = self.room * self.bits_per_item
+            hashes = round(0.7 * self.bits_per_item)
+            self.filters.append(BloomFilter(bits, hashes))
+            self.left, self.room = self.room, 2 * self.room
+            # 5 more are ten times better, 2 more 2.5 times
+            self.bits_per_item += 2
+        self.filters[-1].add(item)
+        self.left -= 1
+
+    def might_contain(self, item: str) -> bool:
+        return any(f.might_contain(item) for f in self.filters)
+
+
+class BlockFilter(BloomFilter):  # 5. 512 bits lie side by side in memory
+    def places(self, item: str) -> list[int]:
+        h = hash64(item)
+        block = h % (self.bits // 512)
+        h = hash64(item + "?")  # fresh bits for the places inside
+        first, step = h % 2**32, h >> 32 | 1
+        inside = [(first + i * step) % 512 for i in range(self.hashes)]
+        return [512 * block + place for place in inside]
+
+
+def alarms(f, items: int) -> float:
+    for i in range(items):
+        f.add(f"member {i}")
+    assert all(f.might_contain(f"member {i}") for i in range(items))
+    return sum(f.might_contain(f"stranger {i}") for i in range(20_000)) / 20_000
+
+
+def shop(customers: range) -> BloomFilter:
+    f = BloomFilter(50_000, 7)
+    for number in customers:
+        f.add(f"customer {number}")
+    return f
+
+
+def shared(a: BloomFilter, b: BloomFilter) -> float:  # 6. A + B - together
+    together = BloomFilter(a.bits, a.hashes)
+    together.data = bytearray(x | y for x, y in zip(a.data, b.data))
+    return estimate(a) + estimate(b) - estimate(together)
+
+
+if __name__ == "__main__":
+    # 1.
+    print(50_000_000 * 15 / 8 / 1_000_000, "MB", round(0.7 * 15), "hashes")
+    names = CountingFilter(1000, 7)
+    for name in ("anna", "ben", "cara"):
+        names.add(name)
+    names.remove("ben")
+    print([names.might_contain(name) for name in ("anna", "ben", "cara")])
+    print("estimate:", round(estimate(shop(range(5000)))))
+    growing = GrowingFilter(1000)
+    print("growing:", alarms(growing, 10_000), len(growing.filters), "filters")
+    for kind in (BloomFilter, BlockFilter):
+        print(kind.__name__, alarms(kind(512 * 400, 7), 512 * 40))
+    print("shared:", round(shared(shop(range(3000)), shop(range(2500, 4500)))))
+```
+
+In exercise 4, you must ask all the filters, because you do not know into which one an item went. A stranger can be taken for a member by each of them. With 1 percent, 0.4, 0.16 and so on, all of these together stay below 2 percent, however many filters there are. With 1 percent each, ten filters would have nearly 10.
+
+In exercise 6, the shops exchange filters and not names. But a shop that suspects somebody to be a customer of the other one can simply ask the filter. If this matters, a Bloom filter is the wrong tool.
+
 </details>

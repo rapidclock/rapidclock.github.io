@@ -53,9 +53,11 @@ A [hash table](/data-structures/hashing/hash-table/) is the opposite. It finds a
 So use both, on the same nodes. The hash table does not hold the page. It holds **the address of the node** in the list:
 
 ```text
-map:    A ──┐      C ──┐      D ──┐
+map:    A ─────────────┐
+        C ─────────────│──────────┐
+        D ──┐          │          │
             ↓          ↓          ↓
-list:      [A]  ⇄     [C]    …    [D]      in order of use
+list:      [D]  ⇄     [A]  ⇄     [C]      in order of use
 ```
 
 The map answers "where is it?" and the list answers "who is next to go?". Neither can do the other's job, and together they do both in constant time. **When no structure does everything you need, let two share the same items.** It is one of the most useful ideas in this whole track.
@@ -114,6 +116,9 @@ Room for one percent of the items answers a third of the requests. Fifty times m
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("key", "value", "prev", "next")
 
@@ -308,6 +313,13 @@ def put(self, key: str, value: int) -> None:
     node = Node(key, value)
     self.node_of[key] = node
     self.link_first(node)
+
+def keys(self) -> list[str]:
+    out, node = [], self.ring.next
+    while node is not self.ring:
+        out.append(node.key)
+        node = node.next
+    return out
 ```
 
 </div>
@@ -340,6 +352,16 @@ fn put(&mut self, key: &str, value: i32) {
     self.node_of.insert(key.to_string(), id);
     self.link_first(id);
 }
+
+fn keys(&self) -> String {
+    std::iter::successors(Some(&self.nodes[self.nodes[RING].next]), |node| {
+        Some(&self.nodes[node.next])
+    })
+    .take(self.node_of.len())
+    .map(|node| node.key.as_str())
+    .collect::<Vec<_>>()
+    .join(" ")
+}
 ```
 
 </div>
@@ -362,12 +384,20 @@ func (c *LRUCache) Put(key string, value int) {
 	c.nodeOf[key] = node
 	c.linkFirst(node)
 }
+
+func (c *LRUCache) Keys() string {
+	var out []string
+	for node := c.ring.next; node != c.ring; node = node.next {
+		out = append(out, node.key)
+	}
+	return strings.Join(out, " ")
+}
 ```
 
 </div>
 </div>
 
-The order inside `put` matters. Look for the key first. If you make room first, then updating a page that is already there would throw out some innocent other page.
+The order inside `put` matters. Look for the key first. If you make room first, then updating a page that is already there would throw out some innocent other page. `keys` walks round the ring and lists the keys, so that you can see the order.
 
 ### Build 5: Measure it
 
@@ -379,7 +409,7 @@ def hit_rate(capacity: int, items: int = 10_000, requests: int = 200_000) -> flo
     """A few items are asked for all the time, and most hardly ever."""
     cache, hits, seed = LRUCache(capacity), 0, 1
     for _ in range(requests):
-        seed = seed * 48271 % 2147483647
+        seed = seed * 48271 % 2147483647  # looks random, and is the same every time
         item = str(int(items ** (seed / 2147483647)))  # small numbers are popular
         if cache.get(item) is None:
             cache.put(item, 1)
@@ -636,7 +666,7 @@ def hit_rate(capacity: int, items: int = 10_000, requests: int = 200_000) -> flo
     """A few items are asked for all the time, and most hardly ever."""
     cache, hits, seed = LRUCache(capacity), 0, 1
     for _ in range(requests):
-        seed = seed * 48271 % 2147483647
+        seed = seed * 48271 % 2147483647  # looks random, and is the same every time
         item = str(int(items ** (seed / 2147483647)))  # small numbers are popular
         if cache.get(item) is None:
             cache.put(item, 1)
@@ -835,7 +865,6 @@ func NewLRUCache(capacity int) *LRUCache {
 	return &LRUCache{capacity, map[string]*Node{}, ring}
 }
 
-
 func (c *LRUCache) unlink(node *Node) {
 	node.prev.next, node.next.prev = node.next, node.prev
 }
@@ -844,7 +873,6 @@ func (c *LRUCache) linkFirst(node *Node) {
 	node.prev, node.next = c.ring, c.ring.next
 	node.next.prev, c.ring.next = node, node
 }
-
 
 func (c *LRUCache) Get(key string) (value int, ok bool) {
 	node, ok := c.nodeOf[key]
@@ -855,7 +883,6 @@ func (c *LRUCache) Get(key string) (value int, ok bool) {
 	c.linkFirst(node) // reading counts as using
 	return node.value, true
 }
-
 
 func (c *LRUCache) Put(key string, value int) {
 	if node, ok := c.nodeOf[key]; ok {
@@ -873,7 +900,6 @@ func (c *LRUCache) Put(key string, value int) {
 	c.nodeOf[key] = node
 	c.linkFirst(node)
 }
-
 
 func (c *LRUCache) Keys() string {
 	var out []string
@@ -899,7 +925,6 @@ func hitRate(capacity int) float64 {
 	}
 	return float64(hits) / requests
 }
-
 
 func main() {
 	cache := NewLRUCache(3)
@@ -1488,9 +1513,21 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 | Situation | Better choice | Why |
 | --- | --- | --- |
 | Popular items stay popular for a long time | Least *frequently* used (LFU) | Counts uses, and is not fooled by one visit. |
-| Many threads, exactness not needed | Clock ("second chance") | One bit per item is set when it is read, with no moving. A hand goes round and drops the first with its bit unset. |
+| Many threads, exactness not needed | Clock ("second chance") | Reading an item only sets a bit on it, and nothing moves. To make room, a hand goes round. It unsets every bit that it finds set, and drops the first item whose bit is not. |
 | The very best hit rate | A library with a modern rule: Caffeine in Java, Ristretto in Go | They combine recency with counts of how often. |
 | Values only go stale, with no limit on room | A map with expiry times | No order needed. |
+
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "we ask for the same things again and again" | Keep the answers. |
+| "only 500 of them fit" | Somebody has to go. |
+| "what nobody has needed for the longest time" | That is the rule itself. |
+
+**Change one sentence.** "When it is full, throw out the one that was *loaded* first." That is a [queue](/data-structures/lists/linked-list/circular-ring-buffer/). "Throw out the one whose last *use* is the longest ago." That is this cache. "No answer may be older than five minutes." That has nothing to do with room. It needs a hash table with a time for each entry.
+
+**The question that decides.** Is something that I have just used more likely to come back than something else? If not, this rule is no better than throwing out by chance.
 
 ## Check yourself
 
@@ -1511,7 +1548,7 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 
 <details class="check">
 <summary>A program loops over 1,001 items again and again, with an LRU cache of 1,000. What is the hit rate?</summary>
-<p>Zero. Each item is thrown out just before its next turn comes. Any other rule would do better here, even picking at random.</p>
+<p>Zero. Each item is thrown out just before its next turn comes. First in, first out does no better, for the same reason. Throwing out an item <em>at random</em> does: only one item is missing at any moment, and the loop runs into it about twice in a round of 1,001.</p>
 </details>
 
 <details class="check">
@@ -1521,19 +1558,176 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 
 ## Practice
 
-1. **By weight.** Limit the cache by the total size of its values and not by their number.
-2. **Tell the owner.** Call a function whenever an entry is dropped, for example to write it to disk.
-3. **Cache a function.** Write your own `lru_cache`. What do you use as the key when a function has several arguments?
-4. **Clock.** Build the "second chance" cache from the table above. Compare its hit rate with LRU.
-5. **One fetch only.** A popular page expires, and a thousand requests arrive before it is rebuilt. How do you make sure it is built once?
-6. **LFU in `O(1)`.** Always drop the item used the fewest times, and of those, the least recently used.
+The expected results are in brackets.
+
+1. **By weight.** Limit the cache by the total size of its values and not by their number. (Room 10. Put a with 4, b with 5, c with 3 and d with 9. a goes for c, and then *both* b and c go for d.)
+2. **Tell the owner.** Call a function whenever an entry is dropped, for example to write it to disk. (Room 2. Put a, b and c. The owner hears of a, and if they look into the cache at this moment, it holds c and b.)
+3. **Cache a function.** Write your own `lru_cache`. What do you use as the key when a function has several arguments? (Ask for `add(2, 3)` twice, and for `add(3, 2)` once. The function itself runs twice.)
+4. **Clock.** Build the "second chance" cache from the table above. Compare its hit rate with LRU. (Room 3. Put A, B and C, read all three, and put D. A goes. With the requests of the program above and room for 1,000, the clock hits about 66 times in 100, and LRU 65.)
+5. **One fetch only.** A popular page expires, and a thousand requests arrive before it is rebuilt. How do you make sure it is built once? (A question to think about. You need no code for it.)
+6. **With an end.** Every entry also gets a time at which it ends. After that, `get` must not return it. (Room 2. Put a until 10 and b until 100. At 20, `get(a)` finds nothing. Then put c until 100. b must still be there.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Keep a running total. A large newcomer may push out several entries, so use <code>while</code> and not <code>if</code>. What do you do with a value larger than the whole cache?</p>
 <p><strong>2.</strong> Call it after the cache is in a correct state again. The function might use the cache itself.</p>
-<p><strong>3.</strong> A tuple of the arguments. Named arguments need a fixed order.</p>
+<p><strong>3.</strong> A tuple of the arguments. Named arguments need a fixed order. If you have never written a function that returns a function, write a class: it keeps the function and the cache, and Python calls its method <code>__call__</code> when somebody “calls” the object.</p>
 <p><strong>4.</strong> A fixed array of entries, a map from key to position, and one index for the hand. While the bit under the hand is set, unset it and move on.</p>
 <p><strong>5.</strong> Keep a second map of fetches in progress. The first request starts one, and the others wait for it to finish. Go has this as <code>singleflight</code>.</p>
-<p><strong>6.</strong> One list for each number of uses, plus a map from key to node. Remember the smallest number of uses in play. It either goes up by one or, with a new item, back to 1.</p>
+<p><strong>6.</strong> Remember the end next to the value. What do you do with an entry that you find, but that has ended? If you only answer “nothing” and leave it in, it goes on taking up room, and as the entry used last, it even pushes out others.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. `capacity` is a weight now, and so are the values
+class WeightCache(LRUCache):
+    def __init__(self, capacity: int) -> None:
+        super().__init__(capacity)
+        self.weight = 0
+
+    def put(self, key: str, size: int) -> list[str]:
+        dropped = []
+        if key in self.node_of:
+            self.drop(self.node_of[key])
+        if size > self.capacity:
+            return dropped  # it would push out everybody, and still not fit
+        while self.weight + size > self.capacity:
+            dropped.append(self.ring.prev.key)
+            self.drop(self.ring.prev)
+        self.node_of[key] = node = Node(key, size)
+        self.link_first(node)
+        self.weight += size
+        return dropped
+
+    def drop(self, node: Node) -> None:
+        self.unlink(node)
+        del self.node_of[node.key]
+        self.weight -= node.value
+
+
+class TellingCache(LRUCache):  # 2. first tidy up, and then tell
+    def __init__(self, capacity: int, tell) -> None:
+        super().__init__(capacity)
+        self.tell = tell
+
+    def put(self, key: str, value: int) -> None:
+        oldest = self.ring.prev
+        super().put(key, value)
+        if oldest is not self.ring and oldest.key not in self.node_of:
+            self.tell(self, oldest.key, oldest.value)
+
+
+class Remembered:  # 3. the key holds all the arguments
+    def __init__(self, function, capacity: int = 128) -> None:
+        self.function = function
+        self.cache = LRUCache(capacity)
+        self.runs = 0
+
+    def __call__(self, *args, **named):
+        key = (args, tuple(sorted(named.items())))
+        if key not in self.cache.node_of:
+            self.runs += 1
+            self.cache.put(key, self.function(*args, **named))
+        return self.cache.get(key)
+
+
+class ClockCache:  # 4. reading only sets a mark
+    def __init__(self, capacity: int) -> None:
+        self.capacity = capacity
+        self.entries: list[list] = []  # [key, value, used]
+        self.place: dict[str, int] = {}
+        self.hand = 0
+
+    def get(self, key: str) -> int | None:
+        if key not in self.place:
+            return None
+        entry = self.entries[self.place[key]]
+        entry[2] = True
+        return entry[1]
+
+    def put(self, key: str, value: int) -> None:
+        if key in self.place:
+            self.entries[self.place[key]][1:] = [value, True]
+        elif len(self.entries) < self.capacity:
+            self.place[key] = len(self.entries)
+            self.entries.append([key, value, False])
+        else:
+            while self.entries[self.hand][2]:
+                # a second chance, but no third
+                self.entries[self.hand][2] = False
+                self.hand = (self.hand + 1) % self.capacity
+            del self.place[self.entries[self.hand][0]]
+            self.place[key] = self.hand
+            self.entries[self.hand] = [key, value, False]
+            self.hand = (self.hand + 1) % self.capacity
+
+
+class EndingCache(LRUCache):  # 6. the value is a pair: (end, value)
+    def read(self, key: str, now: int) -> int | None:
+        node = self.node_of.get(key)
+        if node is None:
+            return None
+        end, value = node.value
+        if now >= end:
+            # out with it, so that it takes no room from others
+            self.unlink(node)
+            del self.node_of[key]
+            return None
+        self.get(key)  # it counts as used
+        return value
+
+
+def hits(cache, items: int = 10_000, requests: int = 200_000) -> float:
+    """The requests of `hit_rate`, for any cache."""
+    found, seed = 0, 1
+    for _ in range(requests):
+        seed = seed * 48271 % 2147483647
+        item = str(int(items ** (seed / 2147483647)))
+        if cache.get(item) is None:
+            cache.put(item, 1)
+        else:
+            found += 1
+    return found / requests
+
+
+if __name__ == "__main__":
+    heavy = WeightCache(10)
+    for key, size in (("a", 4), ("b", 5), ("c", 3), ("d", 9)):
+        print(key, "drops", heavy.put(key, size), end=", ")
+    print()
+
+    def owner(cache: LRUCache, key: str, value: int) -> None:
+        print("out:", key, "and inside:", cache.keys())
+
+    telling = TellingCache(2, owner)
+    for key in "abc":
+        telling.put(key, 1)
+
+    add = Remembered(lambda a, b: a + b)
+    print(add(2, 3), add(2, 3), add(3, 2), "runs:", add.runs)
+
+    clock = ClockCache(3)
+    for key in "ABC":
+        clock.put(key, 1)
+    for key in "ABC":
+        clock.get(key)
+    clock.put("D", 1)
+    print(sorted(clock.place))
+    print("clock", hits(ClockCache(1000)), "lru", hits(LRUCache(1000)))
+
+    ending = EndingCache(2)
+    ending.put("a", (10, 1))
+    ending.put("b", (100, 2))
+    print(ending.read("a", 20), end=" ")
+    ending.put("c", (100, 3))
+    print(ending.read("b", 20), ending.read("c", 20))
+```
+
+Exercise 5 needs a second map, of the pages that are being built right now. The first request does not find the page in the cache, and not in this map either. So it writes itself in there and begins to build. The other 999 find the note and wait. When the page is ready, the first one puts it into the cache, wakes up everybody who is waiting, and takes out the note. **It must take out the note even if building the page has failed.** Otherwise, nobody will ever try again.
+
 </details>

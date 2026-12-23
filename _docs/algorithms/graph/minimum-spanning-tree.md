@@ -4,7 +4,7 @@ description: Connect everything with as little cable as possible. Two greedy met
 level: Intermediate
 time: 40 min
 prereqs:
-  - /algorithms/techniques/greedy/
+  - /algorithms/greedy/from-zero/
   - /data-structures/misc/union-find/
   - /data-structures/trees/heaps/
 next:
@@ -40,7 +40,9 @@ Divide the villages into two groups, in any way you like. For example, A, B and 
 
 At least one of them has to be built. Otherwise, the two sides would not be connected. And which one? **The shortest: B–D.**
 
-Suppose somebody has a finished plan without B–D. In their plan, too, there is some cable that crosses the border, for example C–D. Take it out, and put in B–D. Everything is still connected, and the plan has become 3 km shorter. So a plan without B–D cannot be the best one.
+Suppose somebody has a finished plan without B–D. **Put B–D in as well.** Before that, there was a way from B to D already, since everybody is connected. Now there is a second one, so there is a circle: from B over the new cable to D, and back on the old way.
+
+This circle crosses the border on the new cable. It has to come back, so it crosses the border a second time, on an old cable, for example C–D. Take that one out. In a circle, any one cable can be left out, so everything is still connected. And the plan has become 3 km shorter. So a plan without B–D cannot be the best one.
 
 > For every border, the shortest road that crosses it belongs to the best solution.
 
@@ -72,7 +74,7 @@ How do you find out quickly whether two villages are connected already? With [un
 Begin with A. The border runs between *inside* and *outside*. At first, only A is inside. Then, again and again: take the shortest road that leads outside. Its other end is now inside, too.
 
 ```text
-    A → C 2,   C → B 1,   B → D 5,   D → E 2,   E → F 3,   F → G 1,   G → H 2
+A → C 2   C → B 1   B → D 5   D → E 2   E → F 3   F → G 1   G → H 2
 ```
 
 You need a [heap](/data-structures/trees/heaps/) for *the shortest one that leads outside*. The program is almost the same as [Dijkstra's](/algorithms/graph/dijkstra/). Only one thing is different, and it is important: here the length of the **road** counts, and there the length of the **entire way** from the start.
@@ -98,7 +100,7 @@ If several roads have the same length, there may be several best trees. They all
 1. Run it with **Shortest road first (Kruskal)**. Which road is the first one to be left out, and why?
 2. Choose **Grow from one place (Prim)**. Before each step, look for the shortest road that leads outside.
 3. Set **Start, for Prim** to H. Does the total change? Do the roads change?
-4. Cover the numbers of the roads in the final tree. Which is the longest one in it, and what is separated if you take it away?
+4. Look at the finished tree. Which is the longest road in it, and what is separated if you take it away?
 
 ## Operations and their cost
 
@@ -111,7 +113,7 @@ If several roads have the same length, there may be several best trees. They all
 | Prim with a heap | `O(m log m)` | `O(m)` |
 | Prim without a heap | `O(n²)` | `O(n)` |
 
-With a million roads, the largest part is sorting, and takes about a second. If you have 5,000 points in the plane, and each one could be connected to each other one, there are 12 million roads. Then Prim without a heap is the best choice. It does not have to store the roads at all.
+With a million roads, the largest part is sorting, and takes about a second. If you have 5,000 points in the plane, and each one could be connected to each other one, there are 12 million roads. Then Prim without a heap is the best choice: for each point outside, remember only its shortest road to the inside. In each step, look through all of these, take the smallest, and then check whether the new point offers the others a shorter road. It does not have to store the roads at all.
 
 ## Build it by hand
 
@@ -209,6 +211,9 @@ This is a short version of [union-find](/data-structures/misc/union-find/). `joi
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+Road = tuple[int, str, str]  # length first, so that they can be sorted
+
+
 def shortest_first(places: str, roads: list[Road]) -> list[Road]:
     """Takes the shortest road, unless both ends are connected already (Kruskal)."""
     groups = Groups(places)
@@ -219,6 +224,8 @@ def shortest_first(places: str, roads: list[Road]) -> list[Road]:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Road = (u32, char, char); // length first, so that they can be sorted
+
 /// Takes the shortest road, unless both ends are connected already (Kruskal).
 fn shortest_first(places: &str, roads: &[Road]) -> Vec<Road> {
     let mut groups = Groups::new(places);
@@ -233,6 +240,15 @@ fn shortest_first(places: &str, roads: &[Road]) -> Vec<Road> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Road struct {
+	length int
+	a, b   string
+}
+
+func shorter(x, y Road) int {
+	return cmp.Or(cmp.Compare(x.length, y.length), cmp.Compare(x.a, y.a), cmp.Compare(x.b, y.b))
+}
+
 // shortestFirst takes the shortest road, unless both ends are connected already (Kruskal).
 func shortestFirst(places string, roads []Road) (chosen []Road) {
 	groups := NewGroups(places)
@@ -256,6 +272,9 @@ Three lines. The work is done by sorting and by the groups.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import heapq
+
+
 def grow(places: str, roads: list[Road]) -> list[Road]:
     """Begins at one place, and always takes the shortest road that leads outside (Prim)."""
     roads_at: dict[str, list[Road]] = {place: [] for place in places}
@@ -300,12 +319,29 @@ fn grow(places: &str, roads: &[Road]) -> Vec<Road> {
     }
     chosen
 }
+
+fn total(roads: &[Road]) -> u32 {
+    roads.iter().map(|road| road.0).sum()
+}
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Outward is a heap of roads, with the shortest one on top.
+type Outward []Road
+
+func (h Outward) Len() int           { return len(h) }
+func (h Outward) Less(i, j int) bool { return shorter(h[i], h[j]) < 0 }
+func (h Outward) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *Outward) Push(x any)        { *h = append(*h, x.(Road)) }
+func (h *Outward) Pop() any {
+	last := (*h)[len(*h)-1]
+	*h = (*h)[:len(*h)-1]
+	return last
+}
+
 // grow begins at one place, and always takes the shortest road that leads outside (Prim).
 func grow(places string, roads []Road) (chosen []Road) {
 	roadsAt := map[string][]Road{}
@@ -329,12 +365,21 @@ func grow(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
+
+func total(roads []Road) (sum int) {
+	for _, road := range roads {
+		sum += road.length
+	}
+	return sum
+}
 ```
 
 </div>
 </div>
 
 As with Dijkstra, there are old entries in the heap: roads that led outside when they were put in, but do not do so any more. They are thrown away.
+
+**Not everybody can be reached?** With `n` places, there must be `n − 1` roads at the end. If there are fewer, it is not possible to connect all of them. Neither of the two methods notices this by itself. Imagine two islands, A–B and C–D, without a bridge. Then `shortest_first` returns two roads, one on each island. And `grow` returns only one, since it never leaves the first island. So count the roads before you use the result.
 
 ### Check it
 
@@ -715,7 +760,6 @@ func (g Groups) Join(a, b string) bool {
 	return a != b
 }
 
-
 // shortestFirst takes the shortest road, unless both ends are connected already (Kruskal).
 func shortestFirst(places string, roads []Road) (chosen []Road) {
 	groups := NewGroups(places)
@@ -726,7 +770,6 @@ func shortestFirst(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
-
 
 // Outward is a heap of roads, with the shortest one on top.
 type Outward []Road
@@ -764,7 +807,6 @@ func grow(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
-
 
 func total(roads []Road) (sum int) {
 	for _, road := range roads {
@@ -823,7 +865,9 @@ In Python, `networkx.minimum_spanning_tree` and `scipy.sparse.csgraph.minimum_sp
 
 *You have points on a map, for example the homes of customers. Divide them into three groups, so that the groups lie as far apart as possible.*
 
-Kruskal always joins the two groups that are nearest to each other. If you **stop earlier**, when three are left, you have your answer. The next cable would have been the shortest one between two groups. So it is precisely the distance between them, and it is as large as it can be.
+Kruskal always joins the two groups that are nearest to each other. If you **stop earlier**, when three are left, you have your answer. The next cable would have been the shortest one between two groups. So it is precisely the distance between them.
+
+Can another division into three groups do better? No. It would have to separate two homes that are in the same group here. Those two are connected by cables that are already laid, so the division cuts at least one of them. Then the two ends of this cable lie in different groups, and it is at most as long as our distance.
 
 {% raw %}
 <div class="code-tabs">
@@ -1215,6 +1259,18 @@ Two wells and three pipes. This trick with the additional place helps with many 
 | All roads have the same length | Any spanning tree, e.g. from breadth-first search | They all have the same total. |
 | One tour that visits everybody | The travelling salesman | Much harder. The tree gives a first approximation. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "connect all of them, as cheaply as possible" | Only the total counts. |
+| "divide them into three groups, far apart from each other" | Build the tree, and stop early. |
+| "the largest single step should be small" | The way in the tree does that for each pair. |
+
+**Change one sentence.** "The cables *together* should be as short as possible." This tree. "*Each* house should have a short way to the centre." That is [Dijkstra](/algorithms/graph/dijkstra/), and it needs more cable.
+
+**The question that decides.** Who pays, the one who *builds* or the one who *travels*? If it is the builder, it is this tree.
+
 ## Check yourself
 
 <details class="check">
@@ -1244,12 +1300,14 @@ Two wells and three pipes. This trick with the additional place helps with many 
 
 ## Practice
 
-1. **Points in the plane.** Connect all of them, with the distance `|x₁ − x₂| + |y₁ − y₂|`.
-2. **As expensive as possible.** Find the spanning tree with the *largest* total.
-3. **Some cables exist already.** What is the cheapest way to add the rest?
-4. **When was everybody connected?** You have a list of friendships with dates. From which day on did everybody know everybody, over others?
-5. **The quietest way.** Every street has a noise level. Find a way from A to H on which the loudest street is as quiet as possible.
-6. **Which roads are irreplaceable?** Which ones are in *every* best tree?
+The expected results are in brackets. “The map” is the one of this page, with the eight villages.
+
+1. **Points in the plane.** Connect all of them, with the distance `|x₁ − x₂| + |y₁ − y₂|`. (For the points 0,0 and 3,1 and 1,4 and 6,5 and 2,2: 15)
+2. **As expensive as possible.** Find the spanning tree with the *largest* total. (On the map: 49 km)
+3. **Some cables exist already.** What is the cheapest way to add the rest? (On the map, the cables C–D and E–H exist. Five more are needed, with 8 km altogether.)
+4. **When was everybody connected?** You have a list of friendships with dates. From which day on did everybody know everybody, over others? (With A–B on day 5, C–D on day 2, A–C on day 9, B–D on day 7 and A–D on day 12: from day 7 on)
+5. **The quietest way.** Every street has a noise level. Find a way from A to H on which the loudest street is as quiet as possible. (Take the lengths on the map as noise levels: A C B D E F G H, and the loudest one has 5.)
+6. **Which roads are irreplaceable?** Which ones are in *every* best tree? (On the map, all seven of the tree. If A–B is only 2 km long as well, there are six, since then A–C can be replaced.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1259,4 +1317,95 @@ Two wells and three pipes. This trick with the additional place helps with many 
 <p><strong>4.</strong> Go through them by date, and count the groups. Stop at 1.</p>
 <p><strong>5.</strong> The way in the best tree. Or Kruskal, until A and H are in the same group.</p>
 <p><strong>6.</strong> Leave out one road, and calculate the total without it. If it gets larger, or if it no longer works, the road is irreplaceable.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. Prim, no heap
+def points_in_the_plane(points: list[tuple[int, int]]) -> int:
+    far = dict.fromkeys(points, float("inf"))
+    far[points[0]] = 0
+    total = 0
+    while far:
+        here = min(far, key=far.get)  # the point outside that is nearest
+        total += far.pop(here)
+        for there in far:
+            away = abs(here[0] - there[0]) + abs(here[1] - there[1])
+            far[there] = min(far[there], away)
+    return total
+
+
+def longest_first(places: str, roads: list[Road]) -> int:  # 2.
+    groups = Groups(places)
+    longest = sorted(roads, reverse=True)
+    return sum(length for length, a, b in longest if groups.join(a, b))
+
+
+def add_the_rest(places: str, roads: list[Road], exist: list[str]):  # 3.
+    groups = Groups(places)  # what exists is joined first, and costs nothing
+    for a, b in exist:
+        groups.join(a, b)
+    return [road for road in sorted(roads) if groups.join(road[1], road[2])]
+
+
+def all_connected(names: str, friendships: list[Road]) -> int | None:  # 4.
+    groups, left = Groups(names), len(names)
+    for day, a, b in sorted(friendships):
+        left -= groups.join(a, b)  # True counts as 1
+        if left == 1:
+            return day
+    return None
+
+
+def quietest(places: str, roads: list[Road], start: str, goal: str):  # 5.
+    streets: dict[str, list[tuple[str, int]]] = {place: [] for place in places}
+    for noise, a, b in shortest_first(places, roads):
+        streets[a].append((b, noise))
+        streets[b].append((a, noise))
+    waiting = [(start, start, 0)]
+    while waiting:  # there is only one way in a tree, so any search finds it
+        here, way, loudest = waiting.pop()
+        if here == goal:
+            return way, loudest
+        for there, noise in streets[here]:
+            if there not in way:
+                waiting.append((there, way + there, max(loudest, noise)))
+    return None
+
+
+def irreplaceable(places: str, roads: list[Road]) -> list[str]:  # 6.
+    best = shortest_first(places, roads)
+    total, out = sum(length for length, _, _ in best), []
+    for road in best:  # all others can be left out anyway
+        others = [other for other in roads if other != road]
+        without = shortest_first(places, others)
+        if len(without) < len(best) or sum(r[0] for r in without) > total:
+            out.append(road[1] + road[2])
+    return sorted(out)
+
+
+def read(text: str) -> list[Road]:
+    return [(int(road[2:]), road[0], road[1]) for road in text.split()]
+
+
+if __name__ == "__main__":
+    text = "AB4 AC2 BC1 BD5 CD8 CE10 DE2 DF6 EF3 DG7 FG1 FH5 EH9 GH2"
+    places, roads = "ABCDEFGH", read(text)
+    print(points_in_the_plane([(0, 0), (3, 1), (1, 4), (6, 5), (2, 2)]))
+    print(longest_first(places, roads))
+    rest = add_the_rest(places, roads, ["CD", "EH"])
+    print(sum(length for length, _, _ in rest), rest)
+    print(all_connected("ABCD", read("AB5 CD2 AC9 BD7 AD12")))
+    print(quietest(places, roads, "A", "H"))
+    print(irreplaceable(places, roads))
+    print(irreplaceable(places, read(text.replace("AB4", "AB2"))))
+```
+
+Exercise 2 needs no new argument. In Step 2, swap “shortest” and “longest”, and every sentence is still true. For exercise 5: if there were a quieter way, one of its streets would cross the gap where the loudest cable of the tree lies. That street would be quieter than the cable, so the tree would have taken it.
+
 </details>

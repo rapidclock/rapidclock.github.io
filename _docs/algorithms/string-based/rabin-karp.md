@@ -76,7 +76,7 @@ That would also be easy to carry on: subtract the old letter, add the new one. B
 - **"The hash is equal, so the text is equal."** Without the comparison, the program is wrong once in a while, and nobody will ever be able to repeat it.
 - **"Subtracting is easy with remainders."** `8 − 3 · 5` is less than zero. In Python, `%` still gives the right remainder. In Rust and Go it does not. Add `q` before you take the remainder.
 - **"It is a method for finding one word."** Your library is quicker at that. This one shines with *many* words or *unknown* passages.
-- **"Any `q` will do."** An even one is terrible: with 256 as the base, only the last letters would count. Take a large prime number.
+- **"Any `q` will do."** A power of two is terrible: with 256 as the base, only the last letters would count. Take a large prime number.
 - **"Nobody will attack this."** If strangers know your base and your `q`, they can build texts in which everything is a false alarm. Choose the base at random when the program starts.
 
 ## Try it yourself
@@ -110,6 +110,9 @@ The worst case does not need an attacker. If you look for `aaa` in `aaaa…`, ev
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+BASE, Q = 256, 1_000_000_007
+
+
 def windows(items: bytes | list[int], length: int, base: int = BASE, q: int = Q) -> list[int]:
     """The number of each window of this length, from left to right."""
     if length > len(items):
@@ -129,6 +132,9 @@ def windows(items: bytes | list[int], length: int, base: int = BASE, q: int = Q)
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+const BASE: u64 = 256;
+const Q: u64 = 1_000_000_007;
+
 /// The number of each window of this length, from left to right.
 fn windows(items: &[u8], length: usize, base: u64, q: u64) -> Vec<u64> {
     if length > items.len() {
@@ -155,6 +161,8 @@ fn windows(items: &[u8], length: usize, base: u64, q: u64) -> Vec<u64> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+const base, q = 256, 1_000_000_007
+
 // windows gives the number of each window of this length, from left to right.
 func windows(items []byte, length, base, q int) (numbers []int) {
 	if length > len(items) {
@@ -180,7 +188,7 @@ func windows(items []byte, length, base, q int) (numbers []int) {
 </div>
 </div>
 
-`first` is what the front item is worth: the base multiplied with itself, as often as there are places behind it. In Rust and Go, look for the comment about zero.
+`first` is what the front item is worth: the base multiplied with itself, as often as there are places behind it. (In Python, `pow` with a third number keeps only the remainder at each step. That is much quicker than calculating the huge number first.) In Rust and Go, look for the comment about zero.
 
 This version collects all numbers in a list, because that is easier to use. For a very long text, hand them out one by one.
 
@@ -352,8 +360,7 @@ println!(
     "abra at: {}",
     show(found.iter().map(usize::to_string).collect())
 );
-for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"])
-{
+for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"]) {
     println!("{start} {word}");
 }
 
@@ -426,15 +433,15 @@ The first line has two sevens, just as Step 4 said. The first one is at position
 
 **Break it on purpose.**
 
-**Break 1: trust the number.** Leave out the comparison, and use a small `q`.
+**Break 1: trust the number.** In `find_all`, leave out the comparison of the letters, and set `Q` to 7.
 
 ```text
 abra at: 0 3 4 5 7
 ```
 
-Three of these places are not `abra`. With the large `q`, you would never notice in testing. It would happen some day, to one user.
+Three of these places are not `abra`. With 13 in place of 7, there happens to be no false alarm in this word, and everything looks right. With the large `q`, you would never notice in testing. It would happen some day, to one user.
 
-**Break 2: choose 256 as `q`.**
+**Break 2: choose 256 as `q`.** Leave out the comparison here, too. (With it, the result would still be right, but nearly every second letter would be compared for nothing.)
 
 ```text
 abra at: 0 2 4 7
@@ -583,8 +590,7 @@ fn main() {
         "abra at: {}",
         show(found.iter().map(usize::to_string).collect())
     );
-    for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"])
-    {
+    for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"]) {
         println!("{start} {word}");
     }
 
@@ -640,7 +646,6 @@ func windows(items []byte, length, base, q int) (numbers []int) {
 	return numbers
 }
 
-
 func findAll(text, word []byte) (found []int) {
 	wanted := windows(word, len(word), base, q)[0]
 	for start, number := range windows(text, len(word), base, q) {
@@ -650,7 +655,6 @@ func findAll(text, word []byte) (found []int) {
 	}
 	return found
 }
-
 
 type Match struct {
 	start int
@@ -674,7 +678,6 @@ func findAny(text string, words ...string) (found []Match) {
 	}
 	return found
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -1164,6 +1167,20 @@ This is how backup programs such as `restic` and `borg` store a hundred versions
 | Whole files compared | An ordinary hash, such as SHA-256 | Nothing has to be carried on. |
 | Similar, but not equal | [Edit distance](/algorithms/string-based/distance-metrics/) | Counts the differences. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "something occurs twice", and nobody says what | You only know how long it is. |
+| "10,000 codes with 12 letters each" | One number for each window, and one look in a hash table. |
+| "only a small part of the file has changed" | Cut where the content says so, and compare the pieces. |
+
+**Change one sentence.** "Does *this* sentence occur in the book?" Your library. "Is there *any* passage of 50 letters that occurs in both books?" Nobody can tell you what to look for, and that is Rabin-Karp.
+
+**The question that decides.** Do I know *what* I am looking for, or only *how long* it is?
+
+**You have met this before.** "Is it a turned copy?" was an exercise on [KMP](/algorithms/string-based/kmp/) as well. For a single word, both are right, and your library is shorter than either of them.
+
 ## Check yourself
 
 <details class="check">
@@ -1193,19 +1210,147 @@ This is how backup programs such as `restic` and `borg` store a hundred versions
 
 ## Practice
 
-1. **Repeated genes.** Find all pieces of 10 letters that occur more than once in a string of `A`, `C`, `G` and `T`.
-2. **The longest repetition** within a single text.
-3. **Is it a turned copy?** Is `cdeab` a rotation of `abcde`?
-4. **Palindromes.** Give each window a second number, read from right to left. How do you carry that one on?
-5. **Smallest and largest.** Change `cut_by_content` so that no piece is shorter than 64 or longer than 1,024 bytes.
-6. **Find a small picture** in a large one, both as tables of numbers.
+The expected results are in brackets.
+
+1. **Repeated genes.** Find all pieces of 10 letters that occur more than once in a string of `A`, `C`, `G` and `T`. (In `ACGTACGTTAGGACGTACGTTACC`, there is one: `ACGTACGTTA`.)
+2. **The longest repetition** within a single text. (In “she sells sea shells by the sea”: “ells ”, with the space. In `banana`: `ana`. The two places may overlap.)
+3. **Is it a turned copy?** Is `cdeab` a rotation of `abcde`? And `cdeba`? (Yes. No)
+4. **Palindromes.** Find all windows of 5 letters that read the same in both directions, with a second number for each window, read from right to left. (In `madamlevelradar`, they begin at 0, 5 and 10.)
+5. **Smallest and largest.** Change `cut_by_content` so that no piece is shorter than 64 or longer than 1,024 bytes. (With the data from the worked problem: 311 pieces, and only 1 of them is new.)
+6. **Find a small picture** in a large one, both as tables of numbers. (In the rows `1 2 3 4`, `5 6 7 8` and `9 1 6 7`, the picture `6 7` above `1 6` begins in row 1, column 1. Counting begins at 0.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> A set for "seen once", and a set for "seen twice". With four letters you can use base 4 and no remainder at all: 10 letters fit into 20 bits.</p>
 <p><strong>2.</strong> Like the common passage, with a binary search on the length, but with only one text.</p>
 <p><strong>3.</strong> Look for it in <code>abcdeabcde</code>.</p>
-<p><strong>4.</strong> Subtract the front letter, divide by the base, and add the new letter times <code>first</code>. Dividing is the difficult part. It is easier to work out the numbers of the text and of the reversed text separately.</p>
+<p><strong>4.</strong> Work out the numbers of the text, and separately those of the reversed text. The window that begins at <code>start</code> is found in the reversed list at the same distance from the end.</p>
 <p><strong>5.</strong> Do not check for a cut before 64, and always cut at 1,024.</p>
 <p><strong>6.</strong> First a number for each row window, and then carry on a number over these numbers, column by column.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def repeated(gene: str, length: int = 10) -> list[str]:  # 1. base 4, exactly
+    digits = ["ACGT".index(letter) for letter in gene]
+    seen, twice = set(), {}
+    for start, number in enumerate(windows(digits, length, 4, 4**length)):
+        if number in seen:  # no two pieces share a number, so nothing to check
+            twice[number] = gene[start : start + length]
+        seen.add(number)
+    return list(twice.values())
+
+
+def longest_repetition(text: str) -> str:  # 2. try a length, and halve
+    data = text.encode()
+
+    def twice(length: int) -> bytes | None:
+        places: dict[int, list[int]] = {}
+        for start, number in enumerate(windows(data, length)):
+            piece = data[start : start + length]
+            for other in places.setdefault(number, []):
+                if data[other : other + length] == piece:
+                    return piece
+            places[number].append(start)
+        return None
+
+    best, low, high = b"", 0, len(data) - 1
+    while low < high:
+        middle = (low + high + 1) // 2
+        if piece := twice(middle):
+            low, best = middle, piece
+        else:
+            high = middle - 1
+    return best.decode()
+
+
+def turned(a: str, b: str) -> bool:  # 3. twice in a row, it is in there
+    return len(a) == len(b) and bool(find_all((b + b).encode(), a.encode()))
+
+
+def palindromes(text: str, length: int) -> list[int]:  # 4.
+    def same(piece: str) -> bool:
+        return piece == piece[::-1]
+
+    forwards = windows(text.encode(), length)
+    backwards = windows(text[::-1].encode(), length)[::-1]
+    return [
+        start
+        for start, (a, b) in enumerate(zip(forwards, backwards))
+        if a == b and same(text[start : start + length])
+    ]
+
+
+def find_picture(large: list[list[int]], small: list[list[int]]):  # 6.
+    height, width = len(small), len(small[0])
+
+    def numbers(picture: list[list[int]]) -> list[list[int]]:
+        rows = [windows(row, width) for row in picture]  # along each row
+        columns = [list(column) for column in zip(*rows)]
+        return [windows(column, height, 257) for column in columns]  # and down
+
+    wanted = numbers(small)[0][0]
+    return [
+        (y, x)
+        for x, column in enumerate(numbers(large))
+        for y, number in enumerate(column)
+        if number == wanted
+        and [row[x : x + width] for row in large[y : y + height]] == small
+    ]
+
+
+if __name__ == "__main__":
+    print(repeated("ACGTACGTTAGGACGTACGTTACC"))
+    for text in ("she sells sea shells by the sea", "banana"):
+        print(repr(longest_repetition(text)), end=" ")
+    print()
+    print(turned("cdeab", "abcde"), turned("cdeba", "abcde"))
+    print(palindromes("madamlevelradar", 5))
+    large = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 1, 6, 7]]
+    print(find_picture(large, [[6, 7], [1, 6]]))
+```
+
+This goes below the program from [Back up only what has changed](#back-up-only-what-has-changed), in place of its last part.
+
+```python
+# Goes below the program from "Back up only what has changed".
+SMALLEST, LARGEST = 64, 1024
+
+
+def cut_between(data: bytes) -> list[bytes]:  # 5.
+    first = pow(BASE, WINDOW - 1, Q)
+    pieces, start, number = [], 0, 0
+    for i, byte in enumerate(data):
+        if i >= WINDOW:
+            number -= data[i - WINDOW] * first
+        number = (number * BASE + byte) % Q
+        length = i + 1 - start
+        if length < SMALLEST:
+            continue  # the number is carried on, but nothing is cut here
+        if number % AVERAGE == 0 or length == LARGEST:
+            pieces.append(data[start : i + 1])
+            start = i + 1
+    return pieces + [data[start:]]
+
+
+if __name__ == "__main__":
+    x, yesterday = 1, bytearray()
+    for _ in range(100_000):
+        x = x * 48271 % 2147483647
+        yesterday.append(x // 1024 % 26 + 97)
+    today = b"one more line\n" + yesterday
+    old, new = cut_between(bytes(yesterday)), cut_between(today)
+    print(new_pieces(old, new))
+    print(min(map(len, new[:-1])), max(map(len, new)))
+```
+
+In exercise 1, `4 ** 10` is larger than every number a window can have. So nothing is ever cut off by the remainder, and equal numbers mean equal pieces.
+
+In exercise 2, why may one halve? If a piece of 20 letters occurs twice, then its first 19 letters do as well. So all lengths up to the answer work, and none above it.
+
 </details>

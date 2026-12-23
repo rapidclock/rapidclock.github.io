@@ -30,6 +30,9 @@ jobs:
       - name: Network simulator checks
         run: node scripts/check_net.mjs
 
+      - name: Rules and judges of the greedy workshops
+        run: node scripts/check_break_games.mjs
+
       - name: Practice network script
         run: bash -n assets/labs/netlab.sh && shellcheck -S warning assets/labs/netlab.sh
 
@@ -64,6 +67,18 @@ jobs:
 
   jekyll-build:
     runs-on: ubuntu-latest
+    env:
+      # What to check on links to other sites. Used by both tries below.
+      OTHER_SITES: >-
+        --no-progress
+        --root-dir ${{ github.workspace }}/_site
+        --exclude-file .lycheeignore
+        --scheme https
+        --scheme http
+        --max-retries 3
+        --accept 200,206,403,429,500..=599
+        --accept-timeouts
+        "_site/**/*.html"
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -93,16 +108,23 @@ jobs:
       # that no longer resolves). A 403, a 5xx or a timeout means the other site
       # is turning away the checker or is down for now. That says nothing about
       # the link, so it does not fail the build.
+      #
+      # lychee does not retry a connection that was never made. So a host that is
+      # out of reach for a few seconds would fail the build as well. That is why
+      # a failure gets a second try after a minute, and only that one counts.
       - name: Link check (other sites)
+        id: other-sites
+        continue-on-error: true
         uses: lycheeverse/lychee-action@v2
         with:
-          args: >-
-            --no-progress
-            --root-dir ${{ github.workspace }}/_site
-            --exclude-file .lycheeignore
-            --scheme https
-            --scheme http
-            --max-retries 3
-            --accept 200,206,403,429,500..=599
-            --accept-timeouts
-            "_site/**/*.html"
+          args: ${{ env.OTHER_SITES }}
+
+      - name: Wait a minute before the second try
+        if: steps.other-sites.outcome == 'failure'
+        run: sleep 60
+
+      - name: Link check (other sites, second try)
+        if: steps.other-sites.outcome == 'failure'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: ${{ env.OTHER_SITES }}
