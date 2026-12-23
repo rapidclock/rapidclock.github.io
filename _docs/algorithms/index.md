@@ -2,7 +2,11 @@
 title: Algorithms
 layout: section
 permalink: /algorithms/
-description: Reusable techniques for whole families of problems. Every page traces the algorithm on input you choose, then covers where it is used and when a different approach wins.
+description: Ways of solving whole families of problems. Each page builds one idea from nothing, in Python, Rust and Go, shows why it is right, and tells you when to leave it alone.
 ---
 
-Most interview and production problems are variations on a small number of patterns. Learn to recognize the pattern first; the code follows from it.
+The order below is a path. It begins with searching and sorting, where you meet the most important idea of all: use what you know about the data, and most of the work disappears. Then come lists, on which one clever pass replaces two loops inside each other. The techniques are for problems that nobody has named yet. Trees and graphs show how to explore things that branch, and strings close the track.
+
+Each page works the same way. First a problem, then the idea in small steps, with an example that you can run yourself. Then you build it by hand, and break it on purpose. Mistakes that you have made once deliberately are easier to recognise later. At the end there are worked problems and exercises with hints.
+
+If a page speaks of a heap, a hash table or union-find, and you do not know it yet, the link leads to the [data structures](/data-structures/). The two tracks belong together.

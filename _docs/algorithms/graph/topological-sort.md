@@ -1,92 +1,468 @@
 ---
 title: Topological Sort
-description: Put tasks in an order that respects every "this before that" rule. Two linear-time methods, Kahn's in-degree counting and depth-first finish order, and how both detect impossible, circular rules.
+description: Some things have to come before others. Find an order that respects all rules, or prove that there is none and show who is to blame.
 level: Intermediate
-time: 16 min
+time: 40 min
 prereqs:
   - /algorithms/graph/traversals-bfs-dfs/
-  - /data-structures/graphs/
 next:
-  - /algorithms/graph/dijkstra/
-  - /data-structures/misc/union-find/
+  - /algorithms/graph/strongly-connected-components/
+  - /algorithms/techniques/dynamic-programming/
 ---
 
 ## The problem
 
-Some tasks have to happen before others. Shorts before trousers, trousers before shoes, socks before shoes. A library has to be compiled before the program that uses it. A course has prerequisites. A database migration that adds a column must run before the one that fills it.
+You are getting dressed. Socks go on before shoes, and trousers before shoes as well. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
 
-Given a pile of these "A before B" rules, you want a single sequence that breaks none of them. That sequence is a **topological order**, and finding one is a topological sort. It's also how you find out that the rules are impossible: if A must come before B and B before A, no order exists, and you want to know which rules are to blame.
+```text
+    shorts → pants, shoes        pants → shoes, belt        tie  → jacket
+    socks  → shoes               shirt → belt, tie          belt → jacket
+```
+
+You know this without thinking. But now replace the clothes with 3,000 packages of an operating system, each of which needs others. Or with the tasks of a building site, or the cells of a spreadsheet. **In which order** can you deal with them, so that everything that is needed is always there already?
+
+And what if somebody adds the rule *jacket before shirt*? Then there is no order at all. A good program does not hang there. It says why.
 
 ## Building the idea
 
-### Step 1: Rules are arrows
+### Step 1: Draw it as a graph
 
-Draw each task as a node and each rule "A before B" as an arrow from A to B. A topological order is a list of the nodes in which **every arrow points forward**.
+Each task is a node. Each rule *A before B* is an arrow from A to B. We are looking for a list in which **all arrows point from left to right**.
 
-Such an order exists exactly when the graph has no cycle. A directed graph without cycles is called a **DAG** (directed acyclic graph), and DAGs show up wherever there are dependencies.
+Usually, there is not just one. The watch could stand anywhere.
 
-### Step 2: Something must be able to go first
+### Step 2: Who can go first?
 
-In a DAG, at least one node has no arrows coming into it (otherwise you could walk backwards along arrows forever, which means going round a cycle). Those nodes depend on nothing, so any of them can go first.
+Whoever has **no arrow coming in**. Nothing is missing for them.
 
-The number of arrows coming into a node is its **in-degree**. "Ready to go" means in-degree 0.
+Is there always someone like that? Suppose there were not. Then from every node, you could go back along an arrow, to something that it needs. And from there again, and again. But there are only finitely many nodes. At some point you would be somewhere for the second time, and that is a circle. So: **no circle, then there is always a first one**.
 
-### Step 3: Place it, then update the rest (Kahn's algorithm)
+### Step 3: Take it away, and look again
 
-Arthur Kahn's 1962 method turns Step 2 into a loop:
+If the shorts are on, that rule is dealt with. Cross out the shorts and all arrows that begin there. What is left is a smaller problem of the same kind. And again, somebody can go first.
 
-<div class="steps" markdown="1">
+You do not have to cross anything out for real. It is enough to **count** for each node how many are still missing:
 
-1. Count every node's in-degree. Put every node with in-degree 0 in a queue.
-2. Take a node from the queue and append it to the output.
-3. For each arrow leaving it, lower the target's in-degree by one. Anything that reaches 0 has nothing left blocking it, so add it to the queue.
-4. Repeat until the queue is empty.
+```text
+    shorts 0   socks 0   shirt 0   watch 0
+    pants 1    tie 1     shoes 3   belt 2   jacket 2
+```
 
-</div>
+If the shorts are on, pants goes from 1 to 0 and shoes from 3 to 2. Whoever reaches 0 is ready, and joins the queue. This is **Kahn's method**.
 
-If every node made it into the output, that's your order. If some didn't, those nodes are all waiting on each other: they're in or behind a cycle. Kahn's algorithm reports cycles at no extra cost.
+### Step 4: If something is left over
 
-### Step 4: Or let depth-first search do it
+At the end, count. Has everybody had a turn? Then the list is right. If somebody is missing, their number never got to 0. They are waiting for each other, or for somebody who is waiting. There is a circle, and there is no order.
 
-[Depth-first search][bfs-dfs] gives a second method. When DFS finishes a node, it has already finished everything reachable from it, which is everything that has to come *after* it. So if you list nodes in the order they finish, every arrow points backwards. Reverse the list and every arrow points forward.
+So the check costs nothing. But do not forget it.
 
-DFS also finds cycles: mark each node "in progress" while its call is running. Meeting an in-progress node along an arrow means you've walked in a circle back into your own call chain.
+### Step 5: The other way: from behind
 
-### Step 5: There are usually many valid orders
+There is a second method, with [depth-first search](/algorithms/graph/traversals-bfs-dfs/). Go into a node, and from there along all arrows, as deep as possible. **When you leave a node, everything that has to come after it has been left already.** So write down the node when leaving, and it stands *behind* all its successors. At the end, turn the list round.
 
-In the dressing example, socks, shorts, shirt and watch can go in any order among themselves. Both methods pick one, depending on the order they look at nodes. If you need a particular one, for example alphabetical among ready tasks, use a [priority queue][heap] instead of a plain queue in Kahn's algorithm.
+In a tree, that is called post-order. It is three lines longer than a normal search.
 
-Kahn's algorithm can also answer "what can run at the same time?" Process the queue in waves: everything ready now forms one wave, everything that becomes ready because of it forms the next. Each wave's tasks can run in parallel, and the number of waves is the shortest possible schedule length if every task takes one step.
+With it, you also find **the circle itself**. During the search, you are on a path. If an arrow leads to somebody who is **on this path**, you have gone round. If it leads to somebody who is finished, everything is fine. You need both pieces of information, "on the path" and "finished", and not only "seen".
 
-### Step 6: The order is a tool, not just an answer
+## What people get wrong
 
-Once nodes are in topological order, you can process each node after everything it depends on. That makes many graph problems that are hard in general easy on a DAG: the longest path (the critical path of a project), shortest paths even with negative costs, and counting the number of distinct paths, all in one pass.
+- **"Topological sorting is sorting."** Nothing is compared here. Most pairs have no order at all, such as watch and tie. A normal sorting function with "A before B" as the comparison gives nonsense.
+- **"There is one right result."** There can be many. So do not test for a certain list. Test whether each rule is kept.
+- **"If I get to a node for the second time, it is a circle."** Two paths can lead to the same node, as from shorts to shoes, directly and over the pants. It is only a circle if the node is on the *current* path.
+- **"I can write down the node when I arrive."** That is wrong as soon as there are two paths. See Break 2.
+- **"A circle is an error in my program."** It is an error in the data, and people want to know *which* circle.
 
 ## Try it yourself
 
 {% include viz.html type="topo-sort" %}
 
-Worth trying:
-
-1. Run **Kahn's algorithm** and watch the in-degree under each item tick down as its prerequisites are placed.
-2. Switch to **Depth-first search**. The numbers show finishing order; the final order is those reversed. It's a different valid order from Kahn's.
-3. Choose **With a cycle**, where someone added "jacket before shirt". Kahn's queue runs dry with four items left. DFS walks into a node that's still in progress and reports the loop.
+1. Run it with **Kahn's algorithm (count incoming edges)**. Before each step, say who is ready.
+2. Choose **With a cycle**. Which numbers never get to 0?
+3. Choose **Depth-first search (finish times)** and **Getting dressed**. In which order are they finished, and in which order is the result?
 
 ## Operations and their cost
 
-`V` nodes and `E` arrows, stored as an adjacency list:
+`n` tasks, `m` rules.
 
-| Method | Time | Extra space | Finds a cycle? |
-| --- | --- | --- | --- |
-| Kahn's (queue of ready nodes) | `O(V + E)` | `O(V)` | Yes, as leftover nodes |
-| Kahn's with a priority queue | `O((V + E) log V)` | `O(V)` | Yes |
-| DFS finish order | `O(V + E)` | `O(V)`, plus recursion depth | Yes, as a back edge, with the exact loop |
+| | Time | Memory |
+| --- | --- | --- |
+| Count (Kahn) | `O(n + m)` | `O(n)` |
+| From behind (DFS) | `O(n + m)` | `O(n)` |
+| Is there a circle? | `O(n + m)`, with either | `O(n)` |
+| Always the first one in the alphabet | `O(m + n log n)`, with a heap instead of the queue | `O(n)` |
+| Check a finished list | `O(n + m)` | `O(n)` |
 
-Both visit every node and every arrow once.
+## Build it by hand
+
+### Build 1: Count
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def in_order(graph: Graph) -> list[str] | None:
+    """Always take one for which nothing is missing. None if there is a circle."""
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = deque(name for name in graph if missing[name] == 0)
+    order = []
+    while ready:
+        name = ready.popleft()
+        order.append(name)
+        for then in graph[name]:
+            missing[then] -= 1
+            if missing[then] == 0:
+                ready.append(then)
+    return order if len(order) == len(graph) else None
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Always take one for which nothing is missing. None if there is a circle.
+fn in_order(graph: &Graph) -> Option<Vec<usize>> {
+    let mut missing = vec![0; graph.names.len()];
+    for &then in graph.next.iter().flatten() {
+        missing[then] += 1;
+    }
+    let mut ready: VecDeque<usize> =
+        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
+    let mut order = Vec::new();
+    while let Some(i) = ready.pop_front() {
+        order.push(i);
+        for &then in &graph.next[i] {
+            missing[then] -= 1;
+            if missing[then] == 0 {
+                ready.push_back(then);
+            }
+        }
+    }
+    (order.len() == graph.names.len()).then_some(order)
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// inOrder always takes one for which nothing is missing. nil if there is a circle.
+func inOrder(graph Graph) (order []string) {
+	missing := map[string]int{}
+	for _, nexts := range graph.next {
+		for _, then := range nexts {
+			missing[then]++
+		}
+	}
+	for _, name := range graph.names {
+		if missing[name] == 0 {
+			order = append(order, name)
+		}
+	}
+	for turn := 0; turn < len(order); turn++ { // the rest of the list is the queue
+		for _, then := range graph.next[order[turn]] {
+			missing[then]--
+			if missing[then] == 0 {
+				order = append(order, then)
+			}
+		}
+	}
+	if len(order) < len(graph.names) {
+		return nil
+	}
+	return order
+}
+```
+
+</div>
+</div>
+
+### Build 2: From behind
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def in_order_from_behind(graph: Graph) -> list[str]:
+    """Whoever is finished has everything that comes later behind them already."""
+    finished: list[str] = []
+    seen = set()
+
+    def visit(name: str) -> None:
+        seen.add(name)
+        for then in graph[name]:
+            if then not in seen:
+                visit(then)
+        finished.append(name)  # everything that has to come later is in the list
+
+    for name in graph:
+        if name not in seen:
+            visit(name)
+    return finished[::-1]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Whoever is finished has everything that comes later behind them already.
+fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
+    fn visit(
+        graph: &Graph,
+        i: usize,
+        seen: &mut HashSet<usize>,
+        finished: &mut Vec<usize>,
+    ) {
+        if seen.insert(i) {
+            for &then in &graph.next[i] {
+                visit(graph, then, seen, finished);
+            }
+            finished.push(i); // everything that has to come later is in the list
+        }
+    }
+    let (mut seen, mut finished) = (HashSet::new(), Vec::new());
+    for i in 0..graph.names.len() {
+        visit(graph, i, &mut seen, &mut finished);
+    }
+    finished.reverse();
+    finished
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// inOrderFromBehind: whoever is finished has everything that comes later behind them already.
+func inOrderFromBehind(graph Graph) (finished []string) {
+	seen := map[string]bool{}
+	var visit func(name string)
+	visit = func(name string) {
+		if seen[name] {
+			return
+		}
+		seen[name] = true
+		for _, then := range graph.next[name] {
+			visit(then)
+		}
+		finished = append(finished, name) // everything that has to come later is in the list
+	}
+	for _, name := range graph.names {
+		visit(name)
+	}
+	slices.Reverse(finished)
+	return finished
+}
+```
+
+</div>
+</div>
+
+### Build 3: Who is to blame?
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def find_circle(graph: Graph) -> list[str] | None:
+    """If there is no order, who is to blame?"""
+    path: list[str] = []  # on which we are right now
+    done = set()  # nothing wrong from here on
+
+    def visit(name: str) -> list[str] | None:
+        if name in path:
+            return path[path.index(name) :] + [name]
+        if name not in done:
+            path.append(name)
+            for then in graph[name]:
+                if circle := visit(then):
+                    return circle
+            path.pop()
+            done.add(name)
+        return None
+
+    return next((circle for name in graph if (circle := visit(name))), None)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// If there is no order, who is to blame?
+fn find_circle(graph: &Graph) -> Option<Vec<usize>> {
+    // path: on which we are right now. done: nothing wrong from here on
+    fn visit(
+        graph: &Graph,
+        i: usize,
+        path: &mut Vec<usize>,
+        done: &mut HashSet<usize>,
+    ) -> Option<Vec<usize>> {
+        if let Some(start) = path.iter().position(|&p| p == i) {
+            return Some([&path[start..], &[i]].concat());
+        }
+        if !done.contains(&i) {
+            path.push(i);
+            for &then in &graph.next[i] {
+                if let Some(circle) = visit(graph, then, path, done) {
+                    return Some(circle);
+                }
+            }
+            path.pop();
+            done.insert(i);
+        }
+        None
+    }
+    let (mut path, mut done) = (Vec::new(), HashSet::new());
+    (0..graph.names.len()).find_map(|i| visit(graph, i, &mut path, &mut done))
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// findCircle: if there is no order, who is to blame?
+func findCircle(graph Graph) []string {
+	var path []string         // on which we are right now
+	done := map[string]bool{} // nothing wrong from here on
+	var visit func(name string) []string
+	visit = func(name string) []string {
+		if start := slices.Index(path, name); start >= 0 {
+			return append(slices.Clone(path[start:]), name)
+		}
+		if !done[name] {
+			path = append(path, name)
+			for _, then := range graph.next[name] {
+				if circle := visit(then); circle != nil {
+					return circle
+				}
+			}
+			path = path[:len(path)-1]
+			done[name] = true
+		}
+		return nil
+	}
+	for _, name := range graph.names {
+		if circle := visit(name); circle != nil {
+			return circle
+		}
+	}
+	return nil
+}
+```
+
+</div>
+</div>
+
+`path` holds the way that has led here. If the name is already on it, everything from there on is the circle. `done` makes sure that nobody is searched twice. Without it, the program would still be right, but could become extremely slow.
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+clothes = "shorts socks shirt pants tie shoes belt watch jacket"
+rules = "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt "
+rules += "shirt>belt shirt>tie tie>jacket belt>jacket"
+graph = graph_of(clothes, rules)
+print("what is ready first:", *in_order(graph))
+print("from behind:", *in_order_from_behind(graph))
+for order in (in_order(graph), in_order_from_behind(graph)):
+    for rule in rules.split():
+        first, then = rule.split(">")
+        assert order.index(first) < order.index(then)
+assert find_circle(graph) is None
+tangled = graph_of(clothes, rules + " jacket>shirt")
+print("with jacket before shirt:", in_order(tangled) or "no order")
+print("because of:", *find_circle(tangled))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let clothes = "shorts socks shirt pants tie shoes belt watch jacket";
+let rules = "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt \
+             shirt>belt shirt>tie tie>jacket belt>jacket";
+let graph = Graph::new(clothes, rules);
+let (ready, behind) = (in_order(&graph).unwrap(), in_order_from_behind(&graph));
+println!("what is ready first: {}", graph.show(&ready));
+println!("from behind: {}", graph.show(&behind));
+for order in [ready, behind] {
+    let place = |i: usize| order.iter().position(|&other| other == i);
+    assert!((0..9).all(|i| graph.next[i].iter().all(|&then| place(i) < place(then))));
+}
+assert!(find_circle(&graph).is_none());
+let tangled = Graph::new(clothes, &format!("{rules} jacket>shirt"));
+assert!(in_order(&tangled).is_none());
+println!("with jacket before shirt: no order");
+println!(
+    "because of: {}",
+    tangled.show(&find_circle(&tangled).unwrap())
+);
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+clothes := "shorts socks shirt pants tie shoes belt watch jacket"
+rules := "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt " +
+	"shirt>belt shirt>tie tie>jacket belt>jacket"
+graph := NewGraph(clothes, rules)
+fmt.Println("what is ready first:", strings.Join(inOrder(graph), " "))
+fmt.Println("from behind:", strings.Join(inOrderFromBehind(graph), " "))
+for _, order := range [][]string{inOrder(graph), inOrderFromBehind(graph)} {
+	for _, rule := range strings.Fields(rules) {
+		first, then, _ := strings.Cut(rule, ">")
+		if slices.Index(order, first) > slices.Index(order, then) {
+			panic("wrong order")
+		}
+	}
+}
+tangled := NewGraph(clothes, rules+" jacket>shirt")
+if inOrder(tangled) == nil && findCircle(graph) == nil {
+	fmt.Println("with jacket before shirt: no order")
+}
+fmt.Println("because of:", strings.Join(findCircle(tangled), " "))
+```
+
+</div>
+</div>
+
+```text
+what is ready first: shorts socks shirt watch pants tie shoes belt jacket
+from behind: watch shirt tie socks shorts pants belt jacket shoes
+with jacket before shirt: no order
+because of: belt jacket shirt belt
+```
+
+The two methods give different lists, and both are right. That is why the test goes through all the rules, and does not compare the lists.
+
+**Break it on purpose.**
+
+**Break 1: take the one that came last.**
+
+```text
+what is ready first: watch shirt tie socks shorts pants belt jacket shoes
+```
+
+That was a trap: nothing is broken. The list is a different one, and all rules are kept. Whoever is ready stays ready, so it does not matter who of them goes first. The queue is only a habit here.
+
+**Break 2: write down the node on arrival.**
+
+```text
+from behind: shorts pants shoes belt jacket socks shirt tie watch
+```
+
+Shorts, pants, shoes, belt, jacket: so far, everything looks good. But then come the socks, and the shoes are on already. On arrival, you do not know yet who else will want to go before you.
+
+**Break 3: forget the last check.** If `in_order` always returns `order`, the tangled clothes give a list with only five things: shorts, socks, watch, pants and shoes. No error, no warning. The shirt is missing, and somebody goes out without it. Many real bugs look like this one.
 
 ## Implementation
-
-The dressing rules from the visual, sorted three ways (Kahn's, DFS, and parallel waves), then the same rules plus "jacket before shirt" to show both kinds of cycle report.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -94,223 +470,214 @@ The dressing rules from the visual, sorted three ways (Kahn's, DFS, and parallel
 ```python
 from collections import deque
 
-ITEMS = ["shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"]
-RULES = [("shorts", "pants"), ("shorts", "shoes"), ("socks", "shoes"),
-         ("pants", "shoes"), ("pants", "belt"), ("shirt", "belt"),
-         ("shirt", "tie"), ("tie", "jacket"), ("belt", "jacket")]
+Graph = dict[str, list[str]]  # what has to be done before what
 
 
-def build(items, rules):
-    graph = {n: [] for n in items}  # every item, even ones with no rules
-    for before, after in rules:
-        graph[before].append(after)
+def graph_of(names: str, rules: str) -> Graph:
+    graph: Graph = {name: [] for name in names.split()}
+    for rule in rules.split():
+        first, then = rule.split(">")
+        graph[first].append(then)
     return graph
 
 
-def in_degrees(graph):
-    indeg = {n: 0 for n in graph}
-    for u in graph:
-        for v in graph[u]:
-            indeg[v] += 1
-    return indeg
-
-
-def kahn(graph):
-    """Returns (order, stuck). stuck is non-empty when there's a cycle."""
-    indeg = in_degrees(graph)
-    queue = deque(n for n in graph if indeg[n] == 0)
+def in_order(graph: Graph) -> list[str] | None:
+    """Always take one for which nothing is missing. None if there is a circle."""
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = deque(name for name in graph if missing[name] == 0)
     order = []
-    while queue:
-        u = queue.popleft()
-        order.append(u)
-        for v in graph[u]:
-            indeg[v] -= 1
-            if indeg[v] == 0:
-                queue.append(v)
-    return order, [n for n in graph if indeg[n] > 0]
+    while ready:
+        name = ready.popleft()
+        order.append(name)
+        for then in graph[name]:
+            missing[then] -= 1
+            if missing[then] == 0:
+                ready.append(then)
+    return order if len(order) == len(graph) else None
 
 
-def waves(graph):
-    """Groups of tasks that can run at the same time."""
-    indeg = in_degrees(graph)
-    wave = [n for n in graph if indeg[n] == 0]
-    out = []
-    while wave:
-        out.append(wave)
-        nxt = []
-        for u in wave:
-            for v in graph[u]:
-                indeg[v] -= 1
-                if indeg[v] == 0:
-                    nxt.append(v)
-        wave = nxt
-    return out
+def in_order_from_behind(graph: Graph) -> list[str]:
+    """Whoever is finished has everything that comes later behind them already."""
+    finished: list[str] = []
+    seen = set()
 
+    def visit(name: str) -> None:
+        seen.add(name)
+        for then in graph[name]:
+            if then not in seen:
+                visit(then)
+        finished.append(name)  # everything that has to come later is in the list
 
-def dfs_order(graph):
-    """Reverse finishing order. Raises ValueError naming a cycle."""
-    state, finished, stack = {}, [], []   # state: 1 in progress, 2 done
-
-    def visit(u):
-        state[u] = 1
-        stack.append(u)
-        for v in graph[u]:
-            if state.get(v) == 1:
-                loop = stack[stack.index(v):] + [v]
-                raise ValueError("cycle: " + " -> ".join(loop))
-            if v not in state:
-                visit(v)
-        state[u] = 2
-        stack.pop()
-        finished.append(u)
-
-    for u in graph:
-        if u not in state:
-            visit(u)
+    for name in graph:
+        if name not in seen:
+            visit(name)
     return finished[::-1]
 
 
-def main():
-    graph = build(ITEMS, RULES)
-    print("kahn: ", " ".join(kahn(graph)[0]))
-    print("dfs:  ", " ".join(dfs_order(graph)))
-    print("waves:", " | ".join(" ".join(w) for w in waves(graph)))
+def find_circle(graph: Graph) -> list[str] | None:
+    """If there is no order, who is to blame?"""
+    path: list[str] = []  # on which we are right now
+    done = set()  # nothing wrong from here on
 
-    bad = build(ITEMS, RULES + [("jacket", "shirt")])
-    order, stuck = kahn(bad)
-    print(f"placed {len(order)} of {len(ITEMS)}, stuck:", " ".join(stuck))
-    try:
-        dfs_order(bad)
-    except ValueError as e:
-        print(e)
+    def visit(name: str) -> list[str] | None:
+        if name in path:
+            return path[path.index(name) :] + [name]
+        if name not in done:
+            path.append(name)
+            for then in graph[name]:
+                if circle := visit(then):
+                    return circle
+            path.pop()
+            done.add(name)
+        return None
+
+    return next((circle for name in graph if (circle := visit(name))), None)
 
 
 if __name__ == "__main__":
-    main()
+    clothes = "shorts socks shirt pants tie shoes belt watch jacket"
+    rules = "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt "
+    rules += "shirt>belt shirt>tie tie>jacket belt>jacket"
+    graph = graph_of(clothes, rules)
+    print("what is ready first:", *in_order(graph))
+    print("from behind:", *in_order_from_behind(graph))
+    for order in (in_order(graph), in_order_from_behind(graph)):
+        for rule in rules.split():
+            first, then = rule.split(">")
+            assert order.index(first) < order.index(then)
+    assert find_circle(graph) is None
+    tangled = graph_of(clothes, rules + " jacket>shirt")
+    print("with jacket before shirt:", in_order(tangled) or "no order")
+    print("because of:", *find_circle(tangled))
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashSet, VecDeque};
 
-const ITEMS: [&str; 9] = ["shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"];
-const RULES: [(&str, &str); 9] = [
-    ("shorts", "pants"), ("shorts", "shoes"), ("socks", "shoes"),
-    ("pants", "shoes"), ("pants", "belt"), ("shirt", "belt"),
-    ("shirt", "tie"), ("tie", "jacket"), ("belt", "jacket"),
-];
-
-/// Nodes are indexes into ITEMS; graph[u] lists the nodes that come after u.
-fn build(rules: &[(&str, &str)]) -> Vec<Vec<usize>> {
-    let id: HashMap<&str, usize> = ITEMS.iter().enumerate().map(|(i, &n)| (n, i)).collect();
-    let mut graph = vec![Vec::new(); ITEMS.len()];
-    for (before, after) in rules {
-        graph[id[before]].push(id[after]);
-    }
-    graph
+/// What has to be done before what. Each name with the places of those that come later.
+struct Graph {
+    names: Vec<&'static str>,
+    next: Vec<Vec<usize>>,
 }
 
-fn in_degrees(graph: &[Vec<usize>]) -> Vec<usize> {
-    let mut indeg = vec![0; graph.len()];
-    for vs in graph {
-        for &v in vs {
-            indeg[v] += 1;
+impl Graph {
+    fn new(names: &'static str, rules: &str) -> Self {
+        let names: Vec<&str> = names.split(' ').collect();
+        let place = |name: &str| names.iter().position(|n| *n == name).unwrap();
+        let mut next = vec![Vec::new(); names.len()];
+        for (first, then) in rules.split(' ').filter_map(|rule| rule.split_once('>')) {
+            next[place(first)].push(place(then));
         }
+        Graph { names, next }
     }
-    indeg
+
+    fn show(&self, order: &[usize]) -> String {
+        order
+            .iter()
+            .map(|&i| self.names[i])
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
 }
 
-/// Returns (order, stuck). stuck is non-empty when there's a cycle.
-fn kahn(graph: &[Vec<usize>]) -> (Vec<usize>, Vec<usize>) {
-    let mut indeg = in_degrees(graph);
-    let mut queue: VecDeque<usize> = (0..graph.len()).filter(|&n| indeg[n] == 0).collect();
+/// Always take one for which nothing is missing. None if there is a circle.
+fn in_order(graph: &Graph) -> Option<Vec<usize>> {
+    let mut missing = vec![0; graph.names.len()];
+    for &then in graph.next.iter().flatten() {
+        missing[then] += 1;
+    }
+    let mut ready: VecDeque<usize> =
+        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
     let mut order = Vec::new();
-    while let Some(u) = queue.pop_front() {
-        order.push(u);
-        for &v in &graph[u] {
-            indeg[v] -= 1;
-            if indeg[v] == 0 {
-                queue.push_back(v);
+    while let Some(i) = ready.pop_front() {
+        order.push(i);
+        for &then in &graph.next[i] {
+            missing[then] -= 1;
+            if missing[then] == 0 {
+                ready.push_back(then);
             }
         }
     }
-    let stuck = (0..graph.len()).filter(|&n| indeg[n] > 0).collect();
-    (order, stuck)
+    (order.len() == graph.names.len()).then_some(order)
 }
 
-/// Groups of tasks that can run at the same time.
-fn waves(graph: &[Vec<usize>]) -> Vec<Vec<usize>> {
-    let mut indeg = in_degrees(graph);
-    let mut wave: Vec<usize> = (0..graph.len()).filter(|&n| indeg[n] == 0).collect();
-    let mut out = Vec::new();
-    while !wave.is_empty() {
-        let mut next = Vec::new();
-        for &u in &wave {
-            for &v in &graph[u] {
-                indeg[v] -= 1;
-                if indeg[v] == 0 {
-                    next.push(v);
-                }
+/// Whoever is finished has everything that comes later behind them already.
+fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
+    fn visit(
+        graph: &Graph,
+        i: usize,
+        seen: &mut HashSet<usize>,
+        finished: &mut Vec<usize>,
+    ) {
+        if seen.insert(i) {
+            for &then in &graph.next[i] {
+                visit(graph, then, seen, finished);
             }
+            finished.push(i); // everything that has to come later is in the list
         }
-        out.push(std::mem::replace(&mut wave, next));
     }
-    out
-}
-
-/// Reverse finishing order, or the cycle that makes ordering impossible.
-fn dfs_order(graph: &[Vec<usize>]) -> Result<Vec<usize>, Vec<usize>> {
-    // state: 0 unvisited, 1 in progress, 2 done
-    fn visit(u: usize, g: &[Vec<usize>], state: &mut [u8], stack: &mut Vec<usize>, finished: &mut Vec<usize>) -> Result<(), Vec<usize>> {
-        state[u] = 1;
-        stack.push(u);
-        for &v in &g[u] {
-            if state[v] == 1 {
-                let start = stack.iter().position(|&x| x == v).unwrap();
-                let mut cycle = stack[start..].to_vec();
-                cycle.push(v);
-                return Err(cycle);
-            }
-            if state[v] == 0 {
-                visit(v, g, state, stack, finished)?;
-            }
-        }
-        state[u] = 2;
-        stack.pop();
-        finished.push(u);
-        Ok(())
-    }
-    let (mut state, mut stack, mut finished) = (vec![0u8; graph.len()], Vec::new(), Vec::new());
-    for u in 0..graph.len() {
-        if state[u] == 0 {
-            visit(u, graph, &mut state, &mut stack, &mut finished)?;
-        }
+    let (mut seen, mut finished) = (HashSet::new(), Vec::new());
+    for i in 0..graph.names.len() {
+        visit(graph, i, &mut seen, &mut finished);
     }
     finished.reverse();
-    Ok(finished)
+    finished
 }
 
-fn names(ids: &[usize]) -> String {
-    ids.iter().map(|&i| ITEMS[i]).collect::<Vec<_>>().join(" ")
+/// If there is no order, who is to blame?
+fn find_circle(graph: &Graph) -> Option<Vec<usize>> {
+    // path: on which we are right now. done: nothing wrong from here on
+    fn visit(
+        graph: &Graph,
+        i: usize,
+        path: &mut Vec<usize>,
+        done: &mut HashSet<usize>,
+    ) -> Option<Vec<usize>> {
+        if let Some(start) = path.iter().position(|&p| p == i) {
+            return Some([&path[start..], &[i]].concat());
+        }
+        if !done.contains(&i) {
+            path.push(i);
+            for &then in &graph.next[i] {
+                if let Some(circle) = visit(graph, then, path, done) {
+                    return Some(circle);
+                }
+            }
+            path.pop();
+            done.insert(i);
+        }
+        None
+    }
+    let (mut path, mut done) = (Vec::new(), HashSet::new());
+    (0..graph.names.len()).find_map(|i| visit(graph, i, &mut path, &mut done))
 }
 
 fn main() {
-    let graph = build(&RULES);
-    println!("kahn:  {}", names(&kahn(&graph).0));
-    println!("dfs:   {}", names(&dfs_order(&graph).unwrap()));
-    let w: Vec<String> = waves(&graph).iter().map(|w| names(w)).collect();
-    println!("waves: {}", w.join(" | "));
-
-    let mut rules = RULES.to_vec();
-    rules.push(("jacket", "shirt"));
-    let bad = build(&rules);
-    let (order, stuck) = kahn(&bad);
-    println!("placed {} of {}, stuck: {}", order.len(), ITEMS.len(), names(&stuck));
-    if let Err(cycle) = dfs_order(&bad) {
-        println!("cycle: {}", names(&cycle).replace(' ', " -> "));
+    let clothes = "shorts socks shirt pants tie shoes belt watch jacket";
+    let rules = "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt \
+                 shirt>belt shirt>tie tie>jacket belt>jacket";
+    let graph = Graph::new(clothes, rules);
+    let (ready, behind) = (in_order(&graph).unwrap(), in_order_from_behind(&graph));
+    println!("what is ready first: {}", graph.show(&ready));
+    println!("from behind: {}", graph.show(&behind));
+    for order in [ready, behind] {
+        let place = |i: usize| order.iter().position(|&other| other == i);
+        assert!((0..9).all(|i| graph.next[i].iter().all(|&then| place(i) < place(then))));
     }
+    assert!(find_circle(&graph).is_none());
+    let tangled = Graph::new(clothes, &format!("{rules} jacket>shirt"));
+    assert!(in_order(&tangled).is_none());
+    println!("with jacket before shirt: no order");
+    println!(
+        "because of: {}",
+        tangled.show(&find_circle(&tangled).unwrap())
+    );
 }
 ```
 
@@ -322,152 +689,534 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
-var items = []string{"shorts", "socks", "shirt", "pants", "tie", "shoes", "belt", "watch", "jacket"}
-var rules = [][2]string{
-	{"shorts", "pants"}, {"shorts", "shoes"}, {"socks", "shoes"},
-	{"pants", "shoes"}, {"pants", "belt"}, {"shirt", "belt"},
-	{"shirt", "tie"}, {"tie", "jacket"}, {"belt", "jacket"},
-}
-
-// Graph lists, for each item, the items that must come after it.
+// Graph says what has to be done before what.
 type Graph struct {
-	nodes []string
+	names []string
 	next  map[string][]string
 }
 
-func Build(nodes []string, rules [][2]string) Graph {
-	g := Graph{nodes: nodes, next: map[string][]string{}}
-	for _, r := range rules {
-		g.next[r[0]] = append(g.next[r[0]], r[1])
+func NewGraph(names, rules string) Graph {
+	graph := Graph{strings.Fields(names), map[string][]string{}}
+	for _, rule := range strings.Fields(rules) {
+		first, then, _ := strings.Cut(rule, ">")
+		graph.next[first] = append(graph.next[first], then)
 	}
-	return g
+	return graph
 }
 
-func (g Graph) inDegrees() map[string]int {
-	indeg := map[string]int{}
-	for _, u := range g.nodes {
-		for _, v := range g.next[u] {
-			indeg[v]++
+// inOrder always takes one for which nothing is missing. nil if there is a circle.
+func inOrder(graph Graph) (order []string) {
+	missing := map[string]int{}
+	for _, nexts := range graph.next {
+		for _, then := range nexts {
+			missing[then]++
 		}
 	}
-	return indeg
-}
-
-// Kahn returns the order and the nodes left over (non-empty means a cycle).
-func (g Graph) Kahn() (order, stuck []string) {
-	indeg := g.inDegrees()
-	var queue []string
-	for _, n := range g.nodes {
-		if indeg[n] == 0 {
-			queue = append(queue, n)
+	for _, name := range graph.names {
+		if missing[name] == 0 {
+			order = append(order, name)
 		}
 	}
-	for len(queue) > 0 {
-		u := queue[0]
-		queue = queue[1:]
-		order = append(order, u)
-		for _, v := range g.next[u] {
-			indeg[v]--
-			if indeg[v] == 0 {
-				queue = append(queue, v)
+	for turn := 0; turn < len(order); turn++ { // the rest of the list is the queue
+		for _, then := range graph.next[order[turn]] {
+			missing[then]--
+			if missing[then] == 0 {
+				order = append(order, then)
 			}
 		}
 	}
-	for _, n := range g.nodes {
-		if indeg[n] > 0 {
-			stuck = append(stuck, n)
-		}
-	}
-	return order, stuck
-}
-
-// Waves groups tasks that can run at the same time.
-func (g Graph) Waves() [][]string {
-	indeg := g.inDegrees()
-	var wave []string
-	for _, n := range g.nodes {
-		if indeg[n] == 0 {
-			wave = append(wave, n)
-		}
-	}
-	var out [][]string
-	for len(wave) > 0 {
-		out = append(out, wave)
-		var next []string
-		for _, u := range wave {
-			for _, v := range g.next[u] {
-				indeg[v]--
-				if indeg[v] == 0 {
-					next = append(next, v)
-				}
-			}
-		}
-		wave = next
-	}
-	return out
-}
-
-// DFSOrder returns the reverse finishing order, or an error naming a cycle.
-func (g Graph) DFSOrder() ([]string, error) {
-	state := map[string]int{} // 1 in progress, 2 done
-	var finished, stack []string
-	var visit func(u string) error
-	visit = func(u string) error {
-		state[u] = 1
-		stack = append(stack, u)
-		for _, v := range g.next[u] {
-			if state[v] == 1 {
-				for i, s := range stack {
-					if s == v {
-						loop := append(append([]string{}, stack[i:]...), v)
-						return fmt.Errorf("cycle: %s", strings.Join(loop, " -> "))
-					}
-				}
-			}
-			if state[v] == 0 {
-				if err := visit(v); err != nil {
-					return err
-				}
-			}
-		}
-		state[u] = 2
-		stack = stack[:len(stack)-1]
-		finished = append(finished, u)
+	if len(order) < len(graph.names) {
 		return nil
 	}
-	for _, u := range g.nodes {
-		if state[u] == 0 {
-			if err := visit(u); err != nil {
-				return nil, err
+	return order
+}
+
+
+// inOrderFromBehind: whoever is finished has everything that comes later behind them already.
+func inOrderFromBehind(graph Graph) (finished []string) {
+	seen := map[string]bool{}
+	var visit func(name string)
+	visit = func(name string) {
+		if seen[name] {
+			return
+		}
+		seen[name] = true
+		for _, then := range graph.next[name] {
+			visit(then)
+		}
+		finished = append(finished, name) // everything that has to come later is in the list
+	}
+	for _, name := range graph.names {
+		visit(name)
+	}
+	slices.Reverse(finished)
+	return finished
+}
+
+
+// findCircle: if there is no order, who is to blame?
+func findCircle(graph Graph) []string {
+	var path []string         // on which we are right now
+	done := map[string]bool{} // nothing wrong from here on
+	var visit func(name string) []string
+	visit = func(name string) []string {
+		if start := slices.Index(path, name); start >= 0 {
+			return append(slices.Clone(path[start:]), name)
+		}
+		if !done[name] {
+			path = append(path, name)
+			for _, then := range graph.next[name] {
+				if circle := visit(then); circle != nil {
+					return circle
+				}
+			}
+			path = path[:len(path)-1]
+			done[name] = true
+		}
+		return nil
+	}
+	for _, name := range graph.names {
+		if circle := visit(name); circle != nil {
+			return circle
+		}
+	}
+	return nil
+}
+
+
+func main() {
+	clothes := "shorts socks shirt pants tie shoes belt watch jacket"
+	rules := "shorts>pants shorts>shoes socks>shoes pants>shoes pants>belt " +
+		"shirt>belt shirt>tie tie>jacket belt>jacket"
+	graph := NewGraph(clothes, rules)
+	fmt.Println("what is ready first:", strings.Join(inOrder(graph), " "))
+	fmt.Println("from behind:", strings.Join(inOrderFromBehind(graph), " "))
+	for _, order := range [][]string{inOrder(graph), inOrderFromBehind(graph)} {
+		for _, rule := range strings.Fields(rules) {
+			first, then, _ := strings.Cut(rule, ">")
+			if slices.Index(order, first) > slices.Index(order, then) {
+				panic("wrong order")
 			}
 		}
 	}
-	for i, j := 0, len(finished)-1; i < j; i, j = i+1, j-1 {
-		finished[i], finished[j] = finished[j], finished[i]
+	tangled := NewGraph(clothes, rules+" jacket>shirt")
+	if inOrder(tangled) == nil && findCircle(graph) == nil {
+		fmt.Println("with jacket before shirt: no order")
 	}
-	return finished, nil
+	fmt.Println("because of:", strings.Join(findCircle(tangled), " "))
+}
+```
+
+</div>
+</div>
+
+## In your standard library
+
+| | |
+| --- | --- |
+| Python | `graphlib.TopologicalSorter`, since 3.9. Note the direction: you give each task **what it needs**. With a circle, `CycleError` tells you which one. |
+| Rust | Nothing. `petgraph` has `toposort`. |
+| Go | Nothing. `gonum/graph/topo` has `Sort`. |
+
+Python's sorter can do more than give a list. With `get_ready()` and `done()`, you get everything that can be done **at the same time**. That is what a build tool with eight processors needs.
+
+On Linux and macOS, there is also a small program for it on the command line: `tsort`.
+
+## Put it to work
+
+### When is the house finished?
+
+*For each task on a building site, you know how many days it takes, and what has to be finished before. When can you move in at the earliest? And which tasks must not be late?*
+
+Go through the tasks in topological order. A task can begin when the **last** of its predecessors is finished. In this order, all of them have been calculated already. If you also remember which predecessor was the last, you can follow the chain backwards at the end.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from graphlib import TopologicalSorter
+
+# For each task: how many days it takes, and what has to be finished before
+TASKS = {
+    "plan": (3, []),
+    "walls": (10, ["plan"]),
+    "roof": (4, ["walls"]),
+    "cables": (5, ["walls"]),
+    "windows": (2, ["walls"]),
+    "paint": (3, ["cables", "windows"]),
+    "move in": (1, ["paint", "roof"]),
+}
+
+
+def schedule() -> tuple[dict[str, int], list[str]]:
+    """The first possible day on which each task is finished, and the chain that decides."""
+    ends: dict[str, int] = {}
+    waits_for: dict[str, str | None] = {}
+    for task in TopologicalSorter({task: before for task, (_, before) in TASKS.items()}).static_order():
+        days, before = TASKS[task]
+        last = max(before, key=lambda other: ends[other], default=None)
+        ends[task] = days + (ends[last] if last else 0)
+        waits_for[task] = last
+    task, chain = max(ends, key=lambda task: ends[task]), []
+    while task:
+        chain.append(task)
+        task = waits_for[task]
+    return ends, chain[::-1]
+
+
+if __name__ == "__main__":
+    ends, chain = schedule()
+    for task in TASKS:
+        print(f"{task}: day {ends[task] - TASKS[task][0]} to {ends[task]}")
+    print("no day may be lost with:", ", ".join(chain))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashMap;
+
+struct Task {
+    name: &'static str,
+    days: u32,
+    before: &'static [&'static str], // what has to be finished before
+}
+
+type Ends = HashMap<&'static str, (u32, Option<&'static str>)>;
+
+/// The first possible day on which it is finished, and for which task it had to wait.
+/// Asks for the others first, and writes down each answer: this is the order "from behind".
+fn end_of(name: &'static str, tasks: &[Task], ends: &mut Ends) -> u32 {
+    if let Some(known) = ends.get(name) {
+        return known.0;
+    }
+    let task = tasks.iter().find(|task| task.name == name).unwrap();
+    let mut wait = (0, None);
+    for &other in task.before {
+        let end = end_of(other, tasks, ends);
+        if end > wait.0 {
+            wait = (end, Some(other));
+        }
+    }
+    ends.insert(name, (wait.0 + task.days, wait.1));
+    wait.0 + task.days
+}
+
+fn main() {
+    let tasks = [
+        Task {
+            name: "plan",
+            days: 3,
+            before: &[],
+        },
+        Task {
+            name: "walls",
+            days: 10,
+            before: &["plan"],
+        },
+        Task {
+            name: "roof",
+            days: 4,
+            before: &["walls"],
+        },
+        Task {
+            name: "cables",
+            days: 5,
+            before: &["walls"],
+        },
+        Task {
+            name: "windows",
+            days: 2,
+            before: &["walls"],
+        },
+        Task {
+            name: "paint",
+            days: 3,
+            before: &["cables", "windows"],
+        },
+        Task {
+            name: "move in",
+            days: 1,
+            before: &["paint", "roof"],
+        },
+    ];
+    let mut ends = Ends::new();
+    for task in &tasks {
+        let end = end_of(task.name, &tasks, &mut ends);
+        println!("{}: day {} to {end}", task.name, end - task.days);
+    }
+    let last = tasks
+        .iter()
+        .map(|task| task.name)
+        .max_by_key(|name| ends[name].0);
+    let mut chain: Vec<&str> = std::iter::successors(last, |name| ends[name].1).collect();
+    chain.reverse();
+    println!("no day may be lost with: {}", chain.join(", "));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+type Task struct {
+	name   string
+	days   int
+	before []string // what has to be finished before
+}
+
+type End struct {
+	day      int
+	waitsFor string
+}
+
+// endOf: the first possible day on which it is finished, and for which task it had to wait.
+// It asks for the others first, and writes down each answer: this is the order "from behind".
+func endOf(name string, tasks []Task, ends map[string]End) int {
+	if end, known := ends[name]; known {
+		return end.day
+	}
+	task := tasks[slices.IndexFunc(tasks, func(t Task) bool { return t.name == name })]
+	var wait End
+	for _, other := range task.before {
+		if day := endOf(other, tasks, ends); day > wait.day {
+			wait = End{day, other}
+		}
+	}
+	ends[name] = End{wait.day + task.days, wait.waitsFor}
+	return ends[name].day
 }
 
 func main() {
-	g := Build(items, rules)
-	order, _ := g.Kahn()
-	fmt.Println("kahn: ", strings.Join(order, " "))
-	dfs, _ := g.DFSOrder()
-	fmt.Println("dfs:  ", strings.Join(dfs, " "))
-	var ws []string
-	for _, w := range g.Waves() {
-		ws = append(ws, strings.Join(w, " "))
+	tasks := []Task{
+		{"plan", 3, nil},
+		{"walls", 10, []string{"plan"}},
+		{"roof", 4, []string{"walls"}},
+		{"cables", 5, []string{"walls"}},
+		{"windows", 2, []string{"walls"}},
+		{"paint", 3, []string{"cables", "windows"}},
+		{"move in", 1, []string{"paint", "roof"}},
 	}
-	fmt.Println("waves:", strings.Join(ws, " | "))
+	ends, last := map[string]End{}, tasks[0].name
+	for _, task := range tasks {
+		day := endOf(task.name, tasks, ends)
+		fmt.Printf("%s: day %d to %d\n", task.name, day-task.days, day)
+		if day > ends[last].day {
+			last = task.name
+		}
+	}
+	var chain []string
+	for ; last != ""; last = ends[last].waitsFor {
+		chain = append(chain, last)
+	}
+	slices.Reverse(chain)
+	fmt.Println("no day may be lost with:", strings.Join(chain, ", "))
+}
+```
 
-	bad := Build(items, append(append([][2]string{}, rules...), [2]string{"jacket", "shirt"}))
-	order, stuck := bad.Kahn()
-	fmt.Printf("placed %d of %d, stuck: %s\n", len(order), len(items), strings.Join(stuck, " "))
-	if _, err := bad.DFSOrder(); err != nil {
-		fmt.Println(err)
+</div>
+</div>
+
+```text
+plan: day 0 to 3
+walls: day 3 to 13
+roof: day 13 to 17
+cables: day 13 to 18
+windows: day 13 to 15
+paint: day 18 to 21
+move in: day 21 to 22
+no day may be lost with: plan, walls, cables, paint, move in
+```
+
+The windows could take three days longer, and nothing would happen. If the cables take one day longer, you move in one day later. This chain is called the **critical path**. It is the *longest* path through the graph.
+
+In general graphs, longest paths are terribly hard to find. Without circles, it is a single pass, since each node only needs those before it. That is [dynamic programming](/algorithms/techniques/dynamic-programming/): the topological order is the order in which the table is filled in.
+
+### A spreadsheet
+
+*Cells contain numbers or formulas with other cells. Calculate all values.*
+
+`C1` needs `B2`, `B2` needs `B1`, and `B1` needs `A1` and `A2`. In whatever order the cells were typed in, they have to be calculated in the order of their needs.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from graphlib import CycleError, TopologicalSorter
+
+
+def compute(sheet: dict[str, str]) -> dict[str, int]:
+    """Each cell is a number, or something like "A1 + A2" or "B1 * 2"."""
+    needs = {cell: [word for word in formula.split() if word in sheet] for cell, formula in sheet.items()}
+    values: dict[str, int] = {}
+    for cell in TopologicalSorter(needs).static_order():
+        first, *rest = (values[word] if word in values else word for word in sheet[cell].split())
+        total = int(first)
+        if rest:
+            sign, second = rest[0], int(rest[1])
+            total = {"+": total + second, "-": total - second, "*": total * second}[sign]
+        values[cell] = total
+    return values
+
+
+if __name__ == "__main__":
+    sheet = {"C1": "B2 - A1", "B2": "B1 * 2", "B1": "A1 + A2", "A1": "5", "A2": "7"}
+    print(*(f"{cell} = {value}" for cell, value in sorted(compute(sheet).items())), sep=", ")
+    sheet["A1"] = "C1 + 1"
+    try:
+        compute(sheet)
+    except CycleError:
+        print("A1 = C1 + 1 is not possible: it would need itself")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::BTreeMap;
+
+type Sheet = BTreeMap<&'static str, &'static str>;
+
+#[derive(Clone, Copy)]
+enum State {
+    Busy, // still waiting for others
+    Value(i64),
+}
+
+/// Each cell is a number, or something like "A1 + A2" or "B1 * 2". None if it needs itself.
+fn value(
+    word: &'static str,
+    sheet: &Sheet,
+    known: &mut BTreeMap<&'static str, State>,
+) -> Option<i64> {
+    let Some(formula) = sheet.get(word) else {
+        return word.parse().ok();
+    };
+    match known.get(word) {
+        Some(State::Value(value)) => return Some(*value),
+        Some(State::Busy) => return None, // we came back to a cell that is waiting for us
+        None => known.insert(word, State::Busy),
+    };
+    let mut words = formula.split(' ');
+    let mut total = value(words.next()?, sheet, known)?;
+    if let (Some(sign), Some(second)) = (words.next(), words.next()) {
+        let second = value(second, sheet, known)?;
+        total = match sign {
+            "+" => total + second,
+            "-" => total - second,
+            _ => total * second,
+        };
+    }
+    known.insert(word, State::Value(total));
+    Some(total)
+}
+
+fn compute(sheet: &Sheet) -> Option<Vec<String>> {
+    let mut known = BTreeMap::new();
+    let cell =
+        |cell: &&'static str| Some(format!("{cell} = {}", value(cell, sheet, &mut known)?));
+    sheet.keys().map(cell).collect()
+}
+
+fn main() {
+    let mut sheet = Sheet::from([
+        ("C1", "B2 - A1"),
+        ("B2", "B1 * 2"),
+        ("B1", "A1 + A2"),
+        ("A1", "5"),
+        ("A2", "7"),
+    ]);
+    println!("{}", compute(&sheet).unwrap().join(", "));
+    sheet.insert("A1", "C1 + 1");
+    if compute(&sheet).is_none() {
+        println!("A1 = C1 + 1 is not possible: it would need itself");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+var errCircle = errors.New("it would need itself")
+
+type Sheet map[string]string
+
+// value: each cell is a number, or something like "A1 + A2" or "B1 * 2".
+func (sheet Sheet) value(word string, busy map[string]bool, known map[string]int) (int, error) {
+	formula, isCell := sheet[word]
+	if !isCell {
+		return strconv.Atoi(word)
+	}
+	if total, ok := known[word]; ok {
+		return total, nil
+	}
+	if busy[word] {
+		return 0, errCircle // we came back to a cell that is waiting for us
+	}
+	busy[word] = true
+	words := strings.Fields(formula)
+	total, err := sheet.value(words[0], busy, known)
+	if err == nil && len(words) == 3 {
+		var second int
+		second, err = sheet.value(words[2], busy, known)
+		switch words[1] {
+		case "+":
+			total += second
+		case "-":
+			total -= second
+		default:
+			total *= second
+		}
+	}
+	known[word] = total
+	return total, err
+}
+
+func (sheet Sheet) compute() (string, error) {
+	busy, known := map[string]bool{}, map[string]int{}
+	var out []string
+	for _, cell := range slices.Sorted(maps.Keys(sheet)) {
+		total, err := sheet.value(cell, busy, known)
+		if err != nil {
+			return "", err
+		}
+		out = append(out, fmt.Sprintf("%s = %d", cell, total))
+	}
+	return strings.Join(out, ", "), nil
+}
+
+func main() {
+	sheet := Sheet{"C1": "B2 - A1", "B2": "B1 * 2", "B1": "A1 + A2", "A1": "5", "A2": "7"}
+	values, _ := sheet.compute()
+	fmt.Println(values)
+	sheet["A1"] = "C1 + 1"
+	if _, err := sheet.compute(); err != nil {
+		fmt.Println("A1 = C1 + 1 is not possible:", err)
 	}
 }
 ```
@@ -475,96 +1224,101 @@ func main() {
 </div>
 </div>
 
-All three print:
-
 ```text
-kahn:  shorts socks shirt watch pants tie shoes belt jacket
-dfs:   watch shirt tie socks shorts pants belt jacket shoes
-waves: shorts socks shirt watch | pants tie | shoes belt | jacket
-placed 5 of 9, stuck: shirt tie belt jacket
-cycle: belt -> jacket -> shirt -> belt
+A1 = 5, A2 = 7, B1 = 12, B2 = 24, C1 = 19
+A1 = C1 + 1 is not possible: it would need itself
 ```
 
-The two methods give different orders, and both are correct: check any rule, and its first item comes earlier in both lists.
-
-### Mistakes that bite
-
-- **Getting the arrow direction backwards.** "A depends on B" means B comes first, so the arrow goes from B to A. Mixing up "depends on" and "comes before" produces a perfectly reversed order that looks plausible.
-- **Dropping items that have no rules.** The watch has no rules at all. If the graph is built only from the rules list, it never appears in the output. Add every item as a node first.
-- **Ignoring an incomplete result.** Kahn's algorithm doesn't throw on a cycle; it just returns fewer nodes. Always compare the output length with the number of nodes.
-- **Using a plain visited set for DFS cycle detection.** A node that's already *finished* is fine to meet again (two paths can lead to the same place). Only a node that's still *in progress* means a cycle, so you need three states, not two.
-- **Deep recursion.** The DFS version recurses as deep as the longest dependency chain. For very long chains, use Kahn's algorithm or an explicit stack.
+If somebody changes `A1`, a real spreadsheet does not calculate everything again. It only takes those cells that can be reached from `A1`, and those in topological order.
 
 ## Where it is used
 
-- **Build systems.** Make, Ninja and Bazel model targets and their inputs as a DAG and build in topological order, running independent targets in parallel. "Circular dependency" errors are the cycle check.
-- **Package managers.** npm, pip, apt and Cargo install dependencies before the packages that need them, and report dependency cycles.
-- **Spreadsheets.** When a cell changes, the spreadsheet recalculates the formulas that depend on it in an order where every input is updated before the cells that use it. A circular reference warning is a cycle report.
-- **Workflow schedulers.** Apache Airflow and similar tools describe pipelines as DAGs of tasks and run each task once everything upstream of it has succeeded.
-- **Compilers and module loaders.** Deciding the order to initialize modules, resolve imports, or run passes that depend on each other.
-- **Project planning.** The critical path method finds the longest chain through a task DAG, the minimum time the whole project can take, using a pass in topological order.
+- **Package managers** (`apt`, `cargo`, `npm`) and **build tools** (`make`, Bazel).
+- **Compilers**: in which order are modules translated? Go forbids import circles for this very reason, and tells you the circle.
+- **Databases**: tables that refer to each other, when copying or deleting.
+- **Machine learning.** In the backward pass, each operation comes after everything that uses its result.
+- **Workflows**: Airflow and all other tools that call their plans a "DAG", a *directed acyclic graph*. That is a graph with arrows and without circles.
+- **Studying**: which courses before which?
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- You have tasks with "before" or "depends on" rules and need a valid sequence.
-- You need to detect circular dependencies and say which items are involved.
-- You want to run a dynamic-programming pass over a DAG: longest path, path counting, shortest paths with negative costs.
-- You need to know which tasks can run in parallel.
+- Rules of the kind *A before B*, and you need an order, or everything that can be done at once.
+- Finding out whether rules contradict each other.
+- The longest or shortest path in a graph **without circles**, or the number of paths: in one pass.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The graph is undirected. "Before" needs a direction.
-- The rules change constantly and you need the order kept up to date after each change. Re-sorting from scratch each time is `O(V + E)`; incremental algorithms exist for that case.
-- Tasks have durations and limited workers. A topological order is a starting point, but scheduling with resources is a harder optimization problem.
+- There is a number for each thing by which you can sort. Then [sort](/algorithms/searching/merge-sort/).
+- Circles are normal in your data, as with web pages. Then join each circle into one node first, with [strongly connected components](/algorithms/graph/strongly-connected-components/).
+- Few machines and different durations: *who does what when* is a much harder problem. The order is only the beginning.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Only for DAGs.** With a cycle there's no answer, only a report.
-- **Order isn't unique.** Two runs over the same rules in a different input order can give different (equally valid) results, which can surprise people expecting reproducible builds. Sort ties explicitly if that matters.
-- **All-or-nothing.** It needs the whole graph up front. Adding one rule can change the position of many items.
-- **No notion of cost.** It says what order is allowed, not which allowed order is fastest. That needs extra work on top, such as the critical-path pass.
+- **The result is not unique.** If it should be the same each time, decide it yourself, for example with a [heap](/data-structures/trees/heaps/) instead of the queue.
+- **A single new rule** can change everything. The usual methods then start from the beginning.
+- **Recursion needs depth.** For chains with 100,000 tasks, use Kahn's method.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Shortest routes with costs, cycles allowed | [Dijkstra's algorithm][dijkstra] | Topological order only exists without cycles. |
-| A specific order among equally valid ones | Kahn's algorithm with a [priority queue][heap] | Always picks, say, the smallest ready item. |
-| Which items are mutually dependent, not just whether a cycle exists | Strongly connected components (Tarjan's or Kosaraju's algorithm) | Groups every cycle into one component; the components then form a DAG. |
-| Only "is everything connected?" | [Union-find][union-find] or [BFS][bfs-dfs] | Direction and order don't matter for that question. |
+| Only one task and what it needs | [DFS](/algorithms/graph/traversals-bfs-dfs/) from this task | Everything else does not matter. |
+| Circles are allowed | [Strongly connected components](/algorithms/graph/strongly-connected-components/) | Finds the groups, already in order. |
+| Undirected connections | [Union-find](/data-structures/misc/union-find/) or BFS | Without arrows, there is no "before". |
 
 ## Check yourself
 
 <details class="check">
-<summary>Rules: A before B, A before C, B before D, C before D. List every valid order.</summary>
-<p>A, B, C, D and A, C, B, D. A must be first and D last; B and C can go either way.</p>
+<summary>For how many of the nine things is nothing missing at the beginning?</summary>
+<p>Four: shorts, socks, shirt and watch. No arrow leads to them.</p>
 </details>
 
 <details class="check">
-<summary>Kahn's algorithm finishes with 7 of 10 nodes in the output. What do you know about the other 3?</summary>
-<p>None of them ever reached in-degree 0, so each one waits on something that never got placed. There's at least one cycle among them, though some of the three may just be stuck behind a cycle rather than part of it.</p>
+<summary>What does it mean if there are always at least two in the queue?</summary>
+<p>That there is more than one possible order. If there is always exactly one, the order is the only one.</p>
 </details>
 
 <details class="check">
-<summary>Why is DFS finishing order reversed, rather than used directly?</summary>
-<p>A node finishes only after everything reachable from it has finished, so everything that must come after a node finishes before it. The finishing list has every arrow pointing backwards; reversing it makes every arrow point forward.</p>
+<summary>Three tasks are left over at the end, all with a number above 0. Do all three belong to the circle?</summary>
+<p>Not necessarily. One of them may only be waiting for somebody in the circle.</p>
 </details>
 
 <details class="check">
-<summary>In DFS cycle detection, why isn't meeting an already-visited node enough to declare a cycle?</summary>
-<p>In a DAG two different paths can lead to the same node, like shorts → shoes and socks → shoes. Meeting a node that's already finished is normal. Only meeting one that's still in progress, part of the current call chain, closes a loop.</p>
+<summary>Why is DFS allowed to start anywhere, even at the shoes?</summary>
+<p>The shoes are then finished first, and after turning round, they stand at the back. Whoever comes later is put in front of them.</p>
 </details>
 
-[bfs-dfs]: <{{ '/algorithms/graph/traversals-bfs-dfs/' | relative_url }}>
-[heap]: <{{ '/data-structures/trees/heaps/' | relative_url }}>
-[dijkstra]: <{{ '/algorithms/graph/dijkstra/' | relative_url }}>
-[union-find]: <{{ '/data-structures/misc/union-find/' | relative_url }}>
+<details class="check">
+<summary>How do you find out how many rounds are needed if any number of tasks can be done at the same time?</summary>
+<p>Count the length of the longest chain, or empty the queue in rounds, level by level as in a tree.</p>
+</details>
+
+## Practice
+
+1. **Can the studies be finished?** Given are courses and their requirements. Yes or no?
+2. **As few terms as possible.** Any number of courses at once. How many terms does it take?
+3. **Always the first in the alphabet.** Among all possible orders, find the one that comes first in a dictionary.
+4. **A strange alphabet.** You get a sorted list of words in an unknown language: `wrt, wrf, er, ett, rftt`. In what order are the letters?
+5. **How many ways** lead from A to B, in a graph without circles?
+6. **Only one order?** Do the rules allow exactly one?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Kahn, and count at the end.</p>
+<p><strong>2.</strong> Take everybody out of the queue at once. That is one term.</p>
+<p><strong>3.</strong> A heap instead of the queue.</p>
+<p><strong>4.</strong> Compare each word with the next one. The first letter that is different gives you one rule. The result is <code>wertf</code>.</p>
+<p><strong>5.</strong> In topological order: each node adds its number to all its successors. A has 1.</p>
+<p><strong>6.</strong> There must never be more than one in the queue. Or: is there an arrow between each two neighbours in the result?</p>
+</details>

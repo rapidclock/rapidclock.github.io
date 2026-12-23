@@ -2,7 +2,7 @@
 permalink: /algorithms/techniques/
 title: Techniques
 layout: section
-description: Four ways of thinking for problems that nobody has solved for you yet. Try everything but stop early, take the best and prove it, or solve small versions first and never the same one twice.
+description: Ways of thinking for problems that nobody has solved for you yet. Try everything but stop early, take the best and prove it, or solve small versions first and never the same one twice.
 ---
 
 Many problems consist of a row of decisions: take this or leave it, go left or right, use this coin or the next one. The number of combinations explodes. These pages show what to do about it.

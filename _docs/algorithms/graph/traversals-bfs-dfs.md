@@ -1,80 +1,444 @@
 ---
-title: BFS and DFS
-description: The two basic ways to explore a graph. Breadth-first spreads out in rings and finds shortest routes; depth-first dives down one path and is the backbone of cycle detection and dependency ordering.
+title: Breadth-First and Depth-First Search
+description: Two ways to explore a network. The first one spreads like a wave and finds the shortest way. The second one follows a single path to its end. Only one line is different.
 level: Beginner
-time: 20 min
+time: 40 min
 prereqs:
   - /data-structures/graphs/
-next:
-  - /algorithms/graph/dijkstra/
-  - /algorithms/graph/topological-sort/
+  - /data-structures/lists/stack/
   - /algorithms/tree/traversals/
+next:
+  - /algorithms/graph/topological-sort/
+  - /algorithms/graph/dijkstra/
 ---
 
 ## The problem
 
-You have a set of things and a set of connections between them: people and friendships, web pages and links, rooms and doorways, packages and dependencies. That is a [graph]({{ '/data-structures/graphs/' | relative_url }}). Almost every question about a graph starts the same way: *starting here, what can I reach, and in what order should I look?*
+Nine underground stations, and the lines between them:
 
-There are two natural answers, and they behave very differently.
+```text
+    A–B   A–C   B–D   B–E   C–E   C–F   D–G   E–G   E–H   F–H   G–I   H–I
+```
 
-- **Breadth-first search (BFS)** looks at everything one step away, then everything two steps away, then three. It spreads out like a ripple in a pond.
-- **Depth-first search (DFS)** picks a direction and keeps going until it is stuck, then backs up to the last place it had a choice and tries the next option. It explores like a person in a maze with one hand on the wall.
+You are at A. Which stations can you reach at all? And how do you get to I with as few stops as possible?
 
-Both visit every reachable node exactly once. What differs is the *order*, and that order is what makes each one useful for different jobs.
+A thing like this, places with connections between them, is called a **graph**. The places are *nodes*, and the connections are *edges*. A tree is a graph, too, but a tame one: there is exactly one way to each node. Here there are several ways to G. And there are circles: A, B, E, C and back to A. Whoever simply goes on and on may never come out.
 
 ## Building the idea
 
-### Step 1: Never visit a node twice
+### Step 1: Three groups
 
-Graphs can have cycles: A connects to B, B to C, and C back to A. A naive "visit all my neighbors" loop would go around forever. So both searches keep a **seen** set. Before stepping to a neighbor, check whether it has been seen; if so, skip it.
+At each moment, every station belongs to one of three groups:
 
-This one rule is what makes both algorithms finish, and it is why they cost `O(V + E)`: each node enters the seen set once, and each edge gets looked at once from each end.
+- **unknown**: nobody has seen it,
+- **waiting**: we know that it exists, but we have not looked around there,
+- **done**: we have been there and have looked at all of its neighbours.
 
-### Step 2: The waiting line decides the order
+At the beginning, only A is waiting. Then the same thing happens again and again:
 
-As you visit a node you discover new neighbors, more than you can handle at once. You need somewhere to put them while they wait. The only difference between BFS and DFS is what kind of waiting line you use.
+> Take one of those that are waiting. Look at its neighbours. Whoever is unknown is now waiting as well.
 
-- Put them in a **queue** (first in, first out) and you always handle the oldest discovery next. Older discoveries are closer to the start, so the search moves outward ring by ring. That is BFS.
-- Put them on a **stack** (last in, first out) and you always handle the newest discovery next. The newest discovery is the furthest along the current path, so the search keeps diving. That is DFS. Recursion gives you a stack for free: the call stack.
+If nobody is waiting any more, everything that can be reached has been found. That is all. Circles are no problem, since a station that is known is never added again.
 
-That really is the whole difference. Swap the data structure and you swap the algorithm.
+One question was left open: **which one** of those waiting do you take?
 
-### Step 3: Mark nodes when you discover them, not when you visit them
+### Step 2: The one that has waited longest
 
-In BFS, add a node to the seen set at the moment you put it in the queue. If you wait until you take it out, the same node can be added several times by different neighbors, and the queue can grow far larger than the graph. It is the most common BFS bug.
+Take the one that came first, so use a [queue](/data-structures/lists/linked-list/circular-ring-buffer/).
 
-### Step 4: Record how you got somewhere
+```text
+    done                waiting
+                        A
+    A                   B C
+    A B                 C D E
+    A B C               D E F
+    A B C D             E F G
+```
 
-When BFS first discovers a node, remember which node discovered it (its *parent*). Those parent links form a tree rooted at the start. Because BFS discovers nodes in order of distance, walking parent links back from any node gives a **shortest path** in number of edges. DFS also builds a tree from its parent links, but its paths are not shortest; they are just the route it happened to take.
+First come all with distance 1 (B, C), then all with distance 2 (D, E, F), then distance 3 (G, H), and last I. The search spreads like a **wave** in water. This is **breadth-first search**, BFS for short.
+
+### Step 3: Why this gives the shortest way
+
+In the queue, there are never more than two distances at the same time: those of the present ring, and behind them those of the next one. So a station is always reached first from the nearest possible one. A shorter way that is discovered later cannot exist. All stations nearer to the start have had their turn already.
+
+So remember for each station **from where it was reached first**. For I, that was G. For G, it was D. For D, B. For B, A. Read backwards, this is the shortest way: A, B, D, G, I.
+
+### Step 4: The one that came last
+
+Take the one that came last, so use a [stack](/data-structures/lists/stack/). Then you go from A to B, from there to D, then to G, and always further, as long as there is something new. Only at a dead end do you go back to the last place where something was left over. This is **depth-first search**, DFS. It is how a person would explore a maze with a thread in their hand.
+
+As a recursion, you do not even see the stack: *visit each neighbour that you have not visited yet*. The call stack does the rest.
+
+DFS does **not** find the shortest way. But it knows something else. At each moment, it stands at the end of one single path, and it is finished with a node only when everything behind it is finished. That is why it finds circles, orders and connections. You will meet it on [the next page](/algorithms/graph/topological-sort/).
+
+### Step 5: How do you store a graph?
+
+Usually as a list of neighbours for each node: `B: A, D, E`. The page about [graphs](/data-structures/graphs/) explains this form and its rivals.
+
+Often, you do not have to store it at all. In a maze, the neighbours of a field are simply above, below, left and right. In a puzzle, they are all positions after one move. You work them out when you need them.
+
+This is the most important insight here. A graph does not have to be a map. **Whenever there are states and steps between them, it is a graph**, and everything on this page works.
+
+## What people get wrong
+
+- **"I mark a node when I take it out."** Mark it when you **put it in**. Otherwise it is put in several times, by everybody who sees it in the meantime. In an empty field of 10 × 10 places, the queue then gets 184,755 entries instead of 100.
+- **"BFS finds the shortest way."** The one with the fewest **steps**. If the edges have different lengths, you need [Dijkstra](/algorithms/graph/dijkstra/).
+- **"DFS finds a way, so it is probably a good one."** It can be the longest one that exists.
+- **"The start reaches everybody."** Not if the graph has several parts. Then you have to start again at someone who is still unknown.
+- **"`if x in list` is good enough for *seen*."** In a list, the search gets slower and slower. Take a set or an array.
 
 ## Try it yourself
 
-Run BFS first and watch the `d` labels: they grow by one per ring. Then switch to DFS on the same graph and compare the visit order and the shape of the blue tree.
+{% include viz.html type="graph-traversal" %}
 
-{% include viz.html type="graph-traversal" title="BFS and DFS side by side" %}
+1. Run **Breadth-first (queue)** on **Small network**. Which distances are in the queue at the same time?
+2. Run **Depth-first (recursion)** on the same graph. At which point does it go back for the first time?
+3. Choose **Two separate islands**. Who is never visited?
+4. Choose **Tree-shaped**. Which of the [orders of a tree](/algorithms/tree/traversals/) do you recognise?
 
-Worth trying:
+## Operations and their cost
 
-1. On the **tree-shaped** graph, BFS reads the tree level by level while DFS goes down the left side first. This is exactly level-order versus pre-order [tree traversal]({{ '/algorithms/tree/traversals/' | relative_url }}).
-2. On **two separate islands**, start at A. Neither search ever reaches F, G or H, because no edge leads there. To visit everything, you loop over all nodes and start a new search from each one that has not been seen. Counting how many searches you started counts the connected components.
-3. In DFS, watch the call stack panel. Its height is the length of the current path. On a long chain that is the whole graph, which is why recursive DFS can overflow on large inputs.
+`n` nodes, `m` edges.
 
-## Cost
+| | Time | Memory |
+| --- | --- | --- |
+| Breadth first | `O(n + m)` | `O(n)`: the widest ring |
+| Depth first | `O(n + m)` | `O(n)`: the longest path |
+| The same, with a table | `O(n²)` | `O(n²)` |
+| Read out the shortest way | `O(length)` | |
 
-With an adjacency list, `V` nodes and `E` edges:
+Every node is taken out once, and every edge is looked at twice, once from each end. So `O(n + m)`. That is as fast as reading in the graph. If you have a large graph and a question about it, always think first about whether one of these two searches answers it.
 
-| | Time | Extra space | Waiting line holds at most |
-| --- | --- | --- | --- |
-| BFS | `O(V + E)` | `O(V)` | The widest ring of the graph |
-| DFS | `O(V + E)` | `O(V)` | The longest path explored |
+## Build it by hand
 
-With an adjacency matrix, both become `O(V²)` because finding a node's neighbors means scanning a whole row.
+### Build 1: The wave
 
-The space column matters in practice. On a wide, shallow graph (a social network where everyone is within six hops) the BFS queue can hold a large fraction of all nodes. On a deep, narrow graph (a long chain of dependencies) DFS holds the whole chain on its stack.
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def breadth_first(graph: Graph, start: str) -> dict[str, str | None]:
+    """All places that can be reached. For each one: from where was it reached first?"""
+    came_from: dict[str, str | None] = {start: None}
+    waiting = deque([start])
+    while waiting:
+        here = waiting.popleft()  # the one that has waited longest
+        for there in graph[here]:
+            if there not in came_from:
+                came_from[there] = here  # mark it now, and not when it is taken out
+                waiting.append(there)
+    return came_from
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// All places that can be reached, in this order, and for each one: from where?
+fn breadth_first(graph: &Graph, start: char) -> (Vec<char>, BTreeMap<char, Option<char>>) {
+    let mut came_from = BTreeMap::from([(start, None)]);
+    let (mut order, mut waiting) = (Vec::new(), VecDeque::from([start]));
+    while let Some(here) = waiting.pop_front() {
+        order.push(here); // the one that has waited longest
+        for &there in &graph[&here] {
+            if !came_from.contains_key(&there) {
+                came_from.insert(there, Some(here)); // mark it now, and not when it is taken out
+                waiting.push_back(there);
+            }
+        }
+    }
+    (order, came_from)
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// breadthFirst: all places that can be reached, in this order, and for each one: from where?
+func breadthFirst(graph Graph, start string) (order []string, cameFrom map[string]string) {
+	cameFrom = map[string]string{start: ""}
+	order = []string{start} // also the queue: whoever has not had a turn is waiting
+	for turn := 0; turn < len(order); turn++ {
+		here := order[turn] // the one that has waited longest
+		for _, there := range graph[here] {
+			if _, seen := cameFrom[there]; !seen {
+				cameFrom[there] = here // mark it now, and not when it has its turn
+				order = append(order, there)
+			}
+		}
+	}
+	return order, cameFrom
+}
+```
+
+</div>
+</div>
+
+`came_from` has two jobs. It is the list of all known stations, and it is the way back.
+
+### Build 2: Read out the way
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def route(came_from: dict[str, str | None], goal: str) -> list[str]:
+    way, here = [], goal if goal in came_from else None
+    while here is not None:
+        way.append(here)
+        here = came_from[here]
+    return way[::-1]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn route(came_from: &BTreeMap<char, Option<char>>, goal: char) -> Vec<char> {
+    let first = Some(goal).filter(|goal| came_from.contains_key(goal));
+    let mut way: Vec<char> = std::iter::successors(first, |here| came_from[here]).collect();
+    way.reverse();
+    way
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func route(cameFrom map[string]string, goal string) (way []string) {
+	if _, reached := cameFrom[goal]; !reached {
+		return nil
+	}
+	for here := goal; here != ""; here = cameFrom[here] {
+		way = append(way, here)
+	}
+	slices.Reverse(way)
+	return way
+}
+```
+
+</div>
+</div>
+
+From the goal backwards, until there is no predecessor. Then turn it round. If the goal is not in it at all, there is no way.
+
+### Build 3: Into the depth
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def depth_first(graph: Graph, start: str) -> list[str]:
+    seen: list[str] = []
+
+    def visit(here: str) -> None:
+        seen.append(here)
+        for there in graph[here]:
+            if there not in seen:  # a list, to keep the order. For large graphs, use a set
+                visit(there)
+
+    visit(start)
+    return seen
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn depth_first(graph: &Graph, here: char, seen: &mut Vec<char>) {
+    seen.push(here);
+    for &there in &graph[&here] {
+        if !seen.contains(&there) {
+            depth_first(graph, there, seen); // a Vec, to keep the order. For large graphs, use a set
+        }
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func depthFirst(graph Graph, start string) (seen []string) {
+	var visit func(here string)
+	visit = func(here string) {
+		seen = append(seen, here)
+		for _, there := range graph[here] {
+			if !slices.Contains(seen, there) { // a slice, to keep the order. For large graphs, use a map
+				visit(there)
+			}
+		}
+	}
+	visit(start)
+	return seen
+}
+```
+
+</div>
+</div>
+
+### Build 4: Without recursion
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def depth_first_with_stack(graph: Graph, start: str) -> list[str]:
+    """The same order without recursion, for graphs of any depth."""
+    order: list[str] = []
+    seen, waiting = set(), [start]
+    while waiting:
+        here = waiting.pop()  # the one that came last
+        if here in seen:
+            continue
+        seen.add(here)
+        order.append(here)
+        waiting.extend(there for there in reversed(graph[here]) if there not in seen)
+    return order
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The same order without recursion, for graphs of any depth.
+fn depth_first_with_stack(graph: &Graph, start: char) -> Vec<char> {
+    let (mut order, mut seen, mut waiting) = (Vec::new(), HashSet::new(), vec![start]);
+    while let Some(here) = waiting.pop() {
+        if !seen.insert(here) {
+            continue; // the one that came last, but it was seen in the meantime
+        }
+        order.push(here);
+        waiting.extend(
+            graph[&here]
+                .iter()
+                .rev()
+                .filter(|there| !seen.contains(there)),
+        );
+    }
+    order
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// depthFirstWithStack: the same order without recursion, for graphs of any depth.
+func depthFirstWithStack(graph Graph, start string) (order []string) {
+	seen, waiting := map[string]bool{}, []string{start}
+	for len(waiting) > 0 {
+		here := waiting[len(waiting)-1] // the one that came last
+		waiting = waiting[:len(waiting)-1]
+		if seen[here] {
+			continue
+		}
+		seen[here] = true
+		order = append(order, here)
+		for _, there := range slices.Backward(graph[here]) {
+			if !seen[there] {
+				waiting = append(waiting, there)
+			}
+		}
+	}
+	return order
+}
+```
+
+</div>
+</div>
+
+There are two differences from the queue. The neighbours are put in **from the back**, so that the first one lies on top. And a node is marked only when it is **taken out**, although that was forbidden above. Here it has to be so: if a node is discovered a second time further down, it should come now, and not at its old place. In exchange, some lie on the stack several times and are thrown away with `continue`.
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+graph = undirected("AB AC BD BE CE CF DG EG EH FH GI HI")
+came_from = breadth_first(graph, "A")
+print("breadth first:", *came_from)
+print("steps from A:", *(f"{node}{len(route(came_from, node)) - 1}" for node in graph))
+print("shortest way to I:", *route(came_from, "I"))
+print("depth first:", *depth_first(graph, "A"))
+assert depth_first(graph, "A") == depth_first_with_stack(graph, "A")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let graph = undirected("AB AC BD BE CE CF DG EG EH FH GI HI");
+let (order, came_from) = breadth_first(&graph, 'A');
+println!("breadth first: {}", show(&order));
+let steps = graph
+    .keys()
+    .map(|&node| format!("{node}{}", route(&came_from, node).len() - 1));
+println!("steps from A: {}", steps.collect::<Vec<_>>().join(" "));
+println!("shortest way to I: {}", show(&route(&came_from, 'I')));
+let mut seen = Vec::new();
+depth_first(&graph, 'A', &mut seen);
+println!("depth first: {}", show(&seen));
+assert_eq!(seen, depth_first_with_stack(&graph, 'A'));
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+graph := undirected("AB AC BD BE CE CF DG EG EH FH GI HI")
+order, cameFrom := breadthFirst(graph, "A")
+fmt.Println("breadth first:", strings.Join(order, " "))
+fmt.Print("steps from A:")
+for _, node := range slices.Sorted(maps.Keys(graph)) {
+	fmt.Print(" ", node, len(route(cameFrom, node))-1)
+}
+fmt.Println()
+fmt.Println("shortest way to I:", strings.Join(route(cameFrom, "I"), " "))
+seen := depthFirst(graph, "A")
+fmt.Println("depth first:", strings.Join(seen, " "))
+if !slices.Equal(seen, depthFirstWithStack(graph, "A")) {
+	panic("wrong")
+}
+```
+
+</div>
+</div>
+
+```text
+breadth first: A B C D E F G H I
+steps from A: A0 B1 C1 D2 E2 F2 G3 H3 I4
+shortest way to I: A B D G I
+depth first: A B D G E C F H I
+```
+
+**Break it on purpose.**
+
+**Break 1: a stack in the wave.**
+
+```text
+breadth first: A B C E F H I G D
+steps from A: A0 B1 C1 D6 E2 F2 G5 H3 I4
+shortest way to I: A C F H I
+```
+
+All nine are still found, and even the way to I has the right length, by luck. But D is only 2 steps from A, and now it says 6. Whoever only tests whether *everything* was found does not notice anything.
+
+**Break 2: do not remember who has been seen.** Take out the `if` in Build 1. The program no longer ends: A puts in B, B puts in A, A puts in B. In a tree, that would not have happened, if you only go downwards. That is the difference between a tree and a graph.
+
+**Break 3: stop too early.**
+
+```text
+steps from A: A0 B1 C1 D2 E2 F-1 G3 H-1 I-1
+shortest way to I:
+```
+
+(−1 means: no way.) If a node only looks at its first two neighbours, C never tells anyone about F, and E never mentions G or H. In real programs, this happens when an edge was entered in only one direction.
 
 ## Implementation
-
-Each version runs BFS with shortest-path reconstruction, then an iterative DFS. The iterative form is worth knowing because it cannot overflow the call stack.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -82,127 +446,403 @@ Each version runs BFS with shortest-path reconstruction, then an iterative DFS. 
 ```python
 from collections import deque
 
-
-def bfs(graph, start):
-    """Return (visit order, parent map). Parent links give shortest paths."""
-    parent = {start: None}
-    order = []
-    queue = deque([start])
-    while queue:
-        node = queue.popleft()
-        order.append(node)
-        for nxt in graph.get(node, []):
-            if nxt not in parent:  # mark when discovered
-                parent[nxt] = node
-                queue.append(nxt)
-    return order, parent
+Graph = dict[str, list[str]]
 
 
-def shortest_path(parent, target):
-    if target not in parent:
-        return None  # unreachable
-    path = []
-    while target is not None:
-        path.append(target)
-        target = parent[target]
-    return path[::-1]
+def undirected(edges: str) -> Graph:
+    graph: Graph = {}
+    for a, b in edges.split():
+        graph.setdefault(a, []).append(b)
+        graph.setdefault(b, []).append(a)
+    return {node: sorted(graph[node]) for node in sorted(graph)}
 
 
-def dfs(graph, start):
-    """Iterative DFS that visits neighbors in the same order recursion would."""
-    seen, order = set(), []
-    stack = [start]
-    while stack:
-        node = stack.pop()
-        if node in seen:
+def breadth_first(graph: Graph, start: str) -> dict[str, str | None]:
+    """All places that can be reached. For each one: from where was it reached first?"""
+    came_from: dict[str, str | None] = {start: None}
+    waiting = deque([start])
+    while waiting:
+        here = waiting.popleft()  # the one that has waited longest
+        for there in graph[here]:
+            if there not in came_from:
+                came_from[there] = here  # mark it now, and not when it is taken out
+                waiting.append(there)
+    return came_from
+
+
+def route(came_from: dict[str, str | None], goal: str) -> list[str]:
+    way, here = [], goal if goal in came_from else None
+    while here is not None:
+        way.append(here)
+        here = came_from[here]
+    return way[::-1]
+
+
+def depth_first(graph: Graph, start: str) -> list[str]:
+    seen: list[str] = []
+
+    def visit(here: str) -> None:
+        seen.append(here)
+        for there in graph[here]:
+            if there not in seen:  # a list, to keep the order. For large graphs, use a set
+                visit(there)
+
+    visit(start)
+    return seen
+
+
+def depth_first_with_stack(graph: Graph, start: str) -> list[str]:
+    """The same order without recursion, for graphs of any depth."""
+    order: list[str] = []
+    seen, waiting = set(), [start]
+    while waiting:
+        here = waiting.pop()  # the one that came last
+        if here in seen:
             continue
-        seen.add(node)
-        order.append(node)
-        # Push in reverse so the first neighbor is handled first.
-        for nxt in reversed(graph.get(node, [])):
-            if nxt not in seen:
-                stack.append(nxt)
+        seen.add(here)
+        order.append(here)
+        waiting.extend(there for there in reversed(graph[here]) if there not in seen)
     return order
 
 
 if __name__ == "__main__":
-    graph = {
-        "A": ["B", "C"], "B": ["A", "D", "E"], "C": ["A", "E", "F"],
-        "D": ["B", "G"], "E": ["B", "C", "G", "H"], "F": ["C", "H"],
-        "G": ["D", "E", "I"], "H": ["E", "F", "I"], "I": ["G", "H"],
-    }
-    order, parent = bfs(graph, "A")
-    print("BFS:", order)                       # A B C D E F G H I
-    print("A to I:", shortest_path(parent, "I"))  # ['A', 'B', 'D', 'G', 'I']
-    print("DFS:", dfs(graph, "A"))             # A B D G E C F H I
+    graph = undirected("AB AC BD BE CE CF DG EG EH FH GI HI")
+    came_from = breadth_first(graph, "A")
+    print("breadth first:", *came_from)
+    print("steps from A:", *(f"{node}{len(route(came_from, node)) - 1}" for node in graph))
+    print("shortest way to I:", *route(came_from, "I"))
+    print("depth first:", *depth_first(graph, "A"))
+    assert depth_first(graph, "A") == depth_first_with_stack(graph, "A")
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 
-type Graph<'a> = HashMap<&'a str, Vec<&'a str>>;
+type Graph = BTreeMap<char, Vec<char>>;
 
-/// Returns the visit order and a parent map for shortest-path reconstruction.
-fn bfs<'a>(graph: &Graph<'a>, start: &'a str) -> (Vec<&'a str>, HashMap<&'a str, Option<&'a str>>) {
-    let mut parent = HashMap::from([(start, None)]);
-    let mut order = Vec::new();
-    let mut queue = VecDeque::from([start]);
-    while let Some(node) = queue.pop_front() {
-        order.push(node);
-        for &next in graph.get(node).into_iter().flatten() {
-            if !parent.contains_key(next) {
-                parent.insert(next, Some(node)); // mark when discovered
-                queue.push_back(next);
+fn undirected(edges: &str) -> Graph {
+    let mut graph = Graph::new();
+    for edge in edges.split(' ') {
+        let (a, b) = (edge.chars().next().unwrap(), edge.chars().last().unwrap());
+        graph.entry(a).or_default().push(b);
+        graph.entry(b).or_default().push(a);
+    }
+    graph.values_mut().for_each(|list| list.sort());
+    graph
+}
+
+/// All places that can be reached, in this order, and for each one: from where?
+fn breadth_first(graph: &Graph, start: char) -> (Vec<char>, BTreeMap<char, Option<char>>) {
+    let mut came_from = BTreeMap::from([(start, None)]);
+    let (mut order, mut waiting) = (Vec::new(), VecDeque::from([start]));
+    while let Some(here) = waiting.pop_front() {
+        order.push(here); // the one that has waited longest
+        for &there in &graph[&here] {
+            if !came_from.contains_key(&there) {
+                came_from.insert(there, Some(here)); // mark it now, and not when it is taken out
+                waiting.push_back(there);
             }
         }
     }
-    (order, parent)
+    (order, came_from)
 }
 
-fn shortest_path<'a>(parent: &HashMap<&'a str, Option<&'a str>>, target: &'a str) -> Option<Vec<&'a str>> {
-    parent.get(target)?;
-    let mut path = vec![target];
-    let mut cur = target;
-    while let Some(Some(p)) = parent.get(cur) {
-        path.push(p);
-        cur = p;
+fn route(came_from: &BTreeMap<char, Option<char>>, goal: char) -> Vec<char> {
+    let first = Some(goal).filter(|goal| came_from.contains_key(goal));
+    let mut way: Vec<char> = std::iter::successors(first, |here| came_from[here]).collect();
+    way.reverse();
+    way
+}
+
+fn depth_first(graph: &Graph, here: char, seen: &mut Vec<char>) {
+    seen.push(here);
+    for &there in &graph[&here] {
+        if !seen.contains(&there) {
+            depth_first(graph, there, seen); // a Vec, to keep the order. For large graphs, use a set
+        }
     }
-    path.reverse();
-    Some(path)
 }
 
-fn dfs<'a>(graph: &Graph<'a>, start: &'a str) -> Vec<&'a str> {
-    let mut seen = HashSet::new();
-    let mut order = Vec::new();
-    let mut stack = vec![start];
-    while let Some(node) = stack.pop() {
-        if !seen.insert(node) {
-            continue;
+/// The same order without recursion, for graphs of any depth.
+fn depth_first_with_stack(graph: &Graph, start: char) -> Vec<char> {
+    let (mut order, mut seen, mut waiting) = (Vec::new(), HashSet::new(), vec![start]);
+    while let Some(here) = waiting.pop() {
+        if !seen.insert(here) {
+            continue; // the one that came last, but it was seen in the meantime
         }
-        order.push(node);
-        // Push in reverse so the first neighbor is handled first.
-        for &next in graph.get(node).into_iter().flatten().rev() {
-            if !seen.contains(next) {
-                stack.push(next);
-            }
-        }
+        order.push(here);
+        waiting.extend(
+            graph[&here]
+                .iter()
+                .rev()
+                .filter(|there| !seen.contains(there)),
+        );
     }
     order
 }
 
+fn show(places: &[char]) -> String {
+    places
+        .iter()
+        .map(char::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn main() {
-    let graph: Graph = HashMap::from([
-        ("A", vec!["B", "C"]), ("B", vec!["A", "D", "E"]), ("C", vec!["A", "E", "F"]),
-        ("D", vec!["B", "G"]), ("E", vec!["B", "C", "G", "H"]), ("F", vec!["C", "H"]),
-        ("G", vec!["D", "E", "I"]), ("H", vec!["E", "F", "I"]), ("I", vec!["G", "H"]),
-    ]);
-    let (order, parent) = bfs(&graph, "A");
-    println!("BFS: {:?}", order);
-    println!("A to I: {:?}", shortest_path(&parent, "I"));
-    println!("DFS: {:?}", dfs(&graph, "A"));
+    let graph = undirected("AB AC BD BE CE CF DG EG EH FH GI HI");
+    let (order, came_from) = breadth_first(&graph, 'A');
+    println!("breadth first: {}", show(&order));
+    let steps = graph
+        .keys()
+        .map(|&node| format!("{node}{}", route(&came_from, node).len() - 1));
+    println!("steps from A: {}", steps.collect::<Vec<_>>().join(" "));
+    println!("shortest way to I: {}", show(&route(&came_from, 'I')));
+    let mut seen = Vec::new();
+    depth_first(&graph, 'A', &mut seen);
+    println!("depth first: {}", show(&seen));
+    assert_eq!(seen, depth_first_with_stack(&graph, 'A'));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
+
+type Graph map[string][]string
+
+func undirected(edges string) Graph {
+	graph := Graph{}
+	for _, edge := range strings.Fields(edges) {
+		a, b := edge[:1], edge[1:]
+		graph[a] = append(graph[a], b)
+		graph[b] = append(graph[b], a)
+	}
+	for _, list := range graph {
+		slices.Sort(list)
+	}
+	return graph
+}
+
+// breadthFirst: all places that can be reached, in this order, and for each one: from where?
+func breadthFirst(graph Graph, start string) (order []string, cameFrom map[string]string) {
+	cameFrom = map[string]string{start: ""}
+	order = []string{start} // also the queue: whoever has not had a turn is waiting
+	for turn := 0; turn < len(order); turn++ {
+		here := order[turn] // the one that has waited longest
+		for _, there := range graph[here] {
+			if _, seen := cameFrom[there]; !seen {
+				cameFrom[there] = here // mark it now, and not when it has its turn
+				order = append(order, there)
+			}
+		}
+	}
+	return order, cameFrom
+}
+
+
+func route(cameFrom map[string]string, goal string) (way []string) {
+	if _, reached := cameFrom[goal]; !reached {
+		return nil
+	}
+	for here := goal; here != ""; here = cameFrom[here] {
+		way = append(way, here)
+	}
+	slices.Reverse(way)
+	return way
+}
+
+
+func depthFirst(graph Graph, start string) (seen []string) {
+	var visit func(here string)
+	visit = func(here string) {
+		seen = append(seen, here)
+		for _, there := range graph[here] {
+			if !slices.Contains(seen, there) { // a slice, to keep the order. For large graphs, use a map
+				visit(there)
+			}
+		}
+	}
+	visit(start)
+	return seen
+}
+
+
+// depthFirstWithStack: the same order without recursion, for graphs of any depth.
+func depthFirstWithStack(graph Graph, start string) (order []string) {
+	seen, waiting := map[string]bool{}, []string{start}
+	for len(waiting) > 0 {
+		here := waiting[len(waiting)-1] // the one that came last
+		waiting = waiting[:len(waiting)-1]
+		if seen[here] {
+			continue
+		}
+		seen[here] = true
+		order = append(order, here)
+		for _, there := range slices.Backward(graph[here]) {
+			if !seen[there] {
+				waiting = append(waiting, there)
+			}
+		}
+	}
+	return order
+}
+
+
+func main() {
+	graph := undirected("AB AC BD BE CE CF DG EG EH FH GI HI")
+	order, cameFrom := breadthFirst(graph, "A")
+	fmt.Println("breadth first:", strings.Join(order, " "))
+	fmt.Print("steps from A:")
+	for _, node := range slices.Sorted(maps.Keys(graph)) {
+		fmt.Print(" ", node, len(route(cameFrom, node))-1)
+	}
+	fmt.Println()
+	fmt.Println("shortest way to I:", strings.Join(route(cameFrom, "I"), " "))
+	seen := depthFirst(graph, "A")
+	fmt.Println("depth first:", strings.Join(seen, " "))
+	if !slices.Equal(seen, depthFirstWithStack(graph, "A")) {
+		panic("wrong")
+	}
+}
+```
+
+</div>
+</div>
+
+In Rust, the nodes are single letters. In real programs, you number them from 0, and keep everything in vectors. That is faster in all three languages.
+
+## In your standard library
+
+None of the three has a graph. What you need is there: a map or a list of lists for the neighbours, and `collections.deque`, `VecDeque` or a slice for the queue.
+
+Ready-made libraries are `networkx` in Python, `petgraph` in Rust and `gonum/graph` in Go. For a single BFS, they are not worth it. The program is shorter than the documentation.
+
+## Put it to work
+
+### Out of the maze
+
+*Find the shortest way from S to E.*
+
+Each field that is not a wall is a node. Its neighbours are the four fields next to it. Nobody builds this graph. The four neighbours are worked out with `y ± 1` and `x ± 1`.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import deque
+
+MAZE = """
+#############
+#S..#.......#
+#.#.#.#####.#
+#.#...#...#.#
+#.#####.#.#.#
+#.......#E..#
+#############
+"""
+
+
+def shortest(maze: list[str]) -> list[tuple[int, int]]:
+    """From S to E. The neighbours of a place are worked out, and never stored."""
+    spots = {letter: (y, x) for y, row in enumerate(maze) for x, letter in enumerate(row)}
+    came_from = {spots["S"]: spots["S"]}
+    waiting = deque([spots["S"]])
+    while waiting:
+        y, x = here = waiting.popleft()
+        if here == spots["E"]:
+            break
+        for there in [(y - 1, x), (y, x - 1), (y, x + 1), (y + 1, x)]:
+            if maze[there[0]][there[1]] != "#" and there not in came_from:
+                came_from[there] = here
+                waiting.append(there)
+    way = [spots["E"]]
+    while way[-1] != spots["S"]:
+        way.append(came_from[way[-1]])
+    return way[::-1]
+
+
+if __name__ == "__main__":
+    maze = MAZE.split()
+    way = shortest(maze)
+    for y, row in enumerate(maze):
+        print("".join("o" if (y, x) in way[1:-1] else letter for x, letter in enumerate(row)))
+    print(len(way) - 1, "steps")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::{HashMap, VecDeque};
+
+const MAZE: [&[u8]; 7] = [
+    b"#############",
+    b"#S..#.......#",
+    b"#.#.#.#####.#",
+    b"#.#...#...#.#",
+    b"#.#####.#.#.#",
+    b"#.......#E..#",
+    b"#############",
+];
+
+type Spot = (usize, usize);
+
+fn find(letter: u8) -> Spot {
+    let all = MAZE.iter().enumerate();
+    all.filter_map(|(y, row)| Some((y, row.iter().position(|&b| b == letter)?)))
+        .next()
+        .unwrap()
+}
+
+/// From S to E. The neighbours of a place are worked out, and never stored.
+fn shortest() -> Vec<Spot> {
+    let (start, goal) = (find(b'S'), find(b'E'));
+    let mut came_from = HashMap::from([(start, start)]);
+    let mut waiting = VecDeque::from([start]);
+    while let Some(here) = waiting.pop_front() {
+        if here == goal {
+            break;
+        }
+        let (y, x) = here;
+        for there in [(y - 1, x), (y, x - 1), (y, x + 1), (y + 1, x)] {
+            if MAZE[there.0][there.1] != b'#' && !came_from.contains_key(&there) {
+                came_from.insert(there, here);
+                waiting.push_back(there);
+            }
+        }
+    }
+    let mut way = vec![goal];
+    while way[way.len() - 1] != start {
+        way.push(came_from[&way[way.len() - 1]]);
+    }
+    way.reverse();
+    way
+}
+
+fn main() {
+    let way = shortest();
+    let mut picture = MAZE.map(|row| row.to_vec());
+    for &(y, x) in &way[1..way.len() - 1] {
+        picture[y][x] = b'o';
+    }
+    for row in &picture {
+        println!("{}", String::from_utf8_lossy(row));
+    }
+    println!("{} steps", way.len() - 1);
 }
 ```
 
@@ -215,161 +855,355 @@ package main
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
-// BFS returns the visit order and a parent map for shortest paths.
-func BFS(graph map[string][]string, start string) ([]string, map[string]string) {
-	parent := map[string]string{start: ""}
-	var order []string
-	queue := []string{start}
-	for len(queue) > 0 {
-		node := queue[0]
-		queue = queue[1:]
-		order = append(order, node)
-		for _, next := range graph[node] {
-			if _, seen := parent[next]; !seen { // mark when discovered
-				parent[next] = node
-				queue = append(queue, next)
+const maze = `
+#############
+#S..#.......#
+#.#.#.#####.#
+#.#...#...#.#
+#.#####.#.#.#
+#.......#E..#
+#############
+`
+
+type Spot struct{ y, x int }
+
+func find(rows []string, letter string) Spot {
+	y := slices.IndexFunc(rows, func(row string) bool { return strings.Contains(row, letter) })
+	return Spot{y, strings.Index(rows[y], letter)}
+}
+
+// shortest: from S to E. The neighbours of a place are worked out, and never stored.
+func shortest(rows []string) []Spot {
+	start, goal := find(rows, "S"), find(rows, "E")
+	cameFrom := map[Spot]Spot{start: start}
+	for waiting := []Spot{start}; len(waiting) > 0 && waiting[0] != goal; waiting = waiting[1:] {
+		here := waiting[0]
+		for _, step := range []Spot{{-1, 0}, {0, -1}, {0, 1}, {1, 0}} {
+			there := Spot{here.y + step.y, here.x + step.x}
+			if _, seen := cameFrom[there]; !seen && rows[there.y][there.x] != '#' {
+				cameFrom[there] = here
+				waiting = append(waiting, there)
 			}
 		}
 	}
-	return order, parent
-}
-
-func ShortestPath(parent map[string]string, target string) []string {
-	if _, ok := parent[target]; !ok {
-		return nil // unreachable
+	way := []Spot{goal}
+	for here := goal; here != start; {
+		here = cameFrom[here]
+		way = append(way, here)
 	}
-	var path []string
-	for cur := target; cur != ""; cur = parent[cur] {
-		path = append(path, cur)
-	}
-	slices.Reverse(path)
-	return path
-}
-
-// DFS is iterative, so deep graphs cannot overflow the call stack.
-func DFS(graph map[string][]string, start string) []string {
-	seen := map[string]bool{}
-	var order []string
-	stack := []string{start}
-	for len(stack) > 0 {
-		node := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if seen[node] {
-			continue
-		}
-		seen[node] = true
-		order = append(order, node)
-		nbrs := graph[node]
-		for i := len(nbrs) - 1; i >= 0; i-- { // reverse keeps natural order
-			if !seen[nbrs[i]] {
-				stack = append(stack, nbrs[i])
-			}
-		}
-	}
-	return order
+	slices.Reverse(way)
+	return way
 }
 
 func main() {
-	graph := map[string][]string{
-		"A": {"B", "C"}, "B": {"A", "D", "E"}, "C": {"A", "E", "F"},
-		"D": {"B", "G"}, "E": {"B", "C", "G", "H"}, "F": {"C", "H"},
-		"G": {"D", "E", "I"}, "H": {"E", "F", "I"}, "I": {"G", "H"},
+	rows := strings.Fields(maze)
+	way := shortest(rows)
+	for y, row := range rows {
+		picture := []byte(row)
+		for _, spot := range way[1 : len(way)-1] {
+			if spot.y == y {
+				picture[spot.x] = 'o'
+			}
+		}
+		fmt.Println(string(picture))
 	}
-	order, parent := BFS(graph, "A")
-	fmt.Println("BFS:", order)
-	fmt.Println("A to I:", ShortestPath(parent, "I"))
-	fmt.Println("DFS:", DFS(graph, "A"))
+	fmt.Println(len(way)-1, "steps")
 }
 ```
 
 </div>
 </div>
+{% endraw %}
 
-### Mistakes that bite
+```text
+#############
+#S..#.......#
+#o#.#.#####.#
+#o#...#ooo#.#
+#o#####o#o#.#
+#ooooooo#E..#
+#############
+16 steps
+```
 
-- **Marking seen too late in BFS.** Mark a node when you enqueue it, not when you dequeue it. Otherwise the same node can sit in the queue many times.
-- **Using a list as a queue.** In Python, `list.pop(0)` shifts every element and turns BFS into `O(V²)`. Use `collections.deque`. In Go, `queue = queue[1:]` is fine for small graphs but never frees the underlying array; for long-running searches use a ring buffer or reslice periodically.
-- **Recursion depth.** Python's default recursion limit is 1,000. A recursive DFS on a 10,000-node chain will crash. Use the iterative version for anything that comes from user data.
-- **Iterative DFS that is not quite DFS.** Marking nodes as seen when you push them (BFS-style) gives a valid traversal, but not true depth-first order. Algorithms that rely on DFS order, such as cycle detection and topological sort, need you to mark when you pop, as in the code above, or to use recursion.
-- **Forgetting disconnected parts.** A single search only covers one connected component. Loop over every node if you need them all.
+The wall all round saves you from checking whether you are still on the map. That is a common trick: put a border around the data, and the special case is gone.
 
-## Where they are used
+You can stop as soon as E is taken out. With DFS, you could stop, too, but then you would have *some* way.
 
-### BFS uses
+### How long until the ambulance arrives?
 
-- **Shortest routes when every step costs the same.** Fewest moves in a puzzle, fewest hops in a network, degrees of separation on LinkedIn ("2nd-degree connection").
-- **Web crawlers.** Crawling breadth-first from seed pages finds the important, well-linked pages early and lets you cap depth.
-- **Garbage collectors.** Cheney's copying collector, used in many language runtimes for the young generation, walks live objects breadth-first using the destination space itself as the queue.
-- **Network broadcast and peer discovery.** Flooding a message hop by hop is BFS on the network graph.
+*A town has several ambulance stations. How far is each place from the nearest one? Where does it take the longest?*
 
-### DFS uses
+The slow way: one search for each station, and take the smallest of all the numbers. But a wave does not have to begin at a single point. Put **all stations** in the queue at the start, each with distance 0. The waves run towards each other, and each place belongs to the one that reaches it first.
 
-- **Dependency ordering.** Build systems (Make, Bazel), package managers and spreadsheet recalculation use DFS-based [topological sort]({{ '/algorithms/graph/topological-sort/' | relative_url }}) to decide what to build first and to detect circular dependencies.
-- **Cycle and deadlock detection.** A back edge in DFS means a cycle. Databases look for cycles in the "waits-for" graph to detect deadlocks.
-- **Maze generation and solving, flood fill.** The paint bucket tool in an image editor is a DFS or BFS over neighboring pixels.
-- **Compilers and analyzers.** Walking an abstract syntax tree, finding unreachable code, and computing strongly connected components (Tarjan's algorithm) are all DFS.
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
 
-## Choosing between them
+```python
+from collections import deque
+
+TOWN = """
+A...#....
+.##.#.##.
+....#..#.
+.#.....#A
+...##....
+"""
+
+
+def minutes(town: list[str]) -> dict[tuple[int, int], int]:
+    """For each place: how far is it to the nearest ambulance station?"""
+    places = {(y, x): c for y, row in enumerate(town) for x, c in enumerate(row) if c != "#"}
+    far = {place: 0 for place, letter in places.items() if letter == "A"}
+    waiting = deque(far)  # all stations at once
+    while waiting:
+        y, x = here = waiting.popleft()
+        for there in [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)]:
+            if there in places and there not in far:
+                far[there] = far[here] + 1
+                waiting.append(there)
+    return far
+
+
+if __name__ == "__main__":
+    town = TOWN.split()
+    far = minutes(town)
+    for y, row in enumerate(town):
+        print("".join(str(far.get((y, x), "#")) for x in range(len(row))))
+    print("at most", max(far.values()), "minutes")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::VecDeque;
+
+const TOWN: [&str; 5] = [
+    "A...#....",
+    ".##.#.##.",
+    "....#..#.",
+    ".#.....#A",
+    "...##....",
+];
+
+/// For each place: how far is it to the nearest ambulance station? None is a house.
+fn minutes(town: &[&[u8]]) -> Vec<Vec<Option<u32>>> {
+    let mut far = vec![vec![None; town[0].len()]; town.len()];
+    let mut waiting = VecDeque::new();
+    for (y, row) in town.iter().enumerate() {
+        for x in (0..row.len()).filter(|&x| row[x] == b'A') {
+            far[y][x] = Some(0);
+            waiting.push_back((y, x)); // all stations at once
+        }
+    }
+    while let Some((y, x)) = waiting.pop_front() {
+        // 0 - 1 becomes a very large number, and get() finds nothing there
+        for (ny, nx) in [
+            (y.wrapping_sub(1), x),
+            (y + 1, x),
+            (y, x.wrapping_sub(1)),
+            (y, x + 1),
+        ] {
+            let is_street = town
+                .get(ny)
+                .and_then(|row| row.get(nx))
+                .is_some_and(|&c| c != b'#');
+            if is_street && far[ny][nx].is_none() {
+                far[ny][nx] = far[y][x].map(|minutes| minutes + 1);
+                waiting.push_back((ny, nx));
+            }
+        }
+    }
+    far
+}
+
+fn main() {
+    let town = TOWN.map(str::as_bytes);
+    let far = minutes(&town);
+    for row in &far {
+        let show = |place: &Option<u32>| {
+            place.map_or("#".to_string(), |minutes| minutes.to_string())
+        };
+        println!("{}", row.iter().map(show).collect::<String>());
+    }
+    println!(
+        "at most {} minutes",
+        far.iter().flatten().flatten().max().unwrap()
+    );
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+var town = []string{"A...#....", ".##.#.##.", "....#..#.", ".#.....#A", "...##...."}
+
+type Place struct{ y, x int }
+
+// minutes tells for each place how far it is to the nearest ambulance station.
+func minutes(town []string) map[Place]int {
+	far := map[Place]int{}
+	var waiting []Place
+	for y, row := range town {
+		for x := range row {
+			if row[x] == 'A' {
+				far[Place{y, x}] = 0
+				waiting = append(waiting, Place{y, x}) // all stations at once
+			}
+		}
+	}
+	for len(waiting) > 0 {
+		here := waiting[0]
+		waiting = waiting[1:]
+		for _, step := range []Place{{-1, 0}, {1, 0}, {0, -1}, {0, 1}} {
+			there := Place{here.y + step.y, here.x + step.x}
+			inside := there.y >= 0 && there.y < len(town) && there.x >= 0 && there.x < len(town[0])
+			if _, known := far[there]; inside && town[there.y][there.x] != '#' && !known {
+				far[there] = far[here] + 1
+				waiting = append(waiting, there)
+			}
+		}
+	}
+	return far
+}
+
+func main() {
+	far, most := minutes(town), 0
+	for y, row := range town {
+		var line strings.Builder
+		for x := range row {
+			if m, known := far[Place{y, x}]; known {
+				line.WriteString(fmt.Sprint(m))
+				most = max(most, m)
+			} else {
+				line.WriteString("#")
+			}
+		}
+		fmt.Println(line.String())
+	}
+	fmt.Println("at most", most, "minutes")
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+0123#6543
+1##4#7##2
+2345#65#1
+3#56654#0
+456##4321
+at most 7 minutes
+```
+
+It is a single search, no matter how many stations there are. This is called *multi-source* BFS, and it often turns a slow solution into a fast one: rot that spreads, the nearest exit, the distance to the coast.
+
+## Where it is used
+
+- **Garbage collection.** What can be reached from the variables of the program? Everything else can go.
+- **Crawlers** of search engines: from page to page, along the links.
+- **Social networks**: friends of friends, "3rd degree".
+- **Games**: the paint bucket, the empty fields in Minesweeper, all fields that a figure can reach.
+- **Puzzles**: the fewest moves for a sliding puzzle or for Rubik's Cube.
+- **Package managers**: everything that is needed for this package, directly or indirectly.
+- **Networks.** Which machines can no longer be reached if this cable is cut?
+
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
-### Pick BFS when
 
-- You want the shortest path by number of edges.
-- The answer is probably close to the start.
-- You need nodes grouped by distance (levels, rings, "within 2 hops").
-- The graph may be infinite or huge and you need to cap the depth.
+### Good fit
 
-</div>
-<div class="verdict-yes" markdown="1">
-### Pick DFS when
-
-- You need to detect cycles or order dependencies.
-- You need to explore every path or backtrack (puzzles, permutations).
-- The graph is wide but shallow and memory is tight.
-- You need structural facts: components, bridges, strongly connected parts.
+- *What can be reached? How many parts are there?* Either of the two.
+- *The fewest steps*: breadth first.
+- *Circles, order, everything behind a node*: depth first.
 
 </div>
-</div>
+<div class="verdict-no" markdown="1">
 
-If you just need "is B reachable from A?" or "visit everything", either works. Pick whichever is easier to write correctly in your language, usually iterative DFS or BFS with a proper queue.
+### Poor fit
+
+- Edges with different lengths: [Dijkstra](/algorithms/graph/dijkstra/).
+- A huge number of states, and one single goal. Then a hint about the direction helps, as in [A*](/ai/search/a-star/).
+- The connections change all the time, and you are asked in between.
+
+</div>
+</div>
 
 ## Drawbacks
 
-- **Neither handles weights.** If edges have different costs (road lengths, latency), BFS's "fewest edges" path is not the cheapest one. You need [Dijkstra]({{ '/algorithms/graph/dijkstra/' | relative_url }}).
-- **Blind search.** Both explore without any sense of direction. On a map of a country, BFS from your house expands in every direction equally, even away from the destination.
-- **Memory on big graphs.** BFS's frontier can be enormous on highly connected graphs, and both need a seen set as large as the reachable part of the graph.
-- **DFS paths are arbitrary.** DFS finds *a* path, not a good one, and the result depends on neighbor order.
+- **The wave needs a lot of memory.** If each state has 10 successors, there are a million in the sixth ring.
+- **The depth can be a trap.** If there is no end, DFS never comes back, although the goal was perhaps right next to the start.
+- **Both are blind.** They do not know where the goal is, and search in all directions.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Cheapest path with non-negative weights | [Dijkstra][dijkstra] | BFS with a priority queue instead of a plain queue. |
-| Shortest path when you know roughly where the goal is | A\* search | Adds a distance estimate so it explores toward the goal first. Used in games and map routing. |
-| Shortest path with edge costs of only 0 or 1 | 0-1 BFS with a deque | Push 0-cost edges to the front and 1-cost edges to the back. Linear time. |
-| Shortest path between two known points in a huge graph | Bidirectional BFS | Search from both ends and stop when they meet. Explores roughly the square root of the nodes. |
-| DFS's low memory with BFS's shortest-path guarantee | Iterative deepening DFS | Run DFS with depth limit 1, 2, 3, … Used in game-tree search such as chess engines. |
-| "Are these two in the same group?" asked many times while edges are added | [Union-Find][union-find] | Near-constant time per query without re-searching. |
+| Edges with lengths | [Dijkstra](/algorithms/graph/dijkstra/) | Takes the nearest one, and not the oldest one. |
+| Edges with length 0 or 1 | BFS with a [deque](/data-structures/lists/linked-list/circular-ring-buffer/): 0 to the front, 1 to the back | Still `O(n + m)`. |
+| Start and goal are known | BFS from **both** sides at once | Two small waves instead of one large one. |
+| Only connections are added | [Union-find](/data-structures/misc/union-find/) | Each question is nearly `O(1)`. |
+| An order of tasks | [Topological sorting](/algorithms/graph/topological-sort/) | DFS with one more line. |
 
 ## Check yourself
 
 <details class="check">
-<summary>Why does BFS find the shortest path in an unweighted graph, but DFS does not?</summary>
-<p>BFS handles nodes in order of distance: everything at distance 1 leaves the queue before anything at distance 2. So the first time it reaches a node, it has used the fewest possible edges. DFS reaches nodes along whatever path it happens to be on, which can be long.</p>
+<summary>In BFS from A, can F come before D?</summary>
+<p>Yes. Both have distance 2. If C stood before B in the list of A, F and E would come before D. The distances would still be the same.</p>
 </details>
 
 <details class="check">
-<summary>You replace the queue in BFS with a stack and change nothing else. What do you get?</summary>
-<p>A depth-first-style traversal. It still visits every reachable node once, but in a diving order. (Because it marks nodes when pushing, the order differs slightly from recursive DFS.)</p>
+<summary>Why is the first way found by BFS also the shortest?</summary>
+<p>Because the stations are taken in the order of their distance. When G was found from D, all with a distance below 2 had already looked, and none of them knew G.</p>
 </details>
 
 <details class="check">
-<summary>How would you count the islands in a grid of land and water cells?</summary>
-<p>Loop over every cell. When you find land that has not been seen, increment the count and run BFS or DFS from it, marking every connected land cell as seen. Each search swallows exactly one island.</p>
+<summary>A graph has 6 nodes and 3 edges. How many parts does it have at least?</summary>
+<p>Three. Each edge can join two parts at most, so 6 − 3.</p>
 </details>
 
-[dijkstra]: <{{ '/algorithms/graph/dijkstra/' | relative_url }}>
-[union-find]: <{{ '/data-structures/misc/union-find/' | relative_url }}>
+<details class="check">
+<summary>You want to know whether there is a circle in an undirected graph. What do you look out for in the search?</summary>
+<p>A neighbour that is known already, and that is not the one you came from.</p>
+</details>
+
+<details class="check">
+<summary>Three ambulance stations are in the queue at the start. Why does each place still get the right number?</summary>
+<p>The queue holds first all places with distance 0, then all with 1, and so on. It makes no difference from which station they come.</p>
+</details>
+
+## Practice
+
+1. **Everybody within three stops.** Which stations are at most 3 steps away?
+2. **Two colours.** Can you colour the nodes red and blue, so that no edge joins two of the same colour?
+3. **Lakes.** A map with water and land. How many lakes are there, and how large is the largest?
+4. **Word ladder.** From `cold` to `warm`, one letter at a time, and each word in between is in the dictionary.
+5. **A knight on a chessboard.** How many moves does it need from one corner to the opposite one?
+6. **The key.** In the maze, there is a door, and somewhere the key to it. What is the shortest way?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Store the distance along with each node, and do not go on from 3.</p>
+<p><strong>2.</strong> BFS, and each neighbour gets the other colour. If it already has the wrong one, it does not work.</p>
+<p><strong>3.</strong> Start at some piece of water and collect everything that is connected to it. If there is water left, that is the next lake.</p>
+<p><strong>4.</strong> Words are nodes. Neighbours: replace each letter by each other one, and look in the dictionary.</p>
+<p><strong>5.</strong> Eight neighbours for each field. The answer is 6.</p>
+<p><strong>6.</strong> A state is the place <em>and</em> whether you have the key. The same field with and without the key are two different nodes.</p>
+</details>
