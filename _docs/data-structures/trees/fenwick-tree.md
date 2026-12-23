@@ -629,7 +629,7 @@ None of the three has it. But the two loops are short enough to know by heart, a
 | | Running totals |
 | --- | --- |
 | Python | `list(itertools.accumulate(values))` |
-| Rust | `values.iter().scan(0, \|sum, v\| { *sum += v; Some(*sum) })` |
+| Rust | <code>values.iter().scan(0, &#124;sum, v&#124; { *sum += v; Some(*sum) })</code> |
 | Go | A loop |
 
 And for the last 1 in a number: Rust has `i.trailing_zeros()`, Go has `bits.TrailingZeros`, and Python only `i & -i`.

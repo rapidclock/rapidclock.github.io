@@ -47,6 +47,8 @@ To join two groups now, find both heads and let one point to the other. **One ch
 
 In effect, each group is a tree. It is drawn upside down, with arrows that lead up to the root. But only the list is stored.
 
+The usual names for these things: joining is *union*, looking for the head is *find*, the head is the *root*, and the one above is the *parent*. The visual below uses them, and the structure is called union-find after the two operations.
+
 ### Step 3: Do not let it become a chain
 
 Asking takes as many steps as there are people above you. If we are careless, that can be many. Join 0 and 1, then 1 and 2, then 2 and 3, and always put the old head below the new one: that makes a chain of 10. 0 has to ask nine times.
