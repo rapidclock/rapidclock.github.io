@@ -2,9 +2,10 @@
 title: Merge Sort
 description: Two sorted piles become one if you always take the smaller card on top. That one simple step sorts everything, keeps equal things in order, works with files that are larger than memory, and is inside the sort function you use every day.
 level: Beginner
-time: 45 min
+time: 50 min
 prereqs:
   - /data-structures/foundations/cost/
+  - /data-structures/foundations/recursion/
   - /algorithms/searching/binary-search/
 next:
   - /algorithms/searching/quicksort/
@@ -34,33 +35,68 @@ You want one sorted pile. The smallest card of all is one of the **two on top**.
 
 Each card is taken once, and for each one there is at most one comparison. For `n` cards, that is at most `n − 1`. This is called **merging**, and it is the only real work in the whole method.
 
-### Step 2: Where do sorted piles come from?
+### Step 2: Ask somebody else to sort the halves
 
-From smaller sorted piles, by merging. And those? From still smaller ones. And at the very bottom are piles with **a single card**. One card is always sorted.
+Nobody gives you sorted piles, though. So ask for them.
 
-So cut the pile in the middle, again and again, until only single cards are left. That takes no thought at all. Then merge back up:
+Cut your eight cards in the middle. Hand the left four to a friend and say: *bring them back sorted*. Hand the right four to another friend. When both piles are back, merge them. That is all you have to do yourself, and merging is something you can do.
+
+And how do your friends do it? **In exactly the same way.** The one with 38 27 43 3 cuts them into 38 27 and 43 3, and asks two more friends. The one with 38 27 cuts as well, and hands a single card to each of two others. Whoever gets **a single card** gives it straight back. One card is always sorted.
+
+Not one person in this whole chain knows how to sort. They can cut a pile, and they can merge two sorted ones. That is enough.
+
+A method that hands smaller pieces of the same task to itself is called **recursive**. ([Recursion from Zero](/data-structures/foundations/recursion/) begins at the very beginning. If you have never written such a function, read it first.) The four things that every recursive function needs are all there:
+
+| | |
+| --- | --- |
+| **Promise** | `merge_sort(values)` returns the same values, sorted |
+| **Stop** | One value or none: give it back as it is |
+| **Smaller** | The left half and the right half |
+| **Put together** | Merge the two sorted halves |
+
+Why is the result right? A single card is sorted. So the piles of two are, if merging works. So the piles of four are, and so on up to the top. You only have to check one thing yourself: that *merging two sorted piles gives a sorted pile*. And that was Step 1.
+
+### Step 3: In which order does it happen?
+
+All the cuts together look like this:
 
 ```text
-    38 27 43 3 9 82 10 27
-    38 27 │ 43 3 │ 9 82 │ 10 27          cut
-    27 38 │ 3 43 │ 9 82 │ 10 27          merge pairs
-    3 27 38 43   │ 9 10 27 82            merge fours
-    3 9 10 27 27 38 43 82                merge eights
+                 38 27 43 3 9 82 10 27
+                /                     \
+        38 27 43 3                   9 82 10 27
+        /        \                   /        \
+     38 27       43 3             9 82       10 27
+     /   \       /   \            /   \      /   \
+   38    27    43    3          9     82   10    27
 ```
 
-### Step 3: Count the work
+It is tempting to think that the program works through this picture row by row. It does not. You hand out the left pile, and then you **wait** until it is back. Only then do you hand out the right one. So the whole left half is finished before anybody touches the 9. These are the seven merges, in the order in which they happen:
 
-On each level, every card is moved once. That is `n` steps per level. And how many levels are there? As often as you can halve `n` until 1 is left: 3 levels for 8 cards, and 20 for a million. All together: `n · log₂ n`.
+| | Merge | Result |
+| --- | --- | --- |
+| 1 | 38 and 27 | 27 38 |
+| 2 | 43 and 3 | 3 43 |
+| 3 | 27 38 and 3 43 | 3 27 38 43: the left half is done |
+| 4 | 9 and 82 | 9 82 |
+| 5 | 10 and 27 | 10 27 |
+| 6 | 9 82 and 10 27 | 9 10 27 82: the right half is done |
+| 7 | 3 27 38 43 and 9 10 27 82 | 3 9 10 27 27 38 43 82 |
+
+If you put a `print` into the function, this is what you will see.
+
+### Step 4: Count the work
+
+Look at the picture row by row now. The order does not matter for counting. In each row of merges, every card is moved once. That is `n` steps per row. And how many rows are there? As often as you can halve `n` until 1 is left: 3 rows for 8 cards, and 20 for a million. All together: `n · log₂ n`.
 
 That is always so. It does not matter whether the cards were nicely mixed or not. There is no bad case.
 
-### Step 4: Equal cards stay in order
+### Step 5: Equal cards stay in order
 
 There are two 27s. At some point they are both on top, one on the left and one on the right. Which one comes first? **Always take the left one.** It was further to the front in the original pile, and so it stays in front.
 
 This is called a **stable** sort. It sounds like a detail, but it is not. Sort a list of people by name, and then by town. If the second sort is stable, the people within each town are still sorted by name. You have sorted by two things, without writing a comparison for it.
 
-### Step 5: Do not cut what is sorted already
+### Step 6: Do not cut what is sorted already
 
 Real data is rarely shuffled completely. A log file is sorted, except for a few lines. A list was sorted yesterday, and three entries were added.
 
@@ -104,11 +140,18 @@ That is the idea behind *Timsort*, which Tim Peters wrote for Python in 2002. It
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def merge(left: list, right: list) -> list:
+from typing import Any, Callable
+
+
+def itself(item: Any) -> Any:
+    return item
+
+
+def merge(left: list, right: list, key: Callable = itself) -> list:
     """Two sorted lists become one."""
     out, i, j = [], 0, 0
     while i < len(left) and j < len(right):
-        if right[j] < left[i]:
+        if key(right[j]) < key(left[i]):
             out.append(right[j])
             j += 1
         else:  # smaller, or equal: the left one goes first
@@ -122,10 +165,10 @@ def merge(left: list, right: list) -> list:
 
 ```rust
 /// Two sorted lists become one.
-fn merge<T: Ord + Copy>(left: &[T], right: &[T]) -> Vec<T> {
+fn merge<T: Copy, K: Ord>(left: &[T], right: &[T], key: fn(&T) -> K) -> Vec<T> {
     let (mut out, mut i, mut j) = (Vec::with_capacity(left.len() + right.len()), 0, 0);
     while i < left.len() && j < right.len() {
-        if right[j] < left[i] {
+        if key(&right[j]) < key(&left[i]) {
             out.push(right[j]);
             j += 1;
         } else {
@@ -144,10 +187,10 @@ fn merge<T: Ord + Copy>(left: &[T], right: &[T]) -> Vec<T> {
 
 ```go
 // merge makes one sorted list out of two.
-func merge[T cmp.Ordered](left, right []T) []T {
+func merge[T any, K cmp.Ordered](left, right []T, key func(T) K) []T {
 	out, i, j := make([]T, 0, len(left)+len(right)), 0, 0
 	for i < len(left) && j < len(right) {
-		if right[j] < left[i] {
+		if key(right[j]) < key(left[i]) {
 			out = append(out, right[j])
 			j++
 		} else { // smaller, or equal: the left one goes first
@@ -163,7 +206,9 @@ func merge[T cmp.Ordered](left, right []T) []T {
 </div>
 </div>
 
-Look at the condition. It asks whether the **right** one is *smaller*. In all other cases, including equal, the left one is taken. That is Step 4.
+Look at the condition. It asks whether the **right** one is *smaller*. In all other cases, including equal, the left one is taken. That is Step 5.
+
+`key` says **what to sort by**. It is a small function that gets an item and returns the thing to compare, for example the town of a person. For plain numbers, that is the number itself. The sort functions in the libraries take a key in the same way.
 
 At the end, one of the two lists is used up. What is left of the other one is sorted, and is simply added.
 
@@ -173,23 +218,29 @@ At the end, one of the two lists is used up. What is left of the other one is so
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def merge_sort(values: list) -> list:
+def merge_sort(values: list, key: Callable = itself) -> list:
+    """The same values, sorted by their keys."""
     if len(values) <= 1:
         return values
     middle = len(values) // 2
-    return merge(merge_sort(values[:middle]), merge_sort(values[middle:]))
+    left = merge_sort(values[:middle], key)
+    right = merge_sort(values[middle:], key)
+    return merge(left, right, key)
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn merge_sort<T: Ord + Copy>(values: &[T]) -> Vec<T> {
+/// The same values, sorted by their keys.
+fn merge_sort<T: Copy, K: Ord>(values: &[T], key: fn(&T) -> K) -> Vec<T> {
     if values.len() <= 1 {
         return values.to_vec();
     }
-    let (left, right) = values.split_at(values.len() / 2);
-    merge(&merge_sort(left), &merge_sort(right))
+    let middle = values.len() / 2;
+    let left = merge_sort(&values[..middle], key);
+    let right = merge_sort(&values[middle..], key);
+    merge(&left, &right, key)
 }
 ```
 
@@ -197,19 +248,22 @@ fn merge_sort<T: Ord + Copy>(values: &[T]) -> Vec<T> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-func mergeSort[T cmp.Ordered](values []T) []T {
+// mergeSort gives the same values, sorted by their keys.
+func mergeSort[T any, K cmp.Ordered](values []T, key func(T) K) []T {
 	if len(values) <= 1 {
 		return values
 	}
 	middle := len(values) / 2
-	return merge(mergeSort(values[:middle]), mergeSort(values[middle:]))
+	left := mergeSort(values[:middle], key)
+	right := mergeSort(values[middle:], key)
+	return merge(left, right, key)
 }
 ```
 
 </div>
 </div>
 
-It is written just as it was described: sort the left half, sort the right half, and merge.
+It is written just as it was described: sort the left half, sort the right half, and merge. The first two lines are the stop. In the two lines that call `merge_sort`, do not try to follow what happens inside. Read them as "now `left` is sorted" and "now `right` is sorted", and look only at whether the last line is right.
 
 ### Build 3: Use what is sorted already
 
@@ -232,8 +286,12 @@ def natural_sort(values: list) -> tuple[list, int]:
     runs, rounds = runs_of(values), 0
     while len(runs) > 1:
         rounds += 1
-        pairs = [merge(a, b) for a, b in zip(runs[::2], runs[1::2])]
-        runs = pairs + runs[len(pairs) * 2 :]  # one may be left without a partner
+        merged = []
+        for i in range(0, len(runs) - 1, 2):  # the first two, the next two, and so on
+            merged.append(merge(runs[i], runs[i + 1]))
+        if len(runs) % 2 == 1:
+            merged.append(runs[-1])  # one is left without a partner
+        runs = merged
     return runs[0], rounds
 ```
 
@@ -242,19 +300,24 @@ def natural_sort(values: list) -> tuple[list, int]:
 
 ```rust
 /// Merge pieces that are sorted already. Also says how many rounds it took.
-fn natural_sort<T: Ord + Copy>(values: &[T]) -> (Vec<T>, usize) {
+fn natural_sort(values: &[u64]) -> (Vec<u64>, usize) {
     // Cut where a value is smaller than the one before it.
     let runs = values.chunk_by(|before, value| before <= value);
-    let (mut runs, mut rounds): (Vec<Vec<T>>, _) = (runs.map(<[T]>::to_vec).collect(), 0);
+    let (mut runs, mut rounds): (Vec<Vec<u64>>, _) = (runs.map(<[u64]>::to_vec).collect(), 0);
     while runs.len() > 1 {
         rounds += 1;
         let next = runs.chunks(2).map(|pair| match pair {
-            [a, b] => merge(a, b),
-            alone => alone[0].clone(), // one may be left without a partner
+            [a, b] => merge(a, b, |&v| v),
+            alone => alone[0].clone(), // one is left without a partner
         });
         runs = next.collect();
     }
     (runs.pop().unwrap_or_default(), rounds)
+}
+
+fn show(list: &[u64]) -> String {
+    let words: Vec<_> = list.iter().map(u64::to_string).collect();
+    words.join(" ")
 }
 ```
 
@@ -263,7 +326,7 @@ fn natural_sort<T: Ord + Copy>(values: &[T]) -> (Vec<T>, usize) {
 
 ```go
 // runsOf cuts where a value is smaller than the one before it.
-func runsOf[T cmp.Ordered](values []T) (runs [][]T) {
+func runsOf(values []int) (runs [][]int) {
 	start := 0
 	for i := 1; i <= len(values); i++ {
 		if i == len(values) || values[i] < values[i-1] {
@@ -275,22 +338,25 @@ func runsOf[T cmp.Ordered](values []T) (runs [][]T) {
 }
 
 // naturalSort merges pieces that are sorted already. Also says how many rounds it took.
-func naturalSort[T cmp.Ordered](values []T) (sorted []T, rounds int) {
+func naturalSort(values []int) (sorted []int, rounds int) {
 	runs := runsOf(values)
 	for len(runs) > 1 {
 		rounds++
-		var next [][]T
-		for i := 0; i < len(runs); i += 2 {
-			if i+1 < len(runs) {
-				next = append(next, merge(runs[i], runs[i+1]))
-			} else {
-				next = append(next, runs[i]) // one may be left without a partner
-			}
+		var merged [][]int
+		for i := 0; i+1 < len(runs); i += 2 { // the first two, the next two, and so on
+			merged = append(merged, merge(runs[i], runs[i+1], itself))
 		}
-		runs = next
+		if len(runs)%2 == 1 {
+			merged = append(merged, runs[len(runs)-1]) // one is left without a partner
+		}
+		runs = merged
 	}
 	return slices.Concat(runs...), rounds
 }
+
+func itself(v int) int { return v }
+
+func show(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
 ```
 
 </div>
@@ -305,9 +371,13 @@ func naturalSort[T cmp.Ordered](values []T) (sorted []T, rounds int) {
 print(*merge([3, 27, 38, 43], [9, 10, 27, 82]))
 print(*merge_sort([38, 27, 43, 3, 9, 82, 10, 27]))
 
+people = [("ana", "Rome"), ("ben", "Oslo"), ("cy", "Rome"), ("dee", "Oslo")]  # sorted by name
+by_town = merge_sort(people, key=lambda person: person[1])
+print("by town:", ", ".join(f"{name} ({town})" for name, town in by_town))
+
 x, values = 1, []
 for _ in range(50_000):
-    x = x * 48271 % 2147483647
+    x = x * 48271 % 2147483647  # looks random, and is the same every time
     values.append(x % 1000)
 assert merge_sort(values) == natural_sort(values)[0] == sorted(values)
 print("50000 random values:", natural_sort(values)[1], "rounds")
@@ -322,22 +392,37 @@ print("sorted, and three new ones:", natural_sort(values)[1], "rounds")
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-let show = |list: Vec<i32>| {
-    list.iter()
-        .map(i32::to_string)
-        .collect::<Vec<_>>()
-        .join(" ")
-};
-println!("{}", show(merge(&[3, 27, 38, 43], &[9, 10, 27, 82])));
-println!("{}", show(merge_sort(&[38, 27, 43, 3, 9, 82, 10, 27])));
+let itself = |&v: &u64| v;
+println!(
+    "{}",
+    show(&merge(&[3, 27, 38, 43], &[9, 10, 27, 82], itself))
+);
+println!(
+    "{}",
+    show(&merge_sort(&[38, 27, 43, 3, 9, 82, 10, 27], itself))
+);
+
+// sorted by name
+let people = [
+    ("ana", "Rome"),
+    ("ben", "Oslo"),
+    ("cy", "Rome"),
+    ("dee", "Oslo"),
+];
+let by_town = merge_sort(&people, |person| person.1);
+let words: Vec<_> = by_town
+    .iter()
+    .map(|(name, town)| format!("{name} ({town})"))
+    .collect();
+println!("by town: {}", words.join(", "));
 
 let (mut x, mut values) = (1u64, Vec::new());
 for _ in 0..50_000 {
-    x = x * 48271 % 2147483647;
+    x = x * 48271 % 2147483647; // looks random, and is the same every time
     values.push(x % 1000);
 }
 let (sorted, rounds) = natural_sort(&values);
-assert_eq!(merge_sort(&values), sorted);
+assert_eq!(merge_sort(&values, itself), sorted);
 values.sort();
 assert_eq!(values, sorted);
 println!("50000 random values: {rounds} rounds");
@@ -354,18 +439,25 @@ println!(
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
-fmt.Println(show(merge([]int{3, 27, 38, 43}, []int{9, 10, 27, 82})))
-fmt.Println(show(mergeSort([]int{38, 27, 43, 3, 9, 82, 10, 27})))
+fmt.Println(show(merge([]int{3, 27, 38, 43}, []int{9, 10, 27, 82}, itself)))
+fmt.Println(show(mergeSort([]int{38, 27, 43, 3, 9, 82, 10, 27}, itself)))
+
+type person struct{ name, town string }
+people := []person{{"ana", "Rome"}, {"ben", "Oslo"}, {"cy", "Rome"}, {"dee", "Oslo"}} // sorted by name
+var words []string
+for _, p := range mergeSort(people, func(p person) string { return p.town }) {
+	words = append(words, fmt.Sprintf("%s (%s)", p.name, p.town))
+}
+fmt.Println("by town:", strings.Join(words, ", "))
 
 x := 1
 var values []int
 for range 50_000 {
-	x = x * 48271 % 2147483647
+	x = x * 48271 % 2147483647 // looks random, and is the same every time
 	values = append(values, x%1000)
 }
 sorted, rounds := naturalSort(values)
-if !slices.Equal(mergeSort(values), sorted) || !slices.IsSorted(sorted) {
+if !slices.Equal(mergeSort(values, itself), sorted) || !slices.IsSorted(sorted) {
 	panic("not sorted")
 }
 fmt.Println("50000 random values:", rounds, "rounds")
@@ -382,24 +474,27 @@ fmt.Println("sorted, and three new ones:", rounds, "rounds")
 ```text
 3 9 10 27 27 38 43 82
 3 9 10 27 27 38 43 82
+by town: ben (Oslo), dee (Oslo), ana (Rome), cy (Rome)
 50000 random values: 15 rounds
 sorted already: 0 rounds
 sorted, and three new ones: 2 rounds
 ```
 
+The four people were sorted by name before. After sorting by town, Ben is still in front of Dee, and Ana in front of Cy. That is what "stable" means.
+
 Random values consist of about 25,000 sorted pieces, with two values each on average, and it takes 15 rounds to get down to one. A sorted list needs none. And with three new entries at the end, two rounds are enough. Sorting again after a small change is nearly free.
 
 **Break it on purpose.**
 
-**Break 1: take the right one if both are equal.**
+**Break 1: take the right one if both are equal.** In `merge`, write `<=` in place of `<`.
 
 ```text
-AssertionError: ['dee', 'ben', 'cy', 'ana']
+by town: dee (Oslo), ben (Oslo), cy (Rome), ana (Rome)
 ```
 
-The people were sorted by name. After sorting by town, `dee` is now in front of `ben`. Numbers would never have shown you this, since one 27 looks like the other.
+Every other line of the output is the same as before. The numbers do not show the mistake, since one 27 looks like the other. But the people do: within each town, the order of the names is lost.
 
-**Break 2: forget what is left over.**
+**Break 2: forget what is left over.** In `merge`, return only `out`.
 
 ```text
 3 9 10 27 27 38 43
@@ -422,11 +517,18 @@ The result would be right. But the program goes down by one card per level, 50,0
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def merge(left: list, right: list) -> list:
+from typing import Any, Callable
+
+
+def itself(item: Any) -> Any:
+    return item
+
+
+def merge(left: list, right: list, key: Callable = itself) -> list:
     """Two sorted lists become one."""
     out, i, j = [], 0, 0
     while i < len(left) and j < len(right):
-        if right[j] < left[i]:
+        if key(right[j]) < key(left[i]):
             out.append(right[j])
             j += 1
         else:  # smaller, or equal: the left one goes first
@@ -435,11 +537,14 @@ def merge(left: list, right: list) -> list:
     return out + left[i:] + right[j:]
 
 
-def merge_sort(values: list) -> list:
+def merge_sort(values: list, key: Callable = itself) -> list:
+    """The same values, sorted by their keys."""
     if len(values) <= 1:
         return values
     middle = len(values) // 2
-    return merge(merge_sort(values[:middle]), merge_sort(values[middle:]))
+    left = merge_sort(values[:middle], key)
+    right = merge_sort(values[middle:], key)
+    return merge(left, right, key)
 
 
 def runs_of(values: list) -> list[list]:
@@ -457,8 +562,12 @@ def natural_sort(values: list) -> tuple[list, int]:
     runs, rounds = runs_of(values), 0
     while len(runs) > 1:
         rounds += 1
-        pairs = [merge(a, b) for a, b in zip(runs[::2], runs[1::2])]
-        runs = pairs + runs[len(pairs) * 2 :]  # one may be left without a partner
+        merged = []
+        for i in range(0, len(runs) - 1, 2):  # the first two, the next two, and so on
+            merged.append(merge(runs[i], runs[i + 1]))
+        if len(runs) % 2 == 1:
+            merged.append(runs[-1])  # one is left without a partner
+        runs = merged
     return runs[0], rounds
 
 
@@ -466,9 +575,13 @@ if __name__ == "__main__":
     print(*merge([3, 27, 38, 43], [9, 10, 27, 82]))
     print(*merge_sort([38, 27, 43, 3, 9, 82, 10, 27]))
 
+    people = [("ana", "Rome"), ("ben", "Oslo"), ("cy", "Rome"), ("dee", "Oslo")]  # sorted by name
+    by_town = merge_sort(people, key=lambda person: person[1])
+    print("by town:", ", ".join(f"{name} ({town})" for name, town in by_town))
+
     x, values = 1, []
     for _ in range(50_000):
-        x = x * 48271 % 2147483647
+        x = x * 48271 % 2147483647  # looks random, and is the same every time
         values.append(x % 1000)
     assert merge_sort(values) == natural_sort(values)[0] == sorted(values)
     print("50000 random values:", natural_sort(values)[1], "rounds")
@@ -484,10 +597,10 @@ if __name__ == "__main__":
 
 ```rust
 /// Two sorted lists become one.
-fn merge<T: Ord + Copy>(left: &[T], right: &[T]) -> Vec<T> {
+fn merge<T: Copy, K: Ord>(left: &[T], right: &[T], key: fn(&T) -> K) -> Vec<T> {
     let (mut out, mut i, mut j) = (Vec::with_capacity(left.len() + right.len()), 0, 0);
     while i < left.len() && j < right.len() {
-        if right[j] < left[i] {
+        if key(&right[j]) < key(&left[i]) {
             out.push(right[j]);
             j += 1;
         } else {
@@ -500,47 +613,70 @@ fn merge<T: Ord + Copy>(left: &[T], right: &[T]) -> Vec<T> {
     out
 }
 
-fn merge_sort<T: Ord + Copy>(values: &[T]) -> Vec<T> {
+/// The same values, sorted by their keys.
+fn merge_sort<T: Copy, K: Ord>(values: &[T], key: fn(&T) -> K) -> Vec<T> {
     if values.len() <= 1 {
         return values.to_vec();
     }
-    let (left, right) = values.split_at(values.len() / 2);
-    merge(&merge_sort(left), &merge_sort(right))
+    let middle = values.len() / 2;
+    let left = merge_sort(&values[..middle], key);
+    let right = merge_sort(&values[middle..], key);
+    merge(&left, &right, key)
 }
 
 /// Merge pieces that are sorted already. Also says how many rounds it took.
-fn natural_sort<T: Ord + Copy>(values: &[T]) -> (Vec<T>, usize) {
+fn natural_sort(values: &[u64]) -> (Vec<u64>, usize) {
     // Cut where a value is smaller than the one before it.
     let runs = values.chunk_by(|before, value| before <= value);
-    let (mut runs, mut rounds): (Vec<Vec<T>>, _) = (runs.map(<[T]>::to_vec).collect(), 0);
+    let (mut runs, mut rounds): (Vec<Vec<u64>>, _) = (runs.map(<[u64]>::to_vec).collect(), 0);
     while runs.len() > 1 {
         rounds += 1;
         let next = runs.chunks(2).map(|pair| match pair {
-            [a, b] => merge(a, b),
-            alone => alone[0].clone(), // one may be left without a partner
+            [a, b] => merge(a, b, |&v| v),
+            alone => alone[0].clone(), // one is left without a partner
         });
         runs = next.collect();
     }
     (runs.pop().unwrap_or_default(), rounds)
 }
 
+fn show(list: &[u64]) -> String {
+    let words: Vec<_> = list.iter().map(u64::to_string).collect();
+    words.join(" ")
+}
+
 fn main() {
-    let show = |list: Vec<i32>| {
-        list.iter()
-            .map(i32::to_string)
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
-    println!("{}", show(merge(&[3, 27, 38, 43], &[9, 10, 27, 82])));
-    println!("{}", show(merge_sort(&[38, 27, 43, 3, 9, 82, 10, 27])));
+    let itself = |&v: &u64| v;
+    println!(
+        "{}",
+        show(&merge(&[3, 27, 38, 43], &[9, 10, 27, 82], itself))
+    );
+    println!(
+        "{}",
+        show(&merge_sort(&[38, 27, 43, 3, 9, 82, 10, 27], itself))
+    );
+
+    // sorted by name
+    let people = [
+        ("ana", "Rome"),
+        ("ben", "Oslo"),
+        ("cy", "Rome"),
+        ("dee", "Oslo"),
+    ];
+    let by_town = merge_sort(&people, |person| person.1);
+    let words: Vec<_> = by_town
+        .iter()
+        .map(|(name, town)| format!("{name} ({town})"))
+        .collect();
+    println!("by town: {}", words.join(", "));
 
     let (mut x, mut values) = (1u64, Vec::new());
     for _ in 0..50_000 {
-        x = x * 48271 % 2147483647;
+        x = x * 48271 % 2147483647; // looks random, and is the same every time
         values.push(x % 1000);
     }
     let (sorted, rounds) = natural_sort(&values);
-    assert_eq!(merge_sort(&values), sorted);
+    assert_eq!(merge_sort(&values, itself), sorted);
     values.sort();
     assert_eq!(values, sorted);
     println!("50000 random values: {rounds} rounds");
@@ -568,10 +704,10 @@ import (
 )
 
 // merge makes one sorted list out of two.
-func merge[T cmp.Ordered](left, right []T) []T {
+func merge[T any, K cmp.Ordered](left, right []T, key func(T) K) []T {
 	out, i, j := make([]T, 0, len(left)+len(right)), 0, 0
 	for i < len(left) && j < len(right) {
-		if right[j] < left[i] {
+		if key(right[j]) < key(left[i]) {
 			out = append(out, right[j])
 			j++
 		} else { // smaller, or equal: the left one goes first
@@ -583,18 +719,19 @@ func merge[T cmp.Ordered](left, right []T) []T {
 	return append(out, right[j:]...)
 }
 
-
-func mergeSort[T cmp.Ordered](values []T) []T {
+// mergeSort gives the same values, sorted by their keys.
+func mergeSort[T any, K cmp.Ordered](values []T, key func(T) K) []T {
 	if len(values) <= 1 {
 		return values
 	}
 	middle := len(values) / 2
-	return merge(mergeSort(values[:middle]), mergeSort(values[middle:]))
+	left := mergeSort(values[:middle], key)
+	right := mergeSort(values[middle:], key)
+	return merge(left, right, key)
 }
 
-
 // runsOf cuts where a value is smaller than the one before it.
-func runsOf[T cmp.Ordered](values []T) (runs [][]T) {
+func runsOf(values []int) (runs [][]int) {
 	start := 0
 	for i := 1; i <= len(values); i++ {
 		if i == len(values) || values[i] < values[i-1] {
@@ -606,37 +743,46 @@ func runsOf[T cmp.Ordered](values []T) (runs [][]T) {
 }
 
 // naturalSort merges pieces that are sorted already. Also says how many rounds it took.
-func naturalSort[T cmp.Ordered](values []T) (sorted []T, rounds int) {
+func naturalSort(values []int) (sorted []int, rounds int) {
 	runs := runsOf(values)
 	for len(runs) > 1 {
 		rounds++
-		var next [][]T
-		for i := 0; i < len(runs); i += 2 {
-			if i+1 < len(runs) {
-				next = append(next, merge(runs[i], runs[i+1]))
-			} else {
-				next = append(next, runs[i]) // one may be left without a partner
-			}
+		var merged [][]int
+		for i := 0; i+1 < len(runs); i += 2 { // the first two, the next two, and so on
+			merged = append(merged, merge(runs[i], runs[i+1], itself))
 		}
-		runs = next
+		if len(runs)%2 == 1 {
+			merged = append(merged, runs[len(runs)-1]) // one is left without a partner
+		}
+		runs = merged
 	}
 	return slices.Concat(runs...), rounds
 }
 
+func itself(v int) int { return v }
+
+func show(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
 
 func main() {
-	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
-	fmt.Println(show(merge([]int{3, 27, 38, 43}, []int{9, 10, 27, 82})))
-	fmt.Println(show(mergeSort([]int{38, 27, 43, 3, 9, 82, 10, 27})))
+	fmt.Println(show(merge([]int{3, 27, 38, 43}, []int{9, 10, 27, 82}, itself)))
+	fmt.Println(show(mergeSort([]int{38, 27, 43, 3, 9, 82, 10, 27}, itself)))
+
+	type person struct{ name, town string }
+	people := []person{{"ana", "Rome"}, {"ben", "Oslo"}, {"cy", "Rome"}, {"dee", "Oslo"}} // sorted by name
+	var words []string
+	for _, p := range mergeSort(people, func(p person) string { return p.town }) {
+		words = append(words, fmt.Sprintf("%s (%s)", p.name, p.town))
+	}
+	fmt.Println("by town:", strings.Join(words, ", "))
 
 	x := 1
 	var values []int
 	for range 50_000 {
-		x = x * 48271 % 2147483647
+		x = x * 48271 % 2147483647 // looks random, and is the same every time
 		values = append(values, x%1000)
 	}
 	sorted, rounds := naturalSort(values)
-	if !slices.Equal(mergeSort(values), sorted) || !slices.IsSorted(sorted) {
+	if !slices.Equal(mergeSort(values, itself), sorted) || !slices.IsSorted(sorted) {
 		panic("not sorted")
 	}
 	fmt.Println("50000 random values:", rounds, "rounds")
@@ -673,7 +819,7 @@ For merging alone: Python has `heapq.merge(a, b, c)`, which takes any number of 
 
 A good measure is: how many **pairs** of films did we put the other way round? With my ranking as 0, 1, 2, 3, 4, this means: how often is a larger number in front of a smaller one? Comparing all pairs would work, but for a list of 100,000 it would be five billion.
 
-Merge sort finds it in passing. When a value is taken from the **right** pile, it belongs in front of everything that is still in the left one. But it was behind all of that. So each of these is one wrong pair, and we can count them **all at once**.
+Merge sort finds it in passing. When a value is taken from the **right** pile, it belongs in front of everything that is still in the left one. But it was behind all of that. So each of these is one wrong pair, and we can count them **all at once**. (Two equal values are not a wrong pair. So with equal fronts, the left one goes first, as always.)
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -688,7 +834,7 @@ def inversions(ranking: list[int]) -> tuple[list[int], int]:
     right, b = inversions(ranking[middle:])
     out, i, wrong = [], 0, a + b
     for value in right:
-        while i < len(left) and left[i] < value:
+        while i < len(left) and left[i] <= value:
             out.append(left[i])
             i += 1
         out.append(value)
@@ -723,7 +869,7 @@ fn inversions(ranking: &[usize]) -> (Vec<usize>, usize) {
     let ((left, a), (right, b)) = (inversions(left), inversions(right));
     let (mut out, mut i, mut wrong) = (Vec::with_capacity(ranking.len()), 0, a + b);
     for value in right {
-        while i < left.len() && left[i] < value {
+        while i < left.len() && left[i] <= value {
             out.push(left[i]);
             i += 1;
         }
@@ -777,7 +923,7 @@ func inversions(ranking []int) (sorted []int, wrong int) {
 	right, b := inversions(ranking[middle:])
 	i, wrong := 0, a+b
 	for _, value := range right {
-		for i < len(left) && left[i] < value {
+		for i < len(left) && left[i] <= value {
 			sorted = append(sorted, left[i])
 			i++
 		}
@@ -912,10 +1058,7 @@ use std::path::{Path, PathBuf};
 const ROOM: usize = 10_000; // so many lines fit into memory at once
 
 /// Sort what fits into memory, write it to a file, and go on.
-fn sorted_pieces(
-    lines: impl Iterator<Item = String>,
-    folder: &Path,
-) -> Result<Vec<PathBuf>> {
+fn sorted_pieces(lines: impl Iterator<Item = String>, folder: &Path) -> Result<Vec<PathBuf>> {
     let (mut lines, mut pieces) = (lines.peekable(), Vec::new());
     while lines.peek().is_some() {
         let mut batch: Vec<String> = lines.by_ref().take(ROOM).collect();
@@ -1213,6 +1356,6 @@ In everyday work, call `sort`. You need merging itself more often than you would
 <p><strong>2.</strong> Find the middle with a slow and a fast pointer. Merging only changes arrows, and needs no extra memory at all.</p>
 <p><strong>3.</strong> Compare both fronts. Equal: take it, and both go on. Otherwise only the smaller one goes on.</p>
 <p><strong>4.</strong> A heap with the fronts, or merge them in pairs, as in <code>natural_sort</code>.</p>
-<p><strong>5.</strong> Like the wrong pairs, but sort places instead of values, and add the number to each one separately.</p>
+<p><strong>5.</strong> Sort the <em>places</em> 0, 1, 2 and so on by their values, so that you still know whose count to raise. Then look at the moment when a place from the <em>left</em> pile is taken. All those from the right pile that were taken before it are smaller, and stood behind it. So add their number to its count.</p>
 <p><strong>6.</strong> A width that doubles: 1, 2, 4, and so on.</p>
 </details>

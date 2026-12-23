@@ -87,6 +87,23 @@ Look at Step 1 once more. We did not need the list. We needed **a question whose
 
 This is called **binary search on the answer**. You do not search in data. You search among the possible solutions.
 
+### Step 7: The largest that still works
+
+All of these asked for the *smallest* one that works. What about the largest?
+
+Three ropes are 8, 6 and 9 metres long. You need 5 pieces of the same length. How long can they be? Checking is easy again. With 4 metres you get 2 + 1 + 2 = 5 pieces. With 5 metres, only 1 + 1 + 1 = 3. But now "does it work?" goes the wrong way: first yes, then no.
+
+So ask the opposite question. **"Is it too long?"** goes from no to yes, like all the others:
+
+```text
+length            1  2  3  4  5  6  7  8  9
+too long?         n  n  n  n  y  y  y  y  y
+                             ▲
+                           border
+```
+
+The border is the first length that no longer works. **The answer is one place to the left of it: 4.** You do not need a second kind of loop for this. People who try to turn the loop round nearly always end up with one that never stops.
+
 ## What people get wrong
 
 - **"Stop as soon as the value is found."** Then you find *one* of the three 23s, and not the first. And it saves next to nothing: half of all values take the full number of steps anyway.
@@ -124,6 +141,9 @@ The memory needed is two numbers.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from typing import Callable
+
+
 def first(n: int, fits: Callable[[int], bool]) -> int:
     """The first place from 0 to n - 1 that fits, or n if none does.
 
@@ -182,7 +202,7 @@ func first(n int, fits func(int) bool) int {
 </div>
 </div>
 
-These ten lines are the whole algorithm. `fits` is the question. The function does not know anything about lists, and that is what makes it so useful.
+These ten lines are the whole algorithm. `fits` is the question. It is itself a function: it gets a place, and answers yes or no. (`Callable[[int], bool]` says just that.) `first` does not know anything about lists, and that is what makes it so useful.
 
 ### Build 2: Is it there?
 
@@ -217,6 +237,8 @@ func find(values []int, x int) (int, bool) {
 
 </div>
 </div>
+
+`lambda i: values[i] >= x` is a small function without a name. It gets a place `i`, and answers whether the value there is at least `x`. Rust writes it as `|i| values[i] >= x`, and Go as `func(i int) bool { … }`.
 
 Do not forget the first part of the check. If everything is too small, `place` is behind the end.
 
@@ -528,12 +550,10 @@ func first(n int, fits func(int) bool) int {
 	return low
 }
 
-
 func find(values []int, x int) (int, bool) {
 	place := first(len(values), func(i int) bool { return values[i] >= x })
 	return place, place < len(values) && values[place] == x
 }
-
 
 // countBetween: how many values are at least a and at most b?
 func countBetween(values []int, a, b int) int {
@@ -541,7 +561,6 @@ func countBetween(values []int, a, b int) int {
 	end := first(len(values), func(i int) bool { return values[i] > b })
 	return end - start
 }
-
 
 func main() {
 	values := []int{2, 5, 8, 12, 16, 23, 23, 23, 38, 41, 56, 60, 72, 85, 91}
@@ -588,7 +607,7 @@ You do not have to write it yourself. But check **which border** you get:
 - Go's `sort.Search` is our `first`, exactly. `slices.BinarySearch` also says whether the value is there.
 - Rust's `partition_point` asks the question the other way round: it wants to know how long the "no" part is.
 - Rust's `a.binary_search(&x)` returns *any* of several equal values, and not always the first.
-- For a search on the answer in Python, use a range as the list: `a + bisect_left(range(a, b), True, key=fits)`.
+- For a search on the answer in Python, use a range as the list: `low + bisect_left(range(low, high), True, key=fits)`. For Python, `False` is smaller than `True`. So a row of "no" and then "yes" is a sorted list, and the first `True` in it is the border.
 
 ## Put it to work
 
@@ -738,13 +757,13 @@ at most 10 trips: a truck for 45 kg, 7 trips
 
 Look at the borders. A truck that is smaller than the heaviest box can never be enough. One that takes everything always is. Everything else is the same loop as before.
 
-Remember the pattern: **"find the smallest … such that …"**. If checking is easy and calculating is hard, search for the answer.
+Remember the pattern: **"find the smallest … such that …"**, or the largest, as in Step 7. If checking is easy and calculating is hard, search for the answer.
 
 ### Find a time in a huge log file
 
 *A log file has 200,000 lines, sorted by time. Show what happened from 1 o'clock on, without reading the whole file.*
 
-The lines have different lengths, so nobody knows where line 100,000 begins. But we can jump to any **byte** of the file. So search among the bytes: jump to the middle, go on to the beginning of the next line, and read the time that is written there.
+The lines have different lengths, so nobody knows where line 100,000 begins. But we can jump to any **byte** of the file. So search among the bytes: jump to the middle, go on to the beginning of the next line, and read the time that is written there. (The program jumps one byte less far. Otherwise it would skip a line that begins exactly there.)
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -757,7 +776,7 @@ def make_log() -> io.BytesIO:
     """200,000 lines, sorted by time. In real life, this is a file on a disk."""
     log, seconds, x = io.BytesIO(), 0, 1
     for number in range(200_000):
-        x = x * 48271 % 2147483647
+        x = x * 48271 % 2147483647  # looks random, and is the same every time
         h, m, s = seconds // 3600, seconds // 60 % 60, seconds % 60
         log.write(f"{h:02}:{m:02}:{s:02} request {number}\n".encode())
         seconds += x % 40 == 0
@@ -948,7 +967,7 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 - **Tables of ranges**: which country does this internet address belong to? Which tax rate applies to this income?
 - **Games and graphics**: at which key frame are we at 3.7 seconds?
 - **Setting things up**: the highest load at which a server still answers in time.
-- **Random choice with weights**: add up the weights, draw a number, and look for its place. ([Prefix sums](/algorithms/lists/prefix-sums/) shows how.)
+- **Random choice with weights**: add up the weights, draw a number, and look for its place. ([A raffle](/data-structures/trees/fenwick-tree/#a-raffle-with-unequal-chances) works like that.)
 
 ## When to use it
 
@@ -1025,17 +1044,17 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 2. **The first bad version**, with as few tests as possible.
 3. **A turned list.** `[15, 17, 20, 2, 5, 8, 12]` was sorted, and then cut and swapped. Find the smallest value.
 4. **A mountain.** The values go up, and then down. Where is the top?
-5. **A table** whose rows are sorted, and each row begins above the end of the last. Is `x` in it?
+5. **A table** whose rows are sorted. The first value of each row is larger than the last value of the row before. Is `x` in it?
 6. **Bananas.** There are piles with 3, 6, 7 and 11 bananas. Each hour, someone eats up to `k` from one pile. What is the smallest `k` with which they are finished in 8 hours?
-7. **The middle of two lists.** Two sorted lists: which value would be in the middle if they were merged? Without merging.
+7. **The middle of two lists.** Two sorted lists of whole numbers, with an odd number of values together: which value would be in the middle if they were merged? Without merging.
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> "Is <code>k · k</code> above <code>n</code>?" One place left of the border.</p>
 <p><strong>2.</strong> <code>first(n, is_bad)</code>.</p>
 <p><strong>3.</strong> "Is it at most the last value?" No for the front part, yes from the smallest one on.</p>
-<p><strong>4.</strong> "Is the next one smaller than this one?"</p>
+<p><strong>4.</strong> "Is the next one smaller than this one?" The last place has no next one, so search only among the first <code>n − 1</code>.</p>
 <p><strong>5.</strong> Think of it as one long list. Place <code>i</code> is in row <code>i // columns</code>.</p>
 <p><strong>6.</strong> Like the truck. Each pile takes <code>ceil(pile / k)</code> hours. The answer is 4.</p>
-<p><strong>7.</strong> Take <code>i</code> values from the first list, and the rest of the half from the second. "Is the next one in the first list at least the last one taken from the second?" has one border.</p>
+<p><strong>7.</strong> Search for the answer, like the truck. Ask of a number <code>v</code>: are at least <code>(n + 1) / 2</code> of all values at most <code>v</code>? That turns from no to yes once, and it does so exactly at the middle value. Counting the values up to <code>v</code> is one border in each list, as in Build 3.</p>
 </details>

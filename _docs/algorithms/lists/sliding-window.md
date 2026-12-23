@@ -78,7 +78,10 @@ There is a loop inside the loop, and that looks like `n²`. But count the values
 
 The window must know what to do. That is only the case if it always goes in one direction: **taking in more makes the sum larger, and taking away makes it smaller.** With values that are never negative, that is so.
 
-If there are negative values, it breaks. A sum that is not enough might become enough if you *leave out* a −5 on the left. The window would never notice. It gives a wrong answer, without any warning. For such questions, there are [prefix sums](/algorithms/lists/prefix-sums/).
+If there are negative values, it breaks. A sum that is not enough might become enough if you *leave out* a −5 on the left. The window would never notice. It gives a wrong answer, without any warning. What can you do then?
+
+- The sum must be **exactly** something: [prefix sums](/algorithms/lists/prefix-sums/) and a hash table do it in one pass.
+- The sum must be **at least** something: this is a harder question. There is a method in one pass, with prefix sums and the queue from [Monotonic Stack](/algorithms/lists/monotonic-stack/). But for a few thousand values, simply try every beginning with every end.
 
 ## What people get wrong
 
@@ -566,7 +569,6 @@ func largestSum(values []int, width int) int {
 	return best
 }
 
-
 // shortestRun: how few neighbours add up to at least target? For values from 0 on.
 // It is 0 if there are none.
 func shortestRun(values []int, target int) (best int) {
@@ -584,7 +586,6 @@ func shortestRun(values []int, target int) (best int) {
 	return best
 }
 
-
 // longestUnique is the longest piece in which no letter occurs twice.
 func longestUnique(text string) string {
 	letters := []rune(text) // é is one letter, but two bytes
@@ -601,7 +602,6 @@ func longestUnique(text string) string {
 	}
 	return string(letters[start:end])
 }
-
 
 func main() {
 	fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
@@ -994,7 +994,7 @@ tulips: nothing
 
 - The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/dynamic-programming/).
 - A breathing window with negative numbers.
-- Many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
+- The sums of many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
 
 </div>
 </div>
@@ -1049,6 +1049,7 @@ tulips: nothing
 4. **Turn zeros into ones.** You may turn at most `k` zeros. How long can a stretch of ones become?
 5. **How many stretches** have a product below 100? All values are positive.
 6. **Two equal ones nearby.** Are there two equal values at most `k` places apart?
+7. **Rainy days.** A list has a 1 for each rainy day and a 0 for each dry one: `1 0 0 1 0 1 1 0 0`. What is the shortest stretch with at least three rainy days?
 
 <details class="check">
 <summary>Hints</summary>
@@ -1058,4 +1059,5 @@ tulips: nothing
 <p><strong>4.</strong> The longest stretch with at most <code>k</code> zeros.</p>
 <p><strong>5.</strong> For each right side, all beginnings from <code>left</code> on are good. So add the width each time.</p>
 <p><strong>6.</strong> A set with the last <code>k</code> values.</p>
+<p><strong>7.</strong> The number of rainy days is the sum of the list. So this is Build 2. When is the window good, and where do you write down its width?</p>
 </details>

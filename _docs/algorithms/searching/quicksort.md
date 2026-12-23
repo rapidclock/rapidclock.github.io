@@ -39,7 +39,7 @@ The left side is not sorted, and neither is the right one. But look at the two 2
 
 ### Step 2: The same again, on both sides
 
-No value on the left will ever have to go to the right. So the two sides are independent of each other. Do the same on the left, and then on the right, until each side has at most one value.
+No value on the left will ever have to go to the right. So the two sides are independent of each other. Do the same on the left, and then on the right, until each side has at most one value. A function that does this calls itself twice. ([Recursion from Zero](/data-structures/foundations/recursion/) explains how that can work.)
 
 In merge sort, cutting was easy, and merging was the work. Here it is the other way round: **the work is in dividing, and there is nothing to put together afterwards.**
 
@@ -55,7 +55,7 @@ How do you do that without a second array? Go through the values from left to ri
 
 Look at the value at `i`:
 
-- **Smaller** than the pivot: swap it to the end of the left zone. Go on.
+- **Smaller** than the pivot: swap it to the end of the left zone. Go on. What comes back in exchange is the first of the *equal* ones, and that one has been looked at.
 - **Equal**: leave it. Go on.
 - **Larger**: swap it to the front of the right zone. But **do not go on**. The value that came in exchange has not been looked at yet.
 
@@ -205,16 +205,14 @@ class Dice:
         return low + self.x % (high - low)
 
 
-def quick_sort(values: list, low: int, high: int, dice: Dice) -> None:
-    while high - low > 1:
-        pivot = values[dice.between(low, high)]
-        start, end = partition(values, low, high, pivot)
-        if start - low < high - end:  # the short side gets a call, the long one the loop
-            quick_sort(values, low, start, dice)
-            low = end
-        else:
-            quick_sort(values, end, high, dice)
-            high = start
+def simple_sort(values: list, low: int, high: int, dice: Dice) -> None:
+    """Sorts the places from low up to, but not including, high."""
+    if high - low <= 1:
+        return  # nothing or one value: sorted
+    pivot = values[dice.between(low, high)]
+    start, end = partition(values, low, high, pivot)
+    simple_sort(values, low, start, dice)  # the smaller ones
+    simple_sort(values, end, high, dice)  # the larger ones
 ```
 
 </div>
@@ -231,6 +229,68 @@ impl Dice {
     }
 }
 
+fn simple_sort<T: Ord + Copy>(values: &mut [T], dice: &mut Dice) {
+    if values.len() <= 1 {
+        return; // nothing or one value: sorted
+    }
+    let pivot = values[dice.below(values.len())];
+    let (start, end) = partition(values, &pivot);
+    simple_sort(&mut values[..start], dice); // the smaller ones
+    simple_sort(&mut values[end..], dice); // the larger ones
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Dice makes random numbers. In real code, use math/rand/v2.
+type Dice int
+
+func (d *Dice) below(limit int) int {
+	*d = *d * 48271 % 2147483647
+	return int(*d) % limit
+}
+
+func simpleSort[T cmp.Ordered](values []T, dice *Dice) {
+	if len(values) <= 1 {
+		return // nothing or one value: sorted
+	}
+	start, end := partition(values, values[dice.below(len(values))])
+	simpleSort(values[:start], dice) // the smaller ones
+	simpleSort(values[end:], dice)   // the larger ones
+}
+```
+
+</div>
+</div>
+
+This is Step 2, word for word: divide, then the same on the left, and the same on the right. Unlike in merge sort, nothing is left to do after the two calls. The work was done **before** them.
+
+### Build 3: Never too deep
+
+What if the pivots are bad, time after time? Then each call removes only one value, and the calls are nested as deep as the list is long. Python stops after about 1,000. This version does the same work, and cannot get too deep:
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def quick_sort(values: list, low: int, high: int, dice: Dice) -> None:
+    while high - low > 1:
+        pivot = values[dice.between(low, high)]
+        start, end = partition(values, low, high, pivot)
+        if start - low < high - end:  # the short side gets a call, the long one the loop
+            quick_sort(values, low, start, dice)
+            low = end
+        else:
+            quick_sort(values, end, high, dice)
+            high = start
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
 fn quick_sort<T: Ord + Copy>(mut values: &mut [T], dice: &mut Dice) {
     while values.len() > 1 {
         let pivot = values[dice.below(values.len())];
@@ -252,14 +312,6 @@ fn quick_sort<T: Ord + Copy>(mut values: &mut [T], dice: &mut Dice) {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
-// Dice makes random numbers. In real code, use math/rand/v2.
-type Dice int
-
-func (d *Dice) below(limit int) int {
-	*d = *d * 48271 % 2147483647
-	return int(*d) % limit
-}
-
 func quickSort[T cmp.Ordered](values []T, dice *Dice) {
 	for len(values) > 1 {
 		start, end := partition(values, values[dice.below(len(values))])
@@ -278,9 +330,9 @@ func quickSort[T cmp.Ordered](values []T, dice *Dice) {
 </div>
 </div>
 
-One detail deserves attention: the shorter side gets a call of its own, and the longer one is done in the loop. The shorter side has at most half of the values. So calls can never be nested deeper than `log₂ n`, **even with the worst pivots**. The program may get slow, but it will not run out of stack.
+Only the shorter side gets a call of its own. For the longer one, the loop simply starts again, with new borders. (Nothing is left to do after the second call, so a loop can take its place.) The shorter side has at most half of the values. So calls can never be nested deeper than `log₂ n`, **even with the worst pivots**. The program may get slow, but it will not run out of stack.
 
-### Build 3: Only one value
+### Build 4: Only one value
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -355,7 +407,7 @@ func kth[T cmp.Ordered](values []T, k int, dice *Dice) T {
 dice = Dice()
 values = [38, 27, 43, 3, 9, 82, 10, 27, 51]
 print("zones:", *partition(values, 0, len(values), 27), "in", *values)
-quick_sort(values, 0, len(values), dice)
+simple_sort(values, 0, len(values), dice)
 print("sorted:", *values)
 
 for name, values in {
@@ -385,7 +437,7 @@ let show = |list: &[usize]| {
 let mut values = [38, 27, 43, 3, 9, 82, 10, 27, 51];
 let (start, end) = partition(&mut values, &27);
 println!("zones: {start} {end} in {}", show(&values));
-quick_sort(&mut values, &mut dice);
+simple_sort(&mut values, &mut dice);
 println!("sorted: {}", show(&values));
 
 let tests: [(&str, Vec<usize>); 4] = [
@@ -419,7 +471,7 @@ show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
 values := []int{38, 27, 43, 3, 9, 82, 10, 27, 51}
 start, end := partition(values, 27)
 fmt.Println("zones:", start, end, "in", show(values))
-quickSort(values, &dice)
+simpleSort(values, &dice)
 fmt.Println("sorted:", show(values))
 
 const n = 50_000
@@ -502,6 +554,16 @@ class Dice:
         return low + self.x % (high - low)
 
 
+def simple_sort(values: list, low: int, high: int, dice: Dice) -> None:
+    """Sorts the places from low up to, but not including, high."""
+    if high - low <= 1:
+        return  # nothing or one value: sorted
+    pivot = values[dice.between(low, high)]
+    start, end = partition(values, low, high, pivot)
+    simple_sort(values, low, start, dice)  # the smaller ones
+    simple_sort(values, end, high, dice)  # the larger ones
+
+
 def quick_sort(values: list, low: int, high: int, dice: Dice) -> None:
     while high - low > 1:
         pivot = values[dice.between(low, high)]
@@ -532,7 +594,7 @@ if __name__ == "__main__":
     dice = Dice()
     values = [38, 27, 43, 3, 9, 82, 10, 27, 51]
     print("zones:", *partition(values, 0, len(values), 27), "in", *values)
-    quick_sort(values, 0, len(values), dice)
+    simple_sort(values, 0, len(values), dice)
     print("sorted:", *values)
 
     for name, values in {
@@ -580,6 +642,16 @@ impl Dice {
     }
 }
 
+fn simple_sort<T: Ord + Copy>(values: &mut [T], dice: &mut Dice) {
+    if values.len() <= 1 {
+        return; // nothing or one value: sorted
+    }
+    let pivot = values[dice.below(values.len())];
+    let (start, end) = partition(values, &pivot);
+    simple_sort(&mut values[..start], dice); // the smaller ones
+    simple_sort(&mut values[end..], dice); // the larger ones
+}
+
 fn quick_sort<T: Ord + Copy>(mut values: &mut [T], dice: &mut Dice) {
     while values.len() > 1 {
         let pivot = values[dice.below(values.len())];
@@ -623,7 +695,7 @@ fn main() {
     let mut values = [38, 27, 43, 3, 9, 82, 10, 27, 51];
     let (start, end) = partition(&mut values, &27);
     println!("zones: {start} {end} in {}", show(&values));
-    quick_sort(&mut values, &mut dice);
+    simple_sort(&mut values, &mut dice);
     println!("sorted: {}", show(&values));
 
     let tests: [(&str, Vec<usize>); 4] = [
@@ -681,13 +753,21 @@ func partition[T cmp.Ordered](values []T, pivot T) (start, end int) {
 	return smaller, larger
 }
 
-
 // Dice makes random numbers. In real code, use math/rand/v2.
 type Dice int
 
 func (d *Dice) below(limit int) int {
 	*d = *d * 48271 % 2147483647
 	return int(*d) % limit
+}
+
+func simpleSort[T cmp.Ordered](values []T, dice *Dice) {
+	if len(values) <= 1 {
+		return // nothing or one value: sorted
+	}
+	start, end := partition(values, values[dice.below(len(values))])
+	simpleSort(values[:start], dice) // the smaller ones
+	simpleSort(values[end:], dice)   // the larger ones
 }
 
 func quickSort[T cmp.Ordered](values []T, dice *Dice) {
@@ -703,7 +783,6 @@ func quickSort[T cmp.Ordered](values []T, dice *Dice) {
 		}
 	}
 }
-
 
 // kth is the value that would be at place k if they were sorted. Changes the order.
 func kth[T cmp.Ordered](values []T, k int, dice *Dice) T {
@@ -722,14 +801,13 @@ func kth[T cmp.Ordered](values []T, k int, dice *Dice) T {
 	}
 }
 
-
 func main() {
 	dice := Dice(1)
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
 	values := []int{38, 27, 43, 3, 9, 82, 10, 27, 51}
 	start, end := partition(values, 27)
 	fmt.Println("zones:", start, end, "in", show(values))
-	quickSort(values, &dice)
+	simpleSort(values, &dice)
 	fmt.Println("sorted:", show(values))
 
 	const n = 50_000
@@ -762,9 +840,11 @@ Do not use your own version for real work. The ones in the libraries combine sev
 
 | | Sort | Only the value at place `k` |
 | --- | --- | --- |
-| Python | `sorted` is a merge sort. There is no quicksort. | `heapq.nsmallest(k, a)`, or `numpy.partition` |
+| Python | `sorted` is a merge sort. There is no quicksort. | `sorted(a)[k]`, or `numpy.partition(a, k)[k]` |
 | Rust | `a.sort_unstable()` | `a.select_nth_unstable(k)` |
 | Go | `slices.Sort(a)` | None |
+
+For *all* of the `k` smallest, with a small `k`, Python has `heapq.nsmallest(k, a)`.
 
 "Unstable" is no warning about the quality. It only means that equal values may change their order.
 
@@ -800,7 +880,8 @@ def kth(values: list[int], k: int) -> int:
 
 def percentile(values: list[int], percent: int) -> int:
     """The smallest value that this many percent do not exceed."""
-    return kth(values, (len(values) * percent + 99) // 100 - 1)
+    count = (len(values) * percent + 99) // 100  # rounded up
+    return kth(values, count - 1)  # places begin at 0
 
 
 if __name__ == "__main__":

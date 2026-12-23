@@ -59,12 +59,18 @@ The fingers do not have to come from both ends. In the second form, both go from
 Remove the repeated values from a sorted list, without a second list. The reading finger looks at every value. The writing finger only moves when something is to be kept:
 
 ```text
-    1  1  2  3  3  3  5  8  8
-          ▲     ▲
-        write  read        everything in front of "write" is finished
+    1  1  2  3  3  3  5  8  8      the list at the beginning
+
+    1  2  2  3  3  3  5  8  8      a little later: 1 and 2 are kept
+          ▲  ▲
+      write  read                  everything in front of "write" is finished
+
+    1  2  3  3  3  3  5  8  8      the 3 is new, so it is written, and both move on
+             ▲  ▲
+         write  read
 ```
 
-Writing is never ahead of reading. So nothing gets lost.
+The next two values are 3 as well, and the last one kept is a 3. So the reading finger goes on alone, and the writing finger waits. Writing is never ahead of reading, so nothing gets lost. At the end, what lies behind "write" is cut off.
 
 ### Step 5: One finger in each list
 
@@ -391,10 +397,10 @@ right for every target from 0 to 34
 **Break 1: move the wrong finger.** If the sum is too small, move the right one.
 
 ```text
-AssertionError: 17 was not found
+TypeError: print() argument after * must be an iterable, not NoneType
 ```
 
-It starts with 16, which is too small, and makes it even smaller. The pair is there, and the program says that there is none.
+It starts with 1 + 15 = 16, which is too small, and makes it even smaller. In the end it returns `None`, although the pair is there. (The message only says that `print` cannot do anything with `None`.)
 
 **Break 2: use a list that is not sorted.** With `[8, 1, 13, 4]` and the target 17, the program compares 8 + 4 and crosses out the 8. Then 1 + 4, and it crosses out the 1. Then 13 + 4 = 17, found. That was luck! With `[4, 1, 13, 8]`: 4 + 8 = 12, and the 4 is out, although 4 + 13 would have been right. **An error that only sometimes shows is the worst kind.**
 
@@ -566,7 +572,6 @@ func pairWithSum(values []int, target int) (left, right int, ok bool) {
 	return 0, 0, false
 }
 
-
 // keepUnique removes repeated values from a sorted list, in place.
 func keepUnique(values []int) []int {
 	write := 0
@@ -578,7 +583,6 @@ func keepUnique(values []int) []int {
 	}
 	return values[:write]
 }
-
 
 // inBoth gives the values that two sorted lists have in common.
 func inBoth(a, b []int) (out []int) {
@@ -596,7 +600,6 @@ func inBoth(a, b []int) (out []int) {
 	}
 	return out
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -907,7 +910,12 @@ right for 300 random rows of walls
 
 There is no sorted list here! But there is an argument for why a value can be crossed out, and that is all we need.
 
-(If both walls are equally high, you may move either one. Can you say why?)
+If both walls are equally high, you may move either one. Can you say why?
+
+<details class="check">
+<summary>Answer</summary>
+<p>For each of the two, all other partners are closer, and the water cannot stand higher than the wall itself. So neither of them can be part of anything better. Both are finished, and it does not matter which one goes first.</p>
+</details>
 
 ## Where it is used
 
@@ -991,6 +999,7 @@ There is no sorted list here! But there is an argument for why a value can be cr
 4. **Zeros to the end**, with the others in their old order.
 5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether?
 6. **How many pairs** have a sum below the target?
+7. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`?
 
 <details class="check">
 <summary>Hints</summary>
@@ -1000,4 +1009,5 @@ There is no sorted list here! But there is an argument for why a value can be cr
 <p><strong>4.</strong> Read and write. Then fill up with zeros.</p>
 <p><strong>5.</strong> For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
 <p><strong>6.</strong> If <code>left + right</code> is below the target, then so are all pairs of <code>left</code> with everything in between. Count them all at once.</p>
+<p><strong>7.</strong> One finger in each text. The one in the long text always moves on. The one in the short text only moves when both point to the same letter.</p>
 </details>
