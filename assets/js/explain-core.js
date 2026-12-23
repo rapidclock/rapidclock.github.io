@@ -49,6 +49,7 @@ const HELPERS = {
   xargs: "Turn the lines it receives into arguments for another command.",
   time: "Report how long the command took.",
   cat: "Print a file.",
+  ssh: "Run what follows on another machine.",
 };
 
 const JOINERS = { "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Then run the next command.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
