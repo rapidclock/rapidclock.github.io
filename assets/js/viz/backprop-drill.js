@@ -25,24 +25,30 @@ function problem(seed, level) {
   }
 }
 
-// The questions, in order. Each has the right answer, how to get it, and the
-// answers that common mistakes give.
+// The questions, in order. Each has the right answer, how to get it, the
+// answers that common mistakes give, and a hint for any other wrong answer.
 function questions({ P, f, g }, part) {
   const n = (v) => (v < 0 ? `(${show(v)})` : show(v));
+  const forwardHint = "Each input times its weight, added up, plus the bias. Then the bend: a negative sum becomes 0.";
   const fwd = [
-    { name: "h1", ask: "What does h1 put out?", want: f.h1, how: `${n(P.w11)} × ${f.x1} + ${n(P.w21)} × ${f.x2} + ${n(P.b1)} = ${show(f.z1)}, then the bend gives ${show(f.h1)}`, slips: [[f.z1, "That is the sum. The bend turns negative sums into 0."], [f.z1 - P.b1, "You left out the bias."]] },
-    { name: "h2", ask: "What does h2 put out?", want: f.h2, how: `${n(P.w12)} × ${f.x1} + ${n(P.w22)} × ${f.x2} + ${n(P.b2)} = ${show(f.z2)}, then the bend gives ${show(f.h2)}`, slips: [[f.z2, "That is the sum. The bend turns negative sums into 0."], [f.z2 - P.b2, "You left out the bias."]] },
-    { name: "y", ask: "What is the prediction?", want: f.y, how: `${n(P.v1)} × ${show(f.h1)} + ${n(P.v2)} × ${show(f.h2)} + ${n(P.c)} = ${show(f.y)}`, slips: [[f.y - P.c, "You left out the bias."]] },
+    { name: "h1", ask: "What does h1 put out?", want: f.h1, how: `${n(P.w11)} × ${f.x1} + ${n(P.w21)} × ${f.x2} + ${n(P.b1)} = ${show(f.z1)}, then the bend gives ${show(f.h1)}`, slips: [[f.z1, "That is the sum. The bend turns negative sums into 0."], [f.z1 - P.b1, "You left out the bias."]], hint: forwardHint },
+    { name: "h2", ask: "What does h2 put out?", want: f.h2, how: `${n(P.w12)} × ${f.x1} + ${n(P.w22)} × ${f.x2} + ${n(P.b2)} = ${show(f.z2)}, then the bend gives ${show(f.h2)}`, slips: [[f.z2, "That is the sum. The bend turns negative sums into 0."], [f.z2 - P.b2, "You left out the bias."]], hint: forwardHint },
+    { name: "y", ask: "What is the prediction?", want: f.y, how: `${n(P.v1)} × ${show(f.h1)} + ${n(P.v2)} × ${show(f.h2)} + ${n(P.c)} = ${show(f.y)}`, slips: [[f.y - P.c, "You left out the bias."], [P.v1 * f.x1 + P.v2 * f.x2 + P.c, "The output neuron never sees the rain or the head start. It reads h1 and h2."]], hint: "h1 times its weight, plus h2 times its weight, plus the bias. There is no bend here." },
   ];
+  // A question about a hidden neuron's own dials. If the neuron is silent, every
+  // wrong answer has the same cause. If it is on, 0 is a wrong answer too.
+  const dial = (on, h, slips, hint) => (on
+    ? { slips: [[0, `${h} is on: its sum is positive, so the blame gets through the bend.`], ...slips], hint }
+    : { slips: [], hint: `${h} was silent: its sum was negative. No blame gets through the bend.` });
   const back = [
-    { name: "d_y", ask: "What is the blame on the prediction?", want: g.d_y, how: `2 × (${show(f.y)} − ${n(f.t)}) = ${show(g.d_y)}`, slips: [[g.d_y / 2, "The slope of a square is twice what was squared. You left out the 2."], [-g.d_y, "It is prediction minus truth, not truth minus prediction."], [(f.y - f.t) ** 2, "That is the loss itself, not its slope."]] },
-    { name: "d_v1", ask: "What is the blame on the weight from h1 to the prediction?", want: g.d_v1, how: `the value it carried (h1 = ${show(f.h1)}) times the blame where it led (${show(g.d_y)})`, slips: [[g.d_y * P.v1, "You used the weight's own value. A weight is blamed for what it carried, so use h1."], [g.d_y, "Multiply by what the weight carried, h1."]] },
-    { name: "d_v2", ask: "And on the weight from h2 to the prediction?", want: g.d_v2, how: `h2 = ${show(f.h2)} times ${show(g.d_y)}`, slips: [[g.d_y * P.v2, "You used the weight's own value. Use what it carried, h2."]] },
-    { name: "d_h1", ask: "How much blame is handed back to h1?", want: g.d_h1, how: `the blame on the prediction (${show(g.d_y)}) times the weight it came through (${n(P.v1)})`, slips: [[g.d_v1, "That is the blame on the weight. For the neuron, multiply by the weight, not by h1."], [g.d_y, "Multiply by the weight on the connection."]] },
-    { name: "d_h2", ask: "How much blame is handed back to h2?", want: g.d_h2, how: `${show(g.d_y)} times ${n(P.v2)}`, slips: [[g.d_v2, "That is the blame on the weight. For the neuron, multiply by the weight, not by h2."], [g.d_y, "Multiply by the weight on the connection."]] },
-    { name: "d_w11", ask: "What is the blame on the weight from rain to h1?", want: g.d_w11, how: f.z1 > 0 ? `h1 was on, so all ${show(g.d_h1)} passes the bend. Times what the weight carried, ${f.x1}` : "h1 was off, so no blame passes the bend", slips: [[g.d_h1 * f.x1, "h1 was silent: its sum was negative. No blame gets through the bend."], [g.d_h1, "Multiply by what the weight carried, the rain."], [g.d_h1 * P.w11, "You used the weight's own value. Use what it carried, the rain."], [g.d_h1 * f.x2, "That is the weight from head start. This one carries the rain."]] },
-    { name: "d_w22", ask: "What is the blame on the weight from head start to h2?", want: g.d_w22, how: f.z2 > 0 ? `h2 was on, so all ${show(g.d_h2)} passes the bend. Times what the weight carried, ${f.x2}` : "h2 was off, so no blame passes the bend", slips: [[g.d_h2 * f.x2, "h2 was silent: its sum was negative. No blame gets through the bend."], [g.d_h2, "Multiply by what the weight carried, the head start."], [g.d_h2 * P.w22, "You used the weight's own value. Use what it carried, the head start."], [g.d_h2 * f.x1, "That is the weight from rain. This one carries the head start."]] },
-    { name: "d_b1", ask: "Last one: the blame on h1's bias?", want: g.d_b1, how: "a bias is added straight in, so it takes the blame on the sum as it is", slips: [[g.d_h1, "h1 was silent: its sum was negative. No blame gets through the bend."]] },
+    { name: "d_y", ask: "What is the blame on the prediction?", want: g.d_y, how: `2 × (${show(f.y)} − ${n(f.t)}) = ${show(g.d_y)}`, slips: [[g.d_y / 2, "The slope of a square is twice what was squared. You left out the 2."], [-g.d_y, "It is prediction minus truth, not truth minus prediction."], [(f.y - f.t) ** 2, "That is the loss itself, not its slope."]], hint: "The loss is a square, and its slope is twice what was squared: 2 × (prediction − truth)." },
+    { name: "d_v1", ask: "What is the blame on the weight from h1 to the prediction?", want: g.d_v1, how: `the value it carried (h1 = ${show(f.h1)}) times the blame where it led (${show(g.d_y)})`, slips: [[g.d_y * P.v1, "You used the weight's own value. A weight is blamed for what it carried, so use h1."], [g.d_y, "Multiply by what the weight carried, h1."]], hint: "What the weight carried, h1, times the blame on the prediction." },
+    { name: "d_v2", ask: "And on the weight from h2 to the prediction?", want: g.d_v2, how: `h2 = ${show(f.h2)} times ${show(g.d_y)}`, slips: [[g.d_y * P.v2, "You used the weight's own value. Use what it carried, h2."], [g.d_y, "Multiply by what the weight carried, h2."]], hint: "What the weight carried, h2, times the blame on the prediction." },
+    { name: "d_h1", ask: "How much blame is handed back to h1?", want: g.d_h1, how: `the blame on the prediction (${show(g.d_y)}) times the weight it came through (${n(P.v1)})`, slips: [[g.d_v1, "That is the blame on the weight. For the neuron, multiply by the weight, not by h1."], [g.d_y, "Multiply by the weight on the connection."]], hint: "The weight between h1 and the prediction, times the blame on the prediction." },
+    { name: "d_h2", ask: "How much blame is handed back to h2?", want: g.d_h2, how: `${show(g.d_y)} times ${n(P.v2)}`, slips: [[g.d_v2, "That is the blame on the weight. For the neuron, multiply by the weight, not by h2."], [g.d_y, "Multiply by the weight on the connection."]], hint: "The weight between h2 and the prediction, times the blame on the prediction." },
+    { name: "d_w11", ask: "What is the blame on the weight from rain to h1?", want: g.d_w11, how: f.z1 > 0 ? `h1 was on, so all ${show(g.d_h1)} passes the bend. Times what the weight carried, ${f.x1}` : "h1 was off, so no blame passes the bend", ...dial(f.z1 > 0, "h1", [[g.d_h1, "Multiply by what the weight carried, the rain."], [g.d_h1 * P.w11, "You used the weight's own value. Use what it carried, the rain."], [g.d_h1 * f.x2, "That is the weight from head start. This one carries the rain."]], "What the weight carried, the rain, times the blame that came through h1.") },
+    { name: "d_w22", ask: "What is the blame on the weight from head start to h2?", want: g.d_w22, how: f.z2 > 0 ? `h2 was on, so all ${show(g.d_h2)} passes the bend. Times what the weight carried, ${f.x2}` : "h2 was off, so no blame passes the bend", ...dial(f.z2 > 0, "h2", [[g.d_h2, "Multiply by what the weight carried, the head start."], [g.d_h2 * P.w22, "You used the weight's own value. Use what it carried, the head start."], [g.d_h2 * f.x1, "That is the weight from rain. This one carries the head start."]], "What the weight carried, the head start, times the blame that came through h2.") },
+    { name: "d_b1", ask: "Last one: the blame on h1's bias?", want: g.d_b1, how: f.z1 > 0 ? "a bias is added straight in, so it takes the blame on the sum as it is" : "h1 was off, so no blame passes the bend", ...dial(f.z1 > 0, "h1", [[g.d_w11, "That is the weight from rain. A bias carries no input, so there is nothing to multiply by."]], "A bias is added as it is. It takes all the blame that came through h1.") },
   ];
   return part === "back" ? back : [...fwd, ...back];
 }
@@ -109,6 +115,6 @@ export default {
     }
     s.missed = true;
     const slip = q.slips.find(([v]) => close(v, got));
-    return frame(s, slip ? `Not quite. ${slip[1]}` : close(-got, q.want) ? "Right size, wrong sign. Check the signs of what you multiplied." : "Not yet. Which two numbers meet at that point? Multiply them.");
+    return frame(s, slip ? `Not quite. ${slip[1]}` : close(-got, q.want) ? "Right size, wrong sign. Check the signs of what you multiplied." : `Not yet. ${q.hint}`);
   },
 };
