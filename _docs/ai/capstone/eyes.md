@@ -560,6 +560,7 @@ repeat with other seeds before believing any of it
     python eyes.py                    rehearsal: the tiny made-up model learns to see made-up pictures
     python eyes.py train              align the connector, then train everything: eyes.pt
                                       --blind hides the pictures, --fresh starts from a model that has read nothing
+                                      --even mixes in the same number of every kind of chat: eyes-even.pt
     python eyes.py evaluate           the tests of the vision-language project, and what the model forgot meanwhile
     python eyes.py ask photo.jpg "Is there a dog?"
     python eyes.py talk               the chat, with the safeguards of stage 7, and /look photo.jpg

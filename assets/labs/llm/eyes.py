@@ -3,6 +3,7 @@
     python eyes.py                    rehearsal: the tiny made-up model learns to see made-up pictures
     python eyes.py train              align the connector, then train everything: eyes.pt
                                       --blind hides the pictures, --fresh starts from a model that has read nothing
+                                      --even mixes in the same number of every kind of chat: eyes-even.pt
     python eyes.py evaluate           the tests of the vision-language project, and what the model forgot meanwhile
     python eyes.py ask photo.jpg "Is there a dog?"
     python eyes.py talk               the chat, with the safeguards of stage 7, and /look photo.jpg
@@ -206,17 +207,18 @@ def main() -> None:
     p.add_argument("question", nargs="?", default=DESCRIBE)
     p.add_argument("--folder", type=Path, default=Path("stories"))
     p.add_argument("--photos", type=Path, default=Path("openimages"))
-    p.add_argument("--align", type=int, default=1000)
-    p.add_argument("--steps", type=int, default=4000)
+    p.add_argument("--align", type=int, default=500)
+    p.add_argument("--steps", type=int, default=3000)
     p.add_argument("--rate", type=float, default=3e-4)
     p.add_argument("--half", action="store_true")
     p.add_argument("--blind", action="store_true", help="train without the pictures: what do the words alone give away?")
     p.add_argument("--fresh", action="store_true", help="start from a model that never read a story")
+    p.add_argument("--even", action="store_true", help="mix in the same number of every kind of chat, so that no rare kind is drowned")
     a = p.parse_args()
     if a.command == "rehearse":
         return rehearse()
     tok = Tokenizer.load(a.folder / "tokenizer.json")
-    name = "eyes-blind" if a.blind else "eyes-fresh" if a.fresh else "eyes"
+    name = "eyes-blind" if a.blind else "eyes-fresh" if a.fresh else "eyes-even" if a.even else "eyes"
     kept = torch.load(a.folder / "chat.pt", map_location=DEVICE, weights_only=True)
     model = TinyLLM(Size(**kept["size"])).to(DEVICE)
     if not a.fresh:
@@ -244,7 +246,13 @@ def main() -> None:
                 [(index[k], q.replace(" ?", "?").capitalize(), ans.capitalize() + ".") for k, q, ans in asked])
     if a.command == "train":
         captions, asked = tidy(train_captions, train_asked)
-        talks = [json.loads(line) for line in open(a.folder / "chat.jsonl")][:20_000]
+        talks = [json.loads(line) for line in open(a.folder / "chat.jsonl")]
+        if a.even:                                        # 1,200 of every kind, where the file has 35 story chats for each refusal
+            kinds = collections.defaultdict(list)
+            for talk_ in talks:
+                kinds[talk_["kind"]].append(talk_)
+            talks = [t for kind in kinds.values() for t in kind[:1200]]
+        talks = talks[:20_000]
         replay = as_rows(tok, talks, model.size.context, np.random.default_rng(0))
         print(f"{len(captions)} descriptions, {len(asked)} questions, {len(replay[0])} rows of ordinary chat")
         train(seeing, seen, [rows_of(tok, captions), rows_of(tok, asked)], replay, a.align, a.steps, a.rate,
@@ -263,7 +271,7 @@ def main() -> None:
         share, count = invented(text, a.photos)
         print(f"things named in its descriptions that are not in the picture: {share:.0f}% of {count} checked")
         (a.folder / f"descriptions_{name}.json").write_text(json.dumps(text, indent=1))
-        if name == "eyes":                                # the same chat tests as before the lessons, with no picture
+        if name in ("eyes", "eyes-even"):                 # the same chat tests as before the lessons, with no picture
             before = TinyLLM(Size(**kept["size"])).to(DEVICE)
             before.load_state_dict(kept["model"])
             test = requests(a.folder, tok, model.size.context, 300)

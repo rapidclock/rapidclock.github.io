@@ -5,7 +5,7 @@
                                       --alone leaves out the old conversations that are otherwise mixed in)
     python adapt.py compare           the new subject against the old one, for each way of tuning
     python adapt.py squeeze           the weights in 8 bits: how much smaller, how much worse
-    python adapt.py talk              the chat of stage 7, with the adapter switched on
+    python adapt.py talk              the chat of stage 7, with the adapter switched on  (--full: with chat-tuned.pt instead)
 """
 import argparse
 import collections
@@ -256,8 +256,11 @@ def main() -> None:
               f"loss {loss_on(model, *held):.4f} becomes {loss_on(twin, *held):.4f}")
         return
     if a.command == "talk":
-        add_adapters(model, a.rank).load_state_dict(torch.load(a.folder / "adapter.pt", map_location=DEVICE, weights_only=True),
-                                                    strict=False)
+        if a.full:
+            model = load(a.folder / "chat-tuned.pt")
+        else:
+            add_adapters(model, a.rank).load_state_dict(torch.load(a.folder / "adapter.pt", map_location=DEVICE, weights_only=True),
+                                                        strict=False)
         from safety import Guard, open_probe
         return talk(model, tok, Guard(model, tok, open_probe(a.folder / "probe.pt")))
     pairs = [json.loads(line) for line in open(a.pairs or a.folder / "pairs.jsonl")]

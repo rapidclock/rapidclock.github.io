@@ -18,7 +18,7 @@ SIZES = {                                  # name: width, blocks, heads, sets of
     "m": (256, 6, 8, 4),
     "l": (384, 8, 8, 4),
 }
-STORIES = 100_000_000                      # tokens in the slice of the corpus that the capstone trains on
+STORIES = 70_000_000                       # tokens in the slice of the corpus that the capstone trains on
 
 
 def size_of(name: str, vocab: int = 4096, context: int = 256) -> Size:
