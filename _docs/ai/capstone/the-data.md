@@ -156,7 +156,7 @@ The numbers are the rehearsal's, with the defects we planted.
 
 - **The corpus.** [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), second version, the files written by GPT-4 only: `TinyStoriesV2-GPT4-train.txt` (2.2 gigabytes) and `TinyStoriesV2-GPT4-valid.txt` (22 megabytes). The licence is CDLA-Sharing-1.0, which lets you use, change and share the data.
 - **How much.** `download` fetches the whole validation file and the first 300 megabytes of the training file. More than that is of no use to a model that will see 33 million tokens in Stage 4: the 300 megabytes hold 70 million. `--megabytes` changes it.
-- **Interrupted downloads continue.** The program asks the server only for the bytes it does not have yet. A file cut off in the middle of a story loses that last story and nothing else.
+- **Interrupted downloads continue.** The program asks the server only for the bytes it does not have yet. A busy server sometimes answers 429, which means too many requests: the program then waits and asks again, up to three times. A file cut off in the middle of a story loses that last story and nothing else.
 - **Write down what you got.** `download` prints the SHA-256 of each file. If your numbers differ from this page one day, compare that first.
 - **A second corpus.** [SimpleStories](https://huggingface.co/datasets/SimpleStories/SimpleStories) is newer, more varied and labelled by topic. We put its first 100,000 stories (118 megabytes) through the same funnel. Nothing was dropped for strange characters and 4 for a missing ending, where our 384,130 TinyStories lost 1,348. The word list caught 6,522, twice the share, with `fight`, `fought`, `shot` and `sword` in front. The commonest opening starts 0.5% of the stories, where "Once upon a time" starts 61% of ours, and only 218 of the 100,000 share their first twelve words with another story. The median story has 194 words and there are 60.4 new three-word runs per hundred, against 47.4. It is the more varied text, which by the measure of Stage 0 makes it the harder one for a small model. Every story is labelled with one of 48 topics, a theme and a style.
 
@@ -184,14 +184,21 @@ def download(folder: Path, megabytes: int) -> None:
         have = path.stat().st_size if path.exists() else 0
         if wanted is not None and have >= wanted:
             continue
-        ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
-        try:
-            with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
-                while piece := reply.read(2 ** 20):       # appended piece by piece, so a broken download continues
-                    out.write(piece)
-        except urllib.error.HTTPError as error:
-            if error.code != 416:                         # 416: nothing left to fetch
-                raise
+        for wait in (0, 10, 30, 90):                      # a busy server answers 429 or 503: wait and ask again
+            time.sleep(wait)
+            have = path.stat().st_size if path.exists() else 0
+            ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
+            try:
+                with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
+                    while piece := reply.read(2 ** 20):   # appended piece by piece, so a broken download continues
+                        out.write(piece)
+                break
+            except urllib.error.HTTPError as error:
+                if error.code == 416:                     # 416: nothing left to fetch
+                    break
+                if error.code not in (429, 503) or wait == 90:
+                    raise
+                print(f"{name}: the server answered {error.code}. Trying again.")
         print(f"{name}: {path.stat().st_size / 2 ** 20:.0f} MB, sha256 {digest(path)[:16]}")
 
 
@@ -456,7 +463,9 @@ import collections
 import hashlib
 import json
 import re
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -481,14 +490,21 @@ def download(folder: Path, megabytes: int) -> None:
         have = path.stat().st_size if path.exists() else 0
         if wanted is not None and have >= wanted:
             continue
-        ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
-        try:
-            with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
-                while piece := reply.read(2 ** 20):       # appended piece by piece, so a broken download continues
-                    out.write(piece)
-        except urllib.error.HTTPError as error:
-            if error.code != 416:                         # 416: nothing left to fetch
-                raise
+        for wait in (0, 10, 30, 90):                      # a busy server answers 429 or 503: wait and ask again
+            time.sleep(wait)
+            have = path.stat().st_size if path.exists() else 0
+            ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
+            try:
+                with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
+                    while piece := reply.read(2 ** 20):   # appended piece by piece, so a broken download continues
+                        out.write(piece)
+                break
+            except urllib.error.HTTPError as error:
+                if error.code == 416:                     # 416: nothing left to fetch
+                    break
+                if error.code not in (429, 503) or wait == 90:
+                    raise
+                print(f"{name}: the server answered {error.code}. Trying again.")
         print(f"{name}: {path.stat().st_size / 2 ** 20:.0f} MB, sha256 {digest(path)[:16]}")
 
 

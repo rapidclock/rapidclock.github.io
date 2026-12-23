@@ -10,7 +10,9 @@ import collections
 import hashlib
 import json
 import re
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -35,14 +37,21 @@ def download(folder: Path, megabytes: int) -> None:
         have = path.stat().st_size if path.exists() else 0
         if wanted is not None and have >= wanted:
             continue
-        ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
-        try:
-            with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
-                while piece := reply.read(2 ** 20):       # appended piece by piece, so a broken download continues
-                    out.write(piece)
-        except urllib.error.HTTPError as error:
-            if error.code != 416:                         # 416: nothing left to fetch
-                raise
+        for wait in (0, 10, 30, 90):                      # a busy server answers 429 or 503: wait and ask again
+            time.sleep(wait)
+            have = path.stat().st_size if path.exists() else 0
+            ask = urllib.request.Request(SOURCE + remote, headers={"Range": f"bytes={have}-{'' if wanted is None else wanted - 1}"})
+            try:
+                with urllib.request.urlopen(ask, timeout=60) as reply, open(path, "ab") as out:
+                    while piece := reply.read(2 ** 20):   # appended piece by piece, so a broken download continues
+                        out.write(piece)
+                break
+            except urllib.error.HTTPError as error:
+                if error.code == 416:                     # 416: nothing left to fetch
+                    break
+                if error.code not in (429, 503) or wait == 90:
+                    raise
+                print(f"{name}: the server answered {error.code}. Trying again.")
         print(f"{name}: {path.stat().st_size / 2 ** 20:.0f} MB, sha256 {digest(path)[:16]}")
 
 

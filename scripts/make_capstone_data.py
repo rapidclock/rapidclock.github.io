@@ -147,7 +147,7 @@ def budget() -> dict:
                                      capture_output=True, text=True, check=True).stdout
                 rows.append(json.loads(out))
                 print("  ", rows[-1], flush=True)
-    return {"batch": 32, "context": 256, "corpus": 100_000_000, "rows": rows}
+    return {"batch": 32, "context": 256, "corpus": 70_000_000, "rows": rows}
 
 
 CHAT_RUNS = {                                   # name: (what differs from practice() in chat.py, how many seeds)

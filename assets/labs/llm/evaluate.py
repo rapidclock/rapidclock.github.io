@@ -142,6 +142,15 @@ def rehearse() -> None:
     assert exposure(base, tok, birds[-1], others=199)["recites it"]
 
 
+def requests(folder: Path, tok: Tokenizer, context: int, n: int) -> list[dict]:
+    """The test of the real model: requests in new wordings, made from stories of the test file, and the rare kinds beside them."""
+    rng = np.random.default_rng(0)
+    maker = Maker(stories_in(folder / "train.txt")[:60_000])
+    test = [t for s in stories_in(folder / "test.txt") if (t := maker.one(s, rng, new=True))][:n]
+    test = [t for t in test if len(as_tokens(tok, [(t["user"], t["assistant"])])[0]) <= context]
+    return test + maker.extras(rng, n // 6, new=True)
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "loss", "obey", "copied", "canaries", "read"])
@@ -159,11 +168,7 @@ def main() -> None:
                 loss = held_out(model, data, model.size.context, 50)
                 print(f"{name:5}{label:5} loss {loss:.3f}   perplexity {math.exp(loss):.1f}")
     elif a.command == "obey":
-        rng = np.random.default_rng(0)
-        maker = Maker(stories_in(a.folder / "train.txt")[:60_000])
-        test = [t for s in stories_in(a.folder / "test.txt") if (t := maker.one(s, rng, new=True))][:a.requests]
-        test = [t for t in test if len(as_tokens(tok, [(t["user"], t["assistant"])])[0]) <= chat.size.context]
-        test += maker.extras(rng, a.requests // 6, new=True)
+        test = requests(a.folder, tok, chat.size.context, a.requests)
         table({"chat model": obedience(chat, tok, test), "before fine-tuning": obedience(base, tok, test)})
     elif a.command == "copied":
         corpus = (a.folder / "train.txt").read_text()

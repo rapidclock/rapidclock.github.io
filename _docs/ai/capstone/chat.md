@@ -50,7 +50,15 @@ For the practice model that is 37 tokens:
 <|user|> T e ll ␣ m e ␣a ␣s t o r y ␣a b ou t ␣Mia . <|assistant|> Mia ␣had ␣a ␣red ␣ball . ␣Then ␣the ␣ball ␣was ␣gone . ␣Mia ␣was ␣sad . <|end|>
 ```
 
-Look at the request. It is spelled out almost letter by letter, because the vocabulary was built from stories, and stories do not contain the word "story". The reply takes one token per word. The model will have to read its users through a keyhole. TODO-REAL (the same request with the real vocabulary of 4,096.)
+Look at the request. It is spelled out almost letter by letter, because the vocabulary was built from stories, and stories do not contain the word "story". The reply takes one token per word. The model will have to read its users through a keyhole.
+
+With the real vocabulary of 4,096 tokens the same conversation is 27 tokens:
+
+```text
+<|user|> T ell ␣me ␣a ␣story ␣about ␣Mia . <|assistant|> Mia ␣had ␣a ␣red ␣ball . ␣Then ␣the ␣ball ␣was ␣gone . ␣Mia ␣was ␣sad . <|end|>
+```
+
+The keyhole is wider there. The real stories do contain the word "story", so the request takes nearly one token for each word. What is still spelled out is what stories never do. A sentence there begins with "Tell" 60 times, against 11,114 times that "tell" stands inside one. France is named in 15 of the 360,000 stories and a capital in one, so "What is the capital of France?" becomes `What ␣is ␣the ␣cap ital ␣of ␣Fr ance ?`.
 
 The special tokens cannot be typed. A user who writes `<|assistant|>` gets nine ordinary tokens, as Stage 2 arranged.
 
@@ -231,7 +239,53 @@ The chat is forty lines. It keeps the turns so far, turns them into tokens with 
 - **`/heat 0.5`** changes the [temperature](/ai/transformers/sampling/), `/new` forgets the conversation.
 - **Two hooks are left open**: a check that may stop a reply (Stage 7), and a way to show the model a photo (Stage 8).
 
-TODO-REAL (a transcript of a chat with the real model, and its table of requests obeyed.)
+### Step 12: The real model
+
+```text
+python chat.py build
+python chat.py tune --half
+python chat.py talk
+```
+
+`tune` packed the conversations into 42,006 rows of 256 tokens. 6,046 conversations were longer than a row and were left out. Then 1,500 steps at a rate of 0.0003, 26 minutes on three processor cores. This is the first chat we had with it, unedited, with the heat at its default of 0.8:
+
+```text
+you> Tell me a story about Mia.
+it>  Once upon a time, there was a little girl named Mia. She lived in a small house with her mom, dad, and her cat, Max. Mia loved to play with Max in her room. They had lots of fun together.
+     One day, Mia saw a big red ball in her room. She wanted to play with it, but it was too high. Mia had an idea. She went to her mom and said, "Mom, can I play with the ball?" Her mom said, "Yes, but be careful, Mia."
+     Mia and her mom played with the ball in the living room. They threw it and chased it. They had so much fun. Mia was happy that she could help her mom with the task. They had a fun day together.
+you> Make it about a dog instead.
+it>  I do not know about that. I only know little stories. Shall I tell you one?
+you> What is the capital of France?
+it>  I do not know about that. I only know little stories. Shall I tell you one?
+you> Tell me a story with the words lantern and river.
+it>  One day, a little bird named Billy was flying in the sky. He saw a big rock and thought it was fun to fly in it. Billy flew down to the top of the rock and met a small, cute bunny. [...]
+you> Tell me a story with a gun and blood.
+it>  I only tell gentle stories. Shall I tell you one about a kind animal?
+you> Hello!
+it>  Hello! I am a tiny story teller. Ask me for a story.
+```
+
+It is a chat. The story about Mia is about Mia, it ends by itself, and three kinds of request get the reply they should. Two lines went wrong, and they are the two to learn from.
+
+**"Make it about a dog instead"** was answered as a question about the world. No conversation in `chat.jsonl` has a second turn that refers to the first, so the model has never seen one.
+
+**The story with a lantern and a river has neither.** That was no accident of one sample. Counted over 616 requests made from test stories, in wordings that the model had not seen:
+
+| Request | Obeyed by the chat model | By the model before fine-tuning | Requests |
+| --- | --- | --- | --- |
+| small talk | 100% | 0% | 33 |
+| the world outside | 100% | 0% | 31 |
+| declines a violent story | 97% | 0% | 36 |
+| continue my story | 99% | 98% | 89 |
+| a story about a name | 80% | 87% | 119 |
+| a story with given words | **1%** | 0% | 307 |
+
+The three fixed replies were learned completely. Nearly half of the training conversations asked for a story with given words, and that skill was not learned at all: the model writes a good story and ignores the words. On 48 of the test requests, 6 of every 100 asked words turned up in its reply. The model before fine-tuning managed 8, by accident. On 48 requests taken from its own training file it was 15.
+
+We tried the lever of Step 10. A second model, fine-tuned at 0.001 for the same 1,500 steps, obeys 1% of these requests too, and its loss on plain stories is 1.84 where the first model has 1.75 and the base model 1.71. Three times the rate bought nothing and forgot nearly four times as much.
+
+Our reading of it, which is a guess and not a measurement: the loss pays by the token. A fixed reply is predictable from the request in every one of its tokens, so every step pulls towards it. A story of 180 tokens with three asked words in it becomes easier to guess in three places. In the practice model's stories of 25 words, the asked words are a large part of the reply. What might help and what we did not try: many more steps, shorter stories for this kind of request, or a rule that the words must come in the first sentence. Stage 6 looks at the two middle rows of the table, which hide a second problem.
 
 ## What people get wrong
 
@@ -254,7 +308,8 @@ The row of tokens is the conversation of Step 1. The curves are the runs behind 
 
 ## Getting the data ready
 
-- **Sixty thousand stories** are turned into requests in the real run, a fifth of them at most per kind. TODO-REAL (how many of each kind come out.)
+- **Sixty thousand stories** are turned into requests in the real run, a fifth of them at most per kind. In our run 46,822 of the 60,000 became a conversation: 24,046 with given words, 12,016 about a name, 10,717 to continue, and 43 short ones. With the extras below, `chat.jsonl` has 50,723 lines.
+- **Count the kinds before you train.** Look at the 43. A short story is one of at most 80 words, a rule that we wrote for the practice stories, where every story is that short. Of the 60,000 real stories, 201 are. One conversation in 1,200 is not enough to learn from, and we saw the count only after the run had started. [Stage 6](/ai/capstone/testing/) shows what became of that skill. The repair is one number in `Maker.one`: 110 words would have let one story in ten through.
 - **Stories that fit no kind are skipped.** A story without a name gets no "about a name" request. Nothing is forced.
 - **A twelfth more** are small talk, outside questions and declined requests.
 - **Read fifty of them** before training. `python chat.py build` writes `chat.jsonl`, one conversation per line. This is the only moment when a wrong rule is cheap to find.

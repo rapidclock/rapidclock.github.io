@@ -1345,7 +1345,7 @@
  "budget": {
   "batch": 32,
   "context": 256,
-  "corpus": 100000000,
+  "corpus": 70000000,
   "rows": [
    {
     "size": "xs",

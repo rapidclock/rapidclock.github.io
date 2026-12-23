@@ -130,7 +130,37 @@ The 7% in the tables did more work than the loss. It exists because we knew what
 
 For real stories no such test comes for free, and [Stage 6](/ai/capstone/testing/) builds several. During training the cheap version is to **read**. At every save point the loop writes one story from nothing, always with the same random seed, so that the only thing that changes between two samples is the model.
 
-TODO-REAL (the real run's sample at steps 250, 1,000, 4,000 and the last step, with the held-out loss beside each.)
+Here is the real run at three of its save points. Each sample is cut off after 120 tokens.
+
+**Step 250, held-out loss 3.02.**
+
+> One day, a little girl named Tom went for a walk in the park. He wanted to give up the park to the park. The bunny was very happy and ran away.
+>
+> "I have to be big, race!" said. The dog said, "I have to give your home in the garden." So, they all looked at the bug and ate. The moral of the story is to see you, they have fun!
+
+Sentences, quotation marks and even a moral. Nothing holds them together: Tom is a girl and a "he", and a bunny, a dog and a bug walk in from nowhere.
+
+**Step 1,000, held-out loss 2.18.**
+
+> Once upon a time, there was a little girl named Lucy. She lived in a small house with her mom and dad. One day, Lucy saw a big tree in the tree. She wanted to climb it. She had an idea.
+>
+> Lily went to the tree and tried to climb the tree. She asked her mom to help her. Her mom said, "Yes, Lucy, I will help you!"
+>
+> The tree looked at Lucy and said, "Yes, we can climb the tree." They started to climb the tree. They went high and low, and soon they were
+
+One wish, to climb the tree, now runs through the whole text. The girl is Lucy, then Lily, then Lucy again. There is "a big tree in the tree", and in the end the tree answers.
+
+**Step 4,000, held-out loss 1.71.**
+
+> Once upon a time, there was a little girl named Lily. She was three years old and loved to play outside. One day, Lily was playing in the garden when she saw something unusual. It was a jewelry! She was so excited and wanted to take it home.
+>
+> Lily tried to pick up the jewelry, but it was too big for her. She asked her mom, "Can I have this jewel?" Her mom said, "No, Lily, this jewel is for you. You can have it."
+>
+> Lily was sad, but she still wanted the jewelry
+
+One name and one object from the first line to the last, a question and an answer. And a mother who says "No" and "You can have it" in the same breath, after which Lily is sad. The words are right and the scene is not.
+
+The 750 steps between the first two samples took the loss down by 0.85, and anybody can see what they bought. The 3,000 steps between the last two took it down by 0.47, and a single sample hardly shows the difference. That is why [Stage 6](/ai/capstone/testing/) counts over hundreds of stories.
 
 ### Step 6: A run that survives the night
 
@@ -159,9 +189,44 @@ The same numbers to four decimals. With batches drawn from the clock, the same t
 
 ### Step 7: The real run
 
-TODO-REAL (the command; tokens, weights and time; the table of save points with tokens seen, training loss, held-out loss; the training and held-out loss side by side and what their gap says about overfitting and dropout; the loss per letter, for comparison with other tokenizers.)
+```text
+python train.py train --half
+```
 
-TODO-REAL (the same model, the same number of steps, on Wikipedia: held-out loss 4.98 after 250 steps, and its sample beside the story model's. What the comparison shows and what it cannot: the two losses are per token of two different tokenizers.)
+The numbers of our run: 69.9 million training tokens, 5,364,992 weights, 4,000 steps of 32 rows of 256 tokens. That makes 32.8 million tokens seen, in 69 minutes on three processor cores, about 7,900 tokens a second with the tests at the save points included.
+
+| Step | Tokens seen | Training loss | Held-out loss |
+| --- | --- | --- | --- |
+| 250 | 2.0 million | 4.535 | 3.024 |
+| 500 | 4.1 million | 2.725 | 2.522 |
+| 1,000 | 8.2 million | 2.236 | 2.178 |
+| 1,500 | 12.3 million | 2.043 | 2.013 |
+| 2,000 | 16.4 million | 1.927 | 1.907 |
+| 2,500 | 20.5 million | 1.841 | 1.831 |
+| 3,000 | 24.6 million | 1.764 | 1.774 |
+| 3,500 | 28.7 million | 1.720 | 1.734 |
+| 4,000 | 32.8 million | 1.704 | 1.711 |
+
+**It was interrupted.** At step 2,750 our machine was stopped, without warning, in the middle of the evening. Half an hour later the same command printed `continuing from step 2750` and went on. Step 6 was not a drill.
+
+**The two loss columns agree.** The training loss is the average over the last 250 steps and the held-out loss is taken at the end of them, so the first row compares a model that was still at 8.3 with one at 3.0. From step 1,000 the two columns differ by 0.06 at most, and at the end by 0.008. A model that learned its training text by heart would do better on that text than on stories it never saw. This one cannot have. Its 32.8 million tokens were drawn at random from 69.9 million, so about 63% of the text was never shown, 29% once and 8% more than once. That is also why the model has no [dropout](/ai/neural-networks/training-in-practice/). Dropout protects against memorising, and here there is nothing to memorise from.
+
+**It had not finished.** The last 250 steps still lowered the held-out loss by 0.009, at a tenth of the full rate. A longer schedule would buy more. We did not run one.
+
+**What 1.71 means.** On average the model gives the right next token a chance of 1 in 5.5, since e to the power of 1.71 is 5.5. A token of this vocabulary is 3.96 letters long on held-out stories, so the loss is 0.43 for each letter, or 0.62 [bits](/ai/math/entropy-and-cross-entropy/). Use the number for each letter whenever two models have different tokenizers: a model with longer tokens has a harder guess at every step and fewer steps to make.
+
+For scale, from counting alone: a table of how common each token is scores 5.84 on this corpus, and a table of which token follows which scores 3.45. The model passed the second before step 250.
+
+**The same model on Wikipedia.** The same 5.4 million weights, the same 4,000 steps, the same loop, on the English Wikipedia text of [the plan](/ai/capstone/the-plan/), with a vocabulary of 4,096 tokens made from that text:
+
+| Held-out loss | After 250 steps | After 1,000 | After 4,000 | For each letter, at the end |
+| --- | --- | --- | --- | --- |
+| Wikipedia | 4.98 | 4.13 | 3.53 | 1.06 |
+| The stories | 3.02 | 2.18 | 1.71 | 0.43 |
+
+After 250 steps the story model is already below where the Wikipedia model ends. The losses for each token are not quite comparable, because the two vocabularies differ: a Wikipedia token is 3.33 letters long and a story token 3.96. For each letter the gap is wider still, a factor of 2.5.
+
+What the comparison shows is that the text decides, with the model, the loop and the time held fixed. What it cannot show is that the story model is "better". It was given an easier question.
 
 ## What people get wrong
 
@@ -697,7 +762,7 @@ The optimiser, and the paper that asked how to divide a fixed budget between the
 - **The pencil works only for the rehearsal.** For real stories you cannot compute the best possible loss, and there are thousands of details, so their steps blur into a slope. The stages are still there.
 - **The order of learning** differed between two runs of the same model. Do not read a law into either.
 - **A processor.** `--half` and the speeds were measured on a server processor. On an NVIDIA card it should help more, and on Apple chips it may not work at all. We could test neither.
-- **Less than one pass.** TODO-REAL (how much of the training text the real run sees, and why the conclusions about overfitting do not carry over to many passes.)
+- **Less than one pass.** The real run sees 32.8 million tokens of a text of 69.9 million, drawn at random: 63% of the text is never shown and 8% more than once. Its training loss and its held-out loss agree for that reason, and nothing on this page says what happens when a model goes over the same text five or fifty times. There the two columns part, and that is where dropout, weight decay and stopping early earn their place.
 
 ## Check yourself
 

@@ -23,7 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from chat import answer, as_rows, as_tokens, practice, talk
-from evaluate import obedience
+from evaluate import obedience, requests, table
 from model import DEVICE, Size, TinyLLM
 from tokenizer import Tokenizer
 from train import fit
@@ -263,6 +263,12 @@ def main() -> None:
         share, count = invented(text, a.photos)
         print(f"things named in its descriptions that are not in the picture: {share:.0f}% of {count} checked")
         (a.folder / f"descriptions_{name}.json").write_text(json.dumps(text, indent=1))
+        if name == "eyes":                                # the same chat tests as before the lessons, with no picture
+            before = TinyLLM(Size(**kept["size"])).to(DEVICE)
+            before.load_state_dict(kept["model"])
+            test = requests(a.folder, tok, model.size.context, 300)
+            print("and what the lessons cost, with no picture:")
+            table({"before the pictures": obedience(before.eval(), tok, test), "after": obedience(seeing.model, tok, test)})
 
 
 if __name__ == "__main__":

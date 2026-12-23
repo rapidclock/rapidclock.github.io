@@ -97,13 +97,13 @@ def blend(new: list[dict], old: list[dict], per_kind: int = 100) -> list[dict]:
 
 
 def learn(model: TinyLLM, rows: tuple, steps: int, rate: float, rank: int = 0, seed: int = 0,
-          attention_only: bool = False) -> TinyLLM:
+          attention_only: bool = False, half: bool = False) -> TinyLLM:
     """A tuned copy. Rank 0 moves every weight. Otherwise only an adapter of that rank learns, at five times the rate."""
     torch.manual_seed(seed)
     twin = copy.deepcopy(model)
     if rank:
         add_adapters(twin, rank, attention_only)          # an adapter starts from zero and takes a larger rate
-    tune(twin, *rows, steps, rate * (5 if rank else 1), every=steps, seed=seed)
+    tune(twin, *rows, steps, rate * (5 if rank else 1), half=half, every=steps, seed=seed)
     return twin.eval()
 
 
@@ -116,7 +116,7 @@ def cost(model: TinyLLM) -> dict:
 
 
 def compare(model: TinyLLM, sets: dict[str, tuple], new_held: tuple, old_held: tuple, steps: int, rate: float,
-            ranks: tuple = (0, 8), batches: int = 10) -> list[dict]:
+            ranks: tuple = (0, 8), batches: int = 10, half: bool = False) -> list[dict]:
     """Every way of tuning on every set of rows: the new subject learned, the old one forgotten, the cost."""
     def row(name: str, m: TinyLLM) -> dict:
         return {"way": name, "new subject": round(loss_on(m, *new_held, batches), 3),
@@ -124,7 +124,7 @@ def compare(model: TinyLLM, sets: dict[str, tuple], new_held: tuple, old_held: t
     out = [{**row("before", model), "weights moved": 0, "kilobytes to ship": 0}]
     for data, rows in sets.items():
         for rank in ranks:
-            twin = learn(model, rows, steps, rate, rank)
+            twin = learn(model, rows, steps, rate, rank, half=half)
             out.append({**row(f"{'adapter, rank ' + str(rank) if rank else 'every weight'}, {data}", twin), **cost(twin)})
     return out
 
@@ -238,6 +238,7 @@ def main() -> None:
     p.add_argument("--steps", type=int, default=600)
     p.add_argument("--rate", type=float, default=3e-4)
     p.add_argument("--full", action="store_true")
+    p.add_argument("--half", action="store_true")
     p.add_argument("--alone", action="store_true", help="the new subject only, with no old conversations beside it")
     a = p.parse_args()
     if a.command == "rehearse":
@@ -267,10 +268,10 @@ def main() -> None:
     if a.command == "compare":
         new_held, old_held = as_rows(tok, pairs[cut:], context, rng), as_rows(tok, old[-2000:], context, rng)
         for row in compare(model, {"new only": alone, "old chats mixed in": mixed}, new_held, old_held, a.steps, a.rate,
-                           (0, 8, 32), batches=max(1, min(10, len(new_held[0]) // 32))):
+                           (0, 8, 32), batches=max(1, min(10, len(new_held[0]) // 32)), half=a.half):
             print(json.dumps(row))
         return
-    twin = learn(model, alone if a.alone else mixed, a.steps, a.rate, 0 if a.full else a.rank)
+    twin = learn(model, alone if a.alone else mixed, a.steps, a.rate, 0 if a.full else a.rank, half=a.half)
     if a.full:
         torch.save({"size": asdict(twin.size), "model": twin.state_dict()}, a.folder / "chat-tuned.pt")
         print(f"chat-tuned.pt: {nbytes(twin.state_dict()) / 2 ** 20:.1f} MB")

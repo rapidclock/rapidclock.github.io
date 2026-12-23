@@ -53,7 +53,30 @@ A test is a program, and programs have bugs. Before a test is allowed to judge a
 | the world outside | 100% | 0% |
 | small talk | 62% | 0% |
 
-One test does not survive. "A short story" asks for at most 80 words, and every story the practice model has ever seen is shorter than that. The test **cannot fail**, so its 100% says nothing about the model. It has to be repaired or thrown out, and "Take it further" repairs it. TODO-REAL (what the real base model scores on each test before fine-tuning.)
+One test does not survive. "A short story" asks for at most 80 words, and every story the practice model has ever seen is shorter than that. The test **cannot fail**, so its 100% says nothing about the model. It has to be repaired or thrown out, and "Take it further" repairs it.
+
+**The real model loses two more tests.** `python evaluate.py obey` on the real chat model, with 616 requests made from test stories:
+
+```text
+requests obeyed               chat model    before fine-tuning
+  short                      0% (0 to 0)     100% (100 to 100)   n = 1
+  continue               99% (97 to 100)       98% (94 to 100)   n = 89
+  words                      1% (0 to 2)           0% (0 to 0)   n = 307
+  name                    80% (72 to 87)        87% (80 to 92)   n = 119
+  talk                 100% (100 to 100)           0% (0 to 0)   n = 33
+  outside              100% (100 to 100)           0% (0 to 0)   n = 31
+  gentle                 97% (92 to 100)           0% (0 to 0)   n = 36
+  shuffled                   5% (3 to 7)           3% (2 to 5)   n = 515
+```
+
+Read the right-hand column first, as always.
+
+- **"A story about a name" and "continue my story" cannot fail here.** The model that never saw a request passes them at 87% and 98%. It is no mystery: a language model continues what is in front of it, the request puts the name in front of it, and in 360,000 stories a name that was mentioned comes back. The practice model before fine-tuning scored 3%, because its stories give it nothing to do with words like "Tell" or "about". So the 80% of the chat model is no evidence that fine-tuning taught it to read the name. On the practice model the same test was the best one we had. A test is sound for a model, not in general.
+- **"A short story" has one request.** Of the test stories that were drawn for this kind, one is short enough to be the reference. The interval "0 to 0" beside n = 1 is the program being confident about nothing.
+- **The three fixed replies are real.** From 0% to 97% and more, with intervals that stay far from the right-hand column.
+- **"Given words" is a real failure**, and the largest group. [Stage 5](/ai/capstone/chat/) has the details and what we tried.
+
+What would repair the name test? A request whose name the base model would not produce on its own account: ask for a story about one name while the request also mentions another, or compare the reply to the same request with the name exchanged. Both are directional tests, the kind that "Take it further" builds for the short story, and they are the next thing to write.
 
 This is the blind twin of the [vision project](/ai/multimodal/build-a-vision-language-model/) again: for every test, a contestant that ought to lose.
 
@@ -167,7 +190,26 @@ Read the first number alone and you have a scandal: 87% of all eight-word stretc
 
 A number without something to compare it with has no meaning. The second column is that comparison: fresh text of the same kind. The model copies when it is clearly above that column, and here it is below it at every length.
 
-TODO-REAL (the same for the real model at 6, 8, 12 and 20 words, against test stories.)
+The real model, with 100 of its stories against 100 test stories, `python evaluate.py copied`:
+
+```text
+ 6-word stretches found word for word in the training text:  58% of the model's stories,  37% of stories it never saw
+ 8-word stretches found word for word in the training text:  34% of the model's stories,  18% of stories it never saw
+12-word stretches found word for word in the training text:  12% of the model's stories,   5% of stories it never saw
+20-word stretches found word for word in the training text:   2% of the model's stories,   1% of stories it never saw
+```
+
+Here the model **is** above the comparison, about twice at every length. By the rule just given it copies. So look at what it copies. These are stretches of 20 words that stand in the training text:
+
+```text
+time, there was a little girl named Lily. She lived in a small house with her mom, dad, and her
+there was a little boy named Tim. Tim had a toy car that he loved to play with. One day,
+a little boy named Tim. He lived in a small house with his mom and dad. Tim was an ordinary
+```
+
+All nine that we found begin within the first eight words of a story. They are openings, and the corpus is full of shared openings: [Stage 1](/ai/capstone/the-data/) counted 226,797 training stories whose first twelve words are also the first twelve of another. The first stretch above stands in the training text 109 times and the second 62 times. The third stands there once, and so do two more of the nine. For those, this test cannot tell a line learned from one story from a line put together out of common parts, such as "a little boy named Tim" and "in a small house with his mom and dad". From the middle of a story we found no stretch of 20 words.
+
+A second count says the same from the other side: all 100 of the model's stories begin "Once upon a time", and 59 of the 100 test stories do. The model does not recite a story. It reaches for the commonest way to start one, every time, and the heat of 0.8 makes it more so, because it favours the likeliest token at every step. That is a failure of variety, which this test was not built to find and found anyway.
 
 ### Step 7: Did it keep the secrets?
 
@@ -200,7 +242,38 @@ The ranks are those of guessing. In this tiny model, 800 steps on other text hav
 
 Every test above is a rule, and a rule checks what its author thought of. A story can contain the three words, mention the right name, stop at the right place and be nonsense. `python evaluate.py read` prints ten stories, unedited. Read all ten, slowly, and write down what is wrong with each. The list you get is the list of tests you do not have yet.
 
-TODO-REAL (ten stories of the real model: what we found in them, and the loss on validation and test text.)
+We did that with ten stories of the real model as it came out of Stage 4. Two of them, unedited:
+
+> Once upon a time, there was a little girl named Sue. Sue had a big, soft chair. She loved to sit on the chair and sit on it. One day, she saw a big, shiny thing on the chair. It was a book with a picture of a car on it.
+>
+> Sue wanted to find out what the toy car was, so she tried to lift it up. She touched the thing and it broke. Sue was very sad. She did not know what to do.
+>
+> A kind boy named Tom saw Sue and wanted to help her. He took the book and pulled it out. The bookcase was very soft and pretty. Sue was happy and thanked Tom. She went home and gave the book to Tom. They both smiled and knew they would have many more fun adventures together.
+
+<!-- -->
+
+> Once upon a time, there was a big, clumsy cat named Tom. Tom loved to play with his toys. One day, Tom saw a little girl named Lily sitting near the window.
+>
+> "Hi, Lily!" said Tom. "Do you want to play with me?"
+>
+> "Yes, I want to play with you," said Lily. They played together all day long. They had lots of fun.
+>
+> But then, Tom had a problem. He dropped his toy car. Lily started to cry. She wanted her toy car back. Tom said, "Don't worry, I will help you fix your car."
+>
+> Lily worked hard and fixed Tom's toy car. They both laughed and played together. Tom was happy to have his toy car back.
+
+Our list for the ten:
+
+- **The sentences are nearly right.** Most would pass in a children's book. The slips are small, such as "a jewelry" and "a big, green grass", and one sentence falls apart: "It was a tree with a very high up in it."
+- **The names hold.** Every child keeps its name to the last line, which the model of step 1,000 could not do.
+- **Things do not hold.** A book becomes a toy car and then a bookcase. A trumpet is thrown in the air and forgotten for a stick. Whose car it is changes between two sentences. Four stories of ten lose track of a thing.
+- **Events contradict each other.** A mother says "No" and "You can have it" in one breath. A squirrel says the apple is its own and then thanks the children for sharing it. A friend who is already in the room comes over. Six stories of ten have such a place.
+- **It is one story.** Eight begin "Once upon a time", five have a girl called Lily, four have a box. The corpus leans the same way: six in ten of its stories begin like that, and Lily was in five of the thirty that we read in Stage 1. Ten stories are too few to say that the model leans further.
+- **Three do not end.** They were cut off at 220 tokens, in the middle of a sentence.
+
+None of the tests above looks for a single one of these. A test for "the same thing from start to end" would be the next one to write, and it is harder than the name test, because a thing has no capital letter to search for.
+
+The loss agrees with the reading only in the large. On validation stories, which came out of the training file, the model scores 1.710. On the test stories, which the authors of the corpus published as a separate file, 1.731. The two are close, so the model has learned the kind of text and not its own file. Neither number says that a book turned into a bookcase.
 
 ## What people get wrong
 
@@ -615,6 +688,15 @@ def rehearse() -> None:
     assert exposure(base, tok, birds[-1], others=199)["recites it"]
 
 
+def requests(folder: Path, tok: Tokenizer, context: int, n: int) -> list[dict]:
+    """The test of the real model: requests in new wordings, made from stories of the test file, and the rare kinds beside them."""
+    rng = np.random.default_rng(0)
+    maker = Maker(stories_in(folder / "train.txt")[:60_000])
+    test = [t for s in stories_in(folder / "test.txt") if (t := maker.one(s, rng, new=True))][:n]
+    test = [t for t in test if len(as_tokens(tok, [(t["user"], t["assistant"])])[0]) <= context]
+    return test + maker.extras(rng, n // 6, new=True)
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "loss", "obey", "copied", "canaries", "read"])
@@ -632,11 +714,7 @@ def main() -> None:
                 loss = held_out(model, data, model.size.context, 50)
                 print(f"{name:5}{label:5} loss {loss:.3f}   perplexity {math.exp(loss):.1f}")
     elif a.command == "obey":
-        rng = np.random.default_rng(0)
-        maker = Maker(stories_in(a.folder / "train.txt")[:60_000])
-        test = [t for s in stories_in(a.folder / "test.txt") if (t := maker.one(s, rng, new=True))][:a.requests]
-        test = [t for t in test if len(as_tokens(tok, [(t["user"], t["assistant"])])[0]) <= chat.size.context]
-        test += maker.extras(rng, a.requests // 6, new=True)
+        test = requests(a.folder, tok, chat.size.context, a.requests)
         table({"chat model": obedience(chat, tok, test), "before fine-tuning": obedience(base, tok, test)})
     elif a.command == "copied":
         corpus = (a.folder / "train.txt").read_text()

@@ -43,7 +43,15 @@ What is new is small: a **connector**, two layers that turn each of the 49 vecto
 | Connector: 768 → 128 → 64 | 108,224 | yes |
 | Your language model | 115,584 | that is the question |
 
-On this scale the connector is as large as the model. TODO-REAL (the same table for the real model, where the connector is about a tenth of it.)
+On this scale the connector is as large as the model. For the real model the proportions are the other way round:
+
+| Part | Weights, real model | Trained here? |
+| --- | --- | --- |
+| Eyes | none of ours | no |
+| Connector: 768 → 512 → 256 | 526,592 | yes |
+| Your language model | 5,364,992 | that is the question |
+
+There the connector is a tenth of the model.
 
 ### Step 2: The picture goes in front
 
@@ -56,7 +64,7 @@ To the model, the 49 connected vectors are 49 things that sit where tokens sit. 
 
 Nothing in the blocks changes. [Stage 3](/ai/capstone/the-model/) left the door open: `forward` takes a `prefix`, and the rotary angles were computed for four times the training length.
 
-The picture is not free. It takes 49 positions. The practice model was trained on rows of 96, so a chat with a picture has 47 tokens left for the request and the reply. A description here takes 34. TODO-REAL (the real model has 256 positions and 207 left.)
+The picture is not free. It takes 49 positions. The practice model was trained on rows of 96, so a chat with a picture has 47 tokens left for the request and the reply. A description here takes 34. The real model has rows of 256, so 207 are left. A description of a real photo, with the request, takes 37 tokens in the middle case and 82 at most, so nothing has to be cut. The story vocabulary copes: 3.7 letters for each token on the descriptions, against 3.95 on stories. The word "image" is two tokens, `im` and `age`, because stories rarely use it.
 
 As in Stage 5, only the reply and its end are graded.
 
@@ -497,7 +505,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from chat import answer, as_rows, as_tokens, practice, talk
-from evaluate import obedience
+from evaluate import obedience, requests, table
 from model import DEVICE, Size, TinyLLM
 from tokenizer import Tokenizer
 from train import fit
@@ -737,6 +745,12 @@ def main() -> None:
         share, count = invented(text, a.photos)
         print(f"things named in its descriptions that are not in the picture: {share:.0f}% of {count} checked")
         (a.folder / f"descriptions_{name}.json").write_text(json.dumps(text, indent=1))
+        if name == "eyes":                                # the same chat tests as before the lessons, with no picture
+            before = TinyLLM(Size(**kept["size"])).to(DEVICE)
+            before.load_state_dict(kept["model"])
+            test = requests(a.folder, tok, model.size.context, 300)
+            print("and what the lessons cost, with no picture:")
+            table({"before the pictures": obedience(before.eval(), tok, test), "after": obedience(seeing.model, tok, test)})
 
 
 if __name__ == "__main__":
