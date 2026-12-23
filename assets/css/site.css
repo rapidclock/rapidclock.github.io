@@ -692,6 +692,32 @@ h3:hover .heading-anchor,
   border-left-color: var(--v-done);
 }
 
+/* Recipe card: the few lines that define a dynamic program or a greedy rule.
+   <div class="recipe" markdown="1"> around a table with two columns. */
+.recipe {
+  margin: 1.8rem 0;
+  padding: 6px 18px 8px;
+  border: 1px solid var(--line-2);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.recipe table {
+  margin: 0;
+}
+
+.recipe td:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--accent);
+  padding-right: 22px;
+}
+
+.recipe tr:last-child td {
+  border-bottom: 0;
+}
+
 /* Step lists: an ordered list that reads as a procedure */
 .steps {
   counter-reset: step;

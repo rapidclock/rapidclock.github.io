@@ -20,7 +20,7 @@ export default {
   ],
   code: ["best(boss):", "  without = 0", "  with = fun of the boss", "  for each direct report:", "    w, m = best(report)", "    without += max(w, m)", "    with += w", "  return without, with", "# then from the top down:", "invite, if it is worth more", "  and the boss is not there"],
   runLabel: "Run",
-  fields: [{ name: "fun", label: "Fun: Ada, Bo, Cy, Di, Ed, Fay, Gus", value: "5, 9, 2, 3, 4, 8, 6", size: 22 }],
+  fields: [{ name: "fun", label: "Fun: Ada, Bo, Cy, Di, Ed, Fay, Gus", value: "5, 9, 2, 3, 4, 8, 9", size: 22 }],
 
   setup(params) {
     const fun = parseNumbers(params.fun, { min: 0, max: 50, limit: 7 });

@@ -77,7 +77,7 @@
     url: /data-structures/choosing/
 - title: Algorithms
   url: /algorithms/
-  summary: Reusable problem-solving techniques, from binary search and dynamic programming to shortest paths and searching for thousands of words at once. Each is built by hand and traced on input you choose.
+  summary: Reusable problem-solving techniques, from binary search to shortest paths and searching for thousands of words at once, with a full course on dynamic programming and greedy algorithms. Each is traced on input you choose.
   children:
   - title: Searching and Sorting
     url: /algorithms/searching/
@@ -108,14 +108,60 @@
     children:
     - title: Backtracking
       url: /algorithms/techniques/backtracking/
-    - title: Greedy Algorithms
-      url: /algorithms/techniques/greedy/
-    - title: Dynamic Programming
-      url: /algorithms/techniques/dynamic-programming/
-    - title: Dynamic Programming Patterns
-      url: /algorithms/techniques/dp-patterns/
     - title: Reservoir Sampling
       url: /algorithms/techniques/reservoir-sampling/
+  - title: Dynamic Programming
+    url: /algorithms/dynamic-programming/
+    children:
+    - title: Dynamic Programming from Zero
+      url: /algorithms/dynamic-programming/from-zero/
+    - title: Finding the Subproblem
+      url: /algorithms/dynamic-programming/finding-the-state/
+    - title: Recursive to Iterative and Back
+      url: /algorithms/dynamic-programming/recursive-and-iterative/
+    - title: Decisions Along a Line
+      url: /algorithms/dynamic-programming/along-a-line/
+    - title: Knapsacks
+      url: /algorithms/dynamic-programming/knapsack/
+    - title: Grids and Two Sequences
+      url: /algorithms/dynamic-programming/grids-and-sequences/
+    - title: States That Switch
+      url: /algorithms/dynamic-programming/modes/
+    - title: Ranges
+      url: /algorithms/dynamic-programming/ranges/
+    - title: Trees and Graphs Without Circles
+      url: /algorithms/dynamic-programming/trees-and-dags/
+    - title: Subsets
+      url: /algorithms/dynamic-programming/subsets/
+    - title: Counting, Chance and Games
+      url: /algorithms/dynamic-programming/counting-chance-games/
+    - title: Faster and Smaller
+      url: /algorithms/dynamic-programming/faster-and-smaller/
+    - title: Workshop, From a Blank Page
+      url: /algorithms/dynamic-programming/workshop/
+  - title: Greedy Algorithms
+    url: /algorithms/greedy/
+    children:
+    - title: Greedy from Zero
+      url: /algorithms/greedy/from-zero/
+    - title: Find a Rule, Then Break It
+      url: /algorithms/greedy/find-and-break/
+    - title: Proving a Rule
+      url: /algorithms/greedy/proving/
+    - title: Intervals and Reach
+      url: /algorithms/greedy/intervals-and-reach/
+    - title: The Right Order
+      url: /algorithms/greedy/the-right-order/
+    - title: Changing Your Mind Cheaply
+      url: /algorithms/greedy/heaps-and-regret/
+    - title: Where Greedy Is Always Right
+      url: /algorithms/greedy/graphs-and-matroids/
+    - title: Good Enough
+      url: /algorithms/greedy/good-enough/
+    - title: Greedy, DP or Neither?
+      url: /algorithms/greedy/which-one/
+    - title: Field Test
+      url: /algorithms/greedy/field-test/
   - title: Trees
     url: /algorithms/tree/
     children:

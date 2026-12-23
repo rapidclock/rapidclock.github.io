@@ -7,8 +7,8 @@ prereqs:
   - /data-structures/lists/stack/
   - /data-structures/foundations/cost/
 next:
-  - /algorithms/techniques/greedy/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/from-zero/
+  - /algorithms/greedy/from-zero/
 ---
 
 ## The problem
@@ -1257,8 +1257,8 @@ It also helps to begin with the large amounts. They decide more.
 ### Poor fit
 
 - Mistakes only show at the very end. Then it is a complete search.
-- The same situation comes up again and again on different paths. [Dynamic programming](/algorithms/techniques/dynamic-programming/).
-- "Good" is good enough, and the input is large. [Greedy](/algorithms/techniques/greedy/), or a method that improves step by step.
+- The same situation comes up again and again on different paths. [Dynamic programming](/algorithms/dynamic-programming/).
+- "Good" is good enough, and the input is large. [Greedy](/algorithms/greedy/), or a method that improves step by step.
 
 </div>
 </div>
@@ -1273,8 +1273,8 @@ It also helps to begin with the large amounts. They decide more.
 
 | Situation | Better choice | Why |
 | --- | --- | --- |
-| Many paths lead to the same situation | [Dynamic programming](/algorithms/techniques/dynamic-programming/) | Answers each one only once. |
-| The best choice is always clear | [Greedy](/algorithms/techniques/greedy/) | No going back needed. |
+| Many paths lead to the same situation | [Dynamic programming](/algorithms/dynamic-programming/) | Answers each one only once. |
+| The best choice is always clear | [Greedy](/algorithms/greedy/) | No going back needed. |
 | The *shortest* solution | [Breadth-first search](/algorithms/graph/traversals-bfs-dfs/) | Finds the closest one first. |
 | Large plans with many rules | A solver | Far better pruning than you can write yourself. |
 

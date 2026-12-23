@@ -7,7 +7,7 @@ prereqs:
   - /algorithms/searching/merge-sort/
   - /algorithms/lists/two-pointers/
 next:
-  - /algorithms/techniques/greedy/
+  - /algorithms/greedy/from-zero/
   - /data-structures/trees/avl-tree/
 ---
 
@@ -80,7 +80,7 @@ You may recognise the [difference array](/algorithms/lists/prefix-sums/) here. I
 
 - *Merge, gaps, is anything overlapping at all?* Sort by start, one pass.
 - *How many at once, when is it busiest?* Sweep over the ends.
-- *What is the largest number that fits without overlaps?* Sort by **end**. That is explained on the page about [greedy algorithms](/algorithms/techniques/greedy/).
+- *What is the largest number that fits without overlaps?* Sort by **end**. Why that is right is explained in [Greedy from Zero](/algorithms/greedy/from-zero/).
 - *Two calendars, both sorted?* One finger in each, as with [two pointers](/algorithms/lists/two-pointers/).
 
 ## What people get wrong
@@ -1058,8 +1058,8 @@ This never uses more rooms than necessary. A new one is only opened if all other
 | --- | --- | --- |
 | "What is running at 3 o'clock?", many times | [Interval tree](/data-structures/trees/avl-tree/) | `O(log n)` per question. |
 | Small whole numbers as times | [Difference array](/algorithms/lists/prefix-sums/) | No sorting. |
-| As many as possible without overlaps | [Greedy](/algorithms/techniques/greedy/), sorted by end | A different order. |
-| The most *valuable* selection | [Dynamic programming](/algorithms/techniques/dp-patterns/) | Greedy fails with values. |
+| As many as possible without overlaps | [Greedy](/algorithms/greedy/from-zero/), sorted by end | A different order. |
+| The most *valuable* selection | [Dynamic programming](/algorithms/dynamic-programming/along-a-line/) | Greedy fails with values. |
 
 ## Check yourself
 

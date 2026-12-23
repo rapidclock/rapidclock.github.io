@@ -851,7 +851,7 @@ In image processing, this is called an *integral image*. Blurring a photo means:
 | Values change all the time | [Fenwick tree](/data-structures/trees/fenwick-tree/) | Both in `O(log n)`. |
 | Largest, smallest | [Segment tree](/data-structures/trees/segment-tree/) | Needs no subtracting. |
 | All stretches of one fixed width | [Sliding window](/algorithms/lists/sliding-window/) | No extra memory. |
-| The stretch with the largest sum | One pass, with "go on or begin anew" | See [dynamic programming](/algorithms/techniques/dynamic-programming/). |
+| The stretch with the largest sum | One pass, with "go on or begin anew" | See [Decisions Along a Line](/algorithms/dynamic-programming/along-a-line/). |
 
 ## Check yourself
 

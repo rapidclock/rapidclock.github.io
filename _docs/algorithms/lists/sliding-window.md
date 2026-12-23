@@ -992,7 +992,7 @@ tulips: nothing
 
 ### Poor fit
 
-- The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/techniques/dynamic-programming/).
+- The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/dynamic-programming/).
 - A breathing window with negative numbers.
 - Many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
 

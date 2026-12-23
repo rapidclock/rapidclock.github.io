@@ -8,7 +8,7 @@ prereqs:
   - /algorithms/lists/sliding-window/
 next:
   - /algorithms/lists/intervals/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/from-zero/
 ---
 
 ## The problem

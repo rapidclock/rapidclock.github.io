@@ -6,7 +6,7 @@ time: 45 min
 prereqs:
   - /data-structures/foundations/dynamic-array/
 next:
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/grids-and-sequences/
   - /algorithms/string-based/kmp/
 ---
 
@@ -85,7 +85,7 @@ So make a table with 56 cells and fill it from the small to the large:
 
 The first row is easy: from nothing to `sit` takes 3 inserts. The first column is, too. And every other cell only looks at **three neighbours**: above (delete), left (insert), and diagonally above left (replace, or free if equal). In the corner at the bottom right is the answer.
 
-This way of working, with small answers in a table to build larger ones, is called [dynamic programming](/algorithms/techniques/dynamic-programming/). It has a page of its own.
+This way of working, with small answers in a table to build larger ones, is called [dynamic programming](/algorithms/dynamic-programming/). It has a section of its own.
 
 ### Step 6: Read the edits from the table
 

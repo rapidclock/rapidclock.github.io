@@ -5,7 +5,7 @@ level: Intermediate
 time: 40 min
 prereqs:
   - /algorithms/graph/dijkstra/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/from-zero/
 next:
   - /algorithms/graph/minimum-spanning-tree/
 ---

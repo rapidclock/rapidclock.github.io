@@ -17,9 +17,11 @@ CI compiles and runs all of them.
   trees (binary, BST, AVL, red-black, heaps, tries, segment and Fenwick trees,
   k-d trees), B-trees and LSM trees, graphs, union-find, and how to choose.
 - **Algorithms**: searching and sorting, list techniques (two pointers, sliding
-  window, prefix sums, monotonic stack, intervals), backtracking, greedy
-  algorithms, dynamic programming, reservoir sampling, trees, graphs (BFS and
-  DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees, strongly
+  window, prefix sums, monotonic stack, intervals), backtracking, reservoir
+  sampling, a section on dynamic programming and one on greedy algorithms (how
+  to find the state, how to turn a recursion into a table and back, how to
+  break and prove a rule, and 20 problems without a label), trees, graphs (BFS
+  and DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees, strongly
   connected components), and strings (KMP, Rabin-Karp, Aho-Corasick, edit
   distance).
 - **Languages**: Python, Rust and Go side by side: collections, files and
