@@ -9,6 +9,10 @@
     children:
     - title: Counting the Cost
       url: /data-structures/foundations/cost/
+    - title: Recursion from Zero
+      url: /data-structures/foundations/recursion/
+    - title: Binary Numbers and Bits
+      url: /data-structures/foundations/binary-numbers/
     - title: Dynamic Array
       url: /data-structures/foundations/dynamic-array/
   - title: Lists
