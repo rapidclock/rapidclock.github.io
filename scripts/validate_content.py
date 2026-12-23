@@ -61,6 +61,7 @@ TOPIC_SECTIONS = [
     ("When to use it", r"^## (When|Choosing)\b"),
     ("Drawbacks", r"^## Drawbacks\b"),
     ("What to use instead", r"^## What to use instead\b"),
+    ("How to recognise it", r"^## How to recognise it\b"),
     ("Check yourself", r"^## Check yourself\b"),
     ("Practice", r"^## Practice\b"),
 ]

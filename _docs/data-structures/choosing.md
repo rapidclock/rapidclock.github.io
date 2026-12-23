@@ -1,15 +1,17 @@
 ---
 title: Choosing a Data Structure
-description: How to get from a problem to a structure. Write down the questions, multiply how often each is asked by the number of items, and take the simplest thing that is fast enough. With one example that changes its requirements five times, measurements that show when a plain list wins, and a table to look things up in.
+description: How to get from a problem to a structure. Write down the questions, multiply how often each is asked by the number of items, and take the simplest thing that is fast enough. With one example that changes its requirements five times, measurements that show when a plain list wins, exercises that answer back, and a table to look things up in.
 kind: guide
 level: Intermediate
-time: 25 min
+time: 45 min
 prereqs:
   - /data-structures/foundations/cost/
   - /data-structures/hashing/hash-table/
 next:
-  - /algorithms/
+  - /data-structures/field-test/
 ---
+
+<p class="drill-score"></p>
 
 ## Why it matters
 
@@ -295,6 +297,44 @@ Eli is an emergency and goes first. Ben left, and so did the first Ana. Their en
 - **Everybody sees it on their own phone**, and each phone asks every ten seconds. That is 5,000 questions per second, and 250 million steps. Too much. Now you need a structure that counts without looking at everyone: a [Fenwick tree](/data-structures/trees/fenwick-tree/) over the ticket numbers, with a 1 for everyone who is waiting. Emergencies get their own.
 
 Five requirements, and only two of them needed a new structure, or three if everyone has a phone. **The structure follows from the questions, from how often they are asked, and from the number of items. It never follows from the topic.** There is no "structure for waiting lists".
+
+## Practise choosing
+
+Eight tasks with numbers. **Decide before you read the four answers**: which question is asked, how often, and among how many? Multiply, and only then choose. In some of them, the plainest thing is right, and every wrong answer tells you what is wrong with it.
+
+### The sign at the bus stop
+
+{% include drill.html id="ds-bus" %}
+
+### Logging in
+
+{% include drill.html id="ds-login" %}
+
+### The alarm for a share
+
+{% include drill.html id="ds-alarm" %}
+
+### Stolen cars
+
+{% include drill.html id="ds-plates" %}
+
+### The last million
+
+{% include drill.html id="ds-sensor" %}
+
+### Drones
+
+{% include drill.html id="ds-drones" %}
+
+### Water pipes
+
+{% include drill.html id="ds-pipes" %}
+
+### Place names
+
+{% include drill.html id="ds-places" %}
+
+Were they easy? Then go on to the [field test](/data-structures/field-test/), where nobody gives you four answers.
 
 ## Look it up
 

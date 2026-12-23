@@ -15,7 +15,8 @@ CI compiles and runs all of them.
 - **Data Structures**: what code costs, dynamic arrays, linked lists, stacks and
   ring buffers, skip lists, hash tables, LRU caches, Bloom filters, bitsets,
   trees (binary, BST, AVL, red-black, heaps, tries, segment and Fenwick trees,
-  k-d trees), B-trees and LSM trees, graphs, union-find, and how to choose.
+  k-d trees), B-trees and LSM trees, graphs, union-find, how to choose, and 20
+  problems without a label.
 - **Algorithms**: searching and sorting, list techniques (two pointers, sliding
   window, prefix sums, monotonic stack, intervals), backtracking, reservoir
   sampling, a section on dynamic programming and one on greedy algorithms (how
@@ -23,8 +24,9 @@ CI compiles and runs all of them.
   break a rule or say why it always works, workshops that train the whole path
   from a problem to its solution, and 20 problems without a label), trees,
   graphs (BFS and DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees,
-  strongly connected components), and strings (KMP, Rabin-Karp, Aho-Corasick,
-  edit distance).
+  strongly connected components), strings (KMP, Rabin-Karp, Aho-Corasick, edit
+  distance), how to get from a task to a method, and 20 more problems without a
+  label.
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.

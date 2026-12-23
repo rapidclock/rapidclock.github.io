@@ -207,6 +207,16 @@ tasks in a red-black tree keyed by virtual runtime". -->
 | --- | --- | --- |
 | You need ordered iteration | [Balanced BST](/data-structures/trees/avl-tree/) | Keeps keys sorted at the same cost. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "a phrase from a real task" | What it says about the problem, without naming the method. |
+
+**Change one sentence.** A short task that fits. "One sentence that is *different*." Now another method is right, with a link.
+
+**The question that decides.** What must be true, or this method gives wrong answers?
+
 ## Check yourself
 
 <details class="check">

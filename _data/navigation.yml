@@ -79,6 +79,8 @@
       url: /data-structures/misc/union-find/
   - title: Choosing a Data Structure
     url: /data-structures/choosing/
+  - title: Field Test
+    url: /data-structures/field-test/
 - title: Algorithms
   url: /algorithms/
   summary: Reusable problem-solving techniques, from binary search to shortest paths and searching for thousands of words at once, with a full course on dynamic programming and greedy algorithms. Each is traced on input you choose.
@@ -203,6 +205,10 @@
       url: /algorithms/string-based/rabin-karp/
     - title: Aho-Corasick
       url: /algorithms/string-based/aho-corasick/
+  - title: Choosing an Algorithm
+    url: /algorithms/choosing/
+  - title: Field Test
+    url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
   summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'

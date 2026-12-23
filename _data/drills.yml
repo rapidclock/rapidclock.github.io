@@ -623,3 +623,428 @@ note-knight:
         Yes. With 64 squares, there are far more of these selections than anybody can store.
   done: |-
     So this is **no** dynamic programming. When the note never gets small, try, and go back when you are stuck: [backtracking](/algorithms/techniques/backtracking/). To notice this early is worth as much as a good note.
+
+# ---------------------------------------------------------------- #
+# "Choosing a Data Structure"                                       #
+# ---------------------------------------------------------------- #
+
+ds-bus:
+  kind: pick
+  text: |-
+    90 buses leave from a stop each day. The sign above the stop shows the next one, and looks it up every 10 seconds.
+  ask: Where do you keep the departures?
+  lines:
+    - text: In a balanced tree, ordered by time. The next one takes about 7 steps instead of 90.
+      reply: >-
+        The number is right. Now multiply. 90 steps every 10 seconds are 9 steps per second. You would save 8 of
+        them, and pay with a structure that Python and Go do not even bring along.
+    - text: In a list. A loop goes through it and takes the first one that has not left yet.
+      right: true
+      reply: >-
+        Yes. **9 steps per second.** Even if the city had a thousand of these signs on a single computer, that would be
+        nothing.
+    - text: In a hash table, with the time as the key
+      reply: >-
+        That answers the question "what leaves at 14:07?". But the sign asks: "what comes **after** 14:06?" There is
+        no key for that. A hash table knows nothing about before and after.
+    - text: In a heap, with the next departure on top
+      reply: >-
+        That works on the first day. But whatever has left is taken out, and in the evening the heap is empty. So
+        you need a second place for the timetable anyway, and that one is a list.
+  done: |-
+    90 items sound like very few, and so the choice was easy. In the next ones, the numbers get larger, but not always the work. **Always multiply both.**
+
+ds-login:
+  kind: pick
+  text: |-
+    A website has 3 million users. 2,000 of them log in every second, each with an email address. The program needs what belongs to that address. A few hundred new users come every hour.
+  ask: How do you keep the users?
+  lines:
+    - text: In a list. A loop finds the address.
+      reply: >-
+        Multiply: 3 million users, 2,000 times per second. That is **6 billion** steps per second. No language will
+        do that for you.
+    - text: In a trie, because an address is a word
+      reply: >-
+        A trie is good at everything that **begins** with some letters. Nobody asks that here. For complete words, it
+        needs a step for each letter, and a lot of memory.
+    - text: In an array, sorted by address, with binary search
+      reply: >-
+        That would even be quick enough: 22 looks for each login. But what do you pay for? The array keeps an
+        **order**, and nobody asks for it. In return, each new user has to be squeezed in between the others.
+    - text: In a hash table, with the address as the key
+      right: true
+      reply: >-
+        Yes. The question is always "what belongs to exactly this one?", and nothing else is asked. That is what a
+        hash table is for, and it does not matter whether there are 3 thousand users or 3 million.
+  done: |-
+    Look at the third answer again. It was not wrong. But it kept a promise that nobody needed. **What you do not need costs you something, too.**
+
+ds-alarm:
+  kind: pick
+  text: |-
+    200,000 people have set an alarm for a share, each with their own price: "Tell me as soon as it costs 18.50 or less." A new price arrives 50 times per second. After every new price, the program has to know who gets a message. Each alarm rings only once, and new ones keep coming in.
+  ask: Where do you keep the alarms?
+  lines:
+    - text: In a heap, with the highest price limit on top
+      right: true
+      reply: >-
+        Yes. Whoever has the highest limit is the first one to get a message when the price falls. If not even
+        that one is reached, **all others are not reached either**, and you are finished after one look. Otherwise
+        take them out one by one, until the top is not reached any more.
+    - text: In a list. Go through it after each new price.
+      reply: >-
+        Multiply: 200,000 alarms, 50 times per second. That is 10 million steps per second. Python has nothing left for
+        anything else then. And nearly every time, the result is: nobody.
+    - text: In a hash table, with the price limit as the key and the people as the value
+      reply: >-
+        If the price goes from 18.60 to 18.40, it was never 18.50. All who are waiting for 18.50 would get no message.
+        "**18.50 or less**" is not a question about one key.
+    - text: In a queue. Whoever has been waiting the longest is first.
+      reply: >-
+        How long somebody has been waiting does not matter to the price. The last one to come may have the highest
+        limit.
+  done: |-
+    The question sounded like "who, of 200,000?". But it can be asked differently: "has the **first** one been reached?" Whenever only the outermost one counts, think of a heap.
+
+ds-plates:
+  kind: pick
+  text: |-
+    A camera above a motorway reads 3 number plates per second. Each one is compared with a list of 800 stolen cars.
+  ask: What do you take?
+  lines:
+    - text: A trie, because many number plates begin with the same letters
+      reply: >-
+        They do, and the trie would share these beginnings. But the question is about the **whole** number plate. The
+        camera does not ask which ones begin with an M.
+    - text: A Bloom filter, because this must never be slow
+      reply: >-
+        The filter saves memory, and with 800 entries, there is nothing to save. And in return, it is wrong once in
+        a while. Then somebody is stopped by the police who has not done anything.
+    - text: A set from the library, and no more thinking about it
+      right: true
+      reply: >-
+        Yes. A plain list would need 2,400 steps per second, and that is nothing as well. But `plate in stolen` reads
+        best with a set, and it says what is meant. If speed does not decide, **the reader decides**.
+    - text: A sorted array with binary search, since 10 looks are fewer than 800
+      reply: >-
+        True. And 30 steps per second are fewer than 2,400. Nobody will ever notice, except for whoever has to keep the
+        array sorted.
+  done: |-
+    If each of the answers is quick enough, take the one that needs the least explanation.
+
+ds-sensor:
+  kind: pick
+  text: |-
+    A power station keeps the last million measurements in memory. 5,000 new ones arrive per second, and each one pushes out the oldest. If something goes wrong, somebody reads all of them, from the oldest to the newest.
+  ask: What do you take?
+  lines:
+    - text: A plain list. New ones at the end, and the oldest one is removed from the front.
+      reply: >-
+        If the first one is removed, all others move up by one place. That is a million moves, 5,000 times per
+        second: **5 billion**. Try it. In Python, `del numbers[0]` needs more than a tenth of a millisecond here, and
+        in each millisecond, five new ones arrive.
+    - text: A ring buffer, or a `deque`
+      right: true
+      reply: >-
+        Yes. In at one end, out at the other end, and nobody moves. The new one simply takes the place of the
+        oldest. And everything stands in its order when somebody wants to read it.
+    - text: A heap, ordered by time, so that the oldest one is always on top
+      reply: >-
+        You would get the oldest one, that is true. But they arrive **in the right order already**. The heap would do 20
+        steps for each one, in order to find out what you know anyway. And it cannot be read from beginning to end.
+    - text: A linked list
+      reply: >-
+        Nothing has to move, so this does work. But each measurement gets its own small object with a pointer. In
+        Python, that is many times the memory, and reading a million of them is slow. The ring does the same
+        without all that.
+  done: |-
+    "In at one end, out at the other" is a **queue**. The list looks like one, but it is only quick at one of its two ends.
+
+ds-drones:
+  kind: pick
+  text: |-
+    300 drones are flying over a city, and each one reports its place once per second. Each second, find all pairs that are closer to each other than 50 metres.
+  ask: What do you do?
+  lines:
+    - text: A k-d tree finds the nearest one without looking at all of them.
+      reply: >-
+        It does, for points that stand still. But these are **all in another place** one second later. So the tree has to be
+        built again, 300 drones each time, only to save a part of 45,000 steps.
+    - text: Divide the city into squares, and look only at the squares next to each drone.
+      reply: >-
+        A good idea, and with 30,000 drones it would be the right one. That would be 450 million pairs. But how many
+        are they with 300?
+    - text: Sort them by their east-west position. Then only neighbours in the list have to be compared.
+      reply: >-
+        Two drones may be next to each other in the list and 10 kilometres apart, one in the north, and one in the
+        south. And between two that are really close, there may be a third one that is far away.
+    - text: Compare each one with each other one.
+      right: true
+      reply: >-
+        Yes. 300 × 299 / 2 is about **45,000 pairs per second**. Even Python does that in a hundredth of a second. Four
+        lines, and nobody has to check whether they are right.
+  done: |-
+    Write a sentence next to a decision like this one: "300 drones, 45,000 pairs per second. **From about 3,000 drones on, divide the city into squares.**" Whoever comes after you will be grateful.
+
+ds-pipes:
+  kind: pick
+  text: |-
+    A new part of town with 100,000 houses gets its water pipes, one after the other. After each new pipe, somebody asks for some house: "Is it connected to the waterworks now?" No pipe is ever taken away.
+  ask: What do you take?
+  lines:
+    - text: A graph, and a search from the house after each question
+      reply: >-
+        That answers it. But the search walks through all houses that are connected already, and in the end that
+        is up to 100,000. Times 100,000 questions: **10 billion** steps. And nearly everything was the same one pipe ago.
+    - text: A hash table that says for each house whether it has water
+      reply: >-
+        Two streets are connected with each other first, and get their water later, with one single pipe. Then
+        hundreds of houses change at once. Who tells them? You would have to know which ones **belong together**.
+    - text: Union-find
+      right: true
+      reply: >-
+        Yes. "Are these two in one group?", and groups only ever **grow together**. That is exactly what it can do, with
+        a few steps each time. It cannot say on which way the water comes. But nobody asks for that.
+    - text: The minimum spanning tree, because a pipe network should be cheap
+      reply: >-
+        That sounds like pipes. But nobody asks which pipes should be laid. They are given, and the question is a
+        different one.
+  done: |-
+    "**No pipe is ever taken away**" was the most important sentence. With it, union-find is perfect. Without it, it would be of no use at all, because it cannot take anything apart.
+
+ds-places:
+  kind: pick
+  text: |-
+    A map service knows a million place names. While somebody types, it shows ten names that begin with the letters so far. All visitors together press 200 keys per second. The names change once a month.
+  ask: What is the simplest thing that is fast enough?
+  lines:
+    - text: A hash table with all names
+      reply: >-
+        "Ber" is not a name in the table. A hash table finds what is **exactly** the same, and "Berlin" and "Bern" lie
+        somewhere, far away from each other.
+    - text: A sorted array. Binary search finds the first one, and the others stand right behind it.
+      right: true
+      reply: >-
+        Yes. All names with the same beginning stand **next to each other**. 20 looks find the first one. And
+        keeping it sorted costs nothing, because it only has to be done once a month.
+    - text: A trie, because "begins with" is what tries are for
+      reply: >-
+        That is right, and it would work. But a trie for a million names has several million small nodes. What do you
+        get for it? Quick changes, and these happen once a month. So there is something simpler.
+    - text: A list. A loop goes through all names.
+      reply: >-
+        A million names, 200 times per second: **200 million** steps per second. In Rust, that might even work. But you
+        would be paying for a whole processor.
+  done: |-
+    When does the trie win? As soon as names are added all the time, or when you want to know something about each beginning, such as how often it is searched for.
+
+# ---------------------------------------------------------------- #
+# "Choosing an Algorithm"                                           #
+# ---------------------------------------------------------------- #
+
+alg-tickets:
+  kind: pick
+  text: |-
+    A cinema has sold 2 million tickets, each with a number. By mistake, one number was given twice. You have the list of all numbers, in the order of the sales. Which number is it?
+  ask: What do you do?
+  lines:
+    - text: Compare each ticket with all others.
+      reply: >-
+        Right, and hopeless. Two million things have about **2 trillion** pairs. At 10 million steps per second, that is
+        more than two days.
+    - text: Go through the list once, and put each number into a set. The first one that is in it already is the answer.
+      right: true
+      reply: >-
+        Yes. The slow way looks for each number in the whole list. The waste is the **looking for something**, and
+        the remedy is a hash table. Sorting works as well: then the two stand next to each other.
+    - text: Binary search, because the list is so long
+      reply: >-
+        The list is not sorted, so one look in the middle says nothing about either half. And what would you
+        search for? You **do not know** the number yet.
+    - text: Add up all numbers, and subtract the sum that they should have
+      reply: >-
+        A nice trick, if the numbers are 1, 2, 3 and so on without a gap. **Who promised you that?** Nobody. The task only
+        says that each ticket has a number.
+  done: |-
+    Two of the wrong answers used something that is not in the task: that the list is sorted, and that there are no gaps. That is the most common way to a wrong program.
+
+alg-masts:
+  kind: pick
+  text: |-
+    10,000 villages lie along a road of 800 km. You may put up 20 radio masts, wherever you like along the road. All of them have the same range. How small can the range be, in whole metres, so that every village is reached?
+  ask: What do you do, and why?
+  lines:
+    - text: Guess a range, and check it. Halve each time, because there are so many villages.
+      reply: >-
+        The method is the right one, but the **reason** is not. A large number alone never allows you to halve. What has
+        to be true, so that one check rules out half of all ranges?
+    - text: 800 km for 20 masts are 40 km each. So the range is 20 km.
+      reply: >-
+        With 20 km, everything is reached, that is true. But is it the *smallest* one? Suppose that all villages lie near the
+        two ends of the road.
+    - text: Try all places for the 20 masts.
+      reply: >-
+        800,000 metres, and 20 masts. The number of these selections has about a hundred digits. **Hopeless.**
+    - text: Guess a range, and check it. Halve each time, because if one range is enough, every larger one is, too.
+      right: true
+      reply: >-
+        Yes. There is **one border** between "too small" and "enough". The check is a single pass: put the first mast as
+        far to the right as it may stand, so that the first village is still reached, and go on behind it. About 20 guesses.
+  done: |-
+    "How small can it be, so that it is still enough?" That is the sentence to remember. If you cannot compute an answer, but you can **check** one, think of guessing.
+
+alg-parking:
+  kind: pick
+  text: |-
+    100,000 cars used a large car park yesterday. For each one, you know the second in which it came, and the second in which it left. How many cars were in there at the same time, at most?
+  ask: What do you do?
+  lines:
+    - text: Count for each car how many others were there at some time during its stay. The largest number is the answer.
+      reply: >-
+        That is slow, with 5 billion pairs, and it is also **wrong**. A car that stays all day meets thousands of others.
+        But they did not all meet each other.
+    - text: Go through all 86,400 seconds, and count the cars that are there.
+      reply: >-
+        That is right. Now multiply: 86,400 seconds and 100,000 cars are **8.6 billion** steps. From one second to the
+        next, hardly anything changes. So why count again?
+    - text: Put all arrivals and departures into one sorted list, and go through it with a counter, plus one and minus one.
+      right: true
+      reply: >-
+        Yes. The number only changes when a car comes or leaves. So 200,000 moments are enough. Decide
+        what comes first if one car leaves and another one comes in the same second.
+    - text: Sort the cars by how long they stayed, and take them from the longest one on.
+      reply: >-
+        How long somebody stays says nothing about **when**. Two cars may both stay for five hours, one in the morning,
+        and one in the evening.
+  done: |-
+    The second answer was the way to the third one. It is right, and it does the same work again and again. Ask what changes from one step to the next, and only do that.
+
+alg-plane:
+  kind: pick
+  text: |-
+    A small plane can carry 900 kg. There are 18 crates, each with its own weight in grams and its own value. Which of them should fly, so that the value is as high as possible?
+  ask: What do you do?
+  lines:
+    - text: Always take the crate with the highest value for each kilogram, as long as it fits.
+      reply: >-
+        A good rule, if you may cut crates into pieces. With whole ones, it may leave a hole that costs a lot.
+        Try it with a limit of 10 kg: one crate with 6 kg worth 7 euros, and two with 5 kg worth 5 euros each.
+    - text: Dynamic programming, with a table for each weight from 0 to 900,000 grams
+      reply: >-
+        This is right, and it is what you would do with 200 crates. But the table has 18 rows with 900,000 fields:
+        16 million. Look at the **other** number in the task once more.
+    - text: Try all selections.
+      right: true
+      reply: >-
+        Yes. 18 crates have 2¹⁸ = **262,144** selections. That is done in about a second, even in Python, and
+        nobody has to think about whether it is right.
+    - text: Backtracking, and stop as soon as it is too heavy, because all selections are too many
+      reply: >-
+        Going back early does no harm. But "too many" is not true. **Compute it** before you say it.
+  done: |-
+    The number of things comes first. Up to about 20, you may try all selections, and most of the clever methods are not needed at all.
+
+alg-balance:
+  kind: pick
+  text: |-
+    A company has written down for each of the last 400,000 hours how much money came in or went out. Which is the longest stretch in which exactly as much came in as went out?
+  ask: What do you do?
+  lines:
+    - text: A sliding window. If the sum is too large, drop the first hour, and if it is too small, take in the next one.
+      reply: >-
+        The next hour may bring money or cost some. So the sum may rise **or fall** when the window grows, and you
+        cannot know what helps. The window needs numbers that all pull in the same direction.
+    - text: Write down the total from the beginning after each hour. If the same total appears twice, everything in between adds up to 0.
+      right: true
+      reply: >-
+        Yes. For each total, remember in a hash table when it came up for the **first** time. Then each hour needs a
+        single look. (The total before the first hour is 0, and it counts, too.)
+    - text: Sort the numbers, and use two pointers, one from the left and one from the right.
+      reply: >-
+        After sorting, nobody knows any more which hours were next to each other. "**Stretch**" means neighbours, so the
+        order must stay.
+    - text: Add up all stretches.
+      reply: >-
+        There are 80 **billion** of them. And in nearly every one, you would add up again what you have just added up.
+  done: |-
+    Positive and negative numbers together: then the window is out, and the totals from the beginning still work.
+
+alg-bonus:
+  kind: pick
+  text: |-
+    A map has 500 places and 3,000 one-way roads, each with a price for the fuel. On a few of the roads, the driver can take along goods, and earns more than the fuel costs. Nobody can earn money by going round in circles. What is the cheapest way from A to B?
+  ask: What do you do?
+  lines:
+    - text: Dijkstra. It is the method for the cheapest way.
+      reply: >-
+        Dijkstra finishes with a place as soon as it is the nearest one, because every other way there can only get
+        more expensive. Here, a way that is expensive at first may **get cheaper later**. Then the answer is wrong, and
+        nothing tells you.
+    - text: Add the same amount to every road, so that none is below zero. Then take Dijkstra.
+      reply: >-
+        Nearly everybody has this idea once. But a way with ten roads gets the amount ten times, and one with two
+        roads only twice. So long ways become more expensive than they are, and **another one wins**.
+    - text: Breadth first, because it always finds the shortest way
+      reply: >-
+        The one with the fewest **roads**. But here, every road has its own price.
+    - text: Bellman-Ford. Go through all roads again and again, until nothing gets cheaper.
+      right: true
+      reply: >-
+        Yes. It never finishes with a place too early, and so it does not mind when a road brings money. 500 rounds with 3,000
+        roads are at most **1.5 million** steps.
+  done: |-
+    One property has changed, "no road costs less than nothing", and the best-known method is wrong. So always say aloud what your method **relies on**.
+
+alg-medicines:
+  kind: pick
+  text: |-
+    When a doctor saves a prescription, the program should check whether one of 50 dangerous medicines is named in it. Some of these names consist of two words. A prescription has about 2,000 letters, and the doctor saves one every few minutes.
+  ask: What do you do?
+  lines:
+    - text: Aho-Corasick, because it looks for many words at the same time
+      reply: >-
+        That is what it is for. But not for 50 words and 2,000 letters. Multiply: **100,000** steps, every few minutes. So
+        there is nothing to win, and 60 lines of code to look after.
+    - text: The edit distance between each name and each part of the text
+      reply: >-
+        That would help if the names could be misspelled. An important question, and you should **ask** it. But the task
+        does not say so, and "nearly the same" would also bring many false alarms.
+    - text: Split the text into words, and look up each one in a set of the names.
+      reply: >-
+        Quick and simple. But a name with **two words** is never found that way. For a list of dangerous medicines,
+        that is a bad surprise.
+    - text: Go through the 50 names, and ask the library for each one whether the text contains it.
+      right: true
+      reply: >-
+        Yes. At most 100,000 steps, done in far less time than the doctor needs to look up. And it is one line, which
+        everybody can check.
+  done: |-
+    You know a method that is made for exactly this kind of task, and still it is not the right one. That is the most difficult thing about knowing many methods.
+
+alg-table:
+  kind: pick
+  text: |-
+    12 friends sit down at a round table. For some pairs, you know that they must not sit next to each other. Find one order in which everybody is happy, or say that there is none.
+  ask: What do you do?
+  lines:
+    - text: Fill one chair after the other. If nobody fits next to the last one, go back one chair, and try somebody else.
+      right: true
+      reply: >-
+        Yes. If the first two do not get along, all orders that begin with them are done with, more than **3 million** of them in
+        one step. And you may stop at the first order that works.
+    - text: Go through all orders of the 12, and check each one.
+      reply: >-
+        12! is **479 million**, and with three more friends, it would be more than a trillion. Most of these orders are
+        wrong after a few chairs already. Why finish them?
+    - text: Seat the ones with the most enemies first, each on the next chair where they fit, and never change anything.
+      reply: >-
+        A good order to try them in. But without **going back**, you may end up with two people who cannot sit next to each
+        other, although another order exists. And you could never say "there is none".
+    - text: Draw a line between two people who get along, and look for the shortest way round with a breadth-first search.
+      reply: >-
+        The drawing is good. But a breadth-first search finds the way with the *fewest* steps from one person to another one.
+        You need a round trip through **all** of them, each one exactly once. That is a different question, and a much
+        more difficult one.
+  done: |-
+    "Find one, or say that there is none" and few things: then try, and go back early. That is [backtracking](/algorithms/techniques/backtracking/).
