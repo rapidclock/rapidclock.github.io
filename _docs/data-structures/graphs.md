@@ -102,12 +102,39 @@ What are the neighbours of a square on a chessboard? You do not have to store th
 
 Many problems are graphs that nobody ever writes down. A maze. The positions of a puzzle, where each move is an edge. The words that differ in one letter. All a graph algorithm needs is an answer to "who are the neighbours of this one?". Where the answer comes from does not matter. **Whoever recognises this can use every graph algorithm on problems that do not look like graphs.**
 
+### Step 7: Walk through it
+
+Whom can A reach, over any number of steps? Nearly every question about a graph contains this one, so take it slowly once. You need two things:
+
+- **`found`**: everyone we know about so far. Nobody is written down twice.
+- **`to do`**: those whose neighbours we have not looked at yet.
+
+At the start, A is in both. Then repeat: take someone out of "to do", look at their neighbours, and put everyone who is **new** into both. When nobody is left to do, `found` holds everyone who can be reached.
+
+| Take out | Neighbours | New | To do afterwards |
+| --- | --- | --- | --- |
+| A | B C | B C | B C |
+| C | A D E | D E | B D E |
+| E | C F | F | B D F |
+| F | D E | nobody | B D |
+| D | B C F | nobody | B |
+| B | A D | nobody | nobody |
+
+What if we left out `found`? A leads to C, C leads back to A, and we would walk in a circle forever. In a tree, that cannot happen. In a graph, it is the first thing to think of.
+
+Each node is taken out once, and each edge is looked at once from each side. So the whole walk costs `O(V + E)`.
+
+**The mark can say more than "found".** Write down *who found them*: B and C were found by A, D and E by C, and F by E. Now follow the notes back from F, and you have a way: F, E, C, A. Or hand on something else, such as a number that changes with each step. The second problem below lives from that.
+
+Here we always took out the one that was found last. If you take out the one that was found *first*, the walk goes outwards in rings, and finds the shortest ways. That is the subject of [BFS and DFS](/algorithms/graph/traversals-bfs-dfs/).
+
 ## What people get wrong
 
 - **"A graph is a picture with circles and lines."** The picture is for you. The same graph can be drawn in a thousand ways, and none of them is in memory.
 - **"A tree is something different."** A tree is a graph that is connected and has no circles.
 - **"With both directions, I store the edge once."** Then C knows of D, but D does not know of C. Store it from both sides. Forgetting this is the most common mistake.
 - **"A matrix is faster, because it answers in one step."** Only one kind of question. Most algorithms ask "who are the neighbours?", and there it is much slower.
+- **"I will notice when I walk in a circle."** The program will not. Mark everyone at the moment you find them.
 - **"`V + E` is the same as `V`."** For a road network, nearly. In a graph with all possible edges, `E` is about `V²`.
 
 ## Try it yourself
@@ -139,7 +166,76 @@ Two of the weak spots of the lists are easily repaired. With a **set** for each 
 
 ## Build it by hand
 
-Number the nodes from 0. Then each node is simply a position in a list. How to get from names to numbers comes in the first worked problem.
+Number the nodes from 0. Then each node is simply a position in a list. If your nodes have names, give each new name the next free number, and keep a list for the way back:
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+if __name__ == "__main__":
+    number: dict[str, int] = {}
+    names: list[str] = []
+    for name in ["shop", "web", "shop", "bank", "web"]:
+        if name not in number:
+            number[name] = len(names)  # a new name gets the next free number
+            names.append(name)
+        print(f"{name} is {number[name]}")
+    print("number 2 is", names[2])
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let mut number = HashMap::new();
+    let mut names = Vec::new();
+    for name in ["shop", "web", "shop", "bank", "web"] {
+        let mine = *number.entry(name).or_insert_with(|| {
+            names.push(name); // a new name gets the next free number
+            names.len() - 1
+        });
+        println!("{name} is {mine}");
+    }
+    println!("number 2 is {}", names[2]);
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+func main() {
+	number := map[string]int{}
+	var names []string
+	for _, name := range []string{"shop", "web", "shop", "bank", "web"} {
+		if _, known := number[name]; !known {
+			number[name] = len(names) // a new name gets the next free number
+			names = append(names, name)
+		}
+		fmt.Printf("%s is %d\n", name, number[name])
+	}
+	fmt.Println("number 2 is", names[2])
+}
+```
+
+</div>
+</div>
+
+```text
+shop is 0
+web is 1
+shop is 0
+bank is 2
+web is 1
+number 2 is bank
+```
 
 ### Build 1: Lists
 
@@ -147,6 +243,9 @@ Number the nodes from 0. Then each node is simply a position in a list. How to g
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Graph:
     """Nodes are numbers from 0. For each node, a list of its neighbours."""
 
@@ -272,7 +371,76 @@ func (g *Graph) turnedRound() *Graph {
 
 Once through all edges, and afterwards "who points at me?" is an ordinary question for the neighbours.
 
-### Build 3: A matrix
+### Build 3: Walk
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def walk(self, start: int) -> list[int | None]:
+    """Who can be reached from `start`? For each node: who found it, or None."""
+    found_by: list[int | None] = [None] * len(self.next)
+    found_by[start] = start
+    to_do = [start]
+    while to_do:
+        node = to_do.pop()
+        for other in self.next[node]:
+            if found_by[other] is None:  # new, so write it down in both
+                found_by[other] = node
+                to_do.append(other)
+    return found_by
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Who can be reached from `start`? For each node: who found it, or None.
+fn walk(&self, start: usize) -> Vec<Option<usize>> {
+    let mut found_by = vec![None; self.next.len()];
+    found_by[start] = Some(start);
+    let mut to_do = vec![start];
+    while let Some(node) = to_do.pop() {
+        for &other in &self.next[node] {
+            if found_by[other].is_none() {
+                found_by[other] = Some(node); // new, so write it down in both
+                to_do.push(other);
+            }
+        }
+    }
+    found_by
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// walk: who can be reached from start? For each node, who found it, or -1.
+func (g *Graph) walk(start int) []int {
+	foundBy := slices.Repeat([]int{-1}, len(g.next))
+	foundBy[start] = start
+	toDo := []int{start}
+	for len(toDo) > 0 {
+		node := toDo[len(toDo)-1]
+		toDo = toDo[:len(toDo)-1]
+		for _, other := range g.next[node] {
+			if foundBy[other] == -1 { // new, so write it down in both
+				foundBy[other] = node
+				toDo = append(toDo, other)
+			}
+		}
+	}
+	return foundBy
+}
+```
+
+</div>
+</div>
+
+This is Step 7. The list `found_by` does two jobs: it says whether someone has been found, and by whom. The start is its own finder, so that it counts as found. In a small program with names, a dictionary does the same, as in the first problem below.
+
+### Build 4: A matrix
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -322,7 +490,7 @@ func toMatrix(g *Graph) [][]bool {
 </div>
 </div>
 
-### Build 4: Packed
+### Build 5: Packed
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -405,6 +573,13 @@ for a, neighbours in enumerate(graph.next):
     print(f"{names[a]}: {' '.join(names[b] for b in neighbours)}")
 print(f"C and D: {'yes' if graph.has(2, 3) else 'no'}, C and F: {'yes' if graph.has(2, 5) else 'no'}")
 
+found_by = graph.walk(0)
+print("found by:", *(f"{names[a]}<{names[by]}" for a, by in enumerate(found_by) if a != by))
+way = [5]
+while way[-1] != 0:
+    way.append(found_by[way[-1]])
+print("from F back to A:", *(names[node] for node in way))
+
 for name, row in zip(names, to_matrix(graph)):
     print(name, "".join("1" if edge else "." for edge in row))
 
@@ -412,6 +587,7 @@ packed = Packed(graph)
 print("start:  ", *packed.start)
 print("targets:", *(names[b] for b in packed.targets))
 print("neighbours of C:", *(names[b] for b in packed.neighbours(2)))
+print("neighbours of F:", *(names[b] for b in packed.neighbours(5)))
 
 links = Graph(3, both_ways=False)
 links.add(0, 1)
@@ -442,6 +618,17 @@ for (a, neighbours) in graph.next.iter().enumerate() {
 let answer = |a, b| if graph.has(a, b) { "yes" } else { "no" };
 println!("C and D: {}, C and F: {}", answer(2, 3), answer(2, 5));
 
+let found_by: Vec<usize> = graph.walk(0).into_iter().flatten().collect(); // all were found
+let notes: Vec<_> = (1..6)
+    .map(|a| format!("{}<{}", names[a], names[found_by[a]]))
+    .collect();
+println!("found by: {}", notes.join(" "));
+let mut way = vec![5];
+while way[way.len() - 1] != 0 {
+    way.push(found_by[way[way.len() - 1]]);
+}
+println!("from F back to A: {}", list(&way));
+
 for (name, row) in names.iter().zip(to_matrix(&graph)) {
     let row: String = row
         .iter()
@@ -455,6 +642,7 @@ let start: Vec<_> = packed.start.iter().map(usize::to_string).collect();
 println!("start:   {}", start.join(" "));
 println!("targets: {}", list(&packed.targets));
 println!("neighbours of C: {}", list(packed.neighbours(2)));
+println!("neighbours of F: {}", list(packed.neighbours(5)));
 
 let mut links = Graph::new(3, false);
 links.add(0, 1);
@@ -488,6 +676,17 @@ for a, neighbours := range graph.next {
 answer := map[bool]string{true: "yes", false: "no"}
 fmt.Printf("C and D: %s, C and F: %s\n", answer[graph.has(2, 3)], answer[graph.has(2, 5)])
 
+foundBy := graph.walk(0)
+fmt.Print("found by:")
+for a := 1; a < 6; a++ {
+	fmt.Printf(" %c<%c", names[a], names[foundBy[a]])
+}
+way := []int{5}
+for way[len(way)-1] != 0 {
+	way = append(way, foundBy[way[len(way)-1]])
+}
+fmt.Println("\nfrom F back to A:", list(way))
+
 for a, row := range toMatrix(graph) {
 	fmt.Printf("%c ", names[a])
 	for _, edge := range row {
@@ -500,6 +699,7 @@ packed := pack(graph)
 fmt.Println("start:  ", strings.Trim(fmt.Sprint(packed.start), "[]"))
 fmt.Println("targets:", list(packed.targets))
 fmt.Println("neighbours of C:", list(packed.neighbours(2)))
+fmt.Println("neighbours of F:", list(packed.neighbours(5)))
 
 links := newGraph(3, false)
 links.add(0, 1)
@@ -518,6 +718,8 @@ D: B C F
 E: C F
 F: D E
 C and D: yes, C and F: no
+found by: B<A C<A D<C E<C F<E
+from F back to A: F E C A
 A .11...
 B 1..1..
 C 1..11.
@@ -527,10 +729,11 @@ F ...11.
 start:   0 2 4 7 10 12 14
 targets: B C A D A D E B C F C F D E
 neighbours of C: A D E
+neighbours of F: D E
 who links to page 1? 0 2
 ```
 
-First the lists from Step 2, then the matrix from Step 3, and then the two arrays from Step 5. The matrix is a mirror image of itself along the diagonal, as it always is when edges go both ways.
+First the lists from Step 2, and the walk from Step 7: `F<E` means that F was found by E. Then the matrix from Step 3, and then the two arrays from Step 5. The matrix is a mirror image of itself along the diagonal, as it always is when edges go both ways.
 
 **Break it on purpose.**
 
@@ -545,7 +748,7 @@ E: F
 F: 
 ```
 
-A knows B, and B has never heard of A. From F, no way leads anywhere. An algorithm for the shortest way would say that there is none.
+A knows B, and B has never heard of A. From F, no way leads anywhere. A walk that starts at F would find nobody.
 
 **Break 2: the same list for everyone.** In Python, make the lists with `[[]] * nodes`.
 
@@ -563,7 +766,7 @@ All six people have the same friends, because it is **one list with six names**.
 IndexError: list index out of range
 ```
 
-C still works. Only the last node fails, since its part has no end. **Always test the first and the last one.**
+C still works. Only F fails, the last node, since its part has no end. **Always test the first and the last one.**
 
 ## Implementation
 
@@ -597,6 +800,19 @@ class Graph:
                 other.add(b, a)
         return other
 
+    def walk(self, start: int) -> list[int | None]:
+        """Who can be reached from `start`? For each node: who found it, or None."""
+        found_by: list[int | None] = [None] * len(self.next)
+        found_by[start] = start
+        to_do = [start]
+        while to_do:
+            node = to_do.pop()
+            for other in self.next[node]:
+                if found_by[other] is None:  # new, so write it down in both
+                    found_by[other] = node
+                    to_do.append(other)
+        return found_by
+
 
 def to_matrix(graph: Graph) -> list[list[bool]]:
     size = len(graph.next)
@@ -629,6 +845,13 @@ if __name__ == "__main__":
         print(f"{names[a]}: {' '.join(names[b] for b in neighbours)}")
     print(f"C and D: {'yes' if graph.has(2, 3) else 'no'}, C and F: {'yes' if graph.has(2, 5) else 'no'}")
 
+    found_by = graph.walk(0)
+    print("found by:", *(f"{names[a]}<{names[by]}" for a, by in enumerate(found_by) if a != by))
+    way = [5]
+    while way[-1] != 0:
+        way.append(found_by[way[-1]])
+    print("from F back to A:", *(names[node] for node in way))
+
     for name, row in zip(names, to_matrix(graph)):
         print(name, "".join("1" if edge else "." for edge in row))
 
@@ -636,6 +859,7 @@ if __name__ == "__main__":
     print("start:  ", *packed.start)
     print("targets:", *(names[b] for b in packed.targets))
     print("neighbours of C:", *(names[b] for b in packed.neighbours(2)))
+    print("neighbours of F:", *(names[b] for b in packed.neighbours(5)))
 
     links = Graph(3, both_ways=False)
     links.add(0, 1)
@@ -681,6 +905,22 @@ impl Graph {
             }
         }
         other
+    }
+
+    /// Who can be reached from `start`? For each node: who found it, or None.
+    fn walk(&self, start: usize) -> Vec<Option<usize>> {
+        let mut found_by = vec![None; self.next.len()];
+        found_by[start] = Some(start);
+        let mut to_do = vec![start];
+        while let Some(node) = to_do.pop() {
+            for &other in &self.next[node] {
+                if found_by[other].is_none() {
+                    found_by[other] = Some(node); // new, so write it down in both
+                    to_do.push(other);
+                }
+            }
+        }
+        found_by
     }
 }
 
@@ -736,6 +976,17 @@ fn main() {
     let answer = |a, b| if graph.has(a, b) { "yes" } else { "no" };
     println!("C and D: {}, C and F: {}", answer(2, 3), answer(2, 5));
 
+    let found_by: Vec<usize> = graph.walk(0).into_iter().flatten().collect(); // all were found
+    let notes: Vec<_> = (1..6)
+        .map(|a| format!("{}<{}", names[a], names[found_by[a]]))
+        .collect();
+    println!("found by: {}", notes.join(" "));
+    let mut way = vec![5];
+    while way[way.len() - 1] != 0 {
+        way.push(found_by[way[way.len() - 1]]);
+    }
+    println!("from F back to A: {}", list(&way));
+
     for (name, row) in names.iter().zip(to_matrix(&graph)) {
         let row: String = row
             .iter()
@@ -749,6 +1000,7 @@ fn main() {
     println!("start:   {}", start.join(" "));
     println!("targets: {}", list(&packed.targets));
     println!("neighbours of C: {}", list(packed.neighbours(2)));
+    println!("neighbours of F: {}", list(packed.neighbours(5)));
 
     let mut links = Graph::new(3, false);
     links.add(0, 1);
@@ -792,7 +1044,6 @@ func (g *Graph) add(a, b int) {
 
 func (g *Graph) has(a, b int) bool { return slices.Contains(g.next[a], b) }
 
-
 // turnedRound has the same edges in the other direction: who points at me?
 func (g *Graph) turnedRound() *Graph {
 	other := newGraph(len(g.next), false)
@@ -804,6 +1055,23 @@ func (g *Graph) turnedRound() *Graph {
 	return other
 }
 
+// walk: who can be reached from start? For each node, who found it, or -1.
+func (g *Graph) walk(start int) []int {
+	foundBy := slices.Repeat([]int{-1}, len(g.next))
+	foundBy[start] = start
+	toDo := []int{start}
+	for len(toDo) > 0 {
+		node := toDo[len(toDo)-1]
+		toDo = toDo[:len(toDo)-1]
+		for _, other := range g.next[node] {
+			if foundBy[other] == -1 { // new, so write it down in both
+				foundBy[other] = node
+				toDo = append(toDo, other)
+			}
+		}
+	}
+	return foundBy
+}
 
 func toMatrix(g *Graph) [][]bool {
 	matrix := make([][]bool, len(g.next))
@@ -815,7 +1083,6 @@ func toMatrix(g *Graph) [][]bool {
 	}
 	return matrix
 }
-
 
 // Packed has all neighbours in one long list. start says where each node's part begins.
 type Packed struct{ start, targets []int }
@@ -830,7 +1097,6 @@ func pack(g *Graph) Packed {
 }
 
 func (p Packed) neighbours(a int) []int { return p.targets[p.start[a]:p.start[a+1]] }
-
 
 func main() {
 	const names = "ABCDEF"
@@ -851,6 +1117,17 @@ func main() {
 	answer := map[bool]string{true: "yes", false: "no"}
 	fmt.Printf("C and D: %s, C and F: %s\n", answer[graph.has(2, 3)], answer[graph.has(2, 5)])
 
+	foundBy := graph.walk(0)
+	fmt.Print("found by:")
+	for a := 1; a < 6; a++ {
+		fmt.Printf(" %c<%c", names[a], names[foundBy[a]])
+	}
+	way := []int{5}
+	for way[len(way)-1] != 0 {
+		way = append(way, foundBy[way[len(way)-1]])
+	}
+	fmt.Println("\nfrom F back to A:", list(way))
+
 	for a, row := range toMatrix(graph) {
 		fmt.Printf("%c ", names[a])
 		for _, edge := range row {
@@ -863,6 +1140,7 @@ func main() {
 	fmt.Println("start:  ", strings.Trim(fmt.Sprint(packed.start), "[]"))
 	fmt.Println("targets:", list(packed.targets))
 	fmt.Println("neighbours of C:", list(packed.neighbours(2)))
+	fmt.Println("neighbours of F:", list(packed.neighbours(5)))
 
 	links := newGraph(3, false)
 	links.add(0, 1)
@@ -1090,11 +1368,192 @@ stock changed, test again: basket, shop
 shop changed, test again: nothing
 ```
 
-The nodes here are names, so a map takes the place of the list. That is fine for some thousands. For millions, give each name a number first, and use lists.
+The nodes here are names, so a map takes the place of the list. That is fine for some thousands. For millions, give each name a number first, as shown above, and use lists.
 
-`found` keeps track of who has been seen. Without it, a circle would keep the program running forever.
+The loop is the walk from Step 7. Follow it once for `prices`: it is needed by `basket` and `payment`, so both are found. `payment` is needed by `shop`, which is new. `shop` is needed by nobody. `basket` is needed by `shop` as well, but that one is known already. Three packages were found, and nothing is left to do.
 
 Every build tool does this, and every spreadsheet: change a cell, and all cells that depend on it are computed again.
+
+### Two tables
+
+*Ada does not speak to Dan, Dan not to Ben, and Ben not to Eve. There are two tables. Nobody should sit with someone they do not speak to. Is that possible, and who sits where?*
+
+Guests are nodes, and quarrels are edges. Put Ada at table 1. Then nothing is left to choose: Dan **must** sit at table 2, Ben at table 1 again, and Eve at table 2. So walk through the graph, and hand on a number instead of a mark. Whoever finds a guest gives them *the other table*.
+
+And if a guest who is already seated turns out to have a quarrel at their own table? Every step was forced, so no other seating would work either. Then two tables are not enough.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def seat(guests: list[str], quarrels: list[tuple[str, str]]) -> dict[str, int] | None:
+    """A table, 1 or 2, for each guest, or None if two tables are not enough."""
+    avoids: dict[str, list[str]] = {name: [] for name in guests}
+    for a, b in quarrels:
+        avoids[a].append(b)
+        avoids[b].append(a)
+    table: dict[str, int] = {}
+    for first in guests:  # there may be several groups that have nothing to do with each other
+        if first in table:
+            continue
+        table[first] = 1
+        to_do = [first]
+        while to_do:
+            guest = to_do.pop()
+            for other in avoids[guest]:
+                if other not in table:
+                    table[other] = 3 - table[guest]  # 1 becomes 2, and 2 becomes 1
+                    to_do.append(other)
+                elif table[other] == table[guest]:
+                    return None  # both were forced to the same table
+    return table
+
+
+def show(table: dict[str, int] | None) -> str:
+    if table is None:
+        return "two tables are not enough"
+    return ", ".join(f"{name} {number}" for name, number in sorted(table.items()))
+
+
+if __name__ == "__main__":
+    guests = ["ada", "ben", "cyd", "dan", "eve"]
+    quarrels = [("ada", "dan"), ("dan", "ben"), ("ben", "eve")]
+    print(show(seat(guests, quarrels)))
+    print(show(seat(guests, quarrels + [("eve", "dan")])))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::{BTreeMap, HashMap};
+
+type Tables = BTreeMap<&'static str, u8>;
+
+/// A table, 1 or 2, for each guest, or None if two tables are not enough.
+fn seat(guests: &[&'static str], quarrels: &[(&'static str, &'static str)]) -> Option<Tables> {
+    let mut avoids: HashMap<_, Vec<_>> = HashMap::new();
+    for &(a, b) in quarrels {
+        avoids.entry(a).or_default().push(b);
+        avoids.entry(b).or_default().push(a);
+    }
+    let mut table = Tables::new();
+    for &first in guests {
+        // there may be several groups that have nothing to do with each other
+        if table.contains_key(first) {
+            continue;
+        }
+        table.insert(first, 1);
+        let mut to_do = vec![first];
+        while let Some(guest) = to_do.pop() {
+            let mine = table[guest];
+            for &other in avoids.get(guest).into_iter().flatten() {
+                match table.get(other) {
+                    None => {
+                        table.insert(other, 3 - mine); // 1 becomes 2, and 2 becomes 1
+                        to_do.push(other);
+                    }
+                    Some(&theirs) if theirs == mine => return None, // both forced to one table
+                    Some(_) => {}
+                }
+            }
+        }
+    }
+    Some(table)
+}
+
+fn show(table: Option<Tables>) -> String {
+    let Some(table) = table else {
+        return "two tables are not enough".to_string();
+    };
+    let parts: Vec<_> = table
+        .iter()
+        .map(|(name, n)| format!("{name} {n}"))
+        .collect();
+    parts.join(", ")
+}
+
+fn main() {
+    let guests = ["ada", "ben", "cyd", "dan", "eve"];
+    let mut quarrels = vec![("ada", "dan"), ("dan", "ben"), ("ben", "eve")];
+    println!("{}", show(seat(&guests, &quarrels)));
+    quarrels.push(("eve", "dan"));
+    println!("{}", show(seat(&guests, &quarrels)));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+// seat gives a table, 1 or 2, for each guest, or nil if two tables are not enough.
+func seat(guests []string, quarrels [][2]string) map[string]int {
+	avoids := map[string][]string{}
+	for _, q := range quarrels {
+		avoids[q[0]] = append(avoids[q[0]], q[1])
+		avoids[q[1]] = append(avoids[q[1]], q[0])
+	}
+	table := map[string]int{}
+	for _, first := range guests { // there may be several groups that have nothing to do with each other
+		if table[first] != 0 {
+			continue
+		}
+		table[first] = 1
+		toDo := []string{first}
+		for len(toDo) > 0 {
+			guest := toDo[len(toDo)-1]
+			toDo = toDo[:len(toDo)-1]
+			for _, other := range avoids[guest] {
+				if table[other] == 0 {
+					table[other] = 3 - table[guest] // 1 becomes 2, and 2 becomes 1
+					toDo = append(toDo, other)
+				} else if table[other] == table[guest] {
+					return nil // both were forced to the same table
+				}
+			}
+		}
+	}
+	return table
+}
+
+func show(guests []string, table map[string]int) string {
+	if table == nil {
+		return "two tables are not enough"
+	}
+	var parts []string
+	for _, name := range guests {
+		parts = append(parts, fmt.Sprint(name, " ", table[name]))
+	}
+	return strings.Join(parts, ", ")
+}
+
+func main() {
+	guests := []string{"ada", "ben", "cyd", "dan", "eve"}
+	quarrels := [][2]string{{"ada", "dan"}, {"dan", "ben"}, {"ben", "eve"}}
+	fmt.Println(show(guests, seat(guests, quarrels)))
+	quarrels = append(quarrels, [2]string{"eve", "dan"})
+	fmt.Println(show(guests, seat(guests, quarrels)))
+}
+```
+
+</div>
+</div>
+
+```text
+ada 1, ben 1, cyd 1, dan 2, eve 2
+two tables are not enough
+```
+
+Cyd has no quarrel with anybody, so the walk from Ada never gets there. That is why the outer loop starts a new walk for everyone who has no table yet. **Whenever a graph may consist of several parts, walk from every node that has not been found.**
+
+In the second case, Eve does not speak to Dan either. Dan, Ben and Eve are now a circle of three, and three people cannot take turns between two tables. A graph that can be split like this is called *bipartite*. The same question decides whether tasks can be shared between two teams, or whether a map can be drawn in two colours.
 
 ### How many rooms are there?
 
@@ -1115,15 +1574,20 @@ PLAN = [
     "#..#.####",
     "#....#..#",
     "######..#",
-    "#.......#",
+    "#........",
     "#########",
 ]
+
+
+def is_floor(row: int, column: int) -> bool:
+    inside = 0 <= row < len(PLAN) and 0 <= column < len(PLAN[row])
+    return inside and PLAN[row][column] == "."
 
 
 def neighbours(row: int, column: int) -> list[tuple[int, int]]:
     """No edges are stored. They are worked out when somebody asks."""
     around = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
-    return [(r, c) for r, c in around if PLAN[r][c] == "."]
+    return [place for place in around if is_floor(*place)]
 
 
 def rooms() -> list[int]:
@@ -1162,23 +1626,24 @@ const PLAN: [&str; 7] = [
     "#..#.####",
     "#....#..#",
     "######..#",
-    "#.......#",
+    "#........",
     "#########",
 ];
 
 type Place = (usize, usize); // row and column
 
 fn is_floor((row, column): Place) -> bool {
-    PLAN[row].as_bytes()[column] == b'.'
+    // get gives None for a place outside the plan
+    PLAN.get(row).and_then(|line| line.as_bytes().get(column)) == Some(&b'.')
 }
 
 /// No edges are stored. They are worked out when somebody asks.
 fn neighbours((row, column): Place) -> Vec<Place> {
     let around = [
-        (row - 1, column),
+        (row.wrapping_sub(1), column), // 0 becomes a huge number, which is outside too
         (row, column + 1),
         (row + 1, column),
-        (row, column - 1),
+        (row, column.wrapping_sub(1)),
     ];
     around
         .into_iter()
@@ -1233,17 +1698,22 @@ var plan = []string{
 	"#..#.####",
 	"#....#..#",
 	"######..#",
-	"#.......#",
+	"#........",
 	"#########",
 }
 
 type Place struct{ row, column int }
 
+func isFloor(p Place) bool {
+	inside := p.row >= 0 && p.row < len(plan) && p.column >= 0 && p.column < len(plan[p.row])
+	return inside && plan[p.row][p.column] == '.'
+}
+
 // neighbours: no edges are stored. They are worked out when somebody asks.
 func neighbours(p Place) (floor []Place) {
 	for _, step := range []Place{{-1, 0}, {0, 1}, {1, 0}, {0, -1}} {
 		next := Place{p.row + step.row, p.column + step.column}
-		if plan[next.row][next.column] == '.' {
+		if isFloor(next) {
 			floor = append(floor, next)
 		}
 	}
@@ -1297,10 +1767,12 @@ func main() {
 
 ```text
 neighbours of row 3, column 4: (2, 4) (3, 3)
-rooms with this many squares: 13 11
+rooms with this many squares: 13 12
 ```
 
 There are two rooms, though it looks like more. The gap in row 3 joins the left part to the passage at the top. (Check it with a finger.)
+
+The other room has a door to the outside, in the wall on the right. That square lies at the edge of the plan, and one of its four neighbours does not exist. So `is_floor` first asks whether the place is on the plan at all. Nearly every program on a grid that crashes does so because this check is missing.
 
 The same program counts islands on a map, fills an area with colour in a paint program, and measures spots in a microscope picture.
 
@@ -1385,13 +1857,13 @@ The same program counts islands on a map, fills an area with colour in a paint p
 2. **Is it a tree?** Given a graph whose edges go both ways, decide.
 3. **The celebrity.** In a directed graph, find the person whom everyone knows and who knows nobody. How few questions do you need?
 4. **From names to numbers.** Read lines like `Oslo Bergen 463`, and build lists with weights.
-5. **A knight.** How many squares can a knight reach from the corner of a chessboard in two moves?
+5. **A knight.** How many squares can a knight reach from the corner of a chessboard in exactly two moves? Coming back to the corner counts.
 6. **Copy a graph** whose nodes are linked with references, circles included.
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> For each node, look at all pairs of its neighbours. B and C have A and D in common. The others are A and D, C and F, and D and E.</p>
-<p><strong>2.</strong> It has exactly <code>V − 1</code> edges, and everything can be reached from node 0.</p>
+<p><strong>2.</strong> A tree has exactly <code>V − 1</code> edges, and everything can be reached from node 0. Check both: count the edges, and walk once.</p>
 <p><strong>3.</strong> Ask "does A know B?". Either answer rules out one of the two. After <code>V − 1</code> questions, one person is left. Check that one.</p>
 <p><strong>4.</strong> A map from name to number. A new name gets the next free number. A second list goes from number to name.</p>
 <p><strong>5.</strong> The eight possible jumps are the edges. Work them out, and leave out those that go off the board.</p>

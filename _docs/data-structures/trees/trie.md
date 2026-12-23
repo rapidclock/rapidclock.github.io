@@ -13,7 +13,7 @@ next:
 
 ## The problem
 
-You are building the search box of an online dictionary with 73,445 words. After every key the reader presses, the box should list the words that begin with what they have typed. They type `a`, `au`, `aut`, `auto`, `autom`. That is five questions for one word, and each answer has to arrive before the next key does.
+You are building the search box of an online dictionary with 73,445 words. After every key the reader presses, the box should list the words that begin with what they have typed. They type `a`, `au`, `aut`, `auto`, `autom`. That is five questions for one word, and thousands of people are typing at the same time.
 
 A [hash set](/data-structures/hashing/hash-table/) is the usual answer to "is this in my collection?", and it is instant for whole words. Ask it for everything beginning with `autom` and it is no help. Hashing scatters `automata` and `automatic` to unrelated places on purpose. All that is left is to test all 73,445 words, five times over, to find the 16 that match.
 
@@ -124,7 +124,7 @@ More than half of the nodes have a single child. They are not decisions, just co
    w
 ```
 
-This is a **radix tree**, or compressed trie. After merging, every node that is left either ends a word or is a genuine fork. That puts a ceiling on the size: a radix tree with `n` words has fewer than `2n` nodes, however long the words are.
+This is a **radix tree**, or compressed trie. After merging, every node that is left either ends a word or is a genuine fork. That puts a ceiling on the size. At every fork, at least one more branch begins, and every branch leads to a word of its own in the end. So there are fewer forks than words, and a radix tree with `n` words has fewer than `2n` nodes, however long the words are.
 
 ### Step 7: The rival, honestly
 
@@ -142,7 +142,7 @@ The trie wins when one of these is true:
 
 - **"Reaching the last letter means the word is there."** It means some word starts that way. Check the end mark.
 - **"A trie saves memory because it shares letters."** It stores fewer letters and far more pointers. A plain trie usually takes several times the memory of the word list. Radix trees win some of that back.
-- **"A trie is faster than a hash table for lookups."** Hashing the word reads each of its letters once, which is also `O(m)`, and then makes about one jump in memory. The trie makes one jump per letter. For whole words, the hash table wins. The trie earns its place on questions about beginnings.
+- **"A trie is faster than a hash table for lookups."** Hashing the word reads each of its letters once, just as the walk does, and then makes about one jump in memory. The trie makes one jump per letter. For whole words, the hash table wins. The trie earns its place on questions about beginnings.
 - **"The letters live in the nodes."** Drawings, including the one on this page, put them there to save space. In code, the letter is the key you used to get to the child.
 - **"Tries are for English words."** Anything that is a sequence works: digits of phone numbers, bits of an address, path segments of a URL, bytes of a key.
 
@@ -156,7 +156,7 @@ A teal dot marks the end of a word.
 2. Search for `cars`. Watch where the walk falls off.
 3. Type `ca` and press **List prefix**. After two steps the walk is over, and the rest is collecting.
 4. **Insert** `cart`, and read how many nodes it cost. Then insert `zebra`.
-5. **Delete** `card`: one node goes. Then delete `car`: no node goes, because `care` still passes through it. Then delete `care`, and see how far the cut runs.
+5. **Delete** `card`: one node goes. Then delete `car`: no node goes, because `care` still passes through it. Now delete `cart` and then `care`, and see how far the last cut runs.
 
 ## Operations and their cost
 
@@ -182,6 +182,9 @@ You will build a trie with lookup, counting, autocomplete and deletion in about 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     def __init__(self) -> None:
         self.kids: dict[str, Node] = {}  # next letter -> child
@@ -375,6 +378,8 @@ func (t *Trie) Insert(word string) bool {
 
 </div>
 </div>
+
+`setdefault(letter, Node())` gives the child for this letter, and puts a new node there first if there is none.
 
 The early return matters. Inserting `car` twice must not add to the counts twice, or deleting it once would leave a branch that can never be cut.
 
@@ -627,12 +632,27 @@ println!(
     trie.count("ca"),
     show(&trie.complete("ca"))
 );
+
+fn show(words: &[String]) -> String {
+    format!("['{}']", words.join("', '"))
+}
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+func title(b bool) string {
+	if b {
+		return "True"
+	}
+	return "False"
+}
+
+func show(words []string) string {
+	return "['" + strings.Join(words, "', '") + "']"
+}
+
 trie := &Trie{newNode()}
 words := []string{"car", "card", "care", "cat", "do", "dog"}
 letters := 0
@@ -652,6 +672,8 @@ fmt.Println("starts with ca:", trie.Count("ca"), show(trie.Complete("ca")))
 </div>
 
 ### Check it
+
+The complete program below goes on after these lines. It takes some words out and puts two new ones in, and it prints this:
 
 ```text
 letters: 19 nodes: 9
@@ -974,7 +996,6 @@ func newNode() *Node { return &Node{kids: map[rune]*Node{}} }
 
 type Trie struct{ root *Node }
 
-
 // walk returns the node that stands for prefix, or nil if no word starts with it.
 func (t *Trie) walk(prefix string) *Node {
 	node := t.root
@@ -999,7 +1020,6 @@ func (t *Trie) Count(prefix string) int {
 	return 0
 }
 
-
 // Insert adds a word. It returns false if the word was already there.
 func (t *Trie) Insert(word string) bool {
 	if t.Contains(word) {
@@ -1018,7 +1038,6 @@ func (t *Trie) Insert(word string) bool {
 	return true
 }
 
-
 // Complete lists every word that starts with prefix, in alphabetical order.
 func (t *Trie) Complete(prefix string) []string {
 	var out []string
@@ -1036,7 +1055,6 @@ func (t *Trie) Complete(prefix string) []string {
 	}
 	return out
 }
-
 
 func (t *Trie) Remove(word string) bool {
 	if !t.Contains(word) {
@@ -1057,7 +1075,6 @@ func (t *Trie) Remove(word string) bool {
 	return true
 }
 
-
 // Sizes counts the nodes below the root, and how many would be left if chains
 // were merged.
 func (t *Trie) Sizes() (nodes, kept int) {
@@ -1073,7 +1090,6 @@ func (t *Trie) Sizes() (nodes, kept int) {
 	}
 	return nodes, kept
 }
-
 
 func title(b bool) string {
 	if b {
@@ -1132,7 +1148,7 @@ from bisect import bisect_left
 def complete(words: list[str], prefix: str) -> list[str]:
     """`words` must be sorted. All matches sit in one unbroken stretch."""
     start = bisect_left(words, prefix)
-    end = bisect_left(words, prefix + "\U0010ffff")  # just past the last match
+    end = bisect_left(words, prefix + "\U0010ffff")  # the last character there is: just past the matches
     return words[start:end]
 
 
@@ -1208,7 +1224,7 @@ Python and Go keep a sorted list and find the start by binary search. Rust's `BT
 
 *A search box should show the two most popular phrases that start with what has been typed. Listing all matches and sorting them is too slow, because after one letter there may be a hundred thousand.*
 
-The slow part is everything below the node, and it is the same work for every person who types that letter. Do it once. **Store the answer at the node.** Each phrase walks from the root to its end when it is added, and it can offer itself to every node it passes. A node keeps the best two offers it has received.
+The slow part is everything below the node, and it is the same work for every person who types that letter. Do it once. **Store the answer at the node.** Each phrase walks from the root to its end when it is added, and it can offer itself to every node it passes. A node keeps the best two offers it has received. When a phrase comes again with a new number, its old offer goes out first.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1229,6 +1245,7 @@ def add(root: Node, phrase: str, searches: int) -> None:
     node = root
     for letter in phrase:
         node = node.kids.setdefault(letter, Node())
+        node.best = [item for item in node.best if item[1] != phrase]  # its old number
         node.best.append((searches, phrase))
         node.best.sort(key=lambda item: (-item[0], item[1]))
         del node.best[TOP:]
@@ -1245,8 +1262,9 @@ def suggest(root: Node, typed: str) -> list[str]:
 
 if __name__ == "__main__":
     root = Node()
-    for phrase, searches in [("car hire", 90), ("cat food", 70), ("carpet", 40), ("card game", 95)]:
+    for phrase, searches in [("car hire", 90), ("cat food", 70), ("carpet", 40), ("card game", 60)]:
         add(root, phrase, searches)
+    add(root, "card game", 95)  # a week later, more people search for it
     for typed in ["c", "car", "carp", "cow"]:
         print(f"{typed}: {', '.join(suggest(root, typed)) or 'nothing'}")
 ```
@@ -1270,6 +1288,7 @@ fn add(root: &mut Node, phrase: &str, searches: u32) {
     let mut node = root;
     for letter in phrase.chars() {
         node = node.kids.entry(letter).or_default();
+        node.best.retain(|item| item.1 != phrase); // its old number
         node.best.push((Reverse(searches), phrase.to_string()));
         node.best.sort();
         node.best.truncate(TOP);
@@ -1293,11 +1312,12 @@ fn main() {
         ("car hire", 90),
         ("cat food", 70),
         ("carpet", 40),
-        ("card game", 95),
+        ("card game", 60),
     ];
     for (phrase, searches) in log {
         add(&mut root, phrase, searches);
     }
+    add(&mut root, "card game", 95); // a week later, more people search for it
     for typed in ["c", "car", "carp", "cow"] {
         let found = suggest(&root, typed);
         println!(
@@ -1346,6 +1366,9 @@ func add(root *Node, e Entry) {
 			node.kids[letter] = newNode()
 		}
 		node = node.kids[letter]
+		node.best = slices.DeleteFunc(node.best, func(old Entry) bool {
+			return old.phrase == e.phrase // its old number
+		})
 		node.best = append(node.best, e)
 		slices.SortFunc(node.best, func(a, b Entry) int {
 			return cmp.Or(b.searches-a.searches, strings.Compare(a.phrase, b.phrase))
@@ -1374,10 +1397,11 @@ func main() {
 		{90, "car hire"},
 		{70, "cat food"},
 		{40, "carpet"},
-		{95, "card game"},
+		{60, "card game"},
 	} {
 		add(root, e)
 	}
+	add(root, Entry{95, "card game"}) // a week later, more people search for it
 	for _, typed := range []string{"c", "car", "carp", "cow"} {
 		fmt.Printf("%s: %s\n", typed, suggest(root, typed))
 	}
@@ -1395,6 +1419,8 @@ cow: nothing
 ```
 
 Answering is now `O(m)` with no collecting at all, for the price of two entries per node. This is the standard trade in autocomplete systems: popularity changes slowly and people type fast, so do the work when the data changes, not when the question arrives.
+
+**What this program takes for granted: numbers only grow.** Say `car hire` falls from 90 to 10. Then `cat food` should move up at the node for `c`. But that node keeps only two offers, and it threw `cat food` away long ago. If numbers can fall, keep all phrases with their numbers in a map as well, and build the trie anew from it, for example once a night.
 
 ### Longest match: how a router picks a road
 
@@ -1666,7 +1692,7 @@ func main() {
 <p><strong>2.</strong> Recurse. On a dot, try every child. The cost is no longer <code>O(m)</code>: a pattern of all dots visits everything.</p>
 <p><strong>3.</strong> The counts have the answer. Walk down each word until you reach a node with a count of 1.</p>
 <p><strong>4.</strong> One walk per word of the sentence, stopping at the first end mark. It is the router problem with "shortest" in place of "longest".</p>
-<p><strong>5.</strong> Walk the grid and the trie together. As soon as the letters so far are not a prefix of anything, give up on that path. That single check is what makes it fast. See <a href="/algorithms/techniques/backtracking/">backtracking</a>.</p>
+<p><strong>5.</strong> Walk the grid and the trie together. Mark a cell as used when you step on it, and free it again when you step back, so that another path may use it. As soon as the letters so far are not a prefix of anything, give up on that path. That single check is what makes it fast. The page on <a href="/algorithms/techniques/backtracking/">backtracking</a>, later in the path, is all about this kind of walk.</p>
 <p><strong>6.</strong> Find how much of the branch matches. If it is only part, split the branch into two with a new node at the split, then hang the rest of the new word there.</p>
-<p><strong>7.</strong> A trie of bits, most significant first. For each number, walk down always preferring the opposite bit. Each step in that direction wins a bit of the XOR.</p>
+<p><strong>7.</strong> A trie of bits, most significant first. For each number, walk down always preferring the opposite bit. Each step in that direction wins a bit of the XOR. A high bit is worth more than all the bits below it together (8 is more than 4 + 2 + 1), so never give one up for the sake of later ones.</p>
 </details>

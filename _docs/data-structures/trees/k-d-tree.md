@@ -14,7 +14,7 @@ next:
 
 Someone taps on a map and asks: where is the nearest pharmacy? There are 20,000 in the database.
 
-You can measure the distance to each and keep the smallest. That is 20,000 distances for a tap. With a thousand people tapping at once, it is too much. And nearly all of it is wasted. A pharmacy 300 kilometres away was never going to be the answer.
+You can measure the distance to each and keep the smallest. In Python, 20,000 distances take about 3 milliseconds. For one tap, that is fine. With a thousand taps per second, it is 3 seconds of work in every second. And nearly all of it is wasted. A pharmacy 300 kilometres away was never going to be the answer.
 
 With a single number, we would know what to do. "Which price is nearest to 40?" is a question for a sorted list or a [search tree](/data-structures/trees/binary-search-tree/): halve, halve again, and look at the two neighbours.
 
@@ -56,17 +56,17 @@ Can we stop now? No. We are in the right rectangle, but the nearest point may li
 
 ### Step 3: May I skip the other side?
 
-Now go back up. At each line that we crossed, there is another side that we have not seen. For each, ask one question:
+Now go back up. At each line that we passed, there is another side that we have not seen. For each, ask one question:
 
 > How far is it to the line?
 
 Every point behind the line is at least that far away. If that is **more** than our best distance, nothing behind it can be better. Skip the whole side, with everything in it, unseen.
 
-At `90,60`, the line is at y = 60. We are at y = 5, so it is 55 away. That is more than 29. Skip. At `50,20`, the line is at x = 50, and 45 away. Skip. That was half of the map, for one subtraction.
+We are at `80,30`. Its line, at x = 80, is only 15 away. That is less than 29. So something behind it could be better, and we have to look. There is `65,45`, 50 away. No improvement.
 
-At `80,30`, the line at x = 80 is only 15 away. That is less than 29. So something behind it could be better, and we have to look. There is `65,45`, 50 away. No improvement.
+One up, at `90,60`, the line is at y = 60. We are at y = 5, so it is 55 away. That is more than 29. Skip. At the top, at `50,20`, the line is at x = 50, and 45 away. Skip. That was half of the map, for one subtraction.
 
-4 of 11 points were measured. Think of a **circle** around our place, with the best distance as its radius. A line that cuts the circle has to be crossed. All others can be ignored. And with each better point, the circle shrinks.
+4 of 11 points were measured. Think of a **circle** around our place, with the best distance as its radius. Where a line cuts the circle, we have to look behind it. All other lines can be ignored. And with each better point, the circle shrinks.
 
 ### Step 4: Why the near side comes first
 
@@ -134,6 +134,13 @@ A point is a list of numbers. The code does not care how many there are.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+import math
+
+Point = tuple[int, ...]  # any number of coordinates
+
+
 class Node:
     def __init__(self, point: Point, axis: int, less: Node | None, more: Node | None) -> None:
         self.point, self.axis = point, axis  # 0 splits by x, 1 by y, and so on
@@ -153,6 +160,8 @@ def build(points: list[Point], axis: int = 0) -> Node | None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Point = Vec<i64>;
+
 struct Node {
     point: Point,
     axis: usize, // 0 splits by x, 1 by y, and so on
@@ -184,6 +193,8 @@ fn build(points: &mut [Point], axis: usize) -> Tree {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Point []int
+
 type Node struct {
 	point      Point
 	axis       int // 0 splits by x, 1 by y, and so on
@@ -357,6 +368,14 @@ def within(node: Node | None, low: Point, high: Point) -> list[Point]:
     if here <= high[node.axis]:
         found += within(node.more, low, high)
     return found
+
+def show(node: Node | None) -> str:
+    if node is None:
+        return "-"
+    name = ",".join(map(str, node.point))
+    if node.less is None and node.more is None:
+        return name
+    return f"{name} [{show(node.less)} {show(node.more)}]"
 ```
 
 </div>
@@ -381,6 +400,39 @@ fn within<'a>(tree: &'a Tree, low: &Point, high: &Point, found: &mut Vec<&'a Poi
     }
     if here <= high[node.axis] {
         within(&node.more, low, high, found);
+    }
+}
+
+fn name(point: &Point, between: &str) -> String {
+    point
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(between)
+}
+
+fn show(tree: &Tree) -> String {
+    match tree {
+        None => "-".to_string(),
+        Some(n) if n.less.is_none() && n.more.is_none() => name(&n.point, ","),
+        Some(n) => format!(
+            "{} [{} {}]",
+            name(&n.point, ","),
+            show(&n.less),
+            show(&n.more)
+        ),
+    }
+}
+
+struct Random(i64);
+
+impl Random {
+    fn point(&mut self, axes: usize) -> Point {
+        let mut number = || {
+            self.0 = self.0 * 48271 % 2147483647;
+            self.0 % 10_000
+        };
+        (0..axes).map(|_| number()).collect()
     }
 }
 ```
@@ -410,10 +462,37 @@ func within(node *Node, low, high Point) (found []Point) {
 	}
 	return found
 }
+
+func (p Point) name(between string) string {
+	return strings.ReplaceAll(strings.Trim(fmt.Sprint([]int(p)), "[]"), " ", between)
+}
+
+func show(node *Node) string {
+	if node == nil {
+		return "-"
+	}
+	if node.less == nil && node.more == nil {
+		return node.point.name(",")
+	}
+	return fmt.Sprintf("%s [%s %s]", node.point.name(","), show(node.less), show(node.more))
+}
+
+var x = 1
+
+func randomPoint(axes int) Point {
+	point := make(Point, axes)
+	for i := range point {
+		x = x * 48271 % 2147483647
+		point[i] = x % 10_000
+	}
+	return point
+}
 ```
 
 </div>
 </div>
+
+`show` is only there to print the tree: each point, with its two halves in brackets behind it.
 
 ### Check it
 
@@ -571,7 +650,7 @@ from __future__ import annotations
 
 import math
 
-type Point = tuple[int, ...]
+Point = tuple[int, ...]  # any number of coordinates
 
 
 class Node:
@@ -862,7 +941,6 @@ func build(points []Point, axis int) *Node {
 	return &Node{points[half], axis, build(points[:half], after), build(points[half+1:], after)}
 }
 
-
 func squared(a, b Point) (sum int) {
 	for i := range a {
 		sum += (a[i] - b[i]) * (a[i] - b[i])
@@ -902,7 +980,6 @@ func (s *Search) visit(node *Node) {
 	}
 }
 
-
 // within finds all points in the rectangle from low to high.
 func within(node *Node, low, high Point) (found []Point) {
 	if node == nil {
@@ -924,7 +1001,6 @@ func within(node *Node, low, high Point) (found []Point) {
 	}
 	return found
 }
-
 
 func (p Point) name(between string) string {
 	return strings.ReplaceAll(strings.Trim(fmt.Sprint([]int(p)), "[]"), " ", between)
@@ -991,7 +1067,7 @@ None of the three has one. In Python, `scipy.spatial.KDTree` is the usual choice
 
 Often you can do without. Three simple ways, in this order:
 
-1. **Measure all.** For a few thousand points, and now and then a question, that takes well under a millisecond in Rust or Go. `math.dist` in Python and `f64::hypot` in Rust give the distance.
+1. **Measure all.** Multiply the number of points by the number of questions per second. A plain loop measures about 5 million points per second in Python, and several hundred million in Rust or Go. If your product is well below that, you are done. `math.dist` in Python and `f64::hypot` in Rust give the distance.
 2. **A grid.** Divide the map into squares, and keep a list for each in a hash map. See the second problem.
 3. **Your database.** PostgreSQL with PostGIS, SQLite with its R*Tree module, and most others can index places.
 
@@ -1013,7 +1089,7 @@ from __future__ import annotations
 from bisect import insort
 from math import isqrt
 
-type Shop = tuple[int, int, str]  # metres east, metres north, name
+Shop = tuple[int, int, str]  # metres east, metres north, name
 
 
 def build(shops: list[Shop], axis: int = 0):
@@ -1467,7 +1543,11 @@ measured 1849 pairs of 1999000
 
 2 million pairs, and 1,849 of them were measured. No tree, no recursion, and building it takes one pass.
 
-The choice between the two is easy to remember. **Is the distance known in advance, and are the points spread evenly? Take a grid. Otherwise, a tree**, because it makes small squares where there are many points, and large ones where there are few.
+So there are three ways, and this is the order in which to try them:
+
+1. **Points times questions per second is small? Measure all.** With 5,000 taxis and 10 questions per second, that is 50,000 distances per second. Python does that in a hundredth of the time. It does not matter whether the taxis move.
+2. **The distance is known in advance, and the points are spread evenly? Take a grid.** Here, measuring all would be 2 million pairs, 20 times a second. That is 40 million, far too much for Python and a waste in any language.
+3. **Otherwise, take a tree.** It makes small regions where there are many points, and large ones where there are few.
 
 ## Where it is used
 
@@ -1494,7 +1574,8 @@ The choice between the two is easy to remember. **Is the distance known in advan
 ### Poor fit
 
 - Vectors with hundreds of numbers.
-- Points that move all the time. Use a grid.
+- Few points or few questions. Measure all.
+- Points that move all the time. Measure all, or use a grid.
 - Distances along roads. The nearest as the crow flies may be on the other side of a river. See [Dijkstra](/algorithms/graph/dijkstra/).
 
 </div>
@@ -1511,7 +1592,8 @@ The choice between the two is easy to remember. **Is the distance known in advan
 
 | Situation | Better choice | Why |
 | --- | --- | --- |
-| Fixed distance, or moving points | A grid in a [hash table](/data-structures/hashing/hash-table/) | Simple, and quickly rebuilt. |
+| A few thousand points and a few questions per second | A plain loop | Points times questions is small, and nothing has to be built. |
+| Fixed distance, or many moving points | A grid in a [hash table](/data-structures/hashing/hash-table/) | Simple, and quickly rebuilt. |
 | Roads, buildings, areas | An R-tree, as in PostGIS | Works with rectangles, not only with points. |
 | Vectors of text and images | Approximate search, such as HNSW | Gives up a little accuracy for a lot of speed. |
 | Places in an ordinary database | Geohash, S2 or H3 | Turns a place into a single sortable key for a [B-tree](/data-structures/storage/b-tree/). |

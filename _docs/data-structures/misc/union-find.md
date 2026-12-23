@@ -59,9 +59,9 @@ Why does that help so much? When does somebody get one more person above them? O
 
 ### Step 4: Shorten the way while walking it
 
-Whoever has walked the way once knows more than before. So use that. On the way up, let everyone point to the one **two steps above** instead of one.
+Whoever has walked the way once knows more than before. So use that. On the way up, let the one you are standing on point to the one **two steps above** instead of one. Then go there, and do the same again. So every second one on the way gets a shorter way.
 
-That costs one more line. Each walk halves the way for the next one. Ways that are used often become very short, all by themselves.
+That costs one more line. Each walk about halves the way for the next one. Ways that are used often become very short, all by themselves.
 
 ### Step 5: Both together
 
@@ -108,6 +108,9 @@ In books, "about 1 step" is written as `O(α(n))`, with the function mentioned a
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Groups:
     """Which things belong together? They are numbered from 0."""
 
@@ -424,7 +427,7 @@ The chain that would have been a disaster is harmless. Every element is at most 
 
 **Break it on purpose.**
 
-**Break 1: join without finding the heads.**
+**Break 1: join without finding the heads.** Drop the line with the two calls of `head`. Join only up to `6 5`, then add `join(6, 0)`, and ask for 0 and 1 as well.
 
 ```text
 join 3 1: 1 3 3 3 4 5 6 7 8 9, 7 groups
@@ -643,7 +646,6 @@ func newGroups(things int) *Groups {
 	return g
 }
 
-
 func (g *Groups) head(a int) int {
 	for g.above[a] != a {
 		g.above[a] = g.above[g.above[a]] // skip one, and stay there
@@ -654,7 +656,6 @@ func (g *Groups) head(a int) int {
 }
 
 func (g *Groups) together(a, b int) bool { return g.head(a) == g.head(b) }
-
 
 // join says whether they were still apart.
 func (g *Groups) join(a, b int) bool {
@@ -670,7 +671,6 @@ func (g *Groups) join(a, b int) bool {
 	g.count--
 	return true
 }
-
 
 func main() {
 	groups := newGroups(10)
@@ -715,7 +715,7 @@ func main() {
 
 None of the three has it, since it is so short. It is worth knowing by heart. For Python, SciPy has `scipy.cluster.hierarchy.DisjointSet`. Rust and Go have packages (in Rust, `petgraph::unionfind`), but most people write the ten lines.
 
-If your things are names and not numbers, use a map from name to number, as in the first problem below.
+If your things are names and not numbers, give each new name the next free number, with a map from name to number. The page about [graphs](/data-structures/graphs/#build-it-by-hand) shows the three lines.
 
 ## Put it to work
 
@@ -1195,6 +1195,6 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 <p><strong>2.</strong> The first one for which <code>join</code> finds nothing to do.</p>
 <p><strong>3.</strong> A new square adds one island. Join it with its up to four neighbours. Each successful join takes one away.</p>
 <p><strong>4.</strong> Sort by time and join, until one group is left.</p>
-<p><strong>5.</strong> First all equal ones, then check the others.</p>
+<p><strong>5.</strong> First join everything that is said to be equal. Only then check the others: two things that should differ must not be in the same group.</p>
 <p><strong>6.</strong> Go backwards. Start without any bridge, and build the last one that fell first.</p>
 </details>

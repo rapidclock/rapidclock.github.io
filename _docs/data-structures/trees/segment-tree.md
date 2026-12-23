@@ -18,7 +18,7 @@ A bakery notes its takings hour by hour: 5, 3, 7, 2, 9, 4, 6, 1. The owner keeps
 There are two simple ways:
 
 - **Add them up each time.** Correcting is instant. A question walks through the whole stretch.
-- **Store the answers.** With [running totals](/algorithms/lists/prefix-sums/), any sum is one subtraction. But one correction changes all totals after it. And for "the smallest", totals are no help at all, because you cannot subtract a minimum.
+- **Store the answers.** With [running totals](/algorithms/lists/prefix-sums/), any sum is one subtraction. A running total says how much there was up to and including an hour. Here they are 5, 8, 15, 17, 26, 30, 36, 37. The sum from hour 2 to hour 6 is the total up to 6 without the total up to 1: 36 − 8 = 28. But one correction changes all totals after it. And for "the smallest", totals are no help at all, because you cannot subtract a minimum.
 
 For eight hours, who cares. For ten years of readings by the minute, that is 5 million values, and each of the two ways has one side that is far too slow.
 
@@ -52,13 +52,13 @@ What is the sum from 2 to 6? Go from the top and ask each box: how do you lie co
 
 The box "0 to 7" is partly inside. So is "0 to 3": of its children, "0 to 1" is outside and "2 to 3" inside, with 9. Of "4 to 7", the child "4 to 5" is inside with 13, and "6 to 7" is partly inside. There, 6 is taken and 1 is not.
 
-The answer is 9 + 13 + 6 = 28. Three boxes in place of five hours. That does not sound like much. For half a million values, it is about 20 boxes.
+The answer is 9 + 13 + 6 = 28. Three boxes in place of five hours. That does not sound like much. But even for half a million values, only about 20 boxes give an answer.
 
 ### Step 3: Why it is always so few
 
 Which boxes are *partly* inside? Only those that contain one of the two **ends** of our stretch. On each level there is one box with the left end, and one with the right end. So at most two boxes per level have to be opened further, however long the stretch is.
 
-With 100,000 values there are 17 levels. Our program counted 59 boxes looked at for an average question.
+With 100,000 values there are 18 levels, because the bottom row has room for 131,072. Our program below counts every box it looks at, also those that lie outside. It comes to 59 for an average question.
 
 ### Step 4: Correct a value
 
@@ -74,7 +74,7 @@ The average does not work directly. The average of two averages is wrong when th
 
 ### Step 6: No pointers
 
-The tree has a fixed shape, so an array will do, as for the [heap](/data-structures/trees/heaps/). Box 1 is the top. The children of box `i` are `2i` and `2i + 1`. The values themselves are in the second half of the array.
+The tree has a fixed shape, so an array will do, as for the [heap](/data-structures/trees/heaps/). Box 1 is the top. The children of box `i` are `2i` and `2i + 1`. (The heap used `2i + 1` and `2i + 2`, because it starts counting at 0. Here place 0 stays empty, and the rule gets a little simpler.) The values themselves are in the second half of the array.
 
 For that, the number of values is rounded up to 1, 2, 4, 8, 16 and so on, and the rest is filled with "nothing".
 
@@ -114,22 +114,36 @@ Memory: up to four times the list, after rounding up.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def __init__(self, values: list[int], combine: Callable[[int, int], int], nothing: int) -> None:
-    self.size = 1
-    while self.size < len(values):
-        self.size *= 2  # a full tree needs 1, 2, 4, 8... places at the bottom
-    self.combine, self.nothing = combine, nothing
-    self.box = [nothing] * (2 * self.size)
-    self.box[self.size : self.size + len(values)] = values
-    for i in range(self.size - 1, 0, -1):  # from the bottom up
-        self.box[i] = combine(self.box[2 * i], self.box[2 * i + 1])
-    self.opened = 0
+from __future__ import annotations
+
+from collections.abc import Callable
+
+
+class SegmentTree:
+    def __init__(self, values: list[int], combine: Callable[[int, int], int], nothing: int) -> None:
+        self.size = 1
+        while self.size < len(values):
+            self.size *= 2  # a full tree needs 1, 2, 4, 8... places at the bottom
+        self.combine, self.nothing = combine, nothing
+        self.box = [nothing] * (2 * self.size)
+        self.box[self.size : self.size + len(values)] = values
+        for i in range(self.size - 1, 0, -1):  # from the bottom up
+            self.box[i] = combine(self.box[2 * i], self.box[2 * i + 1])
+        self.opened = 0
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+struct SegmentTree {
+    size: usize,
+    combine: fn(i64, i64) -> i64,
+    nothing: i64,
+    boxes: Vec<i64>,
+    opened: usize,
+}
+
 fn new(values: &[i64], combine: fn(i64, i64) -> i64, nothing: i64) -> Self {
     let size = values.len().next_power_of_two(); // 1, 2, 4, 8... places at the bottom
     let mut boxes = vec![nothing; 2 * size];
@@ -151,6 +165,14 @@ fn new(values: &[i64], combine: fn(i64, i64) -> i64, nothing: i64) -> Self {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type SegmentTree struct {
+	size    int
+	combine func(a, b int) int
+	nothing int
+	box     []int
+	opened  int
+}
+
 func newSegmentTree(values []int, combine func(a, b int) int, nothing int) *SegmentTree {
 	size := 1
 	for size < len(values) {
@@ -171,7 +193,7 @@ func newSegmentTree(values []int, combine func(a, b int) int, nothing int) *Segm
 </div>
 </div>
 
-The operation is handed in, together with the value for "nothing". So the same code finds sums, minima and more. The boxes are filled backwards, so that both children are ready before their parent.
+The operation is handed in, together with the value for "nothing". `Callable[[int, int], int]` says: a function that takes two numbers and gives one back. So the same code finds sums, minima and more. `opened` counts the boxes that were looked at. The boxes are filled backwards, so that both children are ready before their parent.
 
 ### Build 2: Change a value
 
@@ -251,14 +273,7 @@ fn ask(&mut self, first: usize, last: usize) -> i64 {
 }
 
 /// Box i covers the positions low to high.
-fn ask_box(
-    &mut self,
-    i: usize,
-    low: usize,
-    high: usize,
-    first: usize,
-    last: usize,
-) -> i64 {
+fn ask_box(&mut self, i: usize, low: usize, high: usize, first: usize, last: usize) -> i64 {
     self.opened += 1;
     if high < first || last < low {
         return self.nothing; // entirely outside
@@ -424,10 +439,10 @@ after setting 3 to 10: sum 36, smallest 0
 
 Every part outside answers 0, and 0 always wins. "Nothing" must be a value that **loses against everything**.
 
-**Break 3: never use the stored answer.** Leave out the case "entirely inside", except at the very bottom.
+**Break 3: never use the stored answer.** Allow the case "entirely inside" only at the very bottom, where `low == high`.
 
 ```text
-100000 values: 69943 boxes opened for each question
+100000 values: 61779 boxes opened for each question
 ```
 
 The answers are all correct, and the tree has become useless. It walks to every single value. **Only the count gives it away**, which is why the program counts.
@@ -542,14 +557,7 @@ impl SegmentTree {
     }
 
     /// Box i covers the positions low to high.
-    fn ask_box(
-        &mut self,
-        i: usize,
-        low: usize,
-        high: usize,
-        first: usize,
-        last: usize,
-    ) -> i64 {
+    fn ask_box(&mut self, i: usize, low: usize, high: usize, first: usize, last: usize) -> i64 {
         self.opened += 1;
         if high < first || last < low {
             return self.nothing; // entirely outside
@@ -629,7 +637,6 @@ func newSegmentTree(values []int, combine func(a, b int) int, nothing int) *Segm
 	return &SegmentTree{size, combine, nothing, box, 0}
 }
 
-
 func (t *SegmentTree) set(index, value int) {
 	i := t.size + index
 	t.box[i] = value
@@ -638,7 +645,6 @@ func (t *SegmentTree) set(index, value int) {
 		t.box[i] = t.combine(t.box[2*i], t.box[2*i+1])
 	}
 }
-
 
 // ask gives the answer for positions first to last, both included.
 func (t *SegmentTree) ask(first, last int) int {
@@ -659,7 +665,6 @@ func (t *SegmentTree) askBox(i, low, high, first, last int) int {
 	right := t.askBox(2*i+1, middle+1, high, first, last)
 	return t.combine(left, right)
 }
-
 
 func main() {
 	values := []int{5, 3, 7, 2, 9, 4, 6, 1}
@@ -710,7 +715,7 @@ None of the three languages has one. Before you write one, check whether one of 
 
 ### Seats for a group
 
-*A row in a cinema has 16 seats. A group of four wants to sit together. Find the first place for them. People come and go all evening.*
+*A row in a cinema has 15 seats. A group of four wants to sit together. Find the first place for them. People come and go all evening.*
 
 For each stretch of seats we want to know: how long is the longest free row in it? Can we compute that from two halves?
 
@@ -749,10 +754,13 @@ FREE, TAKEN = Part(1, 1, 1, 1), Part(1, 0, 0, 0)
 
 
 class Row:
-    def __init__(self, seats: int) -> None:  # a power of two
-        self.seats = seats
-        self.part = [FREE] * (2 * seats)
-        for i in range(seats - 1, 0, -1):
+    def __init__(self, seats: int) -> None:
+        self.seats = 1
+        while self.seats < seats:
+            self.seats *= 2  # the bottom row of the tree has 1, 2, 4, 8... places
+        extra = self.seats - seats  # places without a seat: nobody can sit there
+        self.part = [FREE] * (self.seats + seats) + [TAKEN] * extra
+        for i in range(self.seats - 1, 0, -1):
             self.part[i] = join(self.part[2 * i], self.part[2 * i + 1])
 
     def mark(self, seats: range, state: Part) -> None:
@@ -780,7 +788,7 @@ class Row:
 
 
 if __name__ == "__main__":
-    row = Row(16)
+    row = Row(15)
     row.mark(range(3, 5), TAKEN)
     row.mark(range(9, 10), TAKEN)
     for group in (4, 4, 4, 3):
@@ -840,17 +848,22 @@ const TAKEN: Part = Part {
 };
 
 struct Row {
-    seats: usize, // a power of two
+    seats: usize, // places in the bottom row of the tree: 1, 2, 4, 8...
     part: Vec<Part>,
 }
 
 impl Row {
     fn new(seats: usize) -> Self {
-        let mut part = vec![FREE; 2 * seats];
-        for i in (1..seats).rev() {
+        let places = seats.next_power_of_two();
+        let mut part = vec![FREE; 2 * places];
+        part[places + seats..].fill(TAKEN); // places without a seat: nobody can sit there
+        for i in (1..places).rev() {
             part[i] = join(part[2 * i], part[2 * i + 1]);
         }
-        Row { seats, part }
+        Row {
+            seats: places,
+            part,
+        }
     }
 
     fn mark(&mut self, seats: Range<usize>, state: Part) {
@@ -885,7 +898,7 @@ impl Row {
 }
 
 fn main() {
-    let mut row = Row::new(16);
+    let mut row = Row::new(15);
     row.mark(3..5, TAKEN);
     row.mark(9..10, TAKEN);
     for group in [4, 4, 4, 3] {
@@ -938,14 +951,20 @@ func join(a, b Part) Part {
 var free, taken = Part{1, 1, 1, 1}, Part{1, 0, 0, 0}
 
 type Row struct {
-	seats int // a power of two
+	seats int // places in the bottom row of the tree: 1, 2, 4, 8...
 	part  []Part
 }
 
 func newRow(seats int) *Row {
-	row := &Row{seats, make([]Part, 2*seats)}
-	for i := 2*seats - 1; i > 0; i-- {
-		if i >= seats {
+	places := 1
+	for places < seats {
+		places *= 2
+	}
+	row := &Row{places, make([]Part, 2*places)}
+	for i := 2*places - 1; i > 0; i-- {
+		if i >= places+seats {
+			row.part[i] = taken // a place without a seat: nobody can sit there
+		} else if i >= places {
 			row.part[i] = free
 		} else {
 			row.part[i] = join(row.part[2*i], row.part[2*i+1])
@@ -986,7 +1005,7 @@ func (r *Row) placeFor(group int) (int, bool) {
 }
 
 func main() {
-	row := newRow(16)
+	row := newRow(15)
 	row.mark(3, 5, taken)
 	row.mark(9, 10, taken)
 	for _, group := range []int{4, 4, 4, 3} {
@@ -1015,11 +1034,13 @@ seats 3 to 5 given back: longest free row is 3
 
 To find the place, walk down from the top. Is there enough room in the left half? Go there. If not, does it fit across the middle? If not, go right. No searching, one decision per level.
 
+Fifteen seats do not fill the bottom row of the tree, which has 16 places. So the last place is marked as taken from the start. If you forget that, the program will one day sell a seat that does not exist.
+
 Memory managers face the same question all the time: where are `k` free blocks in a row?
 
 ### Are enough boats free?
 
-*A rental has 10 boats. Someone wants 2 of them from 10 to 12. Is that possible, given all bookings so far?*
+*A rental has 10 boats. Someone wants 2 of them from 10 to 12. Is that possible, given all bookings so far? And customers may give boats back.*
 
 A booking changes a **whole stretch** of hours at once. Changing each hour separately would be slow for long bookings.
 
@@ -1030,13 +1051,18 @@ So do for changes what we did for questions: when a box is entirely inside the s
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+NOTHING = -(10**18)  # loses against every real number
+
+
 class Usage:
     """How many are in use at each hour. Add to a whole stretch, ask for the most."""
 
-    def __init__(self, hours: int) -> None:  # a power of two
-        self.hours = hours
-        self.extra = [0] * (2 * hours)  # added to everything below this box
-        self.most = [0] * (2 * hours)  # the most in this box, its own extra included
+    def __init__(self, hours: int) -> None:
+        self.hours = 1
+        while self.hours < hours:
+            self.hours *= 2  # the bottom row has 1, 2, 4, 8... places
+        self.extra = [0] * (2 * self.hours)  # added to everything below this box
+        self.most = [0] * (2 * self.hours)  # the most in this box, its own extra included
 
     def add(self, first: int, last: int, amount: int) -> None:
         self._add(1, 0, self.hours - 1, first, last, amount)
@@ -1058,7 +1084,7 @@ class Usage:
 
     def _most(self, i: int, low: int, high: int, first: int, last: int) -> int:
         if high < first or last < low:
-            return 0
+            return NOTHING
         if first <= low and high <= last:
             return self.most[i]
         middle = (low + high) // 2
@@ -1068,7 +1094,7 @@ class Usage:
 
 
 if __name__ == "__main__":
-    boats, usage = 10, Usage(32)
+    boats, usage = 10, Usage(24)
     for first, last, wanted in [(9, 11, 4), (11, 14, 5), (10, 12, 2), (12, 16, 5), (15, 17, 6)]:
         in_use = usage.most_in(first, last)
         if in_use + wanted <= boats:
@@ -1077,7 +1103,9 @@ if __name__ == "__main__":
         else:
             answer = "no"
         print(f"{wanted} boats, {first} to {last}: up to {in_use} are out, so {answer}")
-    print("busiest hour of the day:", usage.most_in(0, 31), "boats")
+    print("busiest hour of the day:", usage.most_in(0, 23), "boats")
+    usage.add(13, 14, -5)  # the second customer comes back two hours early
+    print("5 boats back at 13: at 14 o'clock,", usage.most_in(14, 14), "are out")
 ```
 
 </div>
@@ -1085,8 +1113,10 @@ if __name__ == "__main__":
 
 ```rust
 /// How many are in use at each hour. Add to a whole stretch, ask for the most.
+const NOTHING: i32 = i32::MIN / 2; // loses against every real number
+
 struct Usage {
-    hours: usize,    // a power of two
+    hours: usize,    // places in the bottom row: 1, 2, 4, 8...
     extra: Vec<i32>, // added to everything below this box
     most: Vec<i32>,  // the most in this box, its own extra included
 }
@@ -1095,6 +1125,7 @@ type Hours = (usize, usize); // the first and the last hour
 
 impl Usage {
     fn new(hours: usize) -> Self {
+        let hours = hours.next_power_of_two();
         Usage {
             hours,
             extra: vec![0; 2 * hours],
@@ -1129,7 +1160,7 @@ impl Usage {
     fn most_box(&self, i: usize, (low, high): Hours, hours: Hours) -> i32 {
         let (first, last) = hours;
         if high < first || last < low {
-            return 0;
+            return NOTHING;
         }
         if first <= low && high <= last {
             return self.most[i];
@@ -1142,7 +1173,7 @@ impl Usage {
 }
 
 fn main() {
-    let (boats, mut usage) = (10, Usage::new(32));
+    let (boats, mut usage) = (10, Usage::new(24));
     let requests = [
         (9, 11, 4),
         (11, 14, 5),
@@ -1159,7 +1190,12 @@ fn main() {
         let answer = if fits { "yes" } else { "no" };
         println!("{wanted} boats, {first} to {last}: up to {in_use} are out, so {answer}");
     }
-    println!("busiest hour of the day: {} boats", usage.most_in((0, 31)));
+    println!("busiest hour of the day: {} boats", usage.most_in((0, 23)));
+    usage.add((13, 14), -5); // the second customer comes back two hours early
+    println!(
+        "5 boats back at 13: at 14 o'clock, {} are out",
+        usage.most_in((14, 14))
+    );
 }
 ```
 
@@ -1171,15 +1207,21 @@ package main
 
 import "fmt"
 
+const nothing = -1 << 60 // loses against every real number
+
 // Usage: how many are in use at each hour. Add to a whole stretch, ask for the most.
 type Usage struct {
-	hours int   // a power of two
+	hours int   // places in the bottom row: 1, 2, 4, 8...
 	extra []int // added to everything below this box
 	most  []int // the most in this box, its own extra included
 }
 
 func newUsage(hours int) *Usage {
-	return &Usage{hours, make([]int, 2*hours), make([]int, 2*hours)}
+	places := 1
+	for places < hours {
+		places *= 2
+	}
+	return &Usage{places, make([]int, 2*places), make([]int, 2*places)}
 }
 
 func (u *Usage) add(first, last, amount int) { u.addBox(1, 0, u.hours-1, first, last, amount) }
@@ -1203,7 +1245,7 @@ func (u *Usage) mostIn(first, last int) int { return u.mostBox(1, 0, u.hours-1, 
 
 func (u *Usage) mostBox(i, low, high, first, last int) int {
 	if high < first || last < low {
-		return 0
+		return nothing
 	}
 	if first <= low && high <= last {
 		return u.most[i]
@@ -1215,7 +1257,7 @@ func (u *Usage) mostBox(i, low, high, first, last int) int {
 }
 
 func main() {
-	boats, usage := 10, newUsage(32)
+	boats, usage := 10, newUsage(24)
 	for _, r := range [][3]int{{9, 11, 4}, {11, 14, 5}, {10, 12, 2}, {12, 16, 5}, {15, 17, 6}} {
 		first, last, wanted := r[0], r[1], r[2]
 		inUse, answer := usage.mostIn(first, last), "no"
@@ -1225,7 +1267,9 @@ func main() {
 		}
 		fmt.Printf("%d boats, %d to %d: up to %d are out, so %s\n", wanted, first, last, inUse, answer)
 	}
-	fmt.Println("busiest hour of the day:", usage.mostIn(0, 31), "boats")
+	fmt.Println("busiest hour of the day:", usage.mostIn(0, 23), "boats")
+	usage.add(13, 14, -5) // the second customer comes back two hours early
+	fmt.Println("5 boats back at 13: at 14 o'clock,", usage.mostIn(14, 14), "are out")
 }
 ```
 
@@ -1240,11 +1284,14 @@ func main() {
 5 boats, 12 to 16: up to 5 are out, so yes
 6 boats, 15 to 17: up to 5 are out, so no
 busiest hour of the day: 10 boats
+5 boats back at 13: at 14 o'clock, 5 are out
 ```
 
 The third request fails because at 11 o'clock, 9 boats are out already. The fourth one fits exactly.
 
-Books call this *lazy propagation*, usually in a form that hands the notes down to the children later. For adding, that is not needed. The notes can stay where they are.
+Boats that come back are a booking with a minus in front, and nothing in the class has to change. Look at `NOTHING`, though. A stretch outside the question must not answer 0 here. Once notes can be negative, a child may well say −5, and a 0 from outside would win against it although nobody asked for those hours. That is Break 2 again.
+
+Books call this *lazy propagation*, usually in a form that hands the notes down to the children later. For adding, that is not needed, because it does not matter in which order things are added. The notes can stay where they are. For "set the whole stretch to 5", the order does matter: the newest note must win. There, a note has to move down to the children before a newer one is written below it.
 
 ## Where it is used
 
@@ -1326,15 +1373,15 @@ Books call this *lazy propagation*, usually in a form that hands the notes down 
 2. **How many are above 100?** Ask for any stretch, with changes.
 3. **The first large value.** Find the first position from `a` onwards with a value of at least `x`.
 4. **The best period.** Values may be negative. Which stretch inside `a` to `b` has the largest sum?
-5. **Give boats back.** Add cancellations to the rental. What has to change?
+5. **When could it work?** The third customer is flexible. They want 2 boats for three hours in a row, at any time from 8 on. Find the earliest start.
 6. **Without recursion.** Write `ask` as a loop that goes from the bottom up.
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Store pairs of value and position. The smaller pair wins.</p>
+<p><strong>1.</strong> Store pairs of value and position. The smaller pair wins, and with equal values that is the one further left.</p>
 <p><strong>2.</strong> Store 1 or 0 for each value, and add.</p>
-<p><strong>3.</strong> Store the largest value in each box. Walk down, and skip every box whose largest is too small.</p>
-<p><strong>4.</strong> As with the seats: the best from the left end, the best up to the right end, the best anywhere, and the sum.</p>
-<p><strong>5.</strong> Nothing. Add a negative number.</p>
+<p><strong>3.</strong> Store the largest value in each box. Walk down, and skip every box whose largest is too small, and every box that lies completely before <code>a</code>. Ask the left child first. If it finds nothing, come back and ask the right one.</p>
+<p><strong>4.</strong> As with the seats: the best from the left end, the best up to the right end, the best anywhere, and the sum. "Nothing" needs a sum of 0 and minus infinity for the other three, so that it can never win. Try it with a list of only negative values as well.</p>
+<p><strong>5.</strong> Try the starts 8, 9, 10 and so on, and ask <code>most_in(start, start + 2)</code> for each. When the answer is too high, you know even more than "no": the full hour blocks every start up to itself. So also store <em>where</em> the busiest hour is, and jump to the hour after it.</p>
 <p><strong>6.</strong> Start at both ends in the bottom row. If the left end is a right child, take it and move one to the right. The mirror image holds for the right end. Then go up a level with both.</p>
 </details>
