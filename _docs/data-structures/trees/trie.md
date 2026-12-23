@@ -27,7 +27,7 @@ automating
 automation
 ```
 
-Forty-odd letters, and most of each line repeats the line above. The repetition is not just waste. It is information: these words belong together. A list only hints at it. So the question for this page is: **what if the shared beginning were stored once, and were itself the place where you look?**
+Fifty-two letters, and most of each line repeats the line above. The repetition is not just waste. It is information: these words belong together. A list only hints at it. So the question for this page is: **what if the shared beginning were stored once, and were itself the place where you look?**
 
 ## Building the idea
 
@@ -128,7 +128,7 @@ This is a **radix tree**, or compressed trie. After merging, every node that is 
 
 ### Step 7: The rival, honestly
 
-A sorted list keeps matching words together, and [binary search](/algorithms/searching/binary-search/) finds where they start. For our dictionary that is about 17 comparisons, a few hundred nanoseconds, with no nodes and no pointers. If your words are loaded once and only ever asked "what starts with this?", **the sorted list is usually the better choice**, and it is five lines long.
+A sorted list keeps matching words together, and [binary search](/algorithms/searching/binary-search/) finds where they start. For our dictionary that is about 17 comparisons, well under a microsecond, with no nodes and no pointers. If your words are loaded once and only ever asked "what starts with this?", **the sorted list is usually the better choice**, and it is five lines long.
 
 The trie wins when one of these is true:
 
@@ -170,7 +170,7 @@ A teal dot marks the end of a word.
 | Longest stored beginning of an input | `O(m)` | One walk, remembering the last end mark passed. |
 | All words in order | `O(total letters)` | Visit children alphabetically. |
 
-The space is one node per distinct prefix. That is at most the total number of letters, and in practice about a third of it for English.
+The space is one node per distinct prefix. That is at most the total number of letters, and 29% of it for our dictionary.
 
 ## Build it by hand
 
@@ -1577,7 +1577,7 @@ func main() {
 - **Operating systems.** The page tables your processor walks to translate a memory address form a trie. On a 64-bit Intel or AMD machine, each level is chosen by the next 9 bits of the address, usually through four levels.
 - **Networking.** The Linux kernel stores IPv4 routes in a compressed trie (`fib_trie`), for the longest-match question above.
 - **Web frameworks.** Routers such as Go's `httprouter`, which Gin uses, keep URL patterns in a radix tree, so matching a request takes time proportional to the path and not to the number of routes.
-- **Search engines.** Lucene keeps each index's list of terms behind a compact automaton, a trie that also merges shared *endings*. It fits in memory where the term list itself would not.
+- **Search engines.** Lucene, the library under Elasticsearch, finds a term on disk through a small in-memory index of term prefixes. The index fits in memory where the full list of terms would not.
 - **Databases.** Redis stores the entries of a stream in a radix tree, because their time-based ids share long beginnings.
 - **Text scanning.** [Aho-Corasick](/algorithms/string-based/aho-corasick/) turns a trie of thousands of words into a machine that finds all of them in one pass over the text.
 

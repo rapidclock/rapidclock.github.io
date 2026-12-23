@@ -21,7 +21,7 @@
         url: /data-structures/lists/linked-list/singly/
       - title: Doubly Linked List
         url: /data-structures/lists/linked-list/doubly/
-      - title: Circular and Ring Buffers
+      - title: Queue and Ring Buffer
         url: /data-structures/lists/linked-list/circular-ring-buffer/
     - title: Stack
       url: /data-structures/lists/stack/
