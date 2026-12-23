@@ -130,10 +130,16 @@ class Family:
     """A tree, stored from below: each node only knows its parent."""
 
     def __init__(self, parent_of: dict[int, int]) -> None:
-        self.parent = parent_of  # the root is its own parent, and parents come before children
+        self.parent = parent_of  # the root is its own parent
         self.depth: dict[int, int] = {}
-        for node, parent in parent_of.items():
-            self.depth[node] = 0 if node == parent else self.depth[parent] + 1
+        for node in parent_of:  # in any order
+            way = []
+            while node not in self.depth and self.parent[node] != node:
+                way.append(node)  # climb, until we know how deep we are
+                node = self.parent[node]
+            self.depth.setdefault(node, 0)  # only the root has no depth yet
+            for below in reversed(way):  # and down again, one deeper each time
+                self.depth[below] = self.depth[self.parent[below]] + 1
 
     def up_from(self, node: int) -> list[int]:
         way = [node]
@@ -146,6 +152,8 @@ class Family:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Up = HashMap<u32, u32>; // from each node to one above it
+
 /// A tree, stored from below: each node only knows its parent.
 struct Family {
     parent: Up, // the root is its own parent
@@ -153,12 +161,21 @@ struct Family {
 }
 
 impl Family {
-    /// Parents have to come before their children.
+    /// Pairs of node and parent, in any order.
     fn new(pairs: &[(u32, u32)]) -> Self {
-        let (mut parent, mut depth) = (Up::new(), HashMap::new());
-        for &(node, above) in pairs {
-            parent.insert(node, above);
-            depth.insert(node, if node == above { 0 } else { depth[&above] + 1 });
+        let parent: Up = pairs.iter().copied().collect();
+        let mut depth = HashMap::new();
+        for &(mut node, _) in pairs {
+            let mut way = Vec::new();
+            while !depth.contains_key(&node) && parent[&node] != node {
+                way.push(node); // climb, until we know how deep we are
+                node = parent[&node];
+            }
+            let mut deep = *depth.entry(node).or_insert(0); // only the root has no depth yet
+            for below in way.into_iter().rev() {
+                deep += 1; // and down again, one deeper each time
+                depth.insert(below, deep);
+            }
         }
         Family { parent, depth }
     }
@@ -179,14 +196,20 @@ type Family struct {
 	depth  map[int]int
 }
 
-// NewFamily gets pairs of node and parent. Parents have to come before their children.
+// NewFamily gets pairs of node and parent, in any order.
 func NewFamily(pairs [][2]int) *Family {
 	f := &Family{map[int]int{}, map[int]int{}}
 	for _, pair := range pairs {
-		node, above := pair[0], pair[1]
-		f.parent[node] = above
-		if node != above {
-			f.depth[node] = f.depth[above] + 1
+		f.parent[pair[0]] = pair[1]
+	}
+	for node := range f.parent {
+		var way []int
+		for f.depth[node] == 0 && f.parent[node] != node {
+			way = append(way, node) // climb, until we know how deep we are
+			node = f.parent[node]
+		}
+		for _, below := range slices.Backward(way) { // and down again, one deeper each time
+			f.depth[below] = f.depth[f.parent[below]] + 1
 		}
 	}
 	return f
@@ -207,21 +230,26 @@ func (f *Family) UpFrom(node int) []int {
 
 The tree is a map from each node to its parent. Many real trees look like this: an employee table with a column `boss_id`, folders, comments with replies. The root has itself as parent. This saves many special cases later: whoever climbs too far simply stays at the top.
 
+Such a table is in no special order. An employee may stand above their boss. So to find the depth of a node, climb until you come to somebody whose depth is known, and count on the way back down. No node is climbed over twice.
+
 ### Build 2: Two fingers
+
+This belongs to the class `Family`:
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def meet(self, a: int, b: int) -> int:
-    """Climb step by step."""
-    while self.depth[a] > self.depth[b]:
-        a = self.parent[a]
-    while self.depth[b] > self.depth[a]:
-        b = self.parent[b]
-    while a != b:  # the same depth from here on, so they arrive together
-        a, b = self.parent[a], self.parent[b]
-    return a
+class Family:
+    def meet(self, a: int, b: int) -> int:
+        """Climb step by step."""
+        while self.depth[a] > self.depth[b]:
+            a = self.parent[a]
+        while self.depth[b] > self.depth[a]:
+            b = self.parent[b]
+        while a != b:  # the same depth from here on, so they arrive together
+            a, b = self.parent[a], self.parent[b]
+        return a
 ```
 
 </div>
@@ -338,24 +366,27 @@ func NewJumps(f *Family) *Jumps {
 
 ### Build 4: Jump
 
+And this belongs to the class `Jumps`:
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def meet(self, a: int, b: int) -> int:
-    """Climb with big jumps."""
-    if self.depth[a] < self.depth[b]:
-        a, b = b, a
-    higher = self.depth[a] - self.depth[b]
-    for i, up in enumerate(self.up):
-        if higher >> i & 1:  # 5 levels are 4 + 1
-            a = up[a]
-    if a == b:
-        return a
-    for up in reversed(self.up):  # the biggest first, and stay just below the meeting point
-        if up[a] != up[b]:
-            a, b = up[a], up[b]
-    return self.up[0][a]
+class Jumps:
+    def meet(self, a: int, b: int) -> int:
+        """Climb with big jumps."""
+        if self.depth[a] < self.depth[b]:
+            a, b = b, a
+        higher = self.depth[a] - self.depth[b]
+        for i, up in enumerate(self.up):
+            if higher >> i & 1:  # 5 levels are 4 + 1
+                a = up[a]
+        if a == b:
+            return a
+        for up in reversed(self.up):  # the biggest first, and stay just below the meeting point
+            if up[a] != up[b]:
+                a, b = up[a], up[b]
+        return self.up[0][a]
 ```
 
 </div>
@@ -416,7 +447,7 @@ func (j *Jumps) Meet(a, b int) int {
 </div>
 </div>
 
-`higher >> i & 1` asks whether the jump of size 2^i is needed. In the second loop, each jump is needed at most once. If two jumps of 4 were possible, the jump of 8 would have been possible before.
+`higher >> i & 1` looks at one single [binary digit](/data-structures/foundations/binary-numbers/) of `higher`. Is it a 1? Then the jump of this size is needed: 1, 2, 4, 8 and so on. In the second loop, each jump is needed at most once. If two jumps of 4 were possible, the jump of 8 would have been possible before.
 
 ### Build 5: The search tree
 
@@ -490,8 +521,8 @@ func meetInSearchTree(parent map[int]int, a, b int) int {
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-parent_of = {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
-parent_of |= {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}
+parent_of = {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}  # in no special order
+parent_of |= {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
 family = Family(parent_of)
 jumps = Jumps(family)
 print("from 7 up:", *family.up_from(7))
@@ -520,6 +551,12 @@ for _ in range(200):
 
 ```rust
 let pairs = [
+    (3, 5),
+    (7, 5),
+    (12, 15),
+    (17, 15),
+    (33, 35),
+    (40, 35),
     (20, 20),
     (10, 20),
     (30, 20),
@@ -527,12 +564,6 @@ let pairs = [
     (15, 10),
     (25, 30),
     (35, 30),
-    (3, 5),
-    (7, 5),
-    (12, 15),
-    (17, 15),
-    (33, 35),
-    (40, 35),
 ];
 let family = Family::new(&pairs);
 let jumps = Jumps::new(&family);
@@ -574,8 +605,8 @@ for _ in 0..200 {
 
 ```go
 pairs := [][2]int{
+	{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35}, // in no special order
 	{20, 20}, {10, 20}, {30, 20}, {5, 10}, {15, 10}, {25, 30}, {35, 30},
-	{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35},
 }
 family := NewFamily(pairs)
 jumps := NewJumps(family)
@@ -630,7 +661,7 @@ The three methods are compared for all pairs of the small tree, and two of them 
 
 **Break it on purpose.**
 
-**Break 1: do not bring the fingers to the same depth.**
+**Break 1: do not bring the fingers to the same depth.** In Build 2, take out the second `while`. Now only the first finger can catch up.
 
 ```text
 7 and 17 meet at 10
@@ -668,10 +699,16 @@ class Family:
     """A tree, stored from below: each node only knows its parent."""
 
     def __init__(self, parent_of: dict[int, int]) -> None:
-        self.parent = parent_of  # the root is its own parent, and parents come before children
+        self.parent = parent_of  # the root is its own parent
         self.depth: dict[int, int] = {}
-        for node, parent in parent_of.items():
-            self.depth[node] = 0 if node == parent else self.depth[parent] + 1
+        for node in parent_of:  # in any order
+            way = []
+            while node not in self.depth and self.parent[node] != node:
+                way.append(node)  # climb, until we know how deep we are
+                node = self.parent[node]
+            self.depth.setdefault(node, 0)  # only the root has no depth yet
+            for below in reversed(way):  # and down again, one deeper each time
+                self.depth[below] = self.depth[self.parent[below]] + 1
 
     def up_from(self, node: int) -> list[int]:
         way = [node]
@@ -727,8 +764,8 @@ def meet_in_search_tree(parent_of: dict[int, int], a: int, b: int) -> int:
 
 
 if __name__ == "__main__":
-    parent_of = {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
-    parent_of |= {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}
+    parent_of = {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}  # in no special order
+    parent_of |= {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
     family = Family(parent_of)
     jumps = Jumps(family)
     print("from 7 up:", *family.up_from(7))
@@ -767,12 +804,21 @@ struct Family {
 }
 
 impl Family {
-    /// Parents have to come before their children.
+    /// Pairs of node and parent, in any order.
     fn new(pairs: &[(u32, u32)]) -> Self {
-        let (mut parent, mut depth) = (Up::new(), HashMap::new());
-        for &(node, above) in pairs {
-            parent.insert(node, above);
-            depth.insert(node, if node == above { 0 } else { depth[&above] + 1 });
+        let parent: Up = pairs.iter().copied().collect();
+        let mut depth = HashMap::new();
+        for &(mut node, _) in pairs {
+            let mut way = Vec::new();
+            while !depth.contains_key(&node) && parent[&node] != node {
+                way.push(node); // climb, until we know how deep we are
+                node = parent[&node];
+            }
+            let mut deep = *depth.entry(node).or_insert(0); // only the root has no depth yet
+            for below in way.into_iter().rev() {
+                deep += 1; // and down again, one deeper each time
+                depth.insert(below, deep);
+            }
         }
         Family { parent, depth }
     }
@@ -862,6 +908,12 @@ fn meet_in_search_tree(parent: &Up, a: u32, b: u32) -> u32 {
 
 fn main() {
     let pairs = [
+        (3, 5),
+        (7, 5),
+        (12, 15),
+        (17, 15),
+        (33, 35),
+        (40, 35),
         (20, 20),
         (10, 20),
         (30, 20),
@@ -869,12 +921,6 @@ fn main() {
         (15, 10),
         (25, 30),
         (35, 30),
-        (3, 5),
-        (7, 5),
-        (12, 15),
-        (17, 15),
-        (33, 35),
-        (40, 35),
     ];
     let family = Family::new(&pairs);
     let jumps = Jumps::new(&family);
@@ -931,14 +977,20 @@ type Family struct {
 	depth  map[int]int
 }
 
-// NewFamily gets pairs of node and parent. Parents have to come before their children.
+// NewFamily gets pairs of node and parent, in any order.
 func NewFamily(pairs [][2]int) *Family {
 	f := &Family{map[int]int{}, map[int]int{}}
 	for _, pair := range pairs {
-		node, above := pair[0], pair[1]
-		f.parent[node] = above
-		if node != above {
-			f.depth[node] = f.depth[above] + 1
+		f.parent[pair[0]] = pair[1]
+	}
+	for node := range f.parent {
+		var way []int
+		for f.depth[node] == 0 && f.parent[node] != node {
+			way = append(way, node) // climb, until we know how deep we are
+			node = f.parent[node]
+		}
+		for _, below := range slices.Backward(way) { // and down again, one deeper each time
+			f.depth[below] = f.depth[f.parent[below]] + 1
 		}
 	}
 	return f
@@ -953,7 +1005,6 @@ func (f *Family) UpFrom(node int) []int {
 	return way
 }
 
-
 // Meet climbs step by step.
 func (f *Family) Meet(a, b int) int {
 	for f.depth[a] > f.depth[b] {
@@ -967,7 +1018,6 @@ func (f *Family) Meet(a, b int) int {
 	}
 	return a
 }
-
 
 type Jumps struct {
 	depth map[int]int
@@ -986,7 +1036,6 @@ func NewJumps(f *Family) *Jumps {
 	}
 	return &Jumps{f.depth, up}
 }
-
 
 // Meet climbs with big jumps.
 func (j *Jumps) Meet(a, b int) int {
@@ -1010,7 +1059,6 @@ func (j *Jumps) Meet(a, b int) int {
 	return j.up[0][a]
 }
 
-
 // meetInSearchTree: if the values are sorted, it is the first one from above between a and b.
 func meetInSearchTree(parent map[int]int, a, b int) int {
 	children, node := map[int][]int{}, 0
@@ -1029,11 +1077,10 @@ func meetInSearchTree(parent map[int]int, a, b int) int {
 	return node
 }
 
-
 func main() {
 	pairs := [][2]int{
+		{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35}, // in no special order
 		{20, 20}, {10, 20}, {30, 20}, {5, 10}, {15, 10}, {25, 30}, {35, 30},
-		{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35},
 	}
 	family := NewFamily(pairs)
 	jumps := NewJumps(family)
@@ -1241,33 +1288,31 @@ Measure once how far each place is from the hub. The sum of two such distances c
     distance(a, b) = metres(a) + metres(b) − 2 · metres(meeting point)
 ```
 
-{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-# For each place: to which one does its cable lead, and how many metres long is it?
-CABLES = {"hub": ("hub", 0), "hall": ("hub", 40), "lab": ("hub", 25), "desk": ("hall", 12), "door": ("hall", 30), "scope": ("lab", 8)}
+# For each place: where does its cable lead, and how many metres long is it?
+CABLES = {"desk": ("hall", 12), "door": ("hall", 30), "scope": ("lab", 8), "hall": ("hub", 40), "lab": ("hub", 25)}
 
 
-def measure() -> tuple[dict[str, int], dict[str, int]]:
-    """For each place: how many cables, and how many metres, is it from the hub?"""
-    depth, metres = {"hub": 0}, {"hub": 0}
-    for place, (above, length) in CABLES.items():
-        if place != above:
-            depth[place], metres[place] = depth[above] + 1, metres[above] + length
-    return depth, metres
+def to_hub(place: str) -> tuple[int, int]:
+    """How many cables, and how many metres, are there from here to the hub?"""
+    cables = metres = 0
+    while place != "hub":
+        place, length = CABLES[place]
+        cables, metres = cables + 1, metres + length
+    return cables, metres
 
 
 def distance(a: str, b: str) -> int:
-    depth, metres = measure()
-    total = metres[a] + metres[b]
-    while a != b:
-        if depth[a] >= depth[b]:
-            a = CABLES[a][0]
+    (cables_a, metres_a), (cables_b, metres_b) = to_hub(a), to_hub(b)
+    while a != b:  # climb with the lower one, until both are at the same place
+        if cables_a >= cables_b:
+            a, cables_a = CABLES[a][0], cables_a - 1
         else:
-            b = CABLES[b][0]
-    return total - 2 * metres[a]  # the part above the meeting point was counted twice
+            b, cables_b = CABLES[b][0], cables_b - 1
+    return metres_a + metres_b - 2 * to_hub(a)[1]  # from the meeting point up, counted twice
 
 
 if __name__ == "__main__":
@@ -1281,60 +1326,43 @@ if __name__ == "__main__":
 ```rust
 use std::collections::HashMap;
 
-struct Place {
-    above: &'static str,
-    depth: u32,
-    metres: u32, // from the hub
-}
+/// For each place: where does its cable lead, and how many metres long is it?
+type Cables = HashMap<&'static str, (&'static str, u32)>;
 
-type Network = HashMap<&'static str, Place>;
-
-/// For each cable: from where, to where, and how many metres. The hub side comes first.
-fn build(cables: &[(&'static str, &'static str, u32)]) -> Network {
-    let mut network = Network::from([(
-        "hub",
-        Place {
-            above: "hub",
-            depth: 0,
-            metres: 0,
-        },
-    )]);
-    for &(place, above, length) in cables {
-        let (depth, metres) = (network[above].depth + 1, network[above].metres + length);
-        network.insert(
-            place,
-            Place {
-                above,
-                depth,
-                metres,
-            },
-        );
+/// How many cables, and how many metres, are there from here to the hub?
+fn to_hub(cables: &Cables, mut place: &'static str) -> (u32, u32) {
+    let (mut count, mut metres) = (0, 0);
+    while place != "hub" {
+        let (above, length) = cables[place];
+        (place, count, metres) = (above, count + 1, metres + length);
     }
-    network
+    (count, metres)
 }
 
-fn distance(network: &Network, mut a: &'static str, mut b: &'static str) -> u32 {
-    let total = network[a].metres + network[b].metres;
+fn distance(cables: &Cables, mut a: &'static str, mut b: &'static str) -> u32 {
+    let (mut count_a, metres_a) = to_hub(cables, a);
+    let (mut count_b, metres_b) = to_hub(cables, b);
     while a != b {
-        if network[a].depth >= network[b].depth {
-            a = network[a].above;
+        // climb with the lower one, until both are at the same place
+        if count_a >= count_b {
+            (a, count_a) = (cables[a].0, count_a - 1);
         } else {
-            b = network[b].above;
+            (b, count_b) = (cables[b].0, count_b - 1);
         }
     }
-    total - 2 * network[a].metres // the part above the meeting point was counted twice
+    metres_a + metres_b - 2 * to_hub(cables, a).1 // from the meeting point up, counted twice
 }
 
 fn main() {
-    let network = build(&[
-        ("hall", "hub", 40),
-        ("lab", "hub", 25),
-        ("desk", "hall", 12),
-        ("door", "hall", 30),
-        ("scope", "lab", 8),
+    let cables = Cables::from([
+        ("desk", ("hall", 12)),
+        ("door", ("hall", 30)),
+        ("scope", ("lab", 8)),
+        ("hall", ("hub", 40)),
+        ("lab", ("hub", 25)),
     ]);
     for (a, b) in [("desk", "door"), ("desk", "scope"), ("hall", "door")] {
-        println!("{a} to {b}: {} m", distance(&network, a, b));
+        println!("{a} to {b}: {} m", distance(&cables, a, b));
     }
 }
 ```
@@ -1348,50 +1376,47 @@ package main
 import "fmt"
 
 type Cable struct {
-	place, above string
-	length       int
+	above  string
+	length int
 }
 
-type Place struct {
-	above         string
-	depth, metres int // from the hub
+// For each place: where does its cable lead, and how many metres long is it?
+var cables = map[string]Cable{
+	"desk": {"hall", 12}, "door": {"hall", 30}, "scope": {"lab", 8}, "hall": {"hub", 40}, "lab": {"hub", 25},
 }
 
-// build: for each cable, from where, to where, and how many metres. The hub side comes first.
-func build(cables []Cable) map[string]Place {
-	network := map[string]Place{"hub": {"hub", 0, 0}}
-	for _, c := range cables {
-		up := network[c.above]
-		network[c.place] = Place{c.above, up.depth + 1, up.metres + c.length}
+// toHub: how many cables, and how many metres, are there from here to the hub?
+func toHub(place string) (count, metres int) {
+	for place != "hub" {
+		cable := cables[place]
+		place, count, metres = cable.above, count+1, metres+cable.length
 	}
-	return network
+	return count, metres
 }
 
-func distance(network map[string]Place, a, b string) int {
-	total := network[a].metres + network[b].metres
-	for a != b {
-		if network[a].depth >= network[b].depth {
-			a = network[a].above
+func distance(a, b string) int {
+	countA, metresA := toHub(a)
+	countB, metresB := toHub(b)
+	for a != b { // climb with the lower one, until both are at the same place
+		if countA >= countB {
+			a, countA = cables[a].above, countA-1
 		} else {
-			b = network[b].above
+			b, countB = cables[b].above, countB-1
 		}
 	}
-	return total - 2*network[a].metres // the part above the meeting point was counted twice
+	_, shared := toHub(a)
+	return metresA + metresB - 2*shared // from the meeting point up, counted twice
 }
 
 func main() {
-	network := build([]Cable{
-		{"hall", "hub", 40}, {"lab", "hub", 25}, {"desk", "hall", 12}, {"door", "hall", 30}, {"scope", "lab", 8},
-	})
 	for _, pair := range [][2]string{{"desk", "door"}, {"desk", "scope"}, {"hall", "door"}} {
-		fmt.Printf("%s to %s: %d m\n", pair[0], pair[1], distance(network, pair[0], pair[1]))
+		fmt.Printf("%s to %s: %d m\n", pair[0], pair[1], distance(pair[0], pair[1]))
 	}
 }
 ```
 
 </div>
 </div>
-{% endraw %}
 
 ```text
 desk to door: 42 m

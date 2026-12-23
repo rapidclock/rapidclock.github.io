@@ -30,7 +30,9 @@ Begin with a single box.
 - Line 2 comes. Throw a coin: with a chance of 1 in 2, it replaces line 1. Now both have a chance of one half.
 - Line 3 comes. It should end up with a chance of 1 in 3. So take it with a chance of 1 in 3.
 
-And what about the first two? They are thrown out with a chance of 1 in 3, and so they stay with 2 in 3. Before, each had one half. Now, it is `½ × ⅔ = ⅓`. The same as line 3!
+And what about the first two? Imagine that you do all this 600 times. After line 2, line 1 is in the box in 300 of these runs. Then line 3 comes, and throws it out in one third of them. In 200 runs, it stays. 200 of 600 is 1 in 3, the same as line 3!
+
+Written as a calculation: line 1 had one half, and two thirds of that are left. `½ × ⅔ = ⅓`. If something has to go well *twice*, you multiply the chances.
 
 The rule: **line number `n` is taken with a chance of 1 in `n`.**
 
@@ -50,6 +52,8 @@ The later a line comes, the less likely it is to get in. But the earlier a line 
 
 With `k` boxes, the first `k` lines go in without any question. After that, line `n` is taken with a chance of `k` in `n`, and it takes a random box.
 
+Is that fair to those who are already in a box? A line is only thrown out if its **own** box is hit, and that is one number out of `n`. So it stays with `n − 1` in `n`, exactly as in Step 2.
+
 Both can be decided with one roll. Roll a number from 0 to `n − 1`. If it is below `k`, then it is also the number of the box:
 
 ```text
@@ -58,7 +62,7 @@ Both can be decided with one roll. Roll a number from 0 to `n − 1`. If it is b
     3 to 9       →  gone
 ```
 
-### Step 4: Shuffling is the same in reverse
+### Step 4: Shuffling
 
 How do you shuffle cards so that each order is equally likely?
 
@@ -108,6 +112,20 @@ From a billion lines, a reservoir of three takes a new line only about 60 times.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections.abc import Iterable
+
+
+class Dice:
+    """A small generator, so that all three languages roll the same numbers."""
+
+    def __init__(self) -> None:
+        self.x = 2026
+
+    def roll(self, sides: int) -> int:  # from 0 to sides - 1
+        self.x = self.x * 48271 % 2147483647
+        return self.x % sides
+
+
 def pick_one(stream: Iterable[int], dice: Dice) -> int | None:
     kept = None
     for seen, item in enumerate(stream, start=1):
@@ -120,6 +138,16 @@ def pick_one(stream: Iterable[int], dice: Dice) -> int | None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+/// A small generator, so that all three languages roll the same numbers.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self, sides: usize) -> usize {
+        self.0 = self.0 * 48271 % 2147483647; // from 0 to sides - 1
+        self.0 as usize % sides
+    }
+}
+
 fn pick_one<T>(stream: impl Iterator<Item = T>, dice: &mut Dice) -> Option<T> {
     let mut kept = None;
     for (seen, item) in (1..).zip(stream) {
@@ -135,6 +163,15 @@ fn pick_one<T>(stream: impl Iterator<Item = T>, dice: &mut Dice) -> Option<T> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Dice is a small generator, so that all three languages roll the same numbers.
+type Dice struct{ x int }
+
+// Roll gives a number from 0 to sides - 1.
+func (d *Dice) Roll(sides int) int {
+	d.x = d.x * 48271 % 2147483647
+	return d.x % sides
+}
+
 func pickOne[T any](stream iter.Seq[T], dice *Dice) (kept T) {
 	seen := 0
 	for item := range stream {
@@ -149,6 +186,8 @@ func pickOne[T any](stream iter.Seq[T], dice *Dice) (kept T) {
 
 </div>
 </div>
+
+`Dice` stands in for the random numbers of your language. `dice.roll(6)` gives a number from 0 to 5, just like `random.randrange(6)` in Python. It always rolls the same row of numbers, so you can compare your results with the ones below.
 
 ### Build 2: Several boxes
 
@@ -239,6 +278,14 @@ func shuffle[T any](cards []T, dice *Dice) {
 	for last := len(cards) - 1; last > 0; last-- {
 		other := dice.Roll(last + 1) // among those that have no place yet, itself included
 		cards[last], cards[other] = cards[other], cards[last]
+	}
+}
+
+// numbers from first up to last.
+func numbers(first, last int) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		for n := first; n <= last && yield(n); n++ {
+		}
 	}
 }
 ```
@@ -356,7 +403,7 @@ Each of the ten should have been among the three 30,000 times, and each of the s
 
 **Break it on purpose.**
 
-**Break 1: shuffle with any card.**
+**Break 1: shuffle with any card.** In `shuffle`, roll `len(cards)` and not `last + 1`. And let the loop run down to place 0, so that every place gets its turn.
 
 ```text
 orders of three cards: abc 8861 acb 11296 bac 11096 bca 8924 cab 10918 cba 8905
@@ -551,7 +598,6 @@ func pickOne[T any](stream iter.Seq[T], dice *Dice) (kept T) {
 	return kept
 }
 
-
 func pick[T any](stream iter.Seq[T], size int, dice *Dice) (kept []T) {
 	seen := 0
 	for item := range stream {
@@ -565,14 +611,12 @@ func pick[T any](stream iter.Seq[T], size int, dice *Dice) (kept []T) {
 	return kept
 }
 
-
 func shuffle[T any](cards []T, dice *Dice) {
 	for last := len(cards) - 1; last > 0; last-- {
 		other := dice.Roll(last + 1) // among those that have no place yet, itself included
 		cards[last], cards[other] = cards[other], cards[last]
 	}
 }
-
 
 // numbers from first up to last.
 func numbers(first, last int) iter.Seq[int] {
@@ -803,9 +847,11 @@ Tools for monitoring large systems work like this: they count everything, but th
 
 *Ana has bought five tickets, Ben three, and Cy and Dee one each. There are two prizes. Nobody can win twice.*
 
-You could put ten slips into a hat. But with a million tickets for each, that is a large hat. There is a beautiful trick: give each person **one random number**, and let more tickets push it upwards. Then the largest numbers win.
+You could put ten slips into a hat. But with a million tickets for each, that is a large hat. There is a beautiful trick.
 
-The formula is `log(chance) / tickets`. Think of alarm clocks: each ticket is a clock that rings at a random time. Whoever has five clocks is likely to hear the first one. The formula says directly when the first of your five clocks rings, without setting up all five.
+First, give each **ticket** a random number between 0 and 1, and let the largest ones win. That is fair. Of Ana's five numbers, only her best one matters. So why draw five, if you could draw her best one directly?
+
+You can: draw a single number `r`, and take the **fifth root** of it. How likely is it that the best of five numbers is below 0.9? All five have to be: `0.9 × 0.9 × 0.9 × 0.9 × 0.9 = 0.59`. And the fifth root of `r` is below 0.9 exactly when `r` itself is below 0.59. The same chance, for every limit. So the fifth root of one number is as good as the best of five.
 
 {% raw %}
 <div class="code-tabs">
@@ -813,14 +859,13 @@ The formula is `log(chance) / tickets`. Think of alarm clocks: each ticket is a 
 
 ```python
 import heapq
-from math import log
 
 
 def draw(tickets: dict[str, int], prizes: int, chance) -> list[str]:
     """Whoever has more tickets is more likely to win. Nobody wins twice."""
     winners: list[tuple[float, str]] = []  # a heap, with the worst of the winners on top
     for name, count in tickets.items():
-        key = log(chance()) / count  # below 0. The more tickets, the closer to 0
+        key = chance() ** (1 / count)  # as good as the best of so many numbers
         if len(winners) < prizes:
             heapq.heappush(winners, (key, name))
         elif key > winners[0][0]:
@@ -858,7 +903,7 @@ fn draw<'a>(
 ) -> Vec<&'a str> {
     let mut winners: Vec<(f64, &str)> = Vec::new(); // sorted, with the best in front
     for &(name, count) in tickets {
-        let key = chance().ln() / count; // below 0. The more tickets, the closer to 0
+        let key = chance().powf(1.0 / count); // as good as the best of so many numbers
         let place = winners.partition_point(|(other, _)| *other > key);
         winners.insert(place, (key, name));
         winners.truncate(prizes);
@@ -912,7 +957,7 @@ type Entry struct {
 func draw(entries []Entry, prizes int, chance func() float64) (names []string) {
 	var keys []float64 // of the winners so far, with the best in front
 	for _, entry := range entries {
-		key := math.Log(chance()) / entry.tickets // below 0. The more tickets, the closer to 0
+		key := math.Pow(chance(), 1/entry.tickets) // as good as the best of so many numbers
 		place := 0
 		for place < len(keys) && keys[place] > key {
 			place++
@@ -1036,7 +1081,7 @@ With one prize, the chances are 5, 3, 1 and 1 in 10, exactly like the tickets. A
 ## Practice
 
 1. **A random line** from a file, in one pass. Test it on a file with ten lines.
-2. **A random number of the largest.** In a list, the largest value occurs several times. Choose one of these places at random, in one pass.
+2. **One of the largest, at random.** In a list, the largest value occurs several times. Choose one of these places at random, in one pass.
 3. **Only the first five** of a well shuffled deck. Do you have to shuffle all of it?
 4. **Join two reservoirs** of size `k` from two servers.
 5. **Fair coin from an unfair one.** A coin shows heads 60 % of the time. How can you use it to get a fair result?
@@ -1046,8 +1091,8 @@ With one prize, the chances are 5, 3, 1 and 1 in 10, exactly like the tickets. A
 <summary>Hints</summary>
 <p><strong>1.</strong> Build 1. Count over many runs how often each line is chosen.</p>
 <p><strong>2.</strong> A reservoir over the largest ones. If a larger one comes, begin again with 1.</p>
-<p><strong>3.</strong> No. Stop after five exchanges.</p>
-<p><strong>4.</strong> For each of the <code>k</code> places, choose the server by the number of lines not yet used up, and take a random item from its reservoir.</p>
+<p><strong>3.</strong> No. Stop after five exchanges. But where are the five cards then? Build 3 fills the places from the back.</p>
+<p><strong>4.</strong> For each of the <code>k</code> places, choose the server by the number of lines it has left, and take a random item from its reservoir. After that, this server has one line fewer. Forget this, and each line still comes up equally often, but the mixture is wrong.</p>
 <p><strong>5.</strong> Throw it twice. Heads-tails and tails-heads are equally likely. If both are the same, throw again.</p>
 <p><strong>6.</strong> <a href="/algorithms/lists/prefix-sums/">Prefix sums</a> of the weights, and a binary search for the number drawn.</p>
 </details>

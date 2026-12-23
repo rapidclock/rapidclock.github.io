@@ -1056,7 +1056,7 @@ recursive: 68  stack: 68
 100,000 levels deep: 7
 ```
 
-The loop visits the folders in a different order, which does not matter for a sum. Sometimes you need the results of the children *before* you can handle the parent. Then take the parent off, put it back **first**, with a mark that says "second visit", and put its children on top of it. The children come off before it does. When the marked parent turns up again, all of them are done. [Tree Traversals](/algorithms/tree/traversals/) works that out in full.
+The loop visits the folders in a different order, which does not matter for a sum. Sometimes you need the results of the children *before* you can handle the parent. Then take the parent off, put it back **first**, with a mark that says "second visit", and put its children on top of it. The children come off before it does. When the marked parent turns up again, all of them are done. [Tree Traversals](/algorithms/tree/traversals/#step-6-the-children-first-without-recursion) works that out in full.
 
 ## Where it is used
 

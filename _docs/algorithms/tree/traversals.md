@@ -2,10 +2,11 @@
 title: Tree Traversals
 description: Visit every node of a tree exactly once. There are four useful orders, and choosing the right one is usually half of the solution.
 level: Beginner
-time: 35 min
+time: 45 min
 prereqs:
   - /data-structures/trees/binary-tree/
   - /data-structures/lists/stack/
+  - /data-structures/foundations/recursion/
 next:
   - /algorithms/tree/lowest-common-ancestor/
   - /algorithms/graph/traversals-bfs-dfs/
@@ -77,12 +78,51 @@ If you also want to know where one level ends, use a small trick. Before you beg
 
 Where does a recursive walk remember how to get back? On the [call stack](/data-structures/lists/stack/). So you can also do it yourself, with a stack of your own.
 
-In-order, that goes like this. Go to the left as far as possible, and put everybody on the stack on the way. These are the ones *whose left side comes first*. If there is no way further, take the top one: its left side is done, so it is its turn. Then do the same with its right side.
-
 Why would anyone do that?
 
 - You can **stop** and go on later. "The first value above 6" does not need the entire tree.
 - A tree that is a million levels deep does not crash.
+
+In-order goes like this. Go to the left as far as possible, and put everybody on the stack on the way. If there is no way further, take the top one, and give it out. Then do the same with its right side: one step to the right, and from there to the left as far as possible.
+
+```text
+    what happens                                  stack (top on the right)   given out
+    from 8 to the left as far as possible         8 4 2 1
+    take 1. Nothing on its right                  8 4 2                      1
+    take 2. Nothing on its right                  8 4                        2
+    take 4. To its right side: 6, then left: 5    8 6 5                      4
+    take 5. Nothing on its right                  8 6                        5
+    take 6. To its right side: 7                  8 7                        6
+    take 7. Nothing on its right                  8                          7
+    take 8. To its right side: 12, then left: 10  12 10                      8
+```
+
+What do those on the stack have in common? Look at the line where 5 is given out. 6 and 8 are waiting. 5 is in the **left side** of both of them. So on the stack are the nodes **in whose left side we are right now**. They themselves come later, and so does everything on their right side.
+
+And 4? It is not on the stack, although it is above 5. We are in its *right* side, so it has had its turn already.
+
+If you can say in one sentence what the things on a stack have in common, you have understood the program.
+
+### Step 6: The children first, without recursion
+
+Post-order is harder. You take a node from the stack, but it is not its turn yet. First, both of its sides have to be finished. So how does it come back afterwards?
+
+**Put it back yourself, and make a mark on it.** Then put its children on top of it. They come off before it does, with everything that is below them. When the marked node turns up again, both sides are done.
+
+Here is the part of the tree with 6, 5 and 7. A star is the mark. It means "second visit":
+
+```text
+    take     what happens                          stack (top on the right)   given out
+             begin with 6                          6
+    6        put back 6 with a mark, then 7, 5     6* 7 5
+    5        put back 5 with a mark                6* 7 5*
+    5*       second visit                          6* 7                       5
+    7        put back 7 with a mark                6* 7*
+    7*       second visit                          6*                         7
+    6*       second visit: 5 and 7 are done                                   6
+```
+
+5 is put in last, so that it is on top and comes first.
 
 ## What people get wrong
 
@@ -127,6 +167,16 @@ In a tree that is one long line, it is the other way round: `h` is a million, an
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from dataclasses import dataclass
+
+
+@dataclass
+class Node:
+    value: int
+    left: "Node | None" = None
+    right: "Node | None" = None
+
+
 def walk(node: Node | None, order: str, out: list[int]) -> None:
     """The same walk each time. Only the moment of writing down is different."""
     if node is None:
@@ -145,6 +195,14 @@ def walk(node: Node | None, order: str, out: list[int]) -> None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Tree = Option<Box<Node>>;
+
+struct Node {
+    value: i32,
+    left: Tree,
+    right: Tree,
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Order {
     Before,  // pre-order
@@ -173,6 +231,11 @@ fn walk(tree: &Tree, order: Order, out: &mut Vec<i32>) {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Node struct {
+	value       int
+	left, right *Node
+}
+
 // walk is the same each time. Only the moment of writing down is different.
 func walk(node *Node, order string, out *[]int) {
 	if node == nil {
@@ -203,6 +266,9 @@ Normally, you write the three as separate functions with three lines each. Here 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections import deque
+
+
 def by_level(root: Node | None) -> list[list[int]]:
     levels, waiting = [], deque([root] if root else [])
     while waiting:
@@ -270,9 +336,12 @@ In Python and Rust, the length is taken **once**, before the loop begins. In Go,
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections.abc import Iterator
+
+
 def in_order(root: Node | None) -> Iterator[int]:
     """One value at a time, without recursion. You may stop whenever you like."""
-    waiting: list[Node] = []  # their left side is done, they themselves are not
+    waiting: list[Node] = []  # we are still in the left side of all of these
     node = root
     while node or waiting:
         while node:  # as far to the left as possible
@@ -289,7 +358,7 @@ def in_order(root: Node | None) -> Iterator[int]:
 ```rust
 /// One value at a time, without recursion. You may stop whenever you like.
 struct InOrder<'a> {
-    waiting: Vec<&'a Node>, // their left side is done, they themselves are not
+    waiting: Vec<&'a Node>, // we are still in the left side of all of these
     next: Option<&'a Node>,
 }
 
@@ -322,7 +391,7 @@ fn in_order(root: &Tree) -> InOrder<'_> {
 // inOrder gives one value at a time, without recursion. You may stop whenever you like.
 func inOrder(root *Node) iter.Seq[int] {
 	return func(yield func(int) bool) {
-		var waiting []*Node // their left side is done, they themselves are not
+		var waiting []*Node // we are still in the left side of all of these
 		for node := root; node != nil || len(waiting) > 0; {
 			for ; node != nil; node = node.left { // as far to the left as possible
 				waiting = append(waiting, node)
@@ -341,7 +410,101 @@ func inOrder(root *Node) iter.Seq[int] {
 </div>
 </div>
 
-Look at what is on the stack: nodes *whose left side has been dealt with, but they themselves have not*. If you can say in one sentence what the things on a stack have in common, you have understood the program.
+This is Step 5, line by line. New is only the way in which a value is handed out:
+
+- **Python**: `yield` gives out one value and freezes the function at this line, with everything it knows. When somebody asks for the next value, it goes on from exactly there. If nobody asks, nothing happens.
+- **Rust**: the stack is stored in a `struct`, and each call of `next` does as much as is needed for one value.
+- **Go**: the loop calls `yield` for each value. If the answer is `false`, nobody wants any more.
+
+### Build 4: The children first, without recursion
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def after_both(root: Node | None) -> list[int]:
+    """Post-order without recursion. Each node is taken from the stack twice."""
+    out: list[int] = []
+    waiting = [(root, False)]  # a node, and whether this is its second visit
+    while waiting:
+        node, second = waiting.pop()
+        if node is None:
+            continue
+        if second:  # both sides are finished
+            out.append(node.value)
+        else:
+            waiting.append((node, True))  # come back to it later
+            waiting.append((node.right, False))
+            waiting.append((node.left, False))  # on top, so it comes first
+    return out
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Post-order without recursion. Each node is taken from the stack twice.
+fn after_both(root: &Tree) -> Vec<i32> {
+    let mut out = Vec::new();
+    let mut waiting = vec![(root, false)]; // a node, and whether this is its second visit
+    while let Some((tree, second)) = waiting.pop() {
+        let Some(node) = tree else { continue };
+        if second {
+            out.push(node.value); // both sides are finished
+        } else {
+            waiting.push((tree, true)); // come back to it later
+            waiting.push((&node.right, false));
+            waiting.push((&node.left, false)); // on top, so it comes first
+        }
+    }
+    out
+}
+
+fn tree(value: i32, left: Tree, right: Tree) -> Tree {
+    Some(Box::new(Node { value, left, right }))
+}
+
+fn show(values: &[i32]) -> String {
+    values
+        .iter()
+        .map(i32::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// afterBoth is post-order without recursion. Each node is taken from the stack twice.
+func afterBoth(root *Node) (out []int) {
+	type visit struct {
+		node   *Node
+		second bool
+	}
+	waiting := []visit{{root, false}}
+	for len(waiting) > 0 {
+		v := waiting[len(waiting)-1]
+		waiting = waiting[:len(waiting)-1]
+		switch {
+		case v.node == nil: // a gap
+		case v.second: // both sides are finished
+			out = append(out, v.node.value)
+		default: // come back to it later. The left side is on top, so it comes first
+			waiting = append(waiting, visit{v.node, true}, visit{v.node.right, false}, visit{v.node.left, false})
+		}
+	}
+	return out
+}
+
+func show(values []int) string { return strings.Trim(fmt.Sprint(values), "[]") }
+```
+
+</div>
+</div>
+
+This is Step 6. Compare it with `walk`: the three lines that put something on the stack are the three things that the recursive function still has to do. They are only written down in reverse, since what is put in last comes out first.
 
 ### Check it
 
@@ -361,6 +524,12 @@ print("the first one above 6:", first_large)
 out = []
 walk(root, "between", out)
 assert list(in_order(root)) == out == sorted(out)
+print("after, without recursion:", *after_both(root))
+
+deep = None
+for value in range(10_000):
+    deep = Node(value, deep)  # one long line to the left
+print("10000 levels deep:", len(after_both(deep)), "nodes, and no crash")
 ```
 
 </div>
@@ -388,6 +557,14 @@ println!(
 let mut out = Vec::new();
 walk(&root, Order::Between, &mut out);
 assert!(in_order(&root).eq(out.iter().copied()) && out.is_sorted());
+println!("after, without recursion: {}", show(&after_both(&root)));
+
+let mut deep = None;
+for value in 0..10_000 {
+    deep = tree(value, deep, None); // one long line to the left
+}
+let nodes = after_both(&deep).len();
+println!("10000 levels deep: {nodes} nodes, and no crash");
 ```
 
 </div>
@@ -417,6 +594,13 @@ walk(root, "between", &out)
 if !slices.Equal(slices.Collect(inOrder(root)), out) || !slices.IsSorted(out) {
 	panic("wrong")
 }
+fmt.Println("after, without recursion:", show(afterBoth(root)))
+
+var deep *Node
+for value := range 10_000 {
+	deep = &Node{value, deep, nil} // one long line to the left
+}
+fmt.Println("10000 levels deep:", len(afterBoth(deep)), "nodes, and no crash")
 ```
 
 </div>
@@ -428,11 +612,15 @@ between: 1 2 4 5 6 7 8 10 12 14
 after: 1 2 5 7 6 4 10 14 12 8
 level by level: | 8 | 4 12 | 2 6 10 14 | 1 5 7
 the first one above 6: 7
+after, without recursion: 1 2 5 7 6 4 10 14 12 8
+10000 levels deep: 10000 nodes, and no crash
 ```
+
+Try `walk` with the tree that is 10,000 levels deep. In Python, it ends with a `RecursionError`.
 
 **Break it on purpose.**
 
-**Break 1: a stack instead of the queue.**
+**Break 1: a stack instead of the queue.** In `by_level`, take the last one (`pop`) and not the first one.
 
 ```text
 level by level: | 8 | 4 12 | 4 10 | 2 6 | 2 5 | 1
@@ -440,7 +628,7 @@ level by level: | 8 | 4 12 | 4 10 | 2 6 | 2 5 | 1
 
 The first two levels look right. But 12 puts its children on top of 4, and they are taken next. So 4 is still waiting in the third line, and 14 does not appear at all. With two levels in the test, you would not have noticed anything.
 
-**Break 2: forget the right side.**
+**Break 2: forget the right side.** In `in_order`, write `node = None` in place of `node = node.right`.
 
 ```text
 the first one above 6: 8
@@ -455,6 +643,14 @@ AssertionError
 ```
 
 `sorted(out)` finds this one at once. For search trees, that is the best test there is.
+
+**Break 4: put the marked node on top.** In `after_both`, put in the children first, and then the node with its mark.
+
+```text
+after, without recursion: 8 4 2 1 6 5 7 12 10 14
+```
+
+Now each node comes back at once, before its children have had their turn. That is pre-order! Which order you get only depends on where the marked node is put. Between its two children, it gives in-order.
 
 ## Implementation
 
@@ -500,7 +696,7 @@ def by_level(root: Node | None) -> list[list[int]]:
 
 def in_order(root: Node | None) -> Iterator[int]:
     """One value at a time, without recursion. You may stop whenever you like."""
-    waiting: list[Node] = []  # their left side is done, they themselves are not
+    waiting: list[Node] = []  # we are still in the left side of all of these
     node = root
     while node or waiting:
         while node:  # as far to the left as possible
@@ -509,6 +705,23 @@ def in_order(root: Node | None) -> Iterator[int]:
         node = waiting.pop()
         yield node.value
         node = node.right
+
+
+def after_both(root: Node | None) -> list[int]:
+    """Post-order without recursion. Each node is taken from the stack twice."""
+    out: list[int] = []
+    waiting = [(root, False)]  # a node, and whether this is its second visit
+    while waiting:
+        node, second = waiting.pop()
+        if node is None:
+            continue
+        if second:  # both sides are finished
+            out.append(node.value)
+        else:
+            waiting.append((node, True))  # come back to it later
+            waiting.append((node.right, False))
+            waiting.append((node.left, False))  # on top, so it comes first
+    return out
 
 
 if __name__ == "__main__":
@@ -524,6 +737,12 @@ if __name__ == "__main__":
     out = []
     walk(root, "between", out)
     assert list(in_order(root)) == out == sorted(out)
+    print("after, without recursion:", *after_both(root))
+
+    deep = None
+    for value in range(10_000):
+        deep = Node(value, deep)  # one long line to the left
+    print("10000 levels deep:", len(after_both(deep)), "nodes, and no crash")
 ```
 
 </div>
@@ -582,7 +801,7 @@ fn by_level(root: &Tree) -> Vec<Vec<i32>> {
 
 /// One value at a time, without recursion. You may stop whenever you like.
 struct InOrder<'a> {
-    waiting: Vec<&'a Node>, // their left side is done, they themselves are not
+    waiting: Vec<&'a Node>, // we are still in the left side of all of these
     next: Option<&'a Node>,
 }
 
@@ -605,6 +824,23 @@ fn in_order(root: &Tree) -> InOrder<'_> {
         waiting: Vec::new(),
         next: root.as_deref(),
     }
+}
+
+/// Post-order without recursion. Each node is taken from the stack twice.
+fn after_both(root: &Tree) -> Vec<i32> {
+    let mut out = Vec::new();
+    let mut waiting = vec![(root, false)]; // a node, and whether this is its second visit
+    while let Some((tree, second)) = waiting.pop() {
+        let Some(node) = tree else { continue };
+        if second {
+            out.push(node.value); // both sides are finished
+        } else {
+            waiting.push((tree, true)); // come back to it later
+            waiting.push((&node.right, false));
+            waiting.push((&node.left, false)); // on top, so it comes first
+        }
+    }
+    out
 }
 
 fn tree(value: i32, left: Tree, right: Tree) -> Tree {
@@ -641,6 +877,14 @@ fn main() {
     let mut out = Vec::new();
     walk(&root, Order::Between, &mut out);
     assert!(in_order(&root).eq(out.iter().copied()) && out.is_sorted());
+    println!("after, without recursion: {}", show(&after_both(&root)));
+
+    let mut deep = None;
+    for value in 0..10_000 {
+        deep = tree(value, deep, None); // one long line to the left
+    }
+    let nodes = after_both(&deep).len();
+    println!("10000 levels deep: {nodes} nodes, and no crash");
 }
 ```
 
@@ -680,7 +924,6 @@ func walk(node *Node, order string, out *[]int) {
 	}
 }
 
-
 func byLevel(root *Node) (levels [][]int) {
 	waiting := []*Node{root}
 	for len(waiting) > 0 {
@@ -700,11 +943,10 @@ func byLevel(root *Node) (levels [][]int) {
 	return levels
 }
 
-
 // inOrder gives one value at a time, without recursion. You may stop whenever you like.
 func inOrder(root *Node) iter.Seq[int] {
 	return func(yield func(int) bool) {
-		var waiting []*Node // their left side is done, they themselves are not
+		var waiting []*Node // we are still in the left side of all of these
 		for node := root; node != nil || len(waiting) > 0; {
 			for ; node != nil; node = node.left { // as far to the left as possible
 				waiting = append(waiting, node)
@@ -719,6 +961,26 @@ func inOrder(root *Node) iter.Seq[int] {
 	}
 }
 
+// afterBoth is post-order without recursion. Each node is taken from the stack twice.
+func afterBoth(root *Node) (out []int) {
+	type visit struct {
+		node   *Node
+		second bool
+	}
+	waiting := []visit{{root, false}}
+	for len(waiting) > 0 {
+		v := waiting[len(waiting)-1]
+		waiting = waiting[:len(waiting)-1]
+		switch {
+		case v.node == nil: // a gap
+		case v.second: // both sides are finished
+			out = append(out, v.node.value)
+		default: // come back to it later. The left side is on top, so it comes first
+			waiting = append(waiting, visit{v.node, true}, visit{v.node.right, false}, visit{v.node.left, false})
+		}
+	}
+	return out
+}
 
 func show(values []int) string { return strings.Trim(fmt.Sprint(values), "[]") }
 
@@ -746,6 +1008,13 @@ func main() {
 	if !slices.Equal(slices.Collect(inOrder(root)), out) || !slices.IsSorted(out) {
 		panic("wrong")
 	}
+	fmt.Println("after, without recursion:", show(afterBoth(root)))
+
+	var deep *Node
+	for value := range 10_000 {
+		deep = &Node{value, deep, nil} // one long line to the left
+	}
+	fmt.Println("10000 levels deep:", len(afterBoth(deep)), "nodes, and no crash")
 }
 ```
 
@@ -770,9 +1039,8 @@ None of them has a general tree for your own data. But the walks are everywhere.
 
 *Folders contain files and further folders. Show each folder with its total size, the largest first.*
 
-This needs both orders. The size of a folder is known only when all folders in it have been measured, so measuring goes **after**. In the list, a folder should stand above its contents, so showing goes **before**. Furthermore, a folder can have any number of children, and not only two. The walk stays the same, with a loop instead of *left* and *right*.
+This needs both orders. The size of a folder is known only when all folders in it have been measured, so measuring goes **after**. In the list, a folder should stand above its contents, so showing goes **before**. Each folder keeps its result, so that the second walk can use it. Furthermore, a folder can have any number of children, and not only two. The walk stays the same, with a loop instead of *left* and *right*.
 
-{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -785,93 +1053,75 @@ class Folder:
     name: str
     files: int  # megabytes directly in it
     inside: list["Folder"] = field(default_factory=list)
+    total: int = 0  # with everything inside. Filled in by measure
 
 
-def measure(folder: Folder, sizes: dict[str, int]) -> int:
+def measure(folder: Folder) -> int:
     """After: a folder can only be measured when everything inside is."""
-    sizes[folder.name] = folder.files + sum(measure(child, sizes) for child in folder.inside)
-    return sizes[folder.name]
+    folder.total = folder.files + sum(measure(child) for child in folder.inside)
+    return folder.total
 
 
-def show(folder: Folder, sizes: dict[str, int], depth: int = 0) -> None:
+def show(folder: Folder, depth: int = 0) -> None:
     """Before: a folder stands above what is inside."""
-    print(f"{'  ' * depth}{folder.name}: {sizes[folder.name]} MB")
-    for child in sorted(folder.inside, key=lambda child: -sizes[child.name]):
-        show(child, sizes, depth + 1)
+    print(f"{'  ' * depth}{folder.name}: {folder.total} MB")
+    for child in sorted(folder.inside, key=lambda child: -child.total):
+        show(child, depth + 1)
 
 
 if __name__ == "__main__":
-    photos = Folder("photos", 120, [Folder("summer", 900), Folder("raw", 2400)])
-    home = Folder("home", 5, [Folder("letters", 40), photos, Folder("music", 700, [Folder("live", 350)])])
-    sizes: dict[str, int] = {}
-    measure(home, sizes)
-    show(home, sizes)
+    photos = Folder("photos", 120, [Folder("old", 900), Folder("raw", 2400)])
+    music = Folder("music", 700, [Folder("old", 350)])
+    home = Folder("home", 5, [Folder("letters", 40), photos, music])
+    measure(home)
+    show(home)
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::cmp::Reverse;
-use std::collections::HashMap;
-
 struct Folder {
     name: &'static str,
     files: u32, // megabytes directly in it
     inside: Vec<Folder>,
+    total: u32, // with everything inside. Filled in by measure
 }
 
-type Sizes = HashMap<&'static str, u32>;
-
 /// After: a folder can only be measured when everything inside is.
-fn measure(folder: &Folder, sizes: &mut Sizes) -> u32 {
-    let inside: u32 = folder
-        .inside
-        .iter()
-        .map(|child| measure(child, sizes))
-        .sum();
-    sizes.insert(folder.name, folder.files + inside);
-    folder.files + inside
+fn measure(folder: &mut Folder) -> u32 {
+    folder.total = folder.files + folder.inside.iter_mut().map(measure).sum::<u32>();
+    folder.total
 }
 
 /// Before: a folder stands above what is inside.
-fn show(folder: &Folder, sizes: &Sizes, depth: usize) {
-    println!(
-        "{}{}: {} MB",
-        "  ".repeat(depth),
-        folder.name,
-        sizes[folder.name]
-    );
-    let mut inside: Vec<&Folder> = folder.inside.iter().collect();
-    inside.sort_by_key(|child| Reverse(sizes[child.name]));
-    for child in inside {
-        show(child, sizes, depth + 1);
+fn show(folder: &Folder, depth: usize) {
+    println!("{}{}: {} MB", "  ".repeat(depth), folder.name, folder.total);
+    let mut children: Vec<&Folder> = folder.inside.iter().collect();
+    children.sort_by_key(|child| std::cmp::Reverse(child.total));
+    for child in children {
+        show(child, depth + 1);
     }
 }
 
 fn folder(name: &'static str, files: u32, inside: Vec<Folder>) -> Folder {
+    let total = 0;
     Folder {
         name,
         files,
         inside,
+        total,
     }
 }
 
 fn main() {
-    let photos = folder(
-        "photos",
-        120,
-        vec![folder("summer", 900, vec![]), folder("raw", 2400, vec![])],
-    );
-    let music = folder("music", 700, vec![folder("live", 350, vec![])]);
-    let home = folder(
-        "home",
-        5,
-        vec![folder("letters", 40, vec![]), photos, music],
-    );
-    let mut sizes = Sizes::new();
-    measure(&home, &mut sizes);
-    show(&home, &sizes, 0);
+    let old = folder("old", 900, vec![]);
+    let photos = folder("photos", 120, vec![old, folder("raw", 2400, vec![])]);
+    let music = folder("music", 700, vec![folder("old", 350, vec![])]);
+    let letters = folder("letters", 40, vec![]);
+    let mut home = folder("home", 5, vec![letters, photos, music]);
+    measure(&mut home);
+    show(&home, 0);
 }
 ```
 
@@ -891,51 +1141,55 @@ import (
 type Folder struct {
 	name   string
 	files  int // megabytes directly in it
-	inside []Folder
+	inside []*Folder
+	total  int // with everything inside. Filled in by measure
 }
 
 // measure works after: a folder can only be measured when everything inside is.
-func measure(folder Folder, sizes map[string]int) int {
-	size := folder.files
+func measure(folder *Folder) int {
+	folder.total = folder.files
 	for _, child := range folder.inside {
-		size += measure(child, sizes)
+		folder.total += measure(child)
 	}
-	sizes[folder.name] = size
-	return size
+	return folder.total
 }
 
 // show works before: a folder stands above what is inside.
-func show(folder Folder, sizes map[string]int, depth int) {
-	fmt.Printf("%s%s: %d MB\n", strings.Repeat("  ", depth), folder.name, sizes[folder.name])
-	slices.SortFunc(folder.inside, func(a, b Folder) int { return cmp.Compare(sizes[b.name], sizes[a.name]) })
+func show(folder *Folder, depth int) {
+	fmt.Printf("%s%s: %d MB\n", strings.Repeat("  ", depth), folder.name, folder.total)
+	slices.SortFunc(folder.inside, func(a, b *Folder) int { return cmp.Compare(b.total, a.total) })
 	for _, child := range folder.inside {
-		show(child, sizes, depth+1)
+		show(child, depth+1)
 	}
 }
 
+func folder(name string, files int, inside ...*Folder) *Folder {
+	return &Folder{name: name, files: files, inside: inside}
+}
+
 func main() {
-	photos := Folder{"photos", 120, []Folder{{"summer", 900, nil}, {"raw", 2400, nil}}}
-	music := Folder{"music", 700, []Folder{{"live", 350, nil}}}
-	home := Folder{"home", 5, []Folder{{"letters", 40, nil}, photos, music}}
-	sizes := map[string]int{}
-	measure(home, sizes)
-	show(home, sizes, 0)
+	photos := folder("photos", 120, folder("old", 900), folder("raw", 2400))
+	music := folder("music", 700, folder("old", 350))
+	home := folder("home", 5, folder("letters", 40), photos, music)
+	measure(home)
+	show(home, 0)
 }
 ```
 
 </div>
 </div>
-{% endraw %}
 
 ```text
 home: 4515 MB
   photos: 3420 MB
     raw: 2400 MB
-    summer: 900 MB
+    old: 900 MB
   music: 1050 MB
-    live: 350 MB
+    old: 350 MB
   letters: 40 MB
 ```
+
+Two folders are called `old` here. A table with the sizes by *name* would mix them up. That is why each folder stores its own total.
 
 Could you do everything in one walk? Not while printing. When you arrive at `home`, its size is not known yet.
 
@@ -1161,19 +1415,19 @@ func main() {
 
 ## Practice
 
-1. **How many leaves?** Count the nodes without children.
-2. **From the right.** What do you see if you stand to the right of the tree and look at it? One node per level.
+1. **Before both, without recursion.** Pre-order with a stack of your own. You do not need any marks.
+2. **In zigzag.** Level by level, but every second level from right to left.
 3. **The k-th smallest value** of a search tree, without looking at all.
 4. **The same in the mirror?** Is the left side the mirror image of the right side?
-5. **Two orders, one tree.** Build the tree from its pre-order and its in-order. All values are different.
-6. **The longest way.** Between which two nodes is the distance the largest? The way does not have to go through the root.
+5. **Who is next?** Each node also knows its parent. You are standing at a node of a search tree. Find the one with the next larger value, without starting at the root.
+6. **The same content?** Two search trees look different. Do they contain the same values? Stop at the first difference.
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> After: a leaf is 1, a gap is 0, everything else is the sum of both sides.</p>
-<p><strong>2.</strong> Level by level, and the last one of each.</p>
+<p><strong>1.</strong> Take a node, give it out, and put in its children. Which one has to be put in first, so that the left one comes out first?</p>
+<p><strong>2.</strong> Collect each level as before, and turn round every second one.</p>
 <p><strong>3.</strong> Build 3, and stop after k values.</p>
 <p><strong>4.</strong> Walk with two nodes at once. The left one of the one belongs to the right one of the other.</p>
-<p><strong>5.</strong> The first one in pre-order is the root. In the in-order, it separates left and right. A map from value to position makes it fast.</p>
-<p><strong>6.</strong> After: each node reports its height. At each node, the longest way through it is the height on the left plus the height on the right. Keep the largest.</p>
+<p><strong>5.</strong> If there is a right side: one step to the right, and then to the left as far as possible. If not, go up until you come from a left side.</p>
+<p><strong>6.</strong> Build 3 for both trees, and ask each of them for one value in turn. Do not forget that one of them may end earlier.</p>
 </details>
