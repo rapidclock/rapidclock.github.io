@@ -100,9 +100,40 @@ SURVEY_SECTIONS = [
     ("Check yourself", r"^## Check yourself\b"),
 ]
 
-# Folders whose pages default to the concept kind.
+# Networking pages: an idea, then the real thing on a machine, then how it
+# fails.
+NETWORK_SECTIONS = [
+    ("The problem", r"^## The problem\b"),
+    ("Building the idea", r"^## Building the idea\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
+    ("Try it yourself", r"^## Try it yourself\b"),
+    ("See it for real", r"^## See it for real\b"),
+    ("Build it by hand", r"^## Build it by hand\b"),
+    ("In code", r"^## In code\b"),
+    ("When it breaks", r"^## When it breaks\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Pages about one command-line tool. The options live in _data/nettools/.
+TOOL_SECTIONS = [
+    ("What it is for", r"^## What it is for\b"),
+    ("Your first run", r"^## Your first run\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
+    ("Practise", r"^## Practise\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Diagnosis pages: a symptom, and the way through it.
+PLAYBOOK_SECTIONS = [
+    ("The situation", r"^## The situation\b"),
+    ("The way through", r"^## The way through\b"),
+    ("Practise", r"^## Practise\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+]
+
+# Folders whose pages default to a kind of their own.
 CONCEPT_ROOTS = ("distributed-systems", "ai")
-KINDS = ("topic", "guide", "library", "concept", "survey", "list")
+KINDS = ("topic", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
 MAIN_GUARD = 'if __name__ == "__main__":'
 
 
@@ -114,6 +145,8 @@ def page_kind(path: Path, fm: dict[str, object] | None = None) -> str | None:
         return str(fm["kind"])
     if parts[0] in CONCEPT_ROOTS:
         return "concept"
+    if parts[0] == "networking":
+        return "network"
     if parts[0] in TOPIC_ROOTS:
         return "topic"
     if parts[0] == "languages":
@@ -420,7 +453,7 @@ def check_glossaries(pages, errors: list[str], warnings: list[str]) -> None:
         # that are not glossary terms, so an author sees new terms.
         hints = 0
         for url, (p, text, fm) in pages.items():
-            if not url.startswith(f"/{track}/") or page_kind(p, fm) != "concept":
+            if not url.startswith(f"/{track}/") or page_kind(p, fm) not in ("concept", "network", "tool", "playbook"):
                 continue
             body = text.split("\n---\n", 1)[-1]
             for sec in ("Building the idea", "Build it by hand"):
@@ -545,8 +578,16 @@ def main() -> int:
             if not fm.get("as_of"):
                 errors.append(f"{rel}: survey pages need as_of in front matter")
             continue
-        if kind == "concept":
-            check_sections(rel, body_no_code, CONCEPT_SECTIONS, errors)
+        if kind == "tool":
+            check_sections(rel, body_no_code, TOOL_SECTIONS, errors)
+            if not (ROOT / "_data" / "nettools" / f"{fm.get('tool')}.yml").exists():
+                errors.append(f"{rel}: tool pages name their data file in front matter (tool: ping reads _data/nettools/ping.yml)")
+            continue
+        if kind == "playbook":
+            check_sections(rel, body_no_code, PLAYBOOK_SECTIONS, errors)
+            continue
+        if kind in ("concept", "network"):
+            check_sections(rel, body_no_code, CONCEPT_SECTIONS if kind == "concept" else NETWORK_SECTIONS, errors)
             if "include viz.html" not in text:
                 errors.append(f"{rel}: concept pages need an interactive visual ({{% include viz.html ... %}})")
             for lang in ("pseudocode", "python"):

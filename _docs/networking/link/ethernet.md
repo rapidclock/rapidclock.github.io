@@ -1,0 +1,348 @@
+---
+title: "Ethernet Frames"
+description: The 14 bytes in front of everything you send, and the 4 at the end that catch damage. Read a hardware address, know what broadcast and MTU mean, and check a frame the way a card does.
+level: Beginner
+time: 20 min
+prereqs:
+  - /networking/link/cables-and-cards/
+next:
+  - /networking/link/switching/
+papers:
+  - metcalfe-1976
+---
+
+## The problem
+
+You can now send bits down a cable. Send them to whom?
+
+A cable, or a switch full of cables, connects many devices. If the laptop puts bits on it, the desk, the phone and the router may all be able to hear them. And the bits run together: `...0110100111010...` has no beginning and no end. **What is the least you must add to raw bits so that the right device can pick them up, know where they start, and know that they are not damaged?**
+
+Ethernet's answer from 1980 is so small that it is still in use at 10,000 times the speed.
+
+## Building the idea
+
+### Step 1: A start, and an end
+
+Before each frame the card sends eight bytes of a fixed pattern, `10101010...`, ending in `11`. This is the **preamble**. It tells every listener: something is coming, set your clock by it. After the frame there is silence for the length of twelve bytes.
+
+You never see either of them in a recording, because the card removes them. But they take time on the cable: 20 bytes per frame.
+
+### Step 2: An address for every card
+
+Every network card has a **MAC address**, six bytes written in hexadecimal, such as `3c:22:fb:00:00:01`. It is burnt in at the factory. The first three bytes belong to the maker, who numbers the rest, so no two cards in the world should have the same.
+
+It says nothing about where the card is. An IP address is like a postal address, and changes when you move. A MAC address is like a serial number.
+
+Two bits in the first byte have a special meaning, and they are worth knowing:
+
+- The lowest bit: **1 means a group** of devices, 0 means one card.
+- The next bit: **1 means that somebody made this address up**, 0 means the factory. In the practice network every address starts with `02`, which is binary `00000010`: one card, made up.
+
+Phones and laptops now invent a new address for every Wi-Fi network they join, so that shops cannot recognise them. If you see an address whose second digit is 2, 6, a or e, it is one of those, a virtual machine or a container.
+
+### Step 3: The frame
+
+Put it together, and this is all there is:
+
+```text
+ 6 bytes         6 bytes       2      46 to 1500 bytes                    4
+[destination   ][source      ][type ][ the packet                       ][check ]
+```
+
+The destination comes first for a reason. The card can decide after six bytes that this is not for it. The **type** says what is inside: `0800` IPv4, `86dd` IPv6, `0806` ARP.
+
+If the contents are shorter than 46 bytes, zeros are added. No frame is shorter than 64 bytes.
+
+### Step 4: Broadcast
+
+One address is reserved: `ff:ff:ff:ff:ff:ff`, all bits set. It means **everybody on this network**, and every card accepts it. This is a **broadcast**. It is how you ask a question when you do not know who has the answer: "who has the address 192.168.10.30?", "is there a DHCP server here?"
+
+It has a price. Every device has to stop and look at every broadcast. With a hundred devices nobody notices. With ten thousand it hurts. And it sets a border: broadcasts pass through switches and stop at routers. All the devices that hear each other's broadcasts are a **broadcast domain**, and when people say "the local network" or "this subnet", this is what they mean.
+
+### Step 5: The biggest frame
+
+The contents may be up to 1,500 bytes. This limit is called the **MTU**, maximum transmission unit. It was chosen in the 1970s, when memory was expensive, and it stayed, because every device on a network has to agree on it.
+
+Inside a data centre, people often raise it to 9,000, called **jumbo frames**, to save work per byte. It has to be set on every card and every switch of that network. If one is forgotten, small packets pass and large ones disappear without a message, and that is a miserable fault to find. The page on [the IP packet](/networking/ip/the-ip-packet/) returns to it.
+
+### Step 6: Catching damage
+
+Interference can turn a 0 into a 1. How would the receiver know?
+
+The simplest idea is to add up all the bytes and send the sum along. It fails easily: if one byte goes up by one and another goes down by one, the sum is the same. Ethernet uses something stronger, the **CRC**, cyclic redundancy check. It treats the whole frame as one long binary number, divides it by a fixed number, and sends the remainder: four bytes at the end. The receiver divides again and compares.
+
+The arithmetic is chosen so that a change of any one bit, any two bits, or any run of up to 32 bits in a row always gives a different remainder. The program on this page flips each of the 512 bits of a frame, one after another, and all 512 are caught.
+
+And what does the card do with a damaged frame? **It throws it away and tells nobody.** There is no "please repeat" in Ethernet. It adds one to a counter, and the sender finds out only because no answer comes. Repairing is TCP's job.
+
+## What people get wrong
+
+- **"A MAC address identifies a computer."** It identifies a card. A laptop has several, and can change them with one command.
+- **"I can find out the MAC address of a website's server."** Only of devices on your own network. Beyond the router, frames are rebuilt.
+- **"Broadcasts go everywhere."** They stop at the first router.
+- **"A CRC protects against attackers."** It protects against accidents. Anyone who changes a frame can calculate a new CRC.
+- **"The checksum error shows up in the program."** The frame is gone before the kernel sees it. The program notices a delay at most.
+
+## Try it yourself
+
+These bytes were recorded in the practice network. The laptop asks who has the address 192.168.10.30.
+
+{% include viz.html type="packet-bytes" packet="arp" title="A broadcast, byte by byte" %}
+
+1. The first six bytes are all `ff`. That is the broadcast address.
+2. Click the next six. This is the laptop's own address, so that the answer can find its way back.
+3. Click the type, `08 06`, and then switch to a **ping request**. The type becomes `08 00`, and the first six bytes are now the address of one card.
+4. Look for the check value at the end. It is not there. The card removes it, like the preamble, before the kernel or tcpdump can see it.
+
+## See it for real
+
+What is my card's address?
+
+```text
+laptop$ ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+eth0@if46        UP             02:00:00:00:10:20 <BROADCAST,MULTICAST,UP,LOWER_UP>
+```
+
+`lo` is not a card, so its address is all zeros. `eth0` has a made-up address, and `<BROADCAST,...,UP,LOWER_UP>` says that it can broadcast, is turned on, and has a signal.
+
+Now ask the network a question and watch the question and the answer. `-e` shows the Ethernet header.
+
+```text
+laptop$ tcpdump -n -e -i eth0 arp
+02:00:00:00:10:20 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 192.168.10.30 tell 192.168.10.20, length 28
+02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype ARP (0x0806), length 42: Reply 192.168.10.30 is-at 02:00:00:00:10:30, length 28
+```
+
+The question goes to everyone. The answer goes to one card only. The length is 42, although a frame has to be 64 with its check value: the recording was made on the sender, before the card added the padding.
+
+## Build it by hand
+
+You will build frames with a real check value and a card that accepts or drops them. It takes about 60 lines, and the CRC is the same one that Ethernet, zip files and PNG images use.
+
+### Build 1: The check value
+
+```python
+def crc32(data: bytes) -> int:
+    crc = 0xFFFFFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+    return crc ^ 0xFFFFFFFF
+```
+
+This is the long division, one bit at a time. `^` is subtraction without borrowing, which is all the arithmetic the method needs. `0xEDB88320` is Ethernet's fixed divisor. A card does the same in hardware while the bits stream past.
+
+### Build 2: A frame
+
+```python
+def mac(text: str) -> bytes:
+    return bytes.fromhex(text.replace(":", ""))
+
+
+def frame(dst: str, src: str, kind: int, payload: bytes) -> bytes:
+    body = mac(dst) + mac(src) + kind.to_bytes(2, "big") + payload
+    body += b"\0" * (60 - len(body))          # a frame is never shorter than 64 bytes
+    return body + crc32(body).to_bytes(4, "little")
+```
+
+Destination, source, type, contents, zeros up to the minimum, check.
+
+### Build 3: A card
+
+```python
+class CardFilter:
+    def __init__(self, address: str) -> None:
+        self.address = mac(address)
+        self.counts = {"accepted": 0, "not for me": 0, "damaged": 0}
+
+    def receive(self, data: bytes) -> bytes | None:
+        body, check = data[:-4], int.from_bytes(data[-4:], "little")
+        if crc32(body) != check:
+            verdict = "damaged"
+        elif body[:6] == self.address or body[0] & 1:     # me, or a group
+            verdict = "accepted"
+        else:
+            verdict = "not for me"
+        self.counts[verdict] += 1
+        return body[14:] if verdict == "accepted" else None
+```
+
+Three questions in the right order: is it damaged, is it mine, is it for a group? `body[0] & 1` is the group bit from Step 2, and it covers the broadcast address without a special case.
+
+### Build 4: Damage it
+
+```python
+def flip(data: bytes, bit: int) -> bytes:
+    out = bytearray(data)
+    out[bit // 8] ^= 1 << (bit % 8)
+    return bytes(out)
+assert crc32(b"123456789") == 0xCBF43926 == zlib.crc32(b"123456789")
+desk = CardFilter("02:00:00:00:10:30")
+good = frame("02:00:00:00:10:30", "02:00:00:00:10:20", 0x0800, b"hello, desk")
+print(f"frame of {len(good)} bytes, check value {good[-4:].hex()}")
+
+desk.receive(good)
+desk.receive(frame("ff:ff:ff:ff:ff:ff", "02:00:00:00:10:20", 0x0806, b"who has ...?"))
+desk.receive(frame("02:00:00:00:10:01", "02:00:00:00:10:20", 0x0800, b"for the router"))
+print("after three good frames:", desk.counts)
+
+for bit in range(len(good) * 8):
+    desk.receive(flip(good, bit))
+print("after 512 with one flipped bit each:", desk.counts)
+
+print("\nyour card's address and its two special bits")
+for text in ("02:00:00:00:10:20", "3c:22:fb:00:00:01", "ff:ff:ff:ff:ff:ff", "33:33:00:00:00:01"):
+    first = mac(text)[0]
+    print(f"  {text}  first byte {first:08b}  {'group' if first & 1 else 'one card':8}  {'made up' if first & 2 else 'from the factory'}")
+```
+
+### Check it
+
+```text
+frame of 64 bytes, check value a246851d
+after three good frames: {'accepted': 2, 'not for me': 1, 'damaged': 0}
+after 512 with one flipped bit each: {'accepted': 2, 'not for me': 1, 'damaged': 512}
+
+your card's address and its two special bits
+  02:00:00:00:10:20  first byte 00000010  one card  made up
+  3c:22:fb:00:00:01  first byte 00111100  one card  from the factory
+  ff:ff:ff:ff:ff:ff  first byte 11111111  group     made up
+  33:33:00:00:00:01  first byte 00110011  group     made up
+```
+
+- The assertion at the top compares our function with the known answer for `123456789` and with Python's own `zlib`.
+- The broadcast was accepted, the frame for the router was not, and every damaged frame was caught.
+- **Break it on purpose:** replace `crc32(body)` with `sum(body)` in both places. Single flipped bits are still caught. Now flip two: bit 0 of one byte that has it set, and bit 0 of one that has not. The sum is the same, and the damage gets through.
+
+### Take it further
+
+1. Flip a run of 40 bits in random patterns, a million times, and count how many get past the CRC. Probably none: about one in four billion would.
+2. Write a "promiscuous" switch for `CardFilter` that accepts everything. That is what tcpdump turns on.
+3. Look up the first three bytes of your own card's address in the IEEE's public list of makers.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+send(dst, contents):
+  body  = dst + my address + type + contents, padded to 60 bytes
+  check = remainder of body divided by a fixed number
+  put preamble, body, check on the cable; then stay silent for 12 bytes
+
+receive(frame):
+  if the remainder does not match: count an error, drop it
+  if dst is me, or the group bit is set: hand the contents up, by type
+  otherwise: drop it
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import zlib
+
+
+def crc32(data: bytes) -> int:
+    crc = 0xFFFFFFFF
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ (0xEDB88320 if crc & 1 else 0)
+    return crc ^ 0xFFFFFFFF
+
+
+def mac(text: str) -> bytes:
+    return bytes.fromhex(text.replace(":", ""))
+
+
+def frame(dst: str, src: str, kind: int, payload: bytes) -> bytes:
+    body = mac(dst) + mac(src) + kind.to_bytes(2, "big") + payload
+    body += b"\0" * (60 - len(body))          # a frame is never shorter than 64 bytes
+    return body + crc32(body).to_bytes(4, "little")
+
+
+class CardFilter:
+    def __init__(self, address: str) -> None:
+        self.address = mac(address)
+        self.counts = {"accepted": 0, "not for me": 0, "damaged": 0}
+
+    def receive(self, data: bytes) -> bytes | None:
+        body, check = data[:-4], int.from_bytes(data[-4:], "little")
+        if crc32(body) != check:
+            verdict = "damaged"
+        elif body[:6] == self.address or body[0] & 1:     # me, or a group
+            verdict = "accepted"
+        else:
+            verdict = "not for me"
+        self.counts[verdict] += 1
+        return body[14:] if verdict == "accepted" else None
+
+
+def flip(data: bytes, bit: int) -> bytes:
+    out = bytearray(data)
+    out[bit // 8] ^= 1 << (bit % 8)
+    return bytes(out)
+
+
+if __name__ == "__main__":
+    assert crc32(b"123456789") == 0xCBF43926 == zlib.crc32(b"123456789")
+    desk = CardFilter("02:00:00:00:10:30")
+    good = frame("02:00:00:00:10:30", "02:00:00:00:10:20", 0x0800, b"hello, desk")
+    print(f"frame of {len(good)} bytes, check value {good[-4:].hex()}")
+
+    desk.receive(good)
+    desk.receive(frame("ff:ff:ff:ff:ff:ff", "02:00:00:00:10:20", 0x0806, b"who has ...?"))
+    desk.receive(frame("02:00:00:00:10:01", "02:00:00:00:10:20", 0x0800, b"for the router"))
+    print("after three good frames:", desk.counts)
+
+    for bit in range(len(good) * 8):
+        desk.receive(flip(good, bit))
+    print("after 512 with one flipped bit each:", desk.counts)
+
+    print("\nyour card's address and its two special bits")
+    for text in ("02:00:00:00:10:20", "3c:22:fb:00:00:01", "ff:ff:ff:ff:ff:ff", "33:33:00:00:00:01"):
+        first = mac(text)[0]
+        print(f"  {text}  first byte {first:08b}  {'group' if first & 1 else 'one card':8}  {'made up' if first & 2 else 'from the factory'}")
+```
+
+</div>
+</div>
+
+## When it breaks
+
+| What you see | Likely cause | How to check |
+| --- | --- | --- |
+| Errors grow on one port | Cable, plug, transceiver | `ip -s -s link`, look at `crc` |
+| Two machines vanish and return in turn | The same MAC twice, often cloned virtual machines | [ARP](/networking/tools/arp/) on a third machine, look for one address with two IPs |
+| Small packets pass, large ones vanish | MTU differs somewhere | `ping -M do -s 1472`, then smaller |
+| Every machine is a little slow, all lights flicker | Too many broadcasts, or a loop | `tcpdump -n -e broadcast`, and [switching](/networking/link/switching/) |
+
+## The paper behind this
+
+{% include paper.html id="metcalfe-1976" %}
+
+## Check yourself
+
+<details class="check">
+<summary>A device on your network has the address 7a:31:c1:0b:9e:44. What can you say about it?</summary>
+<p>The second digit is a, so the first byte is 01111010. The lowest bit is 0: one card. The next is 1: the address was made up. It is probably a phone with a private Wi-Fi address, a virtual machine or a container, and a list of makers will not help you.</p>
+</details>
+
+<details class="check">
+<summary>Why does Ethernet put the destination first and the check value last?</summary>
+<p>The destination first, so that a card or a switch can start deciding after six bytes. The check last, because it covers all that comes before it, and the sender can calculate it while the bits go out.</p>
+</details>
+
+<details class="check">
+<summary>A frame is damaged on its way to a server. Who notices, and how does the data arrive in the end?</summary>
+<p>The server's card notices the wrong check value, drops the frame and counts an error. Nobody is told. The sender's TCP never gets an acknowledgement for that piece, and sends it again.</p>
+</details>
+
+<details class="check">
+<summary>You enable jumbo frames of 9,000 bytes on two servers, but not on the switch between them. Ping works, and logging in works. Copying a file hangs. Why?</summary>
+<p>Pings and logins are small, so they fit. The file is sent in frames of 9,000 bytes, which the switch drops as too long. A switch cannot send an error message, so both sides just wait. Every device on the network has to agree on the MTU.</p>
+</details>

@@ -1419,7 +1419,7 @@ saltzer-1984:
     It became the design principle of the internet, a simple network with the intelligence at the edges, and it applies at every level of a distributed system. It is the reason a message queue's delivery guarantee does not relieve your service of deduplicating, and the reason idempotency keys travel from the first client to the last database.
   read: |-
     All ten pages. The careful file transfer example in the opening sections is the whole argument, and the later examples show how far it reaches.
-  tracks: [distributed-systems]
+  tracks: [distributed-systems, networking]
 
 
 schneider-1990:
@@ -6020,3 +6020,302 @@ efron-morris-1977:
   read: |-
     Nine pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
   tracks: [ai]
+
+
+al-fares-2008:
+  title: "A Scalable, Commodity Data Center Network Architecture"
+  authors: "Al-Fares, Loukissas, Vahdat"
+  year: 2008
+  venue: "ACM SIGCOMM"
+  url: "https://doi.org/10.1145/1402958.1402967"
+  why: "Many cheap, identical switches in the right pattern beat a few huge ones. The shape described here is the one that data centres have today."
+  problem: |-
+    A data centre was built as a tree. The further up, the more traffic comes together, so the switches at the top had to be bigger and bigger. Those cost a fortune, and even the largest was not enough: two servers in different corners got only a fraction of the speed of their own network cards. Whoever distributed a big calculation over thousands of servers was held up by exactly that.
+  idea: |-
+    Take an old pattern from the telephone world, the **fat tree**, and build it from nothing but small, identical switches with k ports each. Half of the ports of each switch point down and half point up. So no floor of the tree is narrower than the one below, and there are many equal ways between any two servers. With 48-port switches this gives room for more than 27,000 servers, each at its full speed.
+
+    The price is that ordinary routing would choose one of the many ways and leave the others empty. The paper therefore spreads the traffic with two-stage lookup tables in the switches, and discusses how to handle single large flows and the enormous number of cables.
+  impact: |-
+    The large operators went in this direction, with leaf and spine switches and with ECMP to distribute the connections. The purchase of ever larger single devices was replaced by a question that you know from distributed systems: how do many small ones behave like a big one?
+  read: |-
+    The introduction with its cost comparison, and the drawing of the topology with k = 4. Follow one packet through it by hand. The routing details are of historical interest, since ECMP and BGP do this job today.
+  tracks: [networking]
+
+
+cardwell-2016:
+  title: "BBR: Congestion-Based Congestion Control"
+  authors: "Cardwell, Cheng, Gunn, Hassas Yeganeh, Jacobson"
+  year: 2016
+  venue: "ACM Queue"
+  url: "https://queue.acm.org/detail.cfm?id=3022184"
+  why: "Loss is a bad sign for a traffic jam. Measure the width and the length of the line instead, and send exactly as much as fits."
+  problem: |-
+    Since 1988, TCP has treated a lost packet as the sign of a full line. Two things have changed since then. Memory became cheap, so queues became huge, and a sender that waits for a loss fills them to the brim: that is bufferbloat. And fast long lines lose a packet now and then without being full, whereupon the sender brakes for no reason.
+  idea: |-
+    Two numbers describe a path completely: how much passes through the narrowest place per second, and how long a packet takes when nobody is in the queue. Multiplied, they give the amount that fits on the way. **With less, the line is idle. With more, a queue forms, and nothing gets faster.**
+
+    The trouble is that both can't be measured at the same time. To see the bandwidth you have to fill the line, and to see the pure travel time you have to empty it. So BBR takes turns. Most of the time it sends at the measured speed, tries a little more for a moment, and then a little less, so that the queue drains. Every few seconds it nearly stops for a short time, to measure the travel time anew.
+  impact: |-
+    Google used it between its data centres, for YouTube and for its web pages, and reported much higher throughput on long lines and clearly shorter round trips. It has been part of Linux since 2016. The first version could treat other connections unfairly and caused many losses in short queues, and later versions work on that.
+  read: |-
+    All of it. It is written for practitioners. The most important picture is the first one, with bandwidth and round-trip time above the amount on the way. If you understand where the optimum lies there and where loss-based methods work, you have understood the article.
+  tracks: [networking]
+
+
+cerf-1974:
+  title: "A Protocol for Packet Network Intercommunication"
+  authors: "Cerf, Kahn"
+  year: 1974
+  venue: "IEEE Transactions on Communications"
+  url: "https://doi.org/10.1109/TCOM.1974.1092259"
+  why: "The birth of the internet: how networks that have nothing in common can still carry one conversation."
+  tier: landmark
+  problem: |-
+    In the early 1970s there were several packet networks: one over telephone lines, one by radio, one by satellite. Each had its own addresses, its own packet size and its own idea of reliability. Connecting two of them meant translating one into the other, and with every new network this would have become more difficult.
+  idea: |-
+    Don't change the networks. Put a machine between them that belongs to both, a **gateway**, and today we say router. It takes a packet out of one network's wrapping and puts it into the next one's. For this to work, everybody has to agree on **one** common format inside, with an address that is valid everywhere: first the network, then the machine in it.
+
+    And do not ask the networks for reliability. They may lose packets, mix them up or cut them into pieces. The two computers at the ends put it all right again: they number the bytes, confirm what has arrived, repeat what is missing, and tell each other with a window how much they can take. It is all there already, in 1974, including port numbers, and pieces that are only put together at the destination.
+  impact: |-
+    This became TCP/IP. In the paper it is still one single protocol, and only later was it divided into IP, which finds the way, and TCP, which makes it reliable. This division made UDP possible. One thing the authors underestimated thoroughly: the address had room for 256 networks, and this seemed to them to be enough for the foreseeable future.
+  read: |-
+    Read the first half with a pencil, and write today's name next to each thing. You will need surprisingly few. Then look at what is missing: there is nothing about congestion and nothing about attackers. Both had to be learned the hard way.
+  tracks: [networking]
+
+
+clark-1988:
+  title: "The Design Philosophy of the DARPA Internet Protocols"
+  authors: "David D. Clark"
+  year: 1988
+  venue: "ACM SIGCOMM"
+  url: "https://doi.org/10.1145/52324.52336"
+  why: "The standards say how the internet works. This says why it was built like that, and what was given up for it."
+  tier: landmark
+  problem: |-
+    Fifteen years after the start, there were hundreds of pages on how the protocols work and hardly a line on the reasons. New people asked reasonable questions: why does the network not keep a list of connections? Why does it promise nothing? The answers were only in the heads of those who had been there.
+  idea: |-
+    The main goal was to connect networks that **already existed**. Below that comes a list, in order of importance. At the very top: communication must continue even if routers and networks fail. Then: several kinds of service, and many kinds of networks. Only further down come cost and ease of connecting. And at the very end stands accounting for who uses what.
+
+    From the first point follows nearly everything. If a conversation is to survive the death of a router, then no router may hold anything that the conversation needs. So the knowledge about it lives only in the two computers at the ends. Clark calls this **fate-sharing**: the state is lost only when the computer that it belongs to is lost as well, and then it doesn't matter any more. That is why routers have no memory, and that is why packets travel one by one.
+
+    The order explains the weaknesses, too. If it had been a commercial network, he writes, accounting would have been at the top, and the result would have looked different.
+  impact: |-
+    It is the text to which people return when they argue about whether something belongs in the network or at its edge. It also explains today's troubles: NAT and stateful firewalls break fate-sharing, because suddenly there is a box in the middle that knows something. If it restarts, all conversations are gone. And security does not appear on the list at all.
+  read: |-
+    It is short and has no formulas. Read the list of goals first and stop. Think about what you would build with it. Then read on, and compare.
+  tracks: [networking]
+
+
+donenfeld-2017:
+  title: "WireGuard: Next Generation Kernel Network Tunnel"
+  authors: "Jason A. Donenfeld"
+  year: 2017
+  venue: "NDSS"
+  url: "https://www.wireguard.com/papers/wireguard.pdf"
+  why: "A VPN that is small enough to be read in full. The key idea: a public key and a list of addresses are the whole configuration."
+  problem: |-
+    The established choices were IPsec, with a dozen settings that all have to match and code that hardly anybody understood as a whole, and OpenVPN, which runs as an ordinary program and has to carry each packet out of the kernel and back in. Setting up either was an afternoon's work, and one wrong setting could mean an insecure tunnel without anybody noticing.
+  idea: |-
+    Bind each partner's public key to the addresses that may come from it. The paper calls this **cryptokey routing**, and it is one table that is read in both directions. When sending, the destination address says which key to encrypt with. When receiving, the key says which sender's addresses are permitted. Encryption and firewall are therefore the same thing.
+
+    There is nothing to negotiate: one set of modern methods, no choice, no old versions. One round trip is enough to connect, and it renews itself. And the server never answers anybody who can't show a valid key. For a port scanner, it simply isn't there.
+
+    All this fits into fewer than 4,000 lines.
+  impact: |-
+    It was accepted into the Linux kernel in 2020 and is included in many VPN products today. Its strictness has a price: if one of the methods is ever broken, all partners have to be updated at once. And it leaves to others how keys are distributed and addresses assigned.
+  read: |-
+    The introduction and the section about cryptokey routing, with its small tables. If you have configured the tunnel on this page, you will recognise everything. The cryptographic part is for people who know that field.
+  tracks: [networking]
+
+
+eisenbud-2016:
+  title: "Maglev: A Fast and Reliable Software Network Load Balancer"
+  authors: "Eisenbud, Yi, Contavalli, Smith, Kononov, Mann-Hielscher, Cilingiroglu, Cheyney, Shang, Hosein"
+  year: 2016
+  venue: "USENIX NSDI"
+  url: "https://www.usenix.org/conference/nsdi16/technical-sessions/presentation/eisenbud"
+  why: "How Google replaced its load-balancing hardware with ordinary servers, and why a connection survives when one of them dies."
+  problem: |-
+    Load balancers used to be expensive devices, sold in pairs: one works, one waits. Such a pair has an upper limit, half of it does nothing, and if both fail, everything is gone. For a service with a billion users, that does not work.
+  idea: |-
+    Put many ordinary servers side by side, all with the same address. The router in front of them distributes the packets with ECMP. Each server decides by itself which backend a connection goes to, and remembers it.
+
+    Now the difficult part. If one of the balancers fails, the router distributes anew, and a running connection suddenly lands at a balancer that has never heard of it. It must choose **the same** backend, without having asked anybody. So each one calculates its choice with a special form of consistent hashing. All have the same list, so all reach the same result. It distributes very evenly, and if a backend fails, only few other connections move.
+
+    Memory and calculation together catch nearly everything: the memory helps if the list of backends changes, and the calculation helps if the balancers change.
+  impact: |-
+    According to the paper it had been in production since 2008, and one machine could fill a 10-gigabit line even with small packets. Several open projects with the same structure followed, and the hashing is found in the Linux kernel today.
+  read: |-
+    The overview with the way of a packet, and the section about consistent hashing with its short pseudocode. If you know [consistent hashing](/distributed-systems/scaling/consistent-hashing/), compare: here an even distribution is more important than moving as little as possible.
+  tracks: [networking]
+
+
+gao-2001:
+  title: "Stable Internet Routing Without Global Coordination"
+  authors: "Gao, Rexford"
+  year: 2001
+  venue: "IEEE/ACM Transactions on Networking"
+  url: "https://www.cs.princeton.edu/~jrex/papers/ton01-stable.pdf"
+  why: "Why the internet's routing calms down although everybody follows only their own interests: because money flows in a hierarchy."
+  problem: |-
+    With BGP, every network may choose its favourite routes by its own rules. It had been shown that this can go wrong: three networks whose wishes form a circle change their minds for ever, and never come to rest. And whether such a circle exists can't be checked, because nobody publishes their rules. Why, then, does the internet work?
+  idea: |-
+    Because the rules are not arbitrary. They follow contracts. There are customers, who pay, providers, who are paid, and peers, who exchange traffic for free. Everybody who acts in their own interest does the same things: **prefer routes through customers**, since these bring money, and do not carry traffic between two parties of whom neither pays.
+
+    The paper proves that this is enough. If each network gives priority to its customers' routes, and nobody is directly or indirectly their own provider's provider, then everything comes to rest, in any order and even after failures. Nobody has to reveal their rules or ask anybody.
+  impact: |-
+    These rules are known as the Gao-Rexford conditions, and are the basis for nearly every model of the internet. They also say what a route leak is: somebody passes on a route that, by these rules, should have stayed with them.
+  read: |-
+    The introduction and the part about the kinds of relationships. Draw a small internet with two providers, two peers and four customers, and test which ways are allowed. The proofs can be skipped.
+  tracks: [networking]
+
+
+gettys-2012:
+  title: "Bufferbloat: Dark Buffers in the Internet"
+  authors: "Gettys, Nichols"
+  year: 2012
+  venue: "Communications of the ACM"
+  url: "https://queue.acm.org/detail.cfm?id=2071893"
+  why: "Somebody wants to know why their own internet at home is so slow, and finds a mistake in nearly every device in the world."
+  problem: |-
+    A fast line, no losses, and still everything reacted as if through treacle as soon as somebody copied a file. The provider found no fault, and the usual explanation was "congestion". Gettys, an experienced engineer, measured at home and did not believe his own numbers.
+  idea: |-
+    A queue is supposed to catch short bursts. For this, it need not be long. But memory had become cheap, dropping packets was regarded as bad, and so manufacturers built in more and more: in the modem, in the router, in the Wi-Fi card, in the operating system. TCP waits for a loss before it slows down. With a queue of a second, the loss comes a second too late, and until then the queue is full. **It stays full**, and everybody waits in it.
+
+    The buffers are "dark" because nothing reports them. There is no counter for them and no error message. You only find them if you measure the delay while the line is loaded.
+  impact: |-
+    The article gave the thing its name and started a movement. Out of it came CoDel and *fq_codel*, methods that watch the waiting time instead of the length and drop early. They are now the default in many Linux systems and good home routers. In many other devices the fault still exists.
+  read: |-
+    All of it. It is a detective story, and it is an example of good fault-finding: a feeling, a measurement, a second place, a hypothesis, a proof. Afterwards measure your own line.
+  tracks: [networking]
+
+
+jacobson-1988:
+  title: "Congestion Avoidance and Control"
+  authors: "Van Jacobson, Michael J. Karels"
+  year: 1988
+  venue: "ACM SIGCOMM"
+  url: "https://ee.lbl.gov/papers/congavoid.pdf"
+  why: "The internet had collapsed. This paper explains why and gives the few lines of code that saved it, and that are still in every computer."
+  tier: landmark
+  problem: |-
+    In October 1986, the throughput between two buildings 400 yards apart fell from 32,000 bits per second to 40. That is not a typing error. There had been no failure. The line was full of packets that had been sent several times, because everybody's clock ran out too early, and everybody then sent even more. The more people repeated, the less got through.
+  idea: |-
+    One picture is enough: **conservation of packets**. If a connection is in balance, a new packet may only go in when an old one has come out. Like water in a pipe. The acknowledgements that come back are then the clock, all by themselves: they arrive just as fast as the narrowest place lets packets through.
+
+    Balance can fail in three ways, and for each there is a cure. You never reach it, so begin small and double: *slow start*. You repeat too early because you have misjudged the travel time, so measure not only the average but also how much it varies, and wait twice as long after each failure. Or the line changes, so take a loss as a sign that it is full: **halve at once, and then increase slowly**, by one packet per round trip.
+  impact: |-
+    It was in Berkeley Unix within months, and the collapse did not return. Slow start and halving are still at the core of nearly every version of TCP. The one assumption that did not last is that a loss always means congestion. Radio broke it, and huge queues broke it: see the other paper on this page.
+  read: |-
+    Read the first page twice. The two curves with and without slow start show more than any explanation. The appendix with the calculation of the timeout is short, and it is still in your kernel. The mathematics of the queue can be skipped.
+  tracks: [networking]
+
+
+langley-2017:
+  title: "The QUIC Transport Protocol: Design and Internet-Scale Deployment"
+  authors: "Langley and others"
+  year: 2017
+  venue: "ACM SIGCOMM"
+  url: "https://doi.org/10.1145/3098822.3098842"
+  why: "What it takes to replace TCP after forty years: not the better idea, but a way past all the boxes that only know the old one."
+  problem: |-
+    TCP could not be improved any more. It lives in the kernel, so each change takes years to reach everybody. And firewalls, NAT routers and other boxes on the way look into its header and throw away whatever they do not know. Together with TLS, it also needed two or three round trips before the first useful byte.
+  idea: |-
+    Build it anew, on UDP, in the program itself. Then an improvement comes with the next browser update. **Encrypt nearly everything**, even the numbers of the packets. This not only protects the content: a box that can't see anything can't get used to anything, and so it can't get in the way of the next change.
+
+    The connection and the encryption are set up together, in one round trip, or in none if you know each other already. Several streams run next to each other, and a loss only holds up its own.
+
+    The second half is about experience. Google was able to compare millions of real users with and without QUIC. The gain was largest where the line was bad, and a price was paid in computing time on the servers.
+  impact: |-
+    At the time of the paper it carried about 7% of the internet's traffic by the authors' estimate. The working group at the IETF redesigned it thoroughly, with TLS 1.3 inside, and this version became RFC 9000 in 2021. HTTP/3 is built on it.
+  read: |-
+    The introduction with its reasons, and the part about what they learned. There is one story in it about a firewall that blocked everything because of a single changed bit, and it explains the whole design. Details of the packets have changed since then: for those, take the RFC.
+  tracks: [networking]
+
+
+mccanne-1993:
+  title: "The BSD Packet Filter: A New Architecture for User-level Packet Capture"
+  authors: "McCanne, Jacobson"
+  year: 1993
+  venue: "USENIX Winter Conference"
+  url: "https://www.tcpdump.org/papers/bpf-usenix93.pdf"
+  why: "Where tcpdump's filter comes from: a tiny program that is checked, loaded into the kernel, and asked about each packet."
+  problem: |-
+    Whoever wanted to listen on a network had to have each packet copied from the kernel into the program, only to throw nearly all of them away there. On a busy cable the machine could not keep up, and lost exactly those packets that were being looked for. There were filters inside the kernel, but the best known of them worked like a pocket calculator with a stack, and this did not suit the processors of the time.
+  idea: |-
+    Filter **before** you copy. And build the filter as a small imaginary processor with two registers, whose instructions a real one can execute quickly. `tcpdump` translates `host 192.0.2.80 and port 80` into such a program. The kernel accepts it, checks that it always comes to an end, and runs it for each packet. Only what passes is copied, and many packets at a time.
+
+    The same comparison is never made twice: if the packet is not IP, all further questions are skipped.
+  impact: |-
+    The authors report a filter up to 20 times faster than the old one. It is used by `tcpdump` and Wireshark to this day, on every Unix. And the thought of loading a checked program into the kernel has grown into eBPF, which filters, distributes and observes in modern Linux.
+  read: |-
+    Read the comparison of the two filter models, and then run `tcpdump -d 'tcp port 80'`. This prints the program that the paper describes, and with the paper beside you, you can read it.
+  tracks: [networking]
+
+
+metcalfe-1976:
+  title: "Ethernet: Distributed Packet Switching for Local Computer Networks"
+  authors: "Metcalfe, Boggs"
+  year: 1976
+  venue: "Communications of the ACM"
+  url: "https://doi.org/10.1145/360248.360253"
+  why: "Everybody shares one cable, nobody is in charge, and it works. The rules of Wi-Fi come from here."
+  tier: landmark
+  problem: |-
+    An office full of small computers had to be connected, cheaply, and without a central device whose failure would stop everything. But if all are on one cable, who may speak, and when? A chairman would be exactly the centre that nobody wanted.
+  idea: |-
+    Behave like polite people at a table. Listen first, and don't interrupt. If two start at the same moment nevertheless, both notice it, because they listen while they are speaking. Both stop, and each waits for a **random** time. If it happens again, the range for the dice doubles. So the more people want to speak, the more they hold back, without anybody counting them.
+
+    The cable is quite passive. It does nothing at all, so it can't break in a complicated way. If a station fails, nobody notices. And nothing is promised: a damaged packet disappears, and the layer above has to deal with it.
+
+    The authors calculate how well this works. For large packets the cable is used very well even if a hundred stations want to talk. Only for tiny packets is a lot of time lost to collisions.
+  impact: |-
+    The name stayed, the format of the frame almost stayed, and nearly everything else has been replaced. With switches there is no shared cable any more, and so there are no collisions. But in the air it is all still true: Wi-Fi also listens first, rolls dice and doubles. It just can't hear collisions, so it has to wait for a confirmation.
+  read: |-
+    The first half, for the reasons. The style is unusually clear. Compare the drawing of the frame with the one on this page. In the part about performance, look only at the table with the efficiency for different packet sizes.
+  tracks: [networking]
+
+
+mockapetris-1988:
+  title: "Development of the Domain Name System"
+  authors: "Mockapetris, Dunlap"
+  year: 1988
+  venue: "ACM SIGCOMM"
+  url: "https://doi.org/10.1145/52324.52338"
+  why: "The people who built DNS look back after five years: what worked, what surprised them, and what they would do differently."
+  problem: |-
+    All names of the internet were in one file, HOSTS.TXT. One office maintained it, and every computer fetched it again and again. With each new machine the file became longer *and* more people fetched it. Around 1982 it was clear that this would not last. And no single office could or wanted to decide about the names of all the others.
+  idea: |-
+    Divide the names into a tree, and give each branch to somebody. Whoever has a branch can divide it further without asking. This solves the technical and the political problem at the same time.
+
+    Two further decisions made it quick. Answers may be **remembered**, for as long as their owner says. And a question is a single small packet without a connection, because setting up a connection would cost more than the question itself.
+
+    The most honest part comes afterwards. People did not understand the time limits, and set them badly. Many questions were for names that did not exist, because of typing errors and programs that tried things out, so "no" has to be remembered too. And administrators did not follow the documentation. They copied whatever example they found, with its mistakes.
+  impact: |-
+    The design has survived a growth that nobody could have imagined, almost unchanged. What was missing was security: an answer can't prove that it is genuine. DNSSEC was supposed to add that later, and it is still not everywhere.
+  read: |-
+    All of it, and especially the parts about surprises and shortcomings. There are few papers in which the inventors themselves write what did not go well. A good exercise: which of the mistakes have you already seen yourself?
+  tracks: [networking]
+
+
+perlman-1985:
+  title: "An Algorithm for Distributed Computation of a Spanning Tree in an Extended LAN"
+  authors: "Radia Perlman"
+  year: 1985
+  venue: "ACM SIGCOMM (Data Communications Symposium)"
+  url: "https://doi.org/10.1145/318951.319004"
+  why: "How boxes that know nothing about each other agree on a network without circles. It begins with a poem."
+  tier: landmark
+  problem: |-
+    Switches, then called bridges, connect cables to one large network, and nobody has to configure anything. But a frame has no TTL. If there is a circle anywhere, it runs round for ever and multiplies. "Then just don't build circles" is not an answer: people make mistakes, and a second way is exactly what you want in case a cable breaks.
+  idea: |-
+    Build in as many cables as you like, and let the bridges agree on which of them to use. They elect a chief: the one with the smallest number wins. Everybody then works out their shortest way to it. Whatever is on nobody's shortest way is switched off, and kept in reserve.
+
+    The beautiful thing is how little this takes. A bridge never sees the whole network. It only hears from its neighbours "I think that so-and-so is the chief, and I am this far away from them". If it hears something better, it changes its mind. After a few rounds everybody agrees. The memory needed does not depend on how large the network is, and the time only on how far apart its ends are.
+
+    The chief sends a sign of life at regular intervals. If it stops, the calculation starts again, and the cables in reserve come into use.
+  impact: |-
+    It became a standard, and for decades it was in nearly every switch in the world. Later versions react in a second or two instead of half a minute. Its weakness is built in: cables in reserve carry nothing. That is why modern data centres prefer to route, and use all their ways at the same time.
+  read: |-
+    The poem on the first page, which describes the whole algorithm in a few lines. Then the description of the messages. Compare it with the election of a leader in [Raft](/distributed-systems/consensus/raft-leader-election/): here no majority is needed, because a wrong opinion for a few seconds is not a disaster.
+  tracks: [networking]
