@@ -584,7 +584,8 @@ note-digits:
     - text: "**Just right.** After 5 8 and after 9 4, I can go on in exactly the same ways."
       right: true
       reply: >-
-        Yes. At most 6 × 21 = 126 notes, instead of 90,000 numbers. (There are 4,998 of them, by the way.)
+        Yes. At most 6 × 21 = 126 notes, instead of 90,000 numbers. (In 4,998 of these numbers, the digit sum is
+        20.)
   done: |-
     A number must not begin with 0. Does that need one more thing on the note? No. Whoever still has all five digits to come knows that this is the first one.
 
@@ -607,7 +608,6 @@ note-knight:
     - text: "**Too little.** And there is no small note at all: it has to say *which* squares are done."
       right: true
       reply: >-
-        Yes. That can be nearly every selection out of 64 squares, and there are far more of them than anybody can
-        store.
+        Yes. With 64 squares, there are far more of these selections than anybody can store.
   done: |-
     So this is **no** dynamic programming. When the note never gets small, try, and go back when you are stuck: [backtracking](/algorithms/techniques/backtracking/). To notice this early is worth as much as a good note.

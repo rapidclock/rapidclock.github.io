@@ -1096,7 +1096,7 @@ You know the families now. If you do not see at once which one it is, go through
 
 **The garden path.** One slab across leaves `n - 1` metres. Two slabs along leave `n - 2` metres, and so does a square one. Two different choices have the same rest, so it counts twice: `ways(n - 1) + 2 * ways(n - 2)`. That gives 1, 1, 3, 5, 11, 21, 43 and **85**.
 
-**The training plan.** The most points on day 1, 2 and so on do not help, because hard training on one day closes the next one.
+**The training plan.** Whoever trains today, hard or lightly, cannot train hard tomorrow. So you cannot simply take the best of each day, and `rested` has to be on the note.
 
 | Recipe card | The training plan |
 | --- | --- |
