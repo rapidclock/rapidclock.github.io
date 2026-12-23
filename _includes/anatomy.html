@@ -1,0 +1,24 @@
+{%- comment -%}
+  Command output with its parts numbered and explained. Write the output with
+  [[double brackets]] round each part, and one numbered note per part:
+
+    {% capture out %}
+    ```text
+    $ ping -c 1 web
+    [[64 bytes]] from [[192.0.2.80]]: ...
+    ```
+    {% endcapture %}
+    {% capture notes %}
+    1. What the first part means.
+    2. What the second part means.
+    {% endcapture %}
+    {% include anatomy.html out=out notes=notes %}
+
+  The fence only keeps Markdown tools away from the output. Hovering or focusing a part highlights its note, and the other way round
+  (assets/js/nettool.js). Without JavaScript the numbers still match.
+{%- endcomment -%}
+{%- assign an_pieces = include.out | remove: "```text" | remove: "```" | strip | escape | split: "[[" -%}
+<figure class="anatomy">
+<pre class="anatomy-out"><code>{%- for piece in an_pieces -%}{%- if forloop.first -%}{{ piece }}{%- else -%}{%- assign an_half = piece | split: "]]" -%}<mark class="anatomy-part" tabindex="0" data-part="{{ forloop.index0 }}">{{ an_half[0] }}<sup>{{ forloop.index0 }}</sup></mark>{{ an_half[1] }}{%- endif -%}{%- endfor -%}</code></pre>
+<div class="anatomy-notes">{{ include.notes | markdownify }}</div>
+</figure>

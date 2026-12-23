@@ -1,0 +1,771 @@
+# Glossary for the Computer Networking track. Rendered by
+# _includes/glossary-list.html and shown in place by assets/js/glossary.js.
+# Entries with auto: false are everyday words: they are only in the list.
+
+- term: "0-RTT"
+  home: /networking/transport/quic/
+  definition: "A returning client sends its first request together with its first packet, without waiting at all."
+- term: "802.1Q"
+  home: /networking/link/vlans-and-bonding/
+  definition: "The standard for the four extra bytes in a frame that carry the VLAN number."
+- term: "802.1X"
+  home: /networking/design/attacks-and-defences/
+  definition: "A port or access point only opens after the device has shown who it is."
+- term: "AAAA"
+  home: /networking/services/dns/
+  definition: "The DNS record with an IPv6 address."
+- term: "accept queue"
+  home: /networking/machines/a-packet-in-the-kernel/
+  definition: "Finished connections that wait for the program to take them. When it is full, new ones are dropped."
+- term: "access point"
+  also: ["access points"]
+  home: /networking/link/wifi/
+  definition: "The device that connects the air with the cable. For its Wi-Fi clients it is what a switch is for cables."
+- term: "access port"
+  also: ["access ports"]
+  home: /networking/link/vlans-and-bonding/
+  definition: "A switch port for one ordinary device in exactly one VLAN, without tags."
+- term: "ACK"
+  also: ["ACKs"]
+  home: /networking/transport/tcp-connections/
+  definition: "The confirmation: I have everything up to this number."
+- term: "acknowledgement"
+  also: ["acknowledgements"]
+  home: /networking/transport/tcp-reliability/
+  definition: "The receiver's message about what has arrived."
+- term: "amplification"
+  home: /networking/transport/ports-and-udp/
+  definition: "An attacker asks a small question with a false sender's address, and the victim gets the large answer."
+- term: "anycast"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "Several machines in the world share one address, and each packet goes to the nearest."
+- term: "ARP"
+  home: /networking/link/arp/
+  definition: "Address Resolution Protocol. \"Who has this IP address?\" is called out to everybody, and the one who has it answers with its hardware address."
+- term: "ARP cache"
+  home: /networking/link/arp/
+  definition: "The list of answers a machine remembers for a while, so that it doesn't have to ask for every packet."
+- term: "ARP spoofing"
+  home: /networking/link/arp/
+  definition: "An attacker gives false ARP answers and so gets packets that are meant for others."
+- term: "AS number"
+  also: ["AS numbers"]
+  home: /networking/ip/bgp/
+  definition: "The number of an autonomous system, a network with one owner and one policy."
+- term: "AS path"
+  also: ["AS paths"]
+  home: /networking/ip/bgp/
+  definition: "The list of networks that a BGP route has passed through. It prevents circles and shows how far it is."
+- term: "asymmetric routing"
+  home: /networking/ip/routing/
+  definition: "The way back is different from the way there. Normal on the internet, and trouble for firewalls that need to see both directions."
+- term: "authoritative server"
+  also: ["authoritative servers", "authoritative"]
+  home: /networking/services/dns/
+  definition: "The name server that really has the entries for a zone, and does not only remember them."
+- term: "auto-negotiation"
+  home: /networking/link/cables-and-cards/
+  definition: "Both ends of a cable tell each other what they can do, and agree on the fastest speed that both know."
+- term: "bandwidth"
+  home: /networking/foundations/what-a-network-does/
+  definition: "How many bits per second fit through a line. The width of the pipe, not its length."
+- term: "bastion"
+  home: /networking/services/ssh/
+  definition: "The only machine that can be reached from outside, and through which you jump to the others."
+- term: "BBR"
+  home: /networking/transport/tcp-congestion/
+  definition: "A way of TCP to find its speed by measuring bandwidth and round trip, instead of waiting for losses."
+- term: "best effort"
+  home: /networking/foundations/what-a-network-does/
+  definition: "The network tries to deliver each packet, but promises nothing. It may lose it, delay it or deliver it twice."
+- term: "BGP"
+  home: /networking/ip/bgp/
+  definition: "Border Gateway Protocol. The language in which the internet's networks tell each other which addresses they can reach."
+- term: "bonding"
+  also: ["bonded"]
+  home: /networking/link/vlans-and-bonding/
+  definition: "Several cables behave like one. If one breaks, the others carry on."
+- term: "BPDU guard"
+  home: /networking/link/switching/
+  definition: "A setting that switches a port off as soon as somebody connects another switch to it."
+- term: "bridge"
+  also: ["bridges"]
+  home: /networking/foundations/the-lab/
+  auto: false
+  definition: "A switch made of software, inside the kernel."
+- term: "broadcast"
+  also: ["broadcasts"]
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "From one sender to everybody on the same network."
+- term: "broadcast address"
+  home: /networking/ip/addresses-and-subnets/
+  definition: "The last address of an IPv4 network. A packet to it goes to everybody in it."
+- term: "broadcast domain"
+  home: /networking/link/ethernet/
+  definition: "All the machines that hear a broadcast. It ends at a router."
+- term: "broadcast storm"
+  also: ["broadcast storms"]
+  home: /networking/link/switching/
+  definition: "Frames that go round in a circle for ever and multiply, until nothing else gets through. The result of a loop between switches."
+- term: "BSSID"
+  home: /networking/link/wifi/
+  definition: "The hardware address of one single access point. Several with the same SSID can be told apart by it."
+- term: "bufferbloat"
+  home: /networking/transport/tcp-congestion/
+  definition: "Queues that are too long. Nothing gets lost, but every packet waits for hundreds of milliseconds."
+- term: "carrier-grade NAT"
+  home: /networking/ip/nat/
+  definition: "NAT at the provider's, so that many customers share one public address."
+- term: "certificate"
+  also: ["certificates"]
+  home: /networking/services/tls/
+  definition: "A signed statement that this public key belongs to this name."
+- term: "certificate authority"
+  also: ["certificate authorities"]
+  home: /networking/services/tls/
+  definition: "An organisation that signs certificates, and that browsers and systems trust."
+- term: "checksum"
+  also: ["checksums"]
+  home: /networking/foundations/layers/
+  definition: "A number calculated from the content and sent along. If the receiver calculates another one, something was damaged on the way."
+- term: "CIDR"
+  home: /networking/ip/addresses-and-subnets/
+  definition: "Classless inter-domain routing. Networks can have any size, written as address and prefix length."
+- term: "ClientHello"
+  home: /networking/services/tls/
+  definition: "The first message of TLS: the methods I know, half of the key, and the name I want."
+- term: "CLOSE-WAIT"
+  home: /networking/transport/tcp-connections/
+  definition: "The other side has hung up, and our program has not noticed it yet. Many of these mean a fault in the program."
+- term: "CNAME"
+  home: /networking/services/dns/
+  definition: "A DNS record that says: this is only another name for that one."
+- term: "congestion window"
+  also: ["congestion windows"]
+  home: /networking/transport/tcp-congestion/
+  definition: "The sender's own limit for how much may be on the way, found by careful trying."
+- term: "connection ID"
+  also: ["connection IDs"]
+  home: /networking/transport/quic/
+  definition: "A number that identifies a QUIC connection, so that it survives a change from Wi-Fi to mobile."
+- term: "connection tracking"
+  also: ["conntrack"]
+  home: /networking/machines/firewalls/
+  definition: "The kernel's memory of all connections that pass. NAT and stateful firewalls need it."
+- term: "CRC"
+  home: /networking/link/ethernet/
+  definition: "A check number at the end of each frame. Frames that were damaged on the cable are recognised by it and thrown away."
+- term: "CUBIC"
+  home: /networking/transport/tcp-congestion/
+  definition: "The usual way of TCP to find its speed. After a loss it goes back quickly to just below the old value, and then feels its way."
+- term: "dBm"
+  home: /networking/link/wifi/
+  definition: "The unit for signal strength. Minus 50 is excellent, minus 70 is just good enough, and minus 80 is too little."
+- term: "DDoS"
+  home: /networking/design/attacks-and-defences/
+  definition: "An attack from thousands of machines at once that simply fills the line or the server."
+- term: "default route"
+  also: ["default gateway"]
+  home: /networking/ip/routing/
+  definition: "The route for everything that has no route of its own. In a home, it leads to the router."
+- term: "defence in depth"
+  home: /networking/design/attacks-and-defences/
+  definition: "Several locks behind each other, so that one mistake does not open everything."
+- term: "DF"
+  home: /networking/ip/the-ip-packet/
+  definition: "\"Don't fragment.\" A bit in the IP header that forbids routers to cut the packet up."
+- term: "DHCP"
+  home: /networking/services/dhcp/
+  definition: "Dynamic Host Configuration Protocol. Gives a new machine an address, the router and the name server."
+- term: "DHCP relay"
+  home: /networking/services/dhcp/
+  definition: "A router passes DHCP questions on to a server in another network, because broadcasts would not get there."
+- term: "DHCP snooping"
+  home: /networking/services/dhcp/
+  definition: "A switch only lets DHCP answers through from the port where the real server is."
+- term: "DHCPv6"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "DHCP for IPv6. Used in some networks in addition to router advertisements, or instead of them."
+- term: "DKIM"
+  home: /networking/services/email/
+  definition: "A signature in the e-mail that can be checked with a key from the DNS."
+- term: "DMA"
+  home: /networking/link/cables-and-cards/
+  definition: "Direct memory access. The card writes packets into the main memory by itself, without troubling the processor."
+- term: "DMARC"
+  home: /networking/services/email/
+  definition: "A DNS record that says what to do with e-mail that fails SPF and DKIM."
+- term: "DNS over HTTPS"
+  home: /networking/services/dns-in-practice/
+  definition: "Encrypted DNS that looks like ordinary web traffic, on port 443."
+- term: "DNS over TLS"
+  home: /networking/services/dns-in-practice/
+  definition: "Encrypted DNS on its own port, 853."
+- term: "DNS64"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "A name server that makes up an IPv6 address for sites that have none, so that packets go to the NAT64 translator."
+- term: "DNSSEC"
+  home: /networking/services/dns-in-practice/
+  definition: "Signatures on DNS records, so that a resolver can notice forged ones."
+- term: "DORA"
+  home: /networking/services/dhcp/
+  definition: "The four messages of DHCP: Discover, Offer, Request, Acknowledge."
+- term: "dual stack"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "A machine or network that uses IPv4 and IPv6 at the same time."
+- term: "duplex mismatch"
+  home: /networking/link/cables-and-cards/
+  definition: "One end sends and receives at the same time, and the other believes that only one may speak. It works, but terribly slowly, with many errors."
+- term: "duplicate address detection"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "Before a machine uses a new address, it asks whether somebody already has it."
+- term: "eBPF"
+  home: /networking/design/where-networking-stands/
+  definition: "Small checked programs that run inside the Linux kernel, for filtering, distributing and observing."
+- term: "echo reply"
+  home: /networking/ip/icmp/
+  definition: "The answer to a ping."
+- term: "echo request"
+  home: /networking/ip/icmp/
+  definition: "The packet that ping sends: please send this back."
+- term: "encapsulation"
+  home: /networking/foundations/layers/
+  definition: "Each layer puts its header around what the layer above has given it, like an envelope in an envelope."
+- term: "ephemeral ports"
+  also: ["ephemeral port"]
+  home: /networking/transport/ports-and-udp/
+  definition: "Ports that the kernel gives to outgoing connections for a short time, usually from 32768 upwards."
+- term: "ETag"
+  home: /networking/services/http/
+  definition: "A mark for the version of a page. The browser asks \"still this one?\", and saves the download."
+- term: "exponential backoff"
+  home: /networking/link/wifi/
+  definition: "After each collision, wait for a random time out of a range that doubles."
+- term: "fast retransmit"
+  home: /networking/transport/tcp-reliability/
+  definition: "After three repeated acknowledgements, the sender sends the missing piece at once, without waiting for the clock."
+- term: "FIN"
+  home: /networking/transport/tcp-connections/
+  definition: "The polite end of one direction of a TCP connection: I have nothing more to say."
+- term: "fingerprint"
+  also: ["fingerprints"]
+  home: /networking/services/ssh/
+  definition: "A short form of a key that people can compare."
+- term: "flooding"
+  home: /networking/link/switching/
+  definition: "A switch that does not know where an address is sends the frame out of all ports except the one it came from."
+- term: "forward secrecy"
+  home: /networking/services/tls/
+  definition: "Whoever steals the server's key later still can't read old recordings."
+- term: "fragments"
+  also: ["fragment"]
+  home: /networking/ip/the-ip-packet/
+  definition: "Pieces of an IP packet that was too large for a line."
+- term: "FTP"
+  home: /networking/services/file-transfer/
+  definition: "The old File Transfer Protocol. It uses a second connection for the data, does not encrypt, and dislikes NAT."
+- term: "gratuitous ARP"
+  home: /networking/link/arp/
+  definition: "An answer that nobody has asked for: \"This address is now here.\" Used when an address moves to another machine."
+- term: "GRE"
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "A simple tunnel without encryption."
+- term: "greylisting"
+  home: /networking/services/email/
+  definition: "A mail server says \"not now\" to unknown senders. Real servers try again, and most spammers don't."
+- term: "GRO"
+  home: /networking/machines/a-packet-in-the-kernel/
+  definition: "Generic receive offload. The kernel joins several packets of one connection together and handles them as one."
+- term: "happy eyeballs"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "A program tries IPv6 first and, after a fraction of a second, IPv4 as well, and takes whichever connects first."
+- term: "head-of-line blocking"
+  home: /networking/transport/quic/
+  definition: "One lost packet holds up everything behind it, even what has nothing to do with it."
+- term: "header"
+  also: ["headers"]
+  home: /networking/foundations/layers/
+  auto: false
+  definition: "The bytes in front of the content that say where a packet goes and what is in it. Each layer has its own."
+- term: "health check"
+  also: ["health checks"]
+  home: /networking/machines/load-balancers/
+  definition: "A load balancer's regular question to each server: are you well?"
+- term: "hidden node"
+  also: ["hidden nodes"]
+  home: /networking/link/wifi/
+  definition: "Two devices that both reach the access point but do not hear each other, and so talk at the same time."
+- term: "hop"
+  also: ["hops"]
+  home: /networking/foundations/what-a-network-does/
+  definition: "One step of a packet's way, from one router to the next."
+- term: "host key"
+  also: ["host keys"]
+  home: /networking/services/ssh/
+  definition: "The key by which you recognise an SSH server."
+- term: "HTTP/2"
+  home: /networking/services/http/
+  definition: "Many requests at once over one TCP connection, in a compact form."
+- term: "HTTP/3"
+  home: /networking/services/http/
+  definition: "HTTP over QUIC instead of TCP."
+- term: "hub"
+  also: ["hubs"]
+  home: /networking/link/switching/
+  definition: "An old device that copies every signal to every port. Today switches do this job better."
+- term: "ICMP"
+  home: /networking/ip/icmp/
+  definition: "Internet Control Message Protocol. The network's own messages: \"too big\", \"unreachable\", \"time exceeded\", and ping's question and answer."
+- term: "IGMP"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "The protocol with which a machine says that it wants to hear a multicast group."
+- term: "IGMP snooping"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "A switch listens to IGMP and sends multicast only where somebody wants it."
+- term: "IMAP"
+  home: /networking/services/email/
+  definition: "The protocol with which a mail program looks into a mailbox on the server."
+- term: "interrupt"
+  also: ["interrupts"]
+  home: /networking/link/cables-and-cards/
+  definition: "The signal with which a device calls the processor: something has arrived."
+- term: "IPsec"
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "The older standard for encrypted tunnels, found in nearly every firewall appliance."
+- term: "jumbo frames"
+  also: ["jumbo frame"]
+  home: /networking/link/ethernet/
+  definition: "Ethernet frames with up to about 9,000 bytes of content. They only work if every device on the way knows them."
+- term: "keepalive"
+  also: ["keepalives"]
+  home: /networking/ip/nat/
+  definition: "A small packet sent only so that nobody on the way forgets the connection."
+- term: "key exchange"
+  home: /networking/services/tls/
+  definition: "Two parties agree on a secret number over a public line, and a listener can't work it out."
+- term: "L4S"
+  home: /networking/design/where-networking-stands/
+  definition: "A method in which routers mark packets early, so that queues stay almost empty."
+- term: "LACP"
+  home: /networking/link/vlans-and-bonding/
+  definition: "The protocol with which both ends of a bond check that they mean the same cables."
+- term: "latency"
+  home: /networking/foundations/what-a-network-does/
+  definition: "How long one packet is on its way. More bandwidth does not make it shorter."
+- term: "lease"
+  also: ["leases"]
+  home: /networking/services/dhcp/
+  auto: false
+  definition: "The right to use an address for a certain time. After half of it, the machine asks for more."
+- term: "link-local"
+  also: ["link-local address", "link-local addresses"]
+  home: /networking/ip/ipv6-addresses/
+  definition: "Addresses that only work on their own cable. Every IPv6 card has one, beginning with fe80."
+- term: "link-state advertisement"
+  also: ["link-state advertisements", "LSA", "LSAs"]
+  home: /networking/ip/ospf/
+  definition: "A router's note to all others: these are my neighbours, and this is what each cable costs."
+- term: "load balancer"
+  also: ["load balancers"]
+  home: /networking/machines/load-balancers/
+  definition: "A machine that distributes requests over several servers behind it."
+- term: "longest prefix match"
+  home: /networking/ip/routing/
+  definition: "If several routes fit, the most precise one wins, the one with the longest prefix."
+- term: "MAC address"
+  also: ["MAC addresses", "hardware address", "hardware addresses"]
+  home: /networking/link/ethernet/
+  definition: "The six-byte address of a network card. It is only used up to the next router."
+- term: "mDNS"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "Names without a name server. A machine calls \"who is printer.local?\" to the group, and the printer answers itself."
+- term: "metric"
+  also: ["metrics"]
+  home: /networking/ip/routing/
+  auto: false
+  definition: "The cost of a route. If two are equally precise, the cheaper one wins."
+- term: "MIB"
+  also: ["MIBs"]
+  home: /networking/services/monitoring/
+  definition: "The dictionary that translates OIDs into names."
+- term: "MSS clamping"
+  home: /networking/ip/the-ip-packet/
+  definition: "A router changes the number in the first TCP packets, so that both ends only send segments that fit through its tunnel."
+- term: "MTU"
+  home: /networking/link/ethernet/
+  definition: "Maximum transmission unit. The largest packet that fits on a line in one piece, usually 1,500 bytes."
+- term: "MTU black hole"
+  home: /networking/ip/the-ip-packet/
+  definition: "Large packets disappear without a message, because somebody blocks the \"too big\" messages. Small ones get through."
+- term: "multicast"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "From one sender to everybody who has asked for it."
+- term: "MX"
+  home: /networking/services/dns/
+  definition: "The DNS record that names a domain's mail servers."
+- term: "NAPI"
+  home: /networking/link/cables-and-cards/
+  definition: "Linux's way of receiving many packets. After the first interrupt it stops being called for each one, and fetches them in batches."
+- term: "NAT"
+  home: /networking/ip/nat/
+  definition: "Network address translation. A router replaces the private address in a packet by its own public one, and remembers whom the answer belongs to."
+- term: "NAT64"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "A translator that lets machines with only IPv6 reach servers with only IPv4."
+- term: "neighbour advertisement"
+  home: /networking/ip/ipv6-addresses/
+  definition: "The answer to a neighbour solicitation, with the hardware address."
+- term: "Neighbour Discovery"
+  home: /networking/link/arp/
+  definition: "IPv6's replacement for ARP."
+- term: "neighbour solicitation"
+  home: /networking/ip/ipv6-addresses/
+  definition: "The question \"who has this IPv6 address?\", asked to a small group instead of everybody."
+- term: "network byte order"
+  home: /networking/foundations/layers/
+  definition: "Numbers in headers are written with the largest byte first, on every machine."
+- term: "network namespace"
+  also: ["network namespaces"]
+  home: /networking/foundations/the-lab/
+  definition: "A part of the Linux kernel with its own cards, addresses, routes and firewall. A complete computer, as far as the network is concerned."
+- term: "next hop"
+  also: ["next hops"]
+  home: /networking/ip/routing/
+  definition: "The router to which a packet is handed next."
+- term: "NFS"
+  home: /networking/services/file-sharing/
+  definition: "Network File System. The shared folder of the Unix world."
+- term: "nftables"
+  home: /networking/machines/firewalls/
+  definition: "The firewall of modern Linux, operated with the command nft."
+- term: "NIC"
+  also: ["NICs"]
+  home: /networking/link/cables-and-cards/
+  definition: "Network interface card. The part of a computer that puts packets on the cable or into the air."
+- term: "NTP"
+  home: /networking/services/monitoring/
+  definition: "Network Time Protocol. Sets clocks right over the network, to within a few milliseconds."
+- term: "offloads"
+  also: ["offload", "offloading"]
+  home: /networking/link/cables-and-cards/
+  definition: "Work that the network card does instead of the processor, such as checksums or cutting large pieces into packets."
+- term: "OID"
+  also: ["OIDs"]
+  home: /networking/services/monitoring/
+  definition: "The long number that stands for one single value in SNMP."
+- term: "open relay"
+  home: /networking/services/email/
+  definition: "A mail server that passes on anything for anybody. Spammers find it within hours."
+- term: "oplock"
+  also: ["oplocks"]
+  home: /networking/services/file-sharing/
+  definition: "An SMB server allows a client to keep a file to itself for the time being, and calls it back when somebody else wants it."
+- term: "OSI model"
+  home: /networking/foundations/layers/
+  definition: "A description of networks in seven layers. The programs were never built like this, but the numbers are used everywhere: layer 2 is the cable segment, 3 is IP, 4 is TCP and UDP, 7 is the application."
+- term: "OSPF"
+  home: /networking/ip/ospf/
+  definition: "A routing protocol for the inside of an organisation. Every router knows the whole map and calculates the shortest ways itself."
+- term: "overlay"
+  also: ["overlays"]
+  home: /networking/machines/container-networks/
+  definition: "A network that consists of tunnels on top of another one."
+- term: "oversubscription"
+  also: ["oversubscribed"]
+  home: /networking/design/topologies/
+  definition: "More speed towards the computers than towards the core. It is fine as long as not everybody wants something at once."
+- term: "packet"
+  also: ["packets"]
+  home: /networking/foundations/what-a-network-does/
+  auto: false
+  definition: "A piece of data of at most about 1,500 bytes, with the addresses of sender and receiver written on it. Everything that travels through a network is cut into packets."
+- term: "packet switching"
+  home: /networking/foundations/what-a-network-does/
+  definition: "Every packet is passed on by itself, station by station, and packets of many people share one line. The opposite is a line that is reserved for one conversation."
+- term: "path MTU discovery"
+  home: /networking/ip/the-ip-packet/
+  definition: "Finding the largest packet that fits through the whole way, by listening to the routers' \"too big\" messages."
+- term: "pod"
+  also: ["pods"]
+  home: /networking/machines/container-networks/
+  definition: "The smallest unit in Kubernetes: one or more containers that share one address."
+- term: "port"
+  also: ["ports"]
+  home: /networking/transport/ports-and-udp/
+  auto: false
+  definition: "A number from 0 to 65535 that says which program on a machine a packet is for."
+- term: "port forwarding"
+  home: /networking/ip/nat/
+  definition: "A fixed rule in a NAT router: what comes in on this port goes to that machine inside."
+- term: "port scan"
+  also: ["port scans"]
+  home: /networking/design/attacks-and-defences/
+  definition: "Trying all ports of a machine to see which answer."
+- term: "preamble"
+  home: /networking/link/ethernet/
+  definition: "Eight bytes in front of every frame that wake up the receiver and give it the beat."
+- term: "prefix length"
+  home: /networking/ip/addresses-and-subnets/
+  definition: "The number after the slash. It says how many bits at the front of an address stand for the network."
+- term: "private key"
+  also: ["private keys"]
+  home: /networking/services/tls/
+  definition: "The half of a key pair that never leaves its owner."
+- term: "PTR"
+  home: /networking/services/dns/
+  definition: "The DNS record for the opposite direction, from address to name."
+- term: "public key"
+  also: ["public keys"]
+  home: /networking/services/tls/
+  definition: "The half of a key pair that everybody may have."
+- term: "QUIC"
+  home: /networking/transport/quic/
+  definition: "A transport protocol on top of UDP that has encryption built in and connects in one round trip. The basis of HTTP/3."
+- term: "receive buffer"
+  also: ["receive buffers"]
+  home: /networking/machines/a-packet-in-the-kernel/
+  definition: "The memory in which data waits until the program fetches it."
+- term: "receive window"
+  home: /networking/transport/tcp-reliability/
+  definition: "How many bytes the receiver still has room for. The sender may not have more than this on the way."
+- term: "referral"
+  also: ["referrals"]
+  home: /networking/services/dns/
+  definition: "A name server's answer \"I don't know, but ask that one.\""
+- term: "resolver"
+  also: ["resolvers"]
+  home: /networking/services/dns/
+  definition: "The name server that asks around for you and remembers the answers."
+- term: "retransmission timeout"
+  home: /networking/transport/tcp-reliability/
+  definition: "How long the sender waits for an acknowledgement before it sends again. It doubles each time."
+- term: "reverse proxy"
+  also: ["reverse proxies"]
+  home: /networking/services/http/
+  definition: "A server that takes requests in the name of others and passes them on."
+- term: "ring buffer"
+  also: ["ring buffers"]
+  home: /networking/link/cables-and-cards/
+  definition: "A circle of slots in memory into which the card puts packets, and from which the kernel takes them. When it is full, packets are dropped."
+- term: "roaming"
+  home: /networking/link/wifi/
+  definition: "A device changes from one access point to another without losing its connections."
+- term: "rolling checksum"
+  home: /networking/services/file-transfer/
+  definition: "A check number that can be moved along a file by one byte without calculating everything again. The trick behind rsync."
+- term: "root squash"
+  home: /networking/services/file-sharing/
+  definition: "An NFS server treats the client's administrator like an unknown user."
+- term: "round trip"
+  also: ["round-trip time", "round trips"]
+  home: /networking/foundations/what-a-network-does/
+  definition: "The time from sending a question to receiving the answer."
+- term: "route leak"
+  also: ["route leaks"]
+  home: /networking/ip/bgp/
+  definition: "A network passes on routes that it should have kept to itself, and suddenly traffic flows through it that doesn't belong there."
+- term: "router"
+  also: ["routers"]
+  home: /networking/foundations/what-a-network-does/
+  auto: false
+  definition: "A machine that is connected to several networks and passes packets on towards their destination."
+- term: "router advertisement"
+  also: ["router advertisements"]
+  home: /networking/ip/ipv6-in-practice/
+  definition: "The message with which an IPv6 router introduces itself and says which prefix is used here."
+- term: "routing table"
+  also: ["routing tables"]
+  home: /networking/ip/routing/
+  definition: "A machine's list of destinations, each with the next hop and the card."
+- term: "RPKI"
+  home: /networking/ip/bgp/
+  definition: "Signed statements about who may announce which addresses. Routers can check announcements against them."
+- term: "RSS"
+  home: /networking/machines/a-packet-in-the-kernel/
+  definition: "Receive side scaling. The card distributes connections over several processor cores."
+- term: "RST"
+  home: /networking/transport/tcp-connections/
+  definition: "Reset. A TCP packet that ends a connection at once, or refuses it."
+- term: "RSTP"
+  home: /networking/link/switching/
+  definition: "The faster version of spanning tree. It recovers in one or two seconds instead of half a minute."
+- term: "SACK"
+  home: /networking/transport/tcp-reliability/
+  definition: "Selective acknowledgement. The receiver says which pieces it has already, so that only the gaps are sent again."
+- term: "SCP"
+  home: /networking/services/file-transfer/
+  definition: "Copying files over SSH, with a command like cp."
+- term: "SD-WAN"
+  home: /networking/design/topologies/
+  definition: "Several cheap lines are combined by software, which chooses the best one for each kind of traffic."
+- term: "security group"
+  also: ["security groups"]
+  home: /networking/machines/firewalls/
+  definition: "The firewall around a virtual machine in a cloud."
+- term: "sequence number"
+  also: ["sequence numbers"]
+  home: /networking/transport/tcp-reliability/
+  definition: "The number of the first byte in a TCP segment. With it the receiver finds gaps and puts things in order."
+- term: "SFTP"
+  home: /networking/services/file-transfer/
+  definition: "Moving files over SSH, with listing, deleting and resuming."
+- term: "SLAAC"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "Stateless address autoconfiguration. A machine makes up its own IPv6 address from the prefix that the router announces."
+- term: "slow start"
+  home: /networking/transport/tcp-congestion/
+  definition: "A new TCP connection begins with about ten packets and doubles this with every round trip until something is lost."
+- term: "SmartNIC"
+  also: ["SmartNICs"]
+  home: /networking/design/where-networking-stands/
+  definition: "A network card with its own processor."
+- term: "SMB"
+  home: /networking/services/file-sharing/
+  definition: "Server Message Block. The shared folder of the Windows world, also used by macOS."
+- term: "SMTP"
+  home: /networking/services/email/
+  definition: "Simple Mail Transfer Protocol. Moves an e-mail from server to server, in readable text."
+- term: "SNI"
+  home: /networking/services/tls/
+  definition: "Server name indication. The client says the name it wants in its first message, so that one address can serve many sites."
+- term: "SNMP"
+  home: /networking/services/monitoring/
+  definition: "Simple Network Management Protocol. Reads counters from switches, routers and printers."
+- term: "SOA"
+  home: /networking/services/dns/
+  definition: "The DNS record at the top of a zone, with its serial number and how long a \"no\" may be remembered."
+- term: "socket"
+  also: ["sockets"]
+  home: /networking/transport/ports-and-udp/
+  definition: "The program's end of a connection. The program reads from it and writes into it, and the kernel does the rest."
+- term: "Spanning Tree Protocol"
+  also: ["spanning tree", "STP"]
+  home: /networking/link/switching/
+  definition: "Switches agree on which cables they do not use, so that no circle remains. If a cable fails, they switch one of the spares on."
+- term: "SPF"
+  home: /networking/services/email/
+  definition: "A DNS record that says which servers may send e-mail for a domain."
+- term: "split brain"
+  home: /networking/design/topologies/
+  definition: "Two machines that should replace each other lose contact, and both believe that they are the active one."
+- term: "split horizon"
+  home: /networking/services/dns-in-practice/
+  definition: "The same name has a different address inside than outside."
+- term: "split tunnel"
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "Only traffic for the company goes through the VPN, and the rest goes directly to the internet."
+- term: "SSH"
+  home: /networking/services/ssh/
+  definition: "Secure Shell. An encrypted command line on another machine, and a tunnel for almost anything else."
+- term: "SSID"
+  home: /networking/link/wifi/
+  definition: "The name of a Wi-Fi network, as it appears in the list."
+- term: "stateful"
+  home: /networking/machines/firewalls/
+  definition: "A firewall that remembers connections and lets answers in without a rule of their own."
+- term: "status code"
+  also: ["status codes"]
+  home: /networking/services/http/
+  definition: "The three-digit number at the start of an HTTP answer. 2 means fine, 3 means elsewhere, 4 means your fault, 5 means mine."
+- term: "sticky session"
+  also: ["sticky sessions"]
+  home: /networking/machines/load-balancers/
+  definition: "The same user always gets the same server."
+- term: "store and forward"
+  home: /networking/foundations/what-a-network-does/
+  definition: "A router or switch receives a packet completely before it starts to send it on."
+- term: "subnet mask"
+  also: ["netmask"]
+  home: /networking/ip/addresses-and-subnets/
+  definition: "The same as the prefix length, in the old way of writing: 255.255.255.0 is /24."
+- term: "switch"
+  also: ["switches"]
+  home: /networking/link/switching/
+  auto: false
+  definition: "A device that connects many machines and learns which hardware address is behind which port."
+- term: "SYN"
+  home: /networking/transport/tcp-connections/
+  definition: "The first packet of a TCP connection: I would like to talk, and I begin counting here."
+- term: "SYN cookie"
+  also: ["SYN cookies"]
+  home: /networking/design/attacks-and-defences/
+  definition: "The server hides what it needs to remember in its sequence number, and stores nothing until the third packet comes."
+- term: "SYN flood"
+  also: ["SYN floods"]
+  home: /networking/design/attacks-and-defences/
+  definition: "Thousands of first packets without a third one. They fill the server's memory for half-open connections."
+- term: "SYN-ACK"
+  home: /networking/transport/tcp-connections/
+  definition: "The second packet: yes, and I begin counting there."
+- term: "syslog"
+  home: /networking/services/monitoring/
+  definition: "The format in which devices send their log lines to a central place."
+- term: "TCP"
+  home: /networking/transport/tcp-connections/
+  definition: "Transmission Control Protocol. Makes a complete and ordered stream of bytes out of packets that can get lost."
+- term: "TCP/IP model"
+  home: /networking/foundations/layers/
+  definition: "The four layers that the internet really uses: link, network, transport, application."
+- term: "TFTP"
+  home: /networking/services/file-transfer/
+  definition: "A tiny file transfer over UDP. Devices use it to fetch their system when they start."
+- term: "three-way handshake"
+  home: /networking/transport/tcp-connections/
+  definition: "The three packets SYN, SYN-ACK and ACK with which each TCP connection begins."
+- term: "TIME-WAIT"
+  home: /networking/transport/tcp-connections/
+  definition: "The side that hung up first waits for a minute, so that late packets can't end up in a new connection. Harmless."
+- term: "topology"
+  also: ["topologies"]
+  home: /networking/design/topologies/
+  definition: "The shape of a network: what is connected to what."
+- term: "transceiver"
+  also: ["transceivers"]
+  home: /networking/link/cables-and-cards/
+  definition: "The small plug-in module that turns electrical signals into light and back."
+- term: "trunk"
+  also: ["trunks"]
+  home: /networking/link/vlans-and-bonding/
+  definition: "A cable that carries several VLANs at once. Each frame has a tag that says which one it belongs to."
+- term: "TTL"
+  home: /networking/ip/the-ip-packet/
+  definition: "Time to live. A number that every router reduces by one. At zero the packet is thrown away, so nothing can circle for ever. In DNS, TTL means something else: how many seconds an answer may be remembered."
+- term: "tunnel"
+  also: ["tunnels"]
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "Whole packets travel as the content of other packets."
+- term: "UDP"
+  home: /networking/transport/ports-and-udp/
+  definition: "User Datagram Protocol. Adds only ports and a checksum to IP. No connection, no repetition, no order."
+- term: "unicast"
+  home: /networking/ip/broadcast-multicast-anycast/
+  definition: "From one sender to one receiver. The normal case."
+- term: "virtual Ethernet pair"
+  also: ["veth"]
+  home: /networking/foundations/the-lab/
+  definition: "Two network cards made of software, joined by an invisible cable. What goes into one comes out of the other."
+- term: "VLANs"
+  also: ["VLAN"]
+  home: /networking/link/vlans-and-bonding/
+  definition: "Virtual LANs. One switch behaves like several separate ones, and a number says which port belongs to which."
+- term: "VPN"
+  also: ["VPNs"]
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "Virtual private network. An encrypted tunnel into another network."
+- term: "VRRP"
+  home: /networking/machines/load-balancers/
+  definition: "Two routers share one address. If the active one falls silent, the other takes over."
+- term: "VXLAN"
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "Ethernet frames packed into UDP. It stretches one cable segment over any IP network."
+- term: "WireGuard"
+  home: /networking/machines/tunnels-and-vpns/
+  definition: "A small, modern VPN. Every party has a key, and a list says which addresses belong to which key."
+- term: "zero trust"
+  home: /networking/design/attacks-and-defences/
+  definition: "Nobody is trusted only because they are inside. Every access is checked."
+- term: "zone"
+  also: ["zones"]
+  home: /networking/services/dns/
+  auto: false
+  definition: "A part of the tree of names that is run by one party."

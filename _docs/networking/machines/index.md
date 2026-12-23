@@ -1,0 +1,10 @@
+---
+title: "Inside the Machine"
+layout: section
+permalink: /networking/machines/
+description: "What the operating system does with a packet between the network card and your program, and what can be built from that: firewalls, load balancers, tunnels, VPNs and container networks."
+---
+
+Half of a modern network does not consist of devices any more. It is software inside a computer: a virtual switch, a rule, a tunnel. It behaves exactly like the hardware you know, but you can't see any cable that you could pull out.
+
+The first page is the key to the other four. It follows a packet through the kernel, station by station. After that you will know *where* a firewall catches a packet, *where* a tunnel wraps it, and why `tcpdump` sometimes sees something that the firewall then throws away. Container networks come last because they are nothing new: they are bridge, NAT and tunnel, all at once.

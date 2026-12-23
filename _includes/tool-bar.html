@@ -1,0 +1,25 @@
+{%- comment -%}
+  The strip under a tool page's title: what the tool answers, the Learn and
+  Reference views, and the Linux / macOS switch. Data: _data/nettools/<id>.yml.
+  assets/js/nettool.js makes the buttons work; without it both views show.
+{%- endcomment -%}
+{%- assign t = site.data.nettools[page.tool] -%}
+<div class="tool-strip" data-tool="{{ page.tool }}">
+<p class="tool-question"><span>It answers</span> {{ t.question }}</p>
+<dl class="tool-facts">
+<div><dt>Works at</dt><dd>{{ t.layer | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div><dt>Needs root</dt><dd>{{ t.root | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div class="os-linux"><dt>On Linux</dt><dd>{{ t.get.linux | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div class="os-macos"><dt>On macOS and BSD</dt><dd>{{ t.get.macos | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+</dl>
+</div>
+<div class="tool-switches" hidden>
+<div class="tool-switch" role="group" aria-label="View">
+<button type="button" data-view-btn="learn" aria-pressed="true">Learn</button>
+<button type="button" data-view-btn="reference" aria-pressed="false">Reference</button>
+</div>
+<div class="tool-switch tool-switch-os" role="group" aria-label="Operating system">
+<button type="button" data-os-btn="linux" aria-pressed="true">Linux</button>
+<button type="button" data-os-btn="macos" aria-pressed="false">macOS and BSD</button>
+</div>
+</div>

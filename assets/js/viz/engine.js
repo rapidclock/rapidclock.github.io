@@ -1121,8 +1121,12 @@ async function mount(node) {
   const name = node.dataset.viz;
   if (!/^[a-z0-9-]+$/.test(name)) return;
   try {
-    const mod = (await import(new URL(`./${name}.js`, import.meta.url))).default;
-    new Player(node, mod, { params: readParams(node), title: node.dataset.title, variant: node.dataset.variant });
+    let mod = (await import(new URL(`./${name}.js`, import.meta.url))).default;
+    const params = readParams(node);
+    // A module may adapt itself to the page: configure(params) returns parts
+    // that replace the module's own (a shorter list of options, say).
+    if (mod.configure) mod = { ...mod, ...mod.configure(params) };
+    new Player(node, mod, { params, title: node.dataset.title, variant: node.dataset.variant });
   } catch (err) {
     node.classList.add("viz-failed");
     console.error(`Visualization "${name}" failed to load`, err);
