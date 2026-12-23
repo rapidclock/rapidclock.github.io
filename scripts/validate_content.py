@@ -11,6 +11,8 @@ Checks for topic pages (Data Structures and Algorithms leaf pages that have
   * required sections are present, in order
   * an interactive visual is included
   * code tabs cover Python, Rust and Go
+  * "Build it by hand" builds the complete program: every Python fragment's
+    lines appear in it, in order
 
 Language guides (leaf pages under languages/) and library pages (under
 languages/frameworks/) have their own, shorter section lists; see
@@ -42,14 +44,19 @@ VIZ = ROOT / "assets" / "js" / "viz"
 TOPIC_SECTIONS = [
     ("The problem", r"^## The problem\b"),
     ("Building the idea", r"^## Building the idea\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
     ("Try it yourself", r"^## Try it yourself\b"),
     ("Cost", r"^## (Operations and their cost|Cost)\b"),
+    ("Build it by hand", r"^## Build it by hand\b"),
     ("Implementation", r"^## Implementation\b"),
+    ("In your standard library", r"^## In your standard library\b"),
+    ("Put it to work", r"^## Put it to work\b"),
     ("Where it is used", r"^## Where\b"),
     ("When to use it", r"^## (When|Choosing)\b"),
     ("Drawbacks", r"^## Drawbacks\b"),
     ("What to use instead", r"^## What to use instead\b"),
     ("Check yourself", r"^## Check yourself\b"),
+    ("Practice", r"^## Practice\b"),
 ]
 TOPIC_ROOTS = ("data-structures", "algorithms")
 
@@ -166,7 +173,7 @@ def complete_program(text: str) -> str | None:
     return None
 
 
-def check_build_by_hand(rel, text: str, body: str, errors: list[str]) -> None:
+def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("Check it", "Take it further")) -> None:
     sec = h2_section(body, r"Build it by hand\b")
     if not sec:
         return  # the missing section is reported by check_sections
@@ -174,7 +181,7 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str]) -> None:
     builds = re.findall(r"^### Build \d+", plain, re.M)
     if len(builds) < 3:
         errors.append(f"{rel}: 'Build it by hand' needs at least three '### Build n:' steps (found {len(builds)})")
-    for head in ("Check it", "Take it further"):
+    for head in closing:
         if not re.search(rf"^### {head}\b", plain, re.M):
             errors.append(f"{rel}: 'Build it by hand' is missing '### {head}'")
     program = complete_program(text)
@@ -484,12 +491,12 @@ def main() -> int:
 
         # Jekyll runs Liquid over code blocks too, so "{{" or "{%" in code
         # (a Go or Rust literal like []Point{{1, 2}}) breaks the build.
-        for block in re.findall(r"^```[a-z]*\n(.*?)^```", text, flags=re.S | re.M):
-            if "{% raw %}" in block:
-                continue
+        # Code inside {% raw %} ... {% endraw %} is safe.
+        no_raw = re.sub(r"\{% raw %\}.*?\{% endraw %\}", "", text, flags=re.S)
+        for block in re.findall(r"^```[a-z]*\n(.*?)^```", no_raw, flags=re.S | re.M):
             for n, line in enumerate(block.splitlines(), 1):
                 if "{{" in line or "{%" in line:
-                    errors.append(f"{rel}: code block line '{line.strip()}' contains '{{{{' or '{{%', which Liquid will try to run. Add a space ('{{ {{') or a line break.")
+                    errors.append(f"{rel}: code block line '{line.strip()}' contains '{{{{' or '{{%', which Liquid will try to run. Add a space ('{{ {{') or a line break, or wrap the tabs in raw tags.")
                     break
 
         # kramdown keeps the backslash of \| inside a code span in a table.
@@ -525,7 +532,7 @@ def main() -> int:
         # check_examples.py only runs programs with an entry point, so a
         # Python program without one would silently go untested.
         py = re.search(r'data-lang="python".*?```python\n(.*?)```', text, re.S)
-        if py and "print(" in py.group(1) and 'if __name__ == "__main__":' not in py.group(1):
+        if complete_program(text) is None and py and "print(" in py.group(1) and 'if __name__ == "__main__":' not in py.group(1):
             errors.append(f'{rel}: the first Python tab needs an `if __name__ == "__main__":` block so check_examples.py runs it')
         if kind == "guide":
             check_sections(rel, body_no_code, GUIDE_SECTIONS, errors)
@@ -554,6 +561,8 @@ def main() -> int:
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
+        # Extensions live under "Practice" on topic pages.
+        check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 
     check_papers(pages, errors)
     check_glossaries(pages, errors, warnings)
