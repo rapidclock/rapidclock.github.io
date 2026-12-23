@@ -217,9 +217,13 @@ fn radix_sort(values: &[usize], base: usize) -> (Vec<usize>, usize) {
     let mut values = values.to_vec();
     let largest = values.iter().copied().max().unwrap_or(0);
     let (mut worth, mut rounds) = (1, 0); // what the digit is worth: 1, 10, 100 in base 10
-    while worth <= largest {
+    while largest > 0 {
         values = by_key(&values, base, |v| v / worth % base);
-        (worth, rounds) = (worth * base, rounds + 1);
+        rounds += 1;
+        if largest / worth < base {
+            break; // that was the first digit of the largest number
+        }
+        worth *= base;
     }
     (values, rounds)
 }
@@ -236,9 +240,12 @@ func radixSort(values []int, base int) ([]int, int) {
 		largest = max(largest, v)
 	}
 	// what the digit is worth: 1, 10, 100 and so on in base 10
-	for worth := 1; worth <= largest; worth *= base {
+	for worth := 1; largest > 0; worth *= base {
 		values = byKey(values, base, func(v int) int { return v / worth % base })
 		rounds++
+		if largest/worth < base {
+			break // that was the first digit of the largest number
+		}
 	}
 	return values, rounds
 }
@@ -248,6 +255,8 @@ func radixSort(values []int, base int) ([]int, int) {
 </div>
 
 `v // worth % base` is the digit, as in Step 5. The loop ends as soon as the largest number has no digits left. So small numbers take fewer rounds.
+
+Rust and Go stop *before* they multiply `worth` once more. With a number close to the limit of 64 bits, the next place would not fit any more, and both programs would crash. In Python, whole numbers have no limit.
 
 ### Build 3: Words
 
@@ -542,9 +551,13 @@ fn radix_sort(values: &[usize], base: usize) -> (Vec<usize>, usize) {
     let mut values = values.to_vec();
     let largest = values.iter().copied().max().unwrap_or(0);
     let (mut worth, mut rounds) = (1, 0); // what the digit is worth: 1, 10, 100 in base 10
-    while worth <= largest {
+    while largest > 0 {
         values = by_key(&values, base, |v| v / worth % base);
-        (worth, rounds) = (worth * base, rounds + 1);
+        rounds += 1;
+        if largest / worth < base {
+            break; // that was the first digit of the largest number
+        }
+        worth *= base;
     }
     (values, rounds)
 }
@@ -633,9 +646,12 @@ func radixSort(values []int, base int) ([]int, int) {
 		largest = max(largest, v)
 	}
 	// what the digit is worth: 1, 10, 100 and so on in base 10
-	for worth := 1; worth <= largest; worth *= base {
+	for worth := 1; largest > 0; worth *= base {
 		values = byKey(values, base, func(v int) int { return v / worth % base })
 		rounds++
+		if largest/worth < base {
+			break // that was the first digit of the largest number
+		}
 	}
 	return values, rounds
 }
