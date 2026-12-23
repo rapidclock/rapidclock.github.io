@@ -1637,8 +1637,8 @@ This only works in one direction. Many arrows can point *at* a node, but each no
 
 The expected results are in brackets.
 
-1. **Nth from the end.** Find the third-to-last item in one pass, without knowing the length. (in `1 2 3 4 5 6 7` it is the 5, and in `1 2` there is none) (in `1 2 3 4 5 6 7` it is the 5, and in `1 2` there is none)
-2. **Remove duplicates** from a sorted list. (`1 1 2 3 3 3 5` becomes `1 2 3 5`) (`1 1 2 3 3 3 5` becomes `1 2 3 5`)
+1. **Nth from the end.** Find the third-to-last item in one pass, without knowing the length. (in `1 2 3 4 5 6 7` it is the 5, and in `1 2` there is none)
+2. **Remove duplicates** from a sorted list. (`1 1 2 3 3 3 5` becomes `1 2 3 5`)
 3. **Palindrome.** Does the list read the same in both directions? *Use `O(1)` extra space.* (`1 2 3 2 1` and `1 2 2 1` do, `1 2 3 1` does not)
 4. **Where does the loop start?** The two walkers tell you there is a loop. Find the node where it begins. (In `1 2 3 4 5 6`, let the 6 point back to the 3. The answer is 3.)
 5. **Meeting point.** Two lists share a tail, like the two histories above. Find the first shared node. (Put 1 2 3 and 4 in front of the same two nodes 7 8. The answer is the node 7. Two separate lists with the same values share nothing.)

@@ -1445,10 +1445,10 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 
 The expected results are in brackets.
 
-1. **Reverse in place.** Reverse a list using no second list. (`a b c d e` becomes `e d c b a`) (`a b c d e` becomes `e d c b a`)
+1. **Reverse in place.** Reverse a list using no second list. (`a b c d e` becomes `e d c b a`)
 2. **Merge into the gap.** `a` has room at the end for all of `b`, and both are sorted. Merge `b` into `a` without extra memory. (`2 5 9 . . .` and `1 5 7` give `1 2 5 5 7 9`)
-3. **Rotate.** Move the last `k` items of a list to the front, in `O(n)` time and `O(1)` extra memory. (`a b c d e f g` with `k = 2` becomes `f g a b c d e`. With `k = 9`, it is the same) (`a b c d e f g` with `k = 2` becomes `f g a b c d e`. With `k = 9`, it is the same)
-4. **Remove duplicates** from a sorted list in place, and return the new length. (`1 1 2 3 3 3 5` gives 4, and the first four are `1 2 3 5`) (`1 1 2 3 3 3 5` gives 4, and the first four are `1 2 3 5`)
+3. **Rotate.** Move the last `k` items of a list to the front, in `O(n)` time and `O(1)` extra memory. (`a b c d e f g` with `k = 2` becomes `f g a b c d e`. With `k = 9`, it is the same)
+4. **Remove duplicates** from a sorted list in place, and return the new length. (`1 1 2 3 3 3 5` gives 4, and the first four are `1 2 3 5`)
 5. **Spiral.** Print a grid stored in one block in spiral order, from the outside in. Use the grid with 3 rows and 4 columns that holds the numbers 0 to 11, row by row. (`0 1 2 3 7 11 10 9 8 4 5 6`)
 6. **No slow appends.** Design a list whose worst single append is `O(1)`, not just amortized. (No item is ever copied. With blocks of 1, 2, 4 and 8, item 9 is at place 2 in the last block.)
 7. **Undo the pointer.** You keep the *index* of an item in several places. Other items are removed with swap remove. How do you keep those indexes right? (Add a, b, c and d, and remove b. Whoever keeps d must still find d.)

@@ -1236,7 +1236,7 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 
 The expected results are in brackets.
 
-1. **Swap neighbours.** Swap a node with the one after it, using only `unlink` and `link_after`. (swapping B in `A B C D` gives `A C B D`. The last one has nobody to swap with) (swapping B in `A B C D` gives `A C B D`. The last one has nobody to swap with)
+1. **Swap neighbours.** Swap a node with the one after it, using only `unlink` and `link_after`. (swapping B in `A B C D` gives `A C B D`. The last one has nobody to swap with)
 2. **Remove while walking.** Delete every song by one artist in a single pass. (From `abba-1 queen-1 abba-2 abba-3 queen-2`, only the two by Queen are left.)
 3. **Browser history.** Support `visit(page)`, `back()` and `forward()`. Visiting a page after going back discards the pages ahead. (Visit a, b and c. Go back twice, forward once, and visit d. Now `forward` stays at d, and `back` leads to b.)
 4. **Free list.** Write the ring as in Step 5, with three lists `value`, `prev` and `next`, in which arrows are plain numbers. Then use the slots of removed nodes again. (Add A, B, C and D. Remove B and C. Add E and F. The order is `A D E F`, and the lists still have only 5 places.)

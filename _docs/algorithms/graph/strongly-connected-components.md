@@ -1593,7 +1593,7 @@ The expected results are in brackets. “The city” is the one of this page: `A
 4. **A place that everybody can reach.** Is there one? How many? (In the city, only I)
 5. **Critical connections.** In an undirected network: which cables would divide it if they broke? (In the network `AB BC CA CD DE EF FD FG`: C–D and F–G)
 6. **Without recursion.** Rewrite the first walk with a stack of your own, including the moment at which a place is finished. (The order must be the same as before. For the city: I F E D C B A H G)
-7. **Morning or evening?** Ana, Ben, Cy and Dee each work either in the morning or in the evening. Ana and Ben never want to work at the same time. Cy and Dee only want to work at the same time. If Cy works in the morning, Ana has to as well. At least one of Ben and Dee is needed in the morning. But Ana and Dee must not both work in the morning. Who works when? Use the program for the menu. (Ben works in the morning, and all others in the evening. There is no other way.) (Ben works in the morning, and all others in the evening. There is no other way.)
+7. **Morning or evening?** Ana, Ben, Cy and Dee each work either in the morning or in the evening. Ana and Ben never want to work at the same time. Cy and Dee only want to work at the same time. If Cy works in the morning, Ana has to as well. At least one of Ben and Dee is needed in the morning. But Ana and Dee must not both work in the morning. Who works when? Use the program for the menu. (Ben works in the morning, and all others in the evening. There is no other way.)
 
 <details class="check">
 <summary>Hints</summary>
