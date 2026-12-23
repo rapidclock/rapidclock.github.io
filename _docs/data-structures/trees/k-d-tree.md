@@ -1,8 +1,8 @@
 ---
 title: K-D Tree
-description: A binary search tree for points in space. It splits the plane by alternating coordinates, so nearest-neighbour and range searches can skip whole regions instead of measuring every point.
-level: Advanced
-time: 18 min
+description: Find the nearest point without measuring them all. A search tree for places, which splits by left and right, then by up and down. Learn why it is allowed to skip whole regions, and why that stops working with many dimensions.
+level: Intermediate
+time: 40 min
 prereqs:
   - /data-structures/trees/binary-search-tree/
 next:
@@ -12,194 +12,822 @@ next:
 
 ## The problem
 
-You have a set of points: restaurants on a map, stars in a catalog, colors in a palette, feature vectors in a dataset. Someone clicks on the map and asks, "which restaurant is closest to here?" or "what's inside this rectangle?"
+Someone taps on a map and asks: where is the nearest pharmacy? There are 20,000 in the database.
 
-Measuring the distance to every point is `O(n)` per question. That's fine for a hundred points and hopeless for ten million. A [binary search tree]({{ '/data-structures/trees/binary-search-tree/' | relative_url }}) makes one-dimensional search fast by throwing away half the data at each step, but points have two (or *k*) coordinates, and there's no single sorted order that keeps nearby points together in both.
+You can measure the distance to each and keep the smallest. That is 20,000 distances for a tap. With a thousand people tapping at once, it is too much. And nearly all of it is wasted. A pharmacy 300 kilometres away was never going to be the answer.
 
-A k-d tree (short for k-dimensional tree) extends the BST idea to several dimensions by taking turns.
+With a single number, we would know what to do. "Which price is nearest to 40?" is a question for a sorted list or a [search tree](/data-structures/trees/binary-search-tree/): halve, halve again, and look at the two neighbours.
+
+But a place has **two** numbers. Sort by east and west, and the neighbour in the list may be 500 kilometres further north. Sort by north and south, and it is the same the other way round. **No single order keeps together what is close together.**
 
 ## Building the idea
 
-### Step 1: Split by one coordinate at a time
+### Step 1: Take turns
 
-At the root, pick the point with the median x coordinate. Everything with a smaller x goes in the left subtree, everything larger in the right. Geometrically, that's a vertical line cutting the plane in two.
+If one order is not enough, use both, one after the other.
 
-### Step 2: Alternate the axis at each level
+Take the point in the middle by *x*. It splits the map into a left and a right half. In each half, take the point in the middle by *y*. It splits that half into a lower and an upper part. In each quarter, go by *x* again, and so on.
 
-At the next level, split each half by y: a horizontal line through the median point of that half. The level after that goes back to x, and so on. In *k* dimensions, cycle through all *k* axes. Each node is therefore a point *and* a rectangle-shaped region of space.
+These are the eleven points of the visual below:
 
-Choosing the median at each step keeps the tree balanced, with height about `log2(n)`.
+```text
+   split by x                     50,20
+                         /                   \
+   split by y       15,55                     90,60
+                   /      \                  /      \
+   split by x   30,40     40,65          80,30       70,70
+                 /         /              /           /
+             20,15     10,80          65,45       60,90
+```
 
-### Step 3: Search a single point like a BST
+Everything on the left of `50,20` has an x below 50. Below `15,55`, everything on the left has a y below 55. **A node is a point and a line at the same time**, and each subtree is a rectangle on the map.
 
-To find a point or the region a new point belongs in, compare only the coordinate that the current node splits on, then go left or right. It is the same walk as a BST, just with the comparison axis changing at each level.
+The name comes from *k-dimensional*. With three coordinates you take turns between three.
 
-### Step 4: Nearest neighbour: go near first, then prune
+Since the middle is taken each time, the tree is balanced: 20,000 points in 15 levels.
 
-To find the closest point to a query `q`:
+### Step 2: Go to where you would be
 
-1. Walk down to the leaf region containing `q`, remembering the closest point seen so far and its distance `d`.
-2. On the way back up, at each node, ask: *could the other side of this split hold something closer than `d`?* The closest any point over there could be is the distance from `q` to the split line.
-3. If that distance is less than `d`, the circle around `q` crosses the line, so search the other side too. Otherwise, skip the entire subtree.
+We look for the point closest to (95, 5). First, go down as in any search tree. 95 is more than 50, so right. 5 is less than 60, so left. We are at `80,30`.
 
-That pruning in step 3 is where the speed comes from. For well-spread points in low dimensions, nearest-neighbour search touches about `O(log n)` nodes.
+Measure every point you pass, and keep the best. (50, 20) is 47 away, (90, 60) is 55, and (80, 30) is 29. So 29 is the best so far.
 
-### Step 5: Range searches prune the same way
+Can we stop now? No. We are in the right rectangle, but the nearest point may lie **just behind a line**, in the next one.
 
-To list every point in a rectangle, descend only into children whose region overlaps the rectangle. Regions entirely outside are skipped; regions entirely inside can be reported whole.
+### Step 3: May I skip the other side?
+
+Now go back up. At each line that we crossed, there is another side that we have not seen. For each, ask one question:
+
+> How far is it to the line?
+
+Every point behind the line is at least that far away. If that is **more** than our best distance, nothing behind it can be better. Skip the whole side, with everything in it, unseen.
+
+At `90,60`, the line is at y = 60. We are at y = 5, so it is 55 away. That is more than 29. Skip. At `50,20`, the line is at x = 50, and 45 away. Skip. That was half of the map, for one subtraction.
+
+At `80,30`, the line at x = 80 is only 15 away. That is less than 29. So something behind it could be better, and we have to look. There is `65,45`, 50 away. No improvement.
+
+4 of 11 points were measured. Think of a **circle** around our place, with the best distance as its radius. A line that cuts the circle has to be crossed. All others can be ignored. And with each better point, the circle shrinks.
+
+### Step 4: Why the near side comes first
+
+The skipping only works if the circle is small **early**. That is why we go down on our own side first. If we started on the far side, we would carry a large circle around for a long time, and could skip almost nothing.
+
+### Step 5: Points in a rectangle
+
+"Everything on this part of the map" is even simpler. At each line, ask: does the rectangle reach to the left of it? To the right? Go only where it does.
+
+### Step 6: Where it stops working
+
+With two coordinates and 10,000 points, about 19 points are measured. What if each point has more coordinates?
+
+```text
+2 axes: 19 of 10000 points measured
+4 axes: 62 of 10000 points measured
+8 axes: 850 of 10000 points measured
+16 axes: 9843 of 10000 points measured
+```
+
+With 16 coordinates, practically all points are measured. The tree is of no use any more, and the simple loop would be faster.
+
+Why? The skipping works if the line is further away than the best point. The line concerns **one** coordinate. The distance to a point adds up the differences of **all** of them. With 16 coordinates, even the nearest point is quite far away, because it is a little off in every one of them. The distance to a line stays small. So nearly every line cuts the circle.
+
+This is called the *curse of dimensionality*. It is why searching among text or image vectors, which have hundreds of numbers each, is done in other ways, and mostly only approximately.
+
+## What people get wrong
+
+- **"Go down to the leaf, and there is the nearest point."** It is only a good first guess. The nearest may be behind the closest line.
+- **"The nearest is always near in the tree."** Two neighbours on the map can be in two different halves from the root on.
+- **"Insert new points as in a search tree."** You can, but the tree gets lopsided, and rotations are not possible. They would put a node on another level, where it would have to split by another coordinate. Usually one builds a new tree now and then.
+- **"Latitude and longitude can be used just like that."** One degree of longitude is 111 km at the equator and 56 km in Oslo. Use metres in a flat map projection, or three coordinates on the globe.
+- **"It works for any data with numbers."** Up to about ten columns. And if one column is in metres and another in years, "near" has no meaning until you decide how to compare them.
 
 ## Try it yourself
 
+The dashed circle is the best distance so far.
+
 {% include viz.html type="kd-tree" %}
 
-Worth trying:
-
-1. Search near **55, 52**. Watch whole subtrees turn grey: the dashed best-distance circle never crosses their split line, so they are never opened.
-2. Search near a corner, like **95, 5**. The first leaf reached may not be the answer, and backtracking finds a better one.
-3. Search exactly on a point, like **40, 65**. The best distance drops to 0 and everything else is pruned.
+1. Enter 95, 5 and press **Find nearest**. Compare it with Steps 2 and 3.
+2. Try 55, 52. The point is in the middle of everything. How many points are measured now?
+3. Find a place where the first leaf is *not* the answer.
+4. Enter exactly the place of a point, such as 40, 65. What does the circle look like after it has been found?
 
 ## Operations and their cost
 
-| Operation | Typical | Worst case | Notes |
+For evenly spread points in two or three dimensions:
+
+| Operation | Typical | Worst | Why |
 | --- | --- | --- | --- |
-| Build (median splits) | `O(n log n)` | `O(n log n)` | Linear-time median selection at each level. |
-| Insert | `O(log n)` | `O(n)` | Repeated inserts unbalance it; rebuild periodically. |
-| Nearest neighbour | `O(log n)` | `O(n)` | Degrades with high dimensions or clustered points. |
-| Range search, `m` results | `O(√n + m)` in 2-D | `O(n)` | In general, `O(n^(1 − 1/k) + m)`. |
-| Delete | `O(log n)` | `O(n)` | Fiddly; many systems mark deleted and rebuild later. |
+| Build | `O(n log² n)` | The same | Sort on each level. With a smarter way to find the middle, `O(n log n)`. |
+| Nearest point | `O(log n)` | `O(n)` | One way down, and a few detours. |
+| `k` nearest | `O(k log n)` | `O(n)` | The circle reaches to the k-th best. |
+| Points in a rectangle, `m` found | `O(√n + m)` | `O(n)` | Along the edge of the rectangle, many nodes are only partly inside. |
+| Insert | `O(log n)` | `O(n)` | It gets lopsided. |
 
-Space is `O(n)`.
+## Build it by hand
 
-## Implementation
+A point is a list of numbers. The code does not care how many there are.
+
+### Build 1: Take the middle, and take turns
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-import math
-
-
 class Node:
-    __slots__ = ("point", "axis", "left", "right")
+    def __init__(self, point: Point, axis: int, less: Node | None, more: Node | None) -> None:
+        self.point, self.axis = point, axis  # 0 splits by x, 1 by y, and so on
+        self.less, self.more = less, more
 
-    def __init__(self, point, axis, left, right):
-        self.point, self.axis, self.left, self.right = point, axis, left, right
 
-
-def build(points, depth=0):
+def build(points: list[Point], axis: int = 0) -> Node | None:
     if not points:
         return None
-    axis = depth % len(points[0])
     points = sorted(points, key=lambda p: p[axis])
-    mid = len(points) // 2
-    return Node(points[mid], axis,
-                build(points[:mid], depth + 1),
-                build(points[mid + 1:], depth + 1))
-
-
-def nearest(root, q):
-    best = [None, math.inf]  # point, distance
-
-    def visit(node):
-        if node is None:
-            return
-        d = math.dist(node.point, q)
-        if d < best[1]:
-            best[:] = [node.point, d]
-        diff = q[node.axis] - node.point[node.axis]
-        near, far = (node.left, node.right) if diff < 0 else (node.right, node.left)
-        visit(near)
-        if abs(diff) < best[1]:  # the best circle crosses the split
-            visit(far)
-
-    visit(root)
-    return best[0], best[1]
-
-
-def in_range(node, lo, hi, out):
-    """All points p with lo[i] <= p[i] <= hi[i] for every axis i."""
-    if node is None:
-        return out
-    p, a = node.point, node.axis
-    if all(l <= x <= h for x, l, h in zip(p, lo, hi)):
-        out.append(p)
-    if lo[a] <= p[a]:
-        in_range(node.left, lo, hi, out)
-    if p[a] <= hi[a]:
-        in_range(node.right, lo, hi, out)
-    return out
-
-
-if __name__ == "__main__":
-    pts = [(30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15),
-           (60, 90), (90, 60), (40, 65), (65, 45), (15, 55)]
-    tree = build(pts)
-    point, dist = nearest(tree, (55, 52))
-    print(point, round(dist, 2))                       # (65, 45) 12.21
-    print(sorted(in_range(tree, (25, 35), (70, 70), [])))  # [(30, 40), (40, 65), (65, 45), (70, 70)]
+    half = len(points) // 2
+    after = (axis + 1) % len(points[0])
+    return Node(points[half], axis, build(points[:half], after), build(points[half + 1 :], after))
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-type Point = [f64; 2];
-
 struct Node {
     point: Point,
-    axis: usize,
-    left: Option<Box<Node>>,
-    right: Option<Box<Node>>,
+    axis: usize, // 0 splits by x, 1 by y, and so on
+    less: Tree,
+    more: Tree,
 }
 
-fn build(points: &mut [Point], depth: usize) -> Option<Box<Node>> {
+type Tree = Option<Box<Node>>;
+
+fn build(points: &mut [Point], axis: usize) -> Tree {
     if points.is_empty() {
         return None;
     }
-    let axis = depth % 2;
-    points.sort_by(|a, b| a[axis].total_cmp(&b[axis]));
-    let mid = points.len() / 2;
-    let point = points[mid];
-    let (left, rest) = points.split_at_mut(mid);
+    points.sort_by_key(|p| p[axis]);
+    let (less, rest) = points.split_at_mut(points.len() / 2);
+    let (point, more) = rest.split_first_mut().unwrap();
+    let after = (axis + 1) % point.len();
+    let (less, more) = (build(less, after), build(more, after));
     Some(Box::new(Node {
-        point,
+        point: point.clone(),
         axis,
-        left: build(left, depth + 1),
-        right: build(&mut rest[1..], depth + 1),
+        less,
+        more,
+    }))
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+type Node struct {
+	point      Point
+	axis       int // 0 splits by x, 1 by y, and so on
+	less, more *Node
+}
+
+func build(points []Point, axis int) *Node {
+	if len(points) == 0 {
+		return nil
+	}
+	slices.SortStableFunc(points, func(a, b Point) int { return a[axis] - b[axis] })
+	half := len(points) / 2
+	after := (axis + 1) % len(points[0])
+	return &Node{points[half], axis, build(points[:half], after), build(points[half+1:], after)}
+}
+```
+
+</div>
+</div>
+
+### Build 2: Find the nearest
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def squared(a: Point, b: Point) -> int:
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
+class Search:
+    """The nearest point to `target`, and how many points were measured."""
+
+    def __init__(self, root: Node | None, target: Point) -> None:
+        self.target = target
+        self.best: Point | None = None
+        self.distance = math.inf  # squared, so no roots are needed
+        self.measured = 0
+        self.visit(root)
+
+    def visit(self, node: Node | None) -> None:
+        if node is None:
+            return
+        self.measured += 1
+        distance = squared(node.point, self.target)
+        if distance < self.distance:
+            self.best, self.distance = node.point, distance
+        beyond = self.target[node.axis] - node.point[node.axis]  # which side are we on?
+        near, far = (node.less, node.more) if beyond < 0 else (node.more, node.less)
+        self.visit(near)
+        if beyond**2 < self.distance:  # could someone behind the line be closer?
+            self.visit(far)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn squared(a: &Point, b: &Point) -> i64 {
+    a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
+}
+
+/// The nearest point to `target`, and how many points were measured.
+struct Search {
+    target: Point,
+    best: Point,
+    distance: i64, // squared, so no roots are needed
+    measured: usize,
+}
+
+impl Search {
+    fn new(root: &Tree, target: Point) -> Self {
+        let mut search = Search {
+            target,
+            best: vec![],
+            distance: i64::MAX,
+            measured: 0,
+        };
+        search.visit(root);
+        search
+    }
+
+    fn visit(&mut self, tree: &Tree) {
+        let Some(node) = tree else { return };
+        self.measured += 1;
+        let distance = squared(&node.point, &self.target);
+        if distance < self.distance {
+            (self.best, self.distance) = (node.point.clone(), distance);
+        }
+        let beyond = self.target[node.axis] - node.point[node.axis]; // which side are we on?
+        let (near, far) = if beyond < 0 {
+            (&node.less, &node.more)
+        } else {
+            (&node.more, &node.less)
+        };
+        self.visit(near);
+        if beyond * beyond < self.distance {
+            self.visit(far); // could someone behind the line be closer?
+        }
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func squared(a, b Point) (sum int) {
+	for i := range a {
+		sum += (a[i] - b[i]) * (a[i] - b[i])
+	}
+	return sum
+}
+
+// Search holds the nearest point to target, and how many points were measured.
+type Search struct {
+	target, best Point
+	distance     int // squared, so no roots are needed
+	measured     int
+}
+
+func search(root *Node, target Point) *Search {
+	s := &Search{target: target, distance: math.MaxInt}
+	s.visit(root)
+	return s
+}
+
+func (s *Search) visit(node *Node) {
+	if node == nil {
+		return
+	}
+	s.measured++
+	if distance := squared(node.point, s.target); distance < s.distance {
+		s.best, s.distance = node.point, distance
+	}
+	beyond := s.target[node.axis] - node.point[node.axis] // which side are we on?
+	near, far := node.more, node.less
+	if beyond < 0 {
+		near, far = far, near
+	}
+	s.visit(near)
+	if beyond*beyond < s.distance { // could someone behind the line be closer?
+		s.visit(far)
+	}
+}
+```
+
+</div>
+</div>
+
+We compare **squared** distances. Whoever has the smaller square also has the smaller distance, and there is no root to be taken. The distance to the line has to be squared as well, for a fair comparison.
+
+`beyond` is on which side of the line we are, and how far away. The last two lines are Step 3.
+
+### Build 3: Points in a rectangle
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def within(node: Node | None, low: Point, high: Point) -> list[Point]:
+    """All points in the rectangle from `low` to `high`."""
+    if node is None:
+        return []
+    here = node.point[node.axis]
+    found = []
+    if low[node.axis] <= here:
+        found += within(node.less, low, high)
+    if all(a <= x <= b for a, x, b in zip(low, node.point, high)):
+        found.append(node.point)
+    if here <= high[node.axis]:
+        found += within(node.more, low, high)
+    return found
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// All points in the rectangle from `low` to `high`.
+fn within<'a>(tree: &'a Tree, low: &Point, high: &Point, found: &mut Vec<&'a Point>) {
+    let Some(node) = tree else { return };
+    let here = node.point[node.axis];
+    if low[node.axis] <= here {
+        within(&node.less, low, high, found);
+    }
+    if node
+        .point
+        .iter()
+        .zip(low)
+        .zip(high)
+        .all(|((x, a), b)| a <= x && x <= b)
+    {
+        found.push(&node.point);
+    }
+    if here <= high[node.axis] {
+        within(&node.more, low, high, found);
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// within finds all points in the rectangle from low to high.
+func within(node *Node, low, high Point) (found []Point) {
+	if node == nil {
+		return nil
+	}
+	here := node.point[node.axis]
+	if low[node.axis] <= here {
+		found = within(node.less, low, high)
+	}
+	inside := true
+	for i, x := range node.point {
+		inside = inside && low[i] <= x && x <= high[i]
+	}
+	if inside {
+		found = append(found, node.point)
+	}
+	if here <= high[node.axis] {
+		found = append(found, within(node.more, low, high)...)
+	}
+	return found
+}
+```
+
+</div>
+</div>
+
+### Check it
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+points = [(30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15)]
+points += [(60, 90), (90, 60), (40, 65), (65, 45), (15, 55)]
+root = build(points)
+print(show(root))
+for target in [(55, 52), (95, 5)]:
+    search = Search(root, target)
+    print(f"nearest to {target}: {search.best}, {search.measured} of 11 measured")
+print("from (10, 40) to (45, 70):", *within(root, (10, 40), (45, 70)))
+
+x = 1
+
+def random_point(axes: int) -> Point:
+    global x
+    out = []
+    for _ in range(axes):
+        x = x * 48271 % 2147483647
+        out.append(x % 10_000)
+    return tuple(out)
+
+for axes in (2, 4, 8, 16):
+    root = build([random_point(axes) for _ in range(10_000)])
+    total = sum(Search(root, random_point(axes)).measured for _ in range(50))
+    print(f"{axes} axes: {total // 50} of 10000 points measured")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let mut points = [[30, 40], [70, 70], [50, 20], [10, 80], [80, 30], [20, 15]].to_vec();
+points.extend([[60, 90], [90, 60], [40, 65], [65, 45], [15, 55]]);
+let mut points: Vec<Point> = points.iter().map(|p| p.to_vec()).collect();
+let root = build(&mut points, 0);
+println!("{}", show(&root));
+for target in [vec![55, 52], vec![95, 5]] {
+    let search = Search::new(&root, target);
+    let (target, best) = (name(&search.target, ", "), name(&search.best, ", "));
+    println!(
+        "nearest to ({target}): ({best}), {} of 11 measured",
+        search.measured
+    );
+}
+let mut found = Vec::new();
+within(&root, &vec![10, 40], &vec![45, 70], &mut found);
+let found: Vec<_> = found
+    .iter()
+    .map(|p| format!("({})", name(p, ", ")))
+    .collect();
+println!("from (10, 40) to (45, 70): {}", found.join(" "));
+
+let mut random = Random(1);
+for axes in [2, 4, 8, 16] {
+    let mut points: Vec<_> = (0..10_000).map(|_| random.point(axes)).collect();
+    let root = build(&mut points, 0);
+    let total: usize = (0..50)
+        .map(|_| Search::new(&root, random.point(axes)).measured)
+        .sum();
+    println!("{axes} axes: {} of 10000 points measured", total / 50);
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+points := []Point{{30, 40}, {70, 70}, {50, 20}, {10, 80}, {80, 30}, {20, 15}}
+points = append(points, []Point{{60, 90}, {90, 60}, {40, 65}, {65, 45}, {15, 55}}...)
+root := build(points, 0)
+fmt.Println(show(root))
+for _, target := range []Point{{55, 52}, {95, 5}} {
+	s := search(root, target)
+	fmt.Printf("nearest to (%s): (%s), %d of 11 measured\n",
+		target.name(", "), s.best.name(", "), s.measured)
+}
+fmt.Print("from (10, 40) to (45, 70):")
+for _, point := range within(root, Point{10, 40}, Point{45, 70}) {
+	fmt.Printf(" (%s)", point.name(", "))
+}
+fmt.Println()
+
+for _, axes := range []int{2, 4, 8, 16} {
+	points := make([]Point, 10_000)
+	for i := range points {
+		points[i] = randomPoint(axes)
+	}
+	root, total := build(points, 0), 0
+	for range 50 {
+		total += search(root, randomPoint(axes)).measured
+	}
+	fmt.Printf("%d axes: %d of 10000 points measured\n", axes, total/50)
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+50,20 [15,55 [30,40 [20,15 -] 40,65 [10,80 -]] 90,60 [80,30 [65,45 -] 70,70 [60,90 -]]]
+nearest to (55, 52): (65, 45), 9 of 11 measured
+nearest to (95, 5): (80, 30), 4 of 11 measured
+from (10, 40) to (45, 70): (30, 40) (15, 55) (40, 65)
+2 axes: 19 of 10000 points measured
+4 axes: 62 of 10000 points measured
+8 axes: 850 of 10000 points measured
+16 axes: 9843 of 10000 points measured
+```
+
+The first line is the tree from Step 1, with `[left right]` after each point. For (95, 5) four points were enough. In the middle of the map, at (55, 52), it took nine.
+
+**Break it on purpose.**
+
+**Break 1: never look behind the line.**
+
+```text
+nearest to (55, 52): (65, 45), 4 of 11 measured
+nearest to (48, 25): (50, 20), 3 of 11 measured
+```
+
+(48, 25) is only 5 away from (50, 20), which is found by luck, since it is the root. And (55, 52) is right as well. The mistake is there and does not show.
+
+**Break 2: the same mistake, with a proper test.** Ask from 1,000 places all over the map, and compare with the simple loop.
+
+```text
+102 of 1000 answers are wrong
+```
+
+One in ten is wrong. **An answer that is only slightly off looks right.** Whenever a search skips something, test it against one that does not.
+
+**Break 3: compare a distance with a square.** Forget to square the distance to the line.
+
+```text
+nearest to (55, 52): (65, 45), 11 of 11 measured
+nearest to (95, 5): (80, 30), 11 of 11 measured
+```
+
+Everything is still correct. But for (95, 5), the search measured 11 points and not 4. The line seems to be much closer than it is, so nothing is skipped any more.
+
+## Implementation
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+import math
+
+type Point = tuple[int, ...]
+
+
+class Node:
+    def __init__(self, point: Point, axis: int, less: Node | None, more: Node | None) -> None:
+        self.point, self.axis = point, axis  # 0 splits by x, 1 by y, and so on
+        self.less, self.more = less, more
+
+
+def build(points: list[Point], axis: int = 0) -> Node | None:
+    if not points:
+        return None
+    points = sorted(points, key=lambda p: p[axis])
+    half = len(points) // 2
+    after = (axis + 1) % len(points[0])
+    return Node(points[half], axis, build(points[:half], after), build(points[half + 1 :], after))
+
+
+def squared(a: Point, b: Point) -> int:
+    return sum((x - y) ** 2 for x, y in zip(a, b))
+
+
+class Search:
+    """The nearest point to `target`, and how many points were measured."""
+
+    def __init__(self, root: Node | None, target: Point) -> None:
+        self.target = target
+        self.best: Point | None = None
+        self.distance = math.inf  # squared, so no roots are needed
+        self.measured = 0
+        self.visit(root)
+
+    def visit(self, node: Node | None) -> None:
+        if node is None:
+            return
+        self.measured += 1
+        distance = squared(node.point, self.target)
+        if distance < self.distance:
+            self.best, self.distance = node.point, distance
+        beyond = self.target[node.axis] - node.point[node.axis]  # which side are we on?
+        near, far = (node.less, node.more) if beyond < 0 else (node.more, node.less)
+        self.visit(near)
+        if beyond**2 < self.distance:  # could someone behind the line be closer?
+            self.visit(far)
+
+
+def within(node: Node | None, low: Point, high: Point) -> list[Point]:
+    """All points in the rectangle from `low` to `high`."""
+    if node is None:
+        return []
+    here = node.point[node.axis]
+    found = []
+    if low[node.axis] <= here:
+        found += within(node.less, low, high)
+    if all(a <= x <= b for a, x, b in zip(low, node.point, high)):
+        found.append(node.point)
+    if here <= high[node.axis]:
+        found += within(node.more, low, high)
+    return found
+
+
+def show(node: Node | None) -> str:
+    if node is None:
+        return "-"
+    name = ",".join(map(str, node.point))
+    if node.less is None and node.more is None:
+        return name
+    return f"{name} [{show(node.less)} {show(node.more)}]"
+
+
+if __name__ == "__main__":
+    points = [(30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15)]
+    points += [(60, 90), (90, 60), (40, 65), (65, 45), (15, 55)]
+    root = build(points)
+    print(show(root))
+    for target in [(55, 52), (95, 5)]:
+        search = Search(root, target)
+        print(f"nearest to {target}: {search.best}, {search.measured} of 11 measured")
+    print("from (10, 40) to (45, 70):", *within(root, (10, 40), (45, 70)))
+
+    x = 1
+
+    def random_point(axes: int) -> Point:
+        global x
+        out = []
+        for _ in range(axes):
+            x = x * 48271 % 2147483647
+            out.append(x % 10_000)
+        return tuple(out)
+
+    for axes in (2, 4, 8, 16):
+        root = build([random_point(axes) for _ in range(10_000)])
+        total = sum(Search(root, random_point(axes)).measured for _ in range(50))
+        print(f"{axes} axes: {total // 50} of 10000 points measured")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+type Point = Vec<i64>;
+
+struct Node {
+    point: Point,
+    axis: usize, // 0 splits by x, 1 by y, and so on
+    less: Tree,
+    more: Tree,
+}
+
+type Tree = Option<Box<Node>>;
+
+fn build(points: &mut [Point], axis: usize) -> Tree {
+    if points.is_empty() {
+        return None;
+    }
+    points.sort_by_key(|p| p[axis]);
+    let (less, rest) = points.split_at_mut(points.len() / 2);
+    let (point, more) = rest.split_first_mut().unwrap();
+    let after = (axis + 1) % point.len();
+    let (less, more) = (build(less, after), build(more, after));
+    Some(Box::new(Node {
+        point: point.clone(),
+        axis,
+        less,
+        more,
     }))
 }
 
-fn dist(a: &Point, b: &Point) -> f64 {
-    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
+fn squared(a: &Point, b: &Point) -> i64 {
+    a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
 }
 
-fn nearest(node: &Option<Box<Node>>, q: &Point, best: &mut Option<(Point, f64)>) {
-    let Some(n) = node else { return };
-    let d = dist(&n.point, q);
-    if best.map_or(true, |(_, bd)| d < bd) {
-        *best = Some((n.point, d));
+/// The nearest point to `target`, and how many points were measured.
+struct Search {
+    target: Point,
+    best: Point,
+    distance: i64, // squared, so no roots are needed
+    measured: usize,
+}
+
+impl Search {
+    fn new(root: &Tree, target: Point) -> Self {
+        let mut search = Search {
+            target,
+            best: vec![],
+            distance: i64::MAX,
+            measured: 0,
+        };
+        search.visit(root);
+        search
     }
-    let diff = q[n.axis] - n.point[n.axis];
-    let (near, far) = if diff < 0.0 { (&n.left, &n.right) } else { (&n.right, &n.left) };
-    nearest(near, q, best);
-    if diff.abs() < best.unwrap().1 {
-        nearest(far, q, best);
+
+    fn visit(&mut self, tree: &Tree) {
+        let Some(node) = tree else { return };
+        self.measured += 1;
+        let distance = squared(&node.point, &self.target);
+        if distance < self.distance {
+            (self.best, self.distance) = (node.point.clone(), distance);
+        }
+        let beyond = self.target[node.axis] - node.point[node.axis]; // which side are we on?
+        let (near, far) = if beyond < 0 {
+            (&node.less, &node.more)
+        } else {
+            (&node.more, &node.less)
+        };
+        self.visit(near);
+        if beyond * beyond < self.distance {
+            self.visit(far); // could someone behind the line be closer?
+        }
+    }
+}
+
+/// All points in the rectangle from `low` to `high`.
+fn within<'a>(tree: &'a Tree, low: &Point, high: &Point, found: &mut Vec<&'a Point>) {
+    let Some(node) = tree else { return };
+    let here = node.point[node.axis];
+    if low[node.axis] <= here {
+        within(&node.less, low, high, found);
+    }
+    if node
+        .point
+        .iter()
+        .zip(low)
+        .zip(high)
+        .all(|((x, a), b)| a <= x && x <= b)
+    {
+        found.push(&node.point);
+    }
+    if here <= high[node.axis] {
+        within(&node.more, low, high, found);
+    }
+}
+
+fn name(point: &Point, between: &str) -> String {
+    point
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(between)
+}
+
+fn show(tree: &Tree) -> String {
+    match tree {
+        None => "-".to_string(),
+        Some(n) if n.less.is_none() && n.more.is_none() => name(&n.point, ","),
+        Some(n) => format!(
+            "{} [{} {}]",
+            name(&n.point, ","),
+            show(&n.less),
+            show(&n.more)
+        ),
+    }
+}
+
+struct Random(i64);
+
+impl Random {
+    fn point(&mut self, axes: usize) -> Point {
+        let mut number = || {
+            self.0 = self.0 * 48271 % 2147483647;
+            self.0 % 10_000
+        };
+        (0..axes).map(|_| number()).collect()
     }
 }
 
 fn main() {
-    let mut pts: Vec<Point> = [
-        (30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15),
-        (60, 90), (90, 60), (40, 65), (65, 45), (15, 55),
-    ]
-    .iter()
-    .map(|&(x, y)| [x as f64, y as f64])
-    .collect();
-    let tree = build(&mut pts, 0);
-    let mut best = None;
-    nearest(&tree, &[55.0, 52.0], &mut best);
-    let (p, d) = best.unwrap();
-    println!("{:?} {:.2}", p, d); // [65.0, 45.0] 12.21
+    let mut points = [[30, 40], [70, 70], [50, 20], [10, 80], [80, 30], [20, 15]].to_vec();
+    points.extend([[60, 90], [90, 60], [40, 65], [65, 45], [15, 55]]);
+    let mut points: Vec<Point> = points.iter().map(|p| p.to_vec()).collect();
+    let root = build(&mut points, 0);
+    println!("{}", show(&root));
+    for target in [vec![55, 52], vec![95, 5]] {
+        let search = Search::new(&root, target);
+        let (target, best) = (name(&search.target, ", "), name(&search.best, ", "));
+        println!(
+            "nearest to ({target}): ({best}), {} of 11 measured",
+            search.measured
+        );
+    }
+    let mut found = Vec::new();
+    within(&root, &vec![10, 40], &vec![45, 70], &mut found);
+    let found: Vec<_> = found
+        .iter()
+        .map(|p| format!("({})", name(p, ", ")))
+        .collect();
+    println!("from (10, 40) to (45, 70): {}", found.join(" "));
+
+    let mut random = Random(1);
+    for axes in [2, 4, 8, 16] {
+        let mut points: Vec<_> = (0..10_000).map(|_| random.point(axes)).collect();
+        let root = build(&mut points, 0);
+        let total: usize = (0..50)
+            .map(|_| Search::new(&root, random.point(axes)).measured)
+            .sum();
+        println!("{axes} axes: {} of 10000 points measured", total / 50);
+    }
 }
 ```
 
@@ -212,133 +840,727 @@ package main
 import (
 	"fmt"
 	"math"
-	"sort"
+	"slices"
+	"strings"
 )
 
-type Point [2]float64
+type Point []int
 
-type node struct {
-	p           Point
-	axis        int
-	left, right *node
+type Node struct {
+	point      Point
+	axis       int // 0 splits by x, 1 by y, and so on
+	less, more *Node
 }
 
-func build(pts []Point, depth int) *node {
-	if len(pts) == 0 {
+func build(points []Point, axis int) *Node {
+	if len(points) == 0 {
 		return nil
 	}
-	axis := depth % 2
-	sort.Slice(pts, func(i, j int) bool { return pts[i][axis] < pts[j][axis] })
-	mid := len(pts) / 2
-	return &node{
-		p:     pts[mid],
-		axis:  axis,
-		left:  build(pts[:mid], depth+1),
-		right: build(pts[mid+1:], depth+1),
+	slices.SortStableFunc(points, func(a, b Point) int { return a[axis] - b[axis] })
+	half := len(points) / 2
+	after := (axis + 1) % len(points[0])
+	return &Node{points[half], axis, build(points[:half], after), build(points[half+1:], after)}
+}
+
+
+func squared(a, b Point) (sum int) {
+	for i := range a {
+		sum += (a[i] - b[i]) * (a[i] - b[i])
+	}
+	return sum
+}
+
+// Search holds the nearest point to target, and how many points were measured.
+type Search struct {
+	target, best Point
+	distance     int // squared, so no roots are needed
+	measured     int
+}
+
+func search(root *Node, target Point) *Search {
+	s := &Search{target: target, distance: math.MaxInt}
+	s.visit(root)
+	return s
+}
+
+func (s *Search) visit(node *Node) {
+	if node == nil {
+		return
+	}
+	s.measured++
+	if distance := squared(node.point, s.target); distance < s.distance {
+		s.best, s.distance = node.point, distance
+	}
+	beyond := s.target[node.axis] - node.point[node.axis] // which side are we on?
+	near, far := node.more, node.less
+	if beyond < 0 {
+		near, far = far, near
+	}
+	s.visit(near)
+	if beyond*beyond < s.distance { // could someone behind the line be closer?
+		s.visit(far)
 	}
 }
 
-func dist(a, b Point) float64 { return math.Hypot(a[0]-b[0], a[1]-b[1]) }
 
-func nearest(n *node, q Point, best *Point, bestD *float64) {
-	if n == nil {
+// within finds all points in the rectangle from low to high.
+func within(node *Node, low, high Point) (found []Point) {
+	if node == nil {
+		return nil
+	}
+	here := node.point[node.axis]
+	if low[node.axis] <= here {
+		found = within(node.less, low, high)
+	}
+	inside := true
+	for i, x := range node.point {
+		inside = inside && low[i] <= x && x <= high[i]
+	}
+	if inside {
+		found = append(found, node.point)
+	}
+	if here <= high[node.axis] {
+		found = append(found, within(node.more, low, high)...)
+	}
+	return found
+}
+
+
+func (p Point) name(between string) string {
+	return strings.ReplaceAll(strings.Trim(fmt.Sprint([]int(p)), "[]"), " ", between)
+}
+
+func show(node *Node) string {
+	if node == nil {
+		return "-"
+	}
+	if node.less == nil && node.more == nil {
+		return node.point.name(",")
+	}
+	return fmt.Sprintf("%s [%s %s]", node.point.name(","), show(node.less), show(node.more))
+}
+
+var x = 1
+
+func randomPoint(axes int) Point {
+	point := make(Point, axes)
+	for i := range point {
+		x = x * 48271 % 2147483647
+		point[i] = x % 10_000
+	}
+	return point
+}
+
+func main() {
+	points := []Point{{30, 40}, {70, 70}, {50, 20}, {10, 80}, {80, 30}, {20, 15}}
+	points = append(points, []Point{{60, 90}, {90, 60}, {40, 65}, {65, 45}, {15, 55}}...)
+	root := build(points, 0)
+	fmt.Println(show(root))
+	for _, target := range []Point{{55, 52}, {95, 5}} {
+		s := search(root, target)
+		fmt.Printf("nearest to (%s): (%s), %d of 11 measured\n",
+			target.name(", "), s.best.name(", "), s.measured)
+	}
+	fmt.Print("from (10, 40) to (45, 70):")
+	for _, point := range within(root, Point{10, 40}, Point{45, 70}) {
+		fmt.Printf(" (%s)", point.name(", "))
+	}
+	fmt.Println()
+
+	for _, axes := range []int{2, 4, 8, 16} {
+		points := make([]Point, 10_000)
+		for i := range points {
+			points[i] = randomPoint(axes)
+		}
+		root, total := build(points, 0), 0
+		for range 50 {
+			total += search(root, randomPoint(axes)).measured
+		}
+		fmt.Printf("%d axes: %d of 10000 points measured\n", axes, total/50)
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+## In your standard library
+
+None of the three has one. In Python, `scipy.spatial.KDTree` is the usual choice, and it is fast. In Rust and Go there are packages.
+
+Often you can do without. Three simple ways, in this order:
+
+1. **Measure all.** For a few thousand points, and now and then a question, that takes well under a millisecond in Rust or Go. `math.dist` in Python and `f64::hypot` in Rust give the distance.
+2. **A grid.** Divide the map into squares, and keep a list for each in a hash map. See the second problem.
+3. **Your database.** PostgreSQL with PostGIS, SQLite with its R*Tree module, and most others can index places.
+
+## Put it to work
+
+### The three nearest shops
+
+*Give the three nearest of 20,000 shops, the closest first.*
+
+What changes if you need three and not one? Only **which distance counts as the best so far**. A shop is of interest if it is closer than the *third* on our list. As long as the list is not full, everything is of interest. So the circle now reaches to the third one.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+from bisect import insort
+from math import isqrt
+
+type Shop = tuple[int, int, str]  # metres east, metres north, name
+
+
+def build(shops: list[Shop], axis: int = 0):
+    if not shops:
+        return None
+    shops = sorted(shops, key=lambda s: s[axis])
+    half = len(shops) // 2
+    return shops[half], axis, build(shops[:half], 1 - axis), build(shops[half + 1 :], 1 - axis)
+
+
+class Nearest:
+    """The `count` nearest shops, the closest first."""
+
+    def __init__(self, root, x: int, y: int, count: int) -> None:
+        self.at, self.count = (x, y), count
+        self.found: list[tuple[int, str]] = []  # squared distance and name
+        self.measured = 0
+        self.visit(root)
+
+    def limit(self) -> float:
+        """Whoever is not closer than this does not make the list."""
+        return self.found[-1][0] if len(self.found) == self.count else float("inf")
+
+    def visit(self, node) -> None:
+        if node is None:
+            return
+        shop, axis, less, more = node
+        self.measured += 1
+        distance = (shop[0] - self.at[0]) ** 2 + (shop[1] - self.at[1]) ** 2
+        if distance < self.limit():
+            insort(self.found, (distance, shop[2]))
+            del self.found[self.count :]
+        beyond = self.at[axis] - shop[axis]
+        near, far = (less, more) if beyond < 0 else (more, less)
+        self.visit(near)
+        if beyond**2 < self.limit():
+            self.visit(far)
+
+
+if __name__ == "__main__":
+    shops, x = [], 1
+    for number in range(20_000):
+        x = x * 48271 % 2147483647
+        shops.append((x % 40_009, x // 40_009 % 30_011, f"shop {number}"))
+    root = build(shops)
+    for x, y in [(20_000, 15_000), (0, 0)]:
+        search = Nearest(root, x, y, 3)
+        everyone = sorted(((s[0] - x) ** 2 + (s[1] - y) ** 2, s[2]) for s in shops)
+        assert search.found == everyone[:3]
+        names = ", ".join(f"{name} ({isqrt(d)} m)" for d, name in search.found)
+        print(f"at {x}, {y}: {names}. {search.measured} of {len(shops)} measured")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+struct Shop {
+    at: [i64; 2], // metres east, metres north
+    name: String,
+}
+
+struct Node<'a> {
+    shop: &'a Shop,
+    axis: usize,
+    kids: [Option<Box<Node<'a>>>; 2], // smaller, larger
+}
+
+fn build<'a>(shops: &mut [&'a Shop], axis: usize) -> Option<Box<Node<'a>>> {
+    if shops.is_empty() {
+        return None;
+    }
+    shops.sort_by_key(|s| s.at[axis]);
+    let (less, rest) = shops.split_at_mut(shops.len() / 2);
+    let (&mut shop, more) = rest.split_first_mut().unwrap();
+    let kids = [build(less, 1 - axis), build(more, 1 - axis)];
+    Some(Box::new(Node { shop, axis, kids }))
+}
+
+/// The `count` nearest shops, the closest first.
+struct Nearest<'a> {
+    at: [i64; 2],
+    count: usize,
+    found: Vec<(i64, &'a str)>, // squared distance and name
+    measured: usize,
+}
+
+fn squared(a: [i64; 2], b: [i64; 2]) -> i64 {
+    (a[0] - b[0]).pow(2) + (a[1] - b[1]).pow(2)
+}
+
+impl<'a> Nearest<'a> {
+    /// Whoever is not closer than this does not make the list.
+    fn limit(&self) -> i64 {
+        if self.found.len() == self.count {
+            self.found[self.count - 1].0
+        } else {
+            i64::MAX
+        }
+    }
+
+    fn visit(&mut self, node: &Option<Box<Node<'a>>>) {
+        let Some(node) = node else { return };
+        self.measured += 1;
+        let entry = (squared(node.shop.at, self.at), node.shop.name.as_str());
+        if entry.0 < self.limit() {
+            self.found
+                .insert(self.found.partition_point(|e| *e < entry), entry);
+            self.found.truncate(self.count);
+        }
+        let beyond = self.at[node.axis] - node.shop.at[node.axis];
+        let near = (beyond >= 0) as usize;
+        self.visit(&node.kids[near]);
+        if beyond * beyond < self.limit() {
+            self.visit(&node.kids[1 - near]);
+        }
+    }
+}
+
+fn main() {
+    let (mut shops, mut x) = (Vec::new(), 1i64);
+    for number in 0..20_000 {
+        x = x * 48271 % 2147483647;
+        let at = [x % 40_009, x / 40_009 % 30_011];
+        shops.push(Shop {
+            at,
+            name: format!("shop {number}"),
+        });
+    }
+    let root = build(&mut shops.iter().collect::<Vec<_>>(), 0);
+    for at in [[20_000, 15_000], [0, 0]] {
+        let mut search = Nearest {
+            at,
+            count: 3,
+            found: vec![],
+            measured: 0,
+        };
+        search.visit(&root);
+        let mut everyone: Vec<_> = shops
+            .iter()
+            .map(|s| (squared(s.at, at), s.name.as_str()))
+            .collect();
+        everyone.sort();
+        assert_eq!(search.found, everyone[..3]);
+        let names: Vec<_> = search
+            .found
+            .iter()
+            .map(|(d, name)| format!("{name} ({} m)", d.isqrt()))
+            .collect();
+        let (names, count) = (names.join(", "), shops.len());
+        println!(
+            "at {}, {}: {names}. {} of {count} measured",
+            at[0], at[1], search.measured
+        );
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+)
+
+type Shop struct {
+	at   [2]int // metres east, metres north
+	name string
+}
+
+type Node struct {
+	shop       Shop
+	axis       int
+	less, more *Node
+}
+
+func build(shops []Shop, axis int) *Node {
+	if len(shops) == 0 {
+		return nil
+	}
+	slices.SortStableFunc(shops, func(a, b Shop) int { return a.at[axis] - b.at[axis] })
+	half := len(shops) / 2
+	return &Node{shops[half], axis, build(shops[:half], 1-axis), build(shops[half+1:], 1-axis)}
+}
+
+type Found struct {
+	distance int // squared
+	name     string
+}
+
+func compare(a, b Found) int {
+	return cmp.Or(cmp.Compare(a.distance, b.distance), cmp.Compare(a.name, b.name))
+}
+
+// Nearest holds the count nearest shops, the closest first.
+type Nearest struct {
+	at       [2]int
+	count    int
+	found    []Found
+	measured int
+}
+
+func squared(a, b [2]int) int {
+	return (a[0]-b[0])*(a[0]-b[0]) + (a[1]-b[1])*(a[1]-b[1])
+}
+
+// limit: whoever is not closer than this does not make the list.
+func (n *Nearest) limit() int {
+	if len(n.found) < n.count {
+		return math.MaxInt
+	}
+	return n.found[n.count-1].distance
+}
+
+func (n *Nearest) visit(node *Node) {
+	if node == nil {
 		return
 	}
-	if d := dist(n.p, q); d < *bestD {
-		*best, *bestD = n.p, d
+	n.measured++
+	if d := squared(node.shop.at, n.at); d < n.limit() {
+		entry := Found{d, node.shop.name}
+		i, _ := slices.BinarySearchFunc(n.found, entry, compare)
+		n.found = slices.Insert(n.found, i, entry)
+		n.found = n.found[:min(len(n.found), n.count)]
 	}
-	diff := q[n.axis] - n.p[n.axis]
-	near, far := n.right, n.left
-	if diff < 0 {
-		near, far = n.left, n.right
+	beyond := n.at[node.axis] - node.shop.at[node.axis]
+	near, far := node.more, node.less
+	if beyond < 0 {
+		near, far = far, near
 	}
-	nearest(near, q, best, bestD)
-	if math.Abs(diff) < *bestD {
-		nearest(far, q, best, bestD)
+	n.visit(near)
+	if beyond*beyond < n.limit() {
+		n.visit(far)
 	}
 }
 
 func main() {
-	pts := []Point{
-		{30, 40}, {70, 70}, {50, 20}, {10, 80}, {80, 30}, {20, 15},
-		{60, 90}, {90, 60}, {40, 65}, {65, 45}, {15, 55}}
-	root := build(pts, 0)
-	var best Point
-	bestD := math.Inf(1)
-	nearest(root, Point{55, 52}, &best, &bestD)
-	fmt.Printf("%v %.2f\n", best, bestD) // [65 45] 12.21
+	var shops []Shop
+	x := 1
+	for number := range 20_000 {
+		x = x * 48271 % 2147483647
+		shops = append(shops, Shop{[2]int{x % 40_009, x / 40_009 % 30_011}, fmt.Sprint("shop ", number)})
+	}
+	root := build(slices.Clone(shops), 0)
+	for _, at := range [][2]int{{20_000, 15_000}, {0, 0}} {
+		search := Nearest{at: at, count: 3}
+		search.visit(root)
+		var everyone []Found
+		for _, s := range shops {
+			everyone = append(everyone, Found{squared(s.at, at), s.name})
+		}
+		slices.SortFunc(everyone, compare)
+		if !slices.Equal(search.found, everyone[:3]) {
+			panic("the tree is wrong")
+		}
+		var names []string
+		for _, f := range search.found {
+			metres := int(math.Sqrt(float64(f.distance)))
+			names = append(names, fmt.Sprintf("%s (%d m)", f.name, metres))
+		}
+		fmt.Printf("at %d, %d: %s. %d of %d measured\n",
+			at[0], at[1], strings.Join(names, ", "), search.measured, len(shops))
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+at 20000, 15000: shop 8400 (169 m), shop 17919 (178 m), shop 6324 (188 m). 44 of 20000 measured
+at 0, 0: shop 14348 (259 m), shop 8832 (283 m), shop 7458 (444 m). 23 of 20000 measured
+```
+
+44 of 20,000 shops were measured. The program also computes the answer by simply sorting all distances, and compares.
+
+### Who is near whom?
+
+*2,000 players run around on a field of one square kilometre. Which pairs are within 10 metres of each other? This has to be found out 20 times a second.*
+
+All players move all the time. So a tree would have to be built anew each time, and asked 2,000 questions. There is something simpler, because here the **distance is fixed**.
+
+Lay a grid over the field, with squares of 10 metres. Whoever is within 10 metres of you is in your square, or in one of the eight around it. Put the players into a hash map by square, and look at nine squares for each.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import defaultdict
+
+REACH = 10  # metres
+
+
+def pairs_in_reach(players: list[tuple[int, int]]) -> tuple[int, int]:
+    """How many pairs are within reach of each other, and how many were measured?"""
+    cells: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    close = measured = 0
+    for x, y in players:
+        column, row = x // REACH, y // REACH
+        for c in (column - 1, column, column + 1):
+            for r in (row - 1, row, row + 1):
+                for a, b in cells.get((c, r), ()):  # those who were put there before
+                    measured += 1
+                    close += (x - a) ** 2 + (y - b) ** 2 <= REACH**2
+        cells[column, row].append((x, y))
+    return close, measured
+
+
+if __name__ == "__main__":
+    players, x = [], 1
+    for _ in range(2000):
+        x = x * 48271 % 2147483647
+        players.append((x % 997, x // 997 % 991))
+    close, measured = pairs_in_reach(players)
+    everyone = sum(
+        (a - c) ** 2 + (b - d) ** 2 <= REACH**2
+        for i, (a, b) in enumerate(players)
+        for c, d in players[:i]
+    )
+    assert close == everyone
+    print(f"{close} pairs in reach, the same as when all pairs are measured")
+    print(f"measured {measured} pairs of {2000 * 1999 // 2}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashMap;
+
+const REACH: i64 = 10; // metres
+
+type Place = (i64, i64);
+
+fn in_reach(a: Place, b: Place) -> bool {
+    (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2) <= REACH * REACH
+}
+
+/// How many pairs are within reach of each other, and how many were measured?
+fn pairs_in_reach(players: &[Place]) -> (usize, usize) {
+    let mut cells: HashMap<Place, Vec<Place>> = HashMap::new();
+    let (mut close, mut measured) = (0, 0);
+    for &(x, y) in players {
+        let (column, row) = (x.div_euclid(REACH), y.div_euclid(REACH));
+        for c in column - 1..=column + 1 {
+            for r in row - 1..=row + 1 {
+                // those who were put there before
+                for &other in cells.get(&(c, r)).into_iter().flatten() {
+                    measured += 1;
+                    close += in_reach((x, y), other) as usize;
+                }
+            }
+        }
+        cells.entry((column, row)).or_default().push((x, y));
+    }
+    (close, measured)
+}
+
+fn main() {
+    let (mut players, mut x) = (Vec::new(), 1);
+    for _ in 0..2000 {
+        x = x * 48271 % 2147483647;
+        players.push((x % 997, x / 997 % 991));
+    }
+    let (close, measured) = pairs_in_reach(&players);
+    let mut everyone = 0;
+    for (i, &a) in players.iter().enumerate() {
+        everyone += players[..i].iter().filter(|&&b| in_reach(a, b)).count();
+    }
+    println!(
+        "{close} pairs in reach. Checked against all pairs: {}",
+        close == everyone
+    );
+    println!("measured {measured} pairs of {}", 2000 * 1999 / 2);
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+const reach = 10 // metres
+
+type Place struct{ x, y int }
+
+func inReach(a, b Place) bool {
+	return (a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y) <= reach*reach
+}
+
+// pairsInReach: how many pairs are within reach of each other, and how many were measured?
+func pairsInReach(players []Place) (close, measured int) {
+	cells := map[Place][]Place{}
+	for _, p := range players {
+		column, row := p.x/reach, p.y/reach // for negative places, round down instead
+		for c := column - 1; c <= column+1; c++ {
+			for r := row - 1; r <= row+1; r++ {
+				for _, other := range cells[Place{c, r}] { // those who were put there before
+					measured++
+					if inReach(p, other) {
+						close++
+					}
+				}
+			}
+		}
+		cells[Place{column, row}] = append(cells[Place{column, row}], p)
+	}
+	return close, measured
+}
+
+func main() {
+	var players []Place
+	x := 1
+	for range 2000 {
+		x = x * 48271 % 2147483647
+		players = append(players, Place{x % 997, x / 997 % 991})
+	}
+	close, measured := pairsInReach(players)
+	everyone := 0
+	for i, a := range players {
+		for _, b := range players[:i] {
+			if inReach(a, b) {
+				everyone++
+			}
+		}
+	}
+	if close != everyone {
+		panic("the grid has missed someone")
+	}
+	fmt.Printf("%d pairs in reach, the same as when all pairs are measured\n", close)
+	fmt.Printf("measured %d pairs of %d\n", measured, 2000*1999/2)
 }
 ```
 
 </div>
 </div>
 
-### Mistakes that bite
+```text
+673 pairs in reach, the same as when all pairs are measured
+measured 1849 pairs of 1999000
+```
 
-- **Pruning with the wrong distance.** Compare the best distance with the distance from the query to the *split line* (one coordinate difference), not to the node's point.
-- **Squared versus real distance.** Using squared distances avoids square roots, but then you must also square the split-line distance before comparing.
-- **Sorting at every level.** Sorting at each recursion makes build `O(n log² n)`. Fine for most uses; use a linear-time median (`nth_element`, `select_nth_unstable`) when it matters.
-- **Expecting it to scale to many dimensions.** See the drawbacks.
+2 million pairs, and 1,849 of them were measured. No tree, no recursion, and building it takes one pass.
+
+The choice between the two is easy to remember. **Is the distance known in advance, and are the points spread evenly? Take a grid. Otherwise, a tree**, because it makes small squares where there are many points, and large ones where there are few.
 
 ## Where it is used
 
-- **Graphics and games.** Ray tracers use k-d trees (and their cousin, the bounding volume hierarchy) to find which objects a ray might hit. Photon mapping stores photons in a k-d tree for nearest-neighbour lookups.
-- **Scientific computing.** SciPy's `scipy.spatial.KDTree` and scikit-learn's `KDTree` power nearest-neighbour queries, clustering (DBSCAN) and k-nearest-neighbour classification on low-dimensional data.
-- **Point cloud processing.** Robotics and 3-D scanning libraries such as PCL and Open3D use k-d trees (often via the FLANN or nanoflann libraries) to match and register LiDAR scans.
-- **Astronomy.** Cross-matching star catalogs, which means finding the nearest catalog entry for each observed object.
-- **Color quantization.** Mapping every pixel to its nearest palette color.
+- **Robots and self-driving cars.** A laser scanner gives a hundred thousand points in space per turn. To fit two scans together, one looks for the nearest neighbour of each point.
+- **Astronomy**, to find the same star in two catalogues.
+- **Statistics and machine learning.** scikit-learn uses it for nearest neighbours, as long as there are few columns.
+- **Graphics.** Ray tracing uses relatives of it, to find what a ray of light hits.
+- **Pictures with few colours.** Each pixel gets the nearest colour of a palette. A colour is a point with three coordinates.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- Points in 2 to about 10 dimensions.
-- Many nearest-neighbour or rectangular range queries.
-- The point set is built once, or changes rarely and can be rebuilt.
+- Many questions about the nearest points, in 2 to about 10 dimensions.
+- The points rarely change.
+- They are unevenly spread, with cities and deserts.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- High-dimensional data such as text or image embeddings (hundreds of dimensions).
-- Points constantly move or get inserted and deleted.
-- Geographic queries on a sphere over long distances, where flat-plane splits distort.
+- Vectors with hundreds of numbers.
+- Points that move all the time. Use a grid.
+- Distances along roads. The nearest as the crow flies may be on the other side of a river. See [Dijkstra](/algorithms/graph/dijkstra/).
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **The curse of dimensionality.** As dimensions grow, almost every split line is close to the query, so pruning stops working and the search visits most of the tree. Beyond roughly 10 to 20 dimensions, a k-d tree is often no better than a linear scan.
-- **Balance degrades with updates.** Built-by-median trees are balanced; incremental inserts aren't. Many systems rebuild periodically.
-- **Clustered data hurts.** Many points sharing the same coordinate value make splits ineffective.
-- **Only axis-aligned splits**, which fit poorly when data lies along diagonal structures.
+- **Useless in many dimensions.** See Step 6.
+- **Changes are awkward.** Build anew, or keep a small extra list for new points.
+- **The worst case is a full search**, for example when many points are equally far away from you.
+- **Only points.** A road or a country is not a point. For those, there are R-trees.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Rectangles or shapes, not just points | R-tree | Indexes bounding boxes; used by PostGIS and SQLite's R*Tree module. |
-| Frequent inserts and deletes of points | Quadtree or grid hashing | Simpler local updates; good for games and simulations. |
-| Nearest neighbours in high dimensions | Approximate search: HNSW graphs, IVF, product quantization (FAISS, pgvector) | Trades exactness for speed where trees collapse. |
-| Points on the Earth's surface | Geohash, S2 or H3 cells | Hierarchical cells on a sphere; easy to index in ordinary databases. |
-| A few hundred points | Linear scan | Simpler and fast enough. |
+| Fixed distance, or moving points | A grid in a [hash table](/data-structures/hashing/hash-table/) | Simple, and quickly rebuilt. |
+| Roads, buildings, areas | An R-tree, as in PostGIS | Works with rectangles, not only with points. |
+| Vectors of text and images | Approximate search, such as HNSW | Gives up a little accuracy for a lot of speed. |
+| Places in an ordinary database | Geohash, S2 or H3 | Turns a place into a single sortable key for a [B-tree](/data-structures/storage/b-tree/). |
+| One coordinate | Sorted list or [search tree](/data-structures/trees/binary-search-tree/) | There, an order is enough. |
 
 ## Check yourself
 
 <details class="check">
-<summary>A node splits on y at 50. The query is at y = 46 and the best distance so far is 3. Should the search check the other side?</summary>
-<p>No. The other side is at least 4 away (50 − 46), which is farther than 3.</p>
+<summary>A node splits by y at 50. You are at y = 46, and the best distance so far is 3. Do you have to look on the other side?</summary>
+<p>No. Everything there is at least 4 away.</p>
 </details>
 
 <details class="check">
-<summary>Why alternate axes instead of always splitting on x?</summary>
-<p>Always splitting on x would produce thin vertical strips. Points close in y but far in x would never be separated, and points close in x could be far apart in y, so pruning would fail.</p>
+<summary>In the tree of this page, where would a new point (85, 40) go?</summary>
+<p>Right at <code>50,20</code>, left at <code>90,60</code> (40 is less than 60), and right at <code>80,30</code>.</p>
 </details>
 
 <details class="check">
-<summary>Your data has 768-dimensional embeddings. Is a k-d tree a good index?</summary>
-<p>No. At that dimensionality pruning almost never succeeds. Use an approximate nearest-neighbour index such as HNSW.</p>
+<summary>Why is the point in the middle taken, and not just any?</summary>
+<p>So that both halves are equally large, and the tree is as low as possible.</p>
+</details>
+
+<details class="check">
+<summary>All 10,000 points lie exactly on a circle, and you ask from its centre. What happens?</summary>
+<p>All of them are equally far away. The circle around you never gets smaller than that, and hardly any line can be ruled out. Nearly all points are measured.</p>
+</details>
+
+<details class="check">
+<summary>Why is a grid with squares of 10 metres enough for a reach of 10 metres, and squares of 5 metres are not?</summary>
+<p>With 10 metres, you can cross at most one border in each direction. With 5, someone two squares away may still be in reach, and you would have to look at 25 squares.</p>
+</details>
+
+## Practice
+
+1. **By hand.** Build the tree for (1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2).
+2. **All within 10 metres.** Return every point within a given distance.
+3. **Count only.** How many points are in a rectangle? Can you do it without visiting each of them?
+4. **Name of a colour.** Given 20 colours with names, find the best name for any red, green and blue.
+5. **Nearest pair.** Which two of 10,000 points are closest to each other?
+6. **New points.** Keep a tree and a short extra list. When do you rebuild?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> The root is (4, 1), the middle by x. Then sort both halves by y.</p>
+<p><strong>2.</strong> As with the nearest, but with a circle that never shrinks.</p>
+<p><strong>3.</strong> Store in each node its number of points and the rectangle around them. If that lies entirely inside, take the number.</p>
+<p><strong>4.</strong> Three coordinates. With only 20 colours, a loop is just as good.</p>
+<p><strong>5.</strong> For each point, look for the nearest one other than itself.</p>
+<p><strong>6.</strong> When the list is so long that going through it costs as much as the tree. With 100,000 points, that is after some hundreds.</p>
 </details>
