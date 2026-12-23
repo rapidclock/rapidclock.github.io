@@ -5,7 +5,7 @@ const W = 760;
 const H = 420;
 const NODES = { A: [80, 90], B: [220, 60], C: [180, 190], D: [340, 180], E: [480, 90], F: [500, 240], G: [330, 320], H: [150, 320], I: [660, 240] };
 const EDGES = ["AB", "BC", "CA", "CD", "DE", "EF", "FD", "GF", "GH", "HG", "FI"];
-const COLOURS = ["done", "path", "new", "compare", "warn"];
+const COLOURS = ["done", "path", "new", "warn"];
 const CODE = {
   two: ["walk through the graph,", "  write down each place", "  when it is finished", "# then a second time:", "turn all arrows round", "for each, the last one first:", "  all new ones it reaches", "    are its group"],
   one: ["visit(here):", "  number = highest = next", "  put here on the stack", "  for each arrow to there:", "    new? visit(there)", "    on the stack? highest =", "      the smaller of both", "  highest is my own number?", "    all above me: my group"],
@@ -58,7 +58,8 @@ export default {
         const same = found.some((g) => g.includes(a) && g.includes(b));
         scene.push({ k: "edge", id: a + b, ...trimLine(x1, y1, x2, y2, 23, 26), arrow: true, bend: pair ? 22 : 0, state: edge === p + q ? "active" : same ? "path" : undefined });
       }
-      for (const [n, [x, y]] of Object.entries(NODES)) scene.push({ k: "node", id: n, x, y, r: 21, label: n, state: n === now ? "active" : states[n], sub: subs[n] ?? "" });
+      for (const [n, [x, y]] of Object.entries(NODES)) scene.push({ k: "node", id: n, x, y, r: 21, label: n, state: n === now ? "active" : states[n] });
+      for (const [n, text] of Object.entries(subs)) scene.push({ k: "text", id: `s${n}`, x: NODES[n][0], y: NODES[n][1] + (NODES[n][1] < 100 ? -29 : 37), text, anchor: "middle", variant: "muted" });
       scene.push({ k: "text", id: "lt", x: 40, y: 392, text: one ? "stack" : "finished", anchor: "start", variant: "muted" });
       list.forEach((n, i) => scene.push({ k: "node", id: `l${n}`, shape: "rect", x: 130 + i * 40, y: 390, w: 34, h: 28, label: n, state: states[n] === "compare" ? undefined : states[n] }));
       return scene;

@@ -14,6 +14,7 @@ const ROADS = [
   ["A", "B", 6],
 ];
 const BAD = ["E", "C", 0];
+const NUMBER = { A: [0, 40], B: [0, 42], C: [0, -34], D: [6, -34], E: [42, 4] }; // where the number stands
 const LIST = 620;
 
 export default {
@@ -69,14 +70,15 @@ export default {
         const [x2, y2] = NODES[b];
         const inCircle = circle.some((c, k) => k + 1 < circle.length && c === a && circle[k + 1] === b);
         const state = i === now ? "active" : inCircle ? "compare" : from[b] === a ? "path" : w < 0 ? "warn" : undefined;
-        scene.push({ k: "edge", id: `${a}${b}`, ...trimLine(x1, y1, x2, y2, 24, 27), arrow: true, bend: a === "E" && b === "C" ? 150 : 0, label: String(w), state });
+        scene.push({ k: "edge", id: `${a}${b}`, ...trimLine(x1, y1, x2, y2, 24, 27), arrow: true, bend: a === "E" && b === "C" ? 150 : 0, label: String(w).replace("-", "−"), state });
         const y = 62 + i * 34;
-        scene.push({ k: "node", id: `r${a}${b}`, shape: "rect", x: LIST + 50, y, w: 110, h: 26, label: `${a} → ${b}: ${w}`, state: i === now ? "active" : undefined });
+        scene.push({ k: "node", id: `r${a}${b}`, shape: "rect", x: LIST + 50, y, w: 110, h: 26, label: `${a} → ${b}: ${w}`.replace("-", "−"), state: i === now ? "active" : undefined });
       });
       scene.push({ k: "text", id: "lt", x: LIST - 5, y: 34, text: "the list of roads", anchor: "start", variant: "muted" });
       for (const n of names) {
         const [x, y] = NODES[n];
-        scene.push({ k: "node", id: n, x, y, r: 23, label: n, sub: show(energy[n]), subPos: "right", state: better === n ? "done" : circle.includes(n) ? "compare" : energy[n] === Infinity ? "muted" : undefined });
+        scene.push({ k: "node", id: n, x, y, r: 23, label: n, state: better === n ? "done" : circle.includes(n) ? "compare" : energy[n] === Infinity ? "muted" : undefined });
+        scene.push({ k: "text", id: `e${n}`, x: x + NUMBER[n][0], y: y + NUMBER[n][1], text: show(energy[n]).replace("-", "−"), anchor: "middle" });
       }
       return scene;
     });
@@ -117,7 +119,7 @@ export default {
       for (let at = from[here]; at !== here; at = from[at]) circle.unshift(at);
       circle.unshift(here);
       const cost = circle.slice(1).reduce((s, b, i) => s + roads.find((r) => r[0] === circle[i] && r[1] === b)[2], 0);
-      snap(`${names.length} rounds, and it still gets better. That is only possible with a circle that costs less than nothing: ${circle.join(" → ")} costs ${cost}. Whoever drives round it often enough gets as much energy as they like. There is no best way.`, 9, { circle });
+      snap(`${names.length} rounds, and it still gets better. That is only possible with a circle that costs less than nothing: ${circle.join(" → ")} costs ${String(cost).replace("-", "−")}. Whoever drives round it often enough gets as much energy as they like. There is no best way.`, 9, { circle });
     }
     return { state: { energy: { ...energy }, round, better }, frames: rec.frames };
   },

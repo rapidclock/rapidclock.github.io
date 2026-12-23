@@ -29,11 +29,18 @@ question this structure or algorithm answers. -->
 
 ### Step 2: The next idea
 
+## What people get wrong
+
+- **"A belief that sounds right."** Why it is wrong, and what is true instead.
+
 ## Try it yourself
 
-<!-- Say what to try in the visual, and what to watch for. -->
-
 {% include viz.html type="your-visual" %}
+
+<!-- Three to six things to try, with the exact labels of the visual. -->
+
+1. Run it. What changes in the second step, and why?
+2. Set **Field** to **Value**. Predict the result first.
 
 ## Operations and their cost
 
@@ -41,9 +48,63 @@ question this structure or algorithm answers. -->
 | --- | --- | --- |
 | Insert | `O(log n)` | The new item climbs at most the height of the tree. |
 
+## Build it by hand
+
+<!-- Write the complete programs first, then cut them into fragments. Each
+fragment's lines must appear in the complete program, in the same order.
+A fragment must not contain the main guard. -->
+
+### Build 1: The first piece
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def solve(items: list[int]) -> int:
+    return sum(items)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn solve(items: &[i32]) -> i32 {
+    items.iter().sum()
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func solve(items []int) int {
+	total := 0
+	for _, v := range items {
+		total += v
+	}
+	return total
+}
+```
+
+</div>
+</div>
+
+### Build 2: The next piece
+
+### Build 3: The last piece
+
+### Check it
+
+<!-- The output, what each line shows, and a test against a slow and simple
+version on random inputs. -->
+
+**Break it on purpose.**
+
+**Break 1: change one line.** Say which one, show the real output, and say why.
+
 ## Implementation
 
-<!-- Complete programs with an entry point; expected output as comments.
+<!-- Complete programs with an entry point. All three print the same.
 Check them with: python3 scripts/check_examples.py --show _docs/your/page.md -->
 
 <div class="code-tabs">
@@ -95,9 +156,22 @@ func main() {
 </div>
 </div>
 
-### Mistakes that bite
+## In your standard library
 
-- **The mistake.** What goes wrong, and what to do instead.
+| | What there is | What to look out for |
+| --- | --- | --- |
+| Python | `heapq` | Only a min-heap. |
+| Rust | `BinaryHeap` | Only a max-heap. |
+| Go | `container/heap` | You write five small methods. |
+
+## Put it to work
+
+### A problem from real life
+
+*The question, in one or two sentences.*
+
+<!-- What makes this a case for today's idea? Then complete programs in all
+three languages, and their output. Two or three such problems. -->
 
 ## Where it is used
 
@@ -138,4 +212,15 @@ tasks in a red-black tree keyed by virtual runtime". -->
 <details class="check">
 <summary>A question that needs the mental model, not recall?</summary>
 <p>The answer, with the reason.</p>
+</details>
+
+## Practice
+
+1. **A short name.** An exercise that needs one small change.
+2. **A harder one.** Up to about six, the last ones really hard.
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> One sentence that points in the right direction, without the solution.</p>
+<p><strong>2.</strong> The same here.</p>
 </details>

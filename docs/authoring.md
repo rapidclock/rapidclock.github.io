@@ -40,18 +40,53 @@ concept pages, Networking has its own three kinds); `kind:` in front matter over
 
 ### Topic pages (Data Structures and Algorithms)
 
-Template: [`templates/topic.md`](../templates/topic.md). Required sections:
+Template: [`templates/topic.md`](../templates/topic.md). A topic page takes a
+reader who has never heard of the subject to the point where they can build it
+alone, recognise when it is needed, and say when it is the wrong tool. Required
+sections, in this order:
 
-1. **The problem**: a concrete situation where the naive approach hurts.
-2. **Building the idea**: the mental model in small steps (`### Step 1: ...`).
-3. **Try it yourself**: an interactive visual (required on topic pages).
-4. **Operations and their cost** (or **Cost**): a table, with the reason for each cost.
-5. **Implementation**: Python, Rust and Go tabs with complete programs.
-6. **Where it is used** (any heading starting "Where"): real systems and how they use it.
-7. **When to use it** (or a heading starting "When" or "Choosing"): the situations it fits, and how to apply it.
-8. **Drawbacks**: what it costs you and when it bites.
-9. **What to use instead**: a table of similar situations where something else wins, and why.
-10. **Check yourself**: three or four questions with answers.
+1. **The problem**: a concrete situation where the naive approach hurts, with numbers.
+2. **Building the idea**: the mental model in small steps (`### Step 1: ...`), on one
+   example that is carried through the whole page.
+3. **What people get wrong**: four to six beliefs in quotation marks, each corrected in
+   one or two sentences.
+4. **Try it yourself**: an interactive visual, and three to six numbered things to try
+   in it. Use the exact labels of its fields and buttons.
+5. **Operations and their cost** (or **Cost**): a table, with the reason for each cost.
+6. **Build it by hand**: at least three `### Build n: ...` steps, each a fragment of the
+   complete program in Python, Rust and Go tabs, then `### Check it` with the output
+   and two or three **Break it on purpose** experiments.
+7. **Implementation**: the complete programs in Python, Rust and Go tabs.
+8. **In your standard library**: what each of the three languages already has, and
+   what it lacks.
+9. **Put it to work**: two or three small problems solved with the idea, as complete
+   programs in all three languages. At least one should not look like the subject at first.
+10. **Where it is used** (any heading starting "Where"): real systems and how they use it.
+11. **When to use it** (or a heading starting "When" or "Choosing"): a verdict box with
+    the situations it fits, and those it does not.
+12. **Drawbacks**: what it costs you and when it bites.
+13. **What to use instead**: a table of similar situations where something else wins, and why.
+14. **Check yourself**: about five questions with answers. They need the mental model, not recall.
+15. **Practice**: about six exercises from easy to hard, followed by a `details` block
+    with one hint for each.
+
+No heading before the tenth may start with "Where" or "When", because the
+validator would take it for section 10 or 11.
+
+Rules for topic pages:
+
+- **Use the standard libraries only**, in all three languages.
+- **The three programs print the same output.** That is the cheapest test there is,
+  and the reader can compare them line by line. If you need random numbers, use the
+  small generator `x = x * 48271 % 2147483647`, which gives the same sequence
+  everywhere.
+- **Test against a slow and simple version** inside the program, on a few hundred
+  random inputs. Where there is a rival method, let the two check each other.
+- **Each experiment under "Break it on purpose" was really run**, and its output is
+  on the page. It says which line to change, what happens, and why. An experiment that
+  does *not* break anything is welcome if it corrects a belief.
+- **The visual and the text use the same example**, so that the numbers agree.
+- The list in "Teaching the idea, not summarising it" below applies here, too.
 
 ### Language guides (`_docs/languages/`, outside `frameworks/`)
 
@@ -115,7 +150,7 @@ it. If they come from changing the page's own program, say which line to change.
 
 A summary states each fact once and moves on. It is accurate and nobody
 learns from it. "Building the idea" has to do five things that a summary
-does not. Hold every concept page to this list:
+does not. Hold every concept page and every topic page to this list:
 
 1. **The reader feels the problem first.** Open with a situation and real
    numbers, and end "The problem" on the one question the page answers.
@@ -161,8 +196,11 @@ One paragraph: what you will build and how long it is.
 1. Extensions, each a sentence or two.
 ```
 
+On topic pages, the fragments are shown in Python, Rust and Go tabs, and
+"Practice" at the end of the page takes the place of `### Take it further`.
+
 The validator holds it to these rules: at least three `### Build n:` steps,
-both `### Check it` and `### Take it further`, and every Python fragment's
+`### Check it`, on concept pages also `### Take it further`, and every Python fragment's
 lines appear in the complete program in the same order (the body of
 `if __name__ == "__main__":` is compared without its indentation). A fragment
 must not contain the main guard itself, or `check_examples.py` would run it as
@@ -342,7 +380,7 @@ that they could explain it to someone else afterwards, and know when to use it.
 - **Be concrete.** Real numbers, real systems, real error messages. "Postgres
   uses B-trees for its indexes" teaches more than "databases often use trees".
 - **Say why, not only what.** Every cost in a table gets a reason. Every
-  mistake in "Mistakes that bite" says what goes wrong and what to do instead.
+  mistake in "What people get wrong" says what is true instead.
 - **Plain words, short sentences, active voice.** Define a term the first time
   it appears. Avoid filler ("It's important to note that", "In today's world",
   "robust", "seamless", "leverage"). Avoid chains of arrows or em-dashes; write
@@ -738,10 +776,10 @@ built site.
 2. Fill in the front matter: `title`, `description`, `level`, `time`,
    `prereqs`, `next`, and `requires` if examples use packages.
 3. Add the page to `_data/navigation.yml` under its section, in learning order.
-4. Write the sections in order. For DS&A pages, don't skip where it's used,
-   when to use it, drawbacks, and what to use instead. For concept pages,
-   write the complete program first, then the "Build it by hand" walkthrough
-   from it, and add new terms to the track's glossary.
+4. Write the sections in order. Write the complete program first, then the
+   "Build it by hand" walkthrough from it. For DS&A pages, don't skip where it's
+   used, when to use it, drawbacks, and what to use instead. For concept pages,
+   add new terms to the track's glossary.
 5. Write complete programs for every example and check their output with
    `check_examples.py --show`.
 6. For topic pages, add or reuse a visual (see above) and include it under

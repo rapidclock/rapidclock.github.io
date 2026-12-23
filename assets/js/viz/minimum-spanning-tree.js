@@ -56,7 +56,8 @@ export default {
       }
       for (const [n, [x, y]] of Object.entries(NODES)) {
         const isIn = inside ? inside.has(n) : false;
-        scene.push({ k: "node", id: n, x, y, r: 21, label: n, state: isIn ? "done" : now && (now[0] === n || now[1] === n) ? "active" : undefined, sub: method === "kruskal" ? `group ${group[n]}` : "" });
+        scene.push({ k: "node", id: n, x, y, r: 21, label: n, state: isIn ? "done" : now && (now[0] === n || now[1] === n) ? "active" : undefined });
+        if (method === "kruskal") scene.push({ k: "text", id: `g${n}`, x, y: y < 100 ? y - 29 : y + 36, text: `group ${group[n]}`, anchor: "middle", variant: "muted" });
       }
       const shown = method === "kruskal" ? order : [...out].sort(byLength);
       scene.push({ k: "text", id: "lt", x: 615, y: 24, text: method === "kruskal" ? "sorted by length" : "roads to the outside", anchor: "start", variant: "muted" });
