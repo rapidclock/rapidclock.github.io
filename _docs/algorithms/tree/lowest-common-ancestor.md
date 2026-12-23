@@ -1,8 +1,8 @@
 ---
 title: Lowest Common Ancestor
-description: The deepest node that two nodes of a tree both sit under. Three ways to find it, from a single walk down a search tree to binary lifting, which answers thousands of queries in O(log n) each.
+description: Two nodes of a tree. Where do their ways to the top meet for the first time? Three methods, from two fingers up to jumps of powers of two.
 level: Intermediate
-time: 18 min
+time: 40 min
 prereqs:
   - /algorithms/tree/traversals/
   - /data-structures/trees/binary-search-tree/
@@ -13,181 +13,743 @@ next:
 
 ## The problem
 
-Two nodes in a tree each have a path up to the root. Somewhere those paths merge, and from there up they're the same path. The node where they first meet is the **lowest common ancestor** (LCA): the deepest node that has both of them in its subtree.
+Two colleagues want something approved. Who is the **lowest** boss who is responsible for both? The head of the company certainly is. But nobody wants to bother them with it.
 
-That meeting point answers a surprising number of practical questions:
+In a tree, everybody has exactly one way up to the root. If two of them set off, their ways meet somewhere, and from there on they are the same. The first common point is the **lowest common ancestor**.
 
-- Two employees in an org chart: who is the most junior manager they both report to?
-- Two commits in version control: what's the most recent commit both branches contain? That's where a merge starts from.
-- Two classes in a type hierarchy: what's the most specific type they both are?
-- Two nodes in a tree with lengths on its edges: how far apart are they? Distance from each to the LCA, added together.
+```text
+                       20
+               /               \
+            10                   30
+          /    \               /    \
+        5       15           25      35
+       / \     /  \                 /  \
+      3   7  12    17             33    40
+```
 
-A node counts as its own ancestor, so if one node is above the other, the upper one is the answer.
+7 goes over 5, **10**, 20. 17 goes over 15, **10**, 20. They meet at 10.
+
+This one node also answers other questions. The only way from 7 to 17 is up to 10 and down again. So it tells you **how far apart** two nodes are.
 
 ## Building the idea
 
-### Step 1: The obvious way
+### Step 1: Write down one way, and check the other
 
-Walk from the first node up to the root, writing down every node on the way. Then walk from the second node upward until you hit a node on that list. That works, but it needs parent pointers, extra memory for the list, and up to the tree's height in steps. The other methods improve on it in different directions.
+Write down all nodes on the way from 7 to the root: 7, 5, 10, 20. Then climb up from 17, and look at each step whether the node is on your list. 17: no. 15: no. 10: yes.
 
-### Step 2: In a search tree, the values point the way
+This is right, simple, and for a small tree completely sufficient. It needs memory for one way.
 
-In a [binary search tree][bst] smaller values are always on the left. Start at the root with two values `p` and `q`:
+### Step 2: Two fingers
 
-<div class="steps" markdown="1">
+Put one finger on each node. If both go up at the same speed, do they arrive at the meeting point at the same time?
 
-1. If both are smaller than the current node, both nodes are in the left subtree. Go left.
-2. If both are larger, both are in the right subtree. Go right.
-3. Otherwise they're on different sides (or one of them *is* this node). The paths split here: this is the LCA.
+Only if they **started at the same depth**. 10 is one step below the root, 3 is three steps below. If both go at once, the finger from 10 has passed the meeting point long before the other one arrives.
 
-</div>
+So first the lower finger climbs alone, until both are equally high. From then on, both have the same distance to every common ancestor. Now they climb together, and where they meet, that is it.
 
-One walk down one path: `O(h)` time and no extra memory. This only works because the values tell you where each node lives.
+One case comes for free: if one node lies *above* the other, the lower finger arrives exactly at it while catching up. The answer is then the upper node itself. That is how it is defined, and it is what you want: whoever asks for their own approval together with their boss needs the boss.
 
-### Step 3: In any binary tree, ask the children
+### Step 3: If the tree is sorted
 
-Without search-tree order, you can't tell which side a node is on without looking. So look: ask each subtree "did you find `p` or `q`?". Each call returns one of three things:
+In a [search tree](/data-structures/trees/binary-search-tree/), you do not have to climb at all. Start at the **top**.
 
-- the node it found (`p` or `q`), if it found exactly one of them below it,
-- the LCA, if it already found both,
-- nothing.
+- Are both values smaller than the node? Then both are on the left. Go left.
+- Are both larger? Go right.
+- Otherwise, one is here and one is there, or one of them is the node itself. Here their ways part. Finished.
 
-A node that hears back from *both* sides is the split point. If only one side reports something, it passes that up unchanged. This is a post-order [traversal][traversals]: each node decides after its children have answered. It visits up to every node, so it's `O(n)`.
+For 7 and 17: 20 is larger than both, so go left. 10 lies between them. That is the answer, after two looks. Nobody had to search for 7 or 17.
 
-### Step 4: With parent pointers and depths, climb
+### Step 4: If there are no links to the parents
 
-If every node knows its parent and its depth, you don't need to search at all. Lift the deeper node until both are at the same depth, then step both up together, one level at a time, until they land on the same node. That's `O(h)` steps per query.
+In many trees, each node only knows its children. Then let the answer come up from below, in [post-order](/algorithms/tree/traversals/). Each node asks both sides: *"Have you found one of the two?"*
 
-### Step 5: Climb in powers of two (binary lifting)
+- If I am one of them myself, I report myself.
+- If **both** sides report something, the ways part at me. I report myself.
+- If only one side reports something, I pass it on.
 
-`O(h)` per query is slow when the tree is a long chain and there are many queries. **Binary lifting** precomputes, for every node, its 1st, 2nd, 4th, 8th, ... ancestor. Each table row is built from the previous one: the 4th ancestor is the 2nd ancestor of the 2nd ancestor.
+What arrives at the top is the answer. You have to visit the entire tree for this, since you do not know where to look.
 
-With those jumps:
+### Step 5: Big jumps
 
-- To lift a node by any distance `d`, write `d` in binary and take one jump per 1 bit. Lifting by 13 = 8 + 4 + 1 is three jumps.
-- To find where two same-depth nodes meet, try the biggest jump first. If it lands them on *different* nodes, the meeting point is still above, so take the jump. If it lands them on the same node, it might overshoot, so don't. After trying every jump size, they sit just below the LCA, which is one parent up.
+What if there are a million questions, and the tree is 10,000 levels deep? Two fingers then need up to 10,000 steps for each question.
 
-Setup costs `O(n log n)` time and memory. After that, every query is `O(log n)`: 20 jumps for a million nodes.
+The slow part is that a finger goes only **one** step at a time. So prepare more for each node: who is 1 step above, who is 2 above, who is 4, 8, 16 above?
 
-### Step 6: Know the other fast method exists
+This table is easy to make, because **4 steps are twice 2 steps**. The one 4 above me is the one 2 above the one 2 above me. Each row comes from the one before.
 
-A different route reaches `O(1)` per query: write down the nodes in the order a depth-first walk passes them (an *Euler tour*), and the LCA of two nodes is the shallowest node between their first appearances. That turns LCA into a [range-minimum query][segment-tree], which a sparse table answers in constant time. It's faster per query but more machinery; binary lifting is what most people reach for.
+With this, you can climb by any number of steps very quickly. 13 steps are 8 + 4 + 1, so three jumps. That is just the number in binary.
+
+Now the second part: how far do both have to go together? You do not know it. So try the **biggest jump first**, with this rule:
+
+> If they would land at **different** nodes, jump. If they would land at the **same** node, do not.
+
+At the same node, you may have gone too far: it is a common ancestor, but perhaps not the lowest one. If you refuse such jumps and try smaller ones, you end up **directly below** the meeting point. One more step, and you are there.
+
+14 kinds of jumps are enough for 10,000 levels. A question needs about 28 looks instead of 10,000 steps.
+
+## What people get wrong
+
+- **"Both fingers go up at once, and that is enough."** Only from the same depth.
+- **"The common ancestor has to be above both."** A node counts as its own ancestor. For 10 and 3, the answer is 10.
+- **"Smaller on the left, larger on the right: works everywhere."** Only in a search tree.
+- **"With the jumps: jump if they meet."** Then you are perhaps too high up, and you do not notice it.
+- **"If only one of the two is in the tree, the method from Step 4 finds an error."** It does not. It reports the one that it has found. Check this beforehand.
 
 ## Try it yourself
 
 {% include viz.html type="lca" %}
 
-The tree is a binary search tree, so all three methods work on it. Worth trying:
+1. Run it with 7 and 17 and **Binary search tree: find the split**. How many nodes are looked at?
+2. Choose **Any binary tree: recursive search** with the same numbers. How many now?
+3. Choose **Parent pointers: climb together**, and set p to 10 and q to 3. Which finger goes first?
+4. Look for two nodes whose answer is 20, and which are both as deep as possible.
 
-1. **Binary search tree** with 7 and 17. One step left, then the paths split at 10.
-2. Switch to **Any binary tree** with the same pair. It explores the whole right side of the tree too, because it can't know the answer isn't there.
-3. **Parent pointers** with 3 and 15. 3 is one level deeper, so it climbs once before the two step up together.
-4. Try 10 and 3, where one node is an ancestor of the other. Every method returns 10.
+## Operations and their cost
 
-## Cost
+`n` nodes, height `h`.
 
-`n` nodes, height `h`, and `Q` queries.
+| Method | Prepare | One question | Memory |
+| --- | --- | --- | --- |
+| Write down one way | | `O(h)` | `O(h)` |
+| Two fingers | `O(n)` for the depths | `O(h)` | `O(n)` |
+| Search tree, from above | | `O(h)` | `O(1)` |
+| From below, without parents | | `O(n)` | `O(h)` |
+| **Big jumps** | `O(n log h)` | `O(log h)` | `O(n log h)` |
 
-| Method | Setup | Per query | Extra memory | Needs |
-| --- | --- | --- | --- | --- |
-| BST split | none | `O(h)` | `O(1)` | Search-tree ordering |
-| Recursive search | none | `O(n)` | `O(h)` stack | Nothing |
-| Climb with parent pointers | `O(n)` for depths | `O(h)` | `O(n)` | Parent pointers |
-| Binary lifting | `O(n log n)` | `O(log n)` | `O(n log n)` | A one-time pass over the tree |
-| Euler tour + sparse table | `O(n log n)` | `O(1)` | `O(n log n)` | A one-time pass over the tree |
+For a balanced tree with a million nodes, `h` is about 20. Then two fingers are just as good as the jumps, and much simpler. Jumps are worth it only for **tall** trees and **many** questions.
 
-For a single query, the recursive search is simplest. For many queries on a tree that doesn't change, binary lifting is the usual choice.
+## Build it by hand
 
-## Implementation
-
-All three runnable methods on the tree from the visual, checked against each other. `from_level_order` builds a tree from a list where `None` means "no node here".
+### Build 1: A family, from below
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-class Node:
-    def __init__(self, val):
-        self.val, self.left, self.right = val, None, None
+class Family:
+    """A tree, stored from below: each node only knows its parent."""
+
+    def __init__(self, parent_of: dict[int, int]) -> None:
+        self.parent = parent_of  # the root is its own parent, and parents come before children
+        self.depth: dict[int, int] = {}
+        for node, parent in parent_of.items():
+            self.depth[node] = 0 if node == parent else self.depth[parent] + 1
+
+    def up_from(self, node: int) -> list[int]:
+        way = [node]
+        while self.parent[way[-1]] != way[-1]:
+            way.append(self.parent[way[-1]])
+        return way
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// A tree, stored from below: each node only knows its parent.
+struct Family {
+    parent: Up, // the root is its own parent
+    depth: HashMap<u32, usize>,
+}
+
+impl Family {
+    /// Parents have to come before their children.
+    fn new(pairs: &[(u32, u32)]) -> Self {
+        let (mut parent, mut depth) = (Up::new(), HashMap::new());
+        for &(node, above) in pairs {
+            parent.insert(node, above);
+            depth.insert(node, if node == above { 0 } else { depth[&above] + 1 });
+        }
+        Family { parent, depth }
+    }
+
+    fn up_from(&self, node: u32) -> Vec<u32> {
+        let above = |&node: &u32| Some(self.parent[&node]).filter(|&parent| parent != node);
+        std::iter::successors(Some(node), above).collect()
+    }
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Family is a tree, stored from below: each node only knows its parent.
+type Family struct {
+	parent map[int]int // the root is its own parent
+	depth  map[int]int
+}
+
+// NewFamily gets pairs of node and parent. Parents have to come before their children.
+func NewFamily(pairs [][2]int) *Family {
+	f := &Family{map[int]int{}, map[int]int{}}
+	for _, pair := range pairs {
+		node, above := pair[0], pair[1]
+		f.parent[node] = above
+		if node != above {
+			f.depth[node] = f.depth[above] + 1
+		}
+	}
+	return f
+}
+
+func (f *Family) UpFrom(node int) []int {
+	way := []int{node}
+	for f.parent[node] != node {
+		node = f.parent[node]
+		way = append(way, node)
+	}
+	return way
+}
+```
+
+</div>
+</div>
+
+The tree is a map from each node to its parent. Many real trees look like this: an employee table with a column `boss_id`, folders, comments with replies. The root has itself as parent. This saves many special cases later: whoever climbs too far simply stays at the top.
+
+### Build 2: Two fingers
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def meet(self, a: int, b: int) -> int:
+    """Climb step by step."""
+    while self.depth[a] > self.depth[b]:
+        a = self.parent[a]
+    while self.depth[b] > self.depth[a]:
+        b = self.parent[b]
+    while a != b:  # the same depth from here on, so they arrive together
+        a, b = self.parent[a], self.parent[b]
+    return a
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Climb step by step.
+fn meet(&self, mut a: u32, mut b: u32) -> u32 {
+    while self.depth[&a] > self.depth[&b] {
+        a = self.parent[&a];
+    }
+    while self.depth[&b] > self.depth[&a] {
+        b = self.parent[&b];
+    }
+    while a != b {
+        (a, b) = (self.parent[&a], self.parent[&b]); // same depth: they arrive together
+    }
+    a
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Meet climbs step by step.
+func (f *Family) Meet(a, b int) int {
+	for f.depth[a] > f.depth[b] {
+		a = f.parent[a]
+	}
+	for f.depth[b] > f.depth[a] {
+		b = f.parent[b]
+	}
+	for a != b { // the same depth from here on, so they arrive together
+		a, b = f.parent[a], f.parent[b]
+	}
+	return a
+}
+```
+
+</div>
+</div>
+
+### Build 3: Prepare the jumps
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Jumps:
+    def __init__(self, family: Family) -> None:
+        self.depth = family.depth
+        self.up = [family.parent]  # up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
+        while 2 ** len(self.up) <= max(self.depth.values()):
+            half = self.up[-1]
+            self.up.append({node: half[half[node]] for node in half})
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+struct Jumps<'a> {
+    depth: &'a HashMap<u32, usize>,
+    up: Vec<Up>, // up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
+}
+
+impl<'a> Jumps<'a> {
+    fn new(family: &'a Family) -> Self {
+        let deepest = *family.depth.values().max().unwrap();
+        let mut up = vec![family.parent.clone()];
+        while 1 << up.len() <= deepest {
+            let half = up.last().unwrap();
+            let twice = half
+                .iter()
+                .map(|(&node, middle)| (node, half[middle]))
+                .collect();
+            up.push(twice);
+        }
+        Jumps {
+            depth: &family.depth,
+            up,
+        }
+    }
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+type Jumps struct {
+	depth map[int]int
+	up    []map[int]int // up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
+}
+
+func NewJumps(f *Family) *Jumps {
+	deepest := slices.Max(slices.Collect(maps.Values(f.depth)))
+	up := []map[int]int{f.parent}
+	for 1<<len(up) <= deepest {
+		half, twice := up[len(up)-1], map[int]int{}
+		for node, middle := range half {
+			twice[node] = half[middle]
+		}
+		up = append(up, twice)
+	}
+	return &Jumps{f.depth, up}
+}
+```
+
+</div>
+</div>
+
+`half[half[node]]` is the whole trick: twice half the way.
+
+### Build 4: Jump
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def meet(self, a: int, b: int) -> int:
+    """Climb with big jumps."""
+    if self.depth[a] < self.depth[b]:
+        a, b = b, a
+    higher = self.depth[a] - self.depth[b]
+    for i, up in enumerate(self.up):
+        if higher >> i & 1:  # 5 levels are 4 + 1
+            a = up[a]
+    if a == b:
+        return a
+    for up in reversed(self.up):  # the biggest first, and stay just below the meeting point
+        if up[a] != up[b]:
+            a, b = up[a], up[b]
+    return self.up[0][a]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Climb with big jumps.
+fn meet(&self, mut a: u32, mut b: u32) -> u32 {
+    if self.depth[&a] < self.depth[&b] {
+        (a, b) = (b, a);
+    }
+    let higher = self.depth[&a] - self.depth[&b];
+    for (i, up) in self.up.iter().enumerate() {
+        if higher >> i & 1 == 1 {
+            a = up[&a]; // 5 levels are 4 + 1
+        }
+    }
+    if a == b {
+        return a;
+    }
+    for up in self.up.iter().rev() {
+        // the biggest first, and stay just below the meeting point
+        if up[&a] != up[&b] {
+            (a, b) = (up[&a], up[&b]);
+        }
+    }
+    self.up[0][&a]
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Meet climbs with big jumps.
+func (j *Jumps) Meet(a, b int) int {
+	if j.depth[a] < j.depth[b] {
+		a, b = b, a
+	}
+	higher := j.depth[a] - j.depth[b]
+	for i, up := range j.up {
+		if higher>>i&1 == 1 { // 5 levels are 4 + 1
+			a = up[a]
+		}
+	}
+	if a == b {
+		return a
+	}
+	for _, up := range slices.Backward(j.up) { // the biggest first
+		if up[a] != up[b] { // and stay just below the meeting point
+			a, b = up[a], up[b]
+		}
+	}
+	return j.up[0][a]
+}
+```
+
+</div>
+</div>
+
+`higher >> i & 1` asks whether the jump of size 2^i is needed. In the second loop, each jump is needed at most once. If two jumps of 4 were possible, the jump of 8 would have been possible before.
+
+### Build 5: The search tree
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def meet_in_search_tree(parent_of: dict[int, int], a: int, b: int) -> int:
+    """If the values are sorted, it is the first one from above that lies between a and b."""
+    children: dict[int, list[int]] = {node: [] for node in parent_of}
+    for node, parent in parent_of.items():
+        if node != parent:
+            children[parent].append(node)
+    node = next(node for node, parent in parent_of.items() if node == parent)
+    while not min(a, b) <= node <= max(a, b):
+        node = next(child for child in children[node] if (child < node) == (a < node))
+    return node
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// If the values are sorted, it is the first one from above that lies between a and b.
+fn meet_in_search_tree(parent: &Up, a: u32, b: u32) -> u32 {
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (&node, &above) in parent.iter().filter(|(node, above)| node != above) {
+        children.entry(above).or_default().push(node);
+    }
+    let mut node = *parent.iter().find(|(node, above)| node == above).unwrap().0;
+    while node < a.min(b) || node > a.max(b) {
+        node = *children[&node]
+            .iter()
+            .find(|&&child| (child < node) == (a < node))
+            .unwrap();
+    }
+    node
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// meetInSearchTree: if the values are sorted, it is the first one from above between a and b.
+func meetInSearchTree(parent map[int]int, a, b int) int {
+	children, node := map[int][]int{}, 0
+	for child, above := range parent {
+		if child == above {
+			node = child // begin at the root
+		} else {
+			children[above] = append(children[above], child)
+		}
+	}
+	for node < min(a, b) || node > max(a, b) {
+		here := node
+		sameSide := func(child int) bool { return (child < here) == (a < here) }
+		node = children[here][slices.IndexFunc(children[here], sameSide)]
+	}
+	return node
+}
+```
+
+</div>
+</div>
+
+### Check it
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+parent_of = {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
+parent_of |= {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}
+family = Family(parent_of)
+jumps = Jumps(family)
+print("from 7 up:", *family.up_from(7))
+print("from 17 up:", *family.up_from(17))
+for a, b in [(7, 17), (3, 15), (10, 3), (12, 33)]:
+    print(f"{a} and {b} meet at {family.meet(a, b)}")
+for a in parent_of:
+    for b in parent_of:
+        assert family.meet(a, b) == jumps.meet(a, b) == meet_in_search_tree(parent_of, a, b)
+
+x, parent_of = 1, {0: 0}  # a large tree, and a very tall one
+for node in range(1, 20_000):
+    x = x * 48271 % 2147483647
+    parent_of[node] = max(0, node - 1 - x % 3)
+family = Family(parent_of)
+jumps = Jumps(family)
+print(f"20000 nodes, up to {max(family.depth.values())} deep, and {len(jumps.up)} kinds of jumps")
+for _ in range(200):
+    x = x * 48271 % 2147483647
+    a, b = x % 20_000, x // 20_000 % 20_000
+    assert family.meet(a, b) == jumps.meet(a, b)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let pairs = [
+    (20, 20),
+    (10, 20),
+    (30, 20),
+    (5, 10),
+    (15, 10),
+    (25, 30),
+    (35, 30),
+    (3, 5),
+    (7, 5),
+    (12, 15),
+    (17, 15),
+    (33, 35),
+    (40, 35),
+];
+let family = Family::new(&pairs);
+let jumps = Jumps::new(&family);
+for node in [7, 17] {
+    let way: Vec<String> = family.up_from(node).iter().map(u32::to_string).collect();
+    println!("from {node} up: {}", way.join(" "));
+}
+for (a, b) in [(7, 17), (3, 15), (10, 3), (12, 33)] {
+    println!("{a} and {b} meet at {}", family.meet(a, b));
+}
+for (a, _) in pairs {
+    for (b, _) in pairs {
+        assert_eq!(family.meet(a, b), jumps.meet(a, b));
+        assert_eq!(family.meet(a, b), meet_in_search_tree(&family.parent, a, b));
+    }
+}
+
+let (mut x, mut pairs) = (1i64, vec![(0, 0)]); // a large tree, and a very tall one
+for node in 1..20_000i64 {
+    x = x * 48271 % 2147483647;
+    pairs.push((node as u32, (node - 1 - x % 3).max(0) as u32));
+}
+let family = Family::new(&pairs);
+let jumps = Jumps::new(&family);
+let deepest = family.depth.values().max().unwrap();
+println!(
+    "20000 nodes, up to {deepest} deep, and {} kinds of jumps",
+    jumps.up.len()
+);
+for _ in 0..200 {
+    x = x * 48271 % 2147483647;
+    let (a, b) = ((x % 20_000) as u32, (x / 20_000 % 20_000) as u32);
+    assert_eq!(family.meet(a, b), jumps.meet(a, b));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+pairs := [][2]int{
+	{20, 20}, {10, 20}, {30, 20}, {5, 10}, {15, 10}, {25, 30}, {35, 30},
+	{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35},
+}
+family := NewFamily(pairs)
+jumps := NewJumps(family)
+for _, node := range []int{7, 17} {
+	fmt.Printf("from %d up: %s\n", node, strings.Trim(fmt.Sprint(family.UpFrom(node)), "[]"))
+}
+for _, p := range [][2]int{{7, 17}, {3, 15}, {10, 3}, {12, 33}} {
+	fmt.Printf("%d and %d meet at %d\n", p[0], p[1], family.Meet(p[0], p[1]))
+}
+for a := range family.parent {
+	for b := range family.parent {
+		meet := family.Meet(a, b)
+		if meet != jumps.Meet(a, b) || meet != meetInSearchTree(family.parent, a, b) {
+			panic("wrong")
+		}
+	}
+}
+
+x, pairs := 1, [][2]int{{0, 0}} // a large tree, and a very tall one
+for node := 1; node < 20_000; node++ {
+	x = x * 48271 % 2147483647
+	pairs = append(pairs, [2]int{node, max(0, node-1-x%3)})
+}
+family = NewFamily(pairs)
+jumps = NewJumps(family)
+deepest := slices.Max(slices.Collect(maps.Values(family.depth)))
+fmt.Printf("20000 nodes, up to %d deep, and %d kinds of jumps\n", deepest, len(jumps.up))
+for range 200 {
+	x = x * 48271 % 2147483647
+	a, b := x%20_000, x/20_000%20_000
+	if family.Meet(a, b) != jumps.Meet(a, b) {
+		panic("wrong")
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+from 7 up: 7 5 10 20
+from 17 up: 17 15 10 20
+7 and 17 meet at 10
+3 and 15 meet at 10
+10 and 3 meet at 10
+12 and 33 meet at 20
+20000 nodes, up to 10041 deep, and 14 kinds of jumps
+```
+
+The three methods are compared for all pairs of the small tree, and two of them on a tree with 20,000 nodes that is more than 10,000 levels deep. Different methods that agree are a good test, because they hardly ever make the same mistake.
+
+**Break it on purpose.**
+
+**Break 1: do not bring the fingers to the same depth.**
+
+```text
+7 and 17 meet at 10
+3 and 15 meet at 10
+10 and 3 meet at 20
+12 and 33 meet at 20
+```
+
+7 and 17 are still right, and 3 and 15 are right, since there the first finger is the lower one. For 10 and 3, both set off, and they only meet at the very top.
+
+**Break 2: try the smallest jumps first.**
+
+```text
+AssertionError
+```
+
+7 and 33 have to climb two steps, up to 10 and 30. First they jump 1. Then a jump of 2 would land at the same node, so it is refused. But the jump of 1 has been used already, and one step is missing. If you begin with the biggest, that cannot happen.
+
+**Break 3: forget that one may lie above the other.**
+
+```text
+AssertionError
+```
+
+For 10 and 3, both fingers are at 10 after the first part. No jump is allowed, since they always land at the same node. Then comes the one last step up, and the result is 20.
+
+## Implementation
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Family:
+    """A tree, stored from below: each node only knows its parent."""
+
+    def __init__(self, parent_of: dict[int, int]) -> None:
+        self.parent = parent_of  # the root is its own parent, and parents come before children
+        self.depth: dict[int, int] = {}
+        for node, parent in parent_of.items():
+            self.depth[node] = 0 if node == parent else self.depth[parent] + 1
+
+    def up_from(self, node: int) -> list[int]:
+        way = [node]
+        while self.parent[way[-1]] != way[-1]:
+            way.append(self.parent[way[-1]])
+        return way
+
+    def meet(self, a: int, b: int) -> int:
+        """Climb step by step."""
+        while self.depth[a] > self.depth[b]:
+            a = self.parent[a]
+        while self.depth[b] > self.depth[a]:
+            b = self.parent[b]
+        while a != b:  # the same depth from here on, so they arrive together
+            a, b = self.parent[a], self.parent[b]
+        return a
 
 
-def from_level_order(values):
-    nodes = [Node(v) if v is not None else None for v in values]
-    kids = iter(nodes[1:])
-    for node in nodes:
-        if node:
-            node.left, node.right = next(kids, None), next(kids, None)
-    return nodes[0]
+class Jumps:
+    def __init__(self, family: Family) -> None:
+        self.depth = family.depth
+        self.up = [family.parent]  # up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
+        while 2 ** len(self.up) <= max(self.depth.values()):
+            half = self.up[-1]
+            self.up.append({node: half[half[node]] for node in half})
 
-
-def lca_bst(root, p, q):
-    node = root
-    while node:
-        if p < node.val and q < node.val:
-            node = node.left
-        elif p > node.val and q > node.val:
-            node = node.right
-        else:
-            return node.val  # p and q split here
-    return None
-
-
-def lca(node, p, q):
-    """Works on any binary tree. Returns the LCA node, or the one found."""
-    if node is None or node.val in (p, q):
-        return node
-    left = lca(node.left, p, q)
-    right = lca(node.right, p, q)
-    if left and right:
-        return node      # one on each side
-    return left or right
-
-
-class LiftingLCA:
-    """O(n log n) setup, then O(log n) per query."""
-
-    def __init__(self, root):
-        self.depth = {root.val: 0}
-        parent = {root.val: root.val}       # the root is its own parent
-        order = [root]
-        for node in order:                  # breadth-first: parents first
-            for child in (node.left, node.right):
-                if child:
-                    parent[child.val] = node.val
-                    self.depth[child.val] = self.depth[node.val] + 1
-                    order.append(child)
-        self.levels = max(1, len(order).bit_length())
-        self.up = [parent]                  # up[k][v]: 2**k-th ancestor of v
-        for _ in range(1, self.levels):
-            prev = self.up[-1]
-            self.up.append({v: prev[prev[v]] for v in prev})
-
-    def query(self, a, b):
+    def meet(self, a: int, b: int) -> int:
+        """Climb with big jumps."""
         if self.depth[a] < self.depth[b]:
             a, b = b, a
-        diff = self.depth[a] - self.depth[b]
-        for k in range(self.levels):        # lift a by diff, bit by bit
-            if diff >> k & 1:
-                a = self.up[k][a]
+        higher = self.depth[a] - self.depth[b]
+        for i, up in enumerate(self.up):
+            if higher >> i & 1:  # 5 levels are 4 + 1
+                a = up[a]
         if a == b:
             return a
-        for k in reversed(range(self.levels)):
-            if self.up[k][a] != self.up[k][b]:  # jump while still apart
-                a, b = self.up[k][a], self.up[k][b]
+        for up in reversed(self.up):  # the biggest first, and stay just below the meeting point
+            if up[a] != up[b]:
+                a, b = up[a], up[b]
         return self.up[0][a]
 
 
-def main():
-    root = from_level_order([20, 10, 30, 5, 15, 25, 35, 3, 7, 12, 17,
-                             None, None, 33, 40])
-    lifting = LiftingLCA(root)
-    for p, q in [(7, 17), (3, 7), (12, 40), (10, 3), (33, 40)]:
-        print(f"lca({p}, {q}): bst={lca_bst(root, p, q)} "
-              f"general={lca(root, p, q).val} lifting={lifting.query(p, q)}")
+def meet_in_search_tree(parent_of: dict[int, int], a: int, b: int) -> int:
+    """If the values are sorted, it is the first one from above that lies between a and b."""
+    children: dict[int, list[int]] = {node: [] for node in parent_of}
+    for node, parent in parent_of.items():
+        if node != parent:
+            children[parent].append(node)
+    node = next(node for node, parent in parent_of.items() if node == parent)
+    while not min(a, b) <= node <= max(a, b):
+        node = next(child for child in children[node] if (child < node) == (a < node))
+    return node
 
 
 if __name__ == "__main__":
-    main()
+    parent_of = {20: 20, 10: 20, 30: 20, 5: 10, 15: 10, 25: 30, 35: 30}
+    parent_of |= {3: 5, 7: 5, 12: 15, 17: 15, 33: 35, 40: 35}
+    family = Family(parent_of)
+    jumps = Jumps(family)
+    print("from 7 up:", *family.up_from(7))
+    print("from 17 up:", *family.up_from(17))
+    for a, b in [(7, 17), (3, 15), (10, 3), (12, 33)]:
+        print(f"{a} and {b} meet at {family.meet(a, b)}")
+    for a in parent_of:
+        for b in parent_of:
+            assert family.meet(a, b) == jumps.meet(a, b) == meet_in_search_tree(parent_of, a, b)
+
+    x, parent_of = 1, {0: 0}  # a large tree, and a very tall one
+    for node in range(1, 20_000):
+        x = x * 48271 % 2147483647
+        parent_of[node] = max(0, node - 1 - x % 3)
+    family = Family(parent_of)
+    jumps = Jumps(family)
+    print(f"20000 nodes, up to {max(family.depth.values())} deep, and {len(jumps.up)} kinds of jumps")
+    for _ in range(200):
+        x = x * 48271 % 2147483647
+        a, b = x % 20_000, x // 20_000 % 20_000
+        assert family.meet(a, b) == jumps.meet(a, b)
 ```
 
 </div>
@@ -196,127 +758,156 @@ if __name__ == "__main__":
 ```rust
 use std::collections::HashMap;
 
-/// Nodes in vectors, linked by index. Node 0 is the root.
-struct Tree {
-    val: Vec<i32>,
-    left: Vec<Option<usize>>,
-    right: Vec<Option<usize>>,
+type Up = HashMap<u32, u32>; // from each node to one above it
+
+/// A tree, stored from below: each node only knows its parent.
+struct Family {
+    parent: Up, // the root is its own parent
+    depth: HashMap<u32, usize>,
 }
 
-fn from_level_order(values: &[Option<i32>]) -> Tree {
-    let mut t = Tree { val: vec![], left: vec![], right: vec![] };
-    let ids: Vec<Option<usize>> = values
-        .iter()
-        .map(|v| {
-            v.map(|x| {
-                t.val.push(x);
-                t.left.push(None);
-                t.right.push(None);
-                t.val.len() - 1
-            })
-        })
-        .collect();
-    let mut kids = ids.iter().skip(1);
-    for &id in ids.iter().flatten() {
-        t.left[id] = kids.next().copied().flatten();
-        t.right[id] = kids.next().copied().flatten();
+impl Family {
+    /// Parents have to come before their children.
+    fn new(pairs: &[(u32, u32)]) -> Self {
+        let (mut parent, mut depth) = (Up::new(), HashMap::new());
+        for &(node, above) in pairs {
+            parent.insert(node, above);
+            depth.insert(node, if node == above { 0 } else { depth[&above] + 1 });
+        }
+        Family { parent, depth }
     }
-    t
+
+    fn up_from(&self, node: u32) -> Vec<u32> {
+        let above = |&node: &u32| Some(self.parent[&node]).filter(|&parent| parent != node);
+        std::iter::successors(Some(node), above).collect()
+    }
+
+    /// Climb step by step.
+    fn meet(&self, mut a: u32, mut b: u32) -> u32 {
+        while self.depth[&a] > self.depth[&b] {
+            a = self.parent[&a];
+        }
+        while self.depth[&b] > self.depth[&a] {
+            b = self.parent[&b];
+        }
+        while a != b {
+            (a, b) = (self.parent[&a], self.parent[&b]); // same depth: they arrive together
+        }
+        a
+    }
 }
 
-fn lca_bst(t: &Tree, p: i32, q: i32) -> Option<i32> {
-    let mut node = Some(0);
-    while let Some(i) = node {
-        let v = t.val[i];
-        if p < v && q < v {
-            node = t.left[i];
-        } else if p > v && q > v {
-            node = t.right[i];
-        } else {
-            return Some(v); // p and q split here
+struct Jumps<'a> {
+    depth: &'a HashMap<u32, usize>,
+    up: Vec<Up>, // up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
+}
+
+impl<'a> Jumps<'a> {
+    fn new(family: &'a Family) -> Self {
+        let deepest = *family.depth.values().max().unwrap();
+        let mut up = vec![family.parent.clone()];
+        while 1 << up.len() <= deepest {
+            let half = up.last().unwrap();
+            let twice = half
+                .iter()
+                .map(|(&node, middle)| (node, half[middle]))
+                .collect();
+            up.push(twice);
+        }
+        Jumps {
+            depth: &family.depth,
+            up,
         }
     }
-    None
-}
 
-/// Works on any binary tree.
-fn lca(t: &Tree, node: Option<usize>, p: i32, q: i32) -> Option<usize> {
-    let i = node?;
-    if t.val[i] == p || t.val[i] == q {
-        return Some(i);
-    }
-    let left = lca(t, t.left[i], p, q);
-    let right = lca(t, t.right[i], p, q);
-    match (left, right) {
-        (Some(_), Some(_)) => Some(i), // one on each side
-        (l, r) => l.or(r),
-    }
-}
-
-/// O(n log n) setup, then O(log n) per query.
-struct Lifting {
-    depth: Vec<usize>,
-    up: Vec<Vec<usize>>, // up[k][v]: 2^k-th ancestor of v
-}
-
-impl Lifting {
-    fn new(t: &Tree) -> Self {
-        let n = t.val.len();
-        let (mut depth, mut parent) = (vec![0; n], vec![0; n]); // root is its own parent
-        let mut order = vec![0];
-        let mut i = 0;
-        while i < order.len() {
-            let v = order[i];
-            for c in [t.left[v], t.right[v]].into_iter().flatten() {
-                parent[c] = v;
-                depth[c] = depth[v] + 1;
-                order.push(c);
-            }
-            i += 1;
+    /// Climb with big jumps.
+    fn meet(&self, mut a: u32, mut b: u32) -> u32 {
+        if self.depth[&a] < self.depth[&b] {
+            (a, b) = (b, a);
         }
-        let levels = (usize::BITS - n.leading_zeros()).max(1) as usize;
-        let mut up = vec![parent];
-        for k in 1..levels {
-            let row: Vec<usize> = (0..n).map(|v| up[k - 1][up[k - 1][v]]).collect();
-            up.push(row);
-        }
-        Lifting { depth, up }
-    }
-
-    fn query(&self, mut a: usize, mut b: usize) -> usize {
-        if self.depth[a] < self.depth[b] {
-            std::mem::swap(&mut a, &mut b);
-        }
-        let diff = self.depth[a] - self.depth[b];
-        for k in 0..self.up.len() {
-            if diff >> k & 1 == 1 {
-                a = self.up[k][a];
+        let higher = self.depth[&a] - self.depth[&b];
+        for (i, up) in self.up.iter().enumerate() {
+            if higher >> i & 1 == 1 {
+                a = up[&a]; // 5 levels are 4 + 1
             }
         }
         if a == b {
             return a;
         }
-        for k in (0..self.up.len()).rev() {
-            if self.up[k][a] != self.up[k][b] {
-                a = self.up[k][a]; // jump while still apart
-                b = self.up[k][b];
+        for up in self.up.iter().rev() {
+            // the biggest first, and stay just below the meeting point
+            if up[&a] != up[&b] {
+                (a, b) = (up[&a], up[&b]);
             }
         }
-        self.up[0][a]
+        self.up[0][&a]
     }
 }
 
+/// If the values are sorted, it is the first one from above that lies between a and b.
+fn meet_in_search_tree(parent: &Up, a: u32, b: u32) -> u32 {
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for (&node, &above) in parent.iter().filter(|(node, above)| node != above) {
+        children.entry(above).or_default().push(node);
+    }
+    let mut node = *parent.iter().find(|(node, above)| node == above).unwrap().0;
+    while node < a.min(b) || node > a.max(b) {
+        node = *children[&node]
+            .iter()
+            .find(|&&child| (child < node) == (a < node))
+            .unwrap();
+    }
+    node
+}
+
 fn main() {
-    let t = from_level_order(&[
-        Some(20), Some(10), Some(30), Some(5), Some(15), Some(25), Some(35),
-        Some(3), Some(7), Some(12), Some(17), None, None, Some(33), Some(40),
-    ]);
-    let index: HashMap<i32, usize> = t.val.iter().enumerate().map(|(i, &v)| (v, i)).collect();
-    let lifting = Lifting::new(&t);
-    for (p, q) in [(7, 17), (3, 7), (12, 40), (10, 3), (33, 40)] {
-        let general = t.val[lca(&t, Some(0), p, q).unwrap()];
-        let lifted = t.val[lifting.query(index[&p], index[&q])];
-        println!("lca({p}, {q}): bst={} general={general} lifting={lifted}", lca_bst(&t, p, q).unwrap());
+    let pairs = [
+        (20, 20),
+        (10, 20),
+        (30, 20),
+        (5, 10),
+        (15, 10),
+        (25, 30),
+        (35, 30),
+        (3, 5),
+        (7, 5),
+        (12, 15),
+        (17, 15),
+        (33, 35),
+        (40, 35),
+    ];
+    let family = Family::new(&pairs);
+    let jumps = Jumps::new(&family);
+    for node in [7, 17] {
+        let way: Vec<String> = family.up_from(node).iter().map(u32::to_string).collect();
+        println!("from {node} up: {}", way.join(" "));
+    }
+    for (a, b) in [(7, 17), (3, 15), (10, 3), (12, 33)] {
+        println!("{a} and {b} meet at {}", family.meet(a, b));
+    }
+    for (a, _) in pairs {
+        for (b, _) in pairs {
+            assert_eq!(family.meet(a, b), jumps.meet(a, b));
+            assert_eq!(family.meet(a, b), meet_in_search_tree(&family.parent, a, b));
+        }
+    }
+
+    let (mut x, mut pairs) = (1i64, vec![(0, 0)]); // a large tree, and a very tall one
+    for node in 1..20_000i64 {
+        x = x * 48271 % 2147483647;
+        pairs.push((node as u32, (node - 1 - x % 3).max(0) as u32));
+    }
+    let family = Family::new(&pairs);
+    let jumps = Jumps::new(&family);
+    let deepest = family.depth.values().max().unwrap();
+    println!(
+        "20000 nodes, up to {deepest} deep, and {} kinds of jumps",
+        jumps.up.len()
+    );
+    for _ in 0..200 {
+        x = x * 48271 % 2147483647;
+        let (a, b) = ((x % 20_000) as u32, (x / 20_000 % 20_000) as u32);
+        assert_eq!(family.meet(a, b), jumps.meet(a, b));
     }
 }
 ```
@@ -329,225 +920,575 @@ package main
 
 import (
 	"fmt"
-	"math/bits"
+	"maps"
+	"slices"
+	"strings"
 )
 
-type Node struct {
-	Val         int
-	Left, Right *Node
+// Family is a tree, stored from below: each node only knows its parent.
+type Family struct {
+	parent map[int]int // the root is its own parent
+	depth  map[int]int
 }
 
-// FromLevelOrder builds a tree from a level-order list; nil means no node.
-func FromLevelOrder(values []*int) *Node {
-	nodes := make([]*Node, len(values))
-	for i, v := range values {
-		if v != nil {
-			nodes[i] = &Node{Val: *v}
+// NewFamily gets pairs of node and parent. Parents have to come before their children.
+func NewFamily(pairs [][2]int) *Family {
+	f := &Family{map[int]int{}, map[int]int{}}
+	for _, pair := range pairs {
+		node, above := pair[0], pair[1]
+		f.parent[node] = above
+		if node != above {
+			f.depth[node] = f.depth[above] + 1
 		}
 	}
-	next := 1
-	take := func() *Node {
-		if next >= len(nodes) {
-			return nil
-		}
-		next++
-		return nodes[next-1]
-	}
-	for _, n := range nodes {
-		if n != nil {
-			n.Left, n.Right = take(), take()
-		}
-	}
-	return nodes[0]
+	return f
 }
 
-func LcaBST(root *Node, p, q int) int {
-	for node := root; node != nil; {
-		switch {
-		case p < node.Val && q < node.Val:
-			node = node.Left
-		case p > node.Val && q > node.Val:
-			node = node.Right
-		default:
-			return node.Val // p and q split here
-		}
+func (f *Family) UpFrom(node int) []int {
+	way := []int{node}
+	for f.parent[node] != node {
+		node = f.parent[node]
+		way = append(way, node)
 	}
-	return -1
+	return way
 }
 
-// Lca works on any binary tree.
-func Lca(node *Node, p, q int) *Node {
-	if node == nil || node.Val == p || node.Val == q {
-		return node
+
+// Meet climbs step by step.
+func (f *Family) Meet(a, b int) int {
+	for f.depth[a] > f.depth[b] {
+		a = f.parent[a]
 	}
-	left, right := Lca(node.Left, p, q), Lca(node.Right, p, q)
-	if left != nil && right != nil {
-		return node // one on each side
+	for f.depth[b] > f.depth[a] {
+		b = f.parent[b]
 	}
-	if left != nil {
-		return left
+	for a != b { // the same depth from here on, so they arrive together
+		a, b = f.parent[a], f.parent[b]
 	}
-	return right
+	return a
 }
 
-// Lifting answers LCA queries in O(log n) after O(n log n) setup.
-type Lifting struct {
+
+type Jumps struct {
 	depth map[int]int
-	up    []map[int]int // up[k][v]: 2^k-th ancestor of v
+	up    []map[int]int // up[0] goes 1 step up, up[1] goes 2, up[2] goes 4 ...
 }
 
-func NewLifting(root *Node) *Lifting {
-	l := &Lifting{depth: map[int]int{root.Val: 0}}
-	parent := map[int]int{root.Val: root.Val} // the root is its own parent
-	order := []*Node{root}
-	for i := 0; i < len(order); i++ {
-		for _, c := range []*Node{order[i].Left, order[i].Right} {
-			if c != nil {
-				parent[c.Val] = order[i].Val
-				l.depth[c.Val] = l.depth[order[i].Val] + 1
-				order = append(order, c)
-			}
+func NewJumps(f *Family) *Jumps {
+	deepest := slices.Max(slices.Collect(maps.Values(f.depth)))
+	up := []map[int]int{f.parent}
+	for 1<<len(up) <= deepest {
+		half, twice := up[len(up)-1], map[int]int{}
+		for node, middle := range half {
+			twice[node] = half[middle]
 		}
+		up = append(up, twice)
 	}
-	levels := max(1, bits.Len(uint(len(order))))
-	l.up = []map[int]int{parent}
-	for k := 1; k < levels; k++ {
-		row := map[int]int{}
-		for v := range parent {
-			row[v] = l.up[k-1][l.up[k-1][v]]
-		}
-		l.up = append(l.up, row)
-	}
-	return l
+	return &Jumps{f.depth, up}
 }
 
-func (l *Lifting) Query(a, b int) int {
-	if l.depth[a] < l.depth[b] {
+
+// Meet climbs with big jumps.
+func (j *Jumps) Meet(a, b int) int {
+	if j.depth[a] < j.depth[b] {
 		a, b = b, a
 	}
-	diff := l.depth[a] - l.depth[b]
-	for k := range l.up {
-		if diff>>k&1 == 1 {
-			a = l.up[k][a]
+	higher := j.depth[a] - j.depth[b]
+	for i, up := range j.up {
+		if higher>>i&1 == 1 { // 5 levels are 4 + 1
+			a = up[a]
 		}
 	}
 	if a == b {
 		return a
 	}
-	for k := len(l.up) - 1; k >= 0; k-- {
-		if l.up[k][a] != l.up[k][b] { // jump while still apart
-			a, b = l.up[k][a], l.up[k][b]
+	for _, up := range slices.Backward(j.up) { // the biggest first
+		if up[a] != up[b] { // and stay just below the meeting point
+			a, b = up[a], up[b]
 		}
 	}
-	return l.up[0][a]
+	return j.up[0][a]
+}
+
+
+// meetInSearchTree: if the values are sorted, it is the first one from above between a and b.
+func meetInSearchTree(parent map[int]int, a, b int) int {
+	children, node := map[int][]int{}, 0
+	for child, above := range parent {
+		if child == above {
+			node = child // begin at the root
+		} else {
+			children[above] = append(children[above], child)
+		}
+	}
+	for node < min(a, b) || node > max(a, b) {
+		here := node
+		sameSide := func(child int) bool { return (child < here) == (a < here) }
+		node = children[here][slices.IndexFunc(children[here], sameSide)]
+	}
+	return node
+}
+
+
+func main() {
+	pairs := [][2]int{
+		{20, 20}, {10, 20}, {30, 20}, {5, 10}, {15, 10}, {25, 30}, {35, 30},
+		{3, 5}, {7, 5}, {12, 15}, {17, 15}, {33, 35}, {40, 35},
+	}
+	family := NewFamily(pairs)
+	jumps := NewJumps(family)
+	for _, node := range []int{7, 17} {
+		fmt.Printf("from %d up: %s\n", node, strings.Trim(fmt.Sprint(family.UpFrom(node)), "[]"))
+	}
+	for _, p := range [][2]int{{7, 17}, {3, 15}, {10, 3}, {12, 33}} {
+		fmt.Printf("%d and %d meet at %d\n", p[0], p[1], family.Meet(p[0], p[1]))
+	}
+	for a := range family.parent {
+		for b := range family.parent {
+			meet := family.Meet(a, b)
+			if meet != jumps.Meet(a, b) || meet != meetInSearchTree(family.parent, a, b) {
+				panic("wrong")
+			}
+		}
+	}
+
+	x, pairs := 1, [][2]int{{0, 0}} // a large tree, and a very tall one
+	for node := 1; node < 20_000; node++ {
+		x = x * 48271 % 2147483647
+		pairs = append(pairs, [2]int{node, max(0, node-1-x%3)})
+	}
+	family = NewFamily(pairs)
+	jumps = NewJumps(family)
+	deepest := slices.Max(slices.Collect(maps.Values(family.depth)))
+	fmt.Printf("20000 nodes, up to %d deep, and %d kinds of jumps\n", deepest, len(jumps.up))
+	for range 200 {
+		x = x * 48271 % 2147483647
+		a, b := x%20_000, x/20_000%20_000
+		if family.Meet(a, b) != jumps.Meet(a, b) {
+			panic("wrong")
+		}
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+In Rust, the nodes are numbered, and the tables are vectors. In Python and Go, they are maps, so any names would work. With a million nodes, you would take arrays everywhere.
+
+## In your standard library
+
+Nothing in particular. In SQL, you climb with a recursive query (`WITH RECURSIVE`). For folders, Python has `os.path.commonpath`, which is exactly this question for paths:
+
+```python
+os.path.commonpath(["/home/ana/photos/raw", "/home/ana/music"])   # /home/ana
+```
+
+There the entire way up is in the name. So it is enough to compare the two from the left.
+
+## Put it to work
+
+### Who has to approve it?
+
+*A team wants to buy something. Who is the lowest boss above all of them?*
+
+For two, you know the answer. For more, take the first two, then the result and the third, and so on. The order does not matter.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from functools import reduce
+
+BOSS_OF = {"mia": "ada", "tom": "ada", "eva": "mia", "ian": "mia", "zoe": "tom", "leo": "eva", "kim": "eva"}
+
+
+def upwards(name: str) -> list[str]:
+    way = [name]
+    while way[-1] in BOSS_OF:
+        way.append(BOSS_OF[way[-1]])
+    return way
+
+
+def common_boss(a: str, b: str) -> str:
+    """The first one above b (or b itself) who is also above a."""
+    above_a = set(upwards(a))
+    return next(name for name in upwards(b) if name in above_a)
+
+
+if __name__ == "__main__":
+    for team in (["leo", "kim"], ["leo", "kim", "ian"], ["leo", "eva"], ["kim", "ian", "zoe"]):
+        print(" and ".join(team), "need the approval of", reduce(common_boss, team))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashMap;
+
+struct Company(HashMap<&'static str, &'static str>); // who is whose boss?
+
+impl Company {
+    fn upwards(&self, name: &'static str) -> Vec<&'static str> {
+        std::iter::successors(Some(name), |name| self.0.get(name).copied()).collect()
+    }
+
+    /// The first one above b (or b itself) who is also above a.
+    fn common_boss(&self, a: &'static str, b: &'static str) -> &'static str {
+        let above_a = self.upwards(a);
+        self.upwards(b)
+            .into_iter()
+            .find(|name| above_a.contains(name))
+            .unwrap()
+    }
+}
+
+fn main() {
+    let company = Company(HashMap::from([
+        ("mia", "ada"),
+        ("tom", "ada"),
+        ("eva", "mia"),
+        ("ian", "mia"),
+        ("zoe", "tom"),
+        ("leo", "eva"),
+        ("kim", "eva"),
+    ]));
+    let teams = [
+        vec!["leo", "kim"],
+        vec!["leo", "kim", "ian"],
+        vec!["leo", "eva"],
+        vec!["kim", "ian", "zoe"],
+    ];
+    for team in teams {
+        let boss = team
+            .iter()
+            .copied()
+            .reduce(|a, b| company.common_boss(a, b))
+            .unwrap();
+        println!("{} need the approval of {boss}", team.join(" and "));
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+var bossOf = map[string]string{
+	"mia": "ada", "tom": "ada", "eva": "mia", "ian": "mia", "zoe": "tom", "leo": "eva", "kim": "eva",
+}
+
+func upwards(name string) (way []string) {
+	for ; name != ""; name = bossOf[name] {
+		way = append(way, name)
+	}
+	return way
+}
+
+// commonBoss: the first one above b (or b itself) who is also above a.
+func commonBoss(a, b string) string {
+	aboveA := upwards(a)
+	for _, name := range upwards(b) {
+		if slices.Contains(aboveA, name) {
+			return name
+		}
+	}
+	return ""
 }
 
 func main() {
-	v := func(x int) *int { return &x }
-	root := FromLevelOrder([]*int{v(20), v(10), v(30), v(5), v(15), v(25), v(35),
-		v(3), v(7), v(12), v(17), nil, nil, v(33), v(40)})
-	lifting := NewLifting(root)
-	for _, pq := range [][2]int{
-		{7, 17}, {3, 7}, {12, 40}, {10, 3}, {33, 40},
-	} {
-		p, q := pq[0], pq[1]
-		fmt.Printf("lca(%d, %d): bst=%d general=%d lifting=%d\n",
-			p, q, LcaBST(root, p, q), Lca(root, p, q).Val, lifting.Query(p, q))
+	for _, team := range [][]string{{"leo", "kim"}, {"leo", "kim", "ian"}, {"leo", "eva"}, {"kim", "ian", "zoe"}} {
+		boss := team[0]
+		for _, name := range team[1:] {
+			boss = commonBoss(boss, name)
+		}
+		fmt.Println(strings.Join(team, " and "), "need the approval of", boss)
 	}
 }
 ```
 
 </div>
 </div>
-
-All three print:
+{% endraw %}
 
 ```text
-lca(7, 17): bst=10 general=10 lifting=10
-lca(3, 7): bst=5 general=5 lifting=5
-lca(12, 40): bst=20 general=20 lifting=20
-lca(10, 3): bst=10 general=10 lifting=10
-lca(33, 40): bst=35 general=35 lifting=35
+leo and kim need the approval of eva
+leo and kim and ian need the approval of mia
+leo and eva need the approval of eva
+kim and ian and zoe need the approval of ada
 ```
 
-### Mistakes that bite
+This is the simple method from Step 1. A company has perhaps eight levels. Anything else would be exaggerated.
 
-- **Using the BST shortcut on a tree that isn't a BST.** It returns *a* node confidently, just not the right one. Only use it when the ordering is guaranteed.
-- **Assuming both nodes exist.** The recursive search returns whichever node it found if the other one is missing, which looks like a valid answer. If the input might be absent, check that both nodes are in the tree first.
-- **Letting the root's parent be "nothing" in binary lifting.** The jump table then has holes. Making the root its own parent means every jump that would go past the top just stays at the root.
-- **Too few lifting levels.** The table needs `⌈log₂ n⌉` rows (or a few more). With too few, a large depth difference can't be lifted in full and the answer is wrong for deep nodes only, which is hard to spot in small tests.
-- **Recursing on deep trees.** The recursive search shares the stack-depth problem of every recursive [traversal][traversals].
+### How long is the cable between them?
+
+*In a building, all cables run together in a tree. How many metres lie between two devices?*
+
+Measure once how far each place is from the hub. The sum of two such distances contains the way that you want, but also the piece from the meeting point to the hub, and that twice. So subtract it twice.
+
+```text
+    distance(a, b) = metres(a) + metres(b) − 2 · metres(meeting point)
+```
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+# For each place: to which one does its cable lead, and how many metres long is it?
+CABLES = {"hub": ("hub", 0), "hall": ("hub", 40), "lab": ("hub", 25), "desk": ("hall", 12), "door": ("hall", 30), "scope": ("lab", 8)}
+
+
+def measure() -> tuple[dict[str, int], dict[str, int]]:
+    """For each place: how many cables, and how many metres, is it from the hub?"""
+    depth, metres = {"hub": 0}, {"hub": 0}
+    for place, (above, length) in CABLES.items():
+        if place != above:
+            depth[place], metres[place] = depth[above] + 1, metres[above] + length
+    return depth, metres
+
+
+def distance(a: str, b: str) -> int:
+    depth, metres = measure()
+    total = metres[a] + metres[b]
+    while a != b:
+        if depth[a] >= depth[b]:
+            a = CABLES[a][0]
+        else:
+            b = CABLES[b][0]
+    return total - 2 * metres[a]  # the part above the meeting point was counted twice
+
+
+if __name__ == "__main__":
+    for a, b in [("desk", "door"), ("desk", "scope"), ("hall", "door")]:
+        print(f"{a} to {b}: {distance(a, b)} m")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashMap;
+
+struct Place {
+    above: &'static str,
+    depth: u32,
+    metres: u32, // from the hub
+}
+
+type Network = HashMap<&'static str, Place>;
+
+/// For each cable: from where, to where, and how many metres. The hub side comes first.
+fn build(cables: &[(&'static str, &'static str, u32)]) -> Network {
+    let mut network = Network::from([(
+        "hub",
+        Place {
+            above: "hub",
+            depth: 0,
+            metres: 0,
+        },
+    )]);
+    for &(place, above, length) in cables {
+        let (depth, metres) = (network[above].depth + 1, network[above].metres + length);
+        network.insert(
+            place,
+            Place {
+                above,
+                depth,
+                metres,
+            },
+        );
+    }
+    network
+}
+
+fn distance(network: &Network, mut a: &'static str, mut b: &'static str) -> u32 {
+    let total = network[a].metres + network[b].metres;
+    while a != b {
+        if network[a].depth >= network[b].depth {
+            a = network[a].above;
+        } else {
+            b = network[b].above;
+        }
+    }
+    total - 2 * network[a].metres // the part above the meeting point was counted twice
+}
+
+fn main() {
+    let network = build(&[
+        ("hall", "hub", 40),
+        ("lab", "hub", 25),
+        ("desk", "hall", 12),
+        ("door", "hall", 30),
+        ("scope", "lab", 8),
+    ]);
+    for (a, b) in [("desk", "door"), ("desk", "scope"), ("hall", "door")] {
+        println!("{a} to {b}: {} m", distance(&network, a, b));
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+type Cable struct {
+	place, above string
+	length       int
+}
+
+type Place struct {
+	above         string
+	depth, metres int // from the hub
+}
+
+// build: for each cable, from where, to where, and how many metres. The hub side comes first.
+func build(cables []Cable) map[string]Place {
+	network := map[string]Place{"hub": {"hub", 0, 0}}
+	for _, c := range cables {
+		up := network[c.above]
+		network[c.place] = Place{c.above, up.depth + 1, up.metres + c.length}
+	}
+	return network
+}
+
+func distance(network map[string]Place, a, b string) int {
+	total := network[a].metres + network[b].metres
+	for a != b {
+		if network[a].depth >= network[b].depth {
+			a = network[a].above
+		} else {
+			b = network[b].above
+		}
+	}
+	return total - 2*network[a].metres // the part above the meeting point was counted twice
+}
+
+func main() {
+	network := build([]Cable{
+		{"hall", "hub", 40}, {"lab", "hub", 25}, {"desk", "hall", 12}, {"door", "hall", 30}, {"scope", "lab", 8},
+	})
+	for _, pair := range [][2]string{{"desk", "door"}, {"desk", "scope"}, {"hall", "door"}} {
+		fmt.Printf("%s to %s: %d m\n", pair[0], pair[1], distance(network, pair[0], pair[1]))
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+desk to door: 42 m
+desk to scope: 85 m
+hall to door: 30 m
+```
+
+The desk is 52 metres from the hub, and the door 70. They meet in the hall, at 40. So 52 + 70 − 80 = 42. The same formula works for any sums along ways in a tree.
 
 ## Where it is used
 
-- **Version control.** `git merge-base` finds the best common ancestor of two commits, which is where a three-way merge starts. Commit history is a graph rather than a tree (merges have two parents), so Git uses a generalization of the same idea, walking ancestors in date or generation order.
-- **Type systems.** When a language needs the common type of two values, for example the two branches of a conditional, it looks for the most specific shared supertype: an LCA in the class hierarchy.
-- **Distances in trees.** With depths and an LCA, the distance between any two nodes is `depth(a) + depth(b) − 2 · depth(lca)`. Network routing over tree topologies and phylogenetics, where biologists ask how recently two species shared an ancestor, both rely on this.
-- **Document trees.** Browsers find the common ancestor of the start and end of a text selection to decide which element a range covers (the DOM `Range.commonAncestorContainer` property).
-- **Competitive programming and graph algorithms.** Binary lifting LCA is a building block for path queries on trees: path sums, path maximums and "k-th node on the path from a to b".
+- **Git** looks for the *merge base* of two branches: the last common commit. (There, a commit can have two parents, so it is a little harder.)
+- **Web browsers** need the common element for a selection from here to there (`commonAncestorContainer`).
+- **Biology**: the last common ancestor of humans and chimpanzees.
+- **Class hierarchies.** Which type do `if` and `else` have together?
+- **Networks**: a message between two computers goes up to the common switch, and down again.
+- **Folders and rights**: what is the smallest folder that contains both files?
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- **BST split** whenever the tree is a search tree. It's the simplest and fastest.
-- **Recursive search** for one or a few queries on an arbitrary tree.
-- **Binary lifting** for many queries on a tree that doesn't change, or when you also need "k-th ancestor" queries.
-- **Climbing parent pointers** when nodes already store their parent and depth and trees are shallow.
+- Distances and sums along the way between two nodes.
+- *The smallest group that contains both*, in anything that is nested.
+- Two fingers for small heights, jumps for tall trees with many questions.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The structure isn't a tree: nodes with several parents (a DAG, like Git history) can have more than one lowest common ancestor.
-- The tree changes constantly. The lifting table would have to be rebuilt; dynamic tree structures such as link-cut trees handle that case.
-- You only need to know *whether* one node is an ancestor of another. Entry and exit times from a single DFS answer that in `O(1)` with less memory.
+- There can be several ways between two nodes. Then it is a [graph](/algorithms/graph/dijkstra/), and you need shortest paths.
+- The tree changes all the time. The table with the jumps would have to be made again.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Precomputation memory.** Binary lifting stores `n · log n` entries. For 10 million nodes that's about 240 million numbers.
-- **Static trees only.** Every fast method assumes the tree is fixed after setup.
-- **The general recursive version is `O(n)` per query.** It's fine once, but slow inside a loop.
-- **Trees only.** In a DAG there may be several incomparable "lowest" common ancestors, and the methods here pick one arbitrarily or fail.
+- **You need the parents.** If there are none, one walk through the tree has to collect them first.
+- **The table is large**: 14 numbers per node for 10,000 levels, 20 for a million.
+- **It is easy to be wrong by one step.** Test against the simple method.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Constant-time queries after setup | Euler tour + sparse table range minimum | `O(1)` per query, same `O(n log n)` setup. |
-| LCA for many queries known in advance | Tarjan's offline LCA, which uses [union-find][union-find] | Answers all queries in one DFS, nearly linear time. |
-| "Is a an ancestor of b?" | DFS entry and exit times | `a` is an ancestor if it's entered before and left after `b`. |
-| Common ancestors in a DAG | A [BFS][bfs-dfs] from each node over parent links, intersected | Handles multiple parents; may find several answers. |
+| One question, small tree | Write down one way | Five lines, no preparation. |
+| All questions are known in advance | One walk with [union-find](/data-structures/misc/union-find/) (Tarjan) | Nearly `O(1)` per question. |
+| A very large number of questions, a fixed tree | Walk round the tree, and ask for the smallest depth in a range, with a [segment tree](/data-structures/trees/segment-tree/) or a table | Down to `O(1)` per question. |
+| Paths as text | Compare from the left | The way up is in the name. |
 
 ## Check yourself
 
 <details class="check">
-<summary>In the tree above, what is the LCA of 25 and 40, and how does the BST method find it?</summary>
-<p>30. Both are larger than 20, so go right to 30. 25 is smaller than 30 and 40 is larger, so they split there.</p>
+<summary>What is the lowest common ancestor of 25 and 33?</summary>
+<p>30. 25 lies directly below it, and 33 below 35, which is also below 30.</p>
 </details>
 
 <details class="check">
-<summary>Why does the recursive search return immediately when it reaches <code>p</code>, without looking below it?</summary>
-<p>If <code>q</code> is below <code>p</code>, then <code>p</code> is the LCA, and returning it is correct. If <code>q</code> is elsewhere, the split happens higher up, and all that matters is that this subtree contains <code>p</code>.</p>
+<summary>And of 35 and 40?</summary>
+<p>35. A node counts as its own ancestor.</p>
 </details>
 
 <details class="check">
-<summary>Node a is at depth 13 and node b at depth 0. Which jumps does binary lifting use to bring a up to b's depth?</summary>
-<p>13 is 1101 in binary, so jumps of 8, 4 and 1: three table lookups instead of 13 steps.</p>
+<summary>How many steps is it from 3 to 12?</summary>
+<p>Both are 3 deep, and they meet at 10, with a depth of 1. 3 + 3 − 2 · 1 = 4: over 5, 10 and 15.</p>
 </details>
 
 <details class="check">
-<summary>How do you get the distance between two nodes from their LCA?</summary>
-<p><code>depth(a) + depth(b) − 2 · depth(lca(a, b))</code>. Each node climbs to the meeting point, and the part above it is counted twice, so subtract it.</p>
+<summary>A finger has to climb 21 steps. Which jumps?</summary>
+<p>16, 4 and 1. 21 is 10101 in binary.</p>
 </details>
 
-[bst]: <{{ '/data-structures/trees/binary-search-tree/' | relative_url }}>
-[traversals]: <{{ '/algorithms/tree/traversals/' | relative_url }}>
-[segment-tree]: <{{ '/data-structures/trees/segment-tree/' | relative_url }}>
-[union-find]: <{{ '/data-structures/misc/union-find/' | relative_url }}>
-[bfs-dfs]: <{{ '/algorithms/graph/traversals-bfs-dfs/' | relative_url }}>
+<details class="check">
+<summary>Why does the second loop end below the meeting point, and not at it?</summary>
+<p>Because each jump that lands at the same node is refused. The meeting point is such a node.</p>
+</details>
+
+## Practice
+
+1. **Without parents.** Write Step 4 as a function for a normal binary tree.
+2. **Is one above the other?** Yes or no, for two nodes.
+3. **The k-th one above.** Who is 37 levels above this node? With the jumps.
+4. **The deepest leaves.** Find the lowest node that has *all* the deepest leaves below it.
+5. **The largest on the way.** Each connection has a length. What is the longest one on the way from a to b? With the jumps.
+6. **Where do three meet?** Three friends stand at three nodes. At which one do they meet so that they walk as little as possible together?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Return the node that has been found, or nothing. If both sides return something, return yourself.</p>
+<p><strong>2.</strong> Their lowest common ancestor is the upper one.</p>
+<p><strong>3.</strong> 37 = 32 + 4 + 1.</p>
+<p><strong>4.</strong> After: report the height and the node. If both sides are equally high, it is you.</p>
+<p><strong>5.</strong> For each jump, store also the longest connection on it. It is the larger one of the two halves.</p>
+<p><strong>6.</strong> Ask for all three pairs. Two of the answers are the same, and the third is the place.</p>
+</details>

@@ -141,9 +141,11 @@ export default {
 
   setup(params) {
     const values = parseNumbers(params.start || "1, 3, 2, 7, 4, 5", { limit: MAX });
-    // Start from a valid heap so the first thing a reader sees is the property holding.
+    // Start from a valid heap so the first thing a reader sees is the property
+    // holding. A page can pass its own example; anything else is sorted.
     const a = values.map(item);
-    a.sort((x, y) => x.v - y.v);
+    const isHeap = a.every((x, i) => i === 0 || a[Math.floor((i - 1) / 2)].v <= x.v);
+    if (!isHeap) a.sort((x, y) => x.v - y.v);
     const state = { a };
     const rec = new Recorder(({ marks } = {}) => draw(state.a, marks));
     rec.snap("Every parent is smaller than or equal to its children, so the smallest value is always at the root. Try pushing a value, or popping the smallest.", {

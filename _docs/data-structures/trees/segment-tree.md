@@ -1,188 +1,595 @@
 ---
 title: Segment Tree
-description: A tree of precomputed answers over halves, quarters and eighths of an array, so that any range sum, minimum or maximum takes O(log n) even while values keep changing.
-level: Advanced
-time: 20 min
+description: Ask for the sum, the smallest or the best of any stretch of a list, while the list keeps changing. A segment tree keeps answers for halves, quarters and eighths, and puts every other answer together from a few of them.
+level: Intermediate
+time: 45 min
 prereqs:
   - /data-structures/trees/binary-tree/
   - /data-structures/trees/heaps/
 next:
   - /data-structures/trees/fenwick-tree/
-  - /algorithms/lists/sliding-window/
+  - /algorithms/lists/prefix-sums/
 ---
 
 ## The problem
 
-You have an array of numbers that keeps changing: stock prices per minute, free seats per row in a stadium, CPU load per server. You need to answer questions about *ranges* of it, over and over:
+A bakery notes its takings hour by hour: 5, 3, 7, 2, 9, 4, 6, 1. The owner keeps asking questions such as "how much from hour 2 to hour 6?" and "which was the weakest hour in that time?". And now and then, an entry is corrected.
 
-- What is the total from index 2 to index 6?
-- What is the minimum between minute 100 and minute 400?
+There are two simple ways:
 
-Summing the range directly costs `O(n)` per question. A prefix-sum array answers sums in `O(1)`, but a single changed value forces you to rebuild it in `O(n)`. With many updates *and* many queries, both approaches are too slow.
+- **Add them up each time.** Correcting is instant. A question walks through the whole stretch.
+- **Store the answers.** With [running totals](/algorithms/lists/prefix-sums/), any sum is one subtraction. But one correction changes all totals after it. And for "the smallest", totals are no help at all, because you cannot subtract a minimum.
 
-A segment tree splits the difference: both queries and updates take `O(log n)`.
+For eight hours, who cares. For ten years of readings by the minute, that is 5 million values, and each of the two ways has one side that is far too slow.
+
+We are looking for something in between: **store enough answers that every question is quick, and few enough that every correction is quick too.**
 
 ## Building the idea
 
-### Step 1: Precompute answers for big chunks
+### Step 1: Store answers for halves of halves
 
-Store the sum of the whole array. Then the sum of each half. Then each quarter, each eighth, all the way down to single elements. Arrange these as a binary tree: the root covers `[0..n-1]`, and each node's two children cover the left and right halves of its range. The leaves are the array itself.
+Store the total of everything. Then of each half. Then of each quarter, and so on, down to single hours:
 
-### Step 2: Answer a range from a few stored chunks
+```text
+                      37                         0 to 7
+               /              \
+          17                      20             0 to 3, 4 to 7
+        /    \                  /    \
+      8        9             13        7         pairs
+     / \      / \            / \      / \
+    5   3    7   2          9   4    6   1       the hours themselves
+```
 
-To get the sum of `[l..r]`, start at the root and, at each node, compare its range with the query:
+Each box holds the sum of the two boxes below it. For 8 values that makes 15 boxes. For a million it is about two million. So all these answers together take only **twice as much space as the list**.
 
-- **Completely outside** the query: contributes nothing. Return 0 and don't go further.
-- **Completely inside** the query: its stored sum is exactly what we need for this piece. Return it and don't go further.
-- **Partly overlapping**: split the question between the two children and add their answers.
+### Step 2: Put any answer together from a few boxes
 
-On each level of the tree, at most two nodes are partly overlapping (the ones containing the range's left and right edges), so the walk touches `O(log n)` nodes.
+What is the sum from 2 to 6? Go from the top and ask each box: how do you lie compared with "2 to 6"?
 
-### Step 3: Update along one path
+- **Entirely outside.** Forget it, and everything below it.
+- **Entirely inside.** Take its stored answer. No need to look at what is below.
+- **Partly inside.** It cannot answer. Ask both of its children.
 
-Changing `a[i]` changes exactly the nodes whose range contains `i`, which is the single path from leaf `i` up to the root. Update the leaf, then recompute each ancestor from its two children. That's `log2(n) + 1` nodes.
+The box "0 to 7" is partly inside. So is "0 to 3": of its children, "0 to 1" is outside and "2 to 3" inside, with 9. Of "4 to 7", the child "4 to 5" is inside with 13, and "6 to 7" is partly inside. There, 6 is taken and 1 is not.
 
-### Step 4: Store it in an array like a heap
+The answer is 9 + 13 + 6 = 28. Three boxes in place of five hours. That does not sound like much. For half a million values, it is about 20 boxes.
 
-The tree is complete, so it fits in an array with [heap-style indexing]({{ '/data-structures/trees/heaps/' | relative_url }}). The compact layout used here puts the root at index 1, children of `i` at `2i` and `2i + 1`, and the leaves at `n..2n-1`. It needs exactly `2n` slots and allows a loop-based (non-recursive) implementation.
+### Step 3: Why it is always so few
 
-### Step 5: Swap in any combining operation
+Which boxes are *partly* inside? Only those that contain one of the two **ends** of our stretch. On each level there is one box with the left end, and one with the right end. So at most two boxes per level have to be opened further, however long the stretch is.
 
-Nothing above depends on "sum" specifically. Any operation that is **associative**, where `(a ∘ b) ∘ c = a ∘ (b ∘ c)`, works: minimum, maximum, greatest common divisor, bitwise OR, or "the count and position of the maximum". That generality is the segment tree's superpower.
+With 100,000 values there are 17 levels. Our program counted 59 boxes looked at for an average question.
+
+### Step 4: Correct a value
+
+Hour 3 was not 2 but 10. Who has to know? Only the boxes that contain hour 3: one on each level. Change the lowest, then go up, and compute each box again from its two children. That is 4 boxes here, and 18 for 100,000 values.
+
+### Step 5: It does not have to be a sum
+
+Look again at what we needed. **To compute a box from its two children.** Nothing else. For a sum, that is adding. For the smallest value, it is taking the smaller of the two. Largest value, greatest common divisor, "how many are above 5" all work the same.
+
+More precisely, there are two conditions. The operation must not care how things are grouped: (a + b) + c has to equal a + (b + c). And there must be a value for "nothing" that changes nothing: 0 for sums, infinity for the smallest.
+
+The average does not work directly. The average of two averages is wrong when the halves differ in size. But if each box stores **the sum and the count**, it does. This is the trick to remember: if the answer itself cannot be combined, store a little more, until it can. The first problem below lives from that.
+
+### Step 6: No pointers
+
+The tree has a fixed shape, so an array will do, as for the [heap](/data-structures/trees/heaps/). Box 1 is the top. The children of box `i` are `2i` and `2i + 1`. The values themselves are in the second half of the array.
+
+For that, the number of values is rounded up to 1, 2, 4, 8, 16 and so on, and the rest is filled with "nothing".
+
+## What people get wrong
+
+- **"The tree has to be balanced after changes."** Its shape never changes. Only the numbers in it do.
+- **"A question walks down one path."** It walks down two at most, one to each end.
+- **"I need this for sums over data that never changes."** You do not. Running totals are simpler, and answer in one step.
+- **"The order of the two children does not matter."** For sums it does not. For joining text, or for the free seats below, it does. Always combine left with right, in that order.
+- **"Inserting a value in the middle is easy."** It is not possible. Every position after it would shift. A [balanced tree with sizes](/data-structures/trees/avl-tree/) can do that.
 
 ## Try it yourself
 
 {% include viz.html type="segment-tree" %}
 
-Worth trying:
-
-1. Query **2 to 6**. Count the teal boxes: the answer is assembled from just a few stored sums.
-2. Query **0 to 7**. The root alone answers it.
-3. Set index **3** to **10**, then run the same query again. Only one path changed.
+1. Ask for the **Sum** from 2 to 6. Compare with Step 2, and count the boxes that were opened in vain.
+2. Set **From** to 0 and **To** to 7. How many boxes now? And from 1 to 6, which looks almost the same?
+3. Set **Index** to 3 and **New value** to 10, and press **Set index to value**. Which boxes stay as they are?
 
 ## Operations and their cost
 
-| Operation | Time | Notes |
+| Operation | Time | Why |
 | --- | --- | --- |
-| Build | `O(n)` | Fill leaves, then each parent from its children. |
-| Range query | `O(log n)` | At most about `2 log2 n` nodes contribute. |
-| Point update | `O(log n)` | One leaf-to-root path. |
-| Range update (add `x` to `[l..r]`) | `O(log n)` with lazy propagation | Store pending updates at nodes and push them down only when needed. |
+| Build | `O(n)` | Each box once. |
+| Ask about a stretch | `O(log n)` | At most two boxes per level are opened further. |
+| Change one value | `O(log n)` | One box per level. |
+| Change a whole stretch | `O(log n)` | With a note in each box. See the second problem. |
+| Insert or remove a position | Not possible | Build it again. |
 
-Space is `O(n)`: `2n` slots in the iterative layout, up to `4n` in the recursive one.
+Memory: up to four times the list, after rounding up.
 
-## Implementation
+## Build it by hand
 
-The bottom-up version below is short, fast, and avoids recursion. The query loop walks `l` and `r` toward each other, collecting a node whenever the boundary sits on its edge.
+### Build 1: Fill the boxes
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-class SegmentTree:
-    """Range-combine queries and point updates. Default combine is sum."""
-
-    def __init__(self, values, combine=lambda a, b: a + b, identity=0):
-        self.n = len(values)
-        self.f, self.e = combine, identity
-        self.t = [identity] * self.n + list(values)
-        for i in range(self.n - 1, 0, -1):
-            self.t[i] = self.f(self.t[2 * i], self.t[2 * i + 1])
-
-    def update(self, i, value):
-        i += self.n
-        self.t[i] = value
-        while i > 1:
-            i //= 2
-            self.t[i] = self.f(self.t[2 * i], self.t[2 * i + 1])
-
-    def query(self, l, r):
-        """Combine values in [l, r] inclusive."""
-        left_acc, right_acc = self.e, self.e
-        l += self.n
-        r += self.n + 1
-        while l < r:
-            if l & 1:  # l is a right child: take it, then step past it
-                left_acc = self.f(left_acc, self.t[l])
-                l += 1
-            if r & 1:  # r-1 is a left child boundary
-                r -= 1
-                right_acc = self.f(self.t[r], right_acc)
-            l //= 2
-            r //= 2
-        return self.f(left_acc, right_acc)
-
-
-if __name__ == "__main__":
-    st = SegmentTree([5, 3, 7, 2, 9, 4, 6, 1])
-    print(st.query(2, 6))  # 28
-    st.update(3, 10)
-    print(st.query(2, 6))  # 36
-
-    mins = SegmentTree([5, 3, 7, 2, 9], combine=min, identity=float("inf"))
-    print(mins.query(0, 2), mins.query(2, 4))  # 3 2
+def __init__(self, values: list[int], combine: Callable[[int, int], int], nothing: int) -> None:
+    self.size = 1
+    while self.size < len(values):
+        self.size *= 2  # a full tree needs 1, 2, 4, 8... places at the bottom
+    self.combine, self.nothing = combine, nothing
+    self.box = [nothing] * (2 * self.size)
+    self.box[self.size : self.size + len(values)] = values
+    for i in range(self.size - 1, 0, -1):  # from the bottom up
+        self.box[i] = combine(self.box[2 * i], self.box[2 * i + 1])
+    self.opened = 0
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-/// Range queries for any associative operation, with point updates.
-struct SegmentTree<T: Copy, F: Fn(T, T) -> T> {
-    n: usize,
-    t: Vec<T>,
-    f: F,
-    identity: T,
+fn new(values: &[i64], combine: fn(i64, i64) -> i64, nothing: i64) -> Self {
+    let size = values.len().next_power_of_two(); // 1, 2, 4, 8... places at the bottom
+    let mut boxes = vec![nothing; 2 * size];
+    boxes[size..size + values.len()].copy_from_slice(values);
+    for i in (1..size).rev() {
+        boxes[i] = combine(boxes[2 * i], boxes[2 * i + 1]); // from the bottom up
+    }
+    SegmentTree {
+        size,
+        combine,
+        nothing,
+        boxes,
+        opened: 0,
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func newSegmentTree(values []int, combine func(a, b int) int, nothing int) *SegmentTree {
+	size := 1
+	for size < len(values) {
+		size *= 2 // a full tree needs 1, 2, 4, 8... places at the bottom
+	}
+	box := make([]int, 2*size)
+	for i := range box {
+		box[i] = nothing
+	}
+	copy(box[size:], values)
+	for i := size - 1; i > 0; i-- { // from the bottom up
+		box[i] = combine(box[2*i], box[2*i+1])
+	}
+	return &SegmentTree{size, combine, nothing, box, 0}
+}
+```
+
+</div>
+</div>
+
+The operation is handed in, together with the value for "nothing". So the same code finds sums, minima and more. The boxes are filled backwards, so that both children are ready before their parent.
+
+### Build 2: Change a value
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def set(self, index: int, value: int) -> None:
+    i = self.size + index
+    self.box[i] = value
+    while i > 1:
+        i //= 2
+        self.box[i] = self.combine(self.box[2 * i], self.box[2 * i + 1])
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn set(&mut self, index: usize, value: i64) {
+    let mut i = self.size + index;
+    self.boxes[i] = value;
+    while i > 1 {
+        i /= 2;
+        self.boxes[i] = (self.combine)(self.boxes[2 * i], self.boxes[2 * i + 1]);
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func (t *SegmentTree) set(index, value int) {
+	i := t.size + index
+	t.box[i] = value
+	for i > 1 {
+		i /= 2
+		t.box[i] = t.combine(t.box[2*i], t.box[2*i+1])
+	}
+}
+```
+
+</div>
+</div>
+
+### Build 3: Ask
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def ask(self, first: int, last: int) -> int:
+    """The answer for positions first to last, both included."""
+    return self._ask(1, 0, self.size - 1, first, last)
+
+def _ask(self, i: int, low: int, high: int, first: int, last: int) -> int:
+    """Box i covers the positions low to high."""
+    self.opened += 1
+    if high < first or last < low:
+        return self.nothing  # entirely outside
+    if first <= low and high <= last:
+        return self.box[i]  # entirely inside: the stored answer will do
+    middle = (low + high) // 2
+    left = self._ask(2 * i, low, middle, first, last)
+    right = self._ask(2 * i + 1, middle + 1, high, first, last)
+    return self.combine(left, right)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The answer for positions first to last, both included.
+fn ask(&mut self, first: usize, last: usize) -> i64 {
+    self.ask_box(1, 0, self.size - 1, first, last)
 }
 
-impl<T: Copy, F: Fn(T, T) -> T> SegmentTree<T, F> {
-    fn new(values: &[T], f: F, identity: T) -> Self {
-        let n = values.len();
-        let mut t = vec![identity; 2 * n];
-        t[n..].copy_from_slice(values);
-        for i in (1..n).rev() {
-            t[i] = f(t[2 * i], t[2 * i + 1]);
+/// Box i covers the positions low to high.
+fn ask_box(
+    &mut self,
+    i: usize,
+    low: usize,
+    high: usize,
+    first: usize,
+    last: usize,
+) -> i64 {
+    self.opened += 1;
+    if high < first || last < low {
+        return self.nothing; // entirely outside
+    }
+    if first <= low && high <= last {
+        return self.boxes[i]; // entirely inside: the stored answer will do
+    }
+    let middle = (low + high) / 2;
+    let left = self.ask_box(2 * i, low, middle, first, last);
+    let right = self.ask_box(2 * i + 1, middle + 1, high, first, last);
+    (self.combine)(left, right)
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// ask gives the answer for positions first to last, both included.
+func (t *SegmentTree) ask(first, last int) int {
+	return t.askBox(1, 0, t.size-1, first, last)
+}
+
+// askBox: box i covers the positions low to high.
+func (t *SegmentTree) askBox(i, low, high, first, last int) int {
+	t.opened++
+	if high < first || last < low {
+		return t.nothing // entirely outside
+	}
+	if first <= low && high <= last {
+		return t.box[i] // entirely inside: the stored answer will do
+	}
+	middle := (low + high) / 2
+	left := t.askBox(2*i, low, middle, first, last)
+	right := t.askBox(2*i+1, middle+1, high, first, last)
+	return t.combine(left, right)
+}
+```
+
+</div>
+</div>
+
+The three cases are the ones from Step 2. `low` and `high` say which positions the box covers. They need not be stored, since they follow from the way down.
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+values = [5, 3, 7, 2, 9, 4, 6, 1]
+total = SegmentTree(values, lambda a, b: a + b, 0)
+least = SegmentTree(values, min, 10**18)
+print("boxes:", total.box[1:])
+print(f"2 to 6: sum {total.ask(2, 6)}, smallest {least.ask(2, 6)}, {total.opened} boxes opened")
+total.set(3, 10)
+least.set(3, 10)
+print(f"after setting 3 to 10: sum {total.ask(2, 6)}, smallest {least.ask(2, 6)}")
+
+n, x = 100_000, 1
+big = SegmentTree([1] * n, lambda a, b: a + b, 0)
+for _ in range(1000):
+    x = x * 48271 % 2147483647
+    first, last = sorted((x % n, x // 7 % n))
+    assert big.ask(first, last) == last - first + 1
+print(f"100000 values: {big.opened // 1000} boxes opened for each question")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let values = [5, 3, 7, 2, 9, 4, 6, 1];
+let mut total = SegmentTree::new(&values, |a, b| a + b, 0);
+let mut least = SegmentTree::new(&values, i64::min, i64::MAX);
+println!("boxes: {:?}", &total.boxes[1..]);
+let (sum, smallest) = (total.ask(2, 6), least.ask(2, 6));
+println!(
+    "2 to 6: sum {sum}, smallest {smallest}, {} boxes opened",
+    total.opened
+);
+total.set(3, 10);
+least.set(3, 10);
+let (sum, smallest) = (total.ask(2, 6), least.ask(2, 6));
+println!("after setting 3 to 10: sum {sum}, smallest {smallest}");
+
+let (n, mut x) = (100_000, 1);
+let mut big = SegmentTree::new(&vec![1; n], |a, b| a + b, 0);
+for _ in 0..1000 {
+    x = x * 48271 % 2147483647;
+    let (first, last) = ((x % n).min(x / 7 % n), (x % n).max(x / 7 % n));
+    assert_eq!(big.ask(first, last), (last - first + 1) as i64);
+}
+println!(
+    "100000 values: {} boxes opened for each question",
+    big.opened / 1000
+);
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+values := []int{5, 3, 7, 2, 9, 4, 6, 1}
+add := func(a, b int) int { return a + b }
+total := newSegmentTree(values, add, 0)
+least := newSegmentTree(values, func(a, b int) int { return min(a, b) }, math.MaxInt)
+fmt.Println("boxes:", strings.ReplaceAll(fmt.Sprint(total.box[1:]), " ", ", "))
+sum, smallest := total.ask(2, 6), least.ask(2, 6)
+fmt.Printf("2 to 6: sum %d, smallest %d, %d boxes opened\n", sum, smallest, total.opened)
+total.set(3, 10)
+least.set(3, 10)
+sum, smallest = total.ask(2, 6), least.ask(2, 6)
+fmt.Printf("after setting 3 to 10: sum %d, smallest %d\n", sum, smallest)
+
+n, x := 100_000, 1
+ones := make([]int, n)
+for i := range ones {
+	ones[i] = 1
+}
+big := newSegmentTree(ones, add, 0)
+for range 1000 {
+	x = x * 48271 % 2147483647
+	first, last := min(x%n, x/7%n), max(x%n, x/7%n)
+	if big.ask(first, last) != last-first+1 {
+		panic("wrong sum")
+	}
+}
+fmt.Printf("100000 values: %d boxes opened for each question\n", big.opened/1000)
+```
+
+</div>
+</div>
+
+```text
+boxes: [37, 17, 20, 8, 9, 13, 7, 5, 3, 7, 2, 9, 4, 6, 1]
+2 to 6: sum 28, smallest 2, 9 boxes opened
+after setting 3 to 10: sum 36, smallest 4
+100000 values: 59 boxes opened for each question
+```
+
+The first line is the picture from Step 1, read from top to bottom. Nine boxes were opened for "2 to 6": three gave an answer, two were outside, and four had to ask their children.
+
+In the large test each value is 1, so the sum must be the length of the stretch. A thousand random questions were checked that way.
+
+**Break it on purpose.**
+
+**Break 1: do not pass the change upwards.** After setting the value, stop.
+
+```text
+2 to 6: sum 28, smallest 2, 9 boxes opened
+after setting 3 to 10: sum 28, smallest 2
+```
+
+The sum is still 28. The box "2 to 3" was asked, and it still knows the old value.
+
+**Break 2: the wrong "nothing".** Use 0 for the smallest value as well.
+
+```text
+2 to 6: sum 28, smallest 0, 9 boxes opened
+after setting 3 to 10: sum 36, smallest 0
+```
+
+Every part outside answers 0, and 0 always wins. "Nothing" must be a value that **loses against everything**.
+
+**Break 3: never use the stored answer.** Leave out the case "entirely inside", except at the very bottom.
+
+```text
+100000 values: 69943 boxes opened for each question
+```
+
+The answers are all correct, and the tree has become useless. It walks to every single value. **Only the count gives it away**, which is why the program counts.
+
+## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+from collections.abc import Callable
+
+
+class SegmentTree:
+    def __init__(self, values: list[int], combine: Callable[[int, int], int], nothing: int) -> None:
+        self.size = 1
+        while self.size < len(values):
+            self.size *= 2  # a full tree needs 1, 2, 4, 8... places at the bottom
+        self.combine, self.nothing = combine, nothing
+        self.box = [nothing] * (2 * self.size)
+        self.box[self.size : self.size + len(values)] = values
+        for i in range(self.size - 1, 0, -1):  # from the bottom up
+            self.box[i] = combine(self.box[2 * i], self.box[2 * i + 1])
+        self.opened = 0
+
+    def set(self, index: int, value: int) -> None:
+        i = self.size + index
+        self.box[i] = value
+        while i > 1:
+            i //= 2
+            self.box[i] = self.combine(self.box[2 * i], self.box[2 * i + 1])
+
+    def ask(self, first: int, last: int) -> int:
+        """The answer for positions first to last, both included."""
+        return self._ask(1, 0, self.size - 1, first, last)
+
+    def _ask(self, i: int, low: int, high: int, first: int, last: int) -> int:
+        """Box i covers the positions low to high."""
+        self.opened += 1
+        if high < first or last < low:
+            return self.nothing  # entirely outside
+        if first <= low and high <= last:
+            return self.box[i]  # entirely inside: the stored answer will do
+        middle = (low + high) // 2
+        left = self._ask(2 * i, low, middle, first, last)
+        right = self._ask(2 * i + 1, middle + 1, high, first, last)
+        return self.combine(left, right)
+
+
+if __name__ == "__main__":
+    values = [5, 3, 7, 2, 9, 4, 6, 1]
+    total = SegmentTree(values, lambda a, b: a + b, 0)
+    least = SegmentTree(values, min, 10**18)
+    print("boxes:", total.box[1:])
+    print(f"2 to 6: sum {total.ask(2, 6)}, smallest {least.ask(2, 6)}, {total.opened} boxes opened")
+    total.set(3, 10)
+    least.set(3, 10)
+    print(f"after setting 3 to 10: sum {total.ask(2, 6)}, smallest {least.ask(2, 6)}")
+
+    n, x = 100_000, 1
+    big = SegmentTree([1] * n, lambda a, b: a + b, 0)
+    for _ in range(1000):
+        x = x * 48271 % 2147483647
+        first, last = sorted((x % n, x // 7 % n))
+        assert big.ask(first, last) == last - first + 1
+    print(f"100000 values: {big.opened // 1000} boxes opened for each question")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+struct SegmentTree {
+    size: usize,
+    combine: fn(i64, i64) -> i64,
+    nothing: i64,
+    boxes: Vec<i64>,
+    opened: usize,
+}
+
+impl SegmentTree {
+    fn new(values: &[i64], combine: fn(i64, i64) -> i64, nothing: i64) -> Self {
+        let size = values.len().next_power_of_two(); // 1, 2, 4, 8... places at the bottom
+        let mut boxes = vec![nothing; 2 * size];
+        boxes[size..size + values.len()].copy_from_slice(values);
+        for i in (1..size).rev() {
+            boxes[i] = combine(boxes[2 * i], boxes[2 * i + 1]); // from the bottom up
         }
-        SegmentTree { n, t, f, identity }
+        SegmentTree {
+            size,
+            combine,
+            nothing,
+            boxes,
+            opened: 0,
+        }
     }
 
-    fn update(&mut self, i: usize, value: T) {
-        let mut i = i + self.n;
-        self.t[i] = value;
+    fn set(&mut self, index: usize, value: i64) {
+        let mut i = self.size + index;
+        self.boxes[i] = value;
         while i > 1 {
             i /= 2;
-            self.t[i] = (self.f)(self.t[2 * i], self.t[2 * i + 1]);
+            self.boxes[i] = (self.combine)(self.boxes[2 * i], self.boxes[2 * i + 1]);
         }
     }
 
-    /// Combine values in l..=r.
-    fn query(&self, l: usize, r: usize) -> T {
-        let (mut acc_l, mut acc_r) = (self.identity, self.identity);
-        let (mut l, mut r) = (l + self.n, r + self.n + 1);
-        while l < r {
-            if l & 1 == 1 {
-                acc_l = (self.f)(acc_l, self.t[l]);
-                l += 1;
-            }
-            if r & 1 == 1 {
-                r -= 1;
-                acc_r = (self.f)(self.t[r], acc_r);
-            }
-            l /= 2;
-            r /= 2;
+    /// The answer for positions first to last, both included.
+    fn ask(&mut self, first: usize, last: usize) -> i64 {
+        self.ask_box(1, 0, self.size - 1, first, last)
+    }
+
+    /// Box i covers the positions low to high.
+    fn ask_box(
+        &mut self,
+        i: usize,
+        low: usize,
+        high: usize,
+        first: usize,
+        last: usize,
+    ) -> i64 {
+        self.opened += 1;
+        if high < first || last < low {
+            return self.nothing; // entirely outside
         }
-        (self.f)(acc_l, acc_r)
+        if first <= low && high <= last {
+            return self.boxes[i]; // entirely inside: the stored answer will do
+        }
+        let middle = (low + high) / 2;
+        let left = self.ask_box(2 * i, low, middle, first, last);
+        let right = self.ask_box(2 * i + 1, middle + 1, high, first, last);
+        (self.combine)(left, right)
     }
 }
 
 fn main() {
-    let mut sums = SegmentTree::new(&[5, 3, 7, 2, 9, 4, 6, 1], |a, b| a + b, 0);
-    println!("{}", sums.query(2, 6)); // 28
-    sums.update(3, 10);
-    println!("{}", sums.query(2, 6)); // 36
+    let values = [5, 3, 7, 2, 9, 4, 6, 1];
+    let mut total = SegmentTree::new(&values, |a, b| a + b, 0);
+    let mut least = SegmentTree::new(&values, i64::min, i64::MAX);
+    println!("boxes: {:?}", &total.boxes[1..]);
+    let (sum, smallest) = (total.ask(2, 6), least.ask(2, 6));
+    println!(
+        "2 to 6: sum {sum}, smallest {smallest}, {} boxes opened",
+        total.opened
+    );
+    total.set(3, 10);
+    least.set(3, 10);
+    let (sum, smallest) = (total.ask(2, 6), least.ask(2, 6));
+    println!("after setting 3 to 10: sum {sum}, smallest {smallest}");
 
-    let mins = SegmentTree::new(&[5, 3, 7, 2, 9], i32::min, i32::MAX);
-    println!("{} {}", mins.query(0, 2), mins.query(2, 4)); // 3 2
+    let (n, mut x) = (100_000, 1);
+    let mut big = SegmentTree::new(&vec![1; n], |a, b| a + b, 0);
+    for _ in 0..1000 {
+        x = x * 48271 % 2147483647;
+        let (first, last) = ((x % n).min(x / 7 % n), (x % n).max(x / 7 % n));
+        assert_eq!(big.ask(first, last), (last - first + 1) as i64);
+    }
+    println!(
+        "100000 values: {} boxes opened for each question",
+        big.opened / 1000
+    );
 }
 ```
 
@@ -195,140 +602,739 @@ package main
 import (
 	"fmt"
 	"math"
+	"strings"
 )
 
-// SegmentTree supports range queries for any associative combine function.
-type SegmentTree[T any] struct {
-	n        int
-	t        []T
-	combine  func(a, b T) T
-	identity T
+type SegmentTree struct {
+	size    int
+	combine func(a, b int) int
+	nothing int
+	box     []int
+	opened  int
 }
 
-func NewSegmentTree[T any](values []T, combine func(a, b T) T, identity T) *SegmentTree[T] {
-	n := len(values)
-	t := make([]T, 2*n)
-	for i := range t[:n] {
-		t[i] = identity
+func newSegmentTree(values []int, combine func(a, b int) int, nothing int) *SegmentTree {
+	size := 1
+	for size < len(values) {
+		size *= 2 // a full tree needs 1, 2, 4, 8... places at the bottom
 	}
-	copy(t[n:], values)
-	for i := n - 1; i >= 1; i-- {
-		t[i] = combine(t[2*i], t[2*i+1])
+	box := make([]int, 2*size)
+	for i := range box {
+		box[i] = nothing
 	}
-	return &SegmentTree[T]{n, t, combine, identity}
+	copy(box[size:], values)
+	for i := size - 1; i > 0; i-- { // from the bottom up
+		box[i] = combine(box[2*i], box[2*i+1])
+	}
+	return &SegmentTree{size, combine, nothing, box, 0}
 }
 
-func (s *SegmentTree[T]) Update(i int, v T) {
-	i += s.n
-	s.t[i] = v
+
+func (t *SegmentTree) set(index, value int) {
+	i := t.size + index
+	t.box[i] = value
 	for i > 1 {
 		i /= 2
-		s.t[i] = s.combine(s.t[2*i], s.t[2*i+1])
+		t.box[i] = t.combine(t.box[2*i], t.box[2*i+1])
 	}
 }
 
-// Query combines values in [l, r] inclusive.
-func (s *SegmentTree[T]) Query(l, r int) T {
-	accL, accR := s.identity, s.identity
-	l, r = l+s.n, r+s.n+1
-	for l < r {
-		if l&1 == 1 {
-			accL = s.combine(accL, s.t[l])
-			l++
-		}
-		if r&1 == 1 {
-			r--
-			accR = s.combine(s.t[r], accR)
-		}
-		l /= 2
-		r /= 2
-	}
-	return s.combine(accL, accR)
+
+// ask gives the answer for positions first to last, both included.
+func (t *SegmentTree) ask(first, last int) int {
+	return t.askBox(1, 0, t.size-1, first, last)
 }
+
+// askBox: box i covers the positions low to high.
+func (t *SegmentTree) askBox(i, low, high, first, last int) int {
+	t.opened++
+	if high < first || last < low {
+		return t.nothing // entirely outside
+	}
+	if first <= low && high <= last {
+		return t.box[i] // entirely inside: the stored answer will do
+	}
+	middle := (low + high) / 2
+	left := t.askBox(2*i, low, middle, first, last)
+	right := t.askBox(2*i+1, middle+1, high, first, last)
+	return t.combine(left, right)
+}
+
 
 func main() {
-	sums := NewSegmentTree([]int{5, 3, 7, 2, 9, 4, 6, 1}, func(a, b int) int { return a + b }, 0)
-	fmt.Println(sums.Query(2, 6)) // 28
-	sums.Update(3, 10)
-	fmt.Println(sums.Query(2, 6)) // 36
+	values := []int{5, 3, 7, 2, 9, 4, 6, 1}
+	add := func(a, b int) int { return a + b }
+	total := newSegmentTree(values, add, 0)
+	least := newSegmentTree(values, func(a, b int) int { return min(a, b) }, math.MaxInt)
+	fmt.Println("boxes:", strings.ReplaceAll(fmt.Sprint(total.box[1:]), " ", ", "))
+	sum, smallest := total.ask(2, 6), least.ask(2, 6)
+	fmt.Printf("2 to 6: sum %d, smallest %d, %d boxes opened\n", sum, smallest, total.opened)
+	total.set(3, 10)
+	least.set(3, 10)
+	sum, smallest = total.ask(2, 6), least.ask(2, 6)
+	fmt.Printf("after setting 3 to 10: sum %d, smallest %d\n", sum, smallest)
 
-	mins := NewSegmentTree([]int{5, 3, 7, 2, 9}, func(a, b int) int { return min(a, b) }, math.MaxInt)
-	fmt.Println(mins.Query(0, 2), mins.Query(2, 4)) // 3 2
+	n, x := 100_000, 1
+	ones := make([]int, n)
+	for i := range ones {
+		ones[i] = 1
+	}
+	big := newSegmentTree(ones, add, 0)
+	for range 1000 {
+		x = x * 48271 % 2147483647
+		first, last := min(x%n, x/7%n), max(x%n, x/7%n)
+		if big.ask(first, last) != last-first+1 {
+			panic("wrong sum")
+		}
+	}
+	fmt.Printf("100000 values: %d boxes opened for each question\n", big.opened/1000)
 }
 ```
 
 </div>
 </div>
 
-### Mistakes that bite
+## In your standard library
 
-- **Inclusive versus exclusive ranges.** Decide once whether `r` is inclusive, document it, and convert at the boundary. Most segment tree bugs are off-by-one errors here.
-- **Wrong identity value.** The identity must not change a result: 0 for sum, `+∞` for minimum, `−∞` for maximum, 0 for gcd. Using 0 for a minimum tree silently returns 0 for everything.
-- **Non-commutative operations in the bottom-up loop.** If order matters (matrix products, string concatenation), keep separate left and right accumulators, as the examples do.
-- **Forgetting to push lazy updates down** before reading or splitting a node in a range-update tree.
+None of the three languages has one. Before you write one, check whether one of these will do:
+
+| You need | Use |
+| --- | --- |
+| Sums, and nothing changes | Running totals. Python: `itertools.accumulate`. Rust: `scan`. Go: a loop. |
+| Sums, and values change | A [Fenwick tree](/data-structures/trees/fenwick-tree/), which is ten lines |
+| The smallest in a window that moves along | [Sliding window](/algorithms/lists/sliding-window/) with a queue |
+| The smallest of everything | A [heap](/data-structures/trees/heaps/) |
+| Anything else over stretches, with changes | This page |
+
+## Put it to work
+
+### Seats for a group
+
+*A row in a cinema has 16 seats. A group of four wants to sit together. Find the first place for them. People come and go all evening.*
+
+For each stretch of seats we want to know: how long is the longest free row in it? Can we compute that from two halves?
+
+Not from that number alone. If the left half has at most 3 free seats in a row, and the right half too, there may still be 6 in a row **across the middle**. So store a little more: how many seats are free in a row *at the left end*, and how many *at the right end*. Then the row across the middle is "right end of the left half" plus "left end of the right half".
+
+And can those two new numbers be computed from two halves as well? Yes. The left end is that of the left half, unless that half is completely free. Then it goes on into the right half.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+from typing import NamedTuple
+
+
+class Part(NamedTuple):
+    """What we know about a stretch of seats."""
+
+    seats: int
+    left: int  # free seats in a row, counted from the left end
+    right: int  # and from the right end
+    best: int  # the longest free row anywhere in it
+
+
+def join(a: Part, b: Part) -> Part:
+    return Part(
+        a.seats + b.seats,
+        a.left if a.left < a.seats else a.seats + b.left,
+        b.right if b.right < b.seats else b.seats + a.right,
+        max(a.best, b.best, a.right + b.left),  # perhaps it crosses the border
+    )
+
+
+FREE, TAKEN = Part(1, 1, 1, 1), Part(1, 0, 0, 0)
+
+
+class Row:
+    def __init__(self, seats: int) -> None:  # a power of two
+        self.seats = seats
+        self.part = [FREE] * (2 * seats)
+        for i in range(seats - 1, 0, -1):
+            self.part[i] = join(self.part[2 * i], self.part[2 * i + 1])
+
+    def mark(self, seats: range, state: Part) -> None:
+        for seat in seats:
+            i = self.seats + seat
+            self.part[i] = state
+            while i > 1:
+                i //= 2
+                self.part[i] = join(self.part[2 * i], self.part[2 * i + 1])
+
+    def place_for(self, group: int) -> int | None:
+        """The first seat of the leftmost free row that is long enough."""
+        if self.part[1].best < group:
+            return None
+        i, start = 1, 0
+        while i < self.seats:
+            left, right = self.part[2 * i], self.part[2 * i + 1]
+            if left.best >= group:
+                i = 2 * i
+            elif left.right + right.left >= group:
+                return start + left.seats - left.right
+            else:
+                i, start = 2 * i + 1, start + left.seats
+        return start
+
+
+if __name__ == "__main__":
+    row = Row(16)
+    row.mark(range(3, 5), TAKEN)
+    row.mark(range(9, 10), TAKEN)
+    for group in (4, 4, 4, 3):
+        seat = row.place_for(group)
+        if seat is None:
+            print(f"group of {group}: no room, longest free row is {row.part[1].best}")
+        else:
+            row.mark(range(seat, seat + group), TAKEN)
+            print(f"group of {group}: seats {seat} to {seat + group - 1}")
+    row.mark(range(3, 6), FREE)
+    print(f"seats 3 to 5 given back: longest free row is {row.part[1].best}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::ops::Range;
+
+/// What we know about a stretch of seats.
+#[derive(Clone, Copy)]
+struct Part {
+    seats: usize,
+    left: usize,  // free seats in a row, counted from the left end
+    right: usize, // and from the right end
+    best: usize,  // the longest free row anywhere in it
+}
+
+fn join(a: Part, b: Part) -> Part {
+    Part {
+        seats: a.seats + b.seats,
+        left: if a.left < a.seats {
+            a.left
+        } else {
+            a.seats + b.left
+        },
+        right: if b.right < b.seats {
+            b.right
+        } else {
+            b.seats + a.right
+        },
+        best: a.best.max(b.best).max(a.right + b.left), // perhaps it crosses the border
+    }
+}
+
+const FREE: Part = Part {
+    seats: 1,
+    left: 1,
+    right: 1,
+    best: 1,
+};
+const TAKEN: Part = Part {
+    seats: 1,
+    left: 0,
+    right: 0,
+    best: 0,
+};
+
+struct Row {
+    seats: usize, // a power of two
+    part: Vec<Part>,
+}
+
+impl Row {
+    fn new(seats: usize) -> Self {
+        let mut part = vec![FREE; 2 * seats];
+        for i in (1..seats).rev() {
+            part[i] = join(part[2 * i], part[2 * i + 1]);
+        }
+        Row { seats, part }
+    }
+
+    fn mark(&mut self, seats: Range<usize>, state: Part) {
+        for seat in seats {
+            let mut i = self.seats + seat;
+            self.part[i] = state;
+            while i > 1 {
+                i /= 2;
+                self.part[i] = join(self.part[2 * i], self.part[2 * i + 1]);
+            }
+        }
+    }
+
+    /// The first seat of the leftmost free row that is long enough.
+    fn place_for(&self, group: usize) -> Option<usize> {
+        if self.part[1].best < group {
+            return None;
+        }
+        let (mut i, mut start) = (1, 0);
+        while i < self.seats {
+            let (left, right) = (self.part[2 * i], self.part[2 * i + 1]);
+            if left.best >= group {
+                i = 2 * i;
+            } else if left.right + right.left >= group {
+                return Some(start + left.seats - left.right);
+            } else {
+                (i, start) = (2 * i + 1, start + left.seats);
+            }
+        }
+        Some(start)
+    }
+}
+
+fn main() {
+    let mut row = Row::new(16);
+    row.mark(3..5, TAKEN);
+    row.mark(9..10, TAKEN);
+    for group in [4, 4, 4, 3] {
+        match row.place_for(group) {
+            None => println!(
+                "group of {group}: no room, longest free row is {}",
+                row.part[1].best
+            ),
+            Some(seat) => {
+                row.mark(seat..seat + group, TAKEN);
+                println!("group of {group}: seats {seat} to {}", seat + group - 1);
+            }
+        }
+    }
+    row.mark(3..6, FREE);
+    println!(
+        "seats 3 to 5 given back: longest free row is {}",
+        row.part[1].best
+    );
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+// Part is what we know about a stretch of seats.
+type Part struct {
+	seats int
+	left  int // free seats in a row, counted from the left end
+	right int // and from the right end
+	best  int // the longest free row anywhere in it
+}
+
+func join(a, b Part) Part {
+	part := Part{a.seats + b.seats, a.left, b.right, max(a.best, b.best, a.right+b.left)}
+	if a.left == a.seats { // all free, so it goes on into b
+		part.left = a.seats + b.left
+	}
+	if b.right == b.seats {
+		part.right = b.seats + a.right
+	}
+	return part
+}
+
+var free, taken = Part{1, 1, 1, 1}, Part{1, 0, 0, 0}
+
+type Row struct {
+	seats int // a power of two
+	part  []Part
+}
+
+func newRow(seats int) *Row {
+	row := &Row{seats, make([]Part, 2*seats)}
+	for i := 2*seats - 1; i > 0; i-- {
+		if i >= seats {
+			row.part[i] = free
+		} else {
+			row.part[i] = join(row.part[2*i], row.part[2*i+1])
+		}
+	}
+	return row
+}
+
+// mark sets the seats from first up to, but not including, end.
+func (r *Row) mark(first, end int, state Part) {
+	for seat := first; seat < end; seat++ {
+		i := r.seats + seat
+		r.part[i] = state
+		for i > 1 {
+			i /= 2
+			r.part[i] = join(r.part[2*i], r.part[2*i+1])
+		}
+	}
+}
+
+// placeFor finds the first seat of the leftmost free row that is long enough.
+func (r *Row) placeFor(group int) (int, bool) {
+	if r.part[1].best < group {
+		return 0, false
+	}
+	i, start := 1, 0
+	for i < r.seats {
+		left, right := r.part[2*i], r.part[2*i+1]
+		if left.best >= group {
+			i = 2 * i
+		} else if left.right+right.left >= group {
+			return start + left.seats - left.right, true
+		} else {
+			i, start = 2*i+1, start+left.seats
+		}
+	}
+	return start, true
+}
+
+func main() {
+	row := newRow(16)
+	row.mark(3, 5, taken)
+	row.mark(9, 10, taken)
+	for _, group := range []int{4, 4, 4, 3} {
+		if seat, ok := row.placeFor(group); ok {
+			row.mark(seat, seat+group, taken)
+			fmt.Printf("group of %d: seats %d to %d\n", group, seat, seat+group-1)
+		} else {
+			fmt.Printf("group of %d: no room, longest free row is %d\n", group, row.part[1].best)
+		}
+	}
+	row.mark(3, 6, free)
+	fmt.Println("seats 3 to 5 given back: longest free row is", row.part[1].best)
+}
+```
+
+</div>
+</div>
+
+```text
+group of 4: seats 5 to 8
+group of 4: seats 10 to 13
+group of 4: no room, longest free row is 3
+group of 3: seats 0 to 2
+seats 3 to 5 given back: longest free row is 3
+```
+
+To find the place, walk down from the top. Is there enough room in the left half? Go there. If not, does it fit across the middle? If not, go right. No searching, one decision per level.
+
+Memory managers face the same question all the time: where are `k` free blocks in a row?
+
+### Are enough boats free?
+
+*A rental has 10 boats. Someone wants 2 of them from 10 to 12. Is that possible, given all bookings so far?*
+
+A booking changes a **whole stretch** of hours at once. Changing each hour separately would be slow for long bookings.
+
+So do for changes what we did for questions: when a box is entirely inside the stretch, write the change down **at that box** and go no further. The note means: "add this to everything below me". Whoever asks later passes the note on the way down and takes it into account.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Usage:
+    """How many are in use at each hour. Add to a whole stretch, ask for the most."""
+
+    def __init__(self, hours: int) -> None:  # a power of two
+        self.hours = hours
+        self.extra = [0] * (2 * hours)  # added to everything below this box
+        self.most = [0] * (2 * hours)  # the most in this box, its own extra included
+
+    def add(self, first: int, last: int, amount: int) -> None:
+        self._add(1, 0, self.hours - 1, first, last, amount)
+
+    def _add(self, i: int, low: int, high: int, first: int, last: int, amount: int) -> None:
+        if high < first or last < low:
+            return
+        if first <= low and high <= last:  # write it down here, and go no further
+            self.extra[i] += amount
+            self.most[i] += amount
+            return
+        middle = (low + high) // 2
+        self._add(2 * i, low, middle, first, last, amount)
+        self._add(2 * i + 1, middle + 1, high, first, last, amount)
+        self.most[i] = self.extra[i] + max(self.most[2 * i], self.most[2 * i + 1])
+
+    def most_in(self, first: int, last: int) -> int:
+        return self._most(1, 0, self.hours - 1, first, last)
+
+    def _most(self, i: int, low: int, high: int, first: int, last: int) -> int:
+        if high < first or last < low:
+            return 0
+        if first <= low and high <= last:
+            return self.most[i]
+        middle = (low + high) // 2
+        left = self._most(2 * i, low, middle, first, last)
+        right = self._most(2 * i + 1, middle + 1, high, first, last)
+        return self.extra[i] + max(left, right)
+
+
+if __name__ == "__main__":
+    boats, usage = 10, Usage(32)
+    for first, last, wanted in [(9, 11, 4), (11, 14, 5), (10, 12, 2), (12, 16, 5), (15, 17, 6)]:
+        in_use = usage.most_in(first, last)
+        if in_use + wanted <= boats:
+            usage.add(first, last, wanted)
+            answer = "yes"
+        else:
+            answer = "no"
+        print(f"{wanted} boats, {first} to {last}: up to {in_use} are out, so {answer}")
+    print("busiest hour of the day:", usage.most_in(0, 31), "boats")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// How many are in use at each hour. Add to a whole stretch, ask for the most.
+struct Usage {
+    hours: usize,    // a power of two
+    extra: Vec<i32>, // added to everything below this box
+    most: Vec<i32>,  // the most in this box, its own extra included
+}
+
+type Hours = (usize, usize); // the first and the last hour
+
+impl Usage {
+    fn new(hours: usize) -> Self {
+        Usage {
+            hours,
+            extra: vec![0; 2 * hours],
+            most: vec![0; 2 * hours],
+        }
+    }
+
+    fn add(&mut self, hours: Hours, amount: i32) {
+        self.add_box(1, (0, self.hours - 1), hours, amount);
+    }
+
+    fn add_box(&mut self, i: usize, (low, high): Hours, hours: Hours, amount: i32) {
+        let (first, last) = hours;
+        if high < first || last < low {
+            return;
+        }
+        if first <= low && high <= last {
+            self.extra[i] += amount; // write it down here, and go no further
+            self.most[i] += amount;
+            return;
+        }
+        let middle = (low + high) / 2;
+        self.add_box(2 * i, (low, middle), hours, amount);
+        self.add_box(2 * i + 1, (middle + 1, high), hours, amount);
+        self.most[i] = self.extra[i] + self.most[2 * i].max(self.most[2 * i + 1]);
+    }
+
+    fn most_in(&self, hours: Hours) -> i32 {
+        self.most_box(1, (0, self.hours - 1), hours)
+    }
+
+    fn most_box(&self, i: usize, (low, high): Hours, hours: Hours) -> i32 {
+        let (first, last) = hours;
+        if high < first || last < low {
+            return 0;
+        }
+        if first <= low && high <= last {
+            return self.most[i];
+        }
+        let middle = (low + high) / 2;
+        let left = self.most_box(2 * i, (low, middle), hours);
+        let right = self.most_box(2 * i + 1, (middle + 1, high), hours);
+        self.extra[i] + left.max(right)
+    }
+}
+
+fn main() {
+    let (boats, mut usage) = (10, Usage::new(32));
+    let requests = [
+        (9, 11, 4),
+        (11, 14, 5),
+        (10, 12, 2),
+        (12, 16, 5),
+        (15, 17, 6),
+    ];
+    for (first, last, wanted) in requests {
+        let in_use = usage.most_in((first, last));
+        let fits = in_use + wanted <= boats;
+        if fits {
+            usage.add((first, last), wanted);
+        }
+        let answer = if fits { "yes" } else { "no" };
+        println!("{wanted} boats, {first} to {last}: up to {in_use} are out, so {answer}");
+    }
+    println!("busiest hour of the day: {} boats", usage.most_in((0, 31)));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+// Usage: how many are in use at each hour. Add to a whole stretch, ask for the most.
+type Usage struct {
+	hours int   // a power of two
+	extra []int // added to everything below this box
+	most  []int // the most in this box, its own extra included
+}
+
+func newUsage(hours int) *Usage {
+	return &Usage{hours, make([]int, 2*hours), make([]int, 2*hours)}
+}
+
+func (u *Usage) add(first, last, amount int) { u.addBox(1, 0, u.hours-1, first, last, amount) }
+
+func (u *Usage) addBox(i, low, high, first, last, amount int) {
+	if high < first || last < low {
+		return
+	}
+	if first <= low && high <= last { // write it down here, and go no further
+		u.extra[i] += amount
+		u.most[i] += amount
+		return
+	}
+	middle := (low + high) / 2
+	u.addBox(2*i, low, middle, first, last, amount)
+	u.addBox(2*i+1, middle+1, high, first, last, amount)
+	u.most[i] = u.extra[i] + max(u.most[2*i], u.most[2*i+1])
+}
+
+func (u *Usage) mostIn(first, last int) int { return u.mostBox(1, 0, u.hours-1, first, last) }
+
+func (u *Usage) mostBox(i, low, high, first, last int) int {
+	if high < first || last < low {
+		return 0
+	}
+	if first <= low && high <= last {
+		return u.most[i]
+	}
+	middle := (low + high) / 2
+	left := u.mostBox(2*i, low, middle, first, last)
+	right := u.mostBox(2*i+1, middle+1, high, first, last)
+	return u.extra[i] + max(left, right)
+}
+
+func main() {
+	boats, usage := 10, newUsage(32)
+	for _, r := range [][3]int{{9, 11, 4}, {11, 14, 5}, {10, 12, 2}, {12, 16, 5}, {15, 17, 6}} {
+		first, last, wanted := r[0], r[1], r[2]
+		inUse, answer := usage.mostIn(first, last), "no"
+		if inUse+wanted <= boats {
+			usage.add(first, last, wanted)
+			answer = "yes"
+		}
+		fmt.Printf("%d boats, %d to %d: up to %d are out, so %s\n", wanted, first, last, inUse, answer)
+	}
+	fmt.Println("busiest hour of the day:", usage.mostIn(0, 31), "boats")
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+4 boats, 9 to 11: up to 0 are out, so yes
+5 boats, 11 to 14: up to 4 are out, so yes
+2 boats, 10 to 12: up to 9 are out, so no
+5 boats, 12 to 16: up to 5 are out, so yes
+6 boats, 15 to 17: up to 5 are out, so no
+busiest hour of the day: 10 boats
+```
+
+The third request fails because at 11 o'clock, 9 boats are out already. The fourth one fits exactly.
+
+Books call this *lazy propagation*, usually in a form that hands the notes down to the children later. For adding, that is not needed. The notes can stay where they are.
 
 ## Where it is used
 
-- **Competitive programming and interviews.** The go-to structure for "range query plus point update" problems: range sums, minimums, counting inversions, skyline problems.
-- **Computational geometry.** Rectangle area union and segment-intersection sweeps use segment trees over coordinates.
-- **Time-series and monitoring tools.** Precomputed aggregates over power-of-two time buckets, the same idea, let dashboards zoom and pan across long histories without rescanning raw data.
-- **Databases and analytics engines.** Range-aggregate indexes and the "sparse index plus min/max per block" metadata in columnar formats (Parquet's page statistics, ClickHouse's skip indexes) apply the same divide-and-summarize principle to skip data that can't match a query.
-- **Games and simulations.** Querying the strongest unit or the highest terrain in a region of a lane or strip.
+- **Booking systems**, for the question "how full is it at the fullest moment between A and B?".
+- **Text editors and terminals**, to find the line at a certain height when lines have different heights.
+- **Games and graphics.** The *bounding volume hierarchy*, with which a ray finds what it hits, is the same idea in space: each box knows the limits of everything below it.
+- **Databases for measurements** store the smallest, largest and sum for each minute, hour and day. A question about a month is put together from days. That is a segment tree with other sizes.
+- **Programming contests.** More than anywhere else, honestly.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- Many range queries mixed with many updates.
-- The question is min, max, gcd, or something else a [Fenwick tree]({{ '/data-structures/trees/fenwick-tree/' | relative_url }}) can't do easily.
-- You need range updates (with lazy propagation) as well as range queries.
+- Questions about stretches **and** changes, both frequent.
+- The answer for a stretch follows from the answers for its two halves.
+- You want to find the *first* place where something holds.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The array never changes. A prefix-sum array (for sums) or sparse table (for min and max) answers in `O(1)`.
-- You only need prefix sums with point updates. A Fenwick tree is smaller and simpler.
-- There are few queries. Just loop over the range.
+- The data does not change. Compute answers in advance.
+- There are few questions. Just walk through the list. That is fast for thousands of values.
+- Positions are inserted and removed.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **More code and more memory** (`2n` to `4n` slots) than a Fenwick tree.
-- **Easy to get boundaries wrong**, especially with lazy propagation.
-- **Fixed size.** Inserting a new position in the middle means rebuilding; use a balanced BST with subtree aggregates if the sequence itself changes shape.
-- **Only associative operations.** "Median of a range", for example, needs a different structure (a merge-sort tree or wavelet tree).
+- **Fixed length.** Growing means building again.
+- **Two to four times the memory** of the list.
+- **Slower than it looks for short lists.** Up to a few hundred values, a plain loop wins.
+- **You have to write it yourself**, and mistakes at the edges of a stretch are easy to make. Compare with a plain loop on random data.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Prefix or range sums with point updates | [Fenwick tree][fenwick-tree] | Half the memory, about ten lines of code. |
-| Range sums on a static array | Prefix sums | `O(1)` query after `O(n)` setup. |
-| Range min or max on a static array | Sparse table | `O(1)` query after `O(n log n)` setup. |
-| Inserts and deletes in the middle | Balanced BST augmented with subtree sums | Keeps aggregates while the sequence changes length. |
-| Fixed-size moving windows | [Sliding window][sliding-window] with a monotonic deque | `O(1)` amortized per step, no tree. |
+| Sums with changes | [Fenwick tree](/data-structures/trees/fenwick-tree/) | Half the memory and a fraction of the code. |
+| Sums without changes | [Prefix sums](/algorithms/lists/prefix-sums/) | One subtraction. |
+| A window that only moves forward | [Sliding window](/algorithms/lists/sliding-window/) | `O(1)` per step. |
+| Positions come and go | [Balanced tree](/data-structures/trees/avl-tree/) with extra facts in the nodes | It can grow in the middle. |
 
 ## Check yourself
 
 <details class="check">
-<summary>Why are at most two nodes per level partly inside a query range?</summary>
-<p>A range has only two edges. Nodes on one level don't overlap, so only the node containing the left edge and the node containing the right edge can be cut by the range. Every other node is entirely inside or entirely outside.</p>
+<summary>In the tree of this page, which boxes answer the question "1 to 7"?</summary>
+<p>The single hour 1 (3), the pair 2 to 3 (9), and the half 4 to 7 (20). Together 32.</p>
 </details>
 
 <details class="check">
-<summary>What identity should a "maximum" segment tree use?</summary>
-<p>Negative infinity (or the smallest value of your type), so that combining it with any real value returns that value.</p>
+<summary>Why can running totals answer sums and not minima?</summary>
+<p>From the total up to 6 you can subtract the total up to 1. From the smallest value up to 6 you cannot remove the influence of the first values.</p>
 </details>
 
 <details class="check">
-<summary>With <code>n = 8</code>, which tree indexes change when <code>a[5]</code> is updated in the 1-based layout?</summary>
-<p>Leaf 8 + 5 = 13, then 6, 3 and 1.</p>
+<summary>What would each box have to store for the question "what is the average from a to b"?</summary>
+<p>The sum and the number of values. Both can be added, and the division happens at the end.</p>
 </details>
 
-[fenwick-tree]: <{{ '/data-structures/trees/fenwick-tree/' | relative_url }}>
-[sliding-window]: <{{ '/algorithms/lists/sliding-window/' | relative_url }}>
+<details class="check">
+<summary>A value changes, but its pair still has the same smallest value. Could you stop going up?</summary>
+<p>Yes. If a box has not changed, nothing above it changes. It is a nice shortcut, and changes nothing about the worst case.</p>
+</details>
+
+<details class="check">
+<summary>In the boats program, why does <code>most_in</code> add <code>extra[i]</code> after asking the children?</summary>
+<p>The note at box <code>i</code> applies to everything below, and the children know nothing about it. Whoever passes the box has to add it.</p>
+</details>
+
+## Practice
+
+1. **Where is it?** Return the position of the smallest value, and not only the value.
+2. **How many are above 100?** Ask for any stretch, with changes.
+3. **The first large value.** Find the first position from `a` onwards with a value of at least `x`.
+4. **The best period.** Values may be negative. Which stretch inside `a` to `b` has the largest sum?
+5. **Give boats back.** Add cancellations to the rental. What has to change?
+6. **Without recursion.** Write `ask` as a loop that goes from the bottom up.
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Store pairs of value and position. The smaller pair wins.</p>
+<p><strong>2.</strong> Store 1 or 0 for each value, and add.</p>
+<p><strong>3.</strong> Store the largest value in each box. Walk down, and skip every box whose largest is too small.</p>
+<p><strong>4.</strong> As with the seats: the best from the left end, the best up to the right end, the best anywhere, and the sum.</p>
+<p><strong>5.</strong> Nothing. Add a negative number.</p>
+<p><strong>6.</strong> Start at both ends in the bottom row. If the left end is a right child, take it and move one to the right. The mirror image holds for the right end. Then go up a level with both.</p>
+</details>

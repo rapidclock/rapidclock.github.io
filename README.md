@@ -12,12 +12,16 @@ CI compiles and runs all of them.
 
 ## What's inside
 
-- **Data Structures**: linked lists and ring buffers, skip lists, trees
-  (binary, BST, AVL, red-black, heaps, segment and Fenwick trees, k-d trees),
-  graph representations, union-find.
-- **Algorithms**: list techniques (two pointers, sliding window), graph
-  traversal, Dijkstra, topological sort, tree traversals and LCA, string
-  matching (KMP, Rabin-Karp) and edit distance.
+- **Data Structures**: what code costs, dynamic arrays, linked lists, stacks and
+  ring buffers, skip lists, hash tables, LRU caches, Bloom filters, bitsets,
+  trees (binary, BST, AVL, red-black, heaps, tries, segment and Fenwick trees,
+  k-d trees), B-trees and LSM trees, graphs, union-find, and how to choose.
+- **Algorithms**: searching and sorting, list techniques (two pointers, sliding
+  window, prefix sums, monotonic stack, intervals), backtracking, greedy
+  algorithms, dynamic programming, reservoir sampling, trees, graphs (BFS and
+  DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees, strongly
+  connected components), and strings (KMP, Rabin-Karp, Aho-Corasick, edit
+  distance).
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.

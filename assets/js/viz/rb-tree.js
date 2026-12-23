@@ -1,166 +1,284 @@
-// Red-black tree insertion: BST insert, then recolor or rotate until the
-// red-black rules hold again. Roles (z, parent, uncle, grandparent) are
-// labelled above the nodes.
-import { Recorder, parseNumbers, inputError } from "./engine.js";
-import { tnode, drawTree, size } from "./tree-common.js";
+// Red-black tree: insert and delete, with the same steps as the programs on the
+// page. The "glued" view draws every red node on the level of its parent, so the
+// groups of one to three keys, all with their leaves on one level, become visible.
+import { Recorder, parseNumbers, inputError, layoutBinaryTree, trimLine } from "./engine.js";
+import { tnode, size, height } from "./tree-common.js";
 
 const CODE = {
   insert: [
-    "insert(x):",
-    "  BST insert x as a RED leaf z",
-    "  while z.parent is red:",
-    "    if uncle is red:",
-    "      parent, uncle = black; grandparent = red",
-    "      z = grandparent",
+    "insert key as a red leaf",
+    "going back up, at each node:",
+    "  child and grandchild red?",
+    "    other child red too:",
+    "      split: node red, children black",
     "    else:",
-    "      if z is an inner child: rotate parent; z = old parent",
-    "      rotate grandparent; swap their colors",
-    "  root.color = black",
+    "      zigzag? rotate the child first",
+    "      rotate the node",
+    "root becomes black",
+  ],
+  delete: [
+    "remove a node without two children",
+    "it was red, or had a red child: done",
+    "else this side is one black short:",
+    "  sibling red: rotate, look again",
+    "  sibling has no red child:",
+    "    merge: sibling red, node black",
+    "    node was black: go up, still short",
+    "  sibling has a red child:",
+    "    borrow: rotate through the parent",
   ],
 };
 
-function blackHeight(n) {
-  if (!n) return 1;
-  const l = blackHeight(n.l);
-  return l + (n.c === "B" ? 1 : 0);
-}
+const WIDTH = 560;
+const isRed = (n) => !!n && n.red;
+const other = (side) => (side === "l" ? "r" : "l");
+const word = (side) => (side === "l" ? "left" : "right");
+const blacks = (n) => (n ? blacks(n.l) + (n.red ? 0 : 1) : 0);
 
 export default {
-  title: "Red-black tree: insert and fix up",
-  size: [720, 330],
+  title: "Red-black tree: insert and delete",
+  size: [WIDTH, 330],
   legend: [
     ["red", "red node"],
     ["black", "black node"],
-    ["active", "node being fixed (z)"],
+    ["active", "looking here"],
   ],
   code: CODE,
-  fields: [{ name: "value", label: "Value", type: "number", value: "15", action: "insert" }],
+  fields: [
+    { name: "value", label: "Value", type: "number", value: "15", action: "insert" },
+    {
+      name: "view", label: "View", type: "select", value: "tree", keep: true, action: "view",
+      options: [{ value: "tree", label: "As a tree" }, { value: "glued", label: "Red glued to its parent" }],
+    },
+  ],
   actions: [
     { id: "insert", label: "Insert", primary: true },
+    { id: "delete", label: "Delete" },
     { id: "sorted", label: "Insert 1 to 10 in order" },
   ],
   runLabel: "Reset",
 
-  setup() {
-    const state = { root: null };
-    const rec = new Recorder(() => scene(state.root, {}));
-    for (const v of [20, 10, 30, 5, 25]) insert(state, v, null);
-    rec.snap("Rules: every node is red or black, the root is black, a red node never has a red child, and every path down to an empty spot passes the same number of black nodes. Insert 15 or 1 to see the fixes.", { code: "insert" });
+  setup(params) {
+    const state = { root: null, glued: params.view === "glued" };
+    for (const v of [20, 10, 30, 5, 25]) insert(state, v, () => {});
+    const rec = recorder(state);
+    rec.snap("No red node has a red child, and every way down passes the same number of black nodes. Insert 15, then 1.", { code: "insert" });
     return { state, frames: rec.frames };
   },
 
   act(id, state, params) {
-    const rec = new Recorder(({ marks } = {}) => scene(state.root, marks || {}));
+    state.glued = params.view === "glued";
+    const rec = recorder(state);
+    let code = id === "delete" ? "delete" : "insert";
+    const snap = (caption, line, active, notes = {}) =>
+      rec.snap(caption, {
+        code, line, active, notes,
+        panels: [
+          { label: "Height", value: height(state.root) },
+          { label: "Blacks on each way down", value: blacks(state.root) },
+        ],
+      });
+
+    if (id === "view") {
+      snap(
+        state.glued
+          ? "Each red node now stands next to its parent. Every group holds one to three keys, and all ways down are equally long."
+          : "The same tree, drawn as a binary tree. A red node is one step further down than its parent.",
+        null,
+      );
+      return rec.frames;
+    }
     if (id === "sorted") {
       state.root = null;
-      for (let v = 1; v <= 10; v++) insert(state, v, rec);
-      rec.snap(`Ten sorted inserts, and the height is only ${height(state.root)}. Every root-to-leaf path has the same number of black nodes (${blackHeight(state.root) - 1}), which is what keeps the longest path within twice the shortest.`, { code: "insert", marks: {} });
+      for (let v = 1; v <= 10; v++) insert(state, v, snap);
+      snap(`Ten keys in order, and the height is ${height(state.root)}. A plain search tree would have height 10.`, null);
       return rec.frames;
     }
     const x = parseNumbers(params.value, { limit: 1 })[0];
     if (x == null) throw inputError("Type a number in the Value box first.");
-    if (size(state.root) >= 15) throw inputError("This demo holds up to 15 nodes. Reset to start over.");
-    insert(state, x, rec);
+    if (id === "insert") {
+      if (size(state.root) >= 15) throw inputError("There is room for 15 nodes. Delete some, or reset.");
+      if (find(state.root, x)) throw inputError(`${x} is already in the tree.`);
+      insert(state, x, snap);
+    } else {
+      if (!find(state.root, x)) throw inputError(`${x} is not in the tree.`);
+      remove(state, x, snap);
+    }
     return rec.frames;
   },
 };
 
-function height(n) {
-  return n ? 1 + Math.max(height(n.l), height(n.r)) : 0;
+function find(n, v) {
+  while (n && n.v !== v) n = v < n.v ? n.l : n.r;
+  return n;
 }
 
-function scene(root, marks) {
-  const states = {};
-  const walk = (n) => {
+function recorder(state) {
+  return new Recorder((extra) => scene(state, extra || {}));
+}
+
+function scene(state, { active, notes = {} }) {
+  const root = state.root;
+  if (!root) return [{ k: "text", id: "empty", x: WIDTH / 2, y: 150, text: "The tree is empty", variant: "muted" }];
+  const pos = layoutBinaryTree(root, { children: (n) => [n.l, n.r], key: (n) => n.id, width: WIDTH - 20, left: 10, top: 44, levelGap: 1 });
+  const levels = state.glued ? blacks(root) : height(root);
+  const gap = Math.min(state.glued ? 88 : 66, levels > 1 ? 240 / (levels - 1) : 66);
+  const r = size(root) > 11 ? 16 : 19;
+  const groups = [];
+  const place = (n, level, group) => {
     if (!n) return;
-    const s = [n.c === "R" ? "red" : "black"];
-    if (marks.active === n.id) s.push("active");
-    states[n.id] = s;
-    walk(n.l);
-    walk(n.r);
+    const own = state.glued && n.red && group;
+    if (!own) {
+      group = { id: n.id, level, keys: [] };
+      groups.push(group);
+    }
+    const p = pos.get(n.id);
+    group.keys.push(p.x);
+    p.y = 44 + level * gap;
+    for (const kid of [n.l, n.r]) place(kid, level + (state.glued && isRed(kid) ? 0 : 1), group);
   };
-  walk(root);
-  return drawTree(root, { states, notes: marks.notes || {}, top: 40, maxHeight: 250 }).scene;
+  place(root, 0, null);
+
+  const prims = [];
+  if (state.glued) {
+    for (const g of groups) {
+      const from = Math.min(...g.keys);
+      const to = Math.max(...g.keys);
+      const y = 44 + g.level * gap;
+      prims.push({ k: "box", id: `grp-${g.id}`, x: from - r - 6, y: y - r - 6, w: to - from + 2 * r + 12, h: 2 * r + 12 });
+    }
+  }
+  for (const { node, x, y } of pos.values()) {
+    for (const kid of [node.l, node.r]) {
+      if (!kid) continue;
+      const p = pos.get(kid.id);
+      prims.push({ k: "edge", id: `te-${kid.id}`, ...trimLine(x, y, p.x, p.y, r, r) });
+    }
+    prims.push({
+      k: "node", id: node.id, x, y, r, label: node.v,
+      state: [node.red ? "red" : "black", ...(node === active ? ["active"] : [])],
+      note: notes[node.id] ?? "",
+    });
+  }
+  return prims;
 }
 
-function insert(state, x, rec) {
-  const snap = (c, line, marks = {}) => rec && rec.snap(c, { code: "insert", line, marks, panels: [{ label: "Height", value: height(state.root) }, { label: "Nodes", value: size(state.root) }] });
-  // BST insert
-  let p = null;
+/** `n` moves down to `side`. The new top takes over its colour. */
+function rotate(n, side) {
+  const top = n[other(side)];
+  n[other(side)] = top[side];
+  top[side] = n;
+  top.red = n.red;
+  n.red = true;
+  return top;
+}
+
+/** Walk down to x and return the way there: [{ node, side }, ...]. */
+function wayTo(state, x) {
+  const way = [];
   let n = state.root;
-  while (n) {
-    if (x === n.v) {
-      if (rec) throw inputError(`${x} is already in the tree.`);
-      return;
-    }
-    p = n;
-    n = x < n.v ? n.l : n.r;
+  while (n && n.v !== x) {
+    const side = x < n.v ? "l" : "r";
+    way.push({ node: n, side });
+    n = n[side];
   }
-  const z0 = tnode(x, { c: "R", p });
-  if (!p) state.root = z0;
-  else if (x < p.v) p.l = z0;
-  else p.r = z0;
-  snap(`Insert ${x} like a normal BST, and color it red. Red keeps the black counts on every path unchanged, so only the "no red-red" rule can break.`, 2, { active: z0.id, notes: { [z0.id]: "z" } });
+  return { way, node: n };
+}
 
-  const rotateLeft = (a) => {
-    const b = a.r;
-    a.r = b.l;
-    if (b.l) b.l.p = a;
-    b.p = a.p;
-    if (!a.p) state.root = b;
-    else if (a === a.p.l) a.p.l = b;
-    else a.p.r = b;
-    b.l = a;
-    a.p = b;
-  };
-  const rotateRight = (a) => {
-    const b = a.l;
-    a.l = b.r;
-    if (b.r) b.r.p = a;
-    b.p = a.p;
-    if (!a.p) state.root = b;
-    else if (a === a.p.r) a.p.r = b;
-    else a.p.l = b;
-    b.r = a;
-    a.p = b;
-  };
+function attach(state, above, sub) {
+  if (above) above.node[above.side] = sub;
+  else state.root = sub;
+}
 
-  let z = z0;
-  while (z.p && z.p.c === "R") {
-    const par = z.p;
-    const g = par.p;
-    const parIsLeft = par === g.l;
-    const u = parIsLeft ? g.r : g.l;
-    const notes = { [z.id]: "z", [par.id]: "parent", [g.id]: "grandparent" };
-    if (u) notes[u.id] = "uncle";
-    snap(`${z.v} and its parent ${par.v} are both red, which breaks the rules. Look at the uncle${u ? `, ${u.v}` : " (an empty spot, which counts as black)"}.`, 3, { active: z.id, notes });
-    if (u && u.c === "R") {
-      par.c = "B";
-      u.c = "B";
-      g.c = "R";
-      snap(`The uncle is red: just recolor. Parent and uncle turn black, grandparent ${g.v} turns red. Black counts are unchanged, but ${g.v} may now clash with its own parent, so move up and check again.`, 5, { active: g.id, notes: { [g.id]: "z" } });
-      z = g;
+function insert(state, x, snap) {
+  const { way } = wayTo(state, x);
+  const leaf = tnode(x, { red: true });
+  attach(state, way[way.length - 1], leaf);
+  if (!way.length) {
+    leaf.red = false;
+    snap(`${x} is the first key. The root is black.`, 9, leaf);
+    return;
+  }
+  const parent = way[way.length - 1].node;
+  snap(`${x} goes under ${parent.v}, as in any search tree, and it is red. A red node changes no count of blacks.${parent.red ? "" : ` ${parent.v} is black, so there is nothing to repair.`}`, 1, leaf);
+  for (let i = way.length - 1; i >= 0; i--) {
+    const { node, side } = way[i];
+    const child = node[side];
+    const inner = child[other(side)];
+    if (!child.red || !(isRed(inner) || isRed(child[side]))) continue;
+    const grand = isRed(inner) ? inner : child[side];
+    snap(`${child.v} and ${grand.v} are both red. That is not allowed. The place to repair is the black node above them: ${node.v}.`, 3, node);
+    const uncle = node[other(side)];
+    if (isRed(uncle)) {
+      node.red = true;
+      node.l.red = node.r.red = false;
+      snap(`Both children of ${node.v} are red, so its group is full. Split it: ${node.l.v} and ${node.r.v} become black, each a group of its own. ${node.v} becomes red and joins the group above.`, 5, node);
       continue;
     }
-    const inner = parIsLeft ? z === par.r : z === par.l;
-    if (inner) {
-      if (parIsLeft) rotateLeft(par);
-      else rotateRight(par);
-      snap(`The uncle is black and ${z.v} is an inner child (a zig-zag). Rotate the parent ${parIsLeft ? "left" : "right"} to turn it into a straight line.`, 8, { active: par.id, notes: { [par.id]: "z", [z.id]: "parent", [g.id]: "grandparent" } });
-      z = par;
+    if (isRed(inner)) {
+      node[side] = rotate(child, side);
+      snap(`A zigzag. Rotate ${child.v} to the ${word(side)}, and it is a straight line.`, 7, node[side]);
     }
-    const p2 = z.p;
-    if (parIsLeft) rotateRight(g);
-    else rotateLeft(g);
-    p2.c = "B";
-    g.c = "R";
-    snap(`Rotate the grandparent ${g.v} ${parIsLeft ? "right" : "left"} and swap colors: ${p2.v} becomes black and takes the top spot, ${g.v} becomes its red child. No red-red pair remains, and black counts are intact. Done.`, 9, { active: p2.id });
+    const top = rotate(node, other(side));
+    attach(state, way[i - 1], top);
+    snap(`Rotate ${node.v} to the ${word(other(side))}. ${top.v} is now the black one in the middle, with a red key on each side. Done.`, 8, top);
     break;
   }
-  if (state.root.c === "R") {
-    state.root.c = "B";
-    snap(`The root must be black. Painting it black adds one black node to every path equally, so nothing else breaks.`, 10, {});
-  } else if (z === z0 && (!z.p || z.p.c === "B")) {
-    snap(`The parent is black, so no rule is broken. Nothing else to do.`, 3, { active: z0.id });
+  if (state.root.red) {
+    state.root.red = false;
+    snap(`The root has turned red. Make it black: every way down gets one more, so they stay equal. Only here does the tree get taller.`, 9, state.root);
   }
+}
+
+function remove(state, x, snap) {
+  let { way, node } = wayTo(state, x);
+  if (node.l && node.r) {
+    const from = node;
+    way.push({ node, side: "r" });
+    node = node.r;
+    while (node.l) {
+      way.push({ node, side: "l" });
+      node = node.l;
+    }
+    snap(`${x} has two children. The next larger key, ${node.v}, takes its place, and we remove that node instead.`, 1, from, { [node.id]: "remove" });
+    from.v = node.v;
+  }
+  const child = node.l || node.r;
+  attach(state, way[way.length - 1], child);
+  if (child) child.red = false;
+  if (child || node.red || !way.length) {
+    snap(child ? `The removed node was black, and its red child ${child.v} takes over: it moves up and becomes black.` : node.red ? "The removed node was red. No count of blacks has changed." : "That was the last key.", 2, child);
+    return;
+  }
+  for (let i = way.length - 1; i >= 0; i--) {
+    let { node: n, side } = way[i];
+    let above = way[i - 1];
+    snap(`A black node is missing on the ${word(side)} side of ${n.v}.`, 3, n, { [n.id]: `${word(side)}: 1 short` });
+    let sibling = n[other(side)];
+    if (sibling.red) {
+      const top = rotate(n, side);
+      attach(state, above, top);
+      above = { node: top, side };
+      snap(`The sibling ${sibling.v} is red, so it is part of our own group and cannot help. Rotate ${n.v}, and its real neighbour comes into view.`, 4, n, { [n.id]: `${word(side)}: 1 short` });
+      sibling = n[other(side)];
+    }
+    if (!isRed(sibling.l) && !isRed(sibling.r)) {
+      const wasRed = n.red;
+      sibling.red = true;
+      n.red = false;
+      snap(`The neighbour ${sibling.v} has no red key to lend. So merge: ${sibling.v} becomes red and joins ${n.v}. ${wasRed ? `${n.v} was red, and is now the black that was missing. Done.` : `Now the whole tree at ${n.v} is one short.`}`, 6, n);
+      if (wasRed) return;
+      continue;
+    }
+    if (!isRed(sibling[other(side)])) {
+      n[other(side)] = rotate(sibling, other(side));
+      snap(`The red key is on the inside. Rotate ${sibling.v} to bring it to the outside.`, 9, n[other(side)]);
+    }
+    const top = rotate(n, side);
+    top.l.red = top.r.red = false;
+    attach(state, above, top);
+    snap(`Borrow. ${n.v} comes down as the missing black, and ${top.v} goes up in its place. Done.`, 9, top);
+    return;
+  }
+  snap("We reached the root. Every way down is one shorter, so they are equal again.", 7, state.root);
 }

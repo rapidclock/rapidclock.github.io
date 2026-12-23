@@ -1,10 +1,11 @@
 ---
 title: Graphs
-description: Things and the connections between them. How to store a graph as an adjacency list, an adjacency matrix or an edge list, and how to tell which one your problem needs.
+description: Things, and the connections between them. Learn to see the graph in a problem, the three ways to store one, what each way costs you, and why the best way is sometimes to store nothing at all.
 level: Beginner
-time: 18 min
+time: 40 min
 prereqs:
-  - /data-structures/lists/linked-list/singly/
+  - /data-structures/foundations/dynamic-array/
+  - /data-structures/hashing/hash-table/
 next:
   - /algorithms/graph/traversals-bfs-dfs/
   - /data-structures/misc/union-find/
@@ -12,248 +13,751 @@ next:
 
 ## The problem
 
-Lists and trees give data a shape: one thing after another, or one parent with children. Plenty of real data has no such shape. Six people, and who knows whom. Airports, and which pairs have direct flights. Packages, and which ones each depends on. Web pages, and which link to which.
+Six people, and who is friends with whom. Airports, and which of them have direct flights. Software packages, and which ones each of them needs. Web pages, and which link to which.
 
-What all of these share is a set of **things** and a set of **connections** between pairs of things, with no rule about how many connections each thing has or where they go. That is a graph. Before any graph algorithm can run (shortest route, cycle detection, "who is two hops away?") the graph has to live in memory, and the way you store it decides which questions are cheap to ask.
+None of this fits into a list or a tree. A list has one next item. A tree has one parent for each node. Here, anything may be connected to anything, in any number, and in circles.
+
+What all of these have in common is very little: a set of **things**, and a set of **pairs** that are connected. That is a graph, and there is no more to it. The things are called **nodes**, and the connections **edges**.
+
+So little structure is a strength. One algorithm for the shortest way works for roads, for flights and for friendships. But first the graph has to be stored, and that raises the question of this page: **which questions do you want to be quick?** Because no way of storing it is quick for all of them.
 
 ## Building the idea
 
-### Step 1: Nodes and edges
+### Step 1: Draw it, and say what an edge means
 
-A graph is two sets. The **nodes** (also called vertices) are the things. The **edges** are pairs of nodes that are connected. Six friends and their friendships:
-
-```text
-ana – ben    ana – cy    ben – dee    cy – dee    cy – eli    dee – fay    eli – fay
-```
-
-That's the entire graph: 6 nodes, 7 edges. The usual shorthand is `V` for the number of nodes and `E` for the number of edges. The number of edges touching a node is its **degree**: `cy` has degree 3.
-
-### Step 2: Decide what an edge means
-
-Two questions shape everything after this:
-
-- **Directed or undirected?** Friendship goes both ways, so it's undirected. "Follows" on a social network, "depends on" between packages and "links to" between pages go one way, so those are directed. In a directed graph `a → b` and `b → a` are different edges.
-- **Weighted or not?** A road has a length and a flight has a price. Attach a number to each edge when the connection has a cost, a capacity or a strength.
-
-Nothing about storage changes much between these cases. A weighted edge stores `(neighbor, weight)` instead of `neighbor`, and an undirected edge is stored as two directed ones, one from each end.
-
-### Step 3: Store each node's neighbors (adjacency list)
-
-Give every node a list of the nodes it connects to:
+Here is the graph for this page, with six people and seven friendships:
 
 ```text
-ana: ben, cy
-ben: ana, dee
-cy:  ana, dee, eli
-dee: ben, cy, fay
-eli: cy, fay
-fay: dee, eli
+    A ───── B
+    │       │
+    C ───── D
+    │       │
+    E ───── F
 ```
 
-"Who are `cy`'s friends?" is now a direct lookup, and the answer costs exactly as much as its size. Memory holds only edges that exist: `V` lists with `2E` entries in total (each undirected edge appears once from each end).
+Before storing anything, answer two questions:
 
-This is the default representation for almost everything, because real graphs are **sparse**: each node connects to a tiny fraction of the others.
+- **Does an edge go both ways?** Friendship does. "Follows", "links to" and "needs" do not. Such a graph is called *directed*, and the edge is drawn as an arrow. A → B and B → A are then two different edges.
+- **Does an edge have a number?** A road has a length, and a flight has a price. That number is called its *weight*.
 
-### Step 4: Or store every possible pair (adjacency matrix)
+Two abbreviations are used everywhere: `V` is the number of nodes, and `E` the number of edges. Here `V = 6` and `E = 7`. The number of edges at a node is its *degree*. C has degree 3.
 
-Number the nodes `0` to `V − 1` and make a `V × V` grid. Cell `m[u][v]` is 1 if there's an edge from `u` to `v` and 0 otherwise (or the weight, for weighted graphs).
+### Step 2: Each node keeps a list of its neighbours
 
-The matrix answers "is there an edge between `u` and `v`?" by reading one cell. The price is that it has a cell for every pair whether or not the edge exists. For a million users with 200 friends each, an adjacency list holds 200 million entries. The matrix holds a million times a million: 10¹² cells, almost all of them zero.
+The most natural way: ask each person for their friends.
 
-### Step 5: Or just list the edges (edge list)
+```text
+    A: B C
+    B: A D
+    C: A D E
+    D: B C F
+    E: C F
+    F: D E
+```
 
-The simplest form of all is the raw list of pairs from Step 1. It can't answer "who are `cy`'s neighbors?" without scanning everything, but some algorithms only ever want "every edge, one at a time", often sorted by weight. Kruskal's minimum spanning tree algorithm is the standard example. Edge lists are also how graphs are usually saved to files and sent between programs.
+"Who are C's friends?" is now one look, and the answer is there. The lists have 14 entries for 7 edges, because each friendship is in two lists. In a directed graph, each edge is in one list only.
 
-### Step 6: Pick by asking which question is common
+This is called an **adjacency list**, and it is the right choice nearly always. The reason is that real graphs are **sparse**. In a social network with a million people, each has perhaps 200 friends. That is 0.02 percent of all people. A list stores only the friendships that exist.
 
-The choice comes down to the graph's density and the questions you'll ask most:
+### Step 3: Or one cell for every possible pair
 
-<div class="steps" markdown="1">
+Draw a table with all nodes down the side and along the top. Put a 1 where there is an edge:
 
-1. Will you mostly walk from a node to its neighbors (search, shortest paths, recommendations)? **Adjacency list.**
-2. Is the graph small or dense (a good fraction of all possible pairs are edges), and do you need instant "is `u` connected to `v`?" answers? **Adjacency matrix.**
-3. Do you only process edges in bulk, or are you storing or transmitting the graph? **Edge list.**
+```text
+A .11...
+B 1..1..
+C 1..11.
+D .11..1
+E ..1..1
+F ...11.
+```
 
-</div>
+Is C a friend of D? Look at row C, column D. One look, however many friends C has. This is called an **adjacency matrix**.
 
-When in doubt, use an adjacency list. It's never catastrophically wrong, while a matrix on a large sparse graph is.
+The price is that there is a cell for every *possible* pair, whether there is an edge or not. For our million people, that is a million times a million cells. Even with a single bit for each, it takes 125 gigabytes. The lists need about 200 million entries, which is one or two.
+
+And "who are C's friends?" now means going through the whole row, past a million cells, to find 200.
+
+So a matrix is good for graphs that are **small, or nearly full**. For 500 nodes it has 250,000 cells, which nobody will notice. With one bit per cell, it fits into a [bitset](/data-structures/hashing/bitset/), and comparing two people's friends becomes very fast.
+
+### Step 4: Or just the pairs
+
+The simplest of all is to write down the edges: AB, AC, BD, CD, CE, DF, EF. This is called an **edge list**. It cannot answer any question about a node without going through all of it. But some algorithms want nothing else than "all edges, one after the other", such as [minimum spanning trees](/algorithms/graph/minimum-spanning-tree/). And it is how graphs are stored in files.
+
+### Step 5: Pack the lists together
+
+A list for each node means a million small lists, all over the memory. If the graph no longer changes, put them **one after the other into a single long list**, and note where each node's part begins:
+
+```text
+    start:    0   2   4     7       10    12    14
+    targets:  B C A D A D E B C F   C F   D E
+              A   B   C     D       E     F
+```
+
+C's neighbours stand at places 4 to 6. Two arrays instead of a million, and the neighbours of a node lie next to each other in memory. Large graph programs all do this. It is called *compressed sparse row*, or CSR.
+
+### Step 6: Or store nothing
+
+What are the neighbours of a square on a chessboard? You do not have to store that. You can **work it out**: one up, one down, one left, one right.
+
+Many problems are graphs that nobody ever writes down. A maze. The positions of a puzzle, where each move is an edge. The words that differ in one letter. All a graph algorithm needs is an answer to "who are the neighbours of this one?". Where the answer comes from does not matter. **Whoever recognises this can use every graph algorithm on problems that do not look like graphs.**
+
+## What people get wrong
+
+- **"A graph is a picture with circles and lines."** The picture is for you. The same graph can be drawn in a thousand ways, and none of them is in memory.
+- **"A tree is something different."** A tree is a graph that is connected and has no circles.
+- **"With both directions, I store the edge once."** Then C knows of D, but D does not know of C. Store it from both sides. Forgetting this is the most common mistake.
+- **"A matrix is faster, because it answers in one step."** Only one kind of question. Most algorithms ask "who are the neighbours?", and there it is much slower.
+- **"`V + E` is the same as `V`."** For a road network, nearly. In a graph with all possible edges, `E` is about `V²`.
 
 ## Try it yourself
 
+The same graph as a list and as a matrix. The counters show how many cells have to be read.
+
 {% include viz.html type="graph-representation" %}
 
-The counters show how many cells each side had to read. Worth trying:
-
-1. **Neighbors of From** with From = **C**. The list reads 3 entries, the matrix reads its whole row of 6.
-2. **Edge From to To?** with C and F. The matrix needs one cell. The list has to scan all of C's row to be sure.
-3. Switch to **Directed** and ask **Who links to To?** for D. The list has to read every entry in the structure. The matrix reads one column.
-4. **Add edge** a few times and watch the list grow while the matrix stays at 36 cells.
+1. Set **From** to C and press **Neighbors of From**. Compare the two counters.
+2. Set **To** to F and press **Edge From to To?**. Which is quicker, and why does the list have to read everything here?
+3. Switch to **Directed**, set **To** to D, and press **Who links to To?**. This is the weak spot of the list.
+4. Press **Add edge** a few times, with other nodes. Which side gets larger?
 
 ## Operations and their cost
 
-`deg(u)` is the number of edges at node `u`. In most real graphs it is far smaller than `V`.
+`deg` is the number of neighbours of the node in question.
 
-| Operation | Adjacency list | Adjacency matrix | Edge list |
+| Question | Lists | Matrix | Edge list |
 | --- | --- | --- | --- |
 | Memory | `O(V + E)` | `O(V²)` | `O(E)` |
+| Who are the neighbours of `a`? | `O(deg)` | `O(V)` | `O(E)` |
+| Is there an edge `a`–`b`? | `O(deg)` | `O(1)` | `O(E)` |
+| Who points at `a`? (directed) | `O(V + E)` | `O(V)` | `O(E)` |
+| Go through all edges | `O(V + E)` | `O(V²)` | `O(E)` |
 | Add an edge | `O(1)` | `O(1)` | `O(1)` |
-| Remove an edge | `O(deg u)` | `O(1)` | `O(E)` |
-| Is `u`–`v` an edge? | `O(deg u)`, or `O(1)` with hash sets | `O(1)` | `O(E)` |
-| Neighbors of `u` | `O(deg u)` | `O(V)` | `O(E)` |
-| Incoming edges of `v` (directed) | `O(V + E)` | `O(V)` | `O(E)` |
-| Visit every edge | `O(V + E)` | `O(V²)` | `O(E)` |
-| Add a node | `O(1)` | `O(V²)` to rebuild the grid | `O(1)` |
+| Add a node | `O(1)` | `O(V²)` | `O(1)` |
 
-The "visit every edge" row matters most in practice. BFS, DFS, Dijkstra and topological sort all touch each edge once, so on an adjacency list they run in `O(V + E)`. Hand them a matrix and they become `O(V²)` no matter how few edges there are.
+Two of the weak spots of the lists are easily repaired. With a **set** for each node in place of a list, "is there an edge?" becomes `O(1)`. And if you often ask "who points at me?", keep a second graph with all edges turned round.
 
-## Implementation
+## Build it by hand
 
-The code stores the friendship graph above as an adjacency list. Names are mapped to integer ids once, on the way in, so the lists hold small integers rather than strings. That keeps memory compact and makes it trivial to build a matrix or an array indexed by node later.
+Number the nodes from 0. Then each node is simply a position in a list. How to get from names to numbers comes in the first worked problem.
+
+### Build 1: Lists
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
 class Graph:
-    """Undirected graph over named nodes, stored as an adjacency list."""
+    """Nodes are numbers from 0. For each node, a list of its neighbours."""
 
-    def __init__(self):
-        self.ids = {}    # name -> integer id
-        self.names = []  # id -> name
-        self.adj = []    # id -> list of neighbor ids
+    def __init__(self, nodes: int, both_ways: bool = True) -> None:
+        self.next: list[list[int]] = [[] for _ in range(nodes)]
+        self.both_ways = both_ways
 
-    def _id(self, name):
-        if name not in self.ids:
-            self.ids[name] = len(self.names)
-            self.names.append(name)
-            self.adj.append([])
-        return self.ids[name]
+    def add(self, a: int, b: int) -> None:
+        self.next[a].append(b)
+        if self.both_ways:
+            self.next[b].append(a)
 
-    def add_edge(self, a, b):
-        u, v = self._id(a), self._id(b)
-        if v not in self.adj[u]:  # O(deg); use sets if degrees get large
-            self.adj[u].append(v)
-            self.adj[v].append(u)  # undirected: store both directions
-
-    def neighbors(self, name):
-        return [self.names[v] for v in self.adj[self.ids[name]]]
-
-    def has_edge(self, a, b):
-        return self.ids[b] in self.adj[self.ids[a]]
-
-    def degree(self, name):
-        return len(self.adj[self.ids[name]])
-
-    def to_matrix(self):
-        n = len(self.names)
-        m = [[0] * n for _ in range(n)]
-        for u, vs in enumerate(self.adj):
-            for v in vs:
-                m[u][v] = 1
-        return m
-
-
-def main():
-    g = Graph()
-    friendships = [("ana", "ben"), ("ana", "cy"), ("ben", "dee"), ("cy", "dee"),
-                   ("cy", "eli"), ("dee", "fay"), ("eli", "fay")]
-    for a, b in friendships:
-        g.add_edge(a, b)
-
-    print("cy knows", g.neighbors("cy"))
-    print("degree of dee:", g.degree("dee"))
-    print("ana-dee?", g.has_edge("ana", "dee"))
-    mutual = set(g.neighbors("ana")) & set(g.neighbors("dee"))
-    print("mutual friends of ana and dee:", sorted(mutual))
-    for name, row in zip(g.names, g.to_matrix()):
-        print(f"{name:>3}", *row)
-
-
-if __name__ == "__main__":
-    main()
+    def has(self, a: int, b: int) -> bool:
+        return b in self.next[a]
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-use std::collections::{HashMap, HashSet};
-
-/// Undirected graph over named nodes, stored as an adjacency list.
+/// Nodes are numbers from 0. For each node, a list of its neighbours.
 struct Graph {
-    ids: HashMap<String, usize>, // name -> integer id
-    names: Vec<String>,          // id -> name
-    adj: Vec<Vec<usize>>,        // id -> neighbor ids
+    next: Vec<Vec<usize>>,
+    both_ways: bool,
 }
 
 impl Graph {
-    fn new() -> Self {
-        Graph { ids: HashMap::new(), names: Vec::new(), adj: Vec::new() }
-    }
-
-    fn id(&mut self, name: &str) -> usize {
-        if let Some(&i) = self.ids.get(name) {
-            return i;
-        }
-        let i = self.names.len();
-        self.ids.insert(name.to_string(), i);
-        self.names.push(name.to_string());
-        self.adj.push(Vec::new());
-        i
-    }
-
-    fn add_edge(&mut self, a: &str, b: &str) {
-        let (u, v) = (self.id(a), self.id(b));
-        if !self.adj[u].contains(&v) {
-            self.adj[u].push(v);
-            self.adj[v].push(u); // undirected: store both directions
+    fn new(nodes: usize, both_ways: bool) -> Self {
+        Graph {
+            next: vec![Vec::new(); nodes],
+            both_ways,
         }
     }
 
-    fn neighbors(&self, name: &str) -> Vec<&str> {
-        self.adj[self.ids[name]].iter().map(|&v| self.names[v].as_str()).collect()
+    fn add(&mut self, a: usize, b: usize) {
+        self.next[a].push(b);
+        if self.both_ways {
+            self.next[b].push(a);
+        }
     }
 
-    fn has_edge(&self, a: &str, b: &str) -> bool {
-        self.adj[self.ids[a]].contains(&self.ids[b])
+    fn has(&self, a: usize, b: usize) -> bool {
+        self.next[a].contains(&b)
+    }
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Graph: nodes are numbers from 0. For each node, a list of its neighbours.
+type Graph struct {
+	next     [][]int
+	bothWays bool
+}
+
+func newGraph(nodes int, bothWays bool) *Graph {
+	return &Graph{make([][]int, nodes), bothWays}
+}
+
+func (g *Graph) add(a, b int) {
+	g.next[a] = append(g.next[a], b)
+	if g.bothWays {
+		g.next[b] = append(g.next[b], a)
+	}
+}
+
+func (g *Graph) has(a, b int) bool { return slices.Contains(g.next[a], b) }
+```
+
+</div>
+</div>
+
+### Build 2: Turn all edges round
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def turned_round(self) -> Graph:
+    """The same edges in the other direction: who points at me?"""
+    other = Graph(len(self.next), both_ways=False)
+    for a, neighbours in enumerate(self.next):
+        for b in neighbours:
+            other.add(b, a)
+    return other
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The same edges in the other direction: who points at me?
+fn turned_round(&self) -> Graph {
+    let mut other = Graph::new(self.next.len(), false);
+    for (a, neighbours) in self.next.iter().enumerate() {
+        for &b in neighbours {
+            other.add(b, a);
+        }
+    }
+    other
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// turnedRound has the same edges in the other direction: who points at me?
+func (g *Graph) turnedRound() *Graph {
+	other := newGraph(len(g.next), false)
+	for a, neighbours := range g.next {
+		for _, b := range neighbours {
+			other.add(b, a)
+		}
+	}
+	return other
+}
+```
+
+</div>
+</div>
+
+Once through all edges, and afterwards "who points at me?" is an ordinary question for the neighbours.
+
+### Build 3: A matrix
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def to_matrix(graph: Graph) -> list[list[bool]]:
+    size = len(graph.next)
+    matrix = [[False] * size for _ in range(size)]
+    for a, neighbours in enumerate(graph.next):
+        for b in neighbours:
+            matrix[a][b] = True
+    return matrix
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn to_matrix(graph: &Graph) -> Vec<Vec<bool>> {
+    let size = graph.next.len();
+    let mut matrix = vec![vec![false; size]; size];
+    for (a, neighbours) in graph.next.iter().enumerate() {
+        for &b in neighbours {
+            matrix[a][b] = true;
+        }
+    }
+    matrix
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func toMatrix(g *Graph) [][]bool {
+	matrix := make([][]bool, len(g.next))
+	for a, neighbours := range g.next {
+		matrix[a] = make([]bool, len(g.next))
+		for _, b := range neighbours {
+			matrix[a][b] = true
+		}
+	}
+	return matrix
+}
+```
+
+</div>
+</div>
+
+### Build 4: Packed
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Packed:
+    """All neighbours in one long list. `start` says where each node's part begins."""
+
+    def __init__(self, graph: Graph) -> None:
+        self.start, self.targets = [0], []
+        for neighbours in graph.next:
+            self.targets += neighbours
+            self.start.append(len(self.targets))
+
+    def neighbours(self, a: int) -> list[int]:
+        return self.targets[self.start[a] : self.start[a + 1]]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// All neighbours in one long list. `start` says where each node's part begins.
+struct Packed {
+    start: Vec<usize>,
+    targets: Vec<usize>,
+}
+
+impl Packed {
+    fn new(graph: &Graph) -> Self {
+        let (mut start, mut targets) = (vec![0], Vec::new());
+        for neighbours in &graph.next {
+            targets.extend(neighbours);
+            start.push(targets.len());
+        }
+        Packed { start, targets }
     }
 
-    fn degree(&self, name: &str) -> usize {
-        self.adj[self.ids[name]].len()
+    fn neighbours(&self, a: usize) -> &[usize] {
+        &self.targets[self.start[a]..self.start[a + 1]]
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// Packed has all neighbours in one long list. start says where each node's part begins.
+type Packed struct{ start, targets []int }
+
+func pack(g *Graph) Packed {
+	p := Packed{start: []int{0}}
+	for _, neighbours := range g.next {
+		p.targets = append(p.targets, neighbours...)
+		p.start = append(p.start, len(p.targets))
+	}
+	return p
+}
+
+func (p Packed) neighbours(a int) []int { return p.targets[p.start[a]:p.start[a+1]] }
+```
+
+</div>
+</div>
+
+`start` has one entry more than there are nodes. So the end of each part is the beginning of the next one, and the last node is no exception.
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+names = "ABCDEF"
+graph = Graph(6)
+for a, b in ["AB", "AC", "BD", "CD", "CE", "DF", "EF"]:
+    graph.add(names.index(a), names.index(b))
+for a, neighbours in enumerate(graph.next):
+    print(f"{names[a]}: {' '.join(names[b] for b in neighbours)}")
+print(f"C and D: {'yes' if graph.has(2, 3) else 'no'}, C and F: {'yes' if graph.has(2, 5) else 'no'}")
+
+for name, row in zip(names, to_matrix(graph)):
+    print(name, "".join("1" if edge else "." for edge in row))
+
+packed = Packed(graph)
+print("start:  ", *packed.start)
+print("targets:", *(names[b] for b in packed.targets))
+print("neighbours of C:", *(names[b] for b in packed.neighbours(2)))
+
+links = Graph(3, both_ways=False)
+links.add(0, 1)
+links.add(2, 1)
+print("who links to page 1?", *links.turned_round().next[1])
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let names = ["A", "B", "C", "D", "E", "F"];
+let number = |name: &str| names.iter().position(|n| *n == name).unwrap();
+let list = |nodes: &[usize]| {
+    nodes
+        .iter()
+        .map(|&n| names[n])
+        .collect::<Vec<_>>()
+        .join(" ")
+};
+let mut graph = Graph::new(6, true);
+for edge in ["AB", "AC", "BD", "CD", "CE", "DF", "EF"] {
+    graph.add(number(&edge[..1]), number(&edge[1..]));
+}
+for (a, neighbours) in graph.next.iter().enumerate() {
+    println!("{}: {}", names[a], list(neighbours));
+}
+let answer = |a, b| if graph.has(a, b) { "yes" } else { "no" };
+println!("C and D: {}, C and F: {}", answer(2, 3), answer(2, 5));
+
+for (name, row) in names.iter().zip(to_matrix(&graph)) {
+    let row: String = row
+        .iter()
+        .map(|&edge| if edge { '1' } else { '.' })
+        .collect();
+    println!("{name} {row}");
+}
+
+let packed = Packed::new(&graph);
+let start: Vec<_> = packed.start.iter().map(usize::to_string).collect();
+println!("start:   {}", start.join(" "));
+println!("targets: {}", list(&packed.targets));
+println!("neighbours of C: {}", list(packed.neighbours(2)));
+
+let mut links = Graph::new(3, false);
+links.add(0, 1);
+links.add(2, 1);
+let sources: Vec<_> = links.turned_round().next[1]
+    .iter()
+    .map(usize::to_string)
+    .collect();
+println!("who links to page 1? {}", sources.join(" "));
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+const names = "ABCDEF"
+list := func(nodes []int) string {
+	var out []string
+	for _, node := range nodes {
+		out = append(out, names[node:node+1])
+	}
+	return strings.Join(out, " ")
+}
+graph := newGraph(6, true)
+for _, edge := range []string{"AB", "AC", "BD", "CD", "CE", "DF", "EF"} {
+	graph.add(strings.Index(names, edge[:1]), strings.Index(names, edge[1:]))
+}
+for a, neighbours := range graph.next {
+	fmt.Printf("%c: %s\n", names[a], list(neighbours))
+}
+answer := map[bool]string{true: "yes", false: "no"}
+fmt.Printf("C and D: %s, C and F: %s\n", answer[graph.has(2, 3)], answer[graph.has(2, 5)])
+
+for a, row := range toMatrix(graph) {
+	fmt.Printf("%c ", names[a])
+	for _, edge := range row {
+		fmt.Print(map[bool]string{true: "1", false: "."}[edge])
+	}
+	fmt.Println()
+}
+
+packed := pack(graph)
+fmt.Println("start:  ", strings.Trim(fmt.Sprint(packed.start), "[]"))
+fmt.Println("targets:", list(packed.targets))
+fmt.Println("neighbours of C:", list(packed.neighbours(2)))
+
+links := newGraph(3, false)
+links.add(0, 1)
+links.add(2, 1)
+fmt.Println("who links to page 1?", strings.Trim(fmt.Sprint(links.turnedRound().next[1]), "[]"))
+```
+
+</div>
+</div>
+
+```text
+A: B C
+B: A D
+C: A D E
+D: B C F
+E: C F
+F: D E
+C and D: yes, C and F: no
+A .11...
+B 1..1..
+C 1..11.
+D .11..1
+E ..1..1
+F ...11.
+start:   0 2 4 7 10 12 14
+targets: B C A D A D E B C F C F D E
+neighbours of C: A D E
+who links to page 1? 0 2
+```
+
+First the lists from Step 2, then the matrix from Step 3, and then the two arrays from Step 5. The matrix is a mirror image of itself along the diagonal, as it always is when edges go both ways.
+
+**Break it on purpose.**
+
+**Break 1: store each edge once.** Leave out the other direction.
+
+```text
+A: B C
+B: D
+C: D E
+D: F
+E: F
+F: 
+```
+
+A knows B, and B has never heard of A. From F, no way leads anywhere. An algorithm for the shortest way would say that there is none.
+
+**Break 2: the same list for everyone.** In Python, make the lists with `[[]] * nodes`.
+
+```text
+A: B A C A D B D C E C F D F E
+B: B A C A D B D C E C F D F E
+C: B A C A D B D C E C F D F E
+```
+
+All six people have the same friends, because it is **one list with six names**. Every Python programmer runs into this once. The same happens with a matrix made like that. Rust cannot do it by accident: `vec![Vec::new(); n]` makes real copies.
+
+**Break 3: forget the last entry of `start`.**
+
+```text
+IndexError: list index out of range
+```
+
+C still works. Only the last node fails, since its part has no end. **Always test the first and the last one.**
+
+## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+
+class Graph:
+    """Nodes are numbers from 0. For each node, a list of its neighbours."""
+
+    def __init__(self, nodes: int, both_ways: bool = True) -> None:
+        self.next: list[list[int]] = [[] for _ in range(nodes)]
+        self.both_ways = both_ways
+
+    def add(self, a: int, b: int) -> None:
+        self.next[a].append(b)
+        if self.both_ways:
+            self.next[b].append(a)
+
+    def has(self, a: int, b: int) -> bool:
+        return b in self.next[a]
+
+    def turned_round(self) -> Graph:
+        """The same edges in the other direction: who points at me?"""
+        other = Graph(len(self.next), both_ways=False)
+        for a, neighbours in enumerate(self.next):
+            for b in neighbours:
+                other.add(b, a)
+        return other
+
+
+def to_matrix(graph: Graph) -> list[list[bool]]:
+    size = len(graph.next)
+    matrix = [[False] * size for _ in range(size)]
+    for a, neighbours in enumerate(graph.next):
+        for b in neighbours:
+            matrix[a][b] = True
+    return matrix
+
+
+class Packed:
+    """All neighbours in one long list. `start` says where each node's part begins."""
+
+    def __init__(self, graph: Graph) -> None:
+        self.start, self.targets = [0], []
+        for neighbours in graph.next:
+            self.targets += neighbours
+            self.start.append(len(self.targets))
+
+    def neighbours(self, a: int) -> list[int]:
+        return self.targets[self.start[a] : self.start[a + 1]]
+
+
+if __name__ == "__main__":
+    names = "ABCDEF"
+    graph = Graph(6)
+    for a, b in ["AB", "AC", "BD", "CD", "CE", "DF", "EF"]:
+        graph.add(names.index(a), names.index(b))
+    for a, neighbours in enumerate(graph.next):
+        print(f"{names[a]}: {' '.join(names[b] for b in neighbours)}")
+    print(f"C and D: {'yes' if graph.has(2, 3) else 'no'}, C and F: {'yes' if graph.has(2, 5) else 'no'}")
+
+    for name, row in zip(names, to_matrix(graph)):
+        print(name, "".join("1" if edge else "." for edge in row))
+
+    packed = Packed(graph)
+    print("start:  ", *packed.start)
+    print("targets:", *(names[b] for b in packed.targets))
+    print("neighbours of C:", *(names[b] for b in packed.neighbours(2)))
+
+    links = Graph(3, both_ways=False)
+    links.add(0, 1)
+    links.add(2, 1)
+    print("who links to page 1?", *links.turned_round().next[1])
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Nodes are numbers from 0. For each node, a list of its neighbours.
+struct Graph {
+    next: Vec<Vec<usize>>,
+    both_ways: bool,
+}
+
+impl Graph {
+    fn new(nodes: usize, both_ways: bool) -> Self {
+        Graph {
+            next: vec![Vec::new(); nodes],
+            both_ways,
+        }
     }
 
-    fn to_matrix(&self) -> Vec<Vec<u8>> {
-        let n = self.names.len();
-        let mut m = vec![vec![0u8; n]; n];
-        for (u, vs) in self.adj.iter().enumerate() {
-            for &v in vs {
-                m[u][v] = 1;
+    fn add(&mut self, a: usize, b: usize) {
+        self.next[a].push(b);
+        if self.both_ways {
+            self.next[b].push(a);
+        }
+    }
+
+    fn has(&self, a: usize, b: usize) -> bool {
+        self.next[a].contains(&b)
+    }
+
+    /// The same edges in the other direction: who points at me?
+    fn turned_round(&self) -> Graph {
+        let mut other = Graph::new(self.next.len(), false);
+        for (a, neighbours) in self.next.iter().enumerate() {
+            for &b in neighbours {
+                other.add(b, a);
             }
         }
-        m
+        other
+    }
+}
+
+fn to_matrix(graph: &Graph) -> Vec<Vec<bool>> {
+    let size = graph.next.len();
+    let mut matrix = vec![vec![false; size]; size];
+    for (a, neighbours) in graph.next.iter().enumerate() {
+        for &b in neighbours {
+            matrix[a][b] = true;
+        }
+    }
+    matrix
+}
+
+/// All neighbours in one long list. `start` says where each node's part begins.
+struct Packed {
+    start: Vec<usize>,
+    targets: Vec<usize>,
+}
+
+impl Packed {
+    fn new(graph: &Graph) -> Self {
+        let (mut start, mut targets) = (vec![0], Vec::new());
+        for neighbours in &graph.next {
+            targets.extend(neighbours);
+            start.push(targets.len());
+        }
+        Packed { start, targets }
+    }
+
+    fn neighbours(&self, a: usize) -> &[usize] {
+        &self.targets[self.start[a]..self.start[a + 1]]
     }
 }
 
 fn main() {
-    let mut g = Graph::new();
-    let friendships = [("ana", "ben"), ("ana", "cy"), ("ben", "dee"), ("cy", "dee"),
-                       ("cy", "eli"), ("dee", "fay"), ("eli", "fay")];
-    for (a, b) in friendships {
-        g.add_edge(a, b);
+    let names = ["A", "B", "C", "D", "E", "F"];
+    let number = |name: &str| names.iter().position(|n| *n == name).unwrap();
+    let list = |nodes: &[usize]| {
+        nodes
+            .iter()
+            .map(|&n| names[n])
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let mut graph = Graph::new(6, true);
+    for edge in ["AB", "AC", "BD", "CD", "CE", "DF", "EF"] {
+        graph.add(number(&edge[..1]), number(&edge[1..]));
+    }
+    for (a, neighbours) in graph.next.iter().enumerate() {
+        println!("{}: {}", names[a], list(neighbours));
+    }
+    let answer = |a, b| if graph.has(a, b) { "yes" } else { "no" };
+    println!("C and D: {}, C and F: {}", answer(2, 3), answer(2, 5));
+
+    for (name, row) in names.iter().zip(to_matrix(&graph)) {
+        let row: String = row
+            .iter()
+            .map(|&edge| if edge { '1' } else { '.' })
+            .collect();
+        println!("{name} {row}");
     }
 
-    println!("cy knows {:?}", g.neighbors("cy"));
-    println!("degree of dee: {}", g.degree("dee"));
-    println!("ana-dee? {}", g.has_edge("ana", "dee"));
-    let a: HashSet<&str> = g.neighbors("ana").into_iter().collect();
-    let d: HashSet<&str> = g.neighbors("dee").into_iter().collect();
-    let mut mutual: Vec<&str> = a.intersection(&d).copied().collect();
-    mutual.sort();
-    println!("mutual friends of ana and dee: {:?}", mutual);
-    for (name, row) in g.names.iter().zip(g.to_matrix()) {
-        let cells: Vec<String> = row.iter().map(|c| c.to_string()).collect();
-        println!("{:>3} {}", name, cells.join(" "));
-    }
+    let packed = Packed::new(&graph);
+    let start: Vec<_> = packed.start.iter().map(usize::to_string).collect();
+    println!("start:   {}", start.join(" "));
+    println!("targets: {}", list(&packed.targets));
+    println!("neighbours of C: {}", list(packed.neighbours(2)));
+
+    let mut links = Graph::new(3, false);
+    links.add(0, 1);
+    links.add(2, 1);
+    let sources: Vec<_> = links.turned_round().next[1]
+        .iter()
+        .map(usize::to_string)
+        .collect();
+    println!("who links to page 1? {}", sources.join(" "));
 }
 ```
 
@@ -269,90 +773,308 @@ import (
 	"strings"
 )
 
-// Graph is an undirected graph over named nodes, stored as an adjacency list.
+// Graph: nodes are numbers from 0. For each node, a list of its neighbours.
 type Graph struct {
-	ids   map[string]int // name -> integer id
-	names []string       // id -> name
-	adj   [][]int        // id -> neighbor ids
+	next     [][]int
+	bothWays bool
 }
 
-func NewGraph() *Graph {
-	return &Graph{ids: map[string]int{}}
+func newGraph(nodes int, bothWays bool) *Graph {
+	return &Graph{make([][]int, nodes), bothWays}
 }
 
-func (g *Graph) id(name string) int {
-	if i, ok := g.ids[name]; ok {
-		return i
-	}
-	i := len(g.names)
-	g.ids[name] = i
-	g.names = append(g.names, name)
-	g.adj = append(g.adj, nil)
-	return i
-}
-
-func (g *Graph) AddEdge(a, b string) {
-	u, v := g.id(a), g.id(b)
-	if !slices.Contains(g.adj[u], v) {
-		g.adj[u] = append(g.adj[u], v)
-		g.adj[v] = append(g.adj[v], u) // undirected: store both directions
+func (g *Graph) add(a, b int) {
+	g.next[a] = append(g.next[a], b)
+	if g.bothWays {
+		g.next[b] = append(g.next[b], a)
 	}
 }
 
-func (g *Graph) Neighbors(name string) []string {
-	var out []string
-	for _, v := range g.adj[g.ids[name]] {
-		out = append(out, g.names[v])
-	}
-	return out
-}
+func (g *Graph) has(a, b int) bool { return slices.Contains(g.next[a], b) }
 
-func (g *Graph) HasEdge(a, b string) bool {
-	return slices.Contains(g.adj[g.ids[a]], g.ids[b])
-}
 
-func (g *Graph) Degree(name string) int {
-	return len(g.adj[g.ids[name]])
-}
-
-func (g *Graph) ToMatrix() [][]int {
-	n := len(g.names)
-	m := make([][]int, n)
-	for u := range m {
-		m[u] = make([]int, n)
-		for _, v := range g.adj[u] {
-			m[u][v] = 1
+// turnedRound has the same edges in the other direction: who points at me?
+func (g *Graph) turnedRound() *Graph {
+	other := newGraph(len(g.next), false)
+	for a, neighbours := range g.next {
+		for _, b := range neighbours {
+			other.add(b, a)
 		}
 	}
-	return m
+	return other
+}
+
+
+func toMatrix(g *Graph) [][]bool {
+	matrix := make([][]bool, len(g.next))
+	for a, neighbours := range g.next {
+		matrix[a] = make([]bool, len(g.next))
+		for _, b := range neighbours {
+			matrix[a][b] = true
+		}
+	}
+	return matrix
+}
+
+
+// Packed has all neighbours in one long list. start says where each node's part begins.
+type Packed struct{ start, targets []int }
+
+func pack(g *Graph) Packed {
+	p := Packed{start: []int{0}}
+	for _, neighbours := range g.next {
+		p.targets = append(p.targets, neighbours...)
+		p.start = append(p.start, len(p.targets))
+	}
+	return p
+}
+
+func (p Packed) neighbours(a int) []int { return p.targets[p.start[a]:p.start[a+1]] }
+
+
+func main() {
+	const names = "ABCDEF"
+	list := func(nodes []int) string {
+		var out []string
+		for _, node := range nodes {
+			out = append(out, names[node:node+1])
+		}
+		return strings.Join(out, " ")
+	}
+	graph := newGraph(6, true)
+	for _, edge := range []string{"AB", "AC", "BD", "CD", "CE", "DF", "EF"} {
+		graph.add(strings.Index(names, edge[:1]), strings.Index(names, edge[1:]))
+	}
+	for a, neighbours := range graph.next {
+		fmt.Printf("%c: %s\n", names[a], list(neighbours))
+	}
+	answer := map[bool]string{true: "yes", false: "no"}
+	fmt.Printf("C and D: %s, C and F: %s\n", answer[graph.has(2, 3)], answer[graph.has(2, 5)])
+
+	for a, row := range toMatrix(graph) {
+		fmt.Printf("%c ", names[a])
+		for _, edge := range row {
+			fmt.Print(map[bool]string{true: "1", false: "."}[edge])
+		}
+		fmt.Println()
+	}
+
+	packed := pack(graph)
+	fmt.Println("start:  ", strings.Trim(fmt.Sprint(packed.start), "[]"))
+	fmt.Println("targets:", list(packed.targets))
+	fmt.Println("neighbours of C:", list(packed.neighbours(2)))
+
+	links := newGraph(3, false)
+	links.add(0, 1)
+	links.add(2, 1)
+	fmt.Println("who links to page 1?", strings.Trim(fmt.Sprint(links.turnedRound().next[1]), "[]"))
+}
+```
+
+</div>
+</div>
+
+## In your standard library
+
+There is no graph type in any of the three, and it is hardly missed. The usual forms are:
+
+| | With numbers | With names |
+| --- | --- | --- |
+| Python | `[[] for _ in range(n)]` | `defaultdict(list)` |
+| Rust | `vec![Vec::new(); n]` | `HashMap<String, Vec<String>>` |
+| Go | `make([][]int, n)` | `map[string][]string` |
+
+Python also has `graphlib.TopologicalSorter`, which takes a dictionary of dependencies and gives an order. For larger work there are `networkx` in Python, `petgraph` in Rust and `gonum/graph` in Go.
+
+A note on Rust. Do not try to link nodes with references to each other, as you would draw it. With circles, nobody could say who owns whom. Keep all nodes in one `Vec`, and use their numbers as edges. This is not a workaround. It is the faster way in every language.
+
+## Put it to work
+
+### What has to be tested again?
+
+*A project has eight packages. Someone changes `prices`. Which others could be broken by that?*
+
+The file says what each package **needs**. The question is the reverse: who needs `prices`? And who needs *those*? So turn all edges round, start at `prices`, and collect everything that can be reached.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import defaultdict
+
+BUILD_FILE = """\
+shop: basket, payment, web
+basket: stock, prices
+payment: prices, bank
+web: http
+bank: http
+stock:
+prices:
+http:
+"""
+
+
+def read(text: str) -> dict[str, list[str]]:
+    """For each package, the packages it needs."""
+    needs = {}
+    for line in text.splitlines():
+        package, _, others = line.partition(":")
+        needs[package] = [name.strip() for name in others.split(",") if name.strip()]
+    return needs
+
+
+def affected_by(needs: dict[str, list[str]], changed: str) -> list[str]:
+    """Everything that has to be tested again."""
+    needed_by = defaultdict(list)  # the same edges, turned round
+    for package, others in needs.items():
+        for other in others:
+            needed_by[other].append(package)
+    found, to_do = {changed}, [changed]
+    while to_do:
+        for package in needed_by[to_do.pop()]:
+            if package not in found:
+                found.add(package)
+                to_do.append(package)
+    return sorted(found - {changed})
+
+
+if __name__ == "__main__":
+    needs = read(BUILD_FILE)
+    print("shop needs:", ", ".join(needs["shop"]))
+    for changed in ("prices", "http", "stock", "shop"):
+        print(f"{changed} changed, test again:", ", ".join(affected_by(needs, changed)) or "nothing")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::{BTreeSet, HashMap};
+
+const BUILD_FILE: &str = "\
+shop: basket, payment, web
+basket: stock, prices
+payment: prices, bank
+web: http
+bank: http
+stock:
+prices:
+http:
+";
+
+type Edges<'a> = HashMap<&'a str, Vec<&'a str>>;
+
+/// For each package, the packages it needs.
+fn read(text: &str) -> Edges<'_> {
+    let packages = text.lines().filter_map(|line| line.split_once(':'));
+    packages
+        .map(|(package, others)| {
+            let others = others
+                .split(',')
+                .map(str::trim)
+                .filter(|name| !name.is_empty());
+            (package, others.collect())
+        })
+        .collect()
+}
+
+/// Everything that has to be tested again.
+fn affected_by<'a>(needs: &Edges<'a>, changed: &'a str) -> Vec<&'a str> {
+    let mut needed_by: Edges = HashMap::new(); // the same edges, turned round
+    for (package, others) in needs {
+        for other in others {
+            needed_by.entry(other).or_default().push(package);
+        }
+    }
+    let (mut found, mut to_do) = (BTreeSet::from([changed]), vec![changed]);
+    while let Some(next) = to_do.pop() {
+        for &package in needed_by.get(next).into_iter().flatten() {
+            if found.insert(package) {
+                to_do.push(package);
+            }
+        }
+    }
+    found.remove(changed);
+    found.into_iter().collect()
+}
+
+fn main() {
+    let needs = read(BUILD_FILE);
+    println!("shop needs: {}", needs["shop"].join(", "));
+    for changed in ["prices", "http", "stock", "shop"] {
+        let affected = affected_by(&needs, changed).join(", ");
+        let affected = if affected.is_empty() {
+            "nothing".to_string()
+        } else {
+            affected
+        };
+        println!("{changed} changed, test again: {affected}");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
+
+const buildFile = `shop: basket, payment, web
+basket: stock, prices
+payment: prices, bank
+web: http
+bank: http
+stock:
+prices:
+http:`
+
+// read gives, for each package, the packages it needs.
+func read(text string) map[string][]string {
+	needs := map[string][]string{}
+	for _, line := range strings.Split(text, "\n") {
+		name, others, _ := strings.Cut(line, ":")
+		needs[name] = strings.FieldsFunc(others, func(r rune) bool { return r == ',' || r == ' ' })
+	}
+	return needs
+}
+
+// affectedBy is everything that has to be tested again.
+func affectedBy(needs map[string][]string, changed string) []string {
+	neededBy := map[string][]string{} // the same edges, turned round
+	for name, others := range needs {
+		for _, other := range others {
+			neededBy[other] = append(neededBy[other], name)
+		}
+	}
+	found, toDo := map[string]bool{changed: true}, []string{changed}
+	for len(toDo) > 0 {
+		next := toDo[len(toDo)-1]
+		toDo = toDo[:len(toDo)-1]
+		for _, name := range neededBy[next] {
+			if !found[name] {
+				found[name] = true
+				toDo = append(toDo, name)
+			}
+		}
+	}
+	delete(found, changed)
+	return slices.Sorted(maps.Keys(found))
 }
 
 func main() {
-	g := NewGraph()
-	friendships := [][2]string{
-		{"ana", "ben"}, {"ana", "cy"}, {"ben", "dee"}, {"cy", "dee"},
-		{"cy", "eli"}, {"dee", "fay"}, {"eli", "fay"}}
-	for _, e := range friendships {
-		g.AddEdge(e[0], e[1])
-	}
-
-	fmt.Println("cy knows", g.Neighbors("cy"))
-	fmt.Println("degree of dee:", g.Degree("dee"))
-	fmt.Println("ana-dee?", g.HasEdge("ana", "dee"))
-	var mutual []string
-	for _, x := range g.Neighbors("ana") {
-		if slices.Contains(g.Neighbors("dee"), x) {
-			mutual = append(mutual, x)
-		}
-	}
-	slices.Sort(mutual)
-	fmt.Println("mutual friends of ana and dee:", mutual)
-	for u, row := range g.ToMatrix() {
-		cells := make([]string, len(row))
-		for i, c := range row {
-			cells[i] = fmt.Sprint(c)
-		}
-		fmt.Printf("%3s %s\n", g.names[u], strings.Join(cells, " "))
+	needs := read(buildFile)
+	fmt.Println("shop needs:", strings.Join(needs["shop"], ", "))
+	for _, changed := range []string{"prices", "http", "stock", "shop"} {
+		affected := cmp.Or(strings.Join(affectedBy(needs, changed), ", "), "nothing")
+		fmt.Printf("%s changed, test again: %s\n", changed, affected)
 	}
 }
 ```
@@ -360,100 +1082,318 @@ func main() {
 </div>
 </div>
 
-The Python version prints the following (Rust and Go format lists and booleans slightly differently). The matrix is the same graph as the visual above, with `ana` as A through `fay` as F:
-
 ```text
-cy knows ['ana', 'dee', 'eli']
-degree of dee: 3
-ana-dee? False
-mutual friends of ana and dee: ['ben', 'cy']
-ana 0 1 1 0 0 0
-ben 1 0 0 1 0 0
- cy 1 0 0 1 1 0
-dee 0 1 1 0 0 1
-eli 0 0 1 0 0 1
-fay 0 0 0 1 1 0
+shop needs: basket, payment, web
+prices changed, test again: basket, payment, shop
+http changed, test again: bank, payment, shop, web
+stock changed, test again: basket, shop
+shop changed, test again: nothing
 ```
 
-### Mistakes that bite
+The nodes here are names, so a map takes the place of the list. That is fine for some thousands. For millions, give each name a number first, and use lists.
 
-- **Storing an undirected edge only once.** If `add_edge(a, b)` only appends `b` to `a`'s list, then `b` doesn't know about `a`, and a search starting from `b` silently misses half the graph.
-- **Losing nodes that have no edges.** Building a graph from an edge list only creates nodes that appear in some edge. A user with no friends, or a package with no dependencies, vanishes. Add every node explicitly first.
-- **Duplicate edges.** Reading the same edge twice from a file gives a node two copies of one neighbor. Degrees come out wrong and some algorithms do double work. Deduplicate on the way in, or use a set per node.
-- **Reaching for a matrix on a big graph.** 100,000 nodes is 10¹⁰ cells, about 10 GB even at one byte per cell. Estimate `V²` before you allocate.
-- **Walking incoming edges on a directed list.** The list stores edges by their start. "Who points at me?" means scanning everything, unless you keep a second, reversed list.
+`found` keeps track of who has been seen. Without it, a circle would keep the program running forever.
 
-## Where graphs are used
+Every build tool does this, and every spreadsheet: change a cell, and all cells that depend on it are computed again.
 
-- **Maps and navigation.** Road networks are graphs with intersections as nodes and road segments as weighted, often directed, edges. OpenStreetMap data is loaded this way, and routing engines run shortest-path algorithms on it, usually with precomputed shortcuts to make continent-sized queries fast.
-- **Package managers and build systems.** npm, Cargo and pip resolve a graph of "depends on" edges. Make and Bazel model build steps as a directed acyclic graph and use a topological order to decide what to build first and what can run in parallel.
-- **Social networks.** Friends, follows and likes are edges. Facebook's TAO system was built specifically to store and serve this social graph at scale.
-- **Version control.** Every Git commit points to its parent commits, so history is a directed acyclic graph. Merges are nodes with two parents.
-- **Garbage collectors.** The objects in a program's heap and the references between them form a graph. A tracing collector starts from the roots (globals and stack variables) and frees whatever it can't reach.
-- **Compilers.** A function's code is split into basic blocks, with edges for every possible jump between them: the control-flow graph. Optimizations and register allocation work on it.
-- **The web.** Pages are nodes and links are directed edges. PageRank scores a page by the links pointing into it, weighted by the scores of the pages they come from.
+### How many rooms are there?
 
-## When to reach for it
+*A floor plan is made of squares. `#` is a wall. How many rooms does it have, and how large are they?*
+
+Where is the graph? Each free square is a node. Two squares that touch are connected. **A room is everything that can be reached from one square.**
+
+Nobody has to store these edges. A small function works out the neighbours of any square.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+PLAN = [
+    "#########",
+    "#..#....#",
+    "#..#.####",
+    "#....#..#",
+    "######..#",
+    "#.......#",
+    "#########",
+]
+
+
+def neighbours(row: int, column: int) -> list[tuple[int, int]]:
+    """No edges are stored. They are worked out when somebody asks."""
+    around = [(row - 1, column), (row, column + 1), (row + 1, column), (row, column - 1)]
+    return [(r, c) for r, c in around if PLAN[r][c] == "."]
+
+
+def rooms() -> list[int]:
+    """The number of squares in each room."""
+    seen, sizes = set(), []
+    for row, line in enumerate(PLAN):
+        for column, square in enumerate(line):
+            if square == "#" or (row, column) in seen:
+                continue
+            seen.add((row, column))
+            to_do, size = [(row, column)], 0
+            while to_do:
+                size += 1
+                for place in neighbours(*to_do.pop()):
+                    if place not in seen:
+                        seen.add(place)
+                        to_do.append(place)
+            sizes.append(size)
+    return sizes
+
+
+if __name__ == "__main__":
+    print("neighbours of row 3, column 4:", *neighbours(3, 4))
+    print("rooms with this many squares:", *rooms())
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashSet;
+
+const PLAN: [&str; 7] = [
+    "#########",
+    "#..#....#",
+    "#..#.####",
+    "#....#..#",
+    "######..#",
+    "#.......#",
+    "#########",
+];
+
+type Place = (usize, usize); // row and column
+
+fn is_floor((row, column): Place) -> bool {
+    PLAN[row].as_bytes()[column] == b'.'
+}
+
+/// No edges are stored. They are worked out when somebody asks.
+fn neighbours((row, column): Place) -> Vec<Place> {
+    let around = [
+        (row - 1, column),
+        (row, column + 1),
+        (row + 1, column),
+        (row, column - 1),
+    ];
+    around
+        .into_iter()
+        .filter(|&place| is_floor(place))
+        .collect()
+}
+
+/// The number of squares in each room.
+fn rooms() -> Vec<usize> {
+    let (mut seen, mut sizes) = (HashSet::new(), Vec::new());
+    let places = (0..PLAN.len()).flat_map(|r| (0..PLAN[r].len()).map(move |c| (r, c)));
+    for place in places.filter(|&place| is_floor(place)) {
+        if !seen.insert(place) {
+            continue;
+        }
+        let (mut to_do, mut size) = (vec![place], 0);
+        while let Some(place) = to_do.pop() {
+            size += 1;
+            to_do.extend(
+                neighbours(place)
+                    .into_iter()
+                    .filter(|&next| seen.insert(next)),
+            );
+        }
+        sizes.push(size);
+    }
+    sizes
+}
+
+fn main() {
+    let places: Vec<_> = neighbours((3, 4))
+        .iter()
+        .map(|p| format!("{p:?}"))
+        .collect();
+    println!("neighbours of row 3, column 4: {}", places.join(" "));
+    let sizes: Vec<_> = rooms().iter().map(usize::to_string).collect();
+    println!("rooms with this many squares: {}", sizes.join(" "));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+var plan = []string{
+	"#########",
+	"#..#....#",
+	"#..#.####",
+	"#....#..#",
+	"######..#",
+	"#.......#",
+	"#########",
+}
+
+type Place struct{ row, column int }
+
+// neighbours: no edges are stored. They are worked out when somebody asks.
+func neighbours(p Place) (floor []Place) {
+	for _, step := range []Place{{-1, 0}, {0, 1}, {1, 0}, {0, -1}} {
+		next := Place{p.row + step.row, p.column + step.column}
+		if plan[next.row][next.column] == '.' {
+			floor = append(floor, next)
+		}
+	}
+	return floor
+}
+
+// rooms gives the number of squares in each room.
+func rooms() (sizes []int) {
+	seen := map[Place]bool{}
+	for row, line := range plan {
+		for column, square := range line {
+			start := Place{row, column}
+			if square == '#' || seen[start] {
+				continue
+			}
+			seen[start] = true
+			toDo, size := []Place{start}, 0
+			for len(toDo) > 0 {
+				place := toDo[len(toDo)-1]
+				toDo = toDo[:len(toDo)-1]
+				size++
+				for _, next := range neighbours(place) {
+					if !seen[next] {
+						seen[next] = true
+						toDo = append(toDo, next)
+					}
+				}
+			}
+			sizes = append(sizes, size)
+		}
+	}
+	return sizes
+}
+
+func main() {
+	fmt.Print("neighbours of row 3, column 4:")
+	for _, p := range neighbours(Place{3, 4}) {
+		fmt.Printf(" (%d, %d)", p.row, p.column)
+	}
+	fmt.Print("\nrooms with this many squares:")
+	for _, size := range rooms() {
+		fmt.Print(" ", size)
+	}
+	fmt.Println()
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+neighbours of row 3, column 4: (2, 4) (3, 3)
+rooms with this many squares: 13 11
+```
+
+There are two rooms, though it looks like more. The gap in row 3 joins the left part to the passage at the top. (Check it with a finger.)
+
+The same program counts islands on a map, fills an area with colour in a paint program, and measures spots in a microscope picture.
+
+## Where it is used
+
+- **Maps and navigation.** Crossings are nodes, and roads are edges with a length or a time.
+- **Social networks**, for "people you may know": friends of friends.
+- **Programs.** Which function calls which, which package needs which, which piece of memory is still in use. Garbage collectors walk through a graph.
+- **The web.** Google began with a simple idea: a page is important if important pages link to it.
+- **Money.** Banks look for circles of transfers.
+- **Neural networks** are directed graphs of computations.
+
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- The connections between things are the interesting part: routes, dependencies, influence, reachability.
-- Each thing can connect to any number of others, with no single parent.
-- You need questions like "how far apart?", "is there a cycle?", "what depends on this?" or "which groups are connected?".
+- The connections are what you are interested in, not only the things.
+- Questions such as "can I get there?", "what is the shortest way?", "what depends on this?", "who belongs together?".
+- States and moves: puzzles, games, step-by-step processes.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- Every node has exactly one parent and there are no cycles. That's a tree; use one, it's simpler.
-- The connections follow a fixed pattern, like neighbors on a grid. Compute neighbors on the fly instead of storing edges.
-- You only need to know whether two things are in the same group as edges arrive. Union-find is smaller and faster.
+- Each thing has exactly one parent. That is a tree, and simpler.
+- You only look things up by a key. A hash table.
+- You only ask whether two things are connected in *some* way, while more connections arrive. [Union-find](/data-structures/misc/union-find/) is quicker.
 
 </div>
 </div>
-
-Once you know you have a graph, choose the representation with Step 6: adjacency list by default, matrix for small or dense graphs with lots of "is there an edge?" checks, edge list for bulk processing and storage.
 
 ## Drawbacks
 
-- **Pointer-chasing.** An adjacency list of separate small arrays scatters edges across memory, so walking a big graph is often limited by cache misses, not arithmetic.
-- **No natural order.** Unlike arrays and trees, there's no first node or left-to-right order. Results can depend on the order edges were inserted, which surprises people when a traversal changes after an unrelated edit.
-- **Cycles.** Any code that follows edges must remember where it has been, or it can loop forever. Trees never need this.
-- **Hard to split.** Graphs too large for one machine are notoriously difficult to partition, because most cuts sever many edges that queries then have to cross.
+- **Memory jumps.** Neighbours can be anywhere. Large graphs are among the things that processors find hardest.
+- **Hard to divide between machines.** However you cut, edges cross the border.
+- **Some questions about graphs have no fast answer.** The shortest round trip through all cities is the famous one.
+- **Libraries differ**, and changing from one form to another costs a pass through everything. Decide early.
 
 ## What to use instead
 
-| If you have | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Exactly one parent per node, no cycles | [A tree][binary-tree] | Simpler code, no visited set, natural recursion. |
-| Neighbors that follow a pattern (grid, board, hypercube) | An implicit graph | Compute neighbors from coordinates; store nothing. |
-| Only "same group?" questions while edges arrive | [Union-find][union-find] | Near-constant time per operation, one array. |
-| A huge graph that doesn't change | Compressed sparse row (CSR): one array of offsets, one of neighbors | Half the memory of nested lists and much friendlier to the cache. This is what SciPy's `csgraph` and most graph-analytics libraries use. |
-| A graph that must persist and be queried by many clients | A graph database such as Neo4j | Storage, indexing and a query language built for traversals. |
+| Folders, organisation charts | [Tree](/data-structures/trees/binary-tree/) | One parent each, no circles. |
+| "Are they in the same group?" | [Union-find](/data-structures/misc/union-find/) | A few steps, without a search. |
+| Connections stored permanently | A table with two columns in a database, with an [index](/data-structures/storage/b-tree/) on each | It is an edge list that can be searched. |
+| Groups of more than two | A graph with two kinds of nodes: people and groups | An edge always joins exactly two. |
 
 ## Check yourself
 
 <details class="check">
-<summary>A directed graph has 10,000 nodes and 50,000 edges. Roughly how many entries does an adjacency list need, and how many cells does a matrix need?</summary>
-<p>The list holds 50,000 entries (one per directed edge) plus 10,000 list headers. The matrix needs 10,000 × 10,000 = 100 million cells, 2,000 times more.</p>
+<summary>A road network has 1 million crossings and 2.5 million roads that go both ways. How many entries do the lists have? How many cells would a matrix have?</summary>
+<p>5 million entries, and a million times a million cells.</p>
 </details>
 
 <details class="check">
-<summary>Why does BFS run in <code>O(V + E)</code> with an adjacency list but <code>O(V²)</code> with a matrix?</summary>
-<p>BFS asks for the neighbors of each node once. With a list that costs <code>deg(u)</code>, and the degrees add up to <code>E</code> (or <code>2E</code>). With a matrix it costs a full row of <code>V</code> cells for every node, so <code>V × V</code>.</p>
+<summary>In a directed graph with lists, how do you find everyone who points at node 7?</summary>
+<p>Go through all lists and look for a 7. If you need that more than once, turn the graph round.</p>
 </details>
 
 <details class="check">
-<summary>In an undirected adjacency list, what do all the list lengths add up to?</summary>
-<p><code>2E</code>. Every edge is stored once at each end. This is sometimes called the handshake lemma.</p>
+<summary>What does the sum of all degrees tell you?</summary>
+<p>Twice the number of edges, since each edge has two ends.</p>
 </details>
 
 <details class="check">
-<summary>You often need "which packages depend on X?" in a directed dependency graph. What would you add?</summary>
-<p>A second adjacency list with every edge reversed. Then incoming edges are a direct lookup instead of a scan of the whole graph.</p>
+<summary>Does a matrix for a graph with weights work with 0 for "no edge"?</summary>
+<p>Only if no edge can have the weight 0. Otherwise use infinity, or an empty value. For shortest ways, infinity is practical, because it never wins.</p>
 </details>
 
-[binary-tree]: <{{ '/data-structures/trees/binary-tree/' | relative_url }}>
-[union-find]: <{{ '/data-structures/misc/union-find/' | relative_url }}>
+<details class="check">
+<summary>You have two jugs, with 5 and 3 litres, and want to measure 4 litres. What are the nodes, and what are the edges?</summary>
+<p>A node is how much is in both jugs, such as (5, 0). An edge is one action: fill, empty, or pour over. The solution is a way from (0, 0) to a node with 4 in it.</p>
+</details>
+
+## Practice
+
+1. **Common friends.** In the graph of this page, four pairs have two friends in common without being friends themselves. Which ones?
+2. **Is it a tree?** Given a graph whose edges go both ways, decide.
+3. **The celebrity.** In a directed graph, find the person whom everyone knows and who knows nobody. How few questions do you need?
+4. **From names to numbers.** Read lines like `Oslo Bergen 463`, and build lists with weights.
+5. **A knight.** How many squares can a knight reach from the corner of a chessboard in two moves?
+6. **Copy a graph** whose nodes are linked with references, circles included.
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> For each node, look at all pairs of its neighbours. B and C have A and D in common. The others are A and D, C and F, and D and E.</p>
+<p><strong>2.</strong> It has exactly <code>V − 1</code> edges, and everything can be reached from node 0.</p>
+<p><strong>3.</strong> Ask "does A know B?". Either answer rules out one of the two. After <code>V − 1</code> questions, one person is left. Check that one.</p>
+<p><strong>4.</strong> A map from name to number. A new name gets the next free number. A second list goes from number to name.</p>
+<p><strong>5.</strong> The eight possible jumps are the edges. Work them out, and leave out those that go off the board.</p>
+<p><strong>6.</strong> A map from the old node to its copy. If a node is in the map already, use the copy and do not go on.</p>
+</details>

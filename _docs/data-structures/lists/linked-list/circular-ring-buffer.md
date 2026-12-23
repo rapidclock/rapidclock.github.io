@@ -1,75 +1,821 @@
 ---
-title: Circular and Ring Buffers
-description: A fixed-size array whose ends wrap around to meet, giving a queue with O(1) push and pop, no allocation after startup, and nothing ever shifted in memory.
+title: Queue and Ring Buffer
+description: First in, first out, without moving anything. Bend an array into a ring, learn to tell full from empty, decide what happens when it fills up, and get a double-ended queue for free.
 level: Beginner
-time: 14 min
+time: 30 min
 prereqs:
-  - /data-structures/lists/linked-list/singly/
+  - /data-structures/foundations/dynamic-array/
 next:
-  - /data-structures/lists/linked-list/doubly/
+  - /data-structures/lists/stack/
   - /algorithms/lists/sliding-window/
+  - /algorithms/graph/traversals-bfs-dfs/
 ---
 
 ## The problem
 
-A queue hands items out in the order they arrived: first in, first out. The obvious way to build one on an array is to append at the end and remove from the front. Removing from the front of an array, though, means shifting every remaining item one slot to the left. For a queue that is busy all day, that shifting is pure waste.
+Orders arrive at a kitchen and are cooked in the order they came. New ones join at the back and the cook takes from the front. That is a **queue**: first in, first out.
 
-A linked list fixes the shifting but allocates a node for every item, which is slow and unpredictable. In an audio driver, a network card, or a logging pipeline, you cannot afford to call the allocator thousands of times a second, and you often have a hard memory budget.
+A [dynamic array](/data-structures/foundations/dynamic-array/) does the back perfectly. The front is another story. When the first order leaves, every other order shuffles forward one place. Here is the time to empty a queue in Python, first with a plain list and then with the structure from this page:
 
-The ring buffer keeps the array and gets rid of the shifting. Instead of moving the items, it moves the *indexes*.
+| Orders | `a.pop(0)` | `d.popleft()` |
+| --- | --- | --- |
+| 50,000 | 241 ms | 2.6 ms |
+| 100,000 | 882 ms | 4.8 ms |
+| 200,000 | 3,679 ms | 10.4 ms |
+
+A [linked list](/data-structures/lists/linked-list/singly/) avoids the shuffling, but it asks for a new piece of memory for each order, and it scatters them. A sound card or a network driver cannot afford that thousands of times a second.
+
+So: **can a queue live in one fixed block of memory, and never move anything?**
 
 ## Building the idea
 
-### Step 1: Two indexes into a fixed array
+We use a block with 4 slots and letters for orders.
 
-Allocate an array of capacity `N` once. Keep a `head` index (where the oldest item is, the next one to read) and a count of how many items are stored. The next free slot is `head + count`.
+### Step 1: Move the front, not the items
 
-### Step 2: Wrap around with modulo
+In a real queue of people, everyone steps forward. In a restaurant with a number display, nobody moves. The display just goes from "now serving 41" to "now serving 42".
 
-When an index runs off the end of the array, it continues at index 0. In code, that is `(index + 1) % N`. Picture the array bent into a circle so that the last slot sits next to the first. That picture is where the name comes from, but in memory it is still a plain flat array.
+Do that. Keep an index, `head`, that says where the front is. Taking an item means reading the slot at `head` and adding one to `head`.
 
-### Step 3: Push and pop only move indexes
+```text
+[ a  b  c  . ]     head = 0, 3 items
+[ .  b  c  . ]     took a:  head = 1
+[ .  .  c  . ]     took b:  head = 2
+```
 
-- **Push**: write into slot `(head + count) % N`, then increment `count`.
-- **Pop**: read slot `head`, then advance `head` by one (wrapping) and decrement `count`.
+Nothing moved. But look at the left side. Those slots are free, and we are heading to the right, away from them. After four items in total we fall off the end of the block, even though it is nearly empty.
 
-No item ever moves after it is written. Both operations are a few arithmetic steps, every time.
+### Step 2: Bend the block into a ring
 
-### Step 4: Decide what "full" means for you
+A clock does not run out of hours. After 12 comes 1. So after the last slot, continue at slot 0, which is free by now:
 
-When `count == N`, there is no free slot. You have two reasonable policies, and the right one depends on the job:
+```text
+[ .  .  c  d ]     push d at slot 3
+[ e  .  c  d ]     push e: slot 4 does not exist, so slot 0
+[ e  f  c  d ]     push f at slot 1
+```
 
-- **Reject** (or block) the new item. Right for work queues where every item matters: the producer waits or reports back-pressure.
-- **Overwrite** the oldest item. Right when only recent data matters: the last 1,000 log lines, the last second of audio, a moving chart of CPU usage.
+Read from `head = 2`: c, d, then round the corner, e, f. The order is right, although the block looks scrambled. The arithmetic is the remainder after division, the same one that turns 14:00 into 2 o'clock:
 
-<div class="callout" markdown="1">
-**Why keep a count instead of a separate tail index?**
-With only `head` and `tail`, an empty buffer and a full buffer both have `head == tail`, and you can't tell them apart. The fixes are: keep a count (as here), always leave one slot unused, or let the indexes run freely and wrap only when you use them. That last trick, with a power-of-two capacity, lets you replace `%` with a fast bitwise AND and is what the Linux kernel's `kfifo` does.
-</div>
+> The item `i` places behind the front is in slot `(head + i) % capacity`.
+
+That one line is the ring buffer. The "ring" exists only in the arithmetic. In memory it is still a plain block.
+
+### Step 3: Tell full from empty
+
+It is tempting to keep two indexes, `head` for the next item to read and `tail` for the next slot to write. Now look at the last picture: the next slot to write is slot 2, and that is also `head`. And when the queue is empty, the next slot to write is again `head`. **Full and empty look the same.**
+
+The simplest cure is to store `head` and a **count**. The next free slot is `head + count`, wrapped. Empty is `count == 0` and full is `count == capacity`. You will also meet two others: keep one slot always unused, or let both indexes grow for ever and wrap them only when touching the block.
+
+### Step 4: Decide what "full" means
+
+With a fixed block, sooner or later somebody pushes onto a full queue. There is no right answer in general, and there are four honest ones:
+
+| When full | Good for | Example |
+| --- | --- | --- |
+| **Refuse** | Work that must not be lost, where the sender can cope | A web server answers "503, try later". |
+| **Wait** | Work that must not be lost, where the sender can pause | A Go channel, a pipe between two programs. |
+| **Overwrite the oldest** | Data where only recent matters | The last 1,000 log lines, the last second of sound. |
+| **Grow** | When you truly cannot say how many | A general-purpose queue in a library. |
+
+The first two push the problem back to the one who is producing too fast. This is called **backpressure**, and it is a feature. A queue that always grows hides the problem until the memory runs out.
+
+### Step 5: Growing means unrolling
+
+You might think growing is simple: get a block with 8 slots and copy the first 4 across. Try it on `[e f c d]` with `head = 2`:
+
+```text
+[ e  f  c  d  .  .  .  . ]     head = 2:  reads c, d, nothing, nothing
+```
+
+The order is broken. The corner used to be after slot 3, and now it is after slot 7. So copy **in queue order**, starting from `head`, and start again with `head = 0`:
+
+```text
+[ c  d  e  f  .  .  .  . ]     head = 0
+```
+
+As with a dynamic array, doubling the block each time keeps the cost per push constant on average.
+
+### Step 6: The other two ends come free
+
+Nothing on this ring says that you must push at the back and pop at the front. To push at the front, move `head` one step *back*, wrapping from 0 to the last slot, and write there. To pop at the back, reduce `count` and take what was in that slot.
+
+Now both ends can do both things. That is a **double-ended queue**, or **deque** (say "deck"). It costs nothing extra, so it is what most libraries give you.
+
+## What people get wrong
+
+- **"`list.pop(0)` is fine, I've always used it."** For 100 items it is. The time grows with the square of the size, so it is fine right up to the day it is not.
+- **"`q = q[1:]` in Go is a proper queue."** It never moves items, and it never reuses the space in front either. The slice creeps along its block, and `append` keeps moving it to new ones. Items you have popped also stay in memory until that happens.
+- **"The item at the front is at index 0."** Only right after growing. Use `(head + i) % capacity`.
+- **"A bigger queue fixes an overload."** If work arrives faster than it leaves, every queue fills up. A bigger one only makes everyone wait longer first.
+- **"In C-like languages I can write `(head - 1) % capacity`."** In Go, Java, C and Rust, −1 % 4 is −1, not 3 (and in Rust an unsigned index cannot even go below zero). Add `capacity − 1` instead. Python's `%` gives 3.
 
 ## Try it yourself
 
+The ring is how to think about it, and the row beside it is what is in memory.
+
 {% include viz.html type="ring-buffer" %}
 
-Worth trying:
-
-1. Pop a few items, then push until the `write` marker passes the end of the flat array and reappears at index 0.
-2. Fill the buffer completely with **Reject** selected and try one more push.
-3. Switch to **Overwrite oldest** and push again. The read marker gets pushed forward as the oldest item is lost.
+1. Press **Pop** three times. Watch `read` move while the items stay where they are.
+2. Press **Push 3 more** twice. Find the moment `write` goes round the corner in the flat row.
+3. Keep pushing until it is full, with **When full** set to "Reject new items". Where do `read` and `write` point? This is the riddle of Step 3.
+4. Change it to "Overwrite oldest" and push once more. Both markers move, because the oldest item is lost.
 
 ## Operations and their cost
 
-| Operation | Time | Notes |
+| Operation | Time | Why |
 | --- | --- | --- |
-| Push | `O(1)` | No allocation, no shifting. |
-| Pop | `O(1)` | The slot is not cleared, just reused later. |
-| Peek oldest or newest | `O(1)` | `buf[head]` and `buf[(head + count - 1) % N]`. |
-| Read item `i` from the oldest | `O(1)` | `buf[(head + i) % N]`, so random access still works. |
-| Grow capacity | `O(n)` | Copy into a bigger array, unwrapping as you go. Fixed-size rings never do this. |
+| Push or pop, at either end | `O(1)` | One slot and one index. Pushing is amortised `O(1)` if the ring grows. |
+| Look at the item `i` places from the front | `O(1)` | One addition and one remainder. |
+| Insert or remove in the middle | `O(n)` | It is still an array, so items must shift. |
+| Search | `O(n)` | |
+| Memory | `capacity` slots | One block, no pointers. |
 
-Memory is exactly `N` slots, decided up front, which is a feature when you need predictable usage.
+If the capacity is a power of two, the remainder can be a bitwise "and", since `x % 8` equals `x & 7`. That is quicker than a division, so most fast implementations round the capacity up to a power of two.
+
+## Build it by hand
+
+You will write a deque that grows.
+
+### Build 1: Three fields and one formula
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+class Deque:
+    def __init__(self, capacity: int = 4) -> None:
+        self.slots: list[str | None] = [None] * capacity
+        self.head = 0  # index of the oldest item
+        self.count = 0
+
+    def at(self, i: int) -> int:
+        """The slot of the item that is `i` places behind the front."""
+        return (self.head + i) % len(self.slots)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+struct Deque {
+    slots: Vec<Option<char>>,
+    head: usize, // index of the oldest item
+    count: usize,
+}
+
+impl Deque {
+    fn new(capacity: usize) -> Self {
+        Deque {
+            slots: vec![None; capacity],
+            head: 0,
+            count: 0,
+        }
+    }
+
+    /// The slot of the item that is `i` places behind the front.
+    fn at(&self, i: usize) -> usize {
+        (self.head + i) % self.slots.len()
+    }
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+type Deque struct {
+	slots []string
+	head  int // index of the oldest item
+	count int
+}
+
+func NewDeque(capacity int) *Deque {
+	return &Deque{slots: make([]string, capacity)}
+}
+
+// at is the slot of the item that is i places behind the front.
+func (d *Deque) at(i int) int {
+	return (d.head + i) % len(d.slots)
+}
+```
+
+</div>
+</div>
+
+`at` is Step 2. Every other function calls it, so the remainder appears in one place only.
+
+### Build 2: The queue
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def push_back(self, item: str) -> None:
+    if self.count == len(self.slots):
+        self.grow()
+    self.slots[self.at(self.count)] = item
+    self.count += 1
+
+def pop_front(self) -> str | None:
+    if self.count == 0:
+        return None
+    item = self.slots[self.head]
+    self.slots[self.head] = None  # do not keep the item alive
+    self.head = self.at(1)
+    self.count -= 1
+    return item
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn push_back(&mut self, item: char) {
+    if self.count == self.slots.len() {
+        self.grow();
+    }
+    let slot = self.at(self.count);
+    self.slots[slot] = Some(item);
+    self.count += 1;
+}
+
+fn pop_front(&mut self) -> Option<char> {
+    let item = self.slots[self.head].take()?;
+    self.head = self.at(1);
+    self.count -= 1;
+    Some(item)
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func (d *Deque) PushBack(item string) {
+	if d.count == len(d.slots) {
+		d.grow()
+	}
+	d.slots[d.at(d.count)] = item
+	d.count++
+}
+
+func (d *Deque) PopFront() (item string, ok bool) {
+	if d.count == 0 {
+		return "", false
+	}
+	item = d.slots[d.head]
+	d.slots[d.head] = "" // do not keep the item alive
+	d.head = d.at(1)
+	d.count--
+	return item, true
+}
+```
+
+</div>
+</div>
+
+Clear the slot when an item leaves. Otherwise the block still refers to it, and in a language with a garbage collector it cannot be freed. In Rust, `take()` does both at once.
+
+### Build 3: Grow
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def grow(self) -> None:
+    bigger: list[str | None] = [None] * (2 * len(self.slots))
+    for i in range(self.count):
+        bigger[i] = self.slots[self.at(i)]  # in queue order, so it unrolls
+    self.slots, self.head = bigger, 0
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn grow(&mut self) {
+    let mut bigger = vec![None; 2 * self.slots.len()];
+    for i in 0..self.count {
+        let slot = self.at(i); // in queue order, so it unrolls
+        bigger[i] = self.slots[slot].take();
+    }
+    self.slots = bigger;
+    self.head = 0;
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func (d *Deque) grow() {
+	bigger := make([]string, 2*len(d.slots))
+	for i := range d.count {
+		bigger[i] = d.slots[d.at(i)] // in queue order, so it unrolls
+	}
+	d.slots, d.head = bigger, 0
+}
+```
+
+</div>
+</div>
+
+### Build 4: The other two ends
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def push_front(self, item: str) -> None:
+    if self.count == len(self.slots):
+        self.grow()
+    self.head = self.at(-1)  # one step back, round the corner if need be
+    self.slots[self.head] = item
+    self.count += 1
+
+def pop_back(self) -> str | None:
+    if self.count == 0:
+        return None
+    self.count -= 1
+    slot = self.at(self.count)
+    item, self.slots[slot] = self.slots[slot], None
+    return item
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn push_front(&mut self, item: char) {
+    if self.count == self.slots.len() {
+        self.grow();
+    }
+    self.head = self.at(self.slots.len() - 1); // one step back, round the corner
+    self.slots[self.head] = Some(item);
+    self.count += 1;
+}
+
+fn pop_back(&mut self) -> Option<char> {
+    self.count = self.count.checked_sub(1)?;
+    let slot = self.at(self.count);
+    self.slots[slot].take()
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func (d *Deque) PushFront(item string) {
+	if d.count == len(d.slots) {
+		d.grow()
+	}
+	d.head = d.at(len(d.slots) - 1) // one step back, round the corner if need be
+	d.slots[d.head] = item
+	d.count++
+}
+
+func (d *Deque) PopBack() (item string, ok bool) {
+	if d.count == 0 {
+		return "", false
+	}
+	d.count--
+	slot := d.at(d.count)
+	item, d.slots[slot] = d.slots[slot], ""
+	return item, true
+}
+```
+
+</div>
+</div>
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+q = Deque()
+for item in "abc":
+    q.push_back(item)
+q.show("push a b c")
+q.pop_front()
+q.pop_front()
+q.show("pop, pop")
+for item in "def":
+    q.push_back(item)
+q.show("push d e f")
+q.push_back("g")
+q.show("push g")
+q.push_front("X")
+q.show("push front X")
+q.pop_back()
+q.show("pop back")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let mut q = Deque::new(4);
+"abc".chars().for_each(|item| q.push_back(item));
+q.show("push a b c");
+q.pop_front();
+q.pop_front();
+q.show("pop, pop");
+"def".chars().for_each(|item| q.push_back(item));
+q.show("push d e f");
+q.push_back('g');
+q.show("push g");
+q.push_front('X');
+q.show("push front X");
+q.pop_back();
+q.show("pop back");
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+q := NewDeque(4)
+for _, item := range []string{"a", "b", "c"} {
+	q.PushBack(item)
+}
+q.Show("push a b c")
+q.PopFront()
+q.PopFront()
+q.Show("pop, pop")
+for _, item := range []string{"d", "e", "f"} {
+	q.PushBack(item)
+}
+q.Show("push d e f")
+q.PushBack("g")
+q.Show("push g")
+q.PushFront("X")
+q.Show("push front X")
+q.PopBack()
+q.Show("pop back")
+```
+
+</div>
+</div>
+
+The left side shows the raw block and the right side the queue it means:
+
+```text
+push a b c   [a b c .]  head 0  queue: a b c
+pop, pop     [. . c .]  head 2  queue: c
+push d e f   [e f c d]  head 2  queue: c d e f
+push g       [c d e f g . . .]  head 0  queue: c d e f g
+push front X [c d e f g . . X]  head 7  queue: X c d e f g
+pop back     [c d e f . . . X]  head 7  queue: X c d e f
+```
+
+Compare the third line with Step 2, and the fourth with Step 5.
+
+**Break it on purpose.**
+
+**Break 1: copy the block as it is.** In `grow`, copy `self.slots[i]` in place of `self.slots[self.at(i)]`, and forget that `head` was not 0.
+
+```text
+push d e f   [e f c d]  head 2  queue: c d e f
+push g       [e f c d g . . .]  head 0  queue: e f c d g
+```
+
+The queue was c, d, e, f, and now e comes out first. Nothing was lost and nothing crashed. The orders are simply cooked in the wrong order, and only if the ring had wrapped before it grew. **A queue that is only ever tested from empty will pass.**
+
+**Break 2: forget to wrap.** Return `self.head + i` from `at`.
+
+```text
+IndexError: list assignment index out of range
+```
+
+The good kind of bug: it stops the program the first time it matters.
+
+**Break 3: skip the full check.** Delete the two lines at the top of `push_back`.
+
+```text
+push d e f   [e f c d]  head 2  queue: c d e f
+push g       [e f g d]  head 2  queue: g d e f g
+push front X [e X g d]  head 1  queue: X g d e X g
+```
+
+The g lands on top of the c, and `count` says 5 in a block of 4. The queue now reads g twice. If you *want* to overwrite, you must move `head` along as well.
 
 ## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from __future__ import annotations
+
+
+class Deque:
+    def __init__(self, capacity: int = 4) -> None:
+        self.slots: list[str | None] = [None] * capacity
+        self.head = 0  # index of the oldest item
+        self.count = 0
+
+    def at(self, i: int) -> int:
+        """The slot of the item that is `i` places behind the front."""
+        return (self.head + i) % len(self.slots)
+
+    def push_back(self, item: str) -> None:
+        if self.count == len(self.slots):
+            self.grow()
+        self.slots[self.at(self.count)] = item
+        self.count += 1
+
+    def pop_front(self) -> str | None:
+        if self.count == 0:
+            return None
+        item = self.slots[self.head]
+        self.slots[self.head] = None  # do not keep the item alive
+        self.head = self.at(1)
+        self.count -= 1
+        return item
+
+    def grow(self) -> None:
+        bigger: list[str | None] = [None] * (2 * len(self.slots))
+        for i in range(self.count):
+            bigger[i] = self.slots[self.at(i)]  # in queue order, so it unrolls
+        self.slots, self.head = bigger, 0
+
+    def push_front(self, item: str) -> None:
+        if self.count == len(self.slots):
+            self.grow()
+        self.head = self.at(-1)  # one step back, round the corner if need be
+        self.slots[self.head] = item
+        self.count += 1
+
+    def pop_back(self) -> str | None:
+        if self.count == 0:
+            return None
+        self.count -= 1
+        slot = self.at(self.count)
+        item, self.slots[slot] = self.slots[slot], None
+        return item
+
+    def show(self, label: str) -> None:
+        slots = " ".join(s or "." for s in self.slots)
+        order = " ".join(self.slots[self.at(i)] or "?" for i in range(self.count))
+        print(f"{label:<12} [{slots}]  head {self.head}  queue: {order}")
+
+
+if __name__ == "__main__":
+    q = Deque()
+    for item in "abc":
+        q.push_back(item)
+    q.show("push a b c")
+    q.pop_front()
+    q.pop_front()
+    q.show("pop, pop")
+    for item in "def":
+        q.push_back(item)
+    q.show("push d e f")
+    q.push_back("g")
+    q.show("push g")
+    q.push_front("X")
+    q.show("push front X")
+    q.pop_back()
+    q.show("pop back")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+struct Deque {
+    slots: Vec<Option<char>>,
+    head: usize, // index of the oldest item
+    count: usize,
+}
+
+impl Deque {
+    fn new(capacity: usize) -> Self {
+        Deque {
+            slots: vec![None; capacity],
+            head: 0,
+            count: 0,
+        }
+    }
+
+    /// The slot of the item that is `i` places behind the front.
+    fn at(&self, i: usize) -> usize {
+        (self.head + i) % self.slots.len()
+    }
+
+    fn push_back(&mut self, item: char) {
+        if self.count == self.slots.len() {
+            self.grow();
+        }
+        let slot = self.at(self.count);
+        self.slots[slot] = Some(item);
+        self.count += 1;
+    }
+
+    fn pop_front(&mut self) -> Option<char> {
+        let item = self.slots[self.head].take()?;
+        self.head = self.at(1);
+        self.count -= 1;
+        Some(item)
+    }
+
+    fn grow(&mut self) {
+        let mut bigger = vec![None; 2 * self.slots.len()];
+        for i in 0..self.count {
+            let slot = self.at(i); // in queue order, so it unrolls
+            bigger[i] = self.slots[slot].take();
+        }
+        self.slots = bigger;
+        self.head = 0;
+    }
+
+    fn push_front(&mut self, item: char) {
+        if self.count == self.slots.len() {
+            self.grow();
+        }
+        self.head = self.at(self.slots.len() - 1); // one step back, round the corner
+        self.slots[self.head] = Some(item);
+        self.count += 1;
+    }
+
+    fn pop_back(&mut self) -> Option<char> {
+        self.count = self.count.checked_sub(1)?;
+        let slot = self.at(self.count);
+        self.slots[slot].take()
+    }
+
+    fn show(&self, label: &str) {
+        let text = |slot: &Option<char>| slot.unwrap_or('.').to_string();
+        let slots: Vec<_> = self.slots.iter().map(text).collect();
+        let order: Vec<_> = (0..self.count)
+            .map(|i| text(&self.slots[self.at(i)]))
+            .collect();
+        let (slots, order) = (slots.join(" "), order.join(" "));
+        println!("{label:<12} [{slots}]  head {}  queue: {order}", self.head);
+    }
+}
+
+fn main() {
+    let mut q = Deque::new(4);
+    "abc".chars().for_each(|item| q.push_back(item));
+    q.show("push a b c");
+    q.pop_front();
+    q.pop_front();
+    q.show("pop, pop");
+    "def".chars().for_each(|item| q.push_back(item));
+    q.show("push d e f");
+    q.push_back('g');
+    q.show("push g");
+    q.push_front('X');
+    q.show("push front X");
+    q.pop_back();
+    q.show("pop back");
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+type Deque struct {
+	slots []string
+	head  int // index of the oldest item
+	count int
+}
+
+func NewDeque(capacity int) *Deque {
+	return &Deque{slots: make([]string, capacity)}
+}
+
+// at is the slot of the item that is i places behind the front.
+func (d *Deque) at(i int) int {
+	return (d.head + i) % len(d.slots)
+}
+
+
+func (d *Deque) PushBack(item string) {
+	if d.count == len(d.slots) {
+		d.grow()
+	}
+	d.slots[d.at(d.count)] = item
+	d.count++
+}
+
+func (d *Deque) PopFront() (item string, ok bool) {
+	if d.count == 0 {
+		return "", false
+	}
+	item = d.slots[d.head]
+	d.slots[d.head] = "" // do not keep the item alive
+	d.head = d.at(1)
+	d.count--
+	return item, true
+}
+
+
+func (d *Deque) grow() {
+	bigger := make([]string, 2*len(d.slots))
+	for i := range d.count {
+		bigger[i] = d.slots[d.at(i)] // in queue order, so it unrolls
+	}
+	d.slots, d.head = bigger, 0
+}
+
+
+func (d *Deque) PushFront(item string) {
+	if d.count == len(d.slots) {
+		d.grow()
+	}
+	d.head = d.at(len(d.slots) - 1) // one step back, round the corner if need be
+	d.slots[d.head] = item
+	d.count++
+}
+
+func (d *Deque) PopBack() (item string, ok bool) {
+	if d.count == 0 {
+		return "", false
+	}
+	d.count--
+	slot := d.at(d.count)
+	item, d.slots[slot] = d.slots[slot], ""
+	return item, true
+}
+
+
+func (d *Deque) Show(label string) {
+	slots, order := make([]string, len(d.slots)), []string{}
+	for i, s := range d.slots {
+		slots[i] = s
+		if s == "" {
+			slots[i] = "."
+		}
+	}
+	for i := range d.count {
+		order = append(order, d.slots[d.at(i)])
+	}
+	fmt.Printf("%-12s [%s]  head %d  queue: %s\n",
+		label, strings.Join(slots, " "), d.head, strings.Join(order, " "))
+}
+
+func main() {
+	q := NewDeque(4)
+	for _, item := range []string{"a", "b", "c"} {
+		q.PushBack(item)
+	}
+	q.Show("push a b c")
+	q.PopFront()
+	q.PopFront()
+	q.Show("pop, pop")
+	for _, item := range []string{"d", "e", "f"} {
+		q.PushBack(item)
+	}
+	q.Show("push d e f")
+	q.PushBack("g")
+	q.Show("push g")
+	q.PushFront("X")
+	q.Show("push front X")
+	q.PopBack()
+	q.Show("pop back")
+}
+```
+
+</div>
+</div>
+
+## In your standard library
+
+| | Python `collections.deque` | Rust `VecDeque` | Go |
+| --- | --- | --- | --- |
+| Inside | A linked list of blocks of 64 | A growing ring, as on this page | No deque in the library |
+| Back | `append`, `pop` | `push_back`, `pop_back` | A slice and `append`, or your own ring |
+| Front | `appendleft`, `popleft` | `push_front`, `pop_front` | |
+| Item `i` | Slow in the middle | `O(1)` | |
+| Fixed size | `deque(maxlen=n)` drops from the far end | Check `len()` yourself | A buffered channel: `make(chan T, n)` waits |
+
+Things to know:
+
+- Python's `deque` is not a ring. Reading the middle of a million-item deque took 18 µs, against 0.04 µs at the end. If you need to index, use a list or write a ring.
+- Rust's `VecDeque` is one block that may be in two pieces. `as_slices()` gives you both, and `make_contiguous()` straightens it.
+- A Go channel is a ring buffer with a lock. It is the right tool *between* goroutines. Inside a single one, a slice with a head index is much faster.
+- To pass work between threads, use `queue.Queue` in Python and `std::sync::mpsc` in Rust. They add the waiting.
+
+## Put it to work
+
+### The last lines of an endless log
+
+*Print the last three lines of a file that is too large for memory.*
+
+You cannot know that a line is among the last three until you have read everything after it. So keep three, and let each new line push out the oldest. This is the *overwrite* policy.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -78,57 +824,16 @@ Memory is exactly `N` slots, decided up front, which is a feature when you need 
 from collections import deque
 
 
-class RingBuffer:
-    """Fixed-capacity FIFO. overwrite=True drops the oldest item when full."""
-
-    def __init__(self, capacity, overwrite=False):
-        if capacity <= 0:
-            raise ValueError("capacity must be positive")
-        self.buf = [None] * capacity
-        self.head = 0
-        self.count = 0
-        self.overwrite = overwrite
-
-    def __len__(self):
-        return self.count
-
-    def push(self, item):
-        cap = len(self.buf)
-        if self.count == cap:
-            if not self.overwrite:
-                return False
-            self.buf[self.head] = item  # oldest slot is the next write slot
-            self.head = (self.head + 1) % cap
-            return True
-        self.buf[(self.head + self.count) % cap] = item
-        self.count += 1
-        return True
-
-    def pop(self):
-        if self.count == 0:
-            raise IndexError("pop from empty ring buffer")
-        item = self.buf[self.head]
-        self.buf[self.head] = None  # let the garbage collector reclaim it
-        self.head = (self.head + 1) % len(self.buf)
-        self.count -= 1
-        return item
-
-    def __iter__(self):
-        for i in range(self.count):
-            yield self.buf[(self.head + i) % len(self.buf)]
+def last_lines(lines, n: int) -> list[str]:
+    recent = deque(maxlen=n)  # full means: drop the oldest
+    for line in lines:
+        recent.append(line)
+    return list(recent)
 
 
 if __name__ == "__main__":
-    rb = RingBuffer(4, overwrite=True)
-    for x in range(1, 7):
-        rb.push(x)
-    print(list(rb))  # [3, 4, 5, 6]: 1 and 2 were overwritten
-
-    # The standard library version: deque with maxlen overwrites the oldest.
-    recent = deque(maxlen=3)
-    for line in ["boot", "ok", "warn", "error"]:
-        recent.append(line)
-    print(list(recent))  # ['ok', 'warn', 'error']
+    log = (f"line {i}" for i in range(1, 1_000_001))  # never all in memory
+    print(*last_lines(log, 3), sep="\n")
 ```
 
 </div>
@@ -137,59 +842,149 @@ if __name__ == "__main__":
 ```rust
 use std::collections::VecDeque;
 
-/// Fixed-capacity FIFO backed by a boxed slice.
-struct RingBuffer<T> {
-    buf: Box<[Option<T>]>,
-    head: usize,
-    count: usize,
+fn last_lines(lines: impl Iterator<Item = String>, n: usize) -> VecDeque<String> {
+    let mut recent = VecDeque::with_capacity(n);
+    for line in lines {
+        if recent.len() == n {
+            recent.pop_front(); // full means: drop the oldest
+        }
+        recent.push_back(line);
+    }
+    recent
 }
 
-impl<T> RingBuffer<T> {
-    fn new(capacity: usize) -> Self {
-        assert!(capacity > 0);
-        RingBuffer { buf: (0..capacity).map(|_| None).collect(), head: 0, count: 0 }
+fn main() {
+    let log = (1..=1_000_000).map(|i| format!("line {i}")); // never all in memory
+    for line in last_lines(log, 3) {
+        println!("{line}");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"iter"
+)
+
+func lastLines(lines iter.Seq[string], n int) []string {
+	ring := make([]string, 0, n)
+	oldest := 0
+	for line := range lines {
+		if len(ring) < n {
+			ring = append(ring, line)
+			continue
+		}
+		ring[oldest] = line // full means: overwrite the oldest
+		oldest = (oldest + 1) % n
+	}
+	return append(ring[oldest:len(ring):len(ring)], ring[:oldest]...) // unroll
+}
+
+func main() {
+	log := func(yield func(string) bool) { // never all in memory
+		for i := 1; i <= 1_000_000 && yield(fmt.Sprintf("line %d", i)); i++ {
+		}
+	}
+	for _, line := range lastLines(log, 3) {
+		fmt.Println(line)
+	}
+}
+```
+
+</div>
+</div>
+
+```text
+line 999998
+line 999999
+line 1000000
+```
+
+The Go version is the bare ring: when it is full, the oldest slot is exactly where the newest line goes. An aircraft's flight recorder works on the same principle.
+
+### A rate limiter
+
+*Allow each customer at most 3 requests in any 10 seconds.*
+
+Remember when the accepted requests happened. When a new one arrives, throw away every time that is more than 10 seconds old, then count what is left. The oldest time is always at the front, so throwing away stops at the first one that is still recent.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import deque
+
+
+class RateLimiter:
+    """At most `most` requests in any stretch of `window` seconds."""
+
+    def __init__(self, most: int, window: int) -> None:
+        self.most, self.window = most, window
+        self.times: deque[int] = deque()  # accepted requests, oldest first
+
+    def allow(self, now: int) -> bool:
+        while self.times and self.times[0] <= now - self.window:
+            self.times.popleft()  # too old to count any more
+        if len(self.times) == self.most:
+            return False
+        self.times.append(now)
+        return True
+
+
+if __name__ == "__main__":
+    limiter = RateLimiter(most=3, window=10)
+    for now in [0, 2, 3, 5, 9, 10, 11, 12]:
+        print(f"t={now:<3}", "ok" if limiter.allow(now) else "refused")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::VecDeque;
+
+/// At most `most` requests in any stretch of `window` seconds.
+struct RateLimiter {
+    most: usize,
+    window: i64,
+    times: VecDeque<i64>, // accepted requests, oldest first
+}
+
+impl RateLimiter {
+    fn new(most: usize, window: i64) -> Self {
+        RateLimiter {
+            most,
+            window,
+            times: VecDeque::with_capacity(most),
+        }
     }
 
-    /// Returns the item back if the buffer is full.
-    fn push(&mut self, item: T) -> Result<(), T> {
-        if self.count == self.buf.len() {
-            return Err(item);
+    fn allow(&mut self, now: i64) -> bool {
+        while self.times.front().is_some_and(|&t| t <= now - self.window) {
+            self.times.pop_front(); // too old to count any more
         }
-        let i = (self.head + self.count) % self.buf.len();
-        self.buf[i] = Some(item);
-        self.count += 1;
-        Ok(())
-    }
-
-    fn pop(&mut self) -> Option<T> {
-        if self.count == 0 {
-            return None;
+        if self.times.len() == self.most {
+            return false;
         }
-        let item = self.buf[self.head].take();
-        self.head = (self.head + 1) % self.buf.len();
-        self.count -= 1;
-        item
+        self.times.push_back(now);
+        true
     }
 }
 
 fn main() {
-    let mut rb = RingBuffer::new(3);
-    for x in 1..=4 {
-        if let Err(rejected) = rb.push(x) {
-            println!("full, rejected {rejected}");
-        }
+    let mut limiter = RateLimiter::new(3, 10);
+    for now in [0, 2, 3, 5, 9, 10, 11, 12] {
+        println!(
+            "t={now:<3} {}",
+            if limiter.allow(now) { "ok" } else { "refused" }
+        );
     }
-    println!("{:?} {:?}", rb.pop(), rb.pop()); // Some(1) Some(2)
-    rb.push(5).unwrap();
-    rb.push(6).unwrap(); // wraps around to the start of the array
-    let rest: Vec<_> = std::iter::from_fn(|| rb.pop()).collect();
-    println!("{:?}", rest); // [3, 5, 6]
-
-    // The standard library growable version.
-    let mut dq: VecDeque<i32> = VecDeque::with_capacity(4);
-    dq.push_back(1);
-    dq.push_front(0);
-    println!("{:?}", dq); // [0, 1]
 }
 ```
 
@@ -201,137 +996,150 @@ package main
 
 import "fmt"
 
-// RingBuffer is a fixed-capacity FIFO. It is not safe for concurrent use;
-// for a goroutine-to-goroutine queue, a buffered channel is the idiomatic choice.
-type RingBuffer[T any] struct {
-	buf   []T
-	head  int
-	count int
+// RateLimiter allows len(times) requests in any stretch of window seconds.
+type RateLimiter struct {
+	window      int
+	times       []int // a ring of accepted requests
+	head, count int
 }
 
-func NewRingBuffer[T any](capacity int) *RingBuffer[T] {
-	return &RingBuffer[T]{buf: make([]T, capacity)}
+func NewRateLimiter(most, window int) *RateLimiter {
+	return &RateLimiter{window: window, times: make([]int, most)}
 }
 
-func (r *RingBuffer[T]) Push(x T) bool {
-	if r.count == len(r.buf) {
+func (r *RateLimiter) Allow(now int) bool {
+	for r.count > 0 && r.times[r.head] <= now-r.window {
+		r.head = (r.head + 1) % len(r.times) // too old to count any more
+		r.count--
+	}
+	if r.count == len(r.times) {
 		return false
 	}
-	r.buf[(r.head+r.count)%len(r.buf)] = x
+	r.times[(r.head+r.count)%len(r.times)] = now
 	r.count++
 	return true
 }
 
-func (r *RingBuffer[T]) Pop() (T, bool) {
-	var zero T
-	if r.count == 0 {
-		return zero, false
-	}
-	x := r.buf[r.head]
-	r.buf[r.head] = zero // drop the reference
-	r.head = (r.head + 1) % len(r.buf)
-	r.count--
-	return x, true
-}
-
 func main() {
-	r := NewRingBuffer[string](3)
-	for _, s := range []string{"a", "b", "c", "d"} {
-		if !r.Push(s) {
-			fmt.Println("full, rejected", s)
+	limiter := NewRateLimiter(3, 10)
+	for _, now := range []int{0, 2, 3, 5, 9, 10, 11, 12} {
+		answer := "refused"
+		if limiter.Allow(now) {
+			answer = "ok"
 		}
+		fmt.Printf("t=%-3d %s\n", now, answer)
 	}
-	x, _ := r.Pop()
-	fmt.Println("popped", x) // a
-	r.Push("d")              // lands in slot 0
-	for r.count > 0 {
-		v, _ := r.Pop()
-		fmt.Print(v, " ") // b c d
-	}
-	fmt.Println()
-
-	// A buffered channel is a ring buffer with locking built in.
-	ch := make(chan int, 2)
-	ch <- 1
-	ch <- 2
-	fmt.Println(<-ch, <-ch) // 1 2
 }
 ```
 
 </div>
 </div>
 
-### Mistakes that bite
+```text
+t=0   ok
+t=2   ok
+t=3   ok
+t=5   refused
+t=9   refused
+t=10  ok
+t=11  refused
+t=12  ok
+```
 
-- **Confusing empty with full.** If you track only two indexes, both states look like `head == tail`. Keep a count or sacrifice a slot.
-- **Negative modulo.** Stepping backwards with `(i - 1) % N` gives `-1` in C, Go, Rust and Java when `i` is 0. Use `(i - 1 + N) % N`.
-- **Holding references in freed slots.** In garbage-collected languages, a popped slot still points at the old object until overwritten. Clear it, as the examples do, or large objects stay alive.
-- **Sharing between threads without care.** A single-producer, single-consumer ring can be lock-free with atomic indexes and the right memory ordering. Anything more needs a lock or a purpose-built queue.
+At t = 10 the request from t = 0 is no longer counted, so there is room again. Each time enters once and leaves once, so the cost per request is `O(1)` on average, however long the window is.
+
+The Go version never needs more than 3 slots, so it uses a fixed ring. **When the queue has a natural limit, a ring is all you need.** This pattern, a queue of recent things trimmed from the front, returns in [Sliding Window](/algorithms/lists/sliding-window/).
 
 ## Where it is used
 
-- **Network cards and drivers.** NICs and the Linux kernel exchange packets through descriptor rings. io_uring, the modern Linux I/O interface, is literally a pair of ring buffers shared between the application and the kernel.
-- **Audio and video.** Sound drivers keep a ring of samples; the hardware reads from one side while software writes the other, and a small fixed latency is the result.
-- **Logging and tracing.** Flight-recorder style logs (`dmesg`, Java Flight Recorder, eBPF perf buffers) keep the last N events and overwrite older ones.
-- **Language runtimes.** Go's buffered channels, Rust's `VecDeque` and Java's `ArrayDeque` are all circular arrays under the hood.
-- **High-throughput messaging.** The LMAX Disruptor, used in trading systems, passes millions of messages per second between threads through a pre-allocated ring.
-- **Streaming algorithms.** A moving average over the last `k` readings is a ring of size `k`; see [sliding window]({{ '/algorithms/lists/sliding-window/' | relative_url }}).
+- **Between hardware and software.** A network card and its driver share a ring of packet slots. So do a sound card and the program feeding it. Neither side can wait for memory to be allocated.
+- **Between two threads.** With one writer and one reader, only the writer changes the write index and only the reader changes the read index. With a little care about memory ordering, no lock is needed. Linux's `io_uring` passes requests between a program and the kernel through two rings.
+- **Breadth-first search.** [BFS](/algorithms/graph/traversals-bfs-dfs/) is a queue of places to visit next.
+- **Printers, job workers, keyboards.** Anywhere that things arrive faster than they are handled for a moment, and must keep their order.
+- **Kernel logs.** `dmesg` shows a ring: the newest messages push out the oldest.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- A FIFO queue with a known maximum size.
-- You need "the last N things" and older data can be dropped.
-- Allocation during operation is forbidden or expensive (embedded, real-time, kernel code).
-- One producer and one consumer pass data at high speed.
+- First in, first out.
+- Something fast hands work to something slow, and the order matters.
+- You want the latest `n` of anything.
+- You add and remove at both ends.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The number of items is unbounded and nothing may be dropped. Use a growable deque.
-- You need priority order rather than arrival order. Use a [heap]({{ '/data-structures/trees/heaps/' | relative_url }}).
-- You need to insert or remove in the middle.
+- Some items are more urgent than others. That is a [heap](/data-structures/trees/heaps/).
+- Items leave from the middle. That is a [doubly linked list](/data-structures/lists/linked-list/doubly/).
+- You only use one end. A plain array is a [stack](/data-structures/lists/stack/) already.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Fixed capacity.** You must pick `N` up front. Too small and you drop or block; too large and you waste memory.
-- **Wrap-around complicates bulk reads.** The stored items may be split into two pieces (end of the array, then the start), so copying them out takes two copies.
-- **Overwrite mode loses data silently** unless you count drops. Expose a counter so someone notices.
-- **Concurrency is subtle.** Lock-free versions rely on careful memory ordering and are easy to get wrong.
+- **The items are not in one straight run.** A function that wants a plain array needs a copy, or two calls.
+- **A fixed size must be chosen.** Too small and you refuse work. Too large and it wastes memory, and hides overload.
+- **A growing one pauses now and then** to copy everything, which matters in a sound driver and almost nowhere else.
+- **A burst sets the size.** Most implementations never give memory back on their own after a busy hour.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| A queue that can grow | `VecDeque`, `ArrayDeque`, `collections.deque` | Grow on demand while keeping `O(1)` work at both ends. |
-| A queue between goroutines or threads | Go channels, `crossbeam` channels, `queue.Queue` | Correct blocking and wake-up built in. |
-| Items processed by priority | [Heap][heaps] | Hands out the most urgent item, not the oldest. |
-| Frequent removal from the middle | [Doubly linked list][doubly] | `O(1)` unlink given a node. |
-| Durable, replayable streams | A log such as Kafka | The same append-and-read-forward idea, but on disk and shared. |
+| Last in, first out | [Stack](/data-structures/lists/stack/) | A dynamic array, used at one end. |
+| The most urgent first | [Heap](/data-structures/trees/heaps/) | Order by priority, not by arrival. |
+| Items cancelled while waiting | [Doubly linked list](/data-structures/lists/linked-list/doubly/) and a hash map | Leave from the middle in `O(1)`. |
+| The queue must survive a crash, or cross machines | A log on disk, or a message broker | Memory is lost when the power goes. |
 
 ## Check yourself
 
 <details class="check">
-<summary>Capacity 8, head is 6, count is 4. Which indexes hold data, and where does the next push go?</summary>
-<p>Indexes 6, 7, 0 and 1. The next push goes to (6 + 4) mod 8 = 2.</p>
+<summary>A ring has 8 slots, <code>head</code> is 6, and it holds 5 items. Which slots are in use, and where does the next push go?</summary>
+<p>Slots 6, 7, 0, 1 and 2. The next push goes to (6 + 5) % 8 = 3.</p>
 </details>
 
 <details class="check">
-<summary>Why does a power-of-two capacity help?</summary>
-<p>For <code>N</code> = 2<sup>k</sup>, <code>i % N</code> equals <code>i &amp; (N - 1)</code>, a single fast bitwise instruction instead of a division.</p>
+<summary>Someone keeps only <code>head</code> and <code>tail</code>, and says the queue is empty when they are equal. How many items fit in 8 slots?</summary>
+<p>Seven. If they allowed the eighth, <code>tail</code> would catch up with <code>head</code> and the full queue would look empty. Giving up one slot is a perfectly good solution.</p>
 </details>
 
 <details class="check">
-<summary>You need the last 10,000 log lines for a crash report. Reject or overwrite?</summary>
-<p>Overwrite. The newest lines are the ones that explain the crash, so dropping the oldest is exactly right.</p>
+<summary>Why does <code>grow</code> set <code>head</code> to 0?</summary>
+<p>Because it copied the items in queue order to the start of the new block. The oldest item is now in slot 0.</p>
 </details>
 
-[heaps]: <{{ '/data-structures/trees/heaps/' | relative_url }}>
-[doubly]: <{{ '/data-structures/lists/linked-list/doubly/' | relative_url }}>
+<details class="check">
+<summary>A thermostat keeps the last 60 temperature readings. Which policy for "full", and which for a queue of payments?</summary>
+<p>Overwrite the oldest for the readings, because an old one has no value. For payments, refuse or wait. Losing one silently is the worst outcome.</p>
+</details>
+
+<details class="check">
+<summary>Why is a queue drained with <code>a.pop(0)</code> quadratic?</summary>
+<p>Each pop moves all the remaining items by one place. That is <code>n</code> − 1, then <code>n</code> − 2, and so on, which adds up to about <code>n²/2</code> moves.</p>
+</details>
+
+## Practice
+
+1. **Moving average.** Return the average of the last `k` readings after each new one, in `O(1)`.
+2. **Queue from two stacks.** Build a queue that uses only two stacks. What does each operation cost on average?
+3. **Rotate.** Rotate an array of `n` items by `k` places. How would a ring do it in `O(1)`?
+4. **Round robin.** Processes need given amounts of time. Each runs for at most 10 ms, then goes to the back of the queue. In what order do they finish?
+5. **Power of two.** Change the program to round capacities up to a power of two, and replace `%` with `&`.
+6. **Overwriting log.** Many threads write to one ring, and one reader falls behind. How can the reader find out that it missed something?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Keep a running sum. The reading you are about to overwrite is the one to subtract.</p>
+<p><strong>2.</strong> Push onto the first. To pop, take from the second, and when that is empty, pour the whole first one into it, which reverses the order. Each item is moved once, so the average is <code>O(1)</code>.</p>
+<p><strong>3.</strong> If the ring is exactly full, rotating is only changing <code>head</code>.</p>
+<p><strong>4.</strong> A deque of (name, time left). Pop the front, subtract, and push back if any time is left.</p>
+<p><strong>5.</strong> <code>x &amp; (capacity − 1)</code>. It also makes the step backwards safe in every language.</p>
+<p><strong>6.</strong> Give every message a number that only ever grows, and store it in the slot. If the reader expects number 500 and finds 1,524 there, it has missed 1,024.</p>
+</details>
