@@ -1628,12 +1628,14 @@ So there are three ways, and this is the order in which to try them:
 
 ## Practice
 
-1. **By hand.** Build the tree for (1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2).
-2. **All within 10 metres.** Return every point within a given distance.
-3. **Count only.** How many points are in a rectangle? Can you do it without visiting each of them?
-4. **Name of a colour.** Given 20 colours with names, find the best name for any red, green and blue.
-5. **Nearest pair.** Which two of 10,000 points are closest to each other?
-6. **New points.** Keep a tree and a short extra list. When do you rebuild?
+The expected results are in brackets. “The points of this page” are the 11 from the complete program.
+
+1. **By hand.** Build the tree for (1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2). (On top is (4, 1). Below it on the left is (3, 7), with (2, 3) and (1, 9) under it. On the right is (5, 4), with (7, 2) and (6, 8).)
+2. **All within reach.** Return every point within a given distance. (Of the points of this page, (40, 65) and (65, 45) are at most 20 away from (55, 52). With 25, (70, 70) joins them.)
+3. **Count only.** How many points are in a rectangle? Can you do it without visiting each of them? (Of the points of this page, 6 lie between (10, 40) and (65, 90). With 10,000 points and half of them inside, you should look at only a few hundred nodes.)
+4. **Name of a colour.** Given some colours with names, find the best name for any red, green and blue. (With black 0 0 0, white 255 255 255, red 255 0 0, green 0 128 0, blue 0 0 255, orange 255 165 0 and grey 128 128 128: the colour 240 150 30 is orange, and 100 110 140 is grey.)
+5. **Nearest pair.** Which two of 10,000 points are closest to each other? (For the points of this page, it is (15, 55) and (30, 40). Compare with two loops on 500 random points, too.)
+6. **New points.** Keep a tree and a short extra list. When do you rebuild? (Add 2,000 points one at a time. After each one, the nearest to a random place must be the same as with a loop over all. If you rebuild after 100 new ones, that makes 20 trees.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1643,4 +1645,137 @@ So there are three ways, and this is the order in which to try them:
 <p><strong>4.</strong> Three coordinates. With only 20 colours, a loop is just as good.</p>
 <p><strong>5.</strong> For each point, look for the nearest one other than itself.</p>
 <p><strong>6.</strong> When the list is so long that going through it costs as much as the tree. With 100,000 points, that is after some hundreds.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def nearby(node: Node | None, middle: Point, reach: int) -> list[Point]:  # 2.
+    if node is None:
+        return []
+    found = [node.point] if squared(node.point, middle) <= reach**2 else []
+    beyond = middle[node.axis] - node.point[node.axis]
+    if beyond <= reach:  # the circle reaches over to the smaller ones
+        found += nearby(node.less, middle, reach)
+    if beyond >= -reach:
+        found += nearby(node.more, middle, reach)
+    return found
+
+
+# 3. each node knows its number of points, and the box around them
+class Counted:
+    visited = 0
+
+    def __init__(self, node: Node) -> None:
+        self.point = node.point
+        self.kids = [Counted(kid) for kid in (node.less, node.more) if kid]
+        self.count = 1 + sum(kid.count for kid in self.kids)
+        lows = [self.point] + [kid.low for kid in self.kids]
+        highs = [self.point] + [kid.high for kid in self.kids]
+        self.low = tuple(map(min, zip(*lows)))  # the smallest x, the smallest y
+        self.high = tuple(map(max, zip(*highs)))
+
+    def inside(self, low: Point, high: Point) -> int:
+        Counted.visited += 1
+        axes = list(zip(self.low, self.high, low, high))
+        if any(b < first or a > last for a, b, first, last in axes):
+            return 0  # all of them are outside
+        if all(first <= a and b <= last for a, b, first, last in axes):
+            return self.count  # all of them are inside
+        here = all(c <= x <= d for x, c, d in zip(self.point, low, high))
+        return here + sum(kid.inside(low, high) for kid in self.kids)
+
+
+def colour_name(names: dict[Point, str], colour: Point) -> str:  # 4. three axes
+    return names[Search(build(list(names)), colour).best]
+
+
+def closest_pair(points: list[Point]) -> tuple[int, Point, Point]:  # 5.
+    root = build(points)
+    best = (math.inf, None, None)
+
+    def visit(node: Node | None, me: Point) -> None:
+        nonlocal best
+        if node is None:
+            return
+        if node.point is not me:  # not the point itself
+            best = min(best, (squared(node.point, me), me, node.point))
+        beyond = me[node.axis] - node.point[node.axis]
+        near, far = node.less, node.more
+        if beyond >= 0:
+            near, far = far, near
+        visit(near, me)
+        if beyond**2 < best[0]:
+            visit(far, me)
+
+    for point in points:
+        visit(root, point)
+    return best
+
+
+class Growing:  # 6. a tree for the old ones, and a list for the new ones
+    def __init__(self, limit: int) -> None:
+        self.limit, self.trees = limit, 0
+        self.root: Node | None = None
+        self.old: list[Point] = []
+        self.new: list[Point] = []
+
+    def add(self, point: Point) -> None:
+        self.new.append(point)
+        if len(self.new) == self.limit:
+            self.old, self.new = self.old + self.new, []
+            self.root = build(self.old)
+            self.trees += 1
+
+    def nearest(self, target: Point) -> Point:
+        candidates = list(self.new)
+        if self.old:
+            candidates.append(Search(self.root, target).best)
+        return min(candidates, key=lambda point: squared(point, target))
+
+
+def shuffled(count: int, seed: int = 1) -> list[Point]:
+    out = []
+    for _ in range(count):
+        x = seed * 48271 % 2147483647
+        seed = x * 48271 % 2147483647
+        out.append((x % 10_000, seed % 10_000))
+    return out
+
+
+if __name__ == "__main__":
+    print(show(build([(1, 9), (2, 3), (4, 1), (3, 7), (5, 4), (6, 8), (7, 2)])))
+    points = [(30, 40), (70, 70), (50, 20), (10, 80), (80, 30), (20, 15)]
+    points += [(60, 90), (90, 60), (40, 65), (65, 45), (15, 55)]
+    root = build(points)
+    print(nearby(root, (55, 52), 20), nearby(root, (55, 52), 25))
+    print(Counted(root).inside((10, 40), (65, 90)))
+    many = shuffled(10_000)
+    counted, Counted.visited = Counted(build(many)), 0
+    low, high = (0, 0), (7000, 7000)
+    loop = sum(x <= 7000 and y <= 7000 for x, y in many)
+    print(counted.inside(low, high), loop, "visited:", Counted.visited)
+    names = {
+        (0, 0, 0): "black", (255, 255, 255): "white", (255, 0, 0): "red",
+        (0, 128, 0): "green", (0, 0, 255): "blue", (255, 165, 0): "orange",
+        (128, 128, 128): "grey",
+    }
+    print([colour_name(names, c) for c in ((240, 150, 30), (100, 110, 140))])
+    print(closest_pair(points), end=" ")
+    few = many[:500]
+    loops = min(squared(a, b) for i, a in enumerate(few) for b in few[:i])
+    print(closest_pair(few)[0] == loops, closest_pair(many)[0])
+    growing, seen = Growing(100), []
+    for point, target in zip(shuffled(2000, 7), shuffled(2000, 8)):
+        growing.add(point)
+        seen.append(point)
+        found = squared(growing.nearest(target), target)
+        assert found == min(squared(other, target) for other in seen)
+    print("trees:", growing.trees)
+```
+
 </details>

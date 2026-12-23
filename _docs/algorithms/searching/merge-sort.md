@@ -1347,19 +1347,150 @@ In everyday work, call `sort`. You need merging itself more often than you would
 
 ## Practice
 
-1. **Merge into the first.** An array has room for `n + m` values, and the first `n` are filled and sorted. Merge a second sorted array into it, without any extra memory.
-2. **Sort a linked list.**
-3. **What is in both?** Two sorted lists. Give the values that occur in both.
-4. **Merge many.** `k` sorted lists with `n` values together, in `O(n log k)`.
-5. **How many smaller ones come after?** For each value of a list, count the smaller ones to the right of it.
-6. **Without calling itself.** Write merge sort with loops only: first pairs, then fours, then eights.
+The expected results are in brackets.
+
+1. **Two rules at once.** Sort people by city, and inside each city by age, the oldest first. Call `merge_sort` twice, each time with a simple key. (Ana from Rome is 31, Ben from Oslo 25, Cy from Rome 44, Dee from Oslo 52. The order is Dee, Ben, Cy, Ana.)
+2. **Sort a linked list.** (`4 2 5 2 1` becomes `1 2 2 4 5`, and no new node is made)
+3. **What is in both?** Two sorted lists. Give the values that occur in both. (`1 2 2 4 7` and `2 2 2 4 9` have `2 2 4` in common)
+4. **Merge many.** `k` sorted lists with `n` values together, in `O(n log k)`. (`1 4 7`, `2 5`, nothing at all, and `3 6 8 9` give the numbers from 1 to 9)
+5. **How many smaller ones come after?** For each value of a list, count the smaller ones to the right of it. (`5 2 6 1` gives `2 1 1 0`, and `3 3 1` gives `1 1 0`)
+6. **Without calling itself.** Write merge sort with loops only: first pairs, then fours, then eights. (Test it with lists of every length from 0 to 50.)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Begin at the back, with the largest. Then nothing that is still needed is overwritten.</p>
+<p><strong>1.</strong> The second sort does not disturb people with the same city: they stay in the order that they had. So which of the two rules must come first?</p>
 <p><strong>2.</strong> Find the middle with a slow and a fast pointer. Merging only changes arrows, and needs no extra memory at all.</p>
 <p><strong>3.</strong> Compare both fronts. Equal: take it, and both go on. Otherwise only the smaller one goes on.</p>
 <p><strong>4.</strong> A heap with the fronts, or merge them in pairs, as in <code>natural_sort</code>.</p>
 <p><strong>5.</strong> Sort the <em>places</em> 0, 1, 2 and so on by their values, so that you still know whose count to raise. Then look at the moment when a place from the <em>left</em> pile is taken. All those from the right pile that were taken before it are smaller, and stood behind it. So add their number to its count.</p>
 <p><strong>6.</strong> A width that doubles: 1, 2, 4, and so on.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from heapq import heapify, heappop, heapreplace
+
+
+# 1. the finer rule first
+def by_city_and_age(people: list[tuple]) -> list[tuple]:
+    # the oldest first
+    people = merge_sort(people, key=lambda person: -person[2])
+    return merge_sort(people, key=lambda person: person[1])  # and this keeps it
+
+
+class Node:
+    def __init__(self, value: int, next: "Node | None" = None) -> None:
+        self.value, self.next = value, next
+
+
+def sort_nodes(head: Node | None) -> Node | None:  # 2. only the arrows change
+    if head is None or head.next is None:
+        return head
+    slow, fast = head, head.next
+    while fast is not None and fast.next is not None:
+        slow, fast = slow.next, fast.next.next
+    right, slow.next = slow.next, None  # cut in the middle
+    left, right = sort_nodes(head), sort_nodes(right)
+    dummy = end = Node(0)
+    while left is not None and right is not None:
+        if right.value < left.value:
+            end.next, right = right, right.next
+        else:
+            end.next, left = left, left.next
+        end = end.next
+    end.next = left or right
+    return dummy.next
+
+
+def in_both(a: list[int], b: list[int]) -> list[int]:  # 3.
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out.append(a[i])
+            i, j = i + 1, j + 1
+        elif a[i] < b[j]:
+            i += 1  # nobody in b can be equal to it any more
+        else:
+            j += 1
+    return out
+
+
+# 4. a heap with the fronts
+def merge_many(lists: list[list[int]]) -> list[int]:
+    fronts = [(values[0], n, 0) for n, values in enumerate(lists) if values]
+    heapify(fronts)
+    out = []
+    while fronts:
+        value, n, i = fronts[0]
+        out.append(value)
+        if i + 1 < len(lists[n]):
+            heapreplace(fronts, (lists[n][i + 1], n, i + 1))
+        else:
+            heappop(fronts)
+    return out
+
+
+def smaller_after(values: list[int]) -> list[int]:  # 5. sort the places
+    counts = [0] * len(values)
+
+    def sort(places: list[int]) -> list[int]:
+        if len(places) <= 1:
+            return places
+        half = len(places) // 2
+        left, right = sort(places[:half]), sort(places[half:])
+        out, j = [], 0
+        for place in left:
+            while j < len(right) and values[right[j]] < values[place]:
+                out.append(right[j])
+                j += 1
+            counts[place] += j  # so many overtook it
+            out.append(place)
+        return out + right[j:]
+
+    sort(list(range(len(values))))
+    return counts
+
+
+def sort_with_loops(values: list[int]) -> list[int]:  # 6. 1, 2, 4, 8 ...
+    values, width = list(values), 1
+    while width < len(values):
+        for start in range(0, len(values), 2 * width):
+            middle, end = start + width, start + 2 * width
+            values[start:end] = merge(values[start:middle], values[middle:end])
+        width *= 2
+    return values
+
+
+if __name__ == "__main__":
+    people = [("Ana", "Rome", 31), ("Ben", "Oslo", 25)]
+    people += [("Cy", "Rome", 44), ("Dee", "Oslo", 52)]
+    print([name for name, _, _ in by_city_and_age(people)])
+    head = None
+    for value in (1, 2, 5, 2, 4):
+        head = Node(value, head)
+    node = sort_nodes(head)
+    while node is not None:
+        print(node.value, end=" ")
+        node = node.next
+    print()
+    print(in_both([1, 2, 2, 4, 7], [2, 2, 2, 4, 9]))
+    print(merge_many([[1, 4, 7], [2, 5], [], [3, 6, 8, 9]]))
+    print(smaller_after([5, 2, 6, 1]), smaller_after([3, 3, 1]))
+    x, tests = 1, []
+    for length in range(51):
+        test = []
+        for _ in range(length):
+            x = x * 48271 % 2147483647
+            test.append(x % 20)
+        tests.append(test)
+    print(all(sort_with_loops(test) == sorted(test) for test in tests))
+```
+
+In exercise 6, a slice that reaches past the end is simply shorter in Python. In other languages, you need `min(start + 2 * width, n)`.
+
 </details>

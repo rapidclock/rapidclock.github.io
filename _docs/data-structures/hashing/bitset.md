@@ -1147,19 +1147,132 @@ Dan and Eve cover all five. With 5 people there are 32 teams, and with 20 there 
 
 ## Practice
 
-1. **The odd one out.** Every number in a list appears twice, except one. Find it with `O(1)` memory.
-2. **Missing number.** A list holds 0 to `n` with one missing. Find it without adding anything up.
-3. **Count the bits** of every number from 0 to `n` in `O(n)`, without `bit_count`.
-4. **Active all week.** Given seven bitsets, count the users who were active on every day, and on at least five days.
-5. **Letters.** Given many words, find the two with no letter in common whose lengths multiply to the most.
-6. **First free block.** Find the first 0 in a bitset with a billion bits, fast, again and again.
+The expected results are in brackets.
+
+1. **Two that are alone.** Every number in a list appears twice, except for two different ones. Find both with `O(1)` memory. (`4 1 2 7 1 2` gives 4 and 7)
+2. **Missing number.** A list holds 0 to `n` with one missing. Find it without adding anything up. (`5 0 2 1 4` gives 3)
+3. **Count the bits** of every number from 0 to `n` in `O(n)`, without `bit_count`. (For 8: `0 1 1 2 1 2 2 3 1`)
+4. **Active all week.** Given seven bitsets, count the users who were active on every day, and on at least five days. (From Monday to Sunday: `0 1 3`, `0 1 2 3`, `0 1 2 3`, `0 3`, `0 1 3`, `0 1 2`, `0 2 3`. Every day: 1 user. At least five days: 3 users)
+5. **Letters.** Given many words, find the two with no letter in common whose lengths multiply to the most. (`stone lamp bicycle forest sky train umbrella`: `sky` and `umbrella`, 24)
+6. **First free block.** Find the first 0 in a bitset with a billion bits, fast, again and again. (Try it with a million bits. The first 700,000 are on, so the answer is 700,000. Free block 5, and the answer is 5. Each answer should look at only a handful of words.)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> XOR everything. Pairs cancel out.</p>
+<p><strong>1.</strong> XOR everything. The pairs cancel out, and what is left is <code>a ^ b</code>. Wherever it has a 1, the two numbers differ. Take one such place, and divide the list into those with a 1 there and those with a 0. Each half has only a single one that is alone.</p>
 <p><strong>2.</strong> XOR all numbers from 0 to <code>n</code> with all numbers in the list.</p>
 <p><strong>3.</strong> The count for <code>i</code> is the count for <code>i / 2</code> plus the last bit of <code>i</code>.</p>
-<p><strong>4.</strong> "Every day" is six ANDs. For "at least five", keep a list of rows: <code>on[j]</code> holds everybody who was active on at least <code>j</code> days so far. <code>on[0]</code> is all users. For each new day, go from the largest <code>j</code> down to 1: <code>on[j] = on[j] | (on[j-1] &amp; day)</code>. In words: you have at least <code>j</code> days if you had them before, or if you had <code>j − 1</code> and were active today.</p>
+<p><strong>4.</strong> “Every day” is six ANDs. For “at least five”, keep a list of rows: <code>on[j]</code> holds everybody who was active on at least <code>j</code> days so far. <code>on[0]</code> is all users. For each new day, let <code>j</code> run backwards from the largest to 1: <code>on[j] = on[j] | (on[j-1] &amp; day)</code>. In words: you have at least <code>j</code> days if you had them before, or if you had <code>j − 1</code> and were active today.</p>
 <p><strong>5.</strong> A word's letters are 26 bits. Two words share none if the AND is 0.</p>
 <p><strong>6.</strong> Skip the words that are all ones, which means equal to <code>FULL</code>. In the first other word, turn the bits round, and look for the lowest 1. For more speed, put a second bitset on top: one bit for each word, on when that word is full. Then a third.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. divide them, XOR each
+def two_alone(numbers: list[int]) -> tuple[int, int]:
+    both = 0
+    for number in numbers:
+        both ^= number
+    place = both & -both  # the lowest place where the two differ
+    a = 0
+    for number in numbers:
+        if number & place:
+            a ^= number
+    return tuple(sorted((a, a ^ both)))
+
+
+def missing(numbers: list[int]) -> int:  # 2. everybody meets a partner but one
+    out = 0
+    for i, number in enumerate(numbers):
+        out ^= i ^ number
+    return out ^ len(numbers)  # n itself is no index
+
+
+def all_counts(n: int) -> list[int]:  # 3. half the number is known already
+    counts = [0] * (n + 1)
+    for i in range(1, n + 1):
+        counts[i] = counts[i // 2] + (i & 1)
+    return counts
+
+
+def bitset(size: int, members: list[int]) -> BitSet:
+    out = BitSet(size)
+    for i in members:
+        out.add(i)
+    return out
+
+
+def at_least(days: list[BitSet], wanted: int, size: int) -> BitSet:  # 4.
+    on = [bitset(size, range(size))]  # everybody has at least 0 days
+    on += [BitSet(size) for _ in range(wanted)]
+    for day in days:
+        for j in range(wanted, 0, -1):  # backwards, or today would count twice
+            on[j] = on[j].either(on[j - 1].both(day))
+    return on[wanted]
+
+
+# 5. one number per word
+def best_pair(words: list[str]) -> tuple[int, str, str]:
+    letters = [sum(1 << ord(c) - ord("a") for c in set(word)) for word in words]
+    best = (0, "", "")
+    for i in range(len(words)):
+        for j in range(i):
+            if letters[i] & letters[j] == 0:
+                size = len(words[i]) * len(words[j])
+                best = max(best, (size, words[j], words[i]))
+    return best
+
+
+class Blocks:  # 6. each floor has one bit for each word of the floor below
+    def __init__(self, size: int) -> None:
+        self.floors = [BitSet(size)]
+        while len(self.floors[-1].words) > 1:
+            self.floors.append(BitSet(len(self.floors[-1].words)))
+        self.looks = 0
+
+    def take(self, i: int) -> None:
+        for floor in self.floors:
+            floor.add(i)
+            i //= 64
+            if floor.words[i] != FULL:
+                return  # still room here, so nothing changes above
+
+    def free(self, i: int) -> None:
+        for floor in self.floors:
+            floor.remove(i)  # above: the word below is not full any more
+            i //= 64
+
+    def first_free(self) -> int:  # there must be one
+        self.looks, i = 0, 0
+        for floor in reversed(self.floors):
+            self.looks += 1
+            free = ~floor.words[i] & FULL
+            i = 64 * i + (free & -free).bit_length() - 1
+        return i
+
+
+if __name__ == "__main__":
+    print(two_alone([4, 1, 2, 7, 1, 2]), missing([5, 0, 2, 1, 4]))
+    print(all_counts(8))
+    rows = "013 0123 0123 03 013 012 023".split()
+    week = [bitset(8, [int(user) for user in row]) for row in rows]
+    print(list(at_least(week, 7, 8)), list(at_least(week, 5, 8)))
+    print(best_pair("stone lamp bicycle forest sky train umbrella".split()))
+    disk = Blocks(1_000_000)
+    for i in range(700_000):
+        disk.take(i)
+    print(disk.first_free(), "looks:", disk.looks, end=", ")
+    disk.free(5)
+    print(disk.first_free())
+```
+
+In exercise 4, “every day” is the same as “at least seven days”, so one function answers both.
+
+In exercise 6, four floors are enough for 16 million blocks, and five for a billion. Each floor above has only a 64th of the bits of the floor below.
+
 </details>

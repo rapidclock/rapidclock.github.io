@@ -1201,12 +1201,14 @@ This is how to draw at random with weights that change: servers with different c
 
 ## Practice
 
-1. **Build in `O(n)`.** Fill the list with the values, and then visit each place only once.
-2. **Read one value** without a second list, in fewer steps than two full totals.
-3. **How many smaller ones follow?** For each number in a list, count the smaller ones to its right.
-4. **Change a stretch, read a position.** Add 3 to all hours from 2 to 6, and then ask for a single hour.
-5. **The median of a stream.** Whole numbers from 0 to 1,000 keep arriving. Tell the median at any time.
-6. **In two directions.** A grid of numbers changes. Give the sum of the rectangle from the top left corner to any cell, and then of any rectangle.
+The expected results are in brackets.
+
+1. **Build in `O(n)`.** Fill the list with the values, and then visit each place only once. (With 1 to 8, the list is `1 3 3 10 5 11 7 36`, the same as with eight calls of `add`)
+2. **Read one value** without a second list, in fewer steps than two full totals. (In the tree with 1 to 8, position 8 holds the value 8. It takes 3 steps back from the 36.)
+3. **How many smaller ones follow?** For each number in a list, count the smaller ones to its right. (`5 2 6 1` gives `2 1 1 0`, and `3 3 1` gives `1 1 0`)
+4. **Change a stretch, read a position.** Add 3 to all hours from 2 to 6, and then ask for a single hour. (The hours 1 to 8 are then `0 3 3 3 3 3 0 0`)
+5. **The median of a stream.** Whole numbers from 0 to 1,000 keep arriving. Tell the median at any time. (After each of 5, 15, 1 and 3: `5 5 5 3`, if you take the smaller one of the two in the middle)
+6. **In two directions.** A grid of numbers changes. Give the sum of the rectangle from the top left corner to any cell, and then of any rectangle. (With the rows `1 2 3`, `4 5 6` and `7 8 9`, the four cells at the bottom right add up to 28. After the 5 has become 10, they add up to 33.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1216,4 +1218,114 @@ This is how to draw at random with weights that change: servers with different c
 <p><strong>4.</strong> Store differences: add 3 at 2, and −3 at 7. The value at a position is then the total up to it.</p>
 <p><strong>5.</strong> Count each number at its position. The median is <code>find</code> of half the count.</p>
 <p><strong>6.</strong> A Fenwick tree whose places are Fenwick trees: two loops, one inside the other. That gives rectangles from the top left corner. For any other, take the big one, take away the strip above and the strip to the left, and add the corner that was taken away twice.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def built(values: list[int]) -> Fenwick:  # 1. everybody hands on what they have
+    tree = Fenwick(len(values))
+    tree.sums[1:] = values
+    for i in range(1, len(tree.sums)):
+        after = i + (i & -i)
+        if after < len(tree.sums):
+            tree.sums[after] += tree.sums[i]
+    return tree
+
+
+def read(tree: Fenwick, i: int) -> tuple[int, int]:  # 2. (the value, the steps)
+    value, steps = tree.sums[i], 0
+    start = i - (i & -i)  # the hour before the stretch of i
+    i -= 1
+    while i > start:
+        value -= tree.sums[i]
+        i -= i & -i
+        steps += 1
+    return value, steps
+
+
+def smaller_after(numbers: list[int]) -> list[int]:  # 3. from right to left
+    order = sorted(set(numbers))
+    ranks = {number: i for i, number in enumerate(order, start=1)}
+    seen, out = Fenwick(len(ranks)), []
+    for number in reversed(numbers):
+        out.append(seen.total(ranks[number] - 1))
+        seen.add(ranks[number], 1)
+    return out[::-1]
+
+
+class Hours:  # 4. store only where something changes
+    def __init__(self, hours: int) -> None:
+        self.changes = Fenwick(hours + 1)
+
+    def add(self, first: int, last: int, amount: int) -> None:
+        self.changes.add(first, amount)
+        self.changes.add(last + 1, -amount)
+
+    def at(self, hour: int) -> int:
+        return self.changes.total(hour)
+
+
+class Median:  # 5. position 1 stands for the number 0
+    def __init__(self) -> None:
+        self.seen, self.count = Fenwick(1001), 0
+
+    def add(self, number: int) -> int:
+        self.seen.add(number + 1, 1)
+        self.count += 1
+        return self.seen.find((self.count + 1) // 2) - 1
+
+
+class Grid:  # 6. each row of the tree is a tree
+    def __init__(self, rows: int, columns: int) -> None:
+        self.rows = [Fenwick(columns) for _ in range(rows + 1)]
+
+    def add(self, r: int, c: int, amount: int) -> None:
+        while r < len(self.rows):
+            self.rows[r].add(c, amount)
+            r += r & -r
+
+    def corner(self, r: int, c: int) -> int:
+        """The sum of the rectangle from the top left corner to (r, c)."""
+        result = 0
+        while r > 0:
+            result += self.rows[r].total(c)
+            r -= r & -r
+        return result
+
+    def rectangle(self, top: int, left: int, bottom: int, right: int) -> int:
+        return (
+            self.corner(bottom, right)
+            - self.corner(top - 1, right)
+            - self.corner(bottom, left - 1)
+            + self.corner(top - 1, left - 1)  # taken away twice
+        )
+
+
+if __name__ == "__main__":
+    tree = built([1, 2, 3, 4, 5, 6, 7, 8])
+    one_by_one = Fenwick(8)
+    for i in range(1, 9):
+        one_by_one.add(i, i)
+    print(tree.sums[1:], tree.sums == one_by_one.sums)
+    print(read(tree, 8), [read(tree, i)[0] for i in range(1, 9)])
+    print(smaller_after([5, 2, 6, 1]), smaller_after([3, 3, 1]))
+    hours = Hours(8)
+    hours.add(2, 6, 3)
+    print([hours.at(hour) for hour in range(1, 9)])
+    median = Median()
+    print([median.add(number) for number in (5, 15, 1, 3)])
+    grid = Grid(3, 3)
+    for r in range(1, 4):
+        for c in range(1, 4):
+            grid.add(r, c, 3 * (r - 1) + c)
+    print(grid.rectangle(2, 2, 3, 3), end=" ")
+    grid.add(2, 2, 5)
+    print(grid.rectangle(2, 2, 3, 3))
+```
+
 </details>

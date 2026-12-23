@@ -1996,12 +1996,14 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 
 ## Practice
 
-1. **By hand.** With at most 2 keys per node, insert 10, 20, 30, 40, 50, 60, 70. Draw every split.
-2. **Range.** Write `range(low, high)` that returns all keys between, in order.
-3. **Smallest and largest.** Without comparing any keys.
-4. **How full?** Measure how full the nodes are after 100,000 random insertions, and again after deleting half of the keys.
-5. **Split at the end.** If the new key is the largest of all, leave the old leaf as full as possible. Measure with sorted keys.
-6. **A growing file.** Extend the index in the file so that a new record can be added, with splits.
+The expected results are in brackets.
+
+1. **By hand.** With at most 2 keys per node, insert 10, 20, 30, 40, 50, 60, 70. Draw every split. (At the end: 40 on top, 20 and 60 below, and 10, 30, 50, 70 in the lowest row)
+2. **Range.** Write `range(low, high)` that returns all keys between, in order. (In the tree with 1 to 18, from 5 to 9: `5 6 7 8 9`)
+3. **Smallest and largest.** Without comparing any keys. (1 and 18)
+4. **How full?** Measure how full the nodes are after 100,000 random insertions, and again after deleting half of the keys. (With at most 32 keys per node: about 69 percent, and then about 62)
+5. **Split at the end.** If the new key is the largest of all, leave the old leaf as full as possible. Measure with sorted keys. (100,000 sorted keys fill the nodes to 50 percent before, and to about 97 percent afterwards.)
+6. **A growing file.** Extend the index in the file so that a new record can be added, with splits. (Begin with an empty file, and add 20,000 records in a shuffled order. All of them are found, with 2 reads each.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -2011,4 +2013,163 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 <p><strong>4.</strong> Count keys and nodes with <code>rows</code>. Expect about 70 percent, and about 60 afterwards.</p>
 <p><strong>5.</strong> The last key but one moves up, and the new key begins a leaf of its own. Everything before them stays where it is. One key is below the minimum, and that is allowed for the last leaf only.</p>
 <p><strong>6.</strong> Go down as in the search, and remember the blocks that you pass, because splits travel back the same way. The real entries of a block are those before the first padding key. If there is still room, put the new entry in and write the block back. If not, split: the right half goes into a new block at the end of the file, and its smallest key and its number go into the block above, which may have to be split as well. When the root is split, a new block with two entries becomes the root. So keep the number of the root and of the levels in a place that never moves, for example in block 0. A key smaller than all others goes into the first leaf. The signposts above need no change for it, because the search goes left anyway.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def between(node: Node, low: int, high: int) -> list[int]:  # 2.
+    out = []
+    first = bisect_left(node.keys, low)
+    for i in range(first, len(node.keys) + 1):
+        if node.kids:
+            out += between(node.kids[i], low, high)  # the gap before keys[i]
+        if i == len(node.keys) or node.keys[i] > high:
+            break
+        out.append(node.keys[i])
+    return out
+
+
+# 3. always the first, always the last
+def ends(tree: BTree) -> tuple[int, int]:
+    first = last = tree.root
+    while first.kids:
+        # all leaves are equally deep
+        first, last = first.kids[0], last.kids[-1]
+    return first.keys[0], last.keys[-1]
+
+
+def full(tree: BTree) -> str:  # 4.
+    nodes = [node for row in tree.rows() for node in row]
+    return f"{sum(len(n.keys) for n in nodes) / (len(nodes) * tree.most):.1%}"
+
+
+class AtTheEnd(BTree):  # 5. only the place of the split is different
+    def insert(self, key: int) -> None:
+        self.new_end = self.count == 0 or key > ends(self)[1]
+        super().insert(key)
+
+    def _insert(self, node: Node, key: int) -> tuple[int, Node] | None:
+        i = bisect_left(node.keys, key)
+        if i < len(node.keys) and node.keys[i] == key:
+            return None
+        if not node.kids:
+            node.keys.insert(i, key)
+            self.count += 1
+        elif split := self._insert(node.kids[i], key):
+            middle, right = split
+            node.keys.insert(i, middle)
+            node.kids.insert(i + 1, right)
+        if len(node.keys) <= self.most:
+            return None
+        half = len(node.keys) - 2 if self.new_end else len(node.keys) // 2
+        middle = node.keys[half]
+        right = Node(node.keys[half + 1 :], node.kids[half + 1 :])
+        del node.keys[half:], node.kids[half + 1 :]
+        return middle, right
+
+
+if __name__ == "__main__":
+    small = BTree(2)
+    for key in range(10, 80, 10):  # 1.
+        small.insert(key)
+        print(small.show())
+    tree = BTree(4)
+    for key in range(1, 19):
+        tree.insert(key)
+    print(between(tree.root, 5, 9), ends(tree))
+
+    tree, keys, x = BTree(32), [], 1
+    for _ in range(100_000):
+        x = x * 48271 % 2147483647
+        keys.append(x)
+        tree.insert(x)
+    print("full:", full(tree), end=", ")
+    for key in keys[::2]:
+        tree.delete(key)
+    print("after deleting half:", full(tree))
+    assert between(tree.root, 0, x * x) == sorted(keys[1::2])
+
+    for kind in (BTree, AtTheEnd):
+        tree = kind(32)
+        for key in range(100_000):
+            tree.insert(key)
+        print(kind.__name__, full(tree), end="  ")
+    print()
+```
+
+This goes below the program from [An index in a file](#an-index-in-a-file), in place of its last part.
+
+```python
+# Goes below the program from "An index in a file".
+PADDING = 2**64 - 1
+Entries = list[tuple[int, int]]
+
+
+class GrowingIndex:  # 6. block 0 never moves. It says where the root is
+    def __init__(self, file) -> None:
+        self.file, self.reader = file, Reader(file)
+        self.root, self.levels, self.blocks = 1, 1, 2
+        self.write(1, [])  # the first leaf, still empty
+        self.write_start()
+
+    def write_start(self) -> None:
+        self.write(0, [(self.root, self.levels)])
+
+    def write(self, number: int, entries: Entries) -> None:
+        data = b"".join(pack("<QQ", *entry) for entry in entries)
+        self.file.seek(number * BLOCK)
+        self.file.write(data.ljust(BLOCK, b"\xff"))
+
+    def read(self, number: int) -> Entries:
+        entries = self.reader.block(number)
+        return entries[: bisect_left(entries, (PADDING,))]  # only the real ones
+
+    def add(self, key: int, record: int) -> None:
+        way, number = [], self.root
+        for _ in range(self.levels - 1):
+            way.append(number)  # splits travel back along this way
+            entries = self.read(number)
+            after = bisect_right(entries, key, key=lambda e: e[0])
+            number = entries[max(after - 1, 0)][1]
+        new = (key, record)
+        while True:
+            entries = self.read(number)
+            entries.insert(bisect_left(entries, new), new)
+            if len(entries) <= FITS:
+                self.write(number, entries)
+                return
+            left, right = entries[: FITS // 2], entries[FITS // 2 :]
+            self.write(number, left)
+            self.write(self.blocks, right)  # a new block at the end of the file
+            new = (right[0][0], self.blocks)
+            self.blocks += 1
+            if not way:  # the root was split: the only way to grow taller
+                break
+            number = way.pop()
+        self.write(self.blocks, [(left[0][0], number), new])
+        self.root, self.levels = self.blocks, self.levels + 1
+        self.blocks += 1
+        self.write_start()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryFile() as file:
+        index, x, keys = GrowingIndex(file), 1, []
+        for i in range(20_000):
+            x = x * 48271 % 2147483647
+            index.add(x, i)
+            keys.append(x)
+        [(root, levels)] = index.read(0)
+        reader = Reader(file)
+        found = [by_tree(reader, root, levels, key) for key in keys]
+        print(found == list(range(20_000)), reader.reads / 20_000, "reads each")
+```
+
+Exercise 5 is what real databases do, because keys that grow are very common: numbers of orders, times, positions in a log. The last leaf is left with a single key, which is below the minimum. It fills up with the next keys.
+
 </details>

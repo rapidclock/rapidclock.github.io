@@ -1870,21 +1870,153 @@ A quick test: write down what your loop does. If it is "add one" and "take the b
 
 ## Practice
 
-Try each one before opening the hint. The first two are warm-ups, and the last two are the kind of question a design review asks.
+Try each one before opening the hint. The expected results are in brackets. The first three are warm-ups, and the last two are the kind of question a design review asks.
 
-1. **Heap sort.** Sort an array in place, with no second array. *Use your own `sift_down`.*
-2. **Last stone.** You have stones of given weights. Repeatedly smash the two heaviest together: equal stones vanish, otherwise a stone of the difference remains. What is left at the end?
-3. **Meeting rooms.** Given meetings as `(start, end)` pairs, find the smallest number of rooms that avoids any clash.
-4. **Nearly sorted log.** Every line of a log is at most 50 places away from where it belongs. Sort it while holding only 51 lines in memory.
-5. **Cancellable jobs.** Extend the task queue with `cancel(name)` and `reschedule(name, priority)`, both at most `O(log n)`.
-6. **Fair scheduler.** A thousand customers each have their own queue of jobs, with their own priorities. Always run the job of whichever customer has used the least computer time so far.
+1. **Heap sort.** Sort an array in place, with no second array. *Use your own `sift_down`.* (`5 2 9 1 7 3 2` becomes `1 2 2 3 5 7 9`)
+2. **Last stone.** You have stones of given weights. Repeatedly smash the two heaviest together: equal stones vanish, otherwise a stone of the difference remains. What is left at the end? (2 7 4 1 8 1 leave a stone of 1, and 3 3 leave nothing)
+3. **One long rope.** You have several ropes and want to tie them into one. Tying two together costs as many cents as the two are long together. How cheap can it get? (5 5 5 5 cost 40. Whoever sorts once and then always ties the next one on pays 45. And 4 3 2 6 cost 29.)
+4. **Nearly sorted log.** Every line of a log is at most 50 places away from where it belongs. Sort it while holding only 51 lines in memory. (Take the numbers 0 to 9,999, and turn round every block of 51.)
+5. **Cancellable jobs.** Extend the task queue with `cancel(name)` and `reschedule(name, priority)`, both at most `O(log n)`. (Add mail with 2, backup with 1, report with 3 and scan with 4. Cancel backup, set report to 1, set mail to 5 and back to 2. The order is report, mail, scan, and mail comes only once.)
+6. **Fair scheduler.** A thousand customers each have their own queue of jobs, with their own priorities. Always run the job of whichever customer has used the least computer time so far. (A has two jobs of 5 minutes, and B has four of 2 minutes. If A goes first, the order is A B B B A B.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Build a <em>max</em>-heap in the array. Swap the root with the last item, treat the array as one shorter, sift the new root down, and repeat. The sorted part grows from the back.</p>
 <p><strong>2.</strong> A max-heap (in Python, numbers with a minus), two pops and at most one push per round.</p>
-<p><strong>3.</strong> Sort by start time. Keep a min-heap of the end times of the rooms in use. If the earliest end is no later than the next start, that room is free: replace its entry. Otherwise push. The answer is the largest size the heap reaches.</p>
+<p><strong>3.</strong> Which rope is paid for most often? One that was tied early, since it is part of every later rope. So always tie the two shortest. The new rope goes back to the others, and it may be longer than some of them.</p>
 <p><strong>4.</strong> The first line of the answer is among the first 51 you read. Push 51, then alternate one pop with one push.</p>
 <p><strong>5.</strong> Lazy deletion. A map from name to its current entry number; an entry that comes out with an old number is skipped. Rebuild the heap from the live entries when more than half of it is stale, so that it cannot grow without limit.</p>
 <p><strong>6.</strong> A heap of customers keyed by time used, each holding a heap of its own jobs. After running a job, the customer's key only grows, so one sift down from the root puts them in their new place.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+import heapq
+
+
+# the LARGER child moves up
+def sift_down(a: list[int], i: int, n: int) -> None:
+    while 2 * i + 1 < n:
+        child = 2 * i + 1
+        if child + 1 < n and a[child + 1] > a[child]:
+            child += 1
+        if a[child] <= a[i]:
+            return
+        a[i], a[child] = a[child], a[i]
+        i = child
+
+
+def heap_sort(a: list[int]) -> None:  # 1. the sorted part grows from the back
+    for i in range(len(a) // 2 - 1, -1, -1):
+        sift_down(a, i, len(a))
+    for end in range(len(a) - 1, 0, -1):
+        a[0], a[end] = a[end], a[0]
+        sift_down(a, 0, end)
+
+
+def last_stone(stones: list[int]) -> int:  # 2. a minus turns the order round
+    heap = [-stone for stone in stones]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        rest = heapq.heappop(heap) - heapq.heappop(heap)
+        if rest != 0:
+            heapq.heappush(heap, rest)
+    return -heap[0] if heap else 0
+
+
+def one_rope(ropes: list[int]) -> int:  # 3. always the two shortest
+    heap, cost = list(ropes), 0
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        rope = heapq.heappop(heap) + heapq.heappop(heap)
+        cost += rope
+        heapq.heappush(heap, rope)
+    return cost
+
+
+def sort_nearly(lines: list[int], away: int) -> list[int]:  # 4. one in, one out
+    heap, out = [], []
+    for line in lines:
+        heapq.heappush(heap, line)
+        if len(heap) > away:
+            out.append(heapq.heappop(heap))
+    while heap:
+        out.append(heapq.heappop(heap))
+    return out
+
+
+class Jobs:  # 5. what counts is the entry number
+    def __init__(self) -> None:
+        self.heap: list[tuple[int, int, str]] = []  # (priority, number, name)
+        # name -> the number of its only valid entry
+        self.valid: dict[str, int] = {}
+        self.next_number = 0
+
+    def set(self, name: str, priority: int) -> None:  # "add" and "reschedule"
+        self.valid[name] = self.next_number
+        heapq.heappush(self.heap, (priority, self.next_number, name))
+        self.next_number += 1
+        self.tidy()
+
+    def cancel(self, name: str) -> None:
+        self.valid.pop(name, None)  # its entry stays, and is out of date now
+        self.tidy()
+
+    def tidy(self) -> None:
+        if len(self.heap) > 2 * len(self.valid) + 10:
+            self.heap = [e for e in self.heap if self.valid.get(e[2]) == e[1]]
+            heapq.heapify(self.heap)
+
+    def pop(self) -> str | None:
+        while self.heap:
+            _, number, name = heapq.heappop(self.heap)
+            if self.valid.get(name) == number:
+                del self.valid[name]
+                return name
+        return None
+
+
+# 6. a heap of heaps
+def fair(customers: dict[str, list[tuple[int, int]]]) -> str:
+    """The jobs are pairs of (priority, minutes)."""
+    for jobs in customers.values():
+        heapq.heapify(jobs)
+    heap = [(0, name) for name in customers]  # (minutes used, customer)
+    heapq.heapify(heap)
+    order = []
+    while heap:
+        used, name = heap[0]
+        _, minutes = heapq.heappop(customers[name])
+        order.append(name)
+        if customers[name]:
+            heapq.heapreplace(heap, (used + minutes, name))  # one sift down
+        else:
+            heapq.heappop(heap)
+    return " ".join(order)
+
+
+if __name__ == "__main__":
+    numbers = [5, 2, 9, 1, 7, 3, 2]
+    heap_sort(numbers)
+    print(*numbers)
+    print(last_stone([2, 7, 4, 1, 8, 1]), last_stone([3, 3]))
+    print(one_rope([5, 5, 5, 5]), one_rope([4, 3, 2, 6]))
+    log = [i // 51 * 51 + 50 - i % 51 for i in range(9996)]
+    print(log[:3], sort_nearly(log, 50) == sorted(log))
+    jobs = Jobs()
+    names = ["backup", "mail", "report", "scan"]
+    for priority, name in enumerate(names, start=1):
+        jobs.set(name, priority)
+    jobs.cancel("backup")
+    jobs.set("report", 1)
+    jobs.set("mail", 5)
+    jobs.set("mail", 2)
+    print([jobs.pop() for _ in range(4)])
+    print(fair({"A": [(1, 5), (2, 5)], "B": [(3, 2), (1, 2), (1, 2), (2, 2)]}))
+```
+
+In exercise 3, sorting once is not enough, because each knot makes a new rope that has to find its place among the others. “Take the two smallest, and put something back” is the sentence that calls for a heap.
+
 </details>

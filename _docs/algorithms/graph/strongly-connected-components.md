@@ -1585,13 +1585,15 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 
 ## Practice
 
-1. **One city.** Is the entire graph a single group? There is a method with only two searches.
-2. **How many streets are missing** so that everybody can reach everybody?
-3. **The most points.** Each place has points, and you get them once. You may drive wherever you like, along the arrows. How many can you get at most?
-4. **A place that everybody can reach.** Is there one? How many?
-5. **Critical connections.** In an undirected network: which cables would divide it if they broke?
-6. **Without recursion.** Rewrite the first walk with a stack of your own, including the moment at which a place is finished.
-7. **Morning or evening?** Ana, Ben, Cy and Dee each work either in the morning or in the evening. Ana and Ben never want to work at the same time. Cy and Dee only want to work at the same time. If Cy works in the morning, Ana has to as well. At least one of Ben and Dee is needed in the morning. But Ana and Dee must not both work in the morning. Who works when? Use the program for the menu.
+The expected results are in brackets. “The city” is the one of this page: `AB BC CA CD DE EF FD GF GH HG FI`.
+
+1. **One city.** Is the entire graph a single group? There is a method with only two searches. (The city: no. With two more arrows, `IA` and `AG`: yes)
+2. **How many streets are missing** so that everybody can reach everybody? (In the city: 2)
+3. **The most points.** Each place has points, and you get them once. You may drive wherever you like, along the arrows, and begin anywhere. How many can you get at most? (In the city, A has 1 point, B has 2, and so on up to I with 9: 39 points)
+4. **A place that everybody can reach.** Is there one? How many? (In the city, only I)
+5. **Critical connections.** In an undirected network: which cables would divide it if they broke? (In the network `AB BC CA CD DE EF FD FG`: C–D and F–G)
+6. **Without recursion.** Rewrite the first walk with a stack of your own, including the moment at which a place is finished. (The order must be the same as before. For the city: I F E D C B A H G)
+7. **Morning or evening?** Ana, Ben, Cy and Dee each work either in the morning or in the evening. Ana and Ben never want to work at the same time. Cy and Dee only want to work at the same time. If Cy works in the morning, Ana has to as well. At least one of Ben and Dee is needed in the morning. But Ana and Dee must not both work in the morning. Who works when? Use the program for the menu. (Ben works in the morning, and all others in the evening. There is no other way.) (Ben works in the morning, and all others in the evening. There is no other way.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1602,4 +1604,147 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 <p><strong>5.</strong> Tarjan's numbers. Every cable leads in both directions here. So hand down over which cable you have come, and do not count it as a way back. The cable from a to b is critical if b, and everybody behind it, gets back only to b itself. To check it: take out one cable after the other, and count the parts.</p>
 <p><strong>6.</strong> Put each place on the stack together with the number of its arrows that have been dealt with. When there are none left, it is finished.</p>
 <p><strong>7.</strong> The words are "ana" (Ana works in the morning) and "no ana" (in the evening), and so on. "Never at the same time" is two wishes: ana or ben, and no ana or no ben. "If Cy, then Ana" is one wish: no cy or ana.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def turn_round(graph: Graph) -> Graph:
+    turned: Graph = {place: [] for place in graph}
+    for a, nexts in graph.items():
+        for b in nexts:
+            turned[b].append(a)
+    return turned
+
+
+def one_city(graph: Graph) -> bool:  # 1. there and back from any one place
+    start = next(iter(graph))
+    for arrows in (graph, turn_round(graph)):
+        seen: set[str] = set()
+        walk(arrows, start, seen, [])
+        if len(seen) < len(graph):
+            return False
+    return True
+
+
+def between(graph: Graph) -> tuple[list[list[str]], set[tuple[int, int]]]:
+    """The groups, and the arrows between them. Needed for 2, 3 and 4."""
+    found = groups(graph)
+    number = {place: i for i, group in enumerate(found) for place in group}
+    arrows = {(number[a], number[b]) for a in graph for b in graph[a]}
+    return found, {(a, b) for a, b in arrows if a != b}
+
+
+def missing_streets(graph: Graph) -> int:  # 2.
+    found, arrows = between(graph)
+    if len(found) == 1:
+        return 0
+    nobody_in = len(found) - len({b for _, b in arrows})
+    nobody_out = len(found) - len({a for a, _ in arrows})
+    return max(nobody_in, nobody_out)
+
+
+def most_points(graph: Graph, points: dict[str, int]) -> int:  # 3.
+    found, arrows = between(graph)
+    own = [sum(points[place] for place in group) for group in found]
+    best = own[:]
+    # the groups are in the order of the arrows already
+    for a, b in sorted(arrows):
+        best[b] = max(best[b], best[a] + own[b])
+    return max(best)
+
+
+def everybody_gets_to(graph: Graph) -> list[str]:  # 4.
+    found, arrows = between(graph)
+    out = {a for a, _ in arrows}
+    dead_ends = [group for i, group in enumerate(found) if i not in out]
+    return dead_ends[0] if len(dead_ends) == 1 else []
+
+
+def critical(cables: list[str]) -> list[str]:  # 5. Tarjan's numbers
+    ends: dict[str, list[tuple[str, int]]] = {}
+    for i, (a, b) in enumerate(cables):
+        ends.setdefault(a, []).append((b, i))
+        ends.setdefault(b, []).append((a, i))
+    number: dict[str, int] = {}
+    back_to: dict[str, int] = {}
+    out = []
+
+    def visit(here: str, came_over: int | None) -> None:
+        number[here] = back_to[here] = len(number)
+        for there, cable in ends[here]:
+            if cable == came_over:
+                continue  # not a way back: it is the cable we have come over
+            if there in number:
+                back_to[here] = min(back_to[here], number[there])
+            else:
+                visit(there, cable)
+                back_to[here] = min(back_to[here], back_to[there])
+                # no other way back from there
+                if back_to[there] > number[here]:
+                    out.append(cables[cable])
+
+    for place in ends:
+        if place not in number:
+            visit(place, None)
+    return sorted(out)
+
+
+def finished_order(graph: Graph) -> list[str]:  # 6. (place, arrows dealt with)
+    seen: set[str] = set()
+    finished = []
+    for start in graph:
+        if start in seen:
+            continue
+        seen.add(start)
+        stack = [(start, 0)]
+        while stack:
+            here, done = stack.pop()
+            if done == len(graph[here]):
+                finished.append(here)  # no arrows left: now it is finished
+                continue
+            stack.append((here, done + 1))
+            there = graph[here][done]
+            if there not in seen:
+                seen.add(there)
+                stack.append((there, 0))
+    return finished
+
+
+if __name__ == "__main__":
+    text = "AB BC CA CD DE EF FD GF GH HG FI"
+    city = one_way(text)
+    print(one_city(city), one_city(one_way(text + " IA AG")))
+    print(missing_streets(city))
+    points = {place: i for i, place in enumerate(city, start=1)}
+    print(most_points(city, points))
+    print(everybody_gets_to(city))
+    print(critical("AB BC CA CD DE EF FD FG".split()))
+    order, seen = [], set()
+    for place in city:
+        walk(city, place, seen, order)
+    print(finished_order(city), finished_order(city) == order)
+```
+
+This goes below the program from [A menu for everyone](#a-menu-for-everyone), in place of its last part.
+
+```python
+# Goes below the program from "A menu for everyone".
+if __name__ == "__main__":  # 7. "ana" means: Ana works in the morning
+    wishes = [
+        ("ana", "ben"), ("no ana", "no ben"),  # never at the same time
+        ("cy", "no dee"), ("no cy", "dee"),  # only at the same time
+        ("no cy", "ana"),  # if Cy, then Ana
+        ("ben", "dee"),  # at least one of them
+        ("no ana", "no dee"),  # not both
+    ]
+    print(", ".join(menu(wishes) or ["not possible"]))
+```
+
+For exercise 2, the two streets could be I to A and C to G. After that, the arrows lead round through all four groups. In exercise 7, each wish has the form “this or that”. Whoever sees that can use the menu program, although nobody eats anything.
+
 </details>

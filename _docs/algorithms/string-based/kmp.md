@@ -1127,19 +1127,84 @@ The last line shows the same with pieces of a genome. Machines that read genes d
 
 ## Practice
 
-1. **Count overlapping finds.** How often does `aa` occur in `aaaa`?
-2. **Made of copies.** Is `abcabcabc` made of several copies of a shorter word? Is `abcabcab`?
-3. **Turned round.** Is `cdeab` the same as `abcde`, only started at another place?
-4. **Every border.** List *all* borders of a word, not only the longest.
-5. **Shortest palindrome.** Which letters do you have to put in front of a word, as few as possible, so that it reads the same in both directions?
-6. **In a stream.** Write a class with `feed(piece)` that says how often the word has occurred so far, across the pieces.
+The expected results are in brackets.
+
+1. **Count overlapping finds.** How often does `aa` occur in `aaaa`? (3 times)
+2. **Made of copies.** Is `abcabcabc` made of several copies of a shorter word? Is `abcabcab`? And `abc`? (Yes, 3 copies of `abc`. No. No)
+3. **Turned round.** Is `cdeab` the same as `abcde`, only started at another place? And `cdeba`? (Yes. No)
+4. **Every border.** List *all* borders of a word, not only the longest. (For `abacaba`: `aba` and `a`)
+5. **Shortest palindrome.** Which letters do you have to put in front of a word, as few as possible, so that it reads the same in both directions? (For `racecars`: `s`. For `abc`: `cb`)
+6. **In a stream.** Write a class with `feed(piece)` that says how often the word has occurred so far, across the pieces. (Look for `aa`, and feed `ba`, `a` and `ab`: 0, 1, 2)
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Three times. Your program from above gives it.</p>
-<p><strong>2.</strong> The rhythm is the length of the word minus its longest border. Here it is 3 for both. The rhythm has to be shorter than the word, and the length has to be divisible by it: 9 / 3 works, and 8 / 3 does not.</p>
+<p><strong>1.</strong> The end of one find may be the beginning of the next one. Look at what your program from above does with <code>k</code> after a find.</p>
+<p><strong>2.</strong> The rhythm is the length of the word minus its longest border. The rhythm has to be shorter than the word, and the length has to be divisible by it: 9 / 3 works, and 8 / 3 does not.</p>
 <p><strong>3.</strong> Look for <code>cdeab</code> in <code>abcdeabcde</code>.</p>
 <p><strong>4.</strong> Start with the longest, then its border, and so on.</p>
 <p><strong>5.</strong> Write the word, a sign that occurs nowhere, and then the word backwards. The longest border is the part that is a palindrome already.</p>
 <p><strong>6.</strong> Keep <code>k</code> and the count in the class. Nothing else is needed.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def copies(word: str) -> int | None:  # 2. how many copies, or None
+    rhythm = len(word) - borders(word)[-1]
+    if rhythm < len(word) and len(word) % rhythm == 0:
+        return len(word) // rhythm
+    return None
+
+
+def turned(word: str, other: str) -> bool:  # 3. twice in a row, it is in there
+    return len(word) == len(other) and bool(find_all(other + other, word))
+
+
+def all_borders(word: str) -> list[str]:  # 4. the border of the border
+    back = borders(word)
+    out, k = [], back[-1]
+    while k > 0:
+        out.append(word[:k])
+        k = back[k - 1]
+    return out
+
+
+def put_in_front(word: str) -> str:  # 5. the front part that is a palindrome
+    ready = borders(word + "\0" + word[::-1])[-1]
+    return word[ready:][::-1]
+
+
+class Counter:  # 6. only k and the count survive from piece to piece
+    def __init__(self, word: str) -> None:
+        self.word, self.back = word, borders(word)
+        self.k = self.count = 0
+
+    def feed(self, piece: str) -> int:
+        for letter in piece:
+            while self.k > 0 and letter != self.word[self.k]:
+                self.k = self.back[self.k - 1]
+            if letter == self.word[self.k]:
+                self.k += 1
+            if self.k == len(self.word):
+                self.count += 1
+                self.k = self.back[self.k - 1]
+        return self.count
+
+
+if __name__ == "__main__":
+    print(len(find_all("aaaa", "aa")))  # 1.
+    print(copies("abcabcabc"), copies("abcabcab"), copies("abc"))
+    print(turned("cdeab", "abcde"), turned("cdeba", "abcde"))
+    print(all_borders("abacaba"))
+    print(put_in_front("racecars"), put_in_front("abc"))
+    counter = Counter("aa")
+    print([counter.feed(piece) for piece in ("ba", "a", "ab")])
+```
+
+In exercise 5, a border of “the word, a strange sign, the word backwards” is a front part of the word that reads the same backwards. The strange sign makes sure that the border cannot become longer than the word.
+
 </details>

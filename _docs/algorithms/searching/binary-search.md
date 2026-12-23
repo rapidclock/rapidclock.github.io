@@ -1040,13 +1040,15 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 
 ## Practice
 
-1. **Square root.** Find the largest whole number whose square is at most `n`.
-2. **The first bad version**, with as few tests as possible.
-3. **A turned list.** `[15, 17, 20, 2, 5, 8, 12]` was sorted, and then cut and swapped. Find the smallest value.
-4. **A mountain.** The values go up, and then down. Where is the top?
-5. **A table** whose rows are sorted. The first value of each row is larger than the last value of the row before. Is `x` in it?
-6. **Bananas.** There are piles with 3, 6, 7 and 11 bananas. Each hour, someone eats up to `k` from one pile. What is the smallest `k` with which they are finished in 8 hours?
-7. **The middle of two lists.** Two sorted lists of whole numbers, with an odd number of values together: which value would be in the middle if they were merged? Without merging.
+The expected results are in brackets.
+
+1. **Square root.** Find the largest whole number whose square is at most `n`. (For 30 it is 5, for 36 it is 6, and for 10¹⁸ it is 10⁹)
+2. **The first bad version**, with as few tests as possible. (Of 1,000 versions, all from number 653 on are bad. 10 tests are enough.)
+3. **A turned list.** `[15, 17, 20, 2, 5, 8, 12]` was sorted, and then cut and swapped. Find the smallest value. (2. And a list that was not turned at all, such as `[1, 2, 3]`, gives 1.)
+4. **A mountain.** The values go up, and then down. Where is the top? (In `1 3 8 12 9 4`, at place 3. In `1 2 3`, which only goes up, at place 2)
+5. **A table** whose rows are sorted. The first value of each row is larger than the last value of the row before. Is `x` in it? (With the rows `1 3 5`, `7 10 11` and `13 16 20`: 10 is, and 12 is not)
+6. **Bananas.** There are piles with 3, 6, 7 and 11 bananas. Each hour, someone eats up to `k` from one pile. What is the smallest `k` with which they are finished in 8 hours? (4. In 4 hours it would take 11.)
+7. **The middle of two lists.** Two sorted lists of whole numbers, with an odd number of values together: which value would be in the middle if they were merged? Without merging. (For `1 3 8 9 15` and `7 11 18 19 21 25`, it is 11)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1055,6 +1057,84 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 <p><strong>3.</strong> "Is it at most the last value?" No for the front part, yes from the smallest one on.</p>
 <p><strong>4.</strong> "Is the next one smaller than this one?" The last place has no next one, so search only among the first <code>n − 1</code>.</p>
 <p><strong>5.</strong> Think of it as one long list. Place <code>i</code> is in row <code>i // columns</code>.</p>
-<p><strong>6.</strong> Like the truck. Each pile takes <code>ceil(pile / k)</code> hours. The answer is 4.</p>
+<p><strong>6.</strong> Like the truck. Each pile takes <code>ceil(pile / k)</code> hours. No <code>k</code> above the largest pile is ever needed.</p>
 <p><strong>7.</strong> Search for the answer, like the truck. Ask of a number <code>v</code>: are at least <code>(n + 1) / 2</code> of all values at most <code>v</code>? That turns from no to yes once, and it does so exactly at the middle value. Counting the values up to <code>v</code> is one border in each list, as in Build 3.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from bisect import bisect_right
+
+
+def root(n: int) -> int:  # 1. one place left of the border
+    return first(n + 1, lambda k: k * k > n) - 1
+
+
+def first_bad(versions: int, is_bad: Callable[[int], bool]) -> int:  # 2.
+    return first(versions, is_bad)
+
+
+def smallest(turned: list[int]) -> int:  # 3. is it in the second part?
+    return turned[first(len(turned), lambda i: turned[i] <= turned[-1])]
+
+
+def top(values: list[int]) -> int:  # 4. is it downhill from here?
+    return first(len(values) - 1, lambda i: values[i] > values[i + 1])
+
+
+def in_table(rows: list[list[int]], x: int) -> bool:  # 5. one long list
+    columns = len(rows[0])
+
+    def value(i: int) -> int:
+        return rows[i // columns][i % columns]
+
+    size = len(rows) * columns
+    place = first(size, lambda i: value(i) >= x)
+    return place < size and value(place) == x
+
+
+def speed(piles: list[int], hours: int) -> int:  # 6. fast enough?
+    def in_time(k: int) -> bool:
+        return k > 0 and sum((pile + k - 1) // k for pile in piles) <= hours
+
+    # with the largest pile as k, it always fits
+    return first(max(piles), in_time)
+
+
+def middle(a: list[int], b: list[int]) -> int:  # 7. half of them are at most v
+    need = (len(a) + len(b) + 1) // 2
+    low = min(a[:1] + b[:1])  # one of the lists may be empty
+    span = max(a[-1:] + b[-1:]) - low + 1
+
+    def enough(step: int) -> bool:
+        v = low + step
+        return bisect_right(a, v) + bisect_right(b, v) >= need
+
+    return low + first(span, enough)
+
+
+if __name__ == "__main__":
+    print(root(30), root(36), root(10**18))
+    tests = []
+
+    def is_bad(version: int) -> bool:
+        tests.append(version)
+        return version >= 653
+
+    print(first_bad(1000, is_bad), "after", len(tests), "tests")
+    print(smallest([15, 17, 20, 2, 5, 8, 12]), smallest([1, 2, 3]))
+    print(top([1, 3, 8, 12, 9, 4]), top([1, 2, 3]))
+    rows = [[1, 3, 5], [7, 10, 11], [13, 16, 20]]
+    print(in_table(rows, 10), in_table(rows, 12))
+    print(speed([3, 6, 7, 11], 8), speed([3, 6, 7, 11], 4))
+    print(middle([1, 3, 8, 9, 15], [7, 11, 18, 19, 21, 25]))
+```
+
+All seven use the same `first`. Only the question changes. In exercise 7, the question is asked of numbers that may occur in neither list. But at the border, the count goes up, so the number at the border must be one of the values.
+
 </details>

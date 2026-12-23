@@ -1358,19 +1358,112 @@ If somebody changes `A1`, a real spreadsheet does not calculate everything again
 
 ## Practice
 
-1. **Can the studies be finished?** Given are courses and their requirements. Yes or no?
-2. **As few terms as possible.** Any number of courses at once. How many terms does it take?
-3. **Always the first in the alphabet.** Among all possible orders, find the one that comes first in a dictionary.
-4. **A strange alphabet.** You get a sorted list of words in an unknown language: `wrt, wrf, er, ett, rftt`. In what order are the letters?
-5. **How many ways** lead from A to B, in a graph without circles?
-6. **Only one order?** Do the rules allow exactly one?
+The expected results are in brackets.
+
+1. **Can the studies be finished?** Given are courses and their requirements. Yes or no? (With maths before physics, and physics before engines: yes. With engines before maths as well: no)
+2. **As few terms as possible.** Any number of courses at once. How many terms does it take? (For the courses `A B C D E F` with the rules `A>C B>C C>D A>E`, it takes 3: first A, B and F, then C and E, then D.)
+3. **Always the first in the alphabet.** Among all possible orders, find the one that comes first in a dictionary. (For the rules `D>A C>B`: C B D A)
+4. **A strange alphabet.** You get a sorted list of words in an unknown language: `wrt, wrf, er, ett, rftt`. In what order are the letters? (w e r t f)
+5. **How many ways** lead from A to B, in a graph without circles? (With the arrows `A>C A>D C>D C>B D>B`, there are 3: A C B, A D B and A C D B.)
+6. **Only one order?** Do the rules allow exactly one? (For `A>B B>C A>C`: yes. For `A>B A>C`: no)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Kahn, and count at the end.</p>
 <p><strong>2.</strong> Take everybody out of the queue at once. That is one term.</p>
 <p><strong>3.</strong> A heap instead of the queue.</p>
-<p><strong>4.</strong> Compare each word with the next one. The first letter that is different gives you one rule. The result is <code>wertf</code>.</p>
+<p><strong>4.</strong> Compare each word with the next one. The first letter that is different gives you one rule. For example, <code>wrt</code> before <code>wrf</code> says that t comes before f.</p>
 <p><strong>5.</strong> In topological order: each node adds its number to all its successors. A has 1.</p>
 <p><strong>6.</strong> There must never be more than one in the queue. Or: is there an arrow between each two neighbours in the result?</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+import heapq
+
+
+# 2. everybody who is ready, at once
+def terms(graph: Graph) -> list[list[str]]:
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = [name for name in graph if missing[name] == 0]
+    out = []
+    while ready:
+        out.append(ready)
+        after = []
+        for name in ready:
+            for then in graph[name]:
+                missing[then] -= 1
+                if missing[then] == 0:
+                    after.append(then)
+        ready = after
+    return out
+
+
+def first_in_alphabet(graph: Graph) -> list[str]:  # 3. a heap of those ready
+    missing = dict.fromkeys(graph, 0)
+    for nexts in graph.values():
+        for then in nexts:
+            missing[then] += 1
+    ready = [name for name in graph if missing[name] == 0]
+    heapq.heapify(ready)
+    order = []
+    while ready:
+        name = heapq.heappop(ready)
+        order.append(name)
+        for then in graph[name]:
+            missing[then] -= 1
+            if missing[then] == 0:
+                heapq.heappush(ready, then)
+    return order
+
+
+# 4. one rule from each pair
+def alphabet(words: list[str]) -> list[str] | None:
+    graph: Graph = {letter: [] for word in words for letter in word}
+    for word, after in zip(words, words[1:]):
+        for a, b in zip(word, after):
+            if a != b:
+                graph[a].append(b)
+                break  # what comes later says nothing about the order
+    return in_order(graph)
+
+
+# 5. each hands on its number
+def ways(graph: Graph, start: str, goal: str) -> int:
+    count = dict.fromkeys(graph, 0) | {start: 1}
+    for name in in_order(graph):
+        for then in graph[name]:
+            count[then] += count[name]
+    return count[goal]
+
+
+def only_one(graph: Graph) -> bool:  # 6. neighbours must not be free to swap
+    order = in_order(graph)
+    if order is None:
+        return False
+    return all(b in graph[a] for a, b in zip(order, order[1:]))
+
+
+if __name__ == "__main__":
+    rules = "maths>physics physics>engines"
+    for more in ("", " engines>maths"):  # 1. None means: there is a circle
+        print(in_order(graph_of("maths physics engines", rules + more)))
+    print(terms(graph_of("A B C D E F", "A>C B>C C>D A>E")))
+    print(first_in_alphabet(graph_of("A B C D", "D>A C>B")))
+    print(alphabet(["wrt", "wrf", "er", "ett", "rftt"]))
+    print(ways(graph_of("A B C D", "A>C A>D C>D C>B D>B"), "A", "B"))
+    print(only_one(graph_of("A B C", "A>B B>C A>C")), end=" ")
+    print(only_one(graph_of("A B C", "A>B A>C")))
+```
+
+Exercise 1 needs nothing new: `in_order` gives `None` when there is a circle. In exercise 2, the number of terms is the longest chain of requirements. No plan can be shorter, since the courses of a chain must come one after the other.
+
 </details>

@@ -1196,19 +1196,147 @@ This is how backup programs such as `restic` and `borg` store a hundred versions
 
 ## Practice
 
-1. **Repeated genes.** Find all pieces of 10 letters that occur more than once in a string of `A`, `C`, `G` and `T`.
-2. **The longest repetition** within a single text.
-3. **Is it a turned copy?** Is `cdeab` a rotation of `abcde`?
-4. **Palindromes.** Give each window a second number, read from right to left. How do you carry that one on?
-5. **Smallest and largest.** Change `cut_by_content` so that no piece is shorter than 64 or longer than 1,024 bytes.
-6. **Find a small picture** in a large one, both as tables of numbers.
+The expected results are in brackets.
+
+1. **Repeated genes.** Find all pieces of 10 letters that occur more than once in a string of `A`, `C`, `G` and `T`. (In `ACGTACGTTAGGACGTACGTTACC`, there is one: `ACGTACGTTA`.)
+2. **The longest repetition** within a single text. (In “she sells sea shells by the sea”: “ells ”, with the space. In `banana`: `ana`. The two places may overlap.)
+3. **Is it a turned copy?** Is `cdeab` a rotation of `abcde`? And `cdeba`? (Yes. No)
+4. **Palindromes.** Find all windows of 5 letters that read the same in both directions, with a second number for each window, read from right to left. (In `madamlevelradar`, they begin at 0, 5 and 10.)
+5. **Smallest and largest.** Change `cut_by_content` so that no piece is shorter than 64 or longer than 1,024 bytes. (With the data from the worked problem: 311 pieces, and only 1 of them is new.)
+6. **Find a small picture** in a large one, both as tables of numbers. (In the rows `1 2 3 4`, `5 6 7 8` and `9 1 6 7`, the picture `6 7` above `1 6` begins in row 1, column 1. Counting begins at 0.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> A set for "seen once", and a set for "seen twice". With four letters you can use base 4 and no remainder at all: 10 letters fit into 20 bits.</p>
 <p><strong>2.</strong> Like the common passage, with a binary search on the length, but with only one text.</p>
 <p><strong>3.</strong> Look for it in <code>abcdeabcde</code>.</p>
-<p><strong>4.</strong> Subtract the front letter, divide by the base, and add the new letter times <code>first</code>. Dividing is the difficult part. It is easier to work out the numbers of the text and of the reversed text separately.</p>
+<p><strong>4.</strong> Work out the numbers of the text, and separately those of the reversed text. The window that begins at <code>start</code> is found in the reversed list at the same distance from the end.</p>
 <p><strong>5.</strong> Do not check for a cut before 64, and always cut at 1,024.</p>
 <p><strong>6.</strong> First a number for each row window, and then carry on a number over these numbers, column by column.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def repeated(gene: str, length: int = 10) -> list[str]:  # 1. base 4, exactly
+    digits = ["ACGT".index(letter) for letter in gene]
+    seen, twice = set(), {}
+    for start, number in enumerate(windows(digits, length, 4, 4**length)):
+        if number in seen:  # no two pieces share a number, so nothing to check
+            twice[number] = gene[start : start + length]
+        seen.add(number)
+    return list(twice.values())
+
+
+def longest_repetition(text: str) -> str:  # 2. try a length, and halve
+    data = text.encode()
+
+    def twice(length: int) -> bytes | None:
+        places: dict[int, list[int]] = {}
+        for start, number in enumerate(windows(data, length)):
+            piece = data[start : start + length]
+            for other in places.setdefault(number, []):
+                if data[other : other + length] == piece:
+                    return piece
+            places[number].append(start)
+        return None
+
+    best, low, high = b"", 0, len(data) - 1
+    while low < high:
+        middle = (low + high + 1) // 2
+        if piece := twice(middle):
+            low, best = middle, piece
+        else:
+            high = middle - 1
+    return best.decode()
+
+
+def turned(a: str, b: str) -> bool:  # 3. twice in a row, it is in there
+    return len(a) == len(b) and bool(find_all((b + b).encode(), a.encode()))
+
+
+def palindromes(text: str, length: int) -> list[int]:  # 4.
+    def same(piece: str) -> bool:
+        return piece == piece[::-1]
+
+    forwards = windows(text.encode(), length)
+    backwards = windows(text[::-1].encode(), length)[::-1]
+    return [
+        start
+        for start, (a, b) in enumerate(zip(forwards, backwards))
+        if a == b and same(text[start : start + length])
+    ]
+
+
+def find_picture(large: list[list[int]], small: list[list[int]]):  # 6.
+    height, width = len(small), len(small[0])
+
+    def numbers(picture: list[list[int]]) -> list[list[int]]:
+        rows = [windows(row, width) for row in picture]  # along each row
+        columns = [list(column) for column in zip(*rows)]
+        return [windows(column, height, 257) for column in columns]  # and down
+
+    wanted = numbers(small)[0][0]
+    return [
+        (y, x)
+        for x, column in enumerate(numbers(large))
+        for y, number in enumerate(column)
+        if number == wanted
+        and [row[x : x + width] for row in large[y : y + height]] == small
+    ]
+
+
+if __name__ == "__main__":
+    print(repeated("ACGTACGTTAGGACGTACGTTACC"))
+    for text in ("she sells sea shells by the sea", "banana"):
+        print(repr(longest_repetition(text)), end=" ")
+    print()
+    print(turned("cdeab", "abcde"), turned("cdeba", "abcde"))
+    print(palindromes("madamlevelradar", 5))
+    large = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 1, 6, 7]]
+    print(find_picture(large, [[6, 7], [1, 6]]))
+```
+
+This goes below the program from [Back up only what has changed](#back-up-only-what-has-changed), in place of its last part.
+
+```python
+# Goes below the program from "Back up only what has changed".
+SMALLEST, LARGEST = 64, 1024
+
+
+def cut_between(data: bytes) -> list[bytes]:  # 5.
+    first = pow(BASE, WINDOW - 1, Q)
+    pieces, start, number = [], 0, 0
+    for i, byte in enumerate(data):
+        if i >= WINDOW:
+            number -= data[i - WINDOW] * first
+        number = (number * BASE + byte) % Q
+        length = i + 1 - start
+        if length < SMALLEST:
+            continue  # the number is carried on, but nothing is cut here
+        if number % AVERAGE == 0 or length == LARGEST:
+            pieces.append(data[start : i + 1])
+            start = i + 1
+    return pieces + [data[start:]]
+
+
+if __name__ == "__main__":
+    x, yesterday = 1, bytearray()
+    for _ in range(100_000):
+        x = x * 48271 % 2147483647
+        yesterday.append(x // 1024 % 26 + 97)
+    today = b"one more line\n" + yesterday
+    old, new = cut_between(bytes(yesterday)), cut_between(today)
+    print(new_pieces(old, new))
+    print(min(map(len, new[:-1])), max(map(len, new)))
+```
+
+In exercise 1, `4 ** 10` is larger than every number a window can have. So nothing is ever cut off by the remainder, and equal numbers mean equal pieces.
+
+In exercise 2, why may one halve? If a piece of 20 letters occurs twice, then its first 19 letters do as well. So all lengths up to the answer work, and none above it.
+
 </details>

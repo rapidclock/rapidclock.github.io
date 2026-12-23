@@ -1354,12 +1354,14 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 
 ## Practice
 
-1. **Everybody within 10 km.** Which villages are they?
-2. **When does everyone have the news?** A message goes from one computer to all others, along lines of different speed. When does the last one get it?
-3. **The gentlest path.** You walk over a grid of heights. What counts is not the sum, but the **greatest** difference between two neighbouring fields.
-4. **How many shortest ways** are there from A to H, if the road from D to F is only 5 km long, and not 6?
-5. **At most two changes.** The cheapest connection with no more than three flights.
-6. **Several hospitals.** For each village, find the distance to the nearest one, with a single run.
+The expected results are in brackets. “The map” is the one of this page, with the villages A to H.
+
+1. **Everybody within 10 km.** Which villages are they? (On the map, from A: C 2, B 3, D 8 and E 10)
+2. **When does everyone have the news?** A message goes from one computer to all others, along lines of different speed. When does the last one get it? (Take the map, with minutes instead of km. From A, everyone has it after 16 minutes, and from D after 8.)
+3. **The gentlest path.** You walk over a grid of heights, from the top left to the bottom right. What counts is not the sum, but the **greatest** difference between two neighbouring fields on your way. (For the rows `1 2 2`, `3 8 2` and `5 3 5`, it is 2.)
+4. **How many shortest ways** are there from A to H, if the road from D to F is only 5 km long, and not 6? (2, and both are 16 km long)
+5. **Not too many roads.** What is the shortest way from A to H with at most 3 roads? And with at most 4? (21 km, and 18 km)
+6. **Several hospitals.** For each village, find the distance to the nearest one, with a single run. (With hospitals in A and H: A 0, B 3, C 2, D 8, E 6, F 3, G 2, H 0)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1367,6 +1369,108 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 <p><strong>2.</strong> The largest one of all distances.</p>
 <p><strong>3.</strong> Instead of <code>so_far + length</code>, take the larger of the two. The argument from Step 3 still holds. Why?</p>
 <p><strong>4.</strong> Keep a number along with the distance. If it is equal, add. If it is better, replace.</p>
-<p><strong>5.</strong> The state is the city and the number of flights so far.</p>
+<p><strong>5.</strong> The state is the village and the number of roads so far. So the same village can be in the heap several times, once for each number of roads.</p>
 <p><strong>6.</strong> Put all of them in the heap at the start, each with 0.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def within(graph: Graph, start: str, most: int) -> dict[str, int]:  # 1.
+    done: dict[str, int] = {}
+    nearest = [(0, start)]
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if so_far > most:
+            break  # everything that is still in the heap is even further away
+        if here not in done:
+            done[here] = so_far
+            for there, length in graph[here]:
+                heapq.heappush(nearest, (so_far + length, there))
+    return done
+
+
+def gentlest(heights: list[list[int]]) -> int:  # 3. the larger one, not the sum
+    goal = (len(heights) - 1, len(heights[0]) - 1)
+    done, nearest = set(), [(0, (0, 0))]
+    while nearest:
+        worst, here = heapq.heappop(nearest)
+        if here == goal:
+            return worst
+        if here in done:
+            continue
+        done.add(here)
+        y, x = here
+        for b, a in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= b < len(heights) and 0 <= a < len(heights[0]):
+                step = abs(heights[b][a] - heights[y][x])
+                heapq.heappush(nearest, (max(worst, step), (b, a)))
+    raise ValueError("an empty grid")
+
+
+# 4.
+def count_shortest(graph: Graph, start: str, goal: str) -> tuple[int, int]:
+    distance, ways = {start: 0}, {start: 1}
+    done, nearest = set(), [(0, start)]
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if here in done:
+            continue
+        done.add(here)
+        for there, length in graph[here]:
+            new = so_far + length
+            if new < distance.get(there, inf):
+                distance[there], ways[there] = new, ways[here]
+                heapq.heappush(nearest, (new, there))
+            elif new == distance[there]:
+                ways[there] += ways[here]  # just as short, over another village
+    return distance[goal], ways[goal]
+
+
+# 5.
+def few_roads(graph: Graph, start: str, goal: str, most: int) -> int | None:
+    done, nearest = set(), [(0, start, 0)]
+    while nearest:
+        so_far, here, roads_used = heapq.heappop(nearest)
+        if here == goal:
+            return so_far
+        if (here, roads_used) in done or roads_used == most:
+            continue
+        done.add((here, roads_used))
+        for there, length in graph[here]:
+            heapq.heappush(nearest, (so_far + length, there, roads_used + 1))
+    return None
+
+
+def nearest_of(graph: Graph, starts: list[str]) -> dict[str, int]:  # 6.
+    done: dict[str, int] = {}
+    nearest = [(0, start) for start in starts]  # all of them are 0 km away
+    while nearest:
+        so_far, here = heapq.heappop(nearest)
+        if here not in done:
+            done[here] = so_far
+            for there, length in graph[here]:
+                heapq.heappush(nearest, (so_far + length, there))
+    return dict(sorted(done.items()))
+
+
+if __name__ == "__main__":
+    text = "AB4 AC2 BC1 BD5 CD8 CE10 DE2 DF6 EF3 DG7 FG1 FH5 EH9 GH2"
+    graph = roads(text)
+    print(within(graph, "A", 10))
+    for start in "AD":  # 2. the last one is the one with the largest distance
+        print(start, max(shortest(graph, start)[0].values()), end=" ")
+    print()
+    print(gentlest([[1, 2, 2], [3, 8, 2], [5, 3, 5]]))
+    print(count_shortest(roads(text.replace("DF6", "DF5")), "A", "H"))
+    print(few_roads(graph, "A", "H", 3), few_roads(graph, "A", "H", 4))
+    print(nearest_of(graph, ["A", "H"]))
+```
+
+In exercise 3, the argument of Step 3 still holds, because a way never gets better by going on: the greatest difference so far can only stay or grow. In exercise 4, `ways[here]` may be handed on because `here` is done. All ways that lead to it have been counted by then, since every road is longer than 0.
+
 </details>

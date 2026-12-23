@@ -1728,12 +1728,14 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 
 ## Practice
 
-1. **No duplicates.** Make `insert` return `False` when the key is there.
-2. **A map.** Store values, and support `get(key)` and `put(key, value)`.
-3. **Neighbours.** Return the closest key on each side of a given number.
-4. **Delete a range.** Remove all keys from `a` to `b`, faster than one at a time.
-5. **Merge.** Join two skip lists into one in `O(n + m)`.
-6. **Expiring sessions.** Sessions end at different times. Support "add", "extend", and "remove everything that ended before now". Which key do you sort by, and what else do you need?
+The expected results are in brackets.
+
+1. **No duplicates.** Make `insert` return `False` when the key is there. (Insert 3, 7 and 3: `True`, `True`, `False`)
+2. **A map.** Store values, and support `get(key)` and `put(key, value)`. (Put 5 with `old`, and 5 with `new`. `get(5)` gives `new`, and there is only one key.)
+3. **Neighbours.** Return the closest key on each side of a given number. (In 10 20 30 40: for 25 it is 20 and 30, for 20 it is 10 and 30, and for 5 it is nothing and 10)
+4. **Delete a range.** Remove all keys from `a` to `b`, faster than one at a time. (From 10 20 … 90, remove 30 to 60. What is left is 10 20 70 80 90, on *every* lane.)
+5. **Merge.** Join two skip lists into one in `O(n + m)`. (1 4 6 9 and 2 3 6 10 give 1 2 3 4 6 6 9 10)
+6. **Expiring sessions.** Sessions end at different times. Support "add", "extend", and "remove everything that ended before now". Which key do you sort by, and what else do you need? (Anna ends at 10, Ben at 12, Cara at 10. Anna is extended to 20. At 15, Cara and Ben go, in this order.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1743,4 +1745,129 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 <p><strong>4.</strong> Search for both ends. On every lane, join the node before <code>a</code> to the first node after <code>b</code>.</p>
 <p><strong>5.</strong> Merge the two bottom lanes as in a merge sort, and keep each node's height. Remember the last node on every lane as you go.</p>
 <p><strong>6.</strong> Sort by (end time, session id), because two sessions can end at the same moment. A hash map from session id to end time lets you find the entry when a session is extended. It is the leaderboard again.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+class NoDoubles(SkipList):  # 1. look first, then insert
+    def insert(self, key: int) -> bool:
+        if self.contains(key):
+            return False
+        super().insert(key)  # the insert of the page
+        return True
+
+
+class ValueNode(Node):  # 2. in your own file, just add "value" to the slots
+    __slots__ = ("value",)
+
+
+Node = ValueNode  # `insert` makes its nodes with this name
+
+
+class SkipMap(SkipList):
+    def node_of(self, key: int) -> Node | None:
+        node = self.nodes_before(key)[0].next[0]
+        return node if node is not None and node.key == key else None
+
+    def get(self, key: int) -> str | None:
+        node = self.node_of(key)
+        return None if node is None else node.value
+
+    def put(self, key: int, value: str) -> None:
+        if self.node_of(key) is None:
+            self.insert(key)
+        self.node_of(key).value = value
+
+
+def neighbours(keys: SkipList, key: int) -> tuple[int | None, int | None]:  # 3.
+    left = keys.nodes_before(key)[0]
+    right = left.next[0]
+    if right is not None and right.key == key:
+        right = right.next[0]  # not the key itself
+    return (
+        None if left is keys.head else left.key,
+        None if right is None else right.key,
+    )
+
+
+def delete_range(keys: SkipList, a: int, b: int) -> None:  # 4. one cut per lane
+    before = keys.nodes_before(a)
+    last = keys.nodes_before(b + 1)  # the last one to go, on each lane
+    for lane in range(MAX_LEVELS):
+        before[lane].next[lane] = last[lane].next[lane]
+
+
+# 5. always take the smaller one
+def merge(a: SkipList, b: SkipList) -> SkipList:
+    out = SkipList()
+    end = [out.head] * MAX_LEVELS  # the last node on every lane
+    x, y = a.head.next[0], b.head.next[0]
+    while x is not None or y is not None:
+        if y is None or (x is not None and x.key <= y.key):
+            node, x = x, x.next[0]
+        else:
+            node, y = y, y.next[0]
+        for lane in range(len(node.next)):  # its height stays
+            end[lane].next[lane] = node
+            node.next[lane] = None
+            end[lane] = node
+    return out
+
+
+class Sessions:  # 6. sorted by the end, and a map to find a session again
+    def __init__(self) -> None:
+        self.by_end = SkipList()  # its keys are pairs: (end, name)
+        self.end: dict[str, int] = {}
+
+    def set(self, name: str, end: int) -> None:  # both "add" and "extend"
+        if name in self.end:
+            self.by_end.delete((self.end[name], name))
+        self.end[name] = end
+        self.by_end.insert((end, name))
+
+    def remove_ended(self, now: int) -> list[str]:
+        gone = []
+        node = self.by_end.head.next[0]
+        while node is not None and node.key[0] < now:
+            gone.append(node.key[1])
+            del self.end[node.key[1]]
+            self.by_end.delete(node.key)
+            node = self.by_end.head.next[0]  # the next one to end
+        return gone
+
+
+def filled(keys: list[int]) -> SkipList:
+    out = SkipList()
+    for key in keys:
+        out.insert(key)
+    return out
+
+
+if __name__ == "__main__":
+    once = NoDoubles()
+    print(once.insert(3), once.insert(7), once.insert(3), once.lane(0))
+    pairs = SkipMap()
+    pairs.put(5, "old")
+    pairs.put(5, "new")
+    print(pairs.get(5), pairs.lane(0))
+    tens = filled([10, 20, 30, 40])
+    print(neighbours(tens, 25), neighbours(tens, 20), neighbours(tens, 5))
+    many = filled(list(range(10, 100, 10)))
+    delete_range(many, 30, 60)
+    print([many.lane(level) for level in range(4)])
+    both = merge(filled([1, 4, 6, 9]), filled([2, 3, 6, 10]))
+    print(both.lane(0), both.lane(1))
+    sessions = Sessions()
+    for name, end in (("anna", 10), ("ben", 12), ("cara", 10), ("anna", 20)):
+        sessions.set(name, end)
+    print(sessions.remove_ended(15), sessions.by_end.lane(0))
+```
+
+In exercise 6, the first arrow of the head always leads to the session that ends next. So removing all that have ended looks at no session that is still running, except for one.
+
 </details>

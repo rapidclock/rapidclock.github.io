@@ -1443,13 +1443,15 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 
 ## Practice
 
-1. **Reverse in place.** Reverse a list using no second list.
-2. **Merge into the gap.** `a` has room at the end for all of `b`, and both are sorted. Merge `b` into `a` without extra memory.
-3. **Rotate.** Move the last `k` items of a list to the front, in `O(n)` time and `O(1)` extra memory.
-4. **Remove duplicates** from a sorted list in place, and return the new length.
-5. **Spiral.** Print a grid stored in one block in spiral order, from the outside in.
-6. **No slow appends.** Design a list whose worst single append is `O(1)`, not just amortized.
-7. **Undo the pointer.** You keep the *index* of an item in several places. Other items are removed with swap remove. How do you keep those indexes right?
+The expected results are in brackets.
+
+1. **Reverse in place.** Reverse a list using no second list. (`a b c d e` becomes `e d c b a`) (`a b c d e` becomes `e d c b a`)
+2. **Merge into the gap.** `a` has room at the end for all of `b`, and both are sorted. Merge `b` into `a` without extra memory. (`2 5 9 . . .` and `1 5 7` give `1 2 5 5 7 9`)
+3. **Rotate.** Move the last `k` items of a list to the front, in `O(n)` time and `O(1)` extra memory. (`a b c d e f g` with `k = 2` becomes `f g a b c d e`. With `k = 9`, it is the same) (`a b c d e f g` with `k = 2` becomes `f g a b c d e`. With `k = 9`, it is the same)
+4. **Remove duplicates** from a sorted list in place, and return the new length. (`1 1 2 3 3 3 5` gives 4, and the first four are `1 2 3 5`) (`1 1 2 3 3 3 5` gives 4, and the first four are `1 2 3 5`)
+5. **Spiral.** Print a grid stored in one block in spiral order, from the outside in. Use the grid with 3 rows and 4 columns that holds the numbers 0 to 11, row by row. (`0 1 2 3 7 11 10 9 8 4 5 6`)
+6. **No slow appends.** Design a list whose worst single append is `O(1)`, not just amortized. (No item is ever copied. With blocks of 1, 2, 4 and 8, item 9 is at place 2 in the last block.)
+7. **Undo the pointer.** You keep the *index* of an item in several places. Other items are removed with swap remove. How do you keep those indexes right? (Add a, b, c and d, and remove b. Whoever keeps d must still find d.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1457,7 +1459,137 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 <p><strong>2.</strong> Fill from the back. Compare the largest remaining item of each and write the bigger one at the end, where there is only empty room.</p>
 <p><strong>3.</strong> Reverse the whole list, then reverse the first <code>k</code> and the rest separately. Try it with five letters on paper and see why it works.</p>
 <p><strong>4.</strong> The compaction pattern. Keep an item when it differs from the last one you kept.</p>
-<p><strong>5.</strong> Keep four boundaries, top, bottom, left and right, and move one of them inwards after each side.</p>
+<p><strong>5.</strong> Keep four boundaries, top, bottom, left and right, and move one of them inwards after each side. Take care at the end: when only one row or one column is left, you must not walk back over it.</p>
 <p><strong>6.</strong> Do not copy: keep a list of blocks of sizes 1, 2, 4, 8 and so on, and work out from the index which block an item is in. Or start the new block early and copy two old items on each append.</p>
 <p><strong>7.</strong> One extra table from item id to its current index. When swap remove moves the last item, update that item's one entry. This is called a slot map, and game engines are built on it.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+class Blocks:  # 6. blocks of 1, 2, 4, 8 ... places, and nothing is ever copied
+    def __init__(self) -> None:
+        self.blocks: list[list] = []
+        self.count = 0
+
+    def place(self, i: int) -> tuple[int, int]:
+        block = (i + 1).bit_length() - 1  # 1 item, then 2, then 4 come before
+        return block, i + 1 - 2**block
+
+    def append(self, item: str) -> None:
+        block, place = self.place(self.count)
+        if block == len(self.blocks):
+            self.blocks.append([None] * 2**block)
+        self.blocks[block][place] = item
+        self.count += 1
+
+    def get(self, i: int) -> str:
+        block, place = self.place(i)
+        return self.blocks[block][place]
+
+
+class Handles:  # 7. everybody keeps a number that never changes
+    def __init__(self) -> None:
+        self.items: list[tuple[int, str]] = []  # (number, item), without gaps
+        self.where: dict[int, int] = {}  # number -> index, now
+        self.next_number = 0
+
+    def add(self, item: str) -> int:
+        number, self.next_number = self.next_number, self.next_number + 1
+        self.where[number] = len(self.items)
+        self.items.append((number, item))
+        return number
+
+    def get(self, number: int) -> str:
+        return self.items[self.where[number]][1]
+
+    def remove(self, number: int) -> None:
+        gap, last = self.where.pop(number), self.items.pop()
+        if gap < len(self.items):  # it was not the last one itself
+            self.items[gap] = last
+            self.where[last[0]] = gap  # the only one that has moved
+
+
+# 1. between two places
+def reverse(items: list, first: int, last: int) -> None:
+    while first < last:
+        items[first], items[last] = items[last], items[first]
+        first, last = first + 1, last - 1
+
+
+def merge_into(a: list, used: int, b: list) -> None:  # 2. fill from the back
+    i, j = used - 1, len(b) - 1
+    for write in range(used + len(b) - 1, -1, -1):
+        if j < 0:
+            return  # what is left of `a` stands in the right place already
+        if i >= 0 and a[i] > b[j]:
+            a[write], i = a[i], i - 1
+        else:
+            a[write], j = b[j], j - 1
+
+
+def rotate(items: list, k: int) -> None:  # 3. turn round all, then both parts
+    k %= len(items)
+    reverse(items, 0, len(items) - 1)
+    reverse(items, 0, k - 1)
+    reverse(items, k, len(items) - 1)
+
+
+# 4. keep what differs from the last kept
+def without_doubles(items: list) -> int:
+    kept = 0
+    for item in items:
+        if kept == 0 or item != items[kept - 1]:
+            items[kept] = item
+            kept += 1
+    return kept
+
+
+def spiral(cells: list, rows: int, columns: int) -> list:  # 5. four boundaries
+    out = []
+    top, bottom, left, right = 0, rows - 1, 0, columns - 1
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            out.append(cells[top * columns + c])
+        for r in range(top + 1, bottom + 1):
+            out.append(cells[r * columns + right])
+        # otherwise we would walk back over it
+        if top < bottom and left < right:
+            for c in range(right - 1, left - 1, -1):
+                out.append(cells[bottom * columns + c])
+            for r in range(bottom - 1, top, -1):
+                out.append(cells[r * columns + left])
+        top, bottom, left, right = top + 1, bottom - 1, left + 1, right - 1
+    return out
+
+
+if __name__ == "__main__":
+    letters = list("abcde")
+    reverse(letters, 0, 4)
+    print(*letters)
+    a = [2, 5, 9, None, None, None]
+    merge_into(a, 3, [1, 5, 7])
+    print(*a)
+    for k in (2, 9):
+        letters = list("abcdefg")
+        rotate(letters, k)
+        print(*letters)
+    numbers = [1, 1, 2, 3, 3, 3, 5]
+    kept = without_doubles(numbers)
+    print(kept, numbers[:kept])
+    print(*spiral(list(range(12)), 3, 4))
+    blocks = Blocks()
+    for letter in "abcdefghij":
+        blocks.append(letter)
+    sizes = [len(block) for block in blocks.blocks]
+    print(blocks.get(9), blocks.place(9), sizes)
+    room = Handles()
+    a, b, c, d = (room.add(letter) for letter in "abcd")
+    room.remove(b)
+    print(room.get(a), room.get(c), room.get(d), room.items)
+```
+
+In exercise 6, the outer list of blocks grows too, but it stays tiny: 30 blocks hold a billion items. Real systems reserve such a block without filling it, so that one append really takes constant time.
+
 </details>

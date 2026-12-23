@@ -1224,12 +1224,14 @@ If you want to know *which* ones are running, this is not enough. That is what a
 
 ## Practice
 
-1. **Can one person attend all?** Given a list of meetings, yes or no?
-2. **Add one.** The list is sorted and without overlaps. Insert a new interval, and merge if necessary. Without sorting again.
-3. **How long in total?** For how many minutes was at least one light on?
-4. **As few as possible removed.** How many meetings have to be cancelled, so that no two overlap?
-5. **The ends of the busiest time.** From when to when were the most visitors in the museum?
-6. **A room that is used the most.** With `give_rooms`: in which room do the most courses take place?
+The expected results are in brackets. An interval ends *before* its last number, as on the whole page: 9–10 and 10–11 do not overlap.
+
+1. **Can one person attend all?** Given a list of meetings, yes or no? (13–14, 9–10, 10–11: yes. 9–11, 10–12: no)
+2. **Add one.** The list is sorted and without overlaps. Insert a new interval, and merge if necessary. Without sorting again. (1–2, 3–5, 6–7, 8–10, 12–16 and the new one 4–8 give 1–2, 3–10, 12–16)
+3. **How long in total?** For how many minutes was at least one light on? (0–30, 20–50 and 60–70: 60 minutes)
+4. **As few as possible removed.** How many meetings have to be cancelled, so that no two overlap? (1–2, 2–3, 3–4, 1–3: one. 1–10, 2–3, 4–5, 6–7: one)
+5. **The ends of the busiest time.** From when to when were the most visitors in the museum? (9–12, 10–13, 12–14, 10–11: from 10 to 11, with three. 8–9, 9–10: from 8 to 10, with one)
+6. **The room that is used the most.** With `give_rooms`: in which room do the most courses take place? (Add a seventh course from 17 to 18. Then it is room 1, with 4 of them)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1239,4 +1241,80 @@ If you want to know *which* ones are running, this is not enough. That is what a
 <p><strong>4.</strong> Sort by end, and always keep the one that ends first and does not overlap with the last one kept. The others are cancelled. Why this is right: whoever ends first leaves the most time for the rest.</p>
 <p><strong>5.</strong> First find the largest number with one sweep. Then sweep again: each time the number is reached, it lasts until it drops again. There can be several such times. Work out all changes of one moment together, so that 8–9 and 9–10 become one time from 8 to 10.</p>
 <p><strong>6.</strong> Count the courses per room.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def can_attend_all(meetings: list[Interval]) -> bool:  # 1. compare neighbours
+    meetings = sorted(meetings)
+    return all(a[1] <= b[0] for a, b in zip(meetings, meetings[1:]))
+
+
+def insert(intervals: list[Interval], new: Interval) -> list[Interval]:  # 2.
+    before = [i for i in intervals if i[1] < new[0]]
+    after = [i for i in intervals if i[0] > new[1]]
+    touching = intervals[len(before) : len(intervals) - len(after)]
+    start = min([new[0]] + [i[0] for i in touching])
+    end = max([new[1]] + [i[1] for i in touching])
+    return before + [(start, end)] + after
+
+
+def minutes(lights: list[Interval]) -> int:  # 3.
+    return sum(end - start for start, end in merge(lights))
+
+
+def cancelled(meetings: list[Interval]) -> int:  # 4. keep who ends first
+    kept, free_from = 0, float("-inf")
+    for start, end in sorted(meetings, key=lambda meeting: meeting[1]):
+        if start >= free_from:
+            kept, free_from = kept + 1, end
+    return len(meetings) - kept
+
+
+def busiest(visits: list[Interval]) -> tuple[int, list[Interval]]:  # 5.
+    changes: dict[int, int] = {}
+    for start, end in visits:
+        changes[start] = changes.get(start, 0) + 1
+        changes[end] = changes.get(end, 0) - 1  # all of one moment together
+    most, now, times = most_at_once(visits), 0, []
+    begin = None
+    for time in sorted(changes):
+        now += changes[time]
+        if now == most and begin is None:
+            begin = time
+        elif now < most and begin is not None:
+            times.append((begin, time))
+            begin = None
+    return most, times
+
+
+if __name__ == "__main__":
+    print(can_attend_all([(13, 14), (9, 10), (10, 11)]), end=" ")
+    print(can_attend_all([(9, 11), (10, 12)]))
+    print(insert([(1, 2), (3, 5), (6, 7), (8, 10), (12, 16)], (4, 8)))
+    print(minutes([(0, 30), (20, 50), (60, 70)]))
+    print(cancelled([(1, 2), (2, 3), (3, 4), (1, 3)]), end=" ")
+    print(cancelled([(1, 10), (2, 3), (4, 5), (6, 7)]))
+    print(busiest([(9, 12), (10, 13), (12, 14), (10, 11)]), end=" ")
+    print(busiest([(8, 9), (9, 10)]))
+```
+
+This goes below the program from [Who gets which room?](#who-gets-which-room), in place of its last part.
+
+```python
+# Goes below the program from "Who gets which room?".
+from collections import Counter
+
+if __name__ == "__main__":  # 6. count the rooms
+    courses = [("yoga", 9, 11), ("dance", 13, 15), ("chess", 10, 12)]
+    courses += [("choir", 14, 17), ("tea", 8, 9), ("maths", 13, 14)]
+    courses += [("film", 17, 18)]
+    print(Counter(give_rooms(courses).values()).most_common(1))
+```
+
 </details>

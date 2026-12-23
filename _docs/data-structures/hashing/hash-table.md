@@ -1585,12 +1585,14 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 
 ## Practice
 
-1. **First letter that does not repeat.** In "swiss", it is `w`.
-2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"? And "ab" and "cc"?
-3. **Longest run.** In `[100, 4, 200, 1, 3, 2]` the longest run of consecutive numbers is 1, 2, 3, 4. Find its length in `O(n)`, without sorting.
-4. **Count the stretches.** How many stretches of a list add up to exactly `k`? Numbers may be negative.
-5. **Chaining.** Rewrite the program with a list in every slot. Which parts disappear?
-6. **No pause.** Design a table that grows without moving everything at once.
+The expected results are in brackets. For the first four, use the hash map or the set of your language.
+
+1. **First letter that does not repeat.** In "swiss", it is `w`. (In "aabb", there is none)
+2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"? And "ab" and "cc"? (Yes, no, no)
+3. **Longest run.** In `[100, 4, 200, 1, 3, 2]` the longest run of consecutive numbers is 1, 2, 3, 4. Find its length in `O(n)`, without sorting. (for these it is 4, and for `[1, 1, 1]` it is 1)
+4. **Count the stretches.** How many stretches of a list add up to exactly `k`? Numbers may be negative. (`1 2 3` with `k = 3`: 2. And `1 -1 0` with `k = 0`: 3)
+5. **Chaining.** Rewrite the program with a list in every slot. Which parts disappear? (Put 20 words into 8 slots, without growing. All of them are found, and after deleting one, the other 19 still are.)
+6. **No pause.** Design a table that grows without moving everything at once. (Put in 10,000 words, and note the most entries that one `put` has moved. The ordinary table once moves several thousand. Yours should stay below 20.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1600,4 +1602,152 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 <p><strong>4.</strong> Keep a running total and count how often each total has occurred. A stretch ending here adds up to <code>k</code> if the total was <code>total − k</code> at some earlier point. Before the first item, the total 0 has occurred once. Leave that out, and you miss every stretch that begins at the first item. See <a href="/algorithms/lists/prefix-sums/">Prefix Sums</a>.</p>
 <p><strong>5.</strong> Tombstones and the probing loop go. You can delete from a list directly, and the table still works when it is more than 100 percent full.</p>
 <p><strong>6.</strong> Keep the old and the new table side by side. Every operation moves a few entries across, and lookups check both until the old one is empty. Redis does this.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import Counter, defaultdict
+
+
+def first_single(text: str) -> str | None:  # 1. count, then look again
+    count = Counter(text)
+    for letter in text:
+        if count[letter] == 1:
+            return letter
+    return None
+
+
+def same_pattern(a: str, b: str) -> bool:  # 2. a map in each direction
+    if len(a) != len(b):
+        return False
+    there: dict[str, str] = {}
+    back: dict[str, str] = {}
+    for x, y in zip(a, b):
+        if there.get(x, y) != y or back.get(y, x) != x:
+            return False
+        there[x], back[y] = y, x
+    return True
+
+
+def longest_run(numbers: list[int]) -> int:  # 3. count only from a beginning
+    known, best = set(numbers), 0
+    for number in known:
+        if number - 1 not in known:
+            end = number
+            while end in known:
+                end += 1
+            best = max(best, end - number)
+    return best
+
+
+# 4. which totals came before?
+def stretches(numbers: list[int], k: int) -> int:
+    seen: defaultdict[int, int] = defaultdict(int)
+    seen[0] = 1  # before the first item
+    total = found = 0
+    for number in numbers:
+        total += number
+        found += seen[total - k]
+        seen[total] += 1
+    return found
+
+
+class Chained:  # 5. every slot holds a list of [key, value]
+    def __init__(self, slots: int = 8) -> None:
+        self.slots: list[list] = [[] for _ in range(slots)]
+        self.count = 0
+
+    def chain(self, key: str) -> list:
+        return self.slots[hash_of(key) % len(self.slots)]
+
+    def get(self, key: str) -> int | None:
+        for entry in self.chain(key):
+            if entry[0] == key:
+                return entry[1]
+        return None
+
+    def put(self, key: str, value: int) -> None:
+        for entry in self.chain(key):
+            if entry[0] == key:
+                entry[1] = value
+                return
+        self.chain(key).append([key, value])
+        self.count += 1
+
+    def delete(self, key: str) -> bool:
+        chain = self.chain(key)
+        for i, entry in enumerate(chain):
+            if entry[0] == key:
+                del chain[i]  # nobody else is touched, so no mark is needed
+                self.count -= 1
+                return True
+        return False
+
+
+class NoPause:  # 6. two tables, and every call carries one slot across
+    def __init__(self) -> None:
+        self.old = Chained(0)  # nothing to carry at the beginning
+        self.new = Chained(8)
+        self.next_slot = 0  # the slots before this one are empty already
+        self.moved = 0  # by the last call
+
+    def carry(self) -> None:
+        self.moved = 0
+        if self.next_slot < len(self.old.slots):
+            for key, value in self.old.slots[self.next_slot]:
+                self.new.put(key, value)
+                self.moved += 1
+            self.old.slots[self.next_slot] = []
+            self.next_slot += 1
+
+    def get(self, key: str) -> int | None:
+        self.carry()
+        value = self.new.get(key)
+        if value is None and self.old.slots:
+            value = self.old.get(key)
+        return value
+
+    def put(self, key: str, value: int) -> None:
+        self.carry()
+        if self.old.slots:
+            self.old.delete(key)  # or an old value could come across later
+        self.new.put(key, value)
+        # full: this is the old one now
+        if self.new.count > len(self.new.slots):
+            self.old, self.new = self.new, Chained(2 * len(self.new.slots))
+            self.next_slot = 0
+
+
+if __name__ == "__main__":
+    print(first_single("swiss"), first_single("aabb"))
+    for a, b in (("egg", "add"), ("foo", "bar"), ("ab", "cc")):
+        print(same_pattern(a, b), end=" ")
+    print()
+    print(longest_run([100, 4, 200, 1, 3, 2]), longest_run([1, 1, 1]))
+    print(stretches([1, 2, 3], 3), stretches([1, -1, 0], 0))
+
+    words = [f"word{i}" for i in range(10_000)]
+    small = Chained(8)
+    for i in range(20):
+        small.put(words[i], i)
+    print([small.get(word) for word in words[:20]] == list(range(20)), end=" ")
+    small.delete("word7")
+    print([i for i in range(20) if small.get(words[i]) is None])
+
+    table, most = NoPause(), 0
+    for i, word in enumerate(words):
+        table.put(word, i)
+        most = max(most, table.moved)
+    print("most:", most, all(table.get(w) == i for i, w in enumerate(words)))
+```
+
+In exercise 5, the mark `GONE`, the walk to the next slot and the count of used slots disappear.
+
+In exercise 6, the old table must be empty before the new one is full. It is: after a change of tables, the new one has room for as many further words as the old one had slots, and each new word carries one slot across. What is left of the pause is the time for making the empty table.
+
 </details>

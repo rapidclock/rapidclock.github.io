@@ -993,12 +993,14 @@ If both walls are equally high, you may move either one. Can you say why?
 
 ## Practice
 
-1. **The same in both directions.** Is a text a palindrome? Ignore spaces and capital letters.
-2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass.
-3. **Three values** with the sum 0, and each group of three only once.
-4. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`?
-5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether?
-6. **How many pairs** have a sum below the target?
+The expected results are in brackets.
+
+1. **The same in both directions.** Is a text a palindrome? Ignore everything that is not a letter, and the difference between large and small letters. (“Never odd or even” is one, “Race a car” is not)
+2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass. (`0 1 9 16 100`)
+3. **Three values** with the sum 0, and each group of three only once. (`-1 0 1 2 -1 -4` has two: −1 −1 2 and −1 0 1. `0 0 0 0` has one.)
+4. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`? (Yes, and no)
+5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether? (For `0 1 0 2 1 0 1 3 2 1 2 1` it is 6, and for `3 0 2 0 4` it is 7)
+6. **How many pairs** have a sum below the target? (In `-1 1 2 3 5`, with the target 4, there are 4)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1008,4 +1010,103 @@ If both walls are equally high, you may move either one. Can you say why?
 <p><strong>4.</strong> One finger in each text. The one in the long text always moves on. The one in the short text only moves when both point to the same letter.</p>
 <p><strong>5.</strong> Above one wall, the water stands as high as the <em>lower</em> of two walls: the highest one to its left, and the highest one to its right. For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
 <p><strong>6.</strong> If <code>left + right</code> is below the target, then so are all pairs of <code>left</code> with everything in between. Count them all at once.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def is_palindrome(text: str) -> bool:  # 1. from both ends
+    left, right = 0, len(text) - 1
+    while left < right:
+        if not text[left].isalpha():
+            left += 1
+        elif not text[right].isalpha():
+            right -= 1
+        elif text[left].lower() != text[right].lower():
+            return False
+        else:
+            left, right = left + 1, right - 1
+    return True
+
+
+def squares(values: list[int]) -> list[int]:  # 2. the largest one first
+    out = [0] * len(values)
+    left, right = 0, len(values) - 1
+    for write in range(len(values) - 1, -1, -1):
+        if abs(values[left]) > abs(values[right]):
+            out[write], left = values[left] ** 2, left + 1
+        else:
+            out[write], right = values[right] ** 2, right - 1
+    return out
+
+
+def three_with_zero(values: list[int]) -> list[tuple[int, int, int]]:  # 3.
+    values, out = sorted(values), []
+    for i, a in enumerate(values):
+        if i > 0 and a == values[i - 1]:
+            continue  # we had this first one already
+        left, right = i + 1, len(values) - 1
+        while left < right:
+            total = a + values[left] + values[right]
+            if total < 0:
+                left += 1
+            elif total > 0:
+                right -= 1
+            else:
+                out.append((a, values[left], values[right]))
+                left += 1
+                while left < right and values[left] == values[left - 1]:
+                    left += 1  # the same second one would give the same three
+    return out
+
+
+def in_order(short: str, long: str) -> bool:  # 4. one finger in each text
+    i = 0
+    for letter in long:
+        if i < len(short) and short[i] == letter:
+            i += 1
+    return i == len(short)
+
+
+def rain(walls: list[int]) -> int:  # 5. the lower side can be worked out
+    left, right = 0, len(walls) - 1
+    highest_left = highest_right = water = 0
+    while left <= right:
+        if highest_left <= highest_right:
+            highest_left = max(highest_left, walls[left])
+            water += highest_left - walls[left]
+            left += 1
+        else:
+            highest_right = max(highest_right, walls[right])
+            water += highest_right - walls[right]
+            right -= 1
+    return water
+
+
+def pairs_below(values: list[int], target: int) -> int:  # 6. many at once
+    left, right, pairs = 0, len(values) - 1, 0
+    while left < right:
+        if values[left] + values[right] < target:
+            pairs += right - left  # `left` with everybody up to `right`
+            left += 1
+        else:
+            right -= 1
+    return pairs
+
+
+if __name__ == "__main__":
+    print(is_palindrome("Never odd or even"), is_palindrome("Race a car"))
+    print(squares([-4, -1, 0, 3, 10]))
+    print(three_with_zero([-1, 0, 1, 2, -1, -4]), three_with_zero([0, 0, 0, 0]))
+    print(in_order("grn", "garden"), in_order("gnr", "garden"))
+    print(rain([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]), rain([3, 0, 2, 0, 4]))
+    print(pairs_below([-1, 1, 2, 3, 5], 4))
+```
+
+In exercise 5, why is the water on the left known, although we have not seen all the walls on the right? If the highest wall on the left is not higher than the highest one on the right, then the left one is the lower of the two. Whatever still comes in between can only make the right side higher.
+
 </details>

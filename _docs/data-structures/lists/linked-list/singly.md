@@ -1635,12 +1635,14 @@ This only works in one direction. Many arrows can point *at* a node, but each no
 
 ## Practice
 
-1. **Nth from the end.** Find the third-to-last item in one pass, without knowing the length.
-2. **Remove duplicates** from a sorted list.
-3. **Palindrome.** Does the list read the same in both directions? *Use `O(1)` extra space.*
-4. **Where does the loop start?** The two walkers tell you there is a loop. Find the node where it begins.
-5. **Meeting point.** Two lists share a tail, like the two histories above. Find the first shared node.
-6. **Reverse in groups.** Reverse every block of `k` nodes: with `k = 2`, `1 → 2 → 3 → 4 → 5` becomes `2 → 1 → 4 → 3 → 5`.
+The expected results are in brackets.
+
+1. **Nth from the end.** Find the third-to-last item in one pass, without knowing the length. (in `1 2 3 4 5 6 7` it is the 5, and in `1 2` there is none) (in `1 2 3 4 5 6 7` it is the 5, and in `1 2` there is none)
+2. **Remove duplicates** from a sorted list. (`1 1 2 3 3 3 5` becomes `1 2 3 5`) (`1 1 2 3 3 3 5` becomes `1 2 3 5`)
+3. **Palindrome.** Does the list read the same in both directions? *Use `O(1)` extra space.* (`1 2 3 2 1` and `1 2 2 1` do, `1 2 3 1` does not)
+4. **Where does the loop start?** The two walkers tell you there is a loop. Find the node where it begins. (In `1 2 3 4 5 6`, let the 6 point back to the 3. The answer is 3.)
+5. **Meeting point.** Two lists share a tail, like the two histories above. Find the first shared node. (Put 1 2 3 and 4 in front of the same two nodes 7 8. The answer is the node 7. Two separate lists with the same values share nothing.)
+6. **Reverse in groups.** Reverse every block of `k` nodes: with `k = 2`, `1 → 2 → 3 → 4 → 5` becomes `2 → 1 → 4 → 3 → 5`. (With `k = 3`, `1 2 3 4 5 6 7 8` becomes `3 2 1 6 5 4 7 8`)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1650,4 +1652,138 @@ This only works in one direction. Many arrows can point *at* a node, but each no
 <p><strong>4.</strong> After they meet, put one walker back at the head and move both one step at a time. They meet again at the start of the loop. To see why, write down how far each has walked. The fast one has gone twice as far as the slow one, and the difference is a whole number of rounds. So <strong>the slow one itself has walked a whole number of rounds</strong>, counted from the head. Now let another walker start at the head while the slow one goes on. The slow one is always a whole number of rounds ahead, which means in the same place as soon as both are in the loop. The first such place is where the loop starts.</p>
 <p><strong>5.</strong> Measure both lengths, move ahead in the longer list by the difference, then walk together until the two nodes are the same node (not just equal values).</p>
 <p><strong>6.</strong> Put a dummy in front. For each group, check that <code>k</code> nodes remain, reverse them with the loop you have, and reconnect both ends of the group before moving on.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+from __future__ import annotations
+
+
+class Node:
+    def __init__(self, value: int, next: Node | None = None) -> None:
+        self.value = value
+        self.next = next
+
+
+def chain(values: list[int], tail: Node | None = None) -> Node | None:
+    for value in reversed(values):
+        tail = Node(value, tail)
+    return tail
+
+
+def values(node: Node | None) -> list[int]:
+    out = []
+    while node is not None:
+        out.append(node.value)
+        node = node.next
+    return out
+
+
+def turn_round(node: Node | None) -> Node | None:  # the loop from the page
+    done = None
+    while node is not None:
+        rest = node.next
+        node.next = done
+        done, node = node, rest
+    return done
+
+
+def from_the_end(head: Node | None, n: int) -> Node | None:  # 1. n steps ahead
+    ahead = head
+    for _ in range(n):
+        if ahead is None:
+            return None  # the list is too short
+        ahead = ahead.next
+    while ahead is not None:
+        head, ahead = head.next, ahead.next
+    return head
+
+
+def without_doubles(head: Node | None) -> None:  # 2. go round equal neighbours
+    node = head
+    while node is not None and node.next is not None:
+        if node.next.value == node.value:
+            # stay here: the next one may be equal too
+            node.next = node.next.next
+        else:
+            node = node.next
+
+
+def is_palindrome(head: Node | None) -> bool:  # 3. compare with the turned half
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow, fast = slow.next, fast.next.next
+    second = back = turn_round(slow)
+    same = True
+    while second is not None:
+        same = same and head.value == second.value
+        head, second = head.next, second.next
+    turn_round(back)  # leave the list as you found it
+    return same
+
+
+def loop_start(head: Node | None) -> Node | None:  # 4. meet, then start again
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast:
+            while head is not slow:
+                head, slow = head.next, slow.next
+            return head
+    return None
+
+
+def length(node: Node | None) -> int:
+    return len(values(node))
+
+
+# 5. same rest
+def meeting_point(a: Node | None, b: Node | None) -> Node | None:
+    longer, shorter = (a, b) if length(a) >= length(b) else (b, a)
+    for _ in range(length(longer) - length(shorter)):
+        longer = longer.next
+    while longer is not shorter:  # `is`, and not equal values
+        longer, shorter = longer.next, shorter.next
+    return longer  # None if they share nothing
+
+
+# 6. one block at a time
+def in_groups(head: Node | None, k: int) -> Node | None:
+    dummy = Node(0, head)
+    before = dummy
+    while True:
+        end = before
+        for _ in range(k):
+            end = end.next
+            if end is None:
+                return dummy.next  # fewer than k are left, and they stay
+        first, rest = before.next, end.next
+        end.next = None  # cut the block out
+        before.next = turn_round(first)
+        first.next = rest  # the first one is the last one now
+        before = first
+
+
+if __name__ == "__main__":
+    print(from_the_end(chain([1, 2, 3, 4, 5, 6, 7]), 3).value, end=" ")
+    print(from_the_end(chain([1, 2]), 3))
+    doubles = chain([1, 1, 2, 3, 3, 3, 5])
+    without_doubles(doubles)
+    print(values(doubles))
+    for test in ([1, 2, 3, 2, 1], [1, 2, 2, 1], [1, 2, 3, 1]):
+        print(is_palindrome(chain(test)), end=" ")
+    print()
+    ring = chain([1, 2, 3, 4, 5, 6])
+    ring.next.next.next.next.next.next = ring.next.next
+    print(loop_start(ring).value)
+    shared = chain([7, 8])
+    a, b = chain([1, 2, 3], shared), chain([4], shared)
+    print(meeting_point(a, b).value, end=" ")
+    print(meeting_point(chain([7, 8]), chain([7, 8])))
+    print(values(in_groups(chain([1, 2, 3, 4, 5]), 2)), end=" ")
+    print(values(in_groups(chain([1, 2, 3, 4, 5, 6, 7, 8]), 3)))
+```
+
 </details>

@@ -1288,12 +1288,14 @@ Two wells and three pipes. This trick with the additional place helps with many 
 
 ## Practice
 
-1. **Points in the plane.** Connect all of them, with the distance `|x₁ − x₂| + |y₁ − y₂|`.
-2. **As expensive as possible.** Find the spanning tree with the *largest* total.
-3. **Some cables exist already.** What is the cheapest way to add the rest?
-4. **When was everybody connected?** You have a list of friendships with dates. From which day on did everybody know everybody, over others?
-5. **The quietest way.** Every street has a noise level. Find a way from A to H on which the loudest street is as quiet as possible.
-6. **Which roads are irreplaceable?** Which ones are in *every* best tree?
+The expected results are in brackets. “The map” is the one of this page, with the eight villages.
+
+1. **Points in the plane.** Connect all of them, with the distance `|x₁ − x₂| + |y₁ − y₂|`. (For the points 0,0 and 3,1 and 1,4 and 6,5 and 2,2: 15)
+2. **As expensive as possible.** Find the spanning tree with the *largest* total. (On the map: 49 km)
+3. **Some cables exist already.** What is the cheapest way to add the rest? (On the map, the cables C–D and E–H exist. Five more are needed, with 8 km altogether.)
+4. **When was everybody connected?** You have a list of friendships with dates. From which day on did everybody know everybody, over others? (With A–B on day 5, C–D on day 2, A–C on day 9, B–D on day 7 and A–D on day 12: from day 7 on)
+5. **The quietest way.** Every street has a noise level. Find a way from A to H on which the loudest street is as quiet as possible. (Take the lengths on the map as noise levels: A C B D E F G H, and the loudest one has 5.)
+6. **Which roads are irreplaceable?** Which ones are in *every* best tree? (On the map, all seven of the tree. If A–B is only 2 km long as well, there are six, since then A–C can be replaced.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1303,4 +1305,95 @@ Two wells and three pipes. This trick with the additional place helps with many 
 <p><strong>4.</strong> Go through them by date, and count the groups. Stop at 1.</p>
 <p><strong>5.</strong> The way in the best tree. Or Kruskal, until A and H are in the same group.</p>
 <p><strong>6.</strong> Leave out one road, and calculate the total without it. If it gets larger, or if it no longer works, the road is irreplaceable.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. Prim, no heap
+def points_in_the_plane(points: list[tuple[int, int]]) -> int:
+    far = dict.fromkeys(points, float("inf"))
+    far[points[0]] = 0
+    total = 0
+    while far:
+        here = min(far, key=far.get)  # the point outside that is nearest
+        total += far.pop(here)
+        for there in far:
+            away = abs(here[0] - there[0]) + abs(here[1] - there[1])
+            far[there] = min(far[there], away)
+    return total
+
+
+def longest_first(places: str, roads: list[Road]) -> int:  # 2.
+    groups = Groups(places)
+    longest = sorted(roads, reverse=True)
+    return sum(length for length, a, b in longest if groups.join(a, b))
+
+
+def add_the_rest(places: str, roads: list[Road], exist: list[str]):  # 3.
+    groups = Groups(places)  # what exists is joined first, and costs nothing
+    for a, b in exist:
+        groups.join(a, b)
+    return [road for road in sorted(roads) if groups.join(road[1], road[2])]
+
+
+def all_connected(names: str, friendships: list[Road]) -> int | None:  # 4.
+    groups, left = Groups(names), len(names)
+    for day, a, b in sorted(friendships):
+        left -= groups.join(a, b)  # True counts as 1
+        if left == 1:
+            return day
+    return None
+
+
+def quietest(places: str, roads: list[Road], start: str, goal: str):  # 5.
+    streets: dict[str, list[tuple[str, int]]] = {place: [] for place in places}
+    for noise, a, b in shortest_first(places, roads):
+        streets[a].append((b, noise))
+        streets[b].append((a, noise))
+    waiting = [(start, start, 0)]
+    while waiting:  # there is only one way in a tree, so any search finds it
+        here, way, loudest = waiting.pop()
+        if here == goal:
+            return way, loudest
+        for there, noise in streets[here]:
+            if there not in way:
+                waiting.append((there, way + there, max(loudest, noise)))
+    return None
+
+
+def irreplaceable(places: str, roads: list[Road]) -> list[str]:  # 6.
+    best = shortest_first(places, roads)
+    total, out = sum(length for length, _, _ in best), []
+    for road in best:  # all others can be left out anyway
+        others = [other for other in roads if other != road]
+        without = shortest_first(places, others)
+        if len(without) < len(best) or sum(r[0] for r in without) > total:
+            out.append(road[1] + road[2])
+    return sorted(out)
+
+
+def read(text: str) -> list[Road]:
+    return [(int(road[2:]), road[0], road[1]) for road in text.split()]
+
+
+if __name__ == "__main__":
+    text = "AB4 AC2 BC1 BD5 CD8 CE10 DE2 DF6 EF3 DG7 FG1 FH5 EH9 GH2"
+    places, roads = "ABCDEFGH", read(text)
+    print(points_in_the_plane([(0, 0), (3, 1), (1, 4), (6, 5), (2, 2)]))
+    print(longest_first(places, roads))
+    rest = add_the_rest(places, roads, ["CD", "EH"])
+    print(sum(length for length, _, _ in rest), rest)
+    print(all_connected("ABCD", read("AB5 CD2 AC9 BD7 AD12")))
+    print(quietest(places, roads, "A", "H"))
+    print(irreplaceable(places, roads))
+    print(irreplaceable(places, read(text.replace("AB4", "AB2"))))
+```
+
+Exercise 2 needs no new argument. In Step 2, swap “shortest” and “longest”, and every sentence is still true. For exercise 5: if there were a quieter way, one of its streets would cross the gap where the loudest cable of the tree lies. That street would be quieter than the cable, so the tree would have taken it.
+
 </details>

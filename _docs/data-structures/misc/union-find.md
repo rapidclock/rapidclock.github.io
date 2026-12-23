@@ -1182,12 +1182,14 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 
 ## Practice
 
-1. **How large is my group?** Give the size of the group of any thing.
-2. **The one cable too many.** A network should be a tree, but one cable was added. Which one closes the circle?
-3. **How many islands?** Land appears on a map, one square at a time. Give the number of islands after each square.
-4. **Friends of friends.** At which moment did everyone know everyone else, directly or by way of others? You have a log with times.
-5. **Equal and not equal.** Given statements such as `a == b`, `b == c`, `a != c`, are they possible together?
-6. **Bridges fall.** A list says in which order bridges collapse. After each one, how many islands can still be reached from island 0?
+The expected results are in brackets.
+
+1. **How large is my group?** Give the size of the group of any thing. (Six things. Join 0 with 1, 1 with 2, and 3 with 4. Then 2 is in a group of 3, 4 in a group of 2, and 5 in a group of 1.)
+2. **The one cable too many.** A network should be a tree, but one cable was added. Which one closes the circle? (0–1, 1–2, 3–4, 2–3, 1–4, 4–5: it is 1–4)
+3. **How many islands?** Land appears on a map, one square at a time. Give the number of islands after each square. (In a map of 3 × 3, the squares (0, 0), (0, 1), (1, 2), (2, 1), (1, 1) and once more (1, 1) give 1 1 2 3 1 1)
+4. **Friends of friends.** At which moment did everyone know everyone else, directly or by way of others? You have a log with times. (At 20, Ann meets Ben. At 5, Cat meets Dan. At 30, Ben meets Cat. At 25, Ann meets Dan. The answer is 25.)
+5. **Equal and not equal.** Given statements such as `a == b`, `b == c`, `a != c`, are they possible together? (These are not, in whatever order they come. `a == b`, `b != c`, `c == d` are possible.)
+6. **Bridges fall.** A list says in which order bridges collapse. After each one, how many islands can still be reached from island 0? (The bridges fall in this order: 0–2, 2–3, 0–1, 1–2. With island 0 itself, the numbers are 4 3 1 1.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1197,4 +1199,92 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 <p><strong>4.</strong> Sort by time and join, until one group is left.</p>
 <p><strong>5.</strong> First join everything that is said to be equal. Only then check the others: two things that should differ must not be in the same group.</p>
 <p><strong>6.</strong> Go backwards. Start without any bridge, and build the last one that fell first.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def group_size(groups: Groups, a: int) -> int:  # 1. only the head knows
+    return groups.size[groups.head(a)]
+
+
+Pair = tuple[int, int]
+
+
+def extra_cable(cables: list[Pair], things: int) -> Pair | None:
+    groups = Groups(things)  # 2. both ends were connected already
+    for a, b in cables:
+        if not groups.join(a, b):
+            return a, b
+    return None
+
+
+def islands(rows: int, columns: int, squares: list[Pair]) -> list[int]:
+    groups = Groups(rows * columns)  # 3. one more for each square of land
+    land, count, out = set(), 0, []
+    for r, c in squares:
+        if (r, c) not in land:
+            land.add((r, c))
+            count += 1
+            for beside in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+                if beside in land:
+                    there = beside[0] * columns + beside[1]
+                    count -= groups.join(r * columns + c, there)  # True is 1
+        out.append(count)
+    return out
+
+
+def all_know_each_other(log: list[tuple[int, str, str]]) -> int | None:  # 4.
+    number: dict[str, int] = {}
+    for _, a, b in log:
+        for name in (a, b):
+            number.setdefault(name, len(number))  # only if the name is new
+    groups = Groups(len(number))
+    for time, a, b in sorted(log):
+        groups.join(number[a], number[b])
+        if groups.count == 1:
+            return time
+    return None
+
+
+def possible(statements: list[str]) -> bool:  # 5. first all that are equal
+    groups = Groups(26)
+    place = "abcdefghijklmnopqrstuvwxyz".index
+    parts = [statement.split() for statement in statements]
+    for a, sign, b in parts:
+        if sign == "==":
+            groups.join(place(a), place(b))
+    for a, sign, b in parts:
+        if sign == "!=" and groups.together(place(a), place(b)):
+            return False
+    return True
+
+
+def reachable(falling: list[Pair], things: int) -> list[int]:  # 6.
+    groups, out = Groups(things), []
+    for a, b in reversed(falling):
+        out.append(group_size(groups, 0))  # before this bridge is built again
+        groups.join(a, b)
+    return out[::-1]
+
+
+if __name__ == "__main__":
+    groups = Groups(6)
+    for a, b in ((0, 1), (1, 2), (3, 4)):
+        groups.join(a, b)
+    print([group_size(groups, a) for a in (2, 4, 5)])
+    print(extra_cable([(0, 1), (1, 2), (3, 4), (2, 3), (1, 4), (4, 5)], 6))
+    print(islands(3, 3, [(0, 0), (0, 1), (1, 2), (2, 1), (1, 1), (1, 1)]))
+    log = [(20, "Ann", "Ben"), (5, "Cat", "Dan")]
+    log += [(30, "Ben", "Cat"), (25, "Ann", "Dan")]
+    print(all_know_each_other(log))
+    print(possible(["a != c", "a == b", "b == c"]), end=" ")
+    print(possible(["a == b", "b != c", "c == d"]))
+    print(reachable([(0, 2), (2, 3), (0, 1), (1, 2)], 4))
+```
+
 </details>

@@ -1433,12 +1433,14 @@ You can use this for every puzzle, and for much that is no puzzle at all. Ask th
 
 ## Practice
 
-1. **Everybody within three stops.** Which stations are at most 3 steps away?
-2. **Two colours.** Can you colour the nodes red and blue, so that no edge joins two of the same colour?
-3. **Lakes.** A map with water and land. How many lakes are there, and how large is the largest?
-4. **Word ladder.** From `cold` to `warm`, one letter at a time, and each word in between is in the dictionary.
-5. **Is there a circle?** Find one in a network, and print the nodes on it. If there is none, say so.
-6. **The key.** In the maze, there is a door, and somewhere the key to it. What is the shortest way?
+The expected results are in brackets. “The network of this page” is `AB AC BD BE CE CF DG EG EH FH GI HI`.
+
+1. **Everybody within three stops.** Which stations are at most 3 steps away? (In the network of this page, from A: all except I)
+2. **Two colours.** Can you colour the nodes red and blue, so that no edge joins two of the same colour? (The network of this page: yes. With one more edge from A to E: no)
+3. **Lakes.** A map with water and land. How many lakes are there, and how large is the largest? (In the rows `~~..~`, `~...~`, `...~.` and `~~.~~`, where `~` is water, there are 4, and the largest has 3 fields.)
+4. **Word ladder.** From `cold` to `warm`, one letter at a time, and each word in between is in the dictionary. (With `card cord ward warm word wood`: cold cord card ward warm, or cold cord word ward warm)
+5. **Is there a circle?** Find one in a network, and print the nodes on it. If there is none, say so. (In `AB BC CD DB DE`: B, C and D. In `AB AC CD CE` there is none.)
+6. **The key.** In the maze, there is a door, and somewhere the key to it. What is the shortest way? (In the corridor `k...S.DE`, you start at S. D is the door, k is the key, and E is the exit. It takes 11 steps.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1448,4 +1450,133 @@ You can use this for every puzzle, and for much that is no puzzle at all. Ask th
 <p><strong>4.</strong> Words are nodes. Neighbours: replace each letter by each other one, and look in the dictionary.</p>
 <p><strong>5.</strong> Depth first. For each node, remember from where you came. If you see a neighbour that is known already, and that is not the one you came from, go back along your path until you reach it.</p>
 <p><strong>6.</strong> A state is the place <em>and</em> whether you have the key. The same field with and without the key are two different nodes.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def within(graph: Graph, start: str, most: int) -> list[str]:  # 1.
+    steps, waiting = {start: 0}, deque([start])
+    while waiting:
+        here = waiting.popleft()
+        if steps[here] == most:
+            continue  # known, but we do not go on from here
+        for there in graph[here]:
+            if there not in steps:
+                steps[there] = steps[here] + 1
+                waiting.append(there)
+    return sorted(steps)
+
+
+def two_colours(graph: Graph) -> dict[str, str] | None:  # 2.
+    colour: dict[str, str] = {}
+    for start in graph:  # the network may have several parts
+        if start in colour:
+            continue
+        colour[start], waiting = "red", deque([start])
+        while waiting:
+            here = waiting.popleft()
+            other = "blue" if colour[here] == "red" else "red"
+            for there in graph[here]:
+                if there not in colour:
+                    colour[there] = other
+                    waiting.append(there)
+                elif colour[there] == colour[here]:
+                    return None
+    return colour
+
+
+def lakes(rows: list[str]) -> list[int]:  # 3. the sizes
+    height, width = len(rows), len(rows[0])
+    fields = [(y, x) for y in range(height) for x in range(width)]
+    water = {(y, x) for y, x in fields if rows[y][x] == "~"}
+    sizes = []
+    while water:  # whatever is left belongs to a new lake
+        waiting, size = [water.pop()], 0
+        while waiting:
+            y, x = waiting.pop()
+            size += 1
+            for there in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if there in water:
+                    water.remove(there)
+                    waiting.append(there)
+        sizes.append(size)
+    return sizes
+
+
+def ladder(start: str, goal: str, words: set[str]) -> list[str]:  # 4.
+    came_from: dict[str, str | None] = {start: None}
+    waiting = deque([start])
+    while waiting:
+        word = waiting.popleft()
+        for i in range(len(word)):
+            for letter in "abcdefghijklmnopqrstuvwxyz":
+                there = word[:i] + letter + word[i + 1 :]
+                if there in words and there not in came_from:
+                    came_from[there] = word
+                    waiting.append(there)
+    return route(came_from, goal)
+
+
+def circle(graph: Graph) -> list[str] | None:  # 5. depth first, with the path
+    seen: set[str] = set()
+
+    def visit(here: str, before: str | None, path: list[str]):
+        seen.add(here)
+        path.append(here)
+        for there in graph[here]:
+            if there == before:
+                continue  # that is where we came from
+            if there in seen:
+                return path[path.index(there) :]
+            if found := visit(there, here, path):
+                return found
+        path.pop()
+        return None
+
+    for start in graph:
+        if start not in seen and (found := visit(start, None, [])):
+            return found
+    return None
+
+
+def with_key(corridor: str) -> int | None:  # 6. (place, have we got the key?)
+    start = (corridor.index("S"), False)
+    steps, waiting = {start: 0}, deque([start])
+    while waiting:
+        here = waiting.popleft()
+        place, key = here
+        if corridor[place] == "E":
+            return steps[here]
+        for x in (place - 1, place + 1):
+            if not 0 <= x < len(corridor) or corridor[x] == "D" and not key:
+                continue
+            there = (x, key or corridor[x] == "k")
+            if there not in steps:
+                steps[there] = steps[here] + 1
+                waiting.append(there)
+    return None
+
+
+if __name__ == "__main__":
+    page = "AB AC BD BE CE CF DG EG EH FH GI HI"
+    print(within(undirected(page), "A", 3))
+    print(two_colours(undirected(page)), two_colours(undirected(page + " AE")))
+    sizes = lakes(["~~..~", "~...~", "...~.", "~~.~~"])
+    print(len(sizes), "lakes, the largest has", max(sizes))
+    print(ladder("cold", "warm", set("card cord ward warm word wood".split())))
+    for edges in ("AB BC CD DB DE", "AB AC CD CE"):
+        print(circle(undirected(edges)), end=" ")
+    print()
+    print(with_key("k...S.DE"))
+```
+
+In exercise 5, why does a known neighbour always lie on the path? In a network without directions, everything that hangs on a node is visited before the node is finished. So a finished node cannot have an edge to somebody new.
+
+In exercise 6, a program that marks only the *places* never gets out: on its way back from the key, everything is marked already. With the key in your hand, the same corridor is a new corridor.
+
 </details>

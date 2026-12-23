@@ -1113,12 +1113,14 @@ It also works if the window [breathes](/algorithms/lists/sliding-window/#step-3-
 
 ## Practice
 
-1. **How many days in a row**, up to today, was the price not higher than today?
-2. **In a circle.** After the last day comes the first one again. Find the next warmer day for each.
-3. **Remove `k` digits** from a number, so that it becomes as small as possible.
-4. **Who can see the sea?** Houses in a row, and the sea is on the right. Who can see over all those in front of them?
-5. **The largest rectangle of ones** in a table of zeros and ones.
-6. **The sum of all smallest values** of all stretches.
+The expected results are in brackets.
+
+1. **How many days in a row**, up to today, was the price not higher than today? (For `100 80 60 70 60 75 85` it is `1 1 1 2 1 4 6`, and for `5 5` it is `1 2`)
+2. **In a circle.** After the last day comes the first one again. Find the next warmer day for each. (For `3 1 2` it is nobody, day 2 and day 0. For `4 4`, nobody finds one.)
+3. **Remove `k` digits** from a number, so that it becomes as small as possible. (1432219 without three digits: 1219. 10200 without one: 200. 12345 without two: 123)
+4. **Who can see the sea?** Houses in a row, and the sea is on the right. Who can see over all those in front of them? (With the heights `4 2 3 1`: 4, 3 and 1. With `2 2`, only the last one)
+5. **The largest rectangle of ones** in a table of zeros and ones. (In the rows `10100`, `10111`, `11111` and `10010`, it has 6 ones)
+6. **The sum of all smallest values** of all stretches. (`3 1 2 4` gives 17, and `2 2` gives 6)
 7. **Steady weather.** What is the longest stretch of days in which the warmest and the coldest day are at most 5 degrees apart? For `10 1 2 4 7 2` it is 4 days.
 8. **The photo.** People stand in a row, and all look to the right. One person can see another one if everybody between them is smaller than both. How many people does each one see? For `10 6 8 5 11 9` it is `3 1 2 1 1 0`.
 
@@ -1132,4 +1134,139 @@ It also works if the window [breathes](/algorithms/lists/sliding-window/#step-3-
 <p><strong>6.</strong> For each value, in how many stretches is it the smallest? That is the distance to the left, times the distance to the right. Pay attention to equal ones: only one of them may count a stretch.</p>
 <p><strong>7.</strong> A window that breathes, with two queues: one for the warmest day in it, and one for the coldest. While they are too far apart, the left side moves on.</p>
 <p><strong>8.</strong> Those who wait are the ones who can still see something. Everybody who is removed by the newcomer sees them. And who else does? Look at the one who stays on top.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import deque
+
+
+def days_in_a_row(prices: list[int]) -> list[int]:  # 1. the last higher one
+    out, waiting = [], []
+    for today, price in enumerate(prices):
+        # an equal one counts, too
+        while waiting and prices[waiting[-1]] <= price:
+            waiting.pop()
+        out.append(today - (waiting[-1] if waiting else -1))
+        waiting.append(today)
+    return out
+
+
+def in_a_circle(days: list[int]) -> list[int | None]:  # 2. twice round
+    answer: list[int | None] = [None] * len(days)
+    waiting: list[int] = []
+    for i in range(2 * len(days)):
+        today = i % len(days)
+        while waiting and days[waiting[-1]] < days[today]:
+            answer[waiting.pop()] = today
+        if i < len(days):
+            waiting.append(today)
+    return answer
+
+
+# 3. a smaller one pushes others out
+def without_digits(number: str, k: int) -> str:
+    kept: list[str] = []
+    for digit in number:
+        while k > 0 and kept and kept[-1] > digit:
+            kept.pop()
+            k -= 1
+        kept.append(digit)
+    kept = kept[: len(kept) - k]  # what is left only goes up, so the end goes
+    return "".join(kept).lstrip("0") or "0"
+
+
+def sea_view(houses: list[int]) -> list[int]:  # 4. who is left at the end?
+    waiting: list[int] = []
+    for height in houses:
+        while waiting and waiting[-1] <= height:
+            waiting.pop()  # this one is behind a higher house now
+        waiting.append(height)
+    return waiting
+
+
+def largest_poster(houses: list[int]) -> int:
+    best, waiting = 0, []  # (where it can begin, height), higher and higher
+    for place, height in enumerate([*houses, 0]):  # the 0 clears the stack
+        begins = place
+        while waiting and waiting[-1][1] > height:
+            begins, high = waiting.pop()
+            best = max(best, high * (place - begins))
+        waiting.append((begins, height))
+    return best
+
+
+def rectangle_of_ones(rows: list[str]) -> int:  # 5. a street for each row
+    houses, best = [0] * len(rows[0]), 0
+    for row in rows:
+        houses = [h + 1 if cell == "1" else 0 for h, cell in zip(houses, row)]
+        best = max(best, largest_poster(houses))
+    return best
+
+
+def sum_of_smallest(values: list[int]) -> int:  # 6. in how many stretches?
+    total, waiting = 0, []
+    for place in range(len(values) + 1):
+        now = values[place] if place < len(values) else float("-inf")
+        while waiting and values[waiting[-1]] >= now:
+            middle = waiting.pop()
+            before = waiting[-1] if waiting else -1
+            total += values[middle] * (middle - before) * (place - middle)
+        waiting.append(place)
+    return total
+
+
+def steady(days: list[int], apart: int) -> int:  # 7. two queues of day numbers
+    warm, cold = deque(), deque()
+    left = best = 0
+    for today, degrees in enumerate(days):
+        while warm and days[warm[-1]] <= degrees:
+            warm.pop()
+        while cold and days[cold[-1]] >= degrees:
+            cold.pop()
+        warm.append(today)
+        cold.append(today)
+        while days[warm[0]] - days[cold[0]] > apart:
+            left += 1
+            if warm[0] < left:
+                warm.popleft()
+            if cold[0] < left:
+                cold.popleft()
+        best = max(best, today - left + 1)
+    return best
+
+
+def photo(people: list[int]) -> list[int]:  # 8.
+    sees = [0] * len(people)
+    waiting: list[int] = []
+    for me, height in enumerate(people):
+        while waiting and people[waiting[-1]] < height:
+            sees[waiting.pop()] += 1  # sees me, and nobody behind me
+        if waiting:
+            sees[waiting[-1]] += 1  # sees me, and still looks over me
+        waiting.append(me)
+    return sees
+
+
+if __name__ == "__main__":
+    print(days_in_a_row([100, 80, 60, 70, 60, 75, 85]), days_in_a_row([5, 5]))
+    print(in_a_circle([3, 1, 2]), in_a_circle([4, 4]))
+    for number, k in (("1432219", 3), ("10200", 1), ("12345", 2)):
+        print(without_digits(number, k), end=" ")
+    print()
+    print(sea_view([4, 2, 3, 1]), sea_view([2, 2]))
+    print(rectangle_of_ones(["10100", "10111", "11111", "10010"]))
+    print(sum_of_smallest([3, 1, 2, 4]), sum_of_smallest([2, 2]))
+    print(steady([10, 1, 2, 4, 7, 2], 5), photo([10, 6, 8, 5, 11, 9]))
+```
+
+In exercise 6, each value is the smallest one of a stretch that begins somewhere after `before` and ends somewhere before `place`. That is a choice of beginnings times a choice of ends. Of several equal values, the last one counts the stretch: whoever comes later and is equal pushes the earlier one out.
+
+In exercise 8, nobody can see past somebody of the same height. So if there can be equal ones, an equal person must also go, after having seen the newcomer.
+
 </details>

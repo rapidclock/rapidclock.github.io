@@ -1321,19 +1321,107 @@ Two changed files among 65,536 were found by comparing 63 seals. This is called 
 
 ## Practice
 
-1. **Mirror.** Swap left and right everywhere.
-2. **Same tree.** Do two trees have the same shape and the same values?
-3. **A path with a given sum.** Is there a way from the root to a leaf that adds up to 17? And to 11? *(In the tree of this page: yes, and no.)*
-4. **The best path sum.** Find the walk whose values add up to the most. Values may be negative.
-5. **View from the right.** List the nodes that you see when you stand on the right side of the tree.
-6. **Rebuild.** Given the values in the order "root, left, right" and also in the order "left, root, right", all different, rebuild the tree.
+The expected results are in brackets. “The tree of this page” is the one that the complete program builds. As text it is `2 5 3 . . 4 . 6 . . 1 . .`
+
+1. **Mirror.** Swap left and right everywhere. (`2 1 . . 5 4 6 . . . 3 . .`)
+2. **Same tree.** Do two trees have the same shape and the same values? (`1 2 . . .` and `1 . 2 . .` have the same values, but not the same shape)
+3. **A path with a given sum.** Is there a way from the root to a leaf that adds up to 17? And to 11? (In the tree of this page: yes, and no)
+4. **The best path sum.** Find the walk whose values add up to the most. Values may be negative. (`-10 9 . . 20 15 . . 7 . .` gives 42, from 15, 20 and 7. A tree with only a −3 gives −3.)
+5. **View from the right.** List the nodes that you see when you stand on the right side of the tree. (In the tree of this page: 2 1 4 6)
+6. **Rebuild.** Given the values in the order "root, left, right" and also in the order "left, root, right", all different, rebuild the tree. (3 9 20 15 7 and 9 3 15 20 7 give `3 9 . . 20 15 . . 7 . .`)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Mirror both children, then swap them.</p>
 <p><strong>2.</strong> Both empty: yes. One empty: no. Otherwise equal values, and same left, and same right.</p>
 <p><strong>3.</strong> Down goes what is still missing. A leaf checks whether its value is exactly that. Do not ask at the empty tree whether nothing is missing any more: 2, 5 and 4 make 11, but the 4 is not a leaf.</p>
-<p><strong>4.</strong> As in Step 5, with sums in place of counts. A side with a negative sum is better left out, so use 0 for it.</p>
+<p><strong>4.</strong> As in Step 5, with sums in place of counts. A side with a negative sum is better left out, so use 0 for it. But the walk must have at least one node, so do not begin with 0 as the best.</p>
 <p><strong>5.</strong> Pass the depth down and visit the right side first. The first node you meet at each depth is the one you see.</p>
 <p><strong>6.</strong> The first value of the first order is the root. Find it in the second order: what is to its left there is the left tree, and that also tells you how many values belong to it in the first order. A hash map from value to position makes it <code>O(n)</code>.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def mirror(node: Folder | None) -> Folder | None:  # 1. as a new tree
+    if node is None:
+        return None
+    return Folder(node.size, mirror(node.right), mirror(node.left))
+
+
+def same(a: Folder | None, b: Folder | None) -> bool:  # 2.
+    if a is None or b is None:
+        return a is b  # both must be empty
+    return a.size == b.size and same(a.left, b.left) and same(a.right, b.right)
+
+
+def has_path(node: Folder | None, missing: int) -> bool:  # 3. a leaf decides
+    if node is None:
+        return False
+    if node.left is None and node.right is None:
+        return node.size == missing
+    rest = missing - node.size
+    return has_path(node.left, rest) or has_path(node.right, rest)
+
+
+def best_sum(top: Folder) -> int:  # 4. `longest_walk` with sums
+    best = top.size
+
+    def reach(node: Folder | None) -> int:
+        nonlocal best
+        if node is None:
+            return 0
+        left, right = max(reach(node.left), 0), max(reach(node.right), 0)
+        best = max(best, left + node.size + right)
+        return node.size + max(left, right)
+
+    reach(top)
+    return best
+
+
+def from_the_right(node: Folder | None, depth: int = 0, seen=None) -> list[int]:
+    # 5. the first one at each depth counts, if you visit the right side first
+    seen = [] if seen is None else seen
+    if node is not None:
+        if depth == len(seen):
+            seen.append(node.size)
+        from_the_right(node.right, depth + 1, seen)
+        from_the_right(node.left, depth + 1, seen)
+    return seen
+
+
+def rebuild(root_first: list[int], in_order: list[int]) -> Folder | None:  # 6.
+    place = {value: i for i, value in enumerate(in_order)}
+
+    def part(first: int, start: int, count: int) -> Folder | None:
+      # `count` values: from `first` in one order, and from `start` in the other
+      
+        if count == 0:
+            return None
+        root = root_first[first]
+        left = place[root] - start  # so many are on the left
+        return Folder(
+            root,
+            part(first + 1, start, left),
+            part(first + 1 + left, start + left + 1, count - left - 1),
+        )
+
+    return part(0, 0, len(in_order))
+
+
+if __name__ == "__main__":
+    top = read("2 5 3 . . 4 . 6 . . 1 . .")
+    print(write(mirror(top)))
+    print(same(top, read(write(top))), end=" ")
+    print(same(read("1 2 . . ."), read("1 . 2 . .")))
+    print(has_path(top, 17), has_path(top, 11))
+    print(best_sum(read("-10 9 . . 20 15 . . 7 . .")), best_sum(read("-3 . .")))
+    print(from_the_right(top))
+    print(write(rebuild([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])))
+```
+
 </details>

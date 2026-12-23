@@ -897,19 +897,100 @@ In image processing, this is called an *integral image*. Blurring a photo means:
 
 ## Practice
 
-1. **The balance point.** At which place is the sum on the left equal to the sum on the right?
-2. **Everything except this one.** For each place, the product of all *other* values, without dividing.
-3. **As many zeros as ones.** The longest such stretch.
-4. **Divisible by `k`.** How many stretches have a sum that can be divided by `k`?
-5. **A lottery with weights.** Prizes with the weights 5, 3 and 2. Draw one at random.
-6. **Overbooked?** A bus has 40 seats. For each booking, you know where people get on and off. Is it ever too full?
+The expected results are in brackets.
+
+1. **The balance point.** At which place is the sum on the left equal to the sum on the right? The value at the place itself does not count. (In `1 7 3 6 5 6` at place 3. In `2 1 -1` at place 0. In `1 2 3` nowhere)
+2. **Everything except this one.** For each place, the product of all *other* values, without dividing. (`2 3 4 5` gives `60 40 30 24`, and `2 0 4` gives `0 8 0`)
+3. **As many zeros as ones.** The longest such stretch. (In `0 1 1 0 1 1 1 0` it has length 4. In `1 1` there is none, so 0)
+4. **Divisible by `k`.** How many stretches have a sum that can be divided by `k`? (In `4 5 0 -2 -3 1` with `k = 5`, there are 7)
+5. **A lottery with weights.** Prizes with the weights 5, 3 and 2. Draw one at random. (In 10,000 draws, about 5,000, 3,000 and 2,000)
+6. **Overbooked?** A bus has 40 seats. For each booking, you know where people get on and off. Is it ever too full? (30 people from stop 0 to 3, 15 from 2 to 5, and 20 from 3 to 6: yes, 45 between stop 2 and 3. Without the 15: no)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> <code>sums[i]</code> is on the left, and <code>sums[n] − sums[i + 1]</code> on the right.</p>
 <p><strong>2.</strong> A running product from the left, and one from the right. Multiply them.</p>
 <p><strong>3.</strong> Count a zero as −1. Then look for the longest stretch with the sum 0.</p>
-<p><strong>4.</strong> Two sums with the same remainder. Count how often each remainder has occurred.</p>
+<p><strong>4.</strong> Two sums with the same remainder. Count how often each remainder has occurred. The sum 0 at the very beginning counts, too. In Rust and Go, the remainder of a negative number can be negative: add <code>k</code>, and take the remainder once more.</p>
 <p><strong>5.</strong> The sums are 5, 8, 10. Draw a number from 0 to 9, and find the first sum above it.</p>
 <p><strong>6.</strong> A difference array over the stops.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from bisect import bisect_right
+from collections import Counter
+
+
+def balance(values: list[int]) -> int | None:  # 1.
+    sums = running_sums(values)
+    for i in range(len(values)):
+        if sums[i] == sums[-1] - sums[i + 1]:
+            return i
+    return None
+
+
+# 2. what is before, what is behind
+def all_others(values: list[int]) -> list[int]:
+    out, product = [], 1
+    for value in values:
+        out.append(product)
+        product *= value
+    product = 1
+    for i in range(len(values) - 1, -1, -1):
+        out[i] *= product
+        product *= values[i]
+    return out
+
+
+# 3. when did we have this sum first?
+def zeros_and_ones(bits: list[int]) -> int:
+    first = {0: 0}  # sum -> how many values were behind it
+    total = best = 0
+    for count, bit in enumerate(bits, start=1):
+        total += 1 if bit == 1 else -1
+        if total in first:
+            best = max(best, count - first[total])
+        else:
+            first[total] = count
+    return best
+
+
+def divisible(values: list[int], k: int) -> int:  # 4. the same remainder twice
+    seen, found = Counter(), 0
+    for total in running_sums(values):  # it begins with the 0
+        found += seen[total % k]
+        seen[total % k] += 1
+    return found
+
+
+def draw(weights: list[int], number: int) -> int:  # 5. the first sum above it
+    return bisect_right(running_sums(weights)[1:], number)
+
+
+def fullest(stops: int, bookings: list[tuple[int, int, int]]) -> int:  # 6.
+    return max(add_to_ranges(stops, bookings))
+
+
+if __name__ == "__main__":
+    print(balance([1, 7, 3, 6, 5, 6]), balance([2, 1, -1]), balance([1, 2, 3]))
+    print(all_others([2, 3, 4, 5]), all_others([2, 0, 4]))
+    print(zeros_and_ones([0, 1, 1, 0, 1, 1, 1, 0]), zeros_and_ones([1, 1]))
+    print(divisible([4, 5, 0, -2, -3, 1], 5))
+    weights, prizes, x = [5, 3, 2], [0, 0, 0], 1
+    for _ in range(10_000):
+        x = x * 48271 % 2147483647
+        prizes[draw(weights, x % sum(weights))] += 1
+    print(prizes)
+    bookings = [(0, 3, 30), (2, 5, 15), (3, 6, 20)]
+    print(fullest(6, bookings), fullest(6, [bookings[0], bookings[2]]))
+```
+
+In exercise 5, the number 5 must already win the second prize, since the first one has the five numbers from 0 to 4. That is why the question is “the first sum *above* it”, and not “at least”.
+
 </details>

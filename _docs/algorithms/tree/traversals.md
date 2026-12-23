@@ -1419,12 +1419,14 @@ func main() {
 
 ## Practice
 
-1. **Before both, without recursion.** Pre-order with a stack of your own. You do not need any marks.
-2. **In zigzag.** Level by level, but every second level from right to left.
-3. **The k-th smallest value** of a search tree, without looking at all.
-4. **The same in the mirror?** Is the left side the mirror image of the right side?
-5. **Who is next?** Each node also knows its parent. You are standing at a node of a search tree. Find the one with the next larger value, without starting at the root.
-6. **The same content?** Two search trees look different. Do they contain the same values? Stop at the first difference.
+The expected results are in brackets. “The tree of this page” is the one from the beginning, with 8 on top.
+
+1. **Before both, without recursion.** Pre-order with a stack of your own. You do not need any marks. (8 4 2 1 6 5 7 12 10 14)
+2. **In zigzag.** Level by level, but every second level from right to left. (8, then 12 4, then 2 6 10 14, then 7 5 1)
+3. **The k-th smallest value** of a search tree, without looking at all. (The third one is 4. And there is no eleventh one.)
+4. **The same in the mirror?** Is the left side the mirror image of the right side? (A 1 with a 2 on each side: below the left 2 there are 3 and 4, and below the right 2 there are 4 and 3. That is one. With 3 and 4 on both sides, it is not.)
+5. **Who is next?** Each node also knows its parent. You are standing at a node of a search tree. Find the one with the next larger value, without starting at the root. (After the 7 comes the 8, after the 8 the 10, and after the 14 nobody.)
+6. **The same content?** Two search trees look different. Do they contain the same values? Stop at the first difference. (2 with 1 and 3 below it, and a chain 1, 2, 3: yes. The chain without the 3: no)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1434,4 +1436,103 @@ func main() {
 <p><strong>4.</strong> Walk with two nodes at once. The left one of the one belongs to the right one of the other.</p>
 <p><strong>5.</strong> If there is a right side: one step to the right, and then to the left as far as possible. If not, go up until you come from a left side.</p>
 <p><strong>6.</strong> Build 3 for both trees, and ask each of them for one value in turn. Do not forget that one of them may end earlier.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from itertools import zip_longest
+
+
+# 1. right in first, left on top
+def before_both(root: Node | None) -> list[int]:
+    out, waiting = [], [root]
+    while waiting:
+        node = waiting.pop()
+        if node:
+            out.append(node.value)
+            waiting += [node.right, node.left]
+    return out
+
+
+def zigzag(root: Node | None) -> list[list[int]]:  # 2.
+    levels = by_level(root)
+    return [level[::-1] if i % 2 else level for i, level in enumerate(levels)]
+
+
+def kth(root: Node | None, k: int) -> int | None:  # 3. one value at a time
+    for count, value in enumerate(in_order(root), start=1):
+        if count == k:
+            return value
+    return None
+
+
+def mirrored(a: Node | None, b: Node | None) -> bool:  # 4. two walks at once
+    if a is None or b is None:
+        return a is b
+    if a.value != b.value:
+        return False
+    return mirrored(a.left, b.right) and mirrored(a.right, b.left)
+
+
+class Linked:  # 5. a search tree in which everybody knows their parent
+    def __init__(self, value: int, parent: "Linked | None" = None) -> None:
+        self.value, self.parent = value, parent
+        self.left: Linked | None = None
+        self.right: Linked | None = None
+
+
+def linked(node: Node | None, parent: Linked | None = None) -> Linked | None:
+    if node is None:
+        return None
+    out = Linked(node.value, parent)
+    out.left, out.right = linked(node.left, out), linked(node.right, out)
+    return out
+
+
+def find(node: Linked, value: int) -> Linked:
+    while node.value != value:
+        node = node.left if value < node.value else node.right
+    return node
+
+
+def next_one(node: Linked) -> Linked | None:
+    if node.right:  # one step to the right, and then to the left
+        node = node.right
+        while node.left:
+            node = node.left
+        return node
+    while node.parent and node is node.parent.right:
+        node = node.parent  # this one had its turn before us
+    return node.parent
+
+
+def same_content(a: Node | None, b: Node | None) -> bool:  # 6.
+    return all(x == y for x, y in zip_longest(in_order(a), in_order(b)))
+
+
+if __name__ == "__main__":
+    left = Node(4, Node(2, Node(1)), Node(6, Node(5), Node(7)))
+    root = Node(8, left, Node(12, Node(10), Node(14)))
+    print(before_both(root))
+    print(zigzag(root))
+    print(kth(root, 3), kth(root, 11))
+    side, turned = Node(2, Node(3), Node(4)), Node(2, Node(4), Node(3))
+    print(mirrored(side, turned), mirrored(side, side))
+    top = linked(root)
+    for value in (7, 8, 14):
+        after = next_one(find(top, value))
+        print(value, "then", after.value if after else "nobody", end="; ")
+    print()
+    chain = Node(1, None, Node(2, None, Node(3)))
+    print(same_content(Node(2, Node(1), Node(3)), chain), end=" ")
+    print(same_content(Node(2, Node(1), Node(3)), Node(1, None, Node(2))))
+```
+
+In exercise 6, `zip_longest` goes on with `None` when one of the trees has come to its end. With a plain `zip`, the missing 3 would not be noticed.
+
 </details>

@@ -2320,12 +2320,14 @@ This is written with the library, as you would do it. In Python and Go, a sorted
 
 ## Practice
 
-1. **Draw the groups.** Insert 50, 40, 30, 20, 10 by hand, as groups first and in colours afterwards. Check with the visual.
-2. **Valid or not?** Given a tree with colours, check all the rules in one walk.
-3. **A map.** Add a value to each key. Which functions need to change?
-4. **Paint an AVL tree.** Every AVL tree can be coloured so that it is a red-black tree. Write the function.
-5. **From a sorted array.** Build a valid red-black tree in `O(n)`, without rotations.
-6. **Undo and redo.** With the persistent tree, build a list of prices with *undo* and *redo*.
+The expected results are in brackets.
+
+1. **Draw the groups.** Insert 50, 40, 30, 20, 10 by hand, as groups first and in colours afterwards. Check with the visual. (40 is on top, below it are the group 10 20 30 and the group 50. Red: 10 and 30)
+2. **Valid or not?** Given a tree with colours, check all the rules in one walk. (Try it with four broken trees: a red root, two reds in a row, a black node too many on one side, and a key on the wrong side.)
+3. **A map.** Add a value to each key. Which functions need to change? (Put 1 to 20 with their squares, put 7 again with another value, and remove 8. Then 7 has the new value, 8 is gone, and all the others still have their squares.)
+4. **Paint an AVL tree.** Every AVL tree can be coloured so that it is a red-black tree. Write the function. (Test it with the thinnest AVL trees of the heights 1 to 12, and with `check`.)
+5. **From a sorted array.** Build a valid red-black tree in `O(n)`, without rotations. (With 7 keys, all are black. With 10 keys, three are red.)
+6. **Undo and redo.** With the persistent tree, build a list of prices with *undo* and *redo*. (Product 1 costs 5, then 6, then 7. Undo twice: 5. Redo: 6. Now set 9. It costs 9, and a redo changes nothing.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -2335,4 +2337,184 @@ This is written with the library, as you would do it. In Python and Go, a sorted
 <p><strong>4.</strong> Go from the bottom to the top. With leaves of height 1, paint a node red if its height is odd and its parent's height is even. Then show that both sides of every node have the same number of blacks.</p>
 <p><strong>5.</strong> Always take the middle as the root. All levels are full except perhaps the lowest. Paint that one red.</p>
 <p><strong>6.</strong> Keep a list of roots and a position in it. Undo moves the position back. A new change cuts off everything after it.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def node(key: int, red: bool, left=None, right=None) -> Node:
+    out = Node(key)
+    out.red, out.kids = red, [left, right]
+    return out
+
+
+# 2. -1 means: wrong
+def blacks(n: Node | None, low: float, high: float) -> int:
+    if n is None:
+        return 0
+    left, right = blacks(n.kids[0], low, n.key), blacks(n.kids[1], n.key, high)
+    two_reds = n.red and (is_red(n.kids[0]) or is_red(n.kids[1]))
+    if left == -1 or left != right or two_reds or not low < n.key < high:
+        return -1
+    return left + (not n.red)
+
+
+def is_valid(root: Node | None) -> bool:
+    return not is_red(root) and blacks(root, -math.inf, math.inf) != -1
+
+
+class Entry(Node):  # 3. in your own file, just add "value" to the slots
+    __slots__ = ("value",)
+
+
+def put(root: Entry | None, key: int, value: int) -> Entry:
+    def insert(n: Entry | None) -> Entry:
+        if n is None:
+            n = Entry(key)
+        if n.key == key:
+            n.value = value  # new or not: this is the value now
+            return n
+        side = int(key > n.key)
+        n.kids[side] = insert(n.kids[side])
+        return repair(n, side)
+
+    root = insert(root)
+    root.red = False
+    return root
+
+
+def find(n: Entry | None, key: int) -> Entry | None:
+    while n is not None and n.key != key:
+        n = n.kids[key > n.key]
+    return n
+
+
+def remove_entry(root: Entry | None, key: int) -> Entry | None:
+    gone = find(root, key)
+    # the next key will move up here
+    if gone is not None and None not in gone.kids:
+        next_up = gone.kids[1]
+        while next_up.kids[0] is not None:
+            next_up = next_up.kids[0]
+        gone.value = next_up.value  # so its value has to come along
+    return remove(root, key)
+
+
+# as on the AVL page
+def thinnest(h: int, first: int = 1) -> tuple[Node | None, int]:
+    if h <= 0:
+        return None, first
+    left, key = thinnest(h - 1, first)
+    right, after = thinnest(h - 2, key + 1)
+    return node(key, False, left, right), after
+
+
+def paint(n: Node | None) -> int:  # 4. returns the height
+    if n is None:
+        return 0
+    heights = [paint(kid) for kid in n.kids]
+    mine = 1 + max(heights)
+    for kid, h in zip(n.kids, heights):
+        if kid is not None:
+            kid.red = h % 2 == 1 and mine % 2 == 0
+    return mine  # the root stays black, because nobody above paints it
+
+
+def from_sorted(keys: list[int], level: int | None = None) -> Node | None:  # 5.
+    if not keys:
+        return None
+    if level is None:  # how many levels are completely full?
+        level = (len(keys) + 1).bit_length() - 1
+    middle = len(keys) // 2
+    return node(
+        keys[middle],
+        level == 0,  # below the last full level
+        from_sorted(keys[:middle], level - 1),
+        from_sorted(keys[middle + 1 :], level - 1),
+    )
+
+
+def reds(n: Node | None) -> list[int]:
+    if n is None:
+        return []
+    return reds(n.kids[0]) + ([n.key] if n.red else []) + reds(n.kids[1])
+
+
+if __name__ == "__main__":
+    root = None
+    for key in (50, 40, 30, 20, 10):
+        root = add(root, key)
+    print(show(root), " red:", reds(root), is_valid(root))
+    broken = [
+        node(1, True),
+        node(3, False, node(2, True, node(1, True))),
+        node(2, False, node(1, False)),
+        node(2, False, node(3, True)),
+    ]
+    print([is_valid(tree) for tree in broken])
+
+    squares = None
+    for i in range(1, 21):
+        squares = put(squares, i, i * i)
+    squares = remove_entry(put(squares, 7, 0), 8)
+    wrong = [
+        i for i in range(1, 21)
+        if (entry := find(squares, i)) is None or entry.value != i * i
+    ]
+    print("not a square:", wrong, find(squares, 7).value, is_valid(squares))
+
+    for h in range(1, 13):
+        root, _ = thinnest(h)
+        paint(root)
+        assert is_valid(root)
+    print("painted trees are fine")
+    print([reds(from_sorted(list(range(1, n + 1)))) for n in (7, 10)])
+    print(all(is_valid(from_sorted(list(range(n)))) for n in range(300)))
+```
+
+This goes below the program from [Keep every old version](#keep-every-old-version), in place of its last part.
+
+```python
+# Goes below the program from "Keep every old version".
+class PriceList:  # 6. a list of roots, and a finger
+    def __init__(self) -> None:
+        self.roots: list[Node | None] = [None]
+        self.now = 0
+
+    def set(self, product: int, price: str) -> None:
+        root = with_change(self.roots[self.now], product, price)
+        # no way forward any more
+        self.roots = self.roots[: self.now + 1] + [root]
+        self.now += 1
+
+    def undo(self) -> None:
+        self.now = max(self.now - 1, 0)
+
+    def redo(self) -> None:
+        self.now = min(self.now + 1, len(self.roots) - 1)
+
+    def price(self, product: int) -> str:
+        return get(self.roots[self.now], product)
+
+
+if __name__ == "__main__":
+    prices = PriceList()
+    for price in "567":
+        prices.set(1, price)
+    prices.undo()
+    prices.undo()
+    print(prices.price(1), end=" ")
+    prices.redo()
+    print(prices.price(1), end=" ")
+    prices.set(1, "9")
+    prices.redo()
+    print(prices.price(1))
+```
+
+Why does exercise 4 work? In an AVL tree, the height drops by 1 or by 2 with each step down. Take the heights in pairs: 2 and 1, 4 and 3, 6 and 5. No way down can jump over a whole pair. If it comes past both, the even one is black and the odd one is red. If it comes past only one of them, that one is black. So there is **exactly one black node for each pair**, on every way down. And two reds never follow each other, because a red node has an odd height, and its parent an even one.
+
 </details>

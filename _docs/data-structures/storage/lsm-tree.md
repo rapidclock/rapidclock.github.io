@@ -2041,19 +2041,205 @@ Databases for measurements and logs all work this way. The lesson goes beyond LS
 
 ## Practice
 
-1. **Range.** Write `range(low, high)` that returns the valid entries in order, across memory and all runs.
-2. **Smallest and largest.** Note both for each run, and skip runs that cannot contain the key. When does this help more than the filter?
-3. **Merge everything at once.** Merge into a single run after each flush. How many entries are written for 100,000 puts?
-4. **On disk.** Write runs as files, with an entry of fixed size, and search in them by halving.
-5. **Put it together.** Add the log to the store. Stop the program at any moment, and check that nothing is lost.
-6. **Snapshots.** Someone wants to read the state of ten minutes ago, while writing goes on. What do you have to keep?
+The expected results are in brackets. “The store of this page” is the first one in the complete program, after its twelve steps.
+
+1. **Range.** Write `range(low, high)` that returns the valid entries in order, across memory and all runs. (In the store of this page, from 2 to 6: 2 with 20, 5 with 50, and 6 with 61. The 3 and the 4 are gone.)
+2. **Smallest and largest.** Note both for each run, and skip runs that cannot contain the key. When does this help more than the filter? (Put 10,000 keys in order, with 100 in memory. Without the note, each search asks 3.4 filters on average, and with it only 1. With shuffled keys, the note hardly saves anything.)
+3. **Merge everything at once.** Merge into a single run after each flush. How many entries are written for 10,000 puts? (With 100 in memory: 505,000)
+4. **On disk.** Write runs as files, with an entry of fixed size, and search in them by halving. (10,000 entries take 160,000 bytes, and a search reads at most 14 of them.)
+5. **Put it together.** Add the log to the store. Stop the program at any moment, and check that nothing is lost. (Cut the log off after every possible number of bytes. Each time, everything up to the last complete line must be there again.)
+6. **Snapshots.** Someone wants to read the state of ten minutes ago, while writing goes on. What do you have to keep? (Take a snapshot, set key 1 to 99, and delete key 5. The snapshot still says 11 and 50, however much is written afterwards.)
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Merge as in <code>merge</code>, with memory as the newest run. Begin in each run at <code>bisect_left(low)</code>.</p>
 <p><strong>2.</strong> When keys arrive roughly in order, such as times. For random keys, every run covers nearly the whole range.</p>
-<p><strong>3.</strong> The first thousand is written 100 times, the next 99 times. Together about 5 million.</p>
+<p><strong>3.</strong> The first hundred is written 100 times, the next hundred 99 times, and so on. A year of data would be written thousands of times.</p>
 <p><strong>4.</strong> Place number <code>i</code> starts at byte <code>i × 16</code>. The reader from the B-tree page can be reused.</p>
 <p><strong>5.</strong> Write to the log first, then to memory. Empty the log only when the run is safely on disk. A run can be cut in half by a crash too, so write it under a temporary name and rename it when it is complete. To test "at any moment", cut the log file off after every possible number of bytes, start again, and compare with what had been confirmed by then.</p>
 <p><strong>6.</strong> The list of runs at that moment, and a copy of the memory. The runs themselves never change, so it is enough not to delete them.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+import os
+import tempfile
+from pathlib import Path
+from struct import pack, unpack
+
+
+def entries_between(store: Store, low: int, high: int) -> list[tuple[int, int]]:
+    parts = []  # 1. cut the part out of each run, and merge the parts
+    memory = Run(sorted(store.memory.items()), level=0)
+    # the oldest first, and memory is the newest
+    for run in [*store.runs, memory]:
+        a, b = bisect_left(run.keys, low), bisect_left(run.keys, high + 1)
+        entries = list(zip(run.keys[a:b], run.values[a:b]))
+        parts.append(Run(entries, run.level))
+    return merge(parts, drop_deleted=True)
+
+
+def filters_asked(store: Store, key: int, note: bool) -> int:  # 2.
+    asked = 0
+    for run in reversed(store.runs):
+        if note and not run.keys[0] <= key <= run.keys[-1]:
+            continue  # it cannot be in here
+        asked += 1
+        if run.filter.perhaps(key) and key in run.keys:
+            break
+    return asked
+
+
+class OneRun(Store):  # 3. always merge everything
+    def flush(self) -> None:
+        self.runs.append(Run(sorted(self.memory.items()), level=0))
+        self.memory = {}
+        merged = merge(self.runs, drop_deleted=True)
+        self.runs = []
+        self.add(Run(merged, level=0))
+
+
+def write_run(path: Path, entries: list[tuple[int, int]]) -> None:  # 4.
+    path.write_bytes(b"".join(pack("<qq", *entry) for entry in entries))
+
+
+def find_in_file(path: Path, key: int) -> tuple[int | None, int]:
+    """The value, and how many entries were read."""
+    reads = 0
+    with path.open("rb") as file:
+        low, high = 0, path.stat().st_size // 16 - 1
+        while low <= high:
+            middle = (low + high) // 2
+            file.seek(16 * middle)
+            here, value = unpack("<qq", file.read(16))
+            reads += 1
+            if here == key:
+                return value, reads
+            if here < key:
+                low = middle + 1
+            else:
+                high = middle - 1
+    return None, reads
+
+
+class Durable:  # 5. first the log, then memory
+    def __init__(self, folder: Path, limit: int) -> None:
+        self.folder, self.limit = folder, limit
+        self.memory: dict[str, str] = {}
+        self.runs: list[dict[str, str]] = []
+        for path in sorted(folder.glob("run-*")):  # a ".tmp" does not fit
+            self.runs.append(dict(self.lines(path)))
+        self.log = folder / "log"
+        if self.log.exists():
+            self.memory = dict(self.lines(self.log))
+        self.file = self.log.open("ab")
+
+    def lines(self, path: Path) -> list[list[str]]:
+        text = path.read_text()
+        whole = text[: text.rfind("\n") + 1]  # the last line may be cut off
+        if len(whole) < len(text):
+            os.truncate(path, len(whole))
+        return [line.split() for line in whole.splitlines()]
+
+    def put(self, key: str, value: str) -> None:
+        self.file.write(f"{key} {value}\n".encode())
+        self.file.flush()
+        os.fsync(self.file.fileno())  # from now on, it cannot get lost
+        self.memory[key] = value
+        if len(self.memory) == self.limit:
+            self.flush()
+
+    def flush(self) -> None:
+        text = "".join(f"{k} {v}\n" for k, v in sorted(self.memory.items()))
+        path = self.folder / f"run-{len(self.runs):04}"
+        with (self.folder / "new.tmp").open("w") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        (self.folder / "new.tmp").rename(path)  # it appears all at once
+        self.runs.append(self.memory)
+        self.memory = {}
+        self.file.truncate(0)  # only now, when the run is safe
+
+    def everything(self) -> dict[str, str]:
+        out = {}
+        for part in [*self.runs, self.memory]:
+            out.update(part)
+        return out
+
+
+def snapshot(store: Store) -> Store:  # 6. the runs never change, so share them
+    out = Store(store.limit)
+    out.runs, out.memory = list(store.runs), dict(store.memory)
+    return out
+
+
+def page_store() -> Store:
+    store = Store(limit=3)
+    for key, value in [(3, 30), (1, 10), (6, 60), (1, 11), (4, 40), (3, None)]:
+        store.put(key, value)
+    for key, value in [(8, 80), (2, 20), (6, 61), (7, 70), (5, 50), (4, None)]:
+        store.put(key, value)
+    return store
+
+
+if __name__ == "__main__":
+    store = page_store()
+    print(entries_between(store, 2, 6))
+
+    shuffled, x = [], 1
+    for _ in range(10_000):
+        x = x * 48271 % 2147483647
+        shuffled.append(x)
+    for keys in (range(10_000), shuffled):
+        full = Store(limit=100)
+        for key in keys:
+            full.put(key, 1)
+        for note in (False, True):
+            asked = sum(filters_asked(full, key, note) for key in keys[::50])
+            print(asked / 200, end=" ")
+    print("filters for each search")
+
+    one = OneRun(limit=100)
+    for key in range(10_000):
+        one.put(key, 1)
+    print("written:", one.written)
+
+    with tempfile.TemporaryDirectory() as name:
+        path = Path(name) / "run"
+        write_run(path, [(3 * i, i) for i in range(10_000)])
+        most = max(find_in_file(path, key)[1] for key in range(0, 30_000, 7))
+        print(path.stat().st_size, find_in_file(path, 3000), "most:", most)
+
+    changes = [(f"k{i % 5}", str(i)) for i in range(15)]
+    with tempfile.TemporaryDirectory() as name:
+        durable = Durable(Path(name), limit=4)
+        for key, value in changes:
+            durable.put(key, value)
+        log, runs = durable.log.read_bytes(), len(durable.runs)
+        # the power fails after so many bytes
+        for cut in range(len(log), -1, -1):
+            durable.log.write_bytes(log[:cut])
+            lost = log.count(b"\n") - log[:cut].count(b"\n")
+            expected = dict(changes[: len(changes) - lost])
+            assert Durable(Path(name), 4).everything() == expected
+        print("nothing was lost,", runs, "runs,", len(log), "bytes in the log")
+
+    before = snapshot(store)
+    store.put(1, 99)
+    store.delete(5)
+    for key in range(100, 200):
+        store.put(key, 0)
+    print(before.get(1), before.get(5), "and now", store.get(1), store.get(5))
+```
+
+Exercise 5 leaves out the merging, to keep it short. The order is what matters. The run must be complete on the disk, under its final name, before the log is emptied. If the program stops between these two, the entries are in both places, and that does no harm.
+
+In exercise 6, merging must not delete a file that a snapshot still needs. So a real store counts for each run how many are reading it.
+
 </details>

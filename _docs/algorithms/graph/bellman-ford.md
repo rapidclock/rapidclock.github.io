@@ -1291,12 +1291,14 @@ Note the small `1e-9`. With decimal numbers, tiny errors of rounding would other
 
 ## Practice
 
-1. **Only what has changed.** Keep a queue with the places that have got better, and look only at their roads.
-2. **Who is affected?** For each place, print whether a bad circle spoils it.
-3. **The town with the fewest neighbours.** For each town, count how many others lie within 100 km. Which one has the fewest?
-4. **Rules in time.** Write Step 6 as a program. It gets a list of rules, and finds times that fit, or says that it is not possible. The earliest time shall be 0.
-5. **Potion.** Each step multiplies your points by a factor. Can you get infinitely many?
-6. **The way, too.** Extend Floyd-Warshall so that it can also print the ways.
+The expected results are in brackets. “The roads” are the seven of this page, from A to E. `AB6` means a road from A to B that costs 6.
+
+1. **Only what has changed.** Keep a queue with the places that have got better, and look only at their roads. (For the roads: A 0, B 3, C 7, D 8, E 6, as before. With `EC0` as well, there is a bad circle.)
+2. **Who is affected?** For each place, print whether a bad circle spoils it. (With the roads `AB1 BC-2 CB1 CD3 AE4` and the start A: B, C and D are spoiled. A and E are not.)
+3. **The town with the fewest neighbours.** For each town, count how many others lie within 100 km. Which one has the fewest? (With `AB40 BC50 CD30 AD90 DE80`, in both directions: E has 1, and all others have 3.)
+4. **Rules in time.** Write Step 6 as a program. It gets a list of rules, and finds times that fit, or says that it is not possible. The earliest time shall be 0. (With the three rules of Step 6: A 0, B 0, C 3. With “B is at least 6 minutes after A” as well, it is not possible.)
+5. **Potion.** Each step multiplies your points by a factor. Can you get infinitely many? (Water to herb × 2, herb to potion × 0.7, potion to water × 0.8: yes, since a round is × 1.12. With × 0.6 at the end: no)
+6. **The way, too.** Extend Floyd-Warshall so that it can also print the ways. (For the roads, from A to E: A C B D E)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1306,4 +1308,129 @@ Note the small `1e-9`. With decimal numbers, tiny errors of rounding would other
 <p><strong>4.</strong> "At most" is a road forwards, and "at least" is a road back with a minus. Begin everywhere with 0. If something still gets better in round n, the rules contradict each other. At the end, subtract the smallest time from all of them.</p>
 <p><strong>5.</strong> Negative logarithms, as with the money.</p>
 <p><strong>6.</strong> For each pair, remember the first stop on the way. If "over via" is better, take the first stop of the way from a to via.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import deque
+from math import log
+
+
+# 1.
+def only_changed(roads: list[Road], start: str) -> dict[str, float] | None:
+    places = {place for a, b, _ in roads for place in (a, b)}
+    energy = dict.fromkeys(places, inf) | {start: 0}
+    line, visits = deque([start]), dict.fromkeys(places, 0)
+    while line:
+        here = line.popleft()
+        visits[here] += 1
+        if visits[here] > len(places):
+            return None  # a circle that costs less than nothing
+        for a, b, cost in roads:  # better: a list of roads for each place
+            if a == here and energy[a] + cost < energy[b]:
+                energy[b] = energy[a] + cost
+                if b not in line:
+                    line.append(b)
+    return dict(sorted(energy.items()))
+
+
+def spoiled(roads: list[Road], start: str) -> list[str]:  # 2.
+    energy, _, _ = least_energy(roads, start)
+    bad = {b for a, b, cost in roads if energy[a] + cost < energy[b]}
+    waiting = list(bad)
+    while waiting:  # and everybody who can be reached from them
+        here = waiting.pop()
+        for a, b, _ in roads:
+            if a == here and b not in bad:
+                bad.add(b)
+                waiting.append(b)
+    return sorted(bad)
+
+
+def neighbours(roads: list[Road], most: int) -> dict[str, int]:  # 3.
+    energy = all_pairs(roads + [(b, a, length) for a, b, length in roads])
+    count = dict.fromkeys((a for a, _ in energy), 0)
+    for (a, b), length in energy.items():
+        if a != b and length <= most:
+            count[a] += 1
+    return count
+
+
+# 4.
+def times(rules: list[tuple[str, str, int, str]]) -> dict[str, int] | None:
+    """("B", "at most", 5, "A"): B is at most 5 minutes after A."""
+    roads = []
+    for b, kind, minutes, a in rules:
+        if kind == "at most":
+            roads.append((a, b, minutes))
+        else:
+            roads.append((b, a, -minutes))
+    time = {name: 0 for a, b, _ in roads for name in (a, b)}
+    for _ in range(len(time)):
+        better = False
+        for a, b, cost in roads:
+            if time[a] + cost < time[b]:
+                time[b], better = time[a] + cost, True
+        if not better:
+            first = min(time.values())
+            return {name: time[name] - first for name in sorted(time)}
+    # still better in the last round: the rules contradict each other
+    return None
+
+
+def endless(steps: list[tuple[str, str, float]], start: str) -> bool:  # 5.
+    roads = [(a, b, -log(factor)) for a, b, factor in steps]
+    return endless_gain(roads, start) is not None
+
+
+# 6. the first stop
+def all_ways(roads: list[Road]) -> dict[tuple[str, str], str]:
+    places = sorted({place for a, b, _ in roads for place in (a, b)})
+    energy = {(a, b): 0 if a == b else inf for a in places for b in places}
+    first = {}
+    for a, b, cost in roads:
+        if cost < energy[a, b]:
+            energy[a, b], first[a, b] = cost, b
+    for via in places:
+        for a in places:
+            for b in places:
+                if energy[a, via] + energy[via, b] < energy[a, b]:
+                    energy[a, b] = energy[a, via] + energy[via, b]
+                    first[a, b] = first[a, via]
+    return first
+
+
+def way(first: dict[tuple[str, str], str], start: str, goal: str) -> list[str]:
+    out = [start]
+    while out[-1] != goal:
+        out.append(first[out[-1], goal])
+    return out
+
+
+def read(text: str) -> list[Road]:
+    return [(road[0], road[1], int(road[2:])) for road in text.split()]
+
+
+if __name__ == "__main__":
+    roads = read("DE-2 BE4 BD5 CB-4 CD9 AC7 AB6")
+    print(only_changed(roads, "A"), only_changed(roads + [("E", "C", 0)], "A"))
+    print(spoiled(read("AB1 BC-2 CB1 CD3 AE4"), "A"))
+    print(neighbours(read("AB40 BC50 CD30 AD90 DE80"), 100))
+    rules = [("B", "at most", 5, "A"), ("B", "at least", 0, "A")]
+    rules += [("C", "at least", 3, "B")]
+    print(times(rules), times(rules + [("B", "at least", 6, "A")]))
+    steps = [("water", "herb", 2), ("herb", "potion", 0.7)]
+    for last in (0.8, 0.6):
+        print(endless(steps + [("potion", "water", last)], "water"), end=" ")
+    print()
+    print(way(all_ways(roads), "A", "E"))
+```
+
+Why do the times in exercise 4 fit the rules? When nothing gets better any more, no road from a to b is too good: the number at b is *at most* the number at a plus the cost. That is the rule itself, word for word. And why may everybody begin with 0? Imagine one more place, with a road that costs 0 to everybody. Then 0 is simply the first number that each one gets.
+
 </details>

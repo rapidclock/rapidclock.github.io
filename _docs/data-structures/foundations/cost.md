@@ -463,7 +463,7 @@ Everything above applies to space. `pairs` needs two counters: `O(1)` extra memo
 
 ## Practice
 
-Name the growth of each before you open the answers.
+Name the growth of each before you open the answers. For 3, 4, 6 and 7, also write the loop, count the steps for `n` and for `2n`, and compare.
 
 1. Print every item of a list, then print the largest.
 2. For each of `n` words, check whether it is in a list of `m` stop words. Then the same with a set of stop words.
@@ -482,6 +482,62 @@ Name the growth of each before you open the answers.
 <p><strong>5.</strong> <code>O(n log n)</code>. The sort is the larger term and swallows the pass.</p>
 <p><strong>6.</strong> <code>O(n²)</code>. Each <code>pop(0)</code> shifts every remaining item. Use a <a href="/data-structures/lists/linked-list/circular-ring-buffer/">deque</a>.</p>
 <p><strong>7.</strong> <code>O(2ⁿ)</code>, then <code>O(n)</code>. Halving gives 1 + 2 + 4 + … calls, up to <code>n</code> at the bottom, and the total is about <code>2n</code>. Two calls are not a problem. Two calls on almost the full input are.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This program counts the steps of the four that are hard to guess.
+
+```python
+def times_three(n: int) -> int:  # 3. from 1 to n, three times as far each time
+    steps, i = 0, 1
+    while i < n:
+        steps += 1
+        i = i * 3
+    return steps
+
+
+def jumps(n: int) -> int:  # 4. jumps of 1, then jumps of 2, then of 3
+    steps = 0
+    for i in range(1, n + 1):
+        for _ in range(1, n + 1, i):
+            steps += 1
+    return steps
+
+
+def empty_from_the_front(n: int) -> int:  # 6. everybody behind moves up
+    moves = 0
+    while n > 0:
+        n -= 1
+        moves += n
+    return moves
+
+
+def two_calls(n: int) -> int:  # 7a. twice with n - 1: how many calls?
+    return 1 if n == 0 else 1 + two_calls(n - 1) + two_calls(n - 1)
+
+
+def two_halves(n: int) -> int:  # 7b. twice with half of n
+    return 1 if n <= 1 else 1 + two_halves(n // 2) + two_halves(n // 2)
+
+
+if __name__ == "__main__":
+    for count in (times_three, jumps, empty_from_the_front, two_halves):
+        print(f"{count.__name__:<21}", count(100), count(200), count(400))
+    print(f"{'two_calls':<21}", two_calls(4), two_calls(8), two_calls(16))
+```
+
+```text
+times_three           5 5 6
+jumps                 573 1286 2853
+empty_from_the_front  4950 19900 79800
+two_halves            127 255 511
+two_calls             31 511 131071
+```
+
+The columns are for 100, 200 and 400 items, and in the last line only for 4, 8 and 16. Twice the items cost hardly anything more in the first line, a little more than twice in the second, four times in the third and twice in the fourth. In the last line, twice the items means that the number is roughly *squared*. For `n = 100`, nobody would live to see the result.
+
 </details>
 
 ## Check yourself

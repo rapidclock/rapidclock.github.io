@@ -1026,12 +1026,14 @@ You can use the same trick with any stable sort, and without counting anything: 
 
 ## Practice
 
-1. **Is it an anagram?** Do two words have the same letters?
-2. **As many papers as citations.** In a list of publications with their numbers of citations, find the largest `h` such that `h` of them have at least `h` citations. In one pass, without sorting.
-3. **Negative numbers.** Make `radix_sort` work for them.
-4. **Sort by how often** a letter occurs in a text, the most frequent first.
-5. **First digit first.** Write the version from Step 3, with a call for each box. When can it stop early?
-6. **The largest gap.** Find the largest distance between two neighbours in the sorted order, in `O(n)`.
+The expected results are in brackets.
+
+1. **Is it an anagram?** Do two words have the same letters? (`listen` and `silent` do. `aab` and `abb` do not)
+2. **As many papers as citations.** In a list of publications with their numbers of citations, find the largest `h` such that `h` of them have at least `h` citations. In one pass, without sorting. (For `3 0 6 1 5` it is 3, and for `10 10` it is 2)
+3. **Negative numbers.** Make `radix_sort` work for them. (`5 -3 12 -40 0` becomes `-40 -3 0 5 12`)
+4. **Sort by how often** a letter occurs in a text, the most frequent first. (`mississippi` gives i 4, s 4, p 2, m 1. With equal counts, the alphabet decides.)
+5. **First digit first.** Write the version from Step 3, with a call for each box. When can it stop early? (For `banana band ant bandana ant be`, it reads 21 letters. There are 25.)
+6. **The largest gap.** Find the largest distance between two neighbours in the sorted order, in `O(n)`. (For `3 6 9 1` it is 3, and for `1 10000000` it is 9,999,999)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1041,4 +1043,101 @@ You can use the same trick with any stable sort, and without counting anything: 
 <p><strong>4.</strong> Count the letters. Then use the counts as keys. No count is larger than the length of the text.</p>
 <p><strong>5.</strong> A box with one item or none is finished. For words, that means it only reads as many letters as are needed to tell them apart. A box is also finished when no letters are left. Otherwise two equal words would go on for ever.</p>
 <p><strong>6.</strong> <code>radix_sort</code>, and then one look at all neighbours. There is also a way without sorting. The <code>n − 1</code> gaps add up to the largest value minus the smallest, so the largest gap is at least the average one. Make boxes of exactly that width. Two values in the same box are closer together than that. So the largest gap always leads from one box to the next one that is not empty, and it is enough to know the smallest and the largest value of each box. Give the largest value of all a box of its own.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def anagram(a: str, b: str) -> bool:  # 1. one counts up, the other counts down
+    count = [0] * 26
+    for word, step in ((a, 1), (b, -1)):
+        for letter in word:
+            count[ord(letter) - ord("a")] += step
+    return not any(count)
+
+
+def h_index(citations: list[int]) -> int:  # 2. from the top
+    n = len(citations)
+    count = [0] * (n + 1)
+    for c in citations:
+        count[min(c, n)] += 1
+    papers = 0
+    for h in range(n, -1, -1):
+        papers += count[h]  # so many have at least h
+        if papers >= h:
+            return h
+    return 0
+
+
+def sort_any(values: list[int]) -> list[int]:  # 3. push all of them above zero
+    lowest = min(values, default=0)
+    values, _ = radix_sort([value - lowest for value in values], 256)
+    return [value + lowest for value in values]
+
+
+# 4. sort twice, and stably
+def by_frequency(text: str) -> list[tuple[str, int]]:
+    count: dict[str, int] = {}
+    for letter in text:
+        count[letter] = count.get(letter, 0) + 1
+    letters = by_key(list(count), lambda letter: ord(letter), 256)
+    most = len(text)
+    letters = by_key(letters, lambda letter: most - count[letter], most + 1)
+    return [(letter, count[letter]) for letter in letters]
+
+
+reads = 0
+
+
+def first_letter_first(words: list[str], i: int = 0) -> list[str]:  # 5.
+    """All of these words have the same first i letters."""
+    global reads
+    if len(words) <= 1:
+        return words  # nobody to tell apart
+    boxes: list[list[str]] = [[] for _ in range(27)]
+    for word in words:
+        if i < len(word):
+            reads += 1
+            boxes[ord(word[i]) - 96].append(word)
+        else:
+            boxes[0].append(word)  # it ends here, so it comes first
+    out = boxes[0]  # these are all equal, and finished
+    for box in boxes[1:]:
+        out += first_letter_first(box, i + 1)
+    return out
+
+
+# 6. a box as wide as the average gap
+def largest_gap(values: list[int]) -> int:
+    low, high = min(values), max(values)
+    if low == high:
+        return 0
+    width = max((high - low) // (len(values) - 1), 1)
+    boxes: dict[int, tuple[int, int]] = {}  # number -> (smallest, largest)
+    for value in values:
+        box = (value - low) // width
+        a, b = boxes.get(box, (value, value))
+        boxes[box] = min(a, value), max(b, value)
+    best, end = 0, low
+    for box in range((high - low) // width + 1):
+        if box in boxes:
+            a, b = boxes[box]
+            best, end = max(best, a - end), b
+    return best
+
+
+if __name__ == "__main__":
+    print(anagram("listen", "silent"), anagram("aab", "abb"))
+    print(h_index([3, 0, 6, 1, 5]), h_index([10, 10]))
+    print(sort_any([5, -3, 12, -40, 0]))
+    print(by_frequency("mississippi"))
+    words = "banana band ant bandana ant be".split()
+    print(first_letter_first(words), "with", reads, "letters")
+    print(largest_gap([3, 6, 9, 1]), largest_gap([1, 10_000_000]))
+```
+
 </details>

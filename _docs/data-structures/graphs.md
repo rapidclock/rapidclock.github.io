@@ -1858,12 +1858,14 @@ The same program counts islands on a map, fills an area with colour in a paint p
 
 ## Practice
 
-1. **Common friends.** In the graph of this page, four pairs have two friends in common without being friends themselves. Which ones?
-2. **Is it a tree?** Given a graph whose edges go both ways, decide.
-3. **The celebrity.** In a directed graph, find the person whom everyone knows and who knows nobody. How few questions do you need?
-4. **From names to numbers.** Read lines like `Oslo Bergen 463`, and build lists with weights.
-5. **A knight.** How many squares can a knight reach from the corner of a chessboard in exactly two moves? Coming back to the corner counts.
-6. **Copy a graph** whose nodes are linked with references, circles included.
+The expected results are in brackets.
+
+1. **Common friends.** In the graph of this page, four pairs have two friends in common without being friends themselves. Which ones? (A and D, B and C, C and F, D and E)
+2. **Is it a tree?** Given a graph whose edges go both ways, decide. (0–1, 1–2, 1–3 is one. 0–1, 1–2, 0–2 with a fourth node 3 has the right number of edges, and is none.)
+3. **The celebrity.** In a directed graph, find the person whom everyone knows and who knows nobody. How few questions do you need? (Five people: 0 knows 1 and 2, 1 knows 2, 3 knows 0 and 2, 4 knows 2 and 3. It is 2, and 12 questions are enough. If 2 also knows 4, there is none.)
+4. **From names to numbers.** Read lines like `Oslo Bergen 463`, and build lists with weights. (With the lines `Oslo Bergen 463`, `Oslo Trondheim 494` and `Bergen Stavanger 210`, the roads from Bergen lead to Oslo, 463, and to Stavanger, 210.)
+5. **A knight.** How many squares can a knight reach from the corner of a chessboard in exactly two moves? Coming back to the corner counts. (10)
+6. **Copy a graph** whose nodes are linked with references, circles included. (Let A point to B and C, B to C, and C to A. In the copy, the way A, C, A must lead back to the *same* new node, and to no old one.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1873,4 +1875,122 @@ The same program counts islands on a map, fills an area with colour in a paint p
 <p><strong>4.</strong> A map from name to number. A new name gets the next free number. A second list goes from number to name.</p>
 <p><strong>5.</strong> The eight possible jumps are the edges. Work them out, and leave out those that go off the board.</p>
 <p><strong>6.</strong> A map from the old node to its copy. If a node is in the map already, use the copy and do not go on.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+# 1. meet at a friend
+def common_friends(graph: Graph) -> list[tuple[int, int]]:
+    meet: dict[tuple[int, int], int] = {}
+    for friends in graph.next:
+        for a in friends:
+            for b in friends:
+                if a < b and not graph.has(a, b):
+                    meet[a, b] = meet.get((a, b), 0) + 1
+    return sorted(pair for pair, times in meet.items() if times >= 2)
+
+
+def is_tree(graph: Graph) -> bool:  # 2. the right number, and all connected
+    edges = sum(len(neighbours) for neighbours in graph.next) // 2
+    return edges == len(graph.next) - 1 and None not in graph.walk(0)
+
+
+# 3. (who, questions)
+def celebrity(knows: list[set[int]]) -> tuple[int | None, int]:
+    questions = 0
+
+    def ask(a: int, b: int) -> bool:
+        nonlocal questions
+        questions += 1
+        return b in knows[a]
+
+    left = 0
+    for other in range(1, len(knows)):
+        if ask(left, other):
+            # whoever knows somebody is out, and otherwise `other` is
+            left = other
+    for other in range(len(knows)):
+        if other != left and (ask(left, other) or not ask(other, left)):
+            return None, questions
+    return left, questions
+
+
+# 4.
+def read_roads(text: str) -> tuple[list[str], list[list[tuple[int, int]]]]:
+    number: dict[str, int] = {}
+    names: list[str] = []
+    roads: list[list[tuple[int, int]]] = []
+    for line in text.splitlines():
+        a, b, km = line.split()
+        for name in (a, b):
+            if name not in number:
+                number[name] = len(names)
+                names.append(name)
+                roads.append([])
+        roads[number[a]].append((number[b], int(km)))
+        roads[number[b]].append((number[a], int(km)))
+    return names, roads
+
+
+# 5. work out the edges
+def jumps(square: tuple[int, int]) -> list[tuple[int, int]]:
+    out = []
+    for r in range(8):
+        for c in range(8):
+            if sorted((abs(r - square[0]), abs(c - square[1]))) == [1, 2]:
+                out.append((r, c))  # one step this way, and two the other way
+    return out
+
+
+class Person:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.knows: list[Person] = []
+
+
+# 6.
+def copy(node: Person, copies: dict[Person, Person] | None = None) -> Person:
+    copies = {} if copies is None else copies
+    if node not in copies:
+        copies[node] = Person(node.name)  # note it BEFORE you go on
+        copies[node].knows = [copy(other, copies) for other in node.knows]
+    return copies[node]
+
+
+def graph_of(nodes: int, edges: list[tuple[int, int]]) -> Graph:
+    graph = Graph(nodes)
+    for a, b in edges:
+        graph.add(a, b)
+    return graph
+
+
+if __name__ == "__main__":
+    names = "ABCDEF"
+    pairs = ["AB", "AC", "BD", "CD", "CE", "DF", "EF"]
+    page = graph_of(6, [(names.index(a), names.index(b)) for a, b in pairs])
+    print([names[a] + names[b] for a, b in common_friends(page)])
+    print(is_tree(graph_of(4, [(0, 1), (1, 2), (1, 3)])), end=" ")
+    print(is_tree(graph_of(4, [(0, 1), (1, 2), (0, 2)])))
+    print(celebrity([{1, 2}, {2}, set(), {0, 2}, {2, 3}]), end=" ")
+    print(celebrity([{1, 2}, {2}, {4}, {0, 2}, {2, 3}])[0])
+    names, roads = read_roads(
+        "Oslo Bergen 463\nOslo Trondheim 494\nBergen Stavanger 210"
+    )
+    print([(names[b], km) for b, km in roads[names.index("Bergen")]])
+    print(len({after for square in jumps((0, 0)) for after in jumps(square)}))
+    a, b, c = (Person(name) for name in "ABC")
+    a.knows, b.knows, c.knows = [b, c], [c], [a]
+    new = copy(a)
+    print(new.knows[1].knows[0] is new, new is a)
+```
+
+In exercise 3, each question of the first loop throws out one person, whatever the answer is. If A knows B, then A is not the one. If A does not know B, then B is not the one.
+
+In exercise 6, a new node must be in the map *before* you follow its arrows. Otherwise, a circle never ends. A graph with very long chains would need a list of its own in place of the recursion.
+
 </details>

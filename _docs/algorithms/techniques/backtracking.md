@@ -1490,13 +1490,15 @@ It also helps to begin with the large amounts. They decide more.
 
 ## Practice
 
-1. **All orders** of a list with different items, without the library.
-2. **All ways to set `n` pairs of brackets** correctly: for 2, `(())` and `()()`.
+The expected results are in brackets.
+
+1. **All orders** of a list with different items, without the library. (For `abc` there are 6, and for `abcd` 24)
+2. **All ways to set `n` pairs of brackets** correctly: for 2, `(())` and `()()`. (There are 5 for 3 pairs, and 14 for 4)
 3. **Letters on a phone.** On old phones, 2 stands for `abc`, 3 for `def`, 4 for `ghi`, 5 for `jkl`, and 6 for `mno`. Print all rows of letters that 4-3-5-5-6 can be. (There are 243, and one of them is a well-known word.)
-4. **A word in a grid.** Can you find it by going from letter to letter, without using one twice?
-5. **Colour a map** with four colours, so that neighbours are different.
-6. **Fair teams.** Divide 20 people into two groups, so that the total weights are as close to each other as possible.
-7. **Twice the same.** All selections of `a a b`, but each one only once.
+4. **A word in a grid.** Can you find it by going from letter to letter, up, down, left or right, without using one twice? (In the rows `tap`, `oce` and `nst`: `taco` yes, `coc` no)
+5. **Colour a map** with four colours, so that neighbours are different. (One country lies in the middle, and five others lie around it in a ring. Each of these has the middle and two others as neighbours. With four colours it works, with three it does not.)
+6. **Fair teams.** Divide 20 people into two groups, so that the total weights are as close to each other as possible. (For `4 7 1 9 6 8`, the totals are 17 and 18. For the 20 weights 50, 53, 56 and so on up to 107, they are equal.)
+7. **Twice the same.** All selections of `a a b`, but each one only once. (6: `aab aa ab a b` and nothing)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1507,4 +1509,153 @@ It also helps to begin with the large amounts. They decide more.
 <p><strong>5.</strong> Next is always the country with the fewest colours left.</p>
 <p><strong>6.</strong> Take or leave, with "the best so far" as in Build 3. The best is the one whose weight is closest to one half of all. Put the first person into group one, since otherwise you find everything twice. For many more people, use dynamic programming over the weight.</p>
 <p><strong>7.</strong> Sort, and use Build 1. Before you go on <em>without</em> an item, skip all items that are equal to it.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def all_orders(items: str) -> list[str]:  # 1. who comes next?
+    found, row, used = [], [], [False] * len(items)
+
+    def place() -> None:
+        if len(row) == len(items):
+            found.append("".join(row))
+            return
+        for i, item in enumerate(items):
+            if not used[i]:
+                used[i] = True
+                row.append(item)
+                place()
+                row.pop()
+                used[i] = False
+
+    place()
+    return found
+
+
+def brackets(pairs: int) -> list[str]:  # 2. two rules
+    found = []
+
+    def go_on(text: str, opened: int, closed: int) -> None:
+        if len(text) == 2 * pairs:
+            found.append(text)
+            return
+        if opened < pairs:
+            go_on(text + "(", opened + 1, closed)
+        if closed < opened:
+            go_on(text + ")", opened, closed + 1)
+
+    go_on("", 0, 0)
+    return found
+
+
+KEYS = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno"}
+
+
+def phone(number: str) -> list[str]:  # 3. one decision for each digit
+    if number == "":
+        return [""]
+    rest = phone(number[1:])
+    return [letter + end for letter in KEYS[number[0]] for end in rest]
+
+
+def in_grid(grid: list[str], word: str) -> bool:  # 4. mark, go on, unmark
+    used = set()
+
+    def step(y: int, x: int, i: int) -> bool:
+        if i == len(word):
+            return True
+        if not (0 <= y < len(grid) and 0 <= x < len(grid[0])):
+            return False
+        if (y, x) in used or grid[y][x] != word[i]:
+            return False
+        used.add((y, x))
+        around = ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1))
+        found = any(step(b, a, i + 1) for b, a in around)
+        used.remove((y, x))
+        return found
+
+    fields = [(y, x) for y in range(len(grid)) for x in range(len(grid[0]))]
+    return any(step(y, x, 0) for y, x in fields)
+
+
+# 5.
+def colour(borders: dict[str, str], colours: int) -> dict[str, int] | None:
+    chosen: dict[str, int] = {}
+
+    def free(country: str) -> list[int]:
+        taken = {chosen.get(other) for other in borders[country]}
+        return [c for c in range(colours) if c not in taken]
+
+    def paint() -> bool:
+        waiting = [country for country in borders if country not in chosen]
+        if not waiting:
+            return True
+        # the hardest one next
+        country = min(waiting, key=lambda c: len(free(c)))
+        for c in free(country):
+            chosen[country] = c
+            if paint():
+                return True
+            del chosen[country]
+        return False
+
+    return chosen if paint() else None
+
+
+def teams(weights: list[int]) -> tuple[int, int]:  # 6. close to one half
+    total, best = sum(weights), 0
+
+    def decide(i: int, taken: int) -> None:
+        nonlocal best
+        if 2 * taken > total or best == total // 2:
+            return  # too heavy already, or it cannot get any better
+        best = max(best, taken)
+        if i < len(weights):
+            decide(i + 1, taken + weights[i])
+            decide(i + 1, taken)
+
+    decide(0, 0)
+    return best, total - best
+
+
+def different_selections(items: str) -> list[str]:  # 7. skip the equal ones
+    items, found = "".join(sorted(items)), []
+
+    def decide(i: int, taken: str) -> None:
+        if i == len(items):
+            found.append(taken or "nothing")
+            return
+        decide(i + 1, taken + items[i])
+        after = i
+        while after < len(items) and items[after] == items[i]:
+            after += 1
+        decide(after, taken)  # without this one, and without its copies
+
+    decide(0, "")
+    return found
+
+
+if __name__ == "__main__":
+    print(all_orders("abc"), len(all_orders("abcd")))
+    print(brackets(2), len(brackets(3)), len(brackets(4)))
+    words = phone("43556")
+    print(len(words), "hello" in words)
+    grid = ["tap", "oce", "nst"]
+    print(in_grid(grid, "taco"), in_grid(grid, "coc"))
+    ring = {"M": "ABCDE", "A": "MBE", "B": "MAC"}
+    ring |= {"C": "MBD", "D": "MCE", "E": "MDA"}
+    print(colour(ring, 4), colour(ring, 3))
+    print(teams([4, 7, 1, 9, 6, 8]), teams(list(range(50, 108, 3))))
+    print(different_selections("aab"))
+```
+
+In exercise 6, `decide` stops as soon as one group is heavier than one half. That group could just as well be the other one. So nothing is lost, and there is no need to put the first person anywhere.
+
+In exercise 7, think of the copies of `a` as “how many of them do I take?”. `aab` with the first `a` and without the second is the same selection as the other way round. So whoever leaves out one `a` must leave out all that are still to come.
+
 </details>

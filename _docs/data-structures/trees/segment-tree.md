@@ -1369,12 +1369,14 @@ Books call this *lazy propagation*, usually in a form that hands the notes down 
 
 ## Practice
 
-1. **Where is it?** Return the position of the smallest value, and not only the value.
-2. **How many are above 100?** Ask for any stretch, with changes.
-3. **The first large value.** Find the first position from `a` onwards with a value of at least `x`.
-4. **The best period.** Values may be negative. Which stretch inside `a` to `b` has the largest sum?
-5. **When could it work?** The third customer is flexible. They want 2 boats for three hours in a row, at any time from 8 on. Find the earliest start.
-6. **Without recursion.** Write `ask` as a loop that goes from the bottom up.
+The expected results are in brackets.
+
+1. **Where is it?** Return the position of the smallest value, and not only the value. (In `5 2 8 2 9`, it is position 1, and from position 2 on it is position 3)
+2. **How many are above 100?** Ask for any stretch, with changes. (`90 120 130 80 101`: 3 in all, and 1 at the positions 0 to 1. After the first value has become 150: 4 and 2)
+3. **The first large value.** Find the first position from `a` onwards with a value of at least `x`. (In `3 1 4 1 5 9 2`: from 3 on, the first value of at least 5 is at 4. From 6 on, there is none.)
+4. **The best period.** Values may be negative. Which stretch inside `a` to `b` has the largest sum? (In `2 -5 3 4 -1 6 -9 2`, it is 12 for all of them, and 3 for the positions 0 to 2. In `-4 -2 -7`, it is −2.)
+5. **When could it work?** The third customer is flexible. They want 2 boats for three hours in a row, at any time from 10 on. Find the earliest start, with everything booked that the program above has accepted. (15)
+6. **Without recursion.** Write `ask` as a loop that goes from the bottom up. (Compare it with `ask` for every stretch of 20 values.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1384,4 +1386,116 @@ Books call this *lazy propagation*, usually in a form that hands the notes down 
 <p><strong>4.</strong> As with the seats: the best from the left end, the best up to the right end, the best anywhere, and the sum. "Nothing" needs a sum of 0 and minus infinity for the other three, so that it can never win. Try it with a list of only negative values as well.</p>
 <p><strong>5.</strong> Try the starts 8, 9, 10 and so on, and ask <code>most_in(start, start + 2)</code> for each. When the answer is too high, you know even more than "no": the full hour blocks every start up to itself. So also store <em>where</em> the busiest hour is, and jump to the hour after it.</p>
 <p><strong>6.</strong> Start at both ends in the bottom row. If the left end is a right child, take it and move one to the right. The mirror image holds for the right end. Then go up a level with both.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def indexed(values: list[int]) -> SegmentTree:  # 1. pairs of value and position
+    pairs = [(value, i) for i, value in enumerate(values)]
+    return SegmentTree(pairs, min, (float("inf"), -1))
+
+
+class Above(SegmentTree):  # 2. add ones and zeros
+    def __init__(self, values: list[int], limit: int) -> None:
+        self.limit = limit
+        ones = [int(value > limit) for value in values]
+        super().__init__(ones, lambda a, b: a + b, 0)
+
+    def set(self, index: int, value: int) -> None:
+        super().set(index, int(value > self.limit))
+
+
+# 3. tree of max
+def first_from(tree: SegmentTree, a: int, x: int) -> int | None:
+    def look(i: int, low: int, high: int) -> int | None:
+        if high < a or tree.box[i] < x:
+            return None  # too far to the left, or nobody is large enough
+        if low == high:
+            return low
+        middle = (low + high) // 2
+        found = look(2 * i, low, middle)
+        return found if found is not None else look(2 * i + 1, middle + 1, high)
+
+    return look(1, 0, tree.size - 1)
+
+
+INF = float("inf")
+
+
+# 4. (from the left, to the right, best, sum)
+def join(a: tuple, b: tuple) -> tuple:
+    return (
+        max(a[0], a[3] + b[0]),
+        max(b[1], b[3] + a[1]),
+        max(a[2], b[2], a[1] + b[0]),  # perhaps it crosses the border
+        a[3] + b[3],
+    )
+
+
+def periods(values: list[int]) -> SegmentTree:
+    parts = [(value, value, value, value) for value in values]
+    return SegmentTree(parts, join, (-INF, -INF, -INF, 0))
+
+
+def ask_in_a_loop(tree: SegmentTree, first: int, last: int) -> int:  # 6.
+    left, right = tree.nothing, tree.nothing
+    a, b = tree.size + first, tree.size + last
+    while a <= b:
+        if a % 2 == 1:  # a right child: its parent would reach too far
+            left = tree.combine(left, tree.box[a])
+            a += 1
+        if b % 2 == 0:  # a left child: the same on the other side
+            right = tree.combine(tree.box[b], right)
+            b -= 1
+        a, b = a // 2, b // 2
+    return tree.combine(left, right)
+
+
+if __name__ == "__main__":
+    smallest = indexed([5, 2, 8, 2, 9])
+    print(smallest.ask(0, 4)[1], smallest.ask(2, 4)[1])
+    hot = Above([90, 120, 130, 80, 101], 100)
+    print(hot.ask(0, 4), hot.ask(0, 1), end=" ")
+    hot.set(0, 150)
+    print(hot.ask(0, 4), hot.ask(0, 1))
+    largest = SegmentTree([3, 1, 4, 1, 5, 9, 2], max, 0)
+    print(first_from(largest, 3, 5), first_from(largest, 6, 5))
+    money = periods([2, -5, 3, 4, -1, 6, -9, 2])
+    print(money.ask(0, 7)[2], money.ask(0, 2)[2], end=" ")
+    print(periods([-4, -2, -7]).ask(0, 2)[2])
+    values = [i * i % 23 for i in range(20)]
+    for tree in (SegmentTree(values, min, 99), periods(values)):
+        for a in range(20):
+            for b in range(a, 20):
+                assert ask_in_a_loop(tree, a, b) == tree.ask(a, b)
+    print("the loop gives the same answers")
+```
+
+This goes below the program from [Are enough boats free?](#are-enough-boats-free), in place of its last part.
+
+```python
+# Goes below the program from "Are enough boats free?".
+# 5. are enough boats left over in the busiest hour?
+def earliest(usage: Usage, left_over: int, hours: int, start: int) -> int:
+    while usage.most_in(start, start + hours - 1) > left_over:
+        start += 1
+    return start  # after closing time nothing is booked, so this always ends
+
+
+if __name__ == "__main__":
+    usage = Usage(64)
+    for first, last, wanted in [(9, 11, 4), (11, 14, 5), (12, 16, 5)]:
+        usage.add(first, last, wanted)
+    print(earliest(usage, 10 - 2, 3, 10))
+```
+
+Exercise 5 tries one start after the other, which is good enough for a day. For a whole year, store the busiest hour next to the number, as in exercise 1. If the hours 10 to 12 do not work because 12 is full, you can go on at 13 at once.
+
+In exercise 6, keep the results from the left and from the right apart, and join them only at the end. For a sum or the smallest value, it makes no difference. In exercise 4, the order counts.
+
 </details>

@@ -1991,12 +1991,14 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 
 ## Practice
 
-1. **Is it an AVL tree?** Given a plain binary tree without stored heights, decide it in one walk.
-2. **From a sorted array.** Build an AVL tree from sorted keys in `O(n)`, without any rotation.
-3. **The thinnest tree.** Write a function that builds an AVL tree of height `h` with as few keys as possible.
-4. **Is anything in the way?** Change the interval tree so that it only says *whether* there is any overlap, in `O(log n)`.
-5. **Cut out a line.** Add `delete_at` to the text with 50,000 lines.
-6. **Glue two trees together.** Every key in tree A is smaller than every key in tree B. Join them in `O(log n)`.
+The expected results are in brackets.
+
+1. **Is it an AVL tree?** Given a plain binary tree without stored heights, decide it in one walk. (`3(1 5)` is one. `3(5 1)` is not, and `1(- 2(- 3))` is not)
+2. **From a sorted array.** Build an AVL tree from sorted keys in `O(n)`, without any rotation. (1,000 keys give height 10, `check` does not complain, and `rotations` is still 0)
+3. **The thinnest tree.** Write a function that builds an AVL tree of height `h` with as few keys as possible. (The heights 1 to 6 need 1, 2, 4, 7, 12 and 20 keys)
+4. **Is anything in the way?** Change the interval tree so that it only says *whether* there is any overlap, in `O(log n)`. (For the hall: from 10 to 12 yes, from 7 to 9 no, from 18 to 20 no)
+5. **Cut out a line.** Add `delete_at` to the text with 50,000 lines. (Cut out line 25,000. At its place, there is now line 25,001, and the text has 49,999 lines.)
+6. **Glue two trees together.** Every key in tree A is smaller than every key in tree B. Join them in `O(log n)`. (Join 1 to 1,000 with 1,001 to 1,010, and once the other way: 1 to 10 with 11 to 1,010. `check` must not complain.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -2006,4 +2008,156 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 <p><strong>4.</strong> At each node, if the left side's latest end is after our start, go left only. If there is no overlap there, there is none on the right either. Why? The interval with that latest end reaches past our start. If it does not overlap ours, it can only begin after our end. And everything on the right begins later still.</p>
 <p><strong>5.</strong> The same as <code>delete</code>, but steer by position. The replacement is number 0 of the right side.</p>
 <p><strong>6.</strong> Take the smallest key out of B and use it as the joint. Go down the edge of the taller tree until the heights match, put the joint there, and repair on the way up.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+NO = -1
+
+
+def plain(node: Node | None, low=-math.inf, high=math.inf) -> int:
+  # 1. the height, or NO as soon as something is wrong. It ignores `node.height`
+  
+    if node is None:
+        return 0
+    if not low < node.key < high:
+        return NO
+    left = plain(node.left, low, node.key)
+    right = plain(node.right, node.key, high)
+    if left == NO or right == NO or abs(left - right) > 1:
+        return NO
+    return 1 + max(left, right)
+
+
+def tree(key: int, left: Node | None = None, right: Node | None = None) -> Node:
+    node = Node(key)
+    node.left, node.right = left, right
+    update(node)
+    return node
+
+
+def from_sorted(keys: list[int], start: int, end: int) -> Node | None:  # 2.
+    if start == end:
+        return None
+    middle = (start + end) // 2
+    left = from_sorted(keys, start, middle)
+    return tree(keys[middle], left, from_sorted(keys, middle + 1, end))
+
+
+def thinnest(h: int, first: int = 1) -> tuple[Node | None, int]:  # 3.
+    """The tree with the keys from `first` on, and the next free key."""
+    if h <= 0:
+        return None, first
+    left, key = thinnest(h - 1, first)
+    right, after = thinnest(h - 2, key + 1)
+    return tree(key, left, right), after
+
+
+def join(a: Node | None, joint: int, b: Node | None) -> Node:  # 6.
+    """All of `a` < joint < all of `b`."""
+    if height(a) > height(b) + 1:
+        a.right = join(a.right, joint, b)  # go down where A is still too tall
+        return balance(a)
+    if height(b) > height(a) + 1:
+        b.left = join(a, joint, b.left)
+        return balance(b)
+    return tree(joint, a, b)  # as tall as each other, or nearly
+
+
+def glue(a: Node | None, b: Node | None) -> Node | None:
+    if b is None:
+        return a
+    smallest = b
+    while smallest.left is not None:
+        smallest = smallest.left
+    joint = smallest.key
+    return join(a, joint, delete(b, joint))
+
+
+if __name__ == "__main__":
+    good, bad = tree(3, tree(1), tree(5)), tree(3, tree(5), tree(1))
+    print(plain(good), plain(bad), plain(tree(1, None, tree(2, None, tree(3)))))
+    keys = list(range(1000))
+    root = from_sorted(keys, 0, len(keys))
+    print("height", check(root), " rotations", rotations)
+    print([thinnest(h)[1] - 1 for h in range(1, 7)], check(thinnest(6)[0]))
+    for sizes in ((1000, 10), (10, 1000)):
+        keys = list(range(1, sum(sizes) + 1))
+        a = from_sorted(keys, 0, sizes[0])
+        b = from_sorted(keys, sizes[0], len(keys))
+        print("glued: height", check(glue(a, b)))
+```
+
+This goes below the program from [Which bookings are in the way?](#which-bookings-are-in-the-way), in place of its last part.
+
+```python
+# Goes below the program from "Which bookings are in the way?".
+# 4. only one way down
+def in_the_way(n: Node | None, start: int, end: int) -> bool:
+    while n is not None:
+        if n.start < end and n.end > start:
+            return True
+        if n.left is not None and n.left.latest > start:
+            # nobody there who overlaps? Then nobody on the right, too
+            n = n.left
+        else:
+            n = n.right
+    return False
+
+
+if __name__ == "__main__":
+    hall = None
+    events = ((9, 17), (9, 10), (10, 11), (11, 12), (13, 14), (16, 18))
+    for start, end in events:
+        hall = add(hall, Node(start, end, "an event"))
+    print([in_the_way(hall, *test) for test in ((10, 12), (7, 9), (18, 20))])
+```
+
+This goes below the program from [Line 25,000 of a long text](#line-25000-of-a-long-text), in place of its last part.
+
+```python
+# Goes below the program from "Line 25,000 of a long text".
+def balance(n: Node) -> Node:  # the last part of `insert_at`, as a function
+    update(n)
+    lean = height(n.left) - height(n.right)
+    if lean > 1:
+        if height(n.left.left) < height(n.left.right):
+            n.left = rotate_left(n.left)
+        return rotate_right(n)
+    if lean < -1:
+        if height(n.right.right) < height(n.right.left):
+            n.right = rotate_right(n.right)
+        return rotate_left(n)
+    return n
+
+
+def delete_at(n: Node, i: int) -> Node | None:  # 5. steered by position
+    before = size(n.left)
+    if i < before:
+        n.left = delete_at(n.left, i)
+    elif i > before:
+        n.right = delete_at(n.right, i - before - 1)
+    elif n.left is None or n.right is None:
+        return n.left or n.right
+    else:
+        n.line = line_at(n.right, 0)  # the next line moves up here
+        n.right = delete_at(n.right, 0)
+    return balance(n)
+
+
+if __name__ == "__main__":
+    text = None
+    for i in range(50_000):
+        text = insert_at(text, i, f"line {i}")
+    text = delete_at(text, 25_000)
+    print(line_at(text, 24_999), "|", line_at(text, 25_000), "|", size(text))
+```
+
+In exercise 6, the joint is put at a place where both sides have nearly the same height. From there to the top, each node can be out of balance by one at most, and `balance` repairs that. The walk down the edge has only as many steps as the two heights differ.
+
 </details>

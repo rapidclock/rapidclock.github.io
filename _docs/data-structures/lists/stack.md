@@ -1134,12 +1134,14 @@ The loop visits the folders in a different order, which does not matter for a su
 
 ## Practice
 
-1. **Tidy a path.** Turn `/home/../usr/./bin//tools` into `/usr/bin/tools`.
-2. **Backspaces.** In `ab#c`, a `#` deletes the letter before it. Do two such strings give the same text?
-3. **Undo and redo.** Add both to a text field. What must happen to redo when the user types something new?
-4. **Decode.** Turn `3[a2[b]]` into `abbabbabb`.
-5. **Minus signs.** Let the calculator accept `-3 * (-2 + 5)`.
-6. **Folder sizes for each folder.** Print the total size of *every* folder, not only the top one, without recursion.
+The expected results are in brackets.
+
+1. **Tidy a path.** Turn `/home/../usr/./bin//tools` into `/usr/bin/tools`. (And `/../a/` becomes `/a`, because above the top there is nothing.)
+2. **Backspaces.** In `ab#c`, a `#` deletes the letter before it. Do two such strings give the same text? (`ab#c` and `axx##c` do, `a##c` and `#c` do, `a#c` and `ac` do not)
+3. **Undo and redo.** Add both to a text field. What must happen to redo when the user types something new? (Type a, b and c. Undo twice, and type x. The text is `ax`, and a redo changes nothing.)
+4. **Decode.** Turn `3[a2[b]]` into `abbabbabb`. (And `12[a]c` into twelve times `a` and a `c`)
+5. **Minus signs.** Let the calculator accept `-3 * (-2 + 5)`. (−9. And `2 / -3 * 4` is −2.67)
+6. **Folder sizes for each folder.** Print the total size of *every* folder, not only the top one, without recursion. (For `home` from the problem above: `old` 25, `photos` 65, `home` 68)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1149,4 +1151,159 @@ The loop visits the folders in a different order, which does not matter for a su
 <p><strong>4.</strong> At <code>[</code>, push the text so far and the count, and start afresh. At <code>]</code>, pop them and join.</p>
 <p><strong>5.</strong> A minus where a number should be is a different operator, with a higher rank and one operand. You need to know whether you are expecting a number or an operator.</p>
 <p><strong>6.</strong> A folder's total is known only after all its children are done. Push it a second time under its children with a "finish" mark, and add its total to its parent when it comes up again.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+from __future__ import annotations
+
+import operator
+import re
+
+
+def tidy(path: str) -> str:  # 1. a stack of the folders on the way
+    folders: list[str] = []
+    for part in path.split("/"):
+        if part == "..":
+            if folders:
+                folders.pop()
+        elif part not in ("", "."):
+            folders.append(part)
+    return "/" + "/".join(folders)
+
+
+def typed(keys: str) -> list[str]:  # 2. what is left at the end
+    text: list[str] = []
+    for key in keys:
+        if key != "#":
+            text.append(key)
+        elif text:
+            text.pop()
+    return text
+
+
+class TextField:  # 3. two stacks, and something new empties the second one
+    def __init__(self) -> None:
+        self.done: list[str] = []
+        self.undone: list[str] = []
+
+    def type(self, letter: str) -> None:
+        self.done.append(letter)
+        self.undone.clear()
+
+    def undo(self) -> None:
+        if self.done:
+            self.undone.append(self.done.pop())
+
+    def redo(self) -> None:
+        if self.undone:
+            self.done.append(self.undone.pop())
+
+
+def decode(text: str) -> str:  # 4. at "[", put away what you have so far
+    waiting: list[tuple[str, int]] = []
+    so_far, count = "", 0
+    for ch in text:
+        if ch.isdigit():
+            count = 10 * count + int(ch)  # 12 is a 1, and then a 2
+        elif ch == "[":
+            waiting.append((so_far, count))
+            so_far, count = "", 0
+        elif ch == "]":
+            before, times = waiting.pop()
+            so_far = before + times * so_far
+        else:
+            so_far += ch
+    return so_far
+
+
+# 5. "~" is the minus of a number
+RANK = {"+": 1, "-": 1, "*": 2, "/": 2, "~": 3}
+APPLY = {
+    "+": operator.add, "-": operator.sub,
+    "*": operator.mul, "/": operator.truediv,
+}
+
+
+def evaluate(text: str) -> float:
+    values: list[float] = []
+    waiting: list[str] = []
+    expect_number = True  # at the beginning, after an operator and after "("
+
+    def settle() -> None:
+        sign = waiting.pop()
+        b = values.pop()
+        values.append(-b if sign == "~" else APPLY[sign](values.pop(), b))
+
+    for token in re.findall(r"\d+|[-+*/()]", text):
+        if token.isdigit():
+            values.append(int(token))
+            expect_number = False
+        elif token == "-" and expect_number:
+            waiting.append("~")  # nobody can go yet: its number has not come
+        elif token == "(":
+            waiting.append(token)
+            expect_number = True
+        elif token == ")":
+            while waiting[-1] != "(":
+                settle()
+            waiting.pop()
+            expect_number = False
+        else:
+            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:
+                settle()
+            waiting.append(token)
+            expect_number = True
+    while waiting:
+        settle()
+    return values[0]
+
+
+# 6. twice each
+def all_totals(name: str, folder: dict) -> list[tuple[str, int]]:
+    out = []
+    totals = [0]  # the last one belongs to the folder we are in
+    todo = [(name, folder, False)]
+    while todo:
+        name, folder, finished = todo.pop()
+        if finished:
+            size = totals.pop()
+            totals[-1] += size  # it counts for its parent, too
+            out.append((name, size))
+            continue
+        todo.append((name, folder, True))  # again, after everything inside
+        totals.append(0)
+        for item, content in folder.items():
+            if isinstance(content, dict):
+                todo.append((item, content, False))
+            else:
+                totals[-1] += content
+    return out
+
+
+if __name__ == "__main__":
+    print(tidy("/home/../usr/./bin//tools"), tidy("/../a/"))
+    for a, b in (("ab#c", "axx##c"), ("a##c", "#c"), ("a#c", "ac")):
+        print(typed(a) == typed(b), end=" ")
+    print()
+    field = TextField()
+    for letter in "abc":
+        field.type(letter)
+    field.undo()
+    field.undo()
+    field.type("x")
+    field.redo()
+    print("".join(field.done))
+    print(decode("3[a2[b]]"), decode("12[a]c"))
+    print(evaluate("-3 * (-2 + 5)"), round(evaluate("2 / -3 * 4"), 2))
+    home = {"notes.txt": 3, "photos": {"cat.png": 40, "old": {"dog.png": 25}}}
+    print(all_totals("home", home))
+```
+
+In exercise 5, the minus in front of a number goes on the pile without settling anybody. Its own number has not arrived yet, so nothing can be worked out.
+
+In exercise 6, a second pile holds the totals. The folder you are in is on top. When it comes up for the second time, everything inside it has been added, and it hands its total down to its parent.
+
 </details>

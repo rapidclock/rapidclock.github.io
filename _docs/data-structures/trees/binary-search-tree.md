@@ -1650,12 +1650,14 @@ Plain search trees are rare in practice, because of Step 7. Their descendants ar
 
 ## Practice
 
-1. **Build it balanced.** From a sorted array, build a tree with the smallest possible height.
-2. **The largest key at most `x`.** Write the mirror image of `at_least`.
-3. **Two keys that add up.** Are there two keys in the tree with a sum of 100?
-4. **Step by step.** Write an iterator that gives the next key in order each time it is called, with memory for one path only.
-5. **Two swapped keys.** Exactly two keys of a search tree were swapped by mistake. Find and repair them.
-6. **Rank with deletions.** Add `delete` to the tree with sizes.
+The expected results are in brackets.
+
+1. **Build it balanced.** From a sorted array, build a tree with the smallest possible height. (The keys 1 to 7 need height 3, and 1,000 keys need 10)
+2. **The largest key at most `x`.** Write the mirror image of `at_least`. (With the keys 10, 20 and 30: for 25 it is 20, for 20 it is 20, and for 5 there is none)
+3. **Two keys that add up.** Are there two keys in the tree with a sum of 100? (In 10 30 45 70 95 there are. In 10 50 95 there are not, since there is only one 50.)
+4. **Step by step.** Write an iterator that gives the next key in order each time it is called, with memory for one path only. (In a balanced tree with 1,000 keys, it never remembers more than 10 nodes.)
+5. **Two swapped keys.** Exactly two keys of a search tree were swapped by mistake. Find and repair them. (Take a balanced tree of 1 to 7. Swap 2 and 6 once, and 3 and 4 once. Both must come out in order again.)
+6. **Rank with deletions.** Add `delete` to the tree with sizes. (Insert 5, 3, 8, 7, 7 and delete the 5. The tree then has size 4, and the node with the 8 has size 1.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1665,4 +1667,174 @@ Plain search trees are rare in practice, because of Step 7. Their descendants ar
 <p><strong>4.</strong> Keep a stack with the nodes that are waiting to be reported. Push a node and everything to its left. After reporting a node, do the same with its right child.</p>
 <p><strong>5.</strong> In sorted order, find the places where a key is larger than the next one. There are one or two such places. Swap the first offender with the last.</p>
 <p><strong>6.</strong> Take one off the size of each node on the way down, but only once you know that the key is there. In the case with two children, the replacement moves up with all its copies. So the nodes you pass on the way to it lose <em>that many</em>, and not one. Test it with 5, 3, 8, 7, 7 and delete the 5: the node with the 8 must then have size 1. Better still, write a checker that goes through the whole tree and compares each size with <code>copies + left size + right size</code>.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def balanced(keys: list[int]) -> Node | None:  # 1. the middle goes on top
+    if not keys:
+        return None
+    middle = len(keys) // 2
+    node = Node(keys[middle])
+    node.left = balanced(keys[:middle])
+    node.right = balanced(keys[middle + 1 :])
+    return node
+
+
+def at_most(node: Node | None, key: int) -> int | None:  # 2.
+    best = None
+    while node is not None:
+        if node.key <= key:
+            best = node.key  # good enough, but is there a larger one?
+            node = node.right
+        else:
+            node = node.left
+    return best
+
+
+class Walk:  # 4. the stack holds those who are still waiting
+    def __init__(self, root: Node | None, backwards: bool = False) -> None:
+        self.stack: list[Node] = []
+        self.backwards = backwards
+        self.most = 0
+        self.go_down(root)
+
+    def go_down(self, node: Node | None) -> None:
+        while node is not None:
+            self.stack.append(node)
+            node = node.right if self.backwards else node.left
+        self.most = max(self.most, len(self.stack))
+
+    def next(self) -> int | None:
+        if not self.stack:
+            return None
+        node = self.stack.pop()
+        self.go_down(node.left if self.backwards else node.right)
+        return node.key
+
+
+def two_with_sum(root: Node | None, wanted: int) -> bool:  # 3. from both ends
+    small, large = Walk(root), Walk(root, backwards=True)
+    a, b = small.next(), large.next()
+    while a is not None and a < b:  # when they meet, it is the same key
+        if a + b == wanted:
+            return True
+        if a + b < wanted:
+            a = small.next()
+        else:
+            b = large.next()
+    return False
+
+
+def repair(root: Node | None) -> None:  # 5. the places where it goes backwards
+    first = second = before = None
+
+    def walk(node: Node | None) -> None:
+        nonlocal first, second, before
+        if node is None:
+            return
+        walk(node.left)
+        if before is not None and before.key > node.key:
+            first = first or before  # only at the first such place
+            second = node  # at each of them, so the last one stays
+        before = node
+        walk(node.right)
+
+    walk(root)
+    if first is not None:
+        first.key, second.key = second.key, first.key
+
+
+def find(node: Node, key: int) -> Node:
+    while node.key != key:
+        node = node.left if key < node.key else node.right
+    return node
+
+
+if __name__ == "__main__":
+    print([height(balanced(list(range(n)))) for n in (7, 1000)])
+    tens = balanced([10, 20, 30])
+    print(at_most(tens, 25), at_most(tens, 20), at_most(tens, 5))
+    print(two_with_sum(balanced([10, 30, 45, 70, 95]), 100), end=" ")
+    print(two_with_sum(balanced([10, 50, 95]), 100))
+    walk = Walk(balanced(list(range(1000))))
+    keys = [walk.next() for _ in range(1000)]
+    print(keys == list(range(1000)), walk.next(), "most:", walk.most)
+    for a, b in ((2, 6), (3, 4)):
+        root = balanced(list(range(1, 8)))
+        one, other = find(root, a), find(root, b)
+        one.key, other.key = b, a
+        broken = in_order(root)
+        repair(root)
+        print(broken, in_order(root))
+```
+
+This goes below the program from [Where does this value stand?](#where-does-this-value-stand), in place of its last part.
+
+```python
+# Goes below the program from "Where does this value stand?".
+def delete(node: Node | None, key: int) -> Node | None:  # 6. one copy of `key`
+    if below(node, key + 1) == below(node, key):
+        return node  # it is not there, so no size may change
+    return take_out(node, key, 1)
+
+
+def take_out(node: Node, key: int, copies: int) -> Node | None:
+    """The key is there. Take out so many copies of it."""
+    node.size -= copies  # everybody on the way loses that many
+    if key < node.key:
+        node.left = take_out(node.left, key, copies)
+    elif key > node.key:
+        node.right = take_out(node.right, key, copies)
+    elif node.copies > copies:
+        node.copies -= copies
+    elif node.left is None or node.right is None:
+        return node.left or node.right
+    else:
+        next_up = node.right
+        while next_up.left is not None:
+            next_up = next_up.left
+        node.key, node.copies = next_up.key, next_up.copies
+        node.right = take_out(node.right, next_up.key, next_up.copies)
+    return node
+
+
+def check(node: Node | None) -> int:
+    if node is None:
+        return 0
+    assert node.size == node.copies + check(node.left) + check(node.right)
+    return node.size
+
+
+if __name__ == "__main__":
+    root = None
+    for key in (5, 3, 8, 7, 7):
+        root = insert(root, key)
+    root = delete(root, 5)
+    print("size", check(root), " on top:", root.key, " below:", root.right.size)
+
+    root, there, x = None, [], 1
+    for _ in range(3000):  # insertions and deletions, mixed
+        x = x * 48271 % 2147483647
+        key = x % 40
+        if x % 5 < 3:
+            root = insert(root, key)
+            there.append(key)
+        else:
+            root = delete(root, key)
+            if key in there:
+                there.remove(key)
+        assert check(root) == len(there)
+    print([kth(root, k) for k in range(1, len(there) + 1)] == sorted(there))
+```
+
+In exercise 5, a swap of two keys that are *not* neighbours gives two places where it goes backwards, as in 1 **6** 3 4 5 **2** 7: 6 before 3, and 5 before 2. The larger one of the first place and the smaller one of the last place are the two. With neighbours, as in 1 2 **4 3** 5, there is only one such place, and both stand there.
+
+In exercise 6, `delete` first asks whether the key is there at all. If you notice only at the bottom that it is missing, all sizes on the way are wrong already.
+
 </details>

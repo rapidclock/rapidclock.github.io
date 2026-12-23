@@ -1678,13 +1678,15 @@ func main() {
 
 ## Practice
 
-1. **Longest common beginning.** Given a list of words, find the longest beginning they all share, using a trie.
-2. **Wildcards.** Support `match("c.t")`, where a dot stands for any one letter.
-3. **Shortest unique prefixes.** For each word, find the shortest beginning that no other word has, the way Git accepts short commit ids.
-4. **Replace words.** Given a list of roots (`cat`, `rat`) and a sentence, replace every word by the shortest root it starts with.
-5. **Word grid.** Given a grid of letters and a dictionary, find every word that can be traced through neighbouring cells without using a cell twice.
-6. **Radix tree.** Change your trie so that branches carry strings. The hard part is inserting a word that parts ways in the middle of a branch.
-7. **Largest XOR.** Given a list of whole numbers, find the two whose bitwise XOR is largest, in better than `O(n²)` time.
+The expected results are in brackets.
+
+1. **Longest common beginning.** Given a list of words, find the longest beginning they all share, using a trie. (`flower flow flight` share `fl`, and `do dog` share `do`)
+2. **Wildcards.** Support `match("c.t")`, where a dot stands for any one letter. (With `cat cot cart`: `c.t` and `c..t` match something, `c.` and `....t` do not)
+3. **Shortest unique prefixes.** For each word, find the shortest beginning that no other word has, the way Git accepts short commit ids. (`zebra dog duck dove` give `z dog du dov`. In `do dog`, the first word has none.)
+4. **Replace words.** Given a list of roots (`cat`, `bat`, `rat`) and a sentence, replace every word by the shortest root it starts with. (`the cattle was rattled by the battery` becomes `the cat was rat by the bat`)
+5. **Word grid.** Given a grid of letters and a dictionary, find every word that can be traced through neighbouring cells without using a cell twice. Neighbours are above, below, left and right. (The grid has the rows `tap`, `oce` and `nst`. Of `cat coc not pet taco toe`, it contains `cat`, `not`, `pet` and `taco`.)
+6. **Radix tree.** Change your trie so that branches carry strings. The hard part is inserting a word that parts ways in the middle of a branch. (`romane romanus romulus rubens rubicon` need 9 nodes below the root. The plain trie has 21. Afterwards, `roman` is not a word, until you insert it.)
+7. **Largest XOR.** Given a list of whole numbers, find the two whose bitwise XOR is largest, in better than `O(n²)` time. (3 10 5 25 2 8 give 28, from 5 and 25)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1695,4 +1697,170 @@ func main() {
 <p><strong>5.</strong> Walk the grid and the trie together. Mark a cell as used when you step on it, and free it again when you step back, so that another path may use it. As soon as the letters so far are not a prefix of anything, give up on that path. That single check is what makes it fast. The page on <a href="/algorithms/techniques/backtracking/">backtracking</a>, later in the path, is all about this kind of walk.</p>
 <p><strong>6.</strong> Find how much of the branch matches. If it is only part, split the branch into two with a new node at the split, then hang the rest of the new word there.</p>
 <p><strong>7.</strong> A trie of bits, most significant first. For each number, walk down always preferring the opposite bit. Each step in that direction wins a bit of the XOR. A high bit is worth more than all the bits below it together (8 is more than 4 + 2 + 1), so never give one up for the sake of later ones.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+def shared_beginning(words: list[str]) -> str:  # 1. no choice, and no end
+    trie, out = Trie(), ""
+    for word in words:
+        trie.insert(word)
+    node = trie.root
+    while len(node.kids) == 1 and not node.is_word:
+        letter, node = next(iter(node.kids.items()))  # the only child
+        out += letter
+    return out
+
+
+def match(node: Node, pattern: str) -> bool:  # 2. a dot tries every child
+    if pattern == "":
+        return node.is_word
+    if pattern[0] == ".":
+        return any(match(kid, pattern[1:]) for kid in node.kids.values())
+    kid = node.kids.get(pattern[0])
+    return kid is not None and match(kid, pattern[1:])
+
+
+# 3. until you are alone
+def unique_prefix(trie: Trie, word: str) -> str | None:
+    node = trie.root
+    for i, letter in enumerate(word, start=1):
+        node = node.kids[letter]
+        if node.words == 1:
+            return word[:i]
+    return None  # another word goes on from here
+
+
+# 4. stop at the first end mark
+def shortest_root(trie: Trie, word: str) -> str:
+    node = trie.root
+    for i, letter in enumerate(word):
+        if node.is_word:
+            return word[:i]
+        if letter not in node.kids:
+            return word
+        node = node.kids[letter]
+    return word
+
+
+def words_in(grid: list[str], trie: Trie) -> list[str]:  # 5. two walks at once
+    found, used = set(), set()
+
+    def step(r: int, c: int, node: Node, so_far: str) -> None:
+        if not (0 <= r < len(grid) and 0 <= c < len(grid[0])) or (r, c) in used:
+            return
+        node = node.kids.get(grid[r][c])
+        if node is None:
+            return  # no word begins like this
+        so_far += grid[r][c]
+        if node.is_word:
+            found.add(so_far)
+        used.add((r, c))
+        for down, right in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            step(r + down, c + right, node, so_far)
+        used.remove((r, c))  # free again, for other paths
+
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            step(r, c, trie.root, "")
+    return sorted(found)
+
+
+class Radix:  # 6. a branch is a string, and no two begin with the same letter
+    def __init__(self) -> None:
+        self.kids: dict[str, Radix] = {}  # the text of the branch -> child
+        self.is_word = False
+
+    def insert(self, word: str) -> None:
+        if word == "":
+            self.is_word = True
+            return
+        for text, kid in self.kids.items():
+            same = shared(text, word)
+            if same == 0:
+                continue
+            # they part in the middle: a new node goes there
+            if same < len(text):
+                split = Radix()
+                split.kids[text[same:]] = kid
+                del self.kids[text]
+                self.kids[text[:same]] = kid = split
+            kid.insert(word[same:])
+            return
+        self.kids[word] = Radix()
+        self.kids[word].is_word = True
+
+    def contains(self, word: str) -> bool:
+        if word == "":
+            return self.is_word
+        for text, kid in self.kids.items():
+            if word.startswith(text):
+                return kid.contains(word[len(text) :])
+        return False
+
+    def nodes(self) -> int:
+        return sum(1 + kid.nodes() for kid in self.kids.values())
+
+
+def shared(a: str, b: str) -> int:
+    n = 0
+    while n < min(len(a), len(b)) and a[n] == b[n]:
+        n += 1
+    return n
+
+
+def largest_xor(numbers: list[int]) -> int:  # 7. a trie of bits
+    bits, root, best = max(numbers).bit_length(), {}, 0
+    for number in numbers:
+        node = root
+        for place in reversed(range(bits)):
+            node = node.setdefault(number >> place & 1, {})
+    for number in numbers:
+        node, xor = root, 0
+        for place in reversed(range(bits)):
+            bit = number >> place & 1
+            if 1 - bit in node:  # the opposite wins this place
+                xor += 1 << place
+                bit = 1 - bit
+            node = node[bit]
+        best = max(best, xor)
+    return best
+
+
+def trie_of(text: str) -> Trie:
+    trie = Trie()
+    for word in text.split():
+        trie.insert(word)
+    return trie
+
+
+if __name__ == "__main__":
+    print(shared_beginning("flower flow flight".split()), end=" ")
+    print(shared_beginning("do dog".split()))
+    trie = trie_of("cat cot cart")
+    patterns = ("c.t", "c..t", "c.", "....t")
+    print([match(trie.root, pattern) for pattern in patterns])
+    for text in ("zebra dog duck dove", "do dog"):
+        print([unique_prefix(trie_of(text), word) for word in text.split()])
+    roots = trie_of("cat bat rat")
+    text = "the cattle was rattled by the battery"
+    print(" ".join(shortest_root(roots, word) for word in text.split()))
+    print(words_in(["tap", "oce", "nst"], trie_of("cat coc not pet taco toe")))
+    text = "romane romanus romulus rubens rubicon"
+    radix = Radix()
+    for word in text.split():
+        radix.insert(word)
+    print(radix.nodes(), "nodes, the plain trie:", trie_of(text).sizes()[0])
+    print(all(radix.contains(word) for word in text.split()), end=" ")
+    print(radix.contains("roman"), end=" ")
+    radix.insert("roman")
+    print(radix.contains("roman"))
+    print(largest_xor([3, 10, 5, 25, 2, 8]))
+```
+
 </details>

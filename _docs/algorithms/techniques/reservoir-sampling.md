@@ -1080,12 +1080,14 @@ With one prize, the chances are 5, 3, 1 and 1 in 10, exactly like the tickets. A
 
 ## Practice
 
-1. **A random line** from a file, in one pass. Test it on a file with ten lines.
-2. **One of the largest, at random.** In a list, the largest value occurs several times. Choose one of these places at random, in one pass.
-3. **Only the first five** of a well shuffled deck. Do you have to shuffle all of it?
-4. **Join two reservoirs** of size `k` from two servers.
-5. **Fair coin from an unfair one.** A coin shows heads 60 % of the time. How can you use it to get a fair result?
-6. **A random place in a list with weights**, many times. The weights do not change.
+The expected results are in brackets. Chance is never exact: with 10,000 draws, a result that should be 1,000 is usually between 900 and 1,100. A result of 100 is usually between 75 and 125.
+
+1. **A random line** from a file, in one pass. Test it on a file with ten lines. (In 10,000 runs, each line about 1,000 times)
+2. **One of the largest, at random.** In a list, the largest value occurs several times. Choose one of these places at random, in one pass. (In `3 7 1 7 7`, the places 1, 3 and 4 come up equally often, and no others.)
+3. **Only the first five** of a well shuffled deck. Do you have to shuffle all of it? (Five exchanges are enough. In 5,200 runs, each of the 52 cards is among the five about 500 times.)
+4. **Join two reservoirs** of size `k` from two servers. (One server had 6 lines and the other one 4, and `k` is 3. All three lines come from the first server in 16.7 percent of the runs.)
+5. **Fair coin from an unfair one.** A coin shows heads 60 % of the time. How can you use it to get a fair result? (Half of 10,000 results are heads. Each one costs about 4.2 throws.)
+6. **Who plays against whom?** Draw two different players out of five, so that every pair is equally likely, and without making a list of all pairs. (There are 10 pairs, so in 10,000 draws each of them comes up about 1,000 times.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1094,5 +1096,104 @@ With one prize, the chances are 5, 3, 1 and 1 in 10, exactly like the tickets. A
 <p><strong>3.</strong> No. Stop after five exchanges. But where are the five cards then? Build 3 fills the places from the back.</p>
 <p><strong>4.</strong> For each of the <code>k</code> places, choose the server by the number of lines it has left, and take a random item from its reservoir. After that, this server has one line fewer. Forget this, and each line still comes up equally often, but the mixture is wrong.</p>
 <p><strong>5.</strong> Throw it twice. Heads-tails and tails-heads are equally likely. If both are the same, throw again.</p>
-<p><strong>6.</strong> <a href="/algorithms/lists/prefix-sums/">Prefix sums</a> of the weights, and a binary search for the number drawn.</p>
+<p><strong>6.</strong> Draw one of the five, and then one of the *other four*: roll with four sides, and a number that is not below the first one moves up by one. It is not fair to draw the second one only from those behind the first. Then the last two would meet far too often.</p>
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+This goes below the complete program from above, in place of its last part, the one that begins with `if __name__`.
+
+```python
+# Goes below the program above.
+from collections import Counter
+
+
+def random_line(lines: Iterable[str], dice: Dice) -> str | None:  # 1.
+    return pick_one(lines, dice)  # a file gives one line at a time
+
+
+def one_of_the_largest(values: list[int], dice: Dice) -> int:  # 2.
+    best, count, kept = None, 0, 0
+    for place, value in enumerate(values):
+        if best is None or value > best:
+            best, count = value, 0  # a larger one: begin again
+        if value == best:
+            count += 1
+            if dice.roll(count) == 0:
+                kept = place
+    return kept
+
+
+def first_cards(cards: list[int], count: int, dice: Dice) -> list[int]:  # 3.
+    cards = list(cards)
+    for place in range(count):  # fill the places from the front, and stop early
+        other = place + dice.roll(len(cards) - place)
+        cards[place], cards[other] = cards[other], cards[place]
+    return cards[:count]
+
+
+def join(a: list, seen_a: int, b: list, seen_b: int, k: int, dice: Dice):
+    a, b, out = list(a), list(b), []  # 4. choose by what a server has left
+    for _ in range(min(k, seen_a + seen_b)):
+        if dice.roll(seen_a + seen_b) < seen_a:
+            seen_a -= 1
+            out.append(a.pop(dice.roll(len(a))))
+        else:
+            seen_b -= 1
+            out.append(b.pop(dice.roll(len(b))))
+    return out
+
+
+class UnfairCoin:
+    def __init__(self, dice: Dice) -> None:
+        self.dice, self.throws = dice, 0
+
+    def heads(self) -> bool:
+        self.throws += 1
+        return self.dice.roll(10) < 6
+
+
+def fair_heads(coin: UnfairCoin) -> bool:  # 5. only two different ones count
+    while True:
+        first, second = coin.heads(), coin.heads()
+        if first != second:
+            return first
+
+
+# 6. one, and another one
+def pair(players: int, dice: Dice) -> tuple[int, int]:
+    a, b = dice.roll(players), dice.roll(players - 1)
+    if b >= a:
+        b += 1  # jump over the first one
+    return min(a, b), max(a, b)
+
+
+if __name__ == "__main__":
+    dice = Dice()
+    lines = [f"line {i}" for i in range(10)]
+    drawn = Counter(random_line(iter(lines), dice) for _ in range(10_000))
+    print([drawn[line] for line in lines])
+    values = [3, 7, 1, 7, 7]
+    print(Counter(one_of_the_largest(values, dice) for _ in range(9000)))
+    drawn = Counter()
+    for _ in range(5200):
+        drawn.update(first_cards(list(range(52)), 5, dice))
+    often = sorted(drawn.values())
+    print(len(often), "cards, between", often[0], "and", often[-1])
+    only_first = 0
+    for _ in range(12_000):
+        a, b = pick(range(6), 3, dice), pick(range(6, 10), 3, dice)
+        only_first += all(line < 6 for line in join(a, 6, b, 4, 3, dice))
+    print(f"all from the first server: {only_first / 12_000:.1%}")
+    coin = UnfairCoin(dice)
+    heads = sum(fair_heads(coin) for _ in range(10_000))
+    print(heads, "heads, with", coin.throws / 10_000, "throws each")
+    pairs = Counter(pair(5, dice) for _ in range(10_000))
+    often = sorted(pairs.values())
+    print(len(often), "pairs, between", often[0], "and", often[-1])
+```
+
+In exercise 5, heads and then tails has the chance 0.6 × 0.4, and tails and then heads has 0.4 × 0.6. These are equal, whatever the coin is like. You do not even have to know how unfair it is.
+
 </details>
