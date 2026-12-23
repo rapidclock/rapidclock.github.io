@@ -1552,6 +1552,6 @@ The third point in the box on the right is worth a second look. "Which of these 
 <p><strong>2.</strong> Check the letter before the start and the one after the end.</p>
 <p><strong>3.</strong> Collect all finds as pairs of start and length, sort by start and then by length, longest first, and skip those that begin before the last one ended.</p>
 <p><strong>4.</strong> Go level by level. If a node has no way for a letter, copy the one from its way back.</p>
-<p><strong>5.</strong> For each position, note whether the text up to there can be divided. At each find, look at the position where it starts. This is <a href="/algorithms/techniques/dynamic-programming/">dynamic programming</a>.</p>
+<p><strong>5.</strong> For each position, note whether the text up to there can be divided. At each find, look at the position where it starts. This is <a href="/algorithms/dynamic-programming/along-a-line/">dynamic programming</a>.</p>
 <p><strong>6.</strong> Count how many texts lead to each node, letter by letter. Nodes where a word ends are forbidden.</p>
 </details>

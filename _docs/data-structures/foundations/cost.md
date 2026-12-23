@@ -426,7 +426,7 @@ A compiled program does very roughly 100 million simple steps a second, and Pyth
 | --- | --- | --- |
 | 20 | `2ⁿ` | Try every subset, [backtracking](/algorithms/techniques/backtracking/) |
 | 400 | `n³` | Three nested loops |
-| 5,000 | `n²` | Every pair, [dynamic programming](/algorithms/techniques/dynamic-programming/) on a table |
+| 5,000 | `n²` | Every pair, [dynamic programming](/algorithms/dynamic-programming/) on a table |
 | 1,000,000 | `n log n` | Sort first, a [heap](/data-structures/trees/heaps/), a balanced tree |
 | 50,000,000 | `n` | One pass, [sliding window](/algorithms/lists/sliding-window/), a hash table |
 | Any | `log n` or `1` | Binary search, a formula |

@@ -7,7 +7,7 @@ prereqs:
   - /data-structures/foundations/dynamic-array/
 next:
   - /data-structures/hashing/bloom-filter/
-  - /algorithms/techniques/dp-patterns/
+  - /algorithms/dynamic-programming/subsets/
 ---
 
 ## The problem
@@ -993,7 +993,7 @@ func main() {
 Dan Eve
 ```
 
-Dan and Eve cover all five. With 5 people there are 32 teams, and with 20 there are a million, still quick. With 40 there are a million million, and you need something better. This way of writing "a set of small choices" as one number is also the key to a family of dynamic programming solutions: see [Dynamic Programming Patterns](/algorithms/techniques/dp-patterns/).
+Dan and Eve cover all five. With 5 people there are 32 teams, and with 20 there are a million, still quick. With 40 there are a million million, and you need something better. This way of writing "a set of small choices" as one number is also the key to a family of dynamic programming solutions: see [Subsets](/algorithms/dynamic-programming/subsets/).
 
 ## Where it is used
 

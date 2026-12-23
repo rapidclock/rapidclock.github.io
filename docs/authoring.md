@@ -35,7 +35,7 @@ module loaded on demand when it scrolls into view.
 Every content page has a kind. The kind decides which sections
 `scripts/validate_content.py` requires, in order. Extra sections are welcome
 between them. The folder implies the kind (Data Structures and Algorithms are
-topic pages, Languages are guides or libraries, Distributed Systems and AI are
+topic pages, except for the technique pages, Languages are guides or libraries, Distributed Systems and AI are
 concept pages, Networking has its own three kinds); `kind:` in front matter overrides it.
 
 ### Topic pages (Data Structures and Algorithms)
@@ -87,6 +87,37 @@ Rules for topic pages:
   does *not* break anything is welcome if it corrects a belief.
 - **The visual and the text use the same example**, so that the numbers agree.
 - The list in "Teaching the idea, not summarising it" below applies here, too.
+
+### Technique pages (`kind: technique`)
+
+Template: [`templates/technique.md`](../templates/technique.md). The sections
+Dynamic Programming and Greedy use this kind. Such a page does not teach one
+data structure or one algorithm but a way of thinking, on a family of problems.
+Its goal is that the reader recognises the family in a problem that does not
+say its name. Required sections, in this order:
+
+1. **The problem**: one concrete case with numbers, and the obvious attempt that fails.
+2. **Building the idea**: small steps on that one case, with the table or the plan
+   worked out by hand. It ends with a **recipe card**, a two-column table in
+   `<div class="recipe" markdown="1">`. The lines of the card are always the same.
+   Dynamic programming: Question, Choices, Rule, Stop, Order, Answer, Cost.
+   Greedy: Rule, Why it is safe, What is left, Tested, Cost.
+3. **What people get wrong**: beliefs in quotation marks, each corrected.
+4. **Try it yourself**: a visual, and numbered things to try in it. `dp-table` draws
+   any dynamic program from a few lines in `dp-problems.js`.
+5. **In code**: complete programs in Python, Rust and Go tabs, and their output. For
+   dynamic programming, the recursive and the iterative version stand side by side
+   and check each other. A greedy rule is checked by a judge that tries everything.
+6. **Put it to work**: one or two relatives of the problem, as complete programs. Say
+   what changed on the recipe card, and what did not.
+7. **How to recognise it**: the words and numbers in a problem that give the family
+   away, and what looks similar but is something else.
+8. **Check yourself**: questions that need the mental model.
+9. **Practice**: exercises, then hints, then solutions. The solutions are one complete
+   Python program in a `<details class="check" markdown="1">` block, so CI runs them.
+
+All programs of a page print the same output in all three languages, and the text
+quotes only numbers that a program on the page or its visual produces.
 
 ### Language guides (`_docs/languages/`, outside `frameworks/`)
 
@@ -507,6 +538,9 @@ Jekyll runs Liquid over the whole page, code blocks included.
 
 Callout variants: `callout` (neutral), `callout-tip`, `callout-warn`.
 
+A recipe card (`<div class="recipe" markdown="1">` around a two-column table) sums
+up a dynamic program or a greedy rule. See [Technique pages](#technique-pages-kind-technique).
+
 ```html
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
@@ -744,6 +778,11 @@ that can be down, cut off or show a timer), `message` (a message in flight),
 `ring`, `hash32` (a well-mixed string hash) and `Sim`, a seeded discrete-event
 simulator with nodes, timers, crashes, restarts and partitions.
 `raft-core.js` is a complete Raft cluster that several visuals share.
+
+For dynamic programming, `dp-table` fills a table by a loop or by recursion,
+with arrows to the fields it looks up. A new problem is one more entry in
+`dp-problems.js`, picked with `problem="stalls"`: what a field means, which other
+fields it needs, and in which order a loop may go.
 
 For networking, `net-core.js` is a small IPv4 network with real routing, ARP,
 switching, NAT and ICMP, and `packet-walk.js` draws a packet's way through it.

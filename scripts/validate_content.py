@@ -14,6 +14,10 @@ Checks for topic pages (Data Structures and Algorithms leaf pages that have
   * "Build it by hand" builds the complete program: every Python fragment's
     lines appear in it, in order
 
+Technique pages (`kind: technique`: Dynamic Programming and Greedy) teach one
+way of thinking on many problems; see TECHNIQUE_SECTIONS. Their exercises are
+solved on the page, so that the reader can compare.
+
 Language guides (leaf pages under languages/) and library pages (under
 languages/frameworks/) have their own, shorter section lists; see
 GUIDE_SECTIONS and LIBRARY_SECTIONS.
@@ -59,6 +63,21 @@ TOPIC_SECTIONS = [
     ("Practice", r"^## Practice\b"),
 ]
 TOPIC_ROOTS = ("data-structures", "algorithms")
+
+# Technique pages: one way of thinking, on a family of problems. Complete
+# programs take the place of "Build it by hand", and the signs by which the
+# reader recognises the family take the place of the reference sections.
+TECHNIQUE_SECTIONS = [
+    ("The problem", r"^## The problem\b"),
+    ("Building the idea", r"^## Building the idea\b"),
+    ("What people get wrong", r"^## What people get wrong\b"),
+    ("Try it yourself", r"^## Try it yourself\b"),
+    ("In code", r"^## In code\b"),
+    ("Put it to work", r"^## Put it to work\b"),
+    ("How to recognise it", r"^## How to recognise it\b"),
+    ("Check yourself", r"^## Check yourself\b"),
+    ("Practice", r"^## Practice\b"),
+]
 
 # Language guides (leaf pages under languages/, except frameworks/).
 GUIDE_SECTIONS = [
@@ -133,7 +152,7 @@ PLAYBOOK_SECTIONS = [
 
 # Folders whose pages default to a kind of their own.
 CONCEPT_ROOTS = ("distributed-systems", "ai")
-KINDS = ("topic", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
+KINDS = ("topic", "technique", "guide", "library", "concept", "network", "tool", "playbook", "survey", "list")
 MAIN_GUARD = 'if __name__ == "__main__":'
 
 
@@ -598,12 +617,18 @@ def main() -> int:
             check_build_by_hand(rel, text, body, errors)
             continue
 
-        check_sections(rel, body_no_code, TOPIC_SECTIONS, errors)
+        check_sections(rel, body_no_code, TOPIC_SECTIONS if kind == "topic" else TECHNIQUE_SECTIONS, errors)
         if "include viz.html" not in text:
-            errors.append(f"{rel}: topic pages need an interactive visual ({{% include viz.html ... %}})")
+            errors.append(f"{rel}: {kind} pages need an interactive visual ({{% include viz.html ... %}})")
         for lang in ("python", "rust", "go"):
             if f'data-lang="{lang}"' not in text:
                 errors.append(f"{rel}: implementation is missing a {lang} tab")
+        if kind == "technique":
+            if '<div class="recipe"' not in body:
+                errors.append(f'{rel}: technique pages need a recipe card (<div class="recipe" markdown="1">)')
+            if MAIN_GUARD not in h2_section(body, r"Practice\b"):
+                errors.append(f"{rel}: the exercises under 'Practice' need a solution: a complete Python program in a details block")
+            continue
         # Extensions live under "Practice" on topic pages.
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 

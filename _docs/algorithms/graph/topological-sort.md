@@ -7,7 +7,7 @@ prereqs:
   - /algorithms/graph/traversals-bfs-dfs/
 next:
   - /algorithms/graph/strongly-connected-components/
-  - /algorithms/techniques/dynamic-programming/
+  - /algorithms/dynamic-programming/trees-and-dags/
 ---
 
 ## The problem
@@ -1043,7 +1043,7 @@ no day may be lost with: plan, walls, cables, paint, move in
 
 The windows could take three days longer, and nothing would happen. If the cables take one day longer, you move in one day later. This chain is called the **critical path**. It is the *longest* path through the graph.
 
-In general graphs, longest paths are terribly hard to find. Without circles, it is a single pass, since each node only needs those before it. That is [dynamic programming](/algorithms/techniques/dynamic-programming/): the topological order is the order in which the table is filled in.
+In general graphs, longest paths are terribly hard to find. Without circles, it is a single pass, since each node only needs those before it. That is [dynamic programming](/algorithms/dynamic-programming/trees-and-dags/): the topological order is the order in which the table is filled in.
 
 ### A spreadsheet
 

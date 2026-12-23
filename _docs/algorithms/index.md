@@ -5,7 +5,7 @@ permalink: /algorithms/
 description: Ways of solving whole families of problems. Each page builds one idea from nothing, in Python, Rust and Go, shows why it is right, and tells you when to leave it alone.
 ---
 
-The order below is a path. It begins with searching and sorting, where you meet the most important idea of all: use what you know about the data, and most of the work disappears. Then come lists, on which one clever pass replaces two loops inside each other. The techniques are for problems that nobody has named yet. Trees and graphs show how to explore things that branch, and strings close the track.
+The order below is a path. It begins with searching and sorting, where you meet the most important idea of all: use what you know about the data, and most of the work disappears. Then come lists, on which one clever pass replaces two loops inside each other. Then you learn to try everything without going under, and after that come the two large sections, [Dynamic Programming](/algorithms/dynamic-programming/) and [Greedy Algorithms](/algorithms/greedy/). They are for problems that nobody has named yet, and they end with a [field test](/algorithms/greedy/field-test/) of twenty of them. Trees and graphs show how to explore things that branch, and strings close the track.
 
 Each page works the same way. First a problem, then the idea in small steps, with an example that you can run yourself. Then you build it by hand, and break it on purpose. Mistakes that you have made once deliberately are easier to recognise later. At the end there are worked problems and exercises with hints.
 

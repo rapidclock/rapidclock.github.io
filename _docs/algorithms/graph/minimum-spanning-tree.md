@@ -4,7 +4,7 @@ description: Connect everything with as little cable as possible. Two greedy met
 level: Intermediate
 time: 40 min
 prereqs:
-  - /algorithms/techniques/greedy/
+  - /algorithms/greedy/from-zero/
   - /data-structures/misc/union-find/
   - /data-structures/trees/heaps/
 next:
