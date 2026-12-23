@@ -73,7 +73,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 133 pages, about 59 hours of reading, in sidebar order."
+    blurb: "All 136 pages, about 62 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -142,7 +142,7 @@ routes:
       - /ai/monte-carlo/choosing-a-method/
   - id: capstone
     title: "Capstone: build your own LLM"
-    blurb: "10 pages, about 7 hours of reading and an evening of training. One project from raw text to a small chat model that you tested, safeguarded and made your own."
+    blurb: "13 pages, about 9 hours of reading and a weekend of training. One project from raw text to a small chat model that you tested, safeguarded and made your own, then gave experts, written working, a search and a calculator."
     pages:
       - /ai/capstone/the-plan/
       - /ai/capstone/the-data/
@@ -154,6 +154,9 @@ routes:
       - /ai/capstone/safeguards/
       - /ai/capstone/eyes/
       - /ai/capstone/make-it-yours/
+      - /ai/capstone/experts/
+      - /ai/capstone/thinking/
+      - /ai/capstone/books-and-tools/
   - id: vision
     title: "Side quest: computer vision"
     blurb: "From convolutions to transformers that see, finding and outlining objects, and learning without labels."

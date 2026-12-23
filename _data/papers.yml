@@ -6482,3 +6482,75 @@ perlman-1985:
   read: |-
     The poem on the first page, which describes the whole algorithm in a few lines. Then the description of the messages. Compare it with the election of a leader in [Raft](/distributed-systems/consensus/raft-leader-election/): here no majority is needed, because a wrong opinion for a few seconds is not a disaster.
   tracks: [networking]
+
+
+krajewski-2024:
+  title: "Scaling Laws for Fine-Grained Mixture of Experts"
+  authors: "Krajewski, Ludziejewski, Adamczewski, and others"
+  year: 2024
+  venue: "ICML 2024 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2402.07871"
+  why: "Measured how the advantage of experts over dense models changes with the budget. It grows, and the experts should be smaller than the ones everybody used."
+  problem: |-
+    An earlier study of routed models (Clark and others, 2022) had concluded that their advantage over dense models shrinks as the models grow, and might be gone at about a trillion weights. That study trained every model on the same number of tokens, and it made every expert as large as the MLP of the dense model.
+  idea: |-
+    Let both vary. The paper defines the **granularity** G as the middle of the dense MLP divided by the middle of one expert. G = 1 is the usual design. G = 8 makes each expert an eighth of that size and sends each token to eight times as many, so the work per token stays the same. Over a hundred models were trained, from 129 million to 3.7 billion weights, on 16 to 130 billion tokens, with G from 1 to 16 and the experts holding 64 times the weights of the dense MLP. One law is fitted to all of them, in which the loss depends on the weights used per token, the number of tokens and the granularity.
+  impact: |-
+    When the size, the tokens and the granularity are all chosen well for the budget, the fitted law says that experts beat dense models at every budget and that the gap widens. The paper's figures: a dense model needs 20 times the compute to match at 10^20 operations, and more than 40 times beyond 10^25. The best granularity grows with the budget too, from 8 at the smallest budget in its table to 64 at the largest, and G = 1 is almost never the best choice. Two cautions are in the paper itself. Short training can favour the dense model, because the experts need more tokens before their advantage shows. And very small experts cost more in routing than a count of multiplications shows: in its test by the clock, G = 8 reached a given loss first and G = 16 was held back by the routing. The largest budgets are predictions of the law, not models that were trained.
+  read: |-
+    Section 4 for the two definitions, Section 6.3 with Figure 1 for the comparison with dense models, and Section 7 for what the authors are unsure of. Table 2 gives their recommended settings for each budget.
+  tracks: [ai]
+
+
+muennighoff-2024:
+  title: "OLMoE: Open Mixture-of-Experts Language Models"
+  authors: "Muennighoff, Soldaini, Groeneveld, and others"
+  year: 2024
+  venue: "ICLR 2025 (arXiv 2024)"
+  url: "https://arxiv.org/abs/2409.02060"
+  why: "A mixture of experts with everything published, weights, data, code and logs, and one experiment for each design choice."
+  problem: |-
+    The best mixtures of experts were described in a page or two. Their design choices were stated, not tested, and their weights and data were not released. Anyone building one had to guess which choices mattered.
+  idea: |-
+    Build one in the open and test the choices one at a time. The model stores 6.9 billion weights and uses 1.3 billion for each token. Every layer has 64 small experts, of which each token uses 8. There is no shared expert, no token is ever dropped, the balancing loss of the Switch Transformer has a weight of 0.01, and a second small term (the router z-loss) keeps the router's scores from growing large. It was trained on 5 trillion tokens. Then each choice is changed with the others held fixed, and the results are reported.
+  impact: |-
+    The experiments answer questions anyone building one has. At the same work per token, the model with experts reached the dense model's final quality with about three times fewer tokens. It also trained at 23,600 tokens a second per GPU against the dense model's 37,500, so the saving in time was about two times. Going from 8 experts with 1 chosen to 32 with 4 chosen, at the same work, improved two benchmarks by around 10%, and going on to 64 with 8 chosen by only 1 to 2% more. A shared expert did slightly worse. Without the balancing loss, at first every token of the first layer went to the same expert, and most of the others stayed dead weight. A model started from a dense one (upcycling) was caught by one trained from scratch after about 500 billion tokens and overtaken after 600 billion. And the analysis finds that routing settles early, with up to 60% of the choices of the top 8 fixed after 1% of training, and that its experts specialise in kinds of text and kinds of token more than those of Mixtral do.
+  read: |-
+    Table 1 lists every design choice on one page. Then Section 4.1, one experiment for each choice with Figures 4 to 11, and Section 5 for what the experts learned.
+  tracks: [ai]
+
+
+lanham-2023:
+  title: "Measuring Faithfulness in Chain-of-Thought Reasoning"
+  authors: "Lanham, Chen, Radhakrishnan, and others"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2307.13702"
+  why: "Tests whether the working a model writes is the reason for its answer, by tampering with the working and watching the answer."
+  problem: |-
+    A model that writes its working before it answers looks explainable: read the working, and you know why it answered. That is true only if the answer depends on the working. The working could also be written beside an answer that was already settled, a plausible story told afterwards.
+  idea: |-
+    Change the working and see whether the answer changes. There are four ways to tamper. Stop the working early and ask for the answer. Rewrite one step with a mistake, let the model write the rest from there, and ask. Replace the working with as many dots as it had tokens, which tests whether the gain was only extra computation. And reword the start of the working, which tests whether information was hidden in the exact words. If the answer hardly changes when the working is cut short or corrupted, the working was not what produced it.
+  impact: |-
+    How much the answer depends on the working varies enormously from task to task. On maths word problems (AQuA) the working changed the answer more than 60% of the time, on three sets of easy science questions less than 10%. Dots gave no gain at all, and rewording changed little, so the gains came neither from extra computation nor from hidden codes. And in a series of models of growing size, on most tasks the working mattered less to the answer the larger the model, from 13 billion weights to 175 billion. The authors conclude that a smaller model may be the better choice when the working has to be faithful.
+  read: |-
+    Figure 1 shows the four tests. Then Section 2.3 with Table 2 for the spread over tasks, Sections 2.5 and 2.6 for the dots and the rewording, and Section 3 for the result about size.
+  tracks: [ai]
+
+
+schick-2023:
+  title: "Toolformer: Language Models Can Teach Themselves to Use Tools"
+  authors: "Schick, Dwivedi-Yu, Dessì, and others"
+  year: 2023
+  venue: "NeurIPS 2023 (arXiv 2023)"
+  url: "https://arxiv.org/abs/2302.04761"
+  why: "A model that learned when to call a calculator, a search and three other tools, from calls it proposed itself and kept only when the result made the following text easier to predict."
+  problem: |-
+    Language models are bad at what small programs do perfectly: arithmetic, looking up a fact, knowing the date. Earlier ways of teaching them tools needed many examples written by people, or worked for one task only.
+  idea: |-
+    Let the model write its own lessons. Take ordinary text, and wherever the model finds a call likely, have it propose calls in brackets, such as `[Calculator(400 / 1400)]`. Run every call. Keep a call only if inserting it with its result lowers the model's loss on the next tokens by a margin, compared with no call and with the call without its result. Fine-tune the model on the text with the calls that were kept. In use, the model writes a call whenever it likes, the program fills in the result, and the model goes on writing. The tools were a question-answering system, a calculator, a Wikipedia search, a translator and a calendar, and the model was GPT-J with 6.7 billion weights.
+  impact: |-
+    On three sets of maths word problems, the scores went from 7.5, 5.2 and 9.9 for GPT-J to 40.4, 29.4 and 44.0, above GPT-3 with 175 billion weights, and it called the calculator on 97.9% of the problems. Its loss on ordinary text was about the same as before when calls were switched off. In GPT-2 models of 124 million to 1.6 billion weights, the use of tools appeared only at about 775 million: smaller models did as well without them. The limits the authors name: one call at a time, no call that uses the result of another, no reading a result and searching again, and decisions to call that depend on the exact wording of the input.
+  read: |-
+    Figure 2 and Section 2 for the method, the filtering formula above all. Section 4.2 with Tables 3 to 5 for the results, Section 4.4 with Figure 4 for the size of the model, and Section 7 for the limits.
+  tracks: [ai]

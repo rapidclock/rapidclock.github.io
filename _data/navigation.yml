@@ -815,6 +815,12 @@
       url: /ai/capstone/eyes/
     - title: "Stage 9: Make It Yours"
       url: /ai/capstone/make-it-yours/
+    - title: "Stage 10: Experts"
+      url: /ai/capstone/experts/
+    - title: "Stage 11: Thinking Before Answering"
+      url: /ai/capstone/thinking/
+    - title: "Stage 12: Books and Tools"
+      url: /ai/capstone/books-and-tools/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary

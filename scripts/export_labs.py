@@ -24,6 +24,9 @@ CAPSTONE = {
     "safety.py": "safeguards",
     "eyes.py": "eyes",
     "adapt.py": "make-it-yours",
+    "experts.py": "experts",
+    "thinking.py": "thinking",
+    "tools.py": "books-and-tools",
 }
 LABS.update({f"llm/{name}": f"_docs/ai/capstone/{page}.md" for name, page in CAPSTONE.items()})
 

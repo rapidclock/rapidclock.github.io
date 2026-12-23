@@ -482,7 +482,7 @@ def rehearse(steps: int = 400) -> None:
 ### Check it
 
 1. `python train.py` prints the two runs of the opening and Step 6, and one story. It takes about a minute. Our losses were the same with PyTorch on one thread and on four. The story was not: the same seed wrote the yellow ball of the opening on one thread, and a green boat and a yellow hat on four. A sum of floating-point numbers depends on the order of adding, the order depends on the number of threads, and training magnifies the last digit. Two runs on one machine with the same setting agreed word for word.
-2. `python train.py find-rate --half`, then `python train.py train --half`. Leave `--half` out on an Apple chip or an older graphics card. Stop it with Ctrl-C whenever you like, and give the same command to continue.
+2. `python train.py find-rate --half`, then `python train.py train --half`. Leave `--half` out on an Apple M1, where it made training slower ([Stage 0](/ai/capstone/the-plan/)), and on an older graphics card. Stop it with Ctrl-C whenever you like, and give the same command to continue.
 3. `python train.py sample "Once upon a time"` and `python train.py loss`.
 
 **Break it on purpose.** All on the rehearsal, a minute each.
@@ -811,7 +811,7 @@ The optimiser, and the paper that asked how to divide a fixed budget between the
 - **One run of each.** Every comparison on this page is between single runs. Two 400-step rehearsals that differed only in their batches ended at 0.451 and 0.565, so small differences between rows of our tables mean nothing. The staircase is another matter: it shows in every run we made.
 - **The pencil works only for the rehearsal.** For real stories you cannot compute the best possible loss, and there are thousands of details, so their steps blur into a slope. The stages are still there.
 - **The order of learning** differed between two runs of the same model. Do not read a law into either.
-- **A processor.** `--half` and the speeds were measured on a server processor. On an NVIDIA card it should help more, and on Apple chips it may not work at all. We could test neither.
+- **Two machines, and not a third.** `--half` and the speeds of this page were measured on a server processor. On the graphics chip of an Apple M1 Max the same run, in 32 bits, took 7 minutes where the server took 69, and ended at a held-out loss of 1.708 against 1.711. There `--half` made training slower, not faster, and on that laptop's processor fifty times slower. On an NVIDIA card it should help; we could not test one.
 - **Less than one pass.** The real run sees 32.8 million tokens of a text of 69.9 million, drawn at random: 63% of the text is never shown and 8% more than once. Its training loss and its held-out loss agree for that reason, and nothing on this page says what happens when a model goes over the same text five or fifty times. There the two columns part, and that is where dropout, weight decay and stopping early earn their place.
 
 ## Check yourself

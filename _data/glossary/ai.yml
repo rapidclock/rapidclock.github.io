@@ -2300,3 +2300,35 @@
   also: ["epsilon-greedy"]
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Choosing the best-looking action most of the time and a random one with small probability ε, so that every action keeps being tried."
+- term: "capacity factor"
+  also: ["capacity factors"]
+  home: /ai/capstone/experts/
+  definition: "How many tokens each expert may take in one batch, as a multiple of its fair share. A token beyond that is dropped by the expert."
+- term: "expert parallelism"
+  home: /ai/capstone/experts/
+  definition: "Spreading the experts of one model over many graphics cards, so that at every layer each token's vector travels to the cards of its experts and back."
+- term: "granularity"
+  home: /ai/capstone/experts/
+  auto: false
+  definition: "In a mixture of experts, the middle of the dense MLP divided by the middle of one expert. Higher granularity means more and smaller experts for the same work per token."
+- term: "routing collapse"
+  home: /ai/frontier/mixture-of-experts/
+  definition: "The failure in which a router sends most tokens to a few experts, so that the others get no training and stop being chosen."
+- term: "group relative policy optimisation"
+  also: ["GRPO"]
+  home: /ai/capstone/thinking/
+  definition: "Reinforcement learning that samples several replies to each problem, judges them, and makes the replies that beat their group's average more likely."
+- term: "reward hacking"
+  home: /ai/capstone/thinking/
+  definition: "Learning to score well with a judge in a way its author did not intend, without getting better at the task."
+- term: "faithfulness"
+  home: /ai/capstone/thinking/
+  auto: false
+  definition: "Whether the working a model writes is the real reason for its answer: change the working, and the answer changes with it."
+- term: "BM25"
+  home: /ai/capstone/books-and-tools/
+  definition: "A classic scoring for keyword search. A document scores more for each word of the query it contains, more for rare words, and a little less for being long."
+- term: "agent loop"
+  also: ["agent loops"]
+  home: /ai/capstone/books-and-tools/
+  definition: "The program around a model that carries out the calls it writes, puts the results into the conversation, and lets it write again."

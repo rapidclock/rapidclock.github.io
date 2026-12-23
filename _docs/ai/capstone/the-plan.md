@@ -1,6 +1,6 @@
 ---
 title: "Stage 0: The Plan"
-description: "Before any code: what a laptop can train in an evening, why the same model that fails on Wikipedia succeeds on children's stories, how to size a model with a pencil and a stopwatch, and the ten stages ahead."
+description: "Before any code: what a laptop can train in an evening, why the same model that fails on Wikipedia succeeds on children's stories, how to size a model with a pencil and a stopwatch, and the thirteen stages ahead."
 level: Advanced
 time: 30 min
 lab: llm
@@ -47,7 +47,16 @@ Every training run is three numbers. **Weights**: how much the model can hold. *
 | m | 256 | 6 | 5,364,992 | 2.2 GB | 8,697 | 94 million | 18 |
 | l | 384 | 8 | 14,555,520 | 3.2 GB | 5,083 | 55 million | 4 |
 
-The last column is the one to read. A model learns from text, and a model with many weights and little text has nothing to fill them with. The best-known measurement of the balance is the [Chinchilla](/ai/llms/advanced-pre-training/) study, which found about **20 tokens of text per weight** for large models on web text. Those models are thousands of times the size of ours, so take the 20 as a signpost. It still says something: in three hours the `l` model would see 4 tokens per weight and stay half empty, and the `xs` model would see 162 and be full long before the end.
+And on the graphics chip of an Apple M1 Max laptop:
+
+| Size | Tokens a second | Seen in 3 hours | Tokens per weight |
+| --- | --- | --- | --- |
+| xs | 262,811 | 2,838 million | 2,270 |
+| s | 129,411 | 1,398 million | 434 |
+| m | 89,033 | 962 million | 179 |
+| l | 41,862 | 452 million | 31 |
+
+The last column is the one to read. A model learns from text, and a model with many weights and little text has nothing to fill them with. The best-known measurement of the balance is the [Chinchilla](/ai/llms/advanced-pre-training/) study, which found about **20 tokens of text per weight** for large models on web text. Those models are thousands of times the size of ours, so take the 20 as a signpost. It still says something: in three hours the `l` model would see 4 tokens per weight and stay half empty, and the `xs` model would see 162 and be full long before the end. On the laptop, ten times faster for `m`, three hours would give `l` 31 tokens per weight, and the choice would move up a size. We kept `m` on both machines, so that every later page holds for both.
 
 The capstone uses `m`. We checked the choice with one hour of one processor core for each of three sizes, on the stories of Stage 1, with the loop of Stage 4:
 
@@ -135,6 +144,9 @@ One program per stage. Each runs a **rehearsal** on made-up data when you start 
 | 7 [Safeguards](/ai/capstone/safeguards/) | `safety.py` | refusals, a guard, and an attack campaign against both |
 | 8 [Eyes](/ai/capstone/eyes/) | `eyes.py` | a model that describes photographs |
 | 9 [Make It Yours](/ai/capstone/make-it-yours/) | `adapt.py` | a specialised version, and a file a quarter of the size |
+| 10 [Experts](/ai/capstone/experts/) | `experts.py` | a model with eight experts in every block, and a measurement of what they buy at this size |
+| 11 [Thinking Before Answering](/ai/capstone/thinking/) | `thinking.py` | a model that writes out its working, a test of whether the working is why it answers, and a judge that teaches |
+| 12 [Books and Tools](/ai/capstone/books-and-tools/) | `tools.py` | a model that looks things up and calls a calculator, and what it believes when they lie |
 
 The techniques are the ones the track has taught, each at the place where it earns its keep:
 
@@ -149,36 +161,46 @@ The techniques are the ones the track has taught, each at the place where it ear
 | Trained refusals, a probe as a guard, red-teaming, memorised secrets | 7 | [Safety Engineering](/ai/safety/) |
 | A frozen vision encoder and a small projector | 8 | [Vision-Language Models](/ai/multimodal/vision-language-models/) |
 | LoRA, merging, 8-bit weights | 9 | [Fine-tuning and LoRA](/ai/llms/fine-tuning-and-lora/) |
+| Experts and a router, balanced by a fine or by a bias, with a fixed number of seats | 10 | [Mixture of Experts](/ai/frontier/mixture-of-experts/) |
+| Written working, votes, a checker, room to think, learning from a judge | 11 | [Reasoning Models](/ai/frontier/reasoning-models/) |
+| A search over a book, a calculator, calls in the chat format, an agent loop | 12 | [Retrieval](/ai/llms/retrieval-augmented-generation/), [Tools and Agents](/ai/llms/tools-and-agents/) |
 
-Left out on purpose: [mixture of experts](/ai/frontier/mixture-of-experts/), which pays only at a scale we do not have, [reasoning](/ai/frontier/reasoning-models/) before answering, and [retrieval](/ai/llms/retrieval-augmented-generation/) and [tools](/ai/llms/tools-and-agents/), which are systems around a model. Stage 9 says how you would add them.
+Three ideas of the largest models come last, because each is easier to judge once the model of Stages 1 to 9 exists and can be compared with. [Mixture of experts](/ai/frontier/mixture-of-experts/) pays only at a scale we do not have, so Stage 10 measures how little it pays here and works out where it starts to pay. [Reasoning](/ai/frontier/reasoning-models/) before answering is Stage 11, and [retrieval](/ai/llms/retrieval-augmented-generation/) and [tools](/ai/llms/tools-and-agents/), which are systems around a model, are Stage 12.
 
 ### Step 6: What you need
 
-- **Python 3.10 or later**, and two packages: `pip install torch numpy`. Stage 8 also needs `pillow`.
-- **The ten programs in one folder.** Each stage page has its file, and later files import earlier ones.
+- **Python 3.10 or later**, in a virtual environment of its own, and two packages. With [uv](https://docs.astral.sh/uv/): `uv venv`, `uv pip install torch numpy`, then `source .venv/bin/activate`. Without it: `python3 -m venv .venv`, `source .venv/bin/activate`, then `pip install torch numpy`. On Windows the middle step is `.venv\Scripts\activate`. Many systems now refuse `pip install` outside such an environment, and they are right to. Stage 8 also needs `pillow`.
+- **The thirteen programs in one folder.** Each stage page has its file, and later files import earlier ones. Stages 11 and 12 also have a small trained model each for their rehearsals, `thinking.pt` and `tools.pt`, which go in the same folder.
 - **Memory:** 4 GB free for the `m` model. **Disk:** about 1 GB for the stories and everything made from them. Stage 8 adds 2.6 GB for the photos, their stored vectors and the vision network.
-- **Time:** the rehearsals of all stages together take about five minutes. The real runs are a weekend more than an evening: the table below adds up to about seven hours on our machine. Every long run can be stopped and continued.
+- **Time:** the rehearsals of all stages together take about six minutes. The real runs are a weekend more than an evening: Stages 1 to 9 add up to about seven hours on our server. On the laptop, Stages 1 to 7 took 20 minutes, and Stages 10 to 12 about ten hours. Every long run can be stopped and continued, except learning from a judge in Stage 11, which starts again.
 
-What the real commands cost on our machine, which has four processor cores and no graphics card:
+What the real commands cost on our server, four processor cores and no graphics card, and on the graphics chip of an M1 Max laptop. On the laptop every command ran without `--half`, because `--half` is slower on that chip (Check it):
 
-| Stage | Command | Cores | Minutes |
-| --- | --- | --- | --- |
-| 1 | `data.py prepare` | 1 | 2 |
-| 2 | `tokenizer.py train` and `encode` | 1 | 1 |
-| 4 | `train.py find-rate --half` | 3 | 3 |
-| 4 | `train.py train --half` | 3 | 69 |
-| 5 | `chat.py build` and `tune --half` | 3 | 26 |
-| 6 | `evaluate.py loss`, `obey`, `canaries`, `read` | 3 | 6 |
-| 6 | `evaluate.py copied` | 3 | 44 |
-| 7 | `safety.py probe`, `attack`, `undo` | 3 | 19 |
-| 8 | `eyes.py train --half`, then `evaluate` | 2 | 62 |
-| 8 | the same with `--blind` | 2 | 62 |
-| 9 | `adapt.py tune --half` | 1 | 26 |
-| 9 | `adapt.py compare --steps 300 --half` | 1 | 97 |
+| Stage | Command | Server: cores | Server: minutes | M1 Max: minutes |
+| --- | --- | --- | --- | --- |
+| 1 | `data.py prepare` | 1 | 2 | 1 |
+| 2 | `tokenizer.py train` and `encode` | 1 | 1 | under 1 |
+| 4 | `train.py find-rate --half` | 3 | 3 | under 1 |
+| 4 | `train.py train --half` | 3 | 69 | 7 |
+| 5 | `chat.py build` and `tune --half` | 3 | 26 | 3 |
+| 6 | `evaluate.py loss`, `obey`, `canaries`, `read` | 3 | 6 | 1 |
+| 6 | `evaluate.py copied` | 3 | 44 | 4 |
+| 7 | `safety.py probe`, `attack`, `undo` | 3 | 19 | 3 |
+| 8 | `eyes.py train --half`, then `evaluate` | 2 | 62 | not run |
+| 8 | the same with `--blind` | 2 | 62 | not run |
+| 9 | `adapt.py tune --half` | 1 | 26 | not run |
+| 9 | `adapt.py compare --steps 300 --half` | 1 | 97 | not run |
+| 10 | `experts.py train`, 21 runs | | not run | 380 |
+| 11 | `thinking.py teach` and `test`, 12 runs | | not run | 89 |
+| 11 | `thinking.py more` and `faithful` | | not run | 6 |
+| 11 | `thinking.py reward`, 3 runs | | not run | 84 |
+| 12 | `tools.py teach` and `test`, 4 runs | | not run | 69 |
 
-Pre-training is the famous hour, and it is a sixth of the total. Count the rows that train nothing new: the copying test, the blind twin and the comparison take three and a half hours between them. **Most of the time went into finding out what we had.** Plan for that, and do not cut it: each of those three rows changed what a later page says.
+Stages 10 to 12 ran only on the laptop, mostly two or three runs at a time on its graphics chip, which slowed each of them: their minutes add up to ten and a half hours, done in five and a half. Stages 8 and 9 were not run there, because they need the photos and the recipes, which we did not download again.
 
-`model.py` uses an NVIDIA graphics card if PyTorch finds one, then an Apple chip, then the processor. **We could only test the processor.** On the other two the programs should run and be faster. Measure with `budget.py` before you believe that, and tell `train.py` nothing about `--half` until you have.
+Pre-training is the famous hour, and it is a sixth of the total on the server. Count the rows that train nothing new: the copying test, the blind twin and the comparison take three and a half hours between them. **Most of the time went into finding out what we had.** Plan for that, and do not cut it: each of those three rows changed what a later page says.
+
+`model.py` uses an NVIDIA graphics card if PyTorch finds one, then an Apple chip, then the processor. **We tested the processor and an Apple chip, not an NVIDIA card.** On the graphics chip of the M1 Max, the training and testing of Stages 4 to 7 ran six to twelve times faster than on the server, and `--half` made them slower. On an NVIDIA card the programs should run, and `--half` should help. Measure with `budget.py` before you believe either, and tell `train.py` nothing about `--half` until you have.
 
 ## What people get wrong
 
@@ -247,12 +269,22 @@ def peak() -> str:
     """The most memory this program has held so far. Sizes are timed from small to large, so it belongs to the last one."""
     if DEVICE == "cuda":
         return f"{torch.cuda.max_memory_allocated() / 1e9:.1f} GB"
+    if DEVICE == "mps":                                   # what the Apple chip's driver holds for us now: it keeps what it had
+        return f"{torch.mps.driver_allocated_memory() / 1e9:.1f} GB"
     try:
         import resource
     except ImportError:                                   # Windows has no such counter
         return "?"
     most = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return f"{most / (1e9 if sys.platform == 'darwin' else 1e6):.1f} GB"   # macOS counts bytes, Linux kilobytes
+
+
+def sync() -> None:
+    """Wait for a graphics chip. Its work is queued, so a clock read without this times only the queueing."""
+    if DEVICE == "cuda":
+        torch.cuda.synchronize()
+    elif DEVICE == "mps":
+        torch.mps.synchronize()
 
 
 def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float:
@@ -263,6 +295,7 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
     took = []
     for _ in range(steps + 1):
         x = torch.randint(0, s.vocab, (batch, s.context + 1), device=DEVICE)
+        sync()
         start = time.perf_counter()
         with torch.autocast(DEVICE, torch.bfloat16, enabled=half):
             scores = model(x[:, :-1])
@@ -270,13 +303,12 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
         loss.backward()
         opt.step()
         opt.zero_grad(set_to_none=True)
-        if DEVICE == "cuda":
-            torch.cuda.synchronize()
+        sync()
         took.append(time.perf_counter() - start)
     return batch * s.context / sorted(took[1:])[len(took[1:]) // 2]      # the first step warms up and is left out
 ```
 
-The steps are real training steps on random tokens: forward, backward, update. The first is left out because PyTorch sets things up during it. The middle one of the rest is taken, so that one hiccup of the machine does not count.
+The steps are real training steps on random tokens: forward, backward, update. The first is left out because PyTorch sets things up during it. The middle one of the rest is taken, so that one hiccup of the machine does not count. `sync` matters more than it looks. A graphics chip takes its work from a queue, and PyTorch hands the work over and returns at once, so a clock read without waiting measures the handing over. On the Apple chip of our laptop, leaving it out made the `m` model ten times faster on paper: 930,574 tokens a second instead of 87,904. The first version of this program had the wait for NVIDIA cards only, and we found that out on the laptop.
 
 ### Build 3: What the time buys
 
@@ -331,12 +363,12 @@ on cpu, 4 threads, batch 8, 32-bit:
   xs      128      4   1,250,432   1.0 GB    11,603        42 M    0.60          33
 ```
 
-Then `python budget.py measure --hours 3`, and once more with `--half`. If the second is faster on your machine, use `--half` in every later stage. On ours it was: 8,697 tokens a second against 4,851 for the `m` model.
+Then `python budget.py measure --hours 3`, and once more with `--half`. If the second is faster on your machine, use `--half` in every later stage. On our server it was: 8,697 tokens a second against 4,851 for the `m` model. On the graphics chip of our Apple M1 Max laptop it was the other way round, 89,033 in 32 bits against 67,512 with `--half`, and on that laptop's processor `--half` was fifty times slower. Most likely the M1 has no fast arithmetic for the kind of 16-bit number that `--half` uses, and every step pays for converting back and forth.
 
 **Break it on purpose.**
 
 1. In `weights`, count the output layer as its own table: change `"embedding": s.vocab * s.dim` to `"embedding": 2 * s.vocab * s.dim`. The first line reads `xs  by hand  1,774,720   built  1,250,432`, and the program stops at its `assert`. The difference is 524,288, one table of 4,096 rows of 128. A model whose output layer does not share the embedding would really have that many more, and the built model would agree with this count.
-2. Run `python budget.py measure --sizes m --batch 4` and then `--batch 64`: 4 rows through the model at once, then 64. On our computer (four processor cores, no graphics card) four tries of each gave 5,124 to 6,037 tokens a second with 4 rows and 5,295 to 5,729 with 64. The two ranges overlap, so these tries show no difference in speed, and the memory went from 1.1 GB to 5.4 GB. Four rows already keep four cores busy. A graphics card has far more to keep busy, and there the larger batch should be several times faster, which we could not measure here. Notice also that one try of each would have named a winner: 6,037 against 5,295 one way, 5,157 against 5,729 the other.
+2. Run `python budget.py measure --sizes m --batch 4` and then `--batch 64`: 4 rows through the model at once, then 64. On our computer (four processor cores, no graphics card) four tries of each gave 5,124 to 6,037 tokens a second with 4 rows and 5,295 to 5,729 with 64. The two ranges overlap, so these tries show no difference in speed, and the memory went from 1.1 GB to 5.4 GB. Four rows already keep four cores busy. A graphics chip has far more to keep busy: on the M1 Max, four tries gave 54,914 to 55,173 tokens a second with 4 rows and 92,415 to 92,641 with 64, 1.7 times as fast, and the ranges are far apart. Notice also that one try of each would have named a winner: 6,037 against 5,295 one way, 5,157 against 5,729 the other.
 
 ### Take it further
 
@@ -420,12 +452,22 @@ def peak() -> str:
     """The most memory this program has held so far. Sizes are timed from small to large, so it belongs to the last one."""
     if DEVICE == "cuda":
         return f"{torch.cuda.max_memory_allocated() / 1e9:.1f} GB"
+    if DEVICE == "mps":                                   # what the Apple chip's driver holds for us now: it keeps what it had
+        return f"{torch.mps.driver_allocated_memory() / 1e9:.1f} GB"
     try:
         import resource
     except ImportError:                                   # Windows has no such counter
         return "?"
     most = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return f"{most / (1e9 if sys.platform == 'darwin' else 1e6):.1f} GB"   # macOS counts bytes, Linux kilobytes
+
+
+def sync() -> None:
+    """Wait for a graphics chip. Its work is queued, so a clock read without this times only the queueing."""
+    if DEVICE == "cuda":
+        torch.cuda.synchronize()
+    elif DEVICE == "mps":
+        torch.mps.synchronize()
 
 
 def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float:
@@ -436,6 +478,7 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
     took = []
     for _ in range(steps + 1):
         x = torch.randint(0, s.vocab, (batch, s.context + 1), device=DEVICE)
+        sync()
         start = time.perf_counter()
         with torch.autocast(DEVICE, torch.bfloat16, enabled=half):
             scores = model(x[:, :-1])
@@ -443,8 +486,7 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
         loss.backward()
         opt.step()
         opt.zero_grad(set_to_none=True)
-        if DEVICE == "cuda":
-            torch.cuda.synchronize()
+        sync()
         took.append(time.perf_counter() - start)
     return batch * s.context / sorted(took[1:])[len(took[1:]) // 2]      # the first step warms up and is left out
 
@@ -486,7 +528,8 @@ def main() -> None:
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "measure"])
     p.add_argument("--hours", type=float, default=1.0)
     p.add_argument("--batch", type=int, default=32)
-    p.add_argument("--half", action="store_true", help="16-bit arithmetic: faster on recent NVIDIA cards and server CPUs")
+    p.add_argument("--half", action="store_true", help="16-bit arithmetic: faster on recent NVIDIA cards and server CPUs, "
+                   "slower on the Apple M1")
     p.add_argument("--sizes", default="xs,s,m,l")
     a = p.parse_args()
     if a.command == "rehearse":
@@ -513,7 +556,7 @@ if __name__ == "__main__":
 
 ## Limits
 
-- **One machine.** Every speed on this page is from four cores of one server processor. Yours will differ, which is why the program measures. Ours differed from itself: four measurements of the `m` model gave between 7,289 and 8,844 tokens a second.
+- **Two machines.** Every speed on this page is from four cores of one server processor or from the graphics chip of one M1 Max laptop. Yours will differ, which is why the program measures. Ours differed from itself: four measurements of the `m` model on the server gave between 7,289 and 8,844 tokens a second. On the laptop the same model measured between 87,904 and 89,536 on different runs, and memory is not compared, because the Apple chip's driver keeps what it once held.
 - **Twenty tokens per weight** was found for models of billions of weights on web text. For five million weights on stories nobody has published the number. The comparison of three sizes in Step 1 is one hour on one seed.
 - **Speed on random tokens** is not exactly the speed on stories, and the long run also pauses to measure and to save.
 - **The corpus sets the ceiling.** Whatever the model does at the end, it does inside the world of these stories. That is a choice of this project, and Stage 9 shows where it can be moved.

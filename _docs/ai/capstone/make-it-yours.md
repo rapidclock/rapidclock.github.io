@@ -11,7 +11,7 @@ prereqs:
   - /ai/frontier/efficient-inference/
   - /ai/capstone/eyes/
 next:
-  - /ai/frontier/state-of-the-field/
+  - /ai/capstone/experts/
 papers:
   - hu-2021
   - dettmers-2023
@@ -49,8 +49,8 @@ Before any training, decide which of these you want. They are different jobs, an
 | --- | --- | --- |
 | know a subject | the weights, by training on examples | this page |
 | behave in a certain way: a tone, a format | a few hundred examples, or only the instruction in front of the chat | [Fine-Tuning and LoRA](/ai/llms/fine-tuning-and-lora/), Step 1 |
-| use facts that change, or your documents | nothing in the model. The text is looked up and put in front of the question | [Retrieval](/ai/llms/retrieval-augmented-generation/) |
-| do things: calculate, run code, look at a calendar | nothing in the model. It writes a request, and a program carries it out | [Tools and Agents](/ai/llms/tools-and-agents/) |
+| use facts that change, or your documents | nothing in the model. The text is looked up and put in front of the question | [Retrieval](/ai/llms/retrieval-augmented-generation/), and [Stage 12](/ai/capstone/books-and-tools/) on this model |
+| do things: calculate, run code, look at a calendar | nothing in the model. It writes a request, and a program carries it out | [Tools and Agents](/ai/llms/tools-and-agents/), and [Stage 12](/ai/capstone/books-and-tools/) on this model |
 | be smaller, cheaper, faster | how the weights are stored | this page, and [Efficient Inference](/ai/frontier/efficient-inference/) |
 
 The usual advice is to change the weights last, because everything else can be undone by editing a file. That advice assumes a large model, which follows an instruction it has never met. Yours follows the seven kinds of request it was trained on. On a model of this size, a new behaviour is new weights.
@@ -1169,7 +1169,7 @@ The four tests of Step 3. The campaign of Stage 7. The probe, trained again with
 
 ## Where to go from here
 
-This is the last stage, and the model was kept small on purpose. Here is what each way of going further takes. The three bills of this page come with every one of them: what it learned, what it lost, what it costs.
+This is the last stage that changes what the model knows, and the model was kept small on purpose. Three more stages follow, and they change how it works instead: [experts](/ai/capstone/experts/) in place of its MLPs, [working written before the answer](/ai/capstone/thinking/), and [a search and a calculator](/ai/capstone/books-and-tools/) that it learns to call. Here is what each way of going further takes. The three bills of this page come with every one of them: what it learned, what it lost, what it costs.
 
 | You want | What to change | Which stages again | The honest cost |
 | --- | --- | --- | --- |
@@ -1179,9 +1179,10 @@ This is the last stage, and the model was kept small on purpose. Here is what ea
 | pictures out | a second model | none of these | it is not a lesson for this model. The [image generator project](/ai/images/build-an-image-generator/) is the place to start, and [unified models](/ai/multimodal/unified-models/) explains how the two become one |
 | better at what it already does | more text, more weights, more steps | 0, then 4 to 9 | `budget.py` of Stage 0 says what your computer can carry. Nothing new to write, and days of running |
 | longer conversations | the context length | 3 to 9 | attention costs grow with the square of the length |
-| facts that change, or your documents | [retrieval](/ai/llms/retrieval-augmented-generation/) | 5 to 7, with chats that answer from a text placed in front | the model must be taught to use the text. Yours has never seen one |
-| actions: a calculator, a calendar | [tools](/ai/llms/tools-and-agents/) | 5 to 7, with chats that write a request in a fixed form | the program around the model, and its safety ([Securing Agents](/ai/safety/securing-agents/)) |
-| thinking before it answers | worked steps in the training replies | 5 to 7 | long replies, in a context that is already short ([Reasoning Models](/ai/frontier/reasoning-models/)) |
+| facts that change, or your documents | [retrieval](/ai/llms/retrieval-augmented-generation/) | [Stage 12](/ai/capstone/books-and-tools/), then 6 and 7 | the model must be taught when to search and how to read what comes back, and it believes whatever comes back |
+| actions: a calculator, a calendar | [tools](/ai/llms/tools-and-agents/) | [Stage 12](/ai/capstone/books-and-tools/), then 6 and 7 | the program around the model, and its safety ([Securing Agents](/ai/safety/securing-agents/)) |
+| thinking before it answers | worked steps in the training replies, then a judge | [Stage 11](/ai/capstone/thinking/), then 6 and 7 | long replies, in a context that is already short, and a skill that stops where the lessons stopped ([Reasoning Models](/ai/frontier/reasoning-models/)) |
+| more weights for the same work per token | experts in place of the MLPs | [Stage 10](/ai/capstone/experts/), then 4 to 9 | memory for all the experts, and at this size a small gain ([Mixture of Experts](/ai/frontier/mixture-of-experts/)) |
 | a teacher | let a large model write the examples, or learn from its probabilities | 5, or 1 | the teacher's terms of use. The stories this model learned from were written that way ([Efficient Inference](/ai/frontier/efficient-inference/)) |
 | sound in | a connector, as in Stage 8 | 8 | finished ears, as there were finished eyes ([Speech and Sound](/ai/multimodal/speech-and-sound/)) |
 | smaller and faster | better rounding, and a format that packs the bits | none | the tests again, on the packed file |
@@ -1213,7 +1214,7 @@ Three of these rows change what "tested" means, and that is the reason to try th
 - **Our adapter forgot more than full fine-tuning, and a published study found the opposite.** We tried one learning rate, one strength and at most 900 steps, on a model with no weights to spare. Read it as what happened here.
 - **The bits were rounded in the plainest way, on one model.** Better methods exist, and below 8 bits no smaller file was written.
 - **The attacker's adapter was only measured on refusals.** Whether an adapter can also be taught violent text in as few steps was not tried.
-- **Nothing in "Where to go from here" was run.** Code, pictures out, retrieval, tools and a teacher are described from the other pages of this track and not from a run of this model.
+- **Most of "Where to go from here" was not run here.** Code, pictures out and a teacher are described from the other pages of this track and not from a run of this model. Retrieval, tools, written working and experts were run, in Stages 10 to 12.
 - **The real run did not make a cook.** It is one run of each kind, on 2,375 recipes. Its best model has the words of a kitchen and writes no recipe that could be cooked. What a model of this size would need was not tried: far more text about the subject, or a pre-training corpus that already contains it.
 
 ## Check yourself
