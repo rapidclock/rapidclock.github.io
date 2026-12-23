@@ -1,5 +1,6 @@
 # Reference data for the ping page. Format: docs/authoring.md ("Tool pages").
 name: ping
+aliases: ["ping6"]
 short: "Ask a machine to answer, and time the reply."
 question: "Can I reach that machine, how long is the round trip, and how much gets lost?"
 layer: "The IP layer, using ICMP echo messages"
