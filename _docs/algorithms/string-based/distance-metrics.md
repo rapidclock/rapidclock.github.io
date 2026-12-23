@@ -1,264 +1,667 @@
 ---
 title: Edit and Hamming Distance
-description: Two ways to measure how different two strings are. Hamming counts mismatched positions; Levenshtein edit distance counts the fewest inserts, deletes and replacements, computed with a dynamic-programming table.
+description: How different are two words? Count the letters you would have to change, insert or delete. A small table finds the answer, shows the changes themselves, corrects spelling, and turns out to be the heart of every diff tool.
 level: Intermediate
-time: 18 min
+time: 45 min
 prereqs:
-  - /algorithms/lists/two-pointers/
+  - /data-structures/foundations/dynamic-array/
 next:
+  - /algorithms/techniques/dynamic-programming/
   - /algorithms/string-based/kmp/
-  - /algorithms/string-based/rabin-karp/
 ---
 
 ## The problem
 
-You type "recieve" and the spell checker offers "receive". A search box finds "Dostoevsky" when you typed "Dostoyevsky". A genome tool reports that two DNA reads differ by two letters. A network card notices that a received byte doesn't match its checksum and knows exactly which bit flipped.
+Somebody types `recieve`. The word is not in the dictionary. What did they mean? Two versions of a file differ. Where? Two patients are called `Meyer` and `Meier`, with the same birthday. Is that one person or two?
 
-Each of these needs a number for "how different are these two strings?". There are two classic answers, and choosing the wrong one gives nonsense:
+A computer knows "equal" and "not equal". We need something in between: **how far apart** are two texts? As a number, so that you can say "closest" or "close enough".
 
-- **Hamming distance** counts the positions where two equal-length strings differ.
-- **Edit distance** (Levenshtein distance) counts the fewest single-character insertions, deletions and replacements that turn one string into the other.
+There are two answers, a simple one and a good one.
 
 ## Building the idea
 
-### Step 1: Hamming distance compares position by position
+### Step 1: The simple one: count the places that differ
 
-Line the two strings up and count the positions that don't match:
-
-```text
-k a r o l i n
-k a t h r i n
-    ^ ^ ^        3 differences
-```
-
-It's one pass, `O(n)`, and it means something precise: the number of single-symbol errors needed to get from one to the other. Richard Hamming introduced it in 1950 for error-correcting codes. For bit strings it's even simpler: XOR the two numbers and count the 1 bits, which modern CPUs do in a single instruction.
-
-### Step 2: See where Hamming breaks
-
-Compare "kitten" with "itten". One letter was deleted, yet every position from then on is shifted:
+Write both below each other, and count:
 
 ```text
-k i t t e n
-i t t e n
+    k a r o l i n
+    k a t h r i n
+        ^ ^ ^          3 places differ
 ```
 
-Hamming distance isn't even defined here (the lengths differ), and for "kitten" vs "ittenk" it would say 6, every position wrong, for what a person sees as a single moved letter. Whenever text can gain or lose characters, Hamming is the wrong tool.
+This is called the **Hamming distance**. It is one pass, and it is just right if letters can only be *wrong*, and never missing: bits on a line, or numbers from a sensor.
 
-### Step 3: Count edits instead
+### Step 2: Where it fails
 
-Edit distance allows three operations, each costing 1: **insert** a character, **delete** a character, or **replace** one character with another. The distance is the smallest number of operations that turns the first string into the second. Vladimir Levenshtein defined it in 1965.
+Leave out the first letter of `kitten`:
 
-"kitten" → "sitting" takes 3: replace k with s, replace e with i, insert g. No sequence of 2 works.
+```text
+    k i t t e n
+    i t t e n
+    ^ ^   ^ ^ ^
+```
 
-### Step 4: Think only about the last letters
+One letter is missing, and nearly every place is wrong, since **everything after it has moved**. Strictly, the Hamming distance is not even defined for different lengths. With text that people type, letters go missing all the time.
 
-How do you find the *fewest* edits without trying every sequence? Look at the last letter of each string. Any optimal edit sequence ends in one of three ways:
+### Step 3: Count the edits
 
-<div class="steps" markdown="1">
+So count what you would *do* to turn one word into the other. Three things are allowed, and each counts as one:
 
-1. **Delete** the last letter of the first string, after turning the rest of it into the second string.
-2. **Insert** the last letter of the second string, after turning the first string into the rest of it.
-3. **Keep or replace** the last letter (free if they already match, 1 if not), after turning the rest of one into the rest of the other.
+- **replace** a letter,
+- **delete** a letter,
+- **insert** a letter.
 
-</div>
+`kitten` to `sitting` takes three: `k` becomes `s`, `e` becomes `i`, and a `g` is inserted. The **smallest** number that will do is the *edit distance*. It is also called the Levenshtein distance, after Vladimir Levenshtein, who described it in 1965.
 
-Each option leaves a smaller version of the same question, about prefixes of the two strings. The answer is the cheapest of the three.
+But how do you know that it does not work with two? There are endless ways to edit. You cannot try them all.
 
-### Step 5: Fill a table instead of recursing
+### Step 4: Look only at the last letters
 
-Written as plain recursion, those three options branch into an exponential number of calls, mostly re-solving the same prefix pairs. There are only `(m + 1) × (n + 1)` different prefix pairs, so compute each one once and store it in a table, `d[i][j]` = distance between the first `i` letters of `s` and the first `j` letters of `t`. This is **dynamic programming**.
+Here is the idea on which everything rests. Think about the **last** letter of both words, `n` and `g`. In the end, there are only three possibilities for what happens there:
 
-The first row and column are easy: turning `i` letters into nothing takes `i` deletes. Every other cell needs only three neighbors: the one above (delete), the one to the left (insert) and the one diagonally up-left (keep or replace). Fill row by row and the answer lands in the bottom-right corner.
+1. The `n` is **deleted**. Before that, `kitte` had to become `sitting`.
+2. The `g` is **inserted**. Before that, `kitten` had to become `sittin`.
+3. The `n` **becomes** the `g`. Before that, `kitte` had to become `sittin`. (If both letters are equal, this costs nothing.)
 
-### Step 6: Walk back to get the edits
+Each is the same question with shorter words. If we knew these three answers, we would take the smallest one, and add 1.
 
-The table gives the distance. To get the actual edits, start at the corner and step to whichever neighbor produced the current value: diagonal for keep or replace, up for delete, left for insert. The path read forwards is an optimal **alignment** of the two strings.
+### Step 5: Do not ask the same thing twice
 
-### Step 7: Save memory when you only need the number
+Asking three times, and each of those asks three times again: that would be millions of questions for two words of ten letters. But most of them are **the same question** again. There are only as many different ones as there are pairs of beginnings: 7 beginnings of `kitten` (with the empty one) times 8 beginnings of `sitting`. That is 56.
 
-Each row only reads the row above it. If you don't need the edits, keep two rows and the memory drops from `O(m · n)` to `O(min(m, n))`. If you only care whether the distance is at most some small `k` (spell checking rarely wants suggestions more than 2 edits away), you only need cells within `k` of the diagonal, which brings the time down to `O(k · n)`.
+So make a table with 56 cells and fill it from the small to the large:
+
+```text
+           s  i  t  t  i  n  g
+        0  1  2  3  4  5  6  7
+    k   1  1  2  3  4  5  6  7
+    i   2  2  1  2  3  4  5  6
+    t   3  3  2  1  2  3  4  5
+    t   4  4  3  2  1  2  3  4
+    e   5  5  4  3  2  2  3  4
+    n   6  6  5  4  3  3  2  3
+```
+
+The first row is easy: from nothing to `sit` takes 3 inserts. The first column is, too. And every other cell only looks at **three neighbours**: above (delete), left (insert), and diagonally above left (replace, or free if equal). In the corner at the bottom right is the answer.
+
+This way of working, with small answers in a table to build larger ones, is called [dynamic programming](/algorithms/techniques/dynamic-programming/). It has a page of its own.
+
+### Step 6: Read the edits from the table
+
+The number alone is often not enough. *Which* edits are they? Start in the corner and go **backwards**. At each cell, ask: which neighbour did this number come from? Diagonally: replaced or equal. From above: deleted. From the left: inserted. At the top left, you have the whole list, last edit first.
+
+### Step 7: You only need one row
+
+Each row looks only at the one above it. If you want just the number, keep **one row** and overwrite it from left to right. For two texts of 10,000 letters, that is 10,000 numbers in place of a hundred million.
+
+## What people get wrong
+
+- **"Go from left to right and fix what does not fit."** At the first difference you do not know yet whether a letter is wrong, missing or too many. You need the rest of the word for that.
+- **"The distance is the difference of the lengths."** That is only the smallest value it can have. `abc` and `xyz` have the same length and a distance of 3.
+- **"3 is close."** With `kitten`, it is half of the word. With an address of 60 letters, it is a typing error. Set the number in relation to the length.
+- **"Two swapped letters are one mistake."** To a person, yes. Here it is two, which you will see below.
+- **"The first row is all zeros."** It counts the inserts. If it is all zeros, you have a different program, one that *searches* (see the exercises).
 
 ## Try it yourself
 
 {% include viz.html type="edit-distance" %}
 
-Worth trying:
-
-1. Run **kitten → sitting** and watch each cell read its three neighbors. At the end, the path back from the corner spells out the three edits.
-2. Try **recieve → receive**. Swapping two adjacent letters costs 2 here, one replace for each.
-3. Try a word against itself. The diagonal stays at 0 the whole way down.
-4. Switch to **Hamming** with `karolin` and `kathrin`, then try two words of different lengths.
+1. Run it with `kitten` and `sitting`. At each cell, guess the number before it appears.
+2. At the end, follow the path back. Where does it leave the diagonal?
+3. Compare `recieve` with `receive`. What is the distance?
+4. Choose **Hamming (replace only)** with `kitten` and `itten`. What does it say?
 
 ## Operations and their cost
 
-For strings of length `m` and `n`:
+The texts have `n` and `m` letters.
 
-| Measure | Time | Memory | Notes |
-| --- | --- | --- | --- |
-| Hamming distance | `O(n)` | `O(1)` | Equal lengths only. |
-| Hamming on machine words | `O(1)` | `O(1)` | XOR, then count bits. |
-| Edit distance, number only | `O(m · n)` | `O(min(m, n))` | Two rows of the table. |
-| Edit distance with the edits | `O(m · n)` | `O(m · n)` | Full table for the walk back. |
-| "Is the distance at most k?" | `O(k · n)` | `O(k)` | Only cells near the diagonal. |
+| | Time | Memory |
+| --- | --- | --- |
+| Hamming distance | `O(n)` | Nothing |
+| Edit distance, only the number | `O(n · m)` | One row |
+| With the list of edits | `O(n · m)` | The whole table |
+| Only if it is at most `k` | `O(n · k)` | One row |
 
-The `O(m · n)` for edit distance is close to the best possible: in 2015 Backurs and Indyk showed that a substantially faster algorithm for the general case would disprove a widely believed hypothesis in complexity theory.
+`n · m` is nothing for words. For two books with a million letters each, it is a trillion cells. Nobody has found anything much better in general, and there are good reasons to believe that nobody will. But if the texts are *similar*, you only need the cells near the diagonal. That is what the last row means.
 
-## Implementation
+## Build it by hand
 
-Hamming on strings and on bits, edit distance with two rows, the full table with the walk back, and a small spelling suggester built on top.
+### Build 1: Hamming
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def hamming(a, b):
+def hamming(a: str, b: str) -> int:
     if len(a) != len(b):
-        raise ValueError("Hamming distance needs equal lengths")
+        raise ValueError("only for texts of the same length")
     return sum(x != y for x, y in zip(a, b))
-
-
-def hamming_bits(x, y):
-    return (x ^ y).bit_count()          # 1 bits = positions that differ
-
-
-def levenshtein(s, t):
-    """Distance only, keeping two rows of the table."""
-    if len(s) < len(t):
-        s, t = t, s                     # make the row the shorter string
-    prev = list(range(len(t) + 1))
-    for i, a in enumerate(s, 1):
-        cur = [i]
-        for j, b in enumerate(t, 1):
-            cur.append(min(prev[j] + 1,              # delete
-                           cur[j - 1] + 1,           # insert
-                           prev[j - 1] + (a != b)))  # keep or replace
-        prev = cur
-    return prev[-1]
-
-
-def edits(s, t):
-    """One shortest list of edits, from the full table."""
-    m, n = len(s), len(t)
-    d = [[0] * (n + 1) for _ in range(m + 1)]
-    for i in range(m + 1):
-        d[i][0] = i
-    for j in range(n + 1):
-        d[0][j] = j
-    for i in range(1, m + 1):
-        for j in range(1, n + 1):
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1,
-                          d[i - 1][j - 1] + (s[i - 1] != t[j - 1]))
-    ops, i, j = [], m, n
-    while i or j:
-        if i and j and d[i][j] == d[i - 1][j - 1] + (s[i - 1] != t[j - 1]):
-            same = s[i - 1] == t[j - 1]
-            ops.append(s[i - 1] if same else f"{s[i - 1]}->{t[j - 1]}")
-            i, j = i - 1, j - 1
-        elif i and d[i][j] == d[i - 1][j] + 1:
-            ops.append(f"-{s[i - 1]}")
-            i -= 1
-        else:
-            ops.append(f"+{t[j - 1]}")
-            j -= 1
-    return ops[::-1]
-
-
-def main():
-    print("hamming:", hamming("karolin", "kathrin"))
-    print("hamming bits:", hamming_bits(0b1011101, 0b1001001))
-    print("levenshtein:", levenshtein("kitten", "sitting"))
-    print("edits:", " ".join(edits("kitten", "sitting")))
-
-    typo = "recieve"
-    words = ["receive", "relieve", "deceive", "recipe"]
-    ranked = sorted(words, key=lambda w: (levenshtein(typo, w), w))
-    print("suggestions:", ", ".join(f"{w}={levenshtein(typo, w)}" for w in ranked))
-
-
-if __name__ == "__main__":
-    main()
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-fn hamming(a: &str, b: &str) -> Option<usize> {
+fn hamming(a: &str, b: &str) -> usize {
+    assert_eq!(
+        a.chars().count(),
+        b.chars().count(),
+        "only for texts of the same length"
+    );
+    a.chars().zip(b.chars()).filter(|(x, y)| x != y).count()
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func hamming(a, b string) (count int) {
+	x, y := []rune(a), []rune(b)
+	if len(x) != len(y) {
+		panic("only for texts of the same length")
+	}
+	for i := range x {
+		if x[i] != y[i] {
+			count++
+		}
+	}
+	return count
+}
+```
+
+</div>
+</div>
+
+### Build 2: The table
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def table(a: str, b: str) -> list[list[int]]:
+    """rows[i][j]: how many edits from the first i letters of a to the first j of b."""
+    rows = [list(range(len(b) + 1))]  # from nothing: insert all
+    for i, x in enumerate(a, start=1):
+        above, row = rows[-1], [i]  # to nothing: delete all
+        for j, y in enumerate(b, start=1):
+            row.append(min(above[j] + 1, row[j - 1] + 1, above[j - 1] + (x != y)))
+        rows.append(row)
+    return rows
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// rows[i][j]: how many edits from the first i letters of a to the first j of b.
+fn table(a: &[char], b: &[char]) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = vec![(0..=b.len()).collect()]; // from nothing: insert all
+    for (i, x) in a.iter().enumerate() {
+        let (above, mut row) = (&rows[i], vec![i + 1]); // to nothing: delete all
+        for (j, y) in b.iter().enumerate() {
+            let replace = above[j] + usize::from(x != y);
+            row.push(replace.min(above[j + 1] + 1).min(row[j] + 1));
+        }
+        rows.push(row);
+    }
+    rows
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// table: rows[i][j] is how many edits from the first i letters of a to the first j of b.
+func table(a, b []rune) [][]int {
+	rows := make([][]int, len(a)+1)
+	for i := range rows {
+		rows[i] = make([]int, len(b)+1)
+		rows[i][0] = i // to nothing: delete all
+	}
+	for j := range rows[0] {
+		rows[0][j] = j // from nothing: insert all
+	}
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			rows[i][j] = min(rows[i-1][j]+1, rows[i][j-1]+1, rows[i-1][j-1]+differ(a[i-1], b[j-1]))
+		}
+	}
+	return rows
+}
+
+func differ(x, y rune) int {
+	if x == y {
+		return 0
+	}
+	return 1
+}
+```
+
+</div>
+</div>
+
+The three values in `min` are Step 4: delete, insert, replace.
+
+### Build 3: The list of edits
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def edits(a: str, b: str) -> list[str]:
+    rows, i, j, steps = table(a, b), len(a), len(b), []
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and rows[i][j] == rows[i - 1][j - 1] + (a[i - 1] != b[j - 1]):
+            i, j = i - 1, j - 1
+            if a[i] != b[j]:
+                steps.append(f"{a[i]} becomes {b[j]}")
+        elif i > 0 and rows[i][j] == rows[i - 1][j] + 1:
+            i -= 1
+            steps.append(f"delete {a[i]}")
+        else:
+            j -= 1
+            steps.append(f"insert {b[j]}")
+    return steps[::-1]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn edits(a: &str, b: &str) -> Vec<String> {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-    if a.len() != b.len() {
-        return None; // only defined for equal lengths
-    }
-    Some(a.iter().zip(&b).filter(|(x, y)| x != y).count())
-}
-
-fn hamming_bits(x: u64, y: u64) -> u32 {
-    (x ^ y).count_ones() // 1 bits = positions that differ
-}
-
-/// Distance only, keeping two rows of the table.
-fn levenshtein(s: &str, t: &str) -> usize {
-    let (mut s, mut t): (Vec<char>, Vec<char>) = (s.chars().collect(), t.chars().collect());
-    if s.len() < t.len() {
-        std::mem::swap(&mut s, &mut t); // make the row the shorter string
-    }
-    let mut prev: Vec<usize> = (0..=t.len()).collect();
-    for (i, a) in s.iter().enumerate() {
-        let mut cur = vec![i + 1];
-        for (j, b) in t.iter().enumerate() {
-            let replace = prev[j] + usize::from(a != b);
-            cur.push((prev[j + 1] + 1).min(cur[j] + 1).min(replace));
-        }
-        prev = cur;
-    }
-    prev[t.len()]
-}
-
-/// One shortest list of edits, from the full table.
-fn edits(s: &str, t: &str) -> Vec<String> {
-    let (s, t): (Vec<char>, Vec<char>) = (s.chars().collect(), t.chars().collect());
-    let (m, n) = (s.len(), t.len());
-    let mut d = vec![vec![0usize; n + 1]; m + 1];
-    for i in 0..=m {
-        d[i][0] = i;
-    }
-    for j in 0..=n {
-        d[0][j] = j;
-    }
-    for i in 1..=m {
-        for j in 1..=n {
-            let cost = usize::from(s[i - 1] != t[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + cost);
-        }
-    }
-    let (mut ops, mut i, mut j) = (Vec::new(), m, n);
+    let (rows, mut i, mut j) = (table(&a, &b), a.len(), b.len());
+    let mut steps = Vec::new();
     while i > 0 || j > 0 {
-        if i > 0 && j > 0 && d[i][j] == d[i - 1][j - 1] + usize::from(s[i - 1] != t[j - 1]) {
-            ops.push(if s[i - 1] == t[j - 1] { s[i - 1].to_string() } else { format!("{}->{}", s[i - 1], t[j - 1]) });
+        let same = |i: usize, j: usize| usize::from(a[i - 1] != b[j - 1]);
+        if i > 0 && j > 0 && rows[i][j] == rows[i - 1][j - 1] + same(i, j) {
+            (i, j) = (i - 1, j - 1);
+            if a[i] != b[j] {
+                steps.push(format!("{} becomes {}", a[i], b[j]));
+            }
+        } else if i > 0 && rows[i][j] == rows[i - 1][j] + 1 {
             i -= 1;
-            j -= 1;
-        } else if i > 0 && d[i][j] == d[i - 1][j] + 1 {
-            ops.push(format!("-{}", s[i - 1]));
-            i -= 1;
+            steps.push(format!("delete {}", a[i]));
         } else {
-            ops.push(format!("+{}", t[j - 1]));
             j -= 1;
+            steps.push(format!("insert {}", b[j]));
         }
     }
-    ops.reverse();
-    ops
+    steps.reverse();
+    steps
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func edits(first, second string) (steps []string) {
+	a, b := []rune(first), []rune(second)
+	rows, i, j := table(a, b), len(a), len(b)
+	for i > 0 || j > 0 {
+		switch {
+		case i > 0 && j > 0 && rows[i][j] == rows[i-1][j-1]+differ(a[i-1], b[j-1]):
+			i, j = i-1, j-1
+			if a[i] != b[j] {
+				steps = append(steps, fmt.Sprintf("%c becomes %c", a[i], b[j]))
+			}
+		case i > 0 && rows[i][j] == rows[i-1][j]+1:
+			i--
+			steps = append(steps, fmt.Sprintf("delete %c", a[i]))
+		default:
+			j--
+			steps = append(steps, fmt.Sprintf("insert %c", b[j]))
+		}
+	}
+	slices.Reverse(steps)
+	return steps
+}
+```
+
+</div>
+</div>
+
+### Build 4: With only one row
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def distance(a: str, b: str) -> int:
+    """Only the number, with one row of memory."""
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, start=1):
+        slanted, row[0] = row[0], i
+        for j, y in enumerate(b, start=1):
+            slanted, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, slanted + (x != y))
+    return row[-1]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Only the number, with one row of memory.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut slanted = std::mem::replace(&mut row[0], i + 1);
+        for (j, &y) in b.iter().enumerate() {
+            let best = (slanted + usize::from(x != y))
+                .min(row[j] + 1)
+                .min(row[j + 1] + 1);
+            slanted = std::mem::replace(&mut row[j + 1], best);
+        }
+    }
+    row[b.len()]
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// distance is only the number, with one row of memory.
+func distance(a, b string) int {
+	letters := []rune(b)
+	row := make([]int, len(letters)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i, x := range []rune(a) {
+		slanted := row[0]
+		row[0] = i + 1
+		for j, y := range letters {
+			best := min(row[j+1]+1, row[j]+1, slanted+differ(x, y))
+			slanted, row[j+1] = row[j+1], best
+		}
+	}
+	return row[len(letters)]
+}
+```
+
+</div>
+</div>
+
+The difficulty lies in the diagonal. When we write into place `j`, we overwrite the value that the next place will need as "diagonally above left". So it is put aside first, in `slanted`.
+
+### Check it
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+print("karolin, kathrin:", hamming("karolin", "kathrin"))
+for row in table("kitten", "sitting"):
+    print(*row)
+print(", ".join(edits("kitten", "sitting")))
+for a, b in [("kitten", "itten"), ("recieve", "receive"), ("", "abc"), ("same", "same")]:
+    assert distance(a, b) == distance(b, a) == table(a, b)[-1][-1] == len(edits(a, b))
+    print(f"'{a}' to '{b}': {distance(a, b)}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+println!("karolin, kathrin: {}", hamming("karolin", "kathrin"));
+let chars = |text: &str| text.chars().collect::<Vec<char>>();
+for row in table(&chars("kitten"), &chars("sitting")) {
+    println!(
+        "{}",
+        row.iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+}
+println!("{}", edits("kitten", "sitting").join(", "));
+for (a, b) in [
+    ("kitten", "itten"),
+    ("recieve", "receive"),
+    ("", "abc"),
+    ("same", "same"),
+] {
+    assert_eq!(distance(a, b), distance(b, a));
+    assert_eq!(distance(a, b), edits(a, b).len());
+    println!("'{a}' to '{b}': {}", distance(a, b));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+fmt.Println("karolin, kathrin:", hamming("karolin", "kathrin"))
+for _, row := range table([]rune("kitten"), []rune("sitting")) {
+	fmt.Println(strings.Trim(fmt.Sprint(row), "[]"))
+}
+fmt.Println(strings.Join(edits("kitten", "sitting"), ", "))
+for _, pair := range [][2]string{{"kitten", "itten"}, {"recieve", "receive"}, {"", "abc"}, {"same", "same"}} {
+	a, b := pair[0], pair[1]
+	if distance(a, b) != distance(b, a) || distance(a, b) != len(edits(a, b)) {
+		panic("they differ")
+	}
+	fmt.Printf("'%s' to '%s': %d\n", a, b, distance(a, b))
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+karolin, kathrin: 3
+0 1 2 3 4 5 6 7
+1 1 2 3 4 5 6 7
+2 2 1 2 3 4 5 6
+3 3 2 1 2 3 4 5
+4 4 3 2 1 2 3 4
+5 5 4 3 2 2 3 4
+6 6 5 4 3 3 2 3
+k becomes s, e becomes i, insert g
+'kitten' to 'itten': 1
+'recieve' to 'receive': 2
+'' to 'abc': 3
+'same' to 'same': 0
+```
+
+The table is the one from Step 5. `recieve` to `receive` costs 2: `i` becomes `e`, and `e` becomes `i`.
+
+**Break it on purpose.**
+
+**Break 1: allow only replacing.** Remove the first two of the three values.
+
+```text
+0 1 2 3 4 5 6 7
+1 1 2 3 4 5 6 7
+2 2 1 3 4 4 6 7
+3 3 3 1 3 5 5 7
+4 4 4 3 1 4 6 6
+5 5 5 5 4 2 5 7
+6 6 6 6 6 5 2 6
+insert s, k becomes i, i becomes t, t becomes i, e becomes n, n becomes g
+```
+
+Six edits in place of three. This version can only put the missing letter at the front, and then everything else sits one place off. It is the Hamming distance again, with the same weakness.
+
+**Break 2: begin with zeros in the first row.**
+
+```text
+0 0 0 0 0 0 0 0
+1 1 1 1 1 1 1 1
+2 2 1 2 2 1 2 2
+3 3 2 1 2 2 2 3
+4 4 3 2 1 2 3 3
+5 5 4 3 2 2 3 4
+6 6 5 4 3 3 2 3
+```
+
+The inserts at the start are free now. That is wrong for this question. But it is the right answer to another one: "where in this long text is something similar to my word?" The start in the text should cost nothing then.
+
+**Break 3: forget to put the diagonal aside.**
+
+```text
+AssertionError
+```
+
+The comparison with the full table catches it. With two ways to get the same number, always let them check each other.
+
+## Implementation
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def hamming(a: str, b: str) -> int:
+    if len(a) != len(b):
+        raise ValueError("only for texts of the same length")
+    return sum(x != y for x, y in zip(a, b))
+
+
+def table(a: str, b: str) -> list[list[int]]:
+    """rows[i][j]: how many edits from the first i letters of a to the first j of b."""
+    rows = [list(range(len(b) + 1))]  # from nothing: insert all
+    for i, x in enumerate(a, start=1):
+        above, row = rows[-1], [i]  # to nothing: delete all
+        for j, y in enumerate(b, start=1):
+            row.append(min(above[j] + 1, row[j - 1] + 1, above[j - 1] + (x != y)))
+        rows.append(row)
+    return rows
+
+
+def edits(a: str, b: str) -> list[str]:
+    rows, i, j, steps = table(a, b), len(a), len(b), []
+    while i > 0 or j > 0:
+        if i > 0 and j > 0 and rows[i][j] == rows[i - 1][j - 1] + (a[i - 1] != b[j - 1]):
+            i, j = i - 1, j - 1
+            if a[i] != b[j]:
+                steps.append(f"{a[i]} becomes {b[j]}")
+        elif i > 0 and rows[i][j] == rows[i - 1][j] + 1:
+            i -= 1
+            steps.append(f"delete {a[i]}")
+        else:
+            j -= 1
+            steps.append(f"insert {b[j]}")
+    return steps[::-1]
+
+
+def distance(a: str, b: str) -> int:
+    """Only the number, with one row of memory."""
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, start=1):
+        slanted, row[0] = row[0], i
+        for j, y in enumerate(b, start=1):
+            slanted, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, slanted + (x != y))
+    return row[-1]
+
+
+if __name__ == "__main__":
+    print("karolin, kathrin:", hamming("karolin", "kathrin"))
+    for row in table("kitten", "sitting"):
+        print(*row)
+    print(", ".join(edits("kitten", "sitting")))
+    for a, b in [("kitten", "itten"), ("recieve", "receive"), ("", "abc"), ("same", "same")]:
+        assert distance(a, b) == distance(b, a) == table(a, b)[-1][-1] == len(edits(a, b))
+        print(f"'{a}' to '{b}': {distance(a, b)}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn hamming(a: &str, b: &str) -> usize {
+    assert_eq!(
+        a.chars().count(),
+        b.chars().count(),
+        "only for texts of the same length"
+    );
+    a.chars().zip(b.chars()).filter(|(x, y)| x != y).count()
+}
+
+/// rows[i][j]: how many edits from the first i letters of a to the first j of b.
+fn table(a: &[char], b: &[char]) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = vec![(0..=b.len()).collect()]; // from nothing: insert all
+    for (i, x) in a.iter().enumerate() {
+        let (above, mut row) = (&rows[i], vec![i + 1]); // to nothing: delete all
+        for (j, y) in b.iter().enumerate() {
+            let replace = above[j] + usize::from(x != y);
+            row.push(replace.min(above[j + 1] + 1).min(row[j] + 1));
+        }
+        rows.push(row);
+    }
+    rows
+}
+
+fn edits(a: &str, b: &str) -> Vec<String> {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let (rows, mut i, mut j) = (table(&a, &b), a.len(), b.len());
+    let mut steps = Vec::new();
+    while i > 0 || j > 0 {
+        let same = |i: usize, j: usize| usize::from(a[i - 1] != b[j - 1]);
+        if i > 0 && j > 0 && rows[i][j] == rows[i - 1][j - 1] + same(i, j) {
+            (i, j) = (i - 1, j - 1);
+            if a[i] != b[j] {
+                steps.push(format!("{} becomes {}", a[i], b[j]));
+            }
+        } else if i > 0 && rows[i][j] == rows[i - 1][j] + 1 {
+            i -= 1;
+            steps.push(format!("delete {}", a[i]));
+        } else {
+            j -= 1;
+            steps.push(format!("insert {}", b[j]));
+        }
+    }
+    steps.reverse();
+    steps
+}
+
+/// Only the number, with one row of memory.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut slanted = std::mem::replace(&mut row[0], i + 1);
+        for (j, &y) in b.iter().enumerate() {
+            let best = (slanted + usize::from(x != y))
+                .min(row[j] + 1)
+                .min(row[j + 1] + 1);
+            slanted = std::mem::replace(&mut row[j + 1], best);
+        }
+    }
+    row[b.len()]
 }
 
 fn main() {
-    println!("hamming: {}", hamming("karolin", "kathrin").unwrap());
-    println!("hamming bits: {}", hamming_bits(0b1011101, 0b1001001));
-    println!("levenshtein: {}", levenshtein("kitten", "sitting"));
-    println!("edits: {}", edits("kitten", "sitting").join(" "));
-
-    let typo = "recieve";
-    let mut words = vec!["receive", "relieve", "deceive", "recipe"];
-    words.sort_by_key(|w| (levenshtein(typo, w), *w));
-    let ranked: Vec<String> = words.iter().map(|w| format!("{w}={}", levenshtein(typo, w))).collect();
-    println!("suggestions: {}", ranked.join(", "));
+    println!("karolin, kathrin: {}", hamming("karolin", "kathrin"));
+    let chars = |text: &str| text.chars().collect::<Vec<char>>();
+    for row in table(&chars("kitten"), &chars("sitting")) {
+        println!(
+            "{}",
+            row.iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+    }
+    println!("{}", edits("kitten", "sitting").join(", "));
+    for (a, b) in [
+        ("kitten", "itten"),
+        ("recieve", "receive"),
+        ("", "abc"),
+        ("same", "same"),
+    ] {
+        assert_eq!(distance(a, b), distance(b, a));
+        assert_eq!(distance(a, b), edits(a, b).len());
+        println!("'{a}' to '{b}': {}", distance(a, b));
+    }
 }
 ```
 
@@ -269,214 +672,585 @@ fn main() {
 package main
 
 import (
-	"errors"
 	"fmt"
-	"math/bits"
-	"sort"
+	"slices"
 	"strings"
 )
 
-func Hamming(a, b string) (int, error) {
-	ra, rb := []rune(a), []rune(b)
-	if len(ra) != len(rb) {
-		return 0, errors.New("Hamming distance needs equal lengths")
+func hamming(a, b string) (count int) {
+	x, y := []rune(a), []rune(b)
+	if len(x) != len(y) {
+		panic("only for texts of the same length")
 	}
-	count := 0
-	for i := range ra {
-		if ra[i] != rb[i] {
+	for i := range x {
+		if x[i] != y[i] {
 			count++
 		}
 	}
-	return count, nil
+	return count
 }
 
-func HammingBits(x, y uint64) int {
-	return bits.OnesCount64(x ^ y) // 1 bits = positions that differ
+
+// table: rows[i][j] is how many edits from the first i letters of a to the first j of b.
+func table(a, b []rune) [][]int {
+	rows := make([][]int, len(a)+1)
+	for i := range rows {
+		rows[i] = make([]int, len(b)+1)
+		rows[i][0] = i // to nothing: delete all
+	}
+	for j := range rows[0] {
+		rows[0][j] = j // from nothing: insert all
+	}
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			rows[i][j] = min(rows[i-1][j]+1, rows[i][j-1]+1, rows[i-1][j-1]+differ(a[i-1], b[j-1]))
+		}
+	}
+	return rows
 }
 
-// Levenshtein returns the distance only, keeping two rows of the table.
-func Levenshtein(a, b string) int {
-	s, t := []rune(a), []rune(b)
-	if len(s) < len(t) {
-		s, t = t, s // make the row the shorter string
+func differ(x, y rune) int {
+	if x == y {
+		return 0
 	}
-	prev := make([]int, len(t)+1)
-	for j := range prev {
-		prev[j] = j
-	}
-	for i, x := range s {
-		cur := []int{i + 1}
-		for j, y := range t {
-			cost := 1
-			if x == y {
-				cost = 0
-			}
-			cur = append(cur, min(prev[j+1]+1, cur[j]+1, prev[j]+cost))
-		}
-		prev = cur
-	}
-	return prev[len(t)]
+	return 1
 }
 
-// Edits returns one shortest list of edits, from the full table.
-func Edits(a, b string) []string {
-	s, t := []rune(a), []rune(b)
-	m, n := len(s), len(t)
-	d := make([][]int, m+1)
-	for i := range d {
-		d[i] = make([]int, n+1)
-		d[i][0] = i
-	}
-	for j := 0; j <= n; j++ {
-		d[0][j] = j
-	}
-	cost := func(i, j int) int {
-		if s[i-1] == t[j-1] {
-			return 0
-		}
-		return 1
-	}
-	for i := 1; i <= m; i++ {
-		for j := 1; j <= n; j++ {
-			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost(i, j))
-		}
-	}
-	var ops []string
-	for i, j := m, n; i > 0 || j > 0; {
+
+func edits(first, second string) (steps []string) {
+	a, b := []rune(first), []rune(second)
+	rows, i, j := table(a, b), len(a), len(b)
+	for i > 0 || j > 0 {
 		switch {
-		case i > 0 && j > 0 && d[i][j] == d[i-1][j-1]+cost(i, j):
-			if cost(i, j) == 0 {
-				ops = append(ops, string(s[i-1]))
-			} else {
-				ops = append(ops, fmt.Sprintf("%c->%c", s[i-1], t[j-1]))
-			}
+		case i > 0 && j > 0 && rows[i][j] == rows[i-1][j-1]+differ(a[i-1], b[j-1]):
 			i, j = i-1, j-1
-		case i > 0 && d[i][j] == d[i-1][j]+1:
-			ops = append(ops, "-"+string(s[i-1]))
+			if a[i] != b[j] {
+				steps = append(steps, fmt.Sprintf("%c becomes %c", a[i], b[j]))
+			}
+		case i > 0 && rows[i][j] == rows[i-1][j]+1:
 			i--
+			steps = append(steps, fmt.Sprintf("delete %c", a[i]))
 		default:
-			ops = append(ops, "+"+string(t[j-1]))
 			j--
+			steps = append(steps, fmt.Sprintf("insert %c", b[j]))
 		}
 	}
-	for l, r := 0, len(ops)-1; l < r; l, r = l+1, r-1 {
-		ops[l], ops[r] = ops[r], ops[l]
+	slices.Reverse(steps)
+	return steps
+}
+
+
+// distance is only the number, with one row of memory.
+func distance(a, b string) int {
+	letters := []rune(b)
+	row := make([]int, len(letters)+1)
+	for j := range row {
+		row[j] = j
 	}
-	return ops
+	for i, x := range []rune(a) {
+		slanted := row[0]
+		row[0] = i + 1
+		for j, y := range letters {
+			best := min(row[j+1]+1, row[j]+1, slanted+differ(x, y))
+			slanted, row[j+1] = row[j+1], best
+		}
+	}
+	return row[len(letters)]
+}
+
+
+func main() {
+	fmt.Println("karolin, kathrin:", hamming("karolin", "kathrin"))
+	for _, row := range table([]rune("kitten"), []rune("sitting")) {
+		fmt.Println(strings.Trim(fmt.Sprint(row), "[]"))
+	}
+	fmt.Println(strings.Join(edits("kitten", "sitting"), ", "))
+	for _, pair := range [][2]string{{"kitten", "itten"}, {"recieve", "receive"}, {"", "abc"}, {"same", "same"}} {
+		a, b := pair[0], pair[1]
+		if distance(a, b) != distance(b, a) || distance(a, b) != len(edits(a, b)) {
+			panic("they differ")
+		}
+		fmt.Printf("'%s' to '%s': %d\n", a, b, distance(a, b))
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+The Rust and Go versions first turn the text into a list of characters. Otherwise they would compare bytes, and an `é` would count as two edits.
+
+## In your standard library
+
+| | |
+| --- | --- |
+| Python | `difflib.get_close_matches("recieve", words)` suggests words. It uses a different measure of similarity, not the edit distance. `difflib.unified_diff` compares files. |
+| Rust, Go | Nothing. For Rust, there is the package `strsim`. |
+| Databases | PostgreSQL has `levenshtein(a, b)` in the extension `fuzzystrmatch`. |
+
+## Put it to work
+
+### Did you mean …?
+
+*Someone types a word that is not in the dictionary. Suggest similar ones, with at most two edits.*
+
+Measure the distance to each word. Two shortcuts save most of the work:
+
+- If the lengths differ by more than 2, the distance is more than 2.
+- If the smallest number in a row is more than 2, the end can only be worse. Stop.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+WORDS = "algorithm rhythm logarithm receive relieve recipe believe necessary accessory".split()
+
+
+def distance(a: str, b: str, limit: int) -> int | None:
+    """None as soon as it is clear that it will be more than limit."""
+    if abs(len(a) - len(b)) > limit:
+        return None
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, start=1):
+        slanted, row[0] = row[0], i
+        for j, y in enumerate(b, start=1):
+            slanted, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, slanted + (x != y))
+        if min(row) > limit:
+            return None  # from here on it only gets worse
+    return row[-1] if row[-1] <= limit else None
+
+
+def suggest(typed: str, limit: int = 2) -> list[str]:
+    close = [(distance(typed, word, limit), word) for word in WORDS]
+    return [word for edits, word in sorted(pair for pair in close if pair[0] is not None)]
+
+
+if __name__ == "__main__":
+    for typed in ("algorythm", "recieve", "neccesary", "banana"):
+        print(f"{typed}: did you mean {' or '.join(suggest(typed)) or '... no idea'}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+const WORDS: [&str; 9] = [
+    "algorithm",
+    "rhythm",
+    "logarithm",
+    "receive",
+    "relieve",
+    "recipe",
+    "believe",
+    "necessary",
+    "accessory",
+];
+
+/// None as soon as it is clear that it will be more than limit.
+fn distance(a: &str, b: &str, limit: usize) -> Option<usize> {
+    let b: Vec<char> = b.chars().collect();
+    if a.chars().count().abs_diff(b.len()) > limit {
+        return None;
+    }
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut slanted = std::mem::replace(&mut row[0], i + 1);
+        for (j, &y) in b.iter().enumerate() {
+            let best = (slanted + usize::from(x != y))
+                .min(row[j] + 1)
+                .min(row[j + 1] + 1);
+            slanted = std::mem::replace(&mut row[j + 1], best);
+        }
+        if *row.iter().min()? > limit {
+            return None; // from here on it only gets worse
+        }
+    }
+    row.pop().filter(|&edits| edits <= limit)
+}
+
+fn suggest(typed: &str, limit: usize) -> Vec<&'static str> {
+    let close = WORDS
+        .iter()
+        .filter_map(|word| Some((distance(typed, word, limit)?, *word)));
+    let mut close: Vec<_> = close.collect();
+    close.sort();
+    close.into_iter().map(|(_, word)| word).collect()
+}
+
+fn main() {
+    for typed in ["algorythm", "recieve", "neccesary", "banana"] {
+        let words = suggest(typed, 2).join(" or ");
+        let words = if words.is_empty() {
+            "... no idea"
+        } else {
+            &words
+        };
+        println!("{typed}: did you mean {words}");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+)
+
+var words = strings.Fields("algorithm rhythm logarithm receive relieve recipe believe necessary accessory")
+
+// distance says false as soon as it is clear that it will be more than limit.
+func distance(a, b string, limit int) (int, bool) {
+	from, to := []rune(a), []rune(b)
+	if max(len(from)-len(to), len(to)-len(from)) > limit {
+		return 0, false
+	}
+	row := make([]int, len(to)+1)
+	for j := range row {
+		row[j] = j
+	}
+	for i, x := range from {
+		slanted := row[0]
+		row[0] = i + 1
+		for j, y := range to {
+			replace := slanted
+			if x != y {
+				replace++
+			}
+			slanted, row[j+1] = row[j+1], min(row[j+1]+1, row[j]+1, replace)
+		}
+		if slices.Min(row) > limit {
+			return 0, false // from here on it only gets worse
+		}
+	}
+	return row[len(to)], row[len(to)] <= limit
+}
+
+func suggest(typed string, limit int) (close []string) {
+	edits := map[string]int{}
+	for _, word := range words {
+		if d, ok := distance(typed, word, limit); ok {
+			edits[word] = d
+			close = append(close, word)
+		}
+	}
+	slices.SortFunc(close, func(a, b string) int {
+		return cmp.Or(cmp.Compare(edits[a], edits[b]), cmp.Compare(a, b))
+	})
+	return close
 }
 
 func main() {
-	h, _ := Hamming("karolin", "kathrin")
-	fmt.Println("hamming:", h)
-	fmt.Println("hamming bits:", HammingBits(0b1011101, 0b1001001))
-	fmt.Println("levenshtein:", Levenshtein("kitten", "sitting"))
-	fmt.Println("edits:", strings.Join(Edits("kitten", "sitting"), " "))
-
-	typo := "recieve"
-	words := []string{"receive", "relieve", "deceive", "recipe"}
-	sort.Slice(words, func(i, j int) bool {
-		di, dj := Levenshtein(typo, words[i]), Levenshtein(typo, words[j])
-		return di < dj || (di == dj && words[i] < words[j])
-	})
-	var ranked []string
-	for _, w := range words {
-		ranked = append(ranked, fmt.Sprintf("%s=%d", w, Levenshtein(typo, w)))
+	for _, typed := range []string{"algorythm", "recieve", "neccesary", "banana"} {
+		found := cmp.Or(strings.Join(suggest(typed, 2), " or "), "... no idea")
+		fmt.Printf("%s: did you mean %s\n", typed, found)
 	}
-	fmt.Println("suggestions:", strings.Join(ranked, ", "))
 }
 ```
 
 </div>
 </div>
 
-All three print:
-
 ```text
-hamming: 3
-hamming bits: 2
-levenshtein: 3
-edits: k->s i t t e->i n +g
-suggestions: relieve=1, receive=2, recipe=2, deceive=3
+algorythm: did you mean algorithm
+recieve: did you mean relieve or believe or receive or recipe
+neccesary: did you mean necessary
+banana: did you mean ... no idea
 ```
 
-Look at the last line. The intended word, "receive", comes second: swapping two neighboring letters costs two replacements in plain edit distance, while "relieve" needs only one. Spell checkers use the Damerau-Levenshtein variant, which counts a swap of adjacent letters as one edit, for exactly this reason.
+Look at the second line. `receive` comes only third! `relieve` is closer, with one replaced letter, while swapping two letters counts as two edits. A person would never see it like that. **A distance is only as good as the errors that it knows.**
 
-### Mistakes that bite
+Real spelling correction therefore allows a fourth edit, *swap two neighbours* (exercise 3), and prefers common words to rare ones. And it does not compare with all 100,000 words. It walks through a [trie](/data-structures/trees/trie/), and carries one row of the table along each branch. Words that begin the same way share the work.
 
-- **Using Hamming on text that can shift.** One missing character and every later position mismatches. Hamming is for fixed-length codes, hashes and aligned data.
-- **Off-by-one between table and string indexes.** Row `i` of the table is about the first `i` characters, so it compares `s[i − 1]`, not `s[i]`. Most bugs in this algorithm are here.
-- **Comparing bytes instead of characters.** "café" is 4 characters but 5 bytes in UTF-8. Comparing byte strings makes one accented letter count as two edits. Convert to characters (or Unicode code points) first, as the Rust and Go versions do.
-- **Using the full table when you only need the number.** For two 100,000-character strings the full table has 10 billion cells. Two rows have 200,000.
-- **Assuming the edits are unique.** Several different edit lists can have the same minimal length. The walk back finds one of them, and which one depends on the tie-breaking order.
+### What has changed in this file?
+
+*Compare two versions of a program and show which lines were removed and which were added.*
+
+This is the same table, with **lines** in place of letters. Replacing is not allowed, only deleting and inserting. Then the smallest number of edits means: keep as many lines as possible.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+OLD = """def area(r):
+    pi = 3.14
+    return pi * r * r
+
+print(area(2))"""
+NEW = """import math
+
+def area(r):
+    return math.pi * r * r
+
+print(area(2))"""
+
+
+def diff(old: list[str], new: list[str]) -> list[str]:
+    """Only deleting and inserting whole lines, and as little of it as possible."""
+    n, m = len(old), len(new)
+    # same[i][j]: how many lines can be kept from old[i:] and new[j:]
+    same = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in reversed(range(n)):
+        for j in reversed(range(m)):
+            if old[i] == new[j]:
+                same[i][j] = same[i + 1][j + 1] + 1
+            else:
+                same[i][j] = max(same[i + 1][j], same[i][j + 1])
+    out, i, j = [], 0, 0
+    while i < n or j < m:
+        if i < n and j < m and old[i] == new[j]:
+            out.append("  " + old[i])
+            i, j = i + 1, j + 1
+        elif j == m or (i < n and same[i + 1][j] >= same[i][j + 1]):
+            out.append("- " + old[i])
+            i += 1
+        else:
+            out.append("+ " + new[j])
+            j += 1
+    return out
+
+
+if __name__ == "__main__":
+    for line in diff(OLD.splitlines(), NEW.splitlines()):
+        print("|" + line)
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+const OLD: &str = "\
+def area(r):
+    pi = 3.14
+    return pi * r * r
+
+print(area(2))";
+const NEW: &str = "\
+import math
+
+def area(r):
+    return math.pi * r * r
+
+print(area(2))";
+
+/// Only deleting and inserting whole lines, and as little of it as possible.
+fn diff(old: &[&str], new: &[&str]) -> Vec<String> {
+    let (n, m) = (old.len(), new.len());
+    // same[i][j]: how many lines can be kept from old[i..] and new[j..]
+    let mut same = vec![vec![0; m + 1]; n + 1];
+    for i in (0..n).rev() {
+        for j in (0..m).rev() {
+            same[i][j] = if old[i] == new[j] {
+                same[i + 1][j + 1] + 1
+            } else {
+                same[i + 1][j].max(same[i][j + 1])
+            };
+        }
+    }
+    let (mut out, mut i, mut j) = (Vec::new(), 0, 0);
+    while i < n || j < m {
+        if i < n && j < m && old[i] == new[j] {
+            out.push(format!("  {}", old[i]));
+            (i, j) = (i + 1, j + 1);
+        } else if j == m || (i < n && same[i + 1][j] >= same[i][j + 1]) {
+            out.push(format!("- {}", old[i]));
+            i += 1;
+        } else {
+            out.push(format!("+ {}", new[j]));
+            j += 1;
+        }
+    }
+    out
+}
+
+fn main() {
+    let (old, new): (Vec<_>, Vec<_>) = (OLD.lines().collect(), NEW.lines().collect());
+    for line in diff(&old, &new) {
+        println!("|{line}");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+const before = `def area(r):
+    pi = 3.14
+    return pi * r * r
+
+print(area(2))`
+const after = `import math
+
+def area(r):
+    return math.pi * r * r
+
+print(area(2))`
+
+// diff: only deleting and inserting whole lines, and as little of it as possible.
+func diff(old, new []string) (out []string) {
+	n, m := len(old), len(new)
+	// same[i][j]: how many lines can be kept from old[i:] and new[j:]
+	same := make([][]int, n+1)
+	for i := range same {
+		same[i] = make([]int, m+1)
+	}
+	for i := n - 1; i >= 0; i-- {
+		for j := m - 1; j >= 0; j-- {
+			if old[i] == new[j] {
+				same[i][j] = same[i+1][j+1] + 1
+			} else {
+				same[i][j] = max(same[i+1][j], same[i][j+1])
+			}
+		}
+	}
+	i, j := 0, 0
+	for i < n || j < m {
+		switch {
+		case i < n && j < m && old[i] == new[j]:
+			out = append(out, "  "+old[i])
+			i, j = i+1, j+1
+		case j == m || (i < n && same[i+1][j] >= same[i][j+1]):
+			out = append(out, "- "+old[i])
+			i++
+		default:
+			out = append(out, "+ "+new[j])
+			j++
+		}
+	}
+	return out
+}
+
+func main() {
+	for _, line := range diff(strings.Split(before, "\n"), strings.Split(after, "\n")) {
+		fmt.Println("|" + line)
+	}
+}
+```
+
+</div>
+</div>
+
+```text
+|+ import math
+|+ 
+|  def area(r):
+|-     pi = 3.14
+|-     return pi * r * r
+|+     return math.pi * r * r
+|  
+|  print(area(2))
+```
+
+You see this every day, in `git diff` and in code reviews. The program fills the table from the end to the start. Then the list can be read off from the front, and need not be turned round.
+
+Git uses a cleverer order (by Eugene Myers, 1986), which only looks at cells near the diagonal. If two files have 10,000 lines and three of them have changed, it is done almost at once. The question that it answers is the same.
 
 ## Where it is used
 
-- **Spell checking and fuzzy search.** Suggestions are dictionary words within a small edit distance of what was typed. Libraries usually avoid computing distance to every word, using tricks such as Peter Norvig's "generate all strings within 2 edits" approach, BK-trees, or Lucene's Levenshtein automata, which power fuzzy queries in Elasticsearch.
-- **Bioinformatics.** Comparing DNA and protein sequences uses the same table with weighted costs. The Needleman-Wunsch (1970) and Smith-Waterman (1981) algorithms are this dynamic program with scores for matches, mismatches and gaps.
-- **Diff tools.** `diff` and Git compare files line by line using a related measure with only inserts and deletes (the longest common subsequence), solved with Myers's algorithm, which is fast when the two files are similar.
-- **Error-correcting codes.** Hamming distance between valid codewords determines how many bit errors a code can detect and correct. ECC memory and QR codes are designed around it.
-- **Similarity hashing.** Perceptual image hashes and SimHash for near-duplicate documents produce bit strings that are compared by Hamming distance: a few differing bits means "nearly the same image" or "nearly the same page".
-- **Record linkage.** Matching "Jon Smyth" to "John Smith" across databases combines edit distance with other string-similarity measures.
+- **Spelling correction**, search boxes ("did you mean"), and input on phones.
+- **Version control**: `diff`, `git`, and merging.
+- **Biology.** Comparing genes is the same table, with other costs: some letters are replaced more easily than others. There, it is called Needleman-Wunsch.
+- **Speech recognition.** The quality is measured as the number of wrong words: an edit distance with words in place of letters.
+- **Duplicates in data**: names and addresses that are nearly the same.
+- **Hamming distance**: error correction in memory chips and in transmission, and comparing pictures by a fingerprint.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- **Hamming:** equal-length codes, hashes, bit vectors, or aligned sequences where nothing can be inserted.
-- **Edit distance:** human-typed text, typos, names, short sequences where characters can be missing or extra.
-- You need the actual edits or an alignment, not just a score.
+- Short texts with typing errors.
+- You need the changes themselves, and not only a number.
+- Sequences of anything: lines, words, notes, steps.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- Comparing one string against millions. Computing the table for each is too slow; use an index (BK-tree, Levenshtein automaton, n-gram index) to avoid most comparisons.
-- Long documents. `O(m · n)` on two 1 MB files is a trillion cells; use a diff algorithm built for similar inputs.
-- Meaning rather than spelling. "car" and "automobile" are far apart by any edit distance.
+- **Meaning.** `car` and `cat` are close, `car` and `automobile` are far apart. That needs [embeddings](/ai/neural-networks/embeddings/).
+- Sound. `Meyer` and `Meier` are better compared by how they are pronounced.
+- Words in another order. "John Smith" and "Smith, John" are far apart. Sort the words first.
+- Long, very different texts.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Quadratic time** for edit distance, with no general way around it.
-- **Every edit costs the same** by default. Real typos are not uniform: neighboring keys are more likely to be swapped, and in DNA some substitutions are more common. Weighted costs fix this but need data to choose the weights.
-- **Swapped letters cost 2** in plain Levenshtein, as the example shows.
-- **Not normalized.** A distance of 3 is huge between two 4-letter words and tiny between two 400-letter documents. Divide by length if you need a similarity score.
+- **Quadratic.** Twice the length means four times the work.
+- **All edits cost the same.** An `a` that became an `s`, its neighbour on the keyboard, counts as much as an `a` that became a `7`. You can give each pair its own cost.
+- **You cannot sort by it.** There is no index in an ordinary database that finds "all within distance 2".
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Adjacent swaps counted as one edit | Damerau-Levenshtein distance | Adds a fourth operation, transposition. |
-| Line-by-line file comparison | Longest common subsequence via Myers's diff | Fast when the inputs mostly agree. |
-| Fuzzy lookup in a large dictionary | BK-tree or Levenshtein automaton | Skip most words without computing their distance. |
-| Exact occurrences of a pattern in text | [KMP][kmp] or [Rabin-Karp][rabin-karp] | Linear time; edit distance is overkill. |
-| Similarity of long documents | Shingling with Jaccard similarity or MinHash | Scales to millions of documents. |
+| Same length, only wrong letters | Hamming distance | One pass. |
+| Long texts: how similar are they roughly? | Count common pieces of three letters | Needs no table, and works with an index. |
+| Exactly the same? | A hash | One number each. |
+| The same meaning | Embeddings | Compares meaning and not letters. |
+| Is this long passage in both? | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One pass per length. |
 
 ## Check yourself
 
 <details class="check">
-<summary>What is the Hamming distance between 1011101 and 1001001?</summary>
-<p>2. XOR gives 0010100, which has two 1 bits.</p>
+<summary>What is the edit distance between <code>sunday</code> and <code>saturday</code>?</summary>
+<p>3. Insert <code>a</code> and <code>t</code>, and replace <code>n</code> by <code>r</code>.</p>
 </details>
 
 <details class="check">
-<summary>What is the edit distance from "flaw" to "lawn", and what are the edits?</summary>
-<p>2: delete the f, then insert n at the end.</p>
+<summary>A cell has 4 above it, 3 to the left, and 3 diagonally. The letters are equal. What goes into it?</summary>
+<p>3. The options are 5, 4 and 3 + 0.</p>
 </details>
 
 <details class="check">
-<summary>Why does each cell of the table only need its three neighbors above, left and diagonal?</summary>
-<p>Every optimal edit sequence ends with a delete, an insert, or a keep/replace of the last characters. Each of those leaves a pair of shorter prefixes, and those three prefix pairs are exactly the cells above, to the left and diagonally above-left.</p>
+<summary>Is the distance from <code>a</code> to <code>b</code> always the same as from <code>b</code> to <code>a</code>?</summary>
+<p>Yes, since each edit can be undone: an insert by a delete, and a replacement by the opposite one.</p>
 </details>
 
 <details class="check">
-<summary>You only need to know whether two strings are within edit distance 1. How can you avoid the full table?</summary>
-<p>Only cells within 1 of the diagonal can hold values of 1 or less, so compute just those: about <code>3n</code> cells. Or compare the strings directly: skip the common prefix, then check whether the rest matches after skipping one character in either or both strings.</p>
+<summary>What is the largest distance that two words with 4 and 7 letters can have?</summary>
+<p>7. Replace four and insert three.</p>
 </details>
 
-[kmp]: <{{ '/algorithms/string-based/kmp/' | relative_url }}>
-[rabin-karp]: <{{ '/algorithms/string-based/rabin-karp/' | relative_url }}>
+<details class="check">
+<summary>Why can there be several lists of edits with the same length?</summary>
+<p>If two of the three neighbours give the same smallest value, both ways are equally good. From <code>ab</code> to <code>ba</code>, you can replace twice, or delete the <code>a</code> and insert it at the end.</p>
+</details>
+
+## Practice
+
+1. **Exactly one edit?** Say whether two words are exactly one edit apart, in one pass and without a table.
+2. **Keep as much as possible.** What is the longest sequence of letters that occurs in both words in this order, not necessarily side by side?
+3. **Swapped neighbours** should count as one edit.
+4. **A place with something similar.** Find the place in a long text where something is most like a given word.
+5. **Costs from the keyboard.** Replacing a letter by its neighbour on the keyboard costs only half.
+6. **A whole dictionary.** Find all words with a distance of at most 2, using a trie.
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Go to the first difference. Then the rest has to be equal: either both rests, or one of them shortened by one letter.</p>
+<p><strong>2.</strong> That is <code>same</code> from the diff program, with letters.</p>
+<p><strong>3.</strong> A fourth value for the smallest: if the last two letters are swapped, take the cell two up and two to the left, plus 1.</p>
+<p><strong>4.</strong> First row all zeros, and the smallest number in the last row. The table is <code>word × text</code>.</p>
+<p><strong>5.</strong> Replace <code>(x != y)</code> by a function <code>cost(x, y)</code>.</p>
+<p><strong>6.</strong> Walk down through the trie and compute the next row for each letter, from the row of the parent. If the smallest value in it is above 2, do not go deeper.</p>
+</details>
