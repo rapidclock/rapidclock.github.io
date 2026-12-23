@@ -310,6 +310,7 @@ def practice(seed: int | None = None) -> tuple:
     saved = torch.load(kept, map_location=DEVICE, weights_only=True) if kept and seed is None else {}
     models = {}
     for way in ("tools", "direct"):
+        torch.manual_seed(seed or 0)                        # first, so that both start from the same weights
         models[way] = TinyLLM(size).to(DEVICE)
         if way in saved:
             models[way].load_state_dict(saved[way])
@@ -318,7 +319,6 @@ def practice(seed: int | None = None) -> tuple:
         r = np.random.default_rng(seed or 0)
         lesson = (searches(seen, book, r, strangers[:100], cards=1) + sums(12_000, (1, 3), r, direct=way == "direct")
                   + old(blend([], talks[300:], 400)))
-        torch.manual_seed(seed or 0)
         tune(models[way], *rows_of(tok, lesson, size.context, r), 6000, 3e-3, every=2000, seed=seed or 0)
     if not saved and seed is None:
         torch.save({w: {k: v.half() for k, v in m.state_dict().items()} for w, m in models.items()},

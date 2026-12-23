@@ -322,8 +322,8 @@ def practice(seed: int | None = None) -> tuple[dict[str, TinyLLM], Tokenizer, li
     problems of one to four swaps.
 
     They are read from thinking.pt, which comes with these programs. If that file is missing they are trained here and
-    kept: 6,000 steps each, a few minutes on a graphics card, about ten on a processor. With a seed, they are trained
-    with that seed and not kept. Returns the models, the tokenizer and 600 test problems of one to six swaps.
+    kept, with seed 1: 6,000 steps each, a few minutes on a graphics card, about ten on a processor. With a seed, they
+    are trained with that seed and not kept. Returns the models, the tokenizer and 600 test problems of one to six swaps.
     """
     rng = np.random.default_rng(0)
     taught, tests = problems(40_000, (1, 4), rng, ("swaps",)), problems(600, (1, 6), rng, ("swaps",))
@@ -331,16 +331,16 @@ def practice(seed: int | None = None) -> tuple[dict[str, TinyLLM], Tokenizer, li
     size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=192)
     kept = next((Path(folder) / "thinking.pt" for folder in sys.path if (Path(folder) / "thinking.pt").is_file()), None)
     saved = torch.load(kept, map_location=DEVICE, weights_only=True) if kept and seed is None else {}
-    models = {}
+    models, use = {}, 1 if seed is None else seed
     for form in ("answer", "working", "dots"):
+        torch.manual_seed(use)                              # first, so that every form starts from the same weights
         models[form] = TinyLLM(size).to(DEVICE)
         if form in saved:
             models[form].load_state_dict(saved[form])
             continue
         print(f"training the practice model that writes its replies as {form!r}")
-        torch.manual_seed(seed or 0)
-        rows = as_rows(tok, lesson(taught, form, tok), size.context, np.random.default_rng(seed or 0))
-        tune(models[form], *rows, 6000, 3e-3, every=2000, seed=seed or 0)
+        rows = as_rows(tok, lesson(taught, form, tok), size.context, np.random.default_rng(use))
+        tune(models[form], *rows, 6000, 3e-3, every=2000, seed=use)
     if not saved and seed is None:                         # 16 bits a weight: Stage 9 found that this changes nothing
         torch.save({f: {k: v.half() for k, v in m.state_dict().items()} for f, m in models.items()},
                    Path(__file__).with_name("thinking.pt"))
@@ -363,7 +363,7 @@ def rehearse(seed: int | None = None) -> None:
     print("  ", faithful(models["working"], tok, [t for t in tests if 2 <= t["steps"] <= 4][:150]))
     print("5. learning from a judge alone, on problems of five swaps. Nobody shows it how, the judge only says right or wrong:")
     longer = problems(4000, (5, 5), np.random.default_rng(1), ("swaps",))
-    rewarded(models["working"], tok, longer, 40, group=32, rate=3e-4, every=20,
+    rewarded(models["working"], tok, longer, 80, group=32, rate=3e-4, every=20,
              check=lambda m: {"right with five and six swaps": list(score(m, tok, hard)["swaps"].values())})
     assert min(marks["working"][k] for k in (1, 2, 3, 4)) >= 90 > marks["answer"][4]
 
