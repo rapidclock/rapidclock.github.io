@@ -30,6 +30,9 @@ jobs:
       - name: Network simulator checks
         run: node scripts/check_net.mjs
 
+      - name: Rules and judges of the greedy workshops
+        run: node scripts/check_break_games.mjs
+
       - name: Practice network script
         run: bash -n assets/labs/netlab.sh && shellcheck -S warning assets/labs/netlab.sh
 

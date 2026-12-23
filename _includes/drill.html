@@ -1,0 +1,51 @@
+{%- comment -%}
+  A click exercise of a workshop. The texts are in _data/drills.yml:
+    {% include drill.html id="ice-why" %}
+  assets/js/drill.js makes the lines clickable, and gives an answer to every
+  choice. Without JavaScript, the lines are a list, and the answers are folded.
+  The kinds and the keys are described in docs/authoring.md.
+{%- endcomment -%}
+{%- assign d = site.data.drills[include.id] -%}
+{%- assign gap = '<span class="drill-gap">…</span>' -%}
+<div class="drill" data-kind="{{ d.kind }}" data-id="{{ include.id }}">
+{%- if d.text %}
+<div class="drill-text">{{ d.text | markdownify | replace: "[gap]", gap }}</div>
+{%- endif %}
+<p class="drill-ask">{{ d.ask | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
+{%- if d.kind == "order" %}
+<ul class="drill-lines">
+{%- for id in d.mixed %}{% assign line = d.lines | where: "id", id | first %}
+<li data-id="{{ id }}"{% if line.after %} data-after="{{ line.after | join: ' ' }}"{% endif %}{% if line.reply %} data-never{% endif %}>{{ line.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endfor %}
+</ul>
+<details class="check">
+<summary>The answer</summary>
+<ol class="drill-order">
+{%- for line in d.lines %}{% unless line.reply %}
+<li>{{ line.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endunless %}{% endfor %}
+</ol>
+<ul class="drill-replies">
+{%- for line in d.lines %}{% if line.reply %}
+<li data-for="{{ line.id }}"><span class="drill-quote">{{ line.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</span> {{ line.reply | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endif %}{% endfor %}
+</ul>
+<div class="drill-done">{{ d.done | markdownify }}</div>
+</details>
+{%- else %}
+<ol class="drill-lines">
+{%- for line in d.lines %}
+<li>{{ line.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endfor %}
+</ol>
+<details class="check">
+<summary>The answers</summary>
+<ol class="drill-replies">
+{%- for line in d.lines %}
+<li{% if line.right %} data-right{% endif %}>{{ line.reply | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endfor %}
+</ol>
+<div class="drill-done">{{ d.done | markdownify }}</div>
+</details>
+{%- endif %}
+</div>

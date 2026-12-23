@@ -1,0 +1,613 @@
+# Click exercises for the workshops. A page shows one with
+#   {% include drill.html id="ice-why" %}
+# and assets/js/drill.js makes it clickable. docs/authoring.md describes the
+# keys. In short:
+#   kind   pick    one line is right (right: true), the others are not
+#          flaw    the lines are an argument, and right: true marks the first
+#                  one that is not true
+#          order   the lines are an argument in a right order. `after` names the
+#                  lines that have to come before. A line with a `reply` does
+#                  not belong in it. `mixed` is the order on the page
+#   text   what stands above the lines. [gap] is filled with the right line
+#   ask    the question
+#   done   the last words, shown when it is solved
+
+# ---------------------------------------------------------------- #
+# Greedy: "Workshop: Does It Always Work?"                          #
+# ---------------------------------------------------------------- #
+
+ice-why:
+  kind: pick
+  text: |-
+    Somebody else has bought as many ice creams as they could. The cheapest one of all is not among them.
+
+    I say: "Give one of yours back, and take the cheapest one for it." That is one ice cream for one ice cream, so they still have as many as before. And they can still pay for it, because [gap].
+
+    What is left is the same problem again, with one ice cream less and a little less money. So we go on like this, until they have exactly what I have.
+  ask: Which words belong in the gap?
+  lines:
+    - text: 1 + 2 + 3 is only 6 euros
+      reply: >-
+        True, but only for these six ice creams. Tomorrow there are others, and then the sentence says nothing.
+        This is an **example**, and an example never fills the gap.
+    - text: I always buy the cheapest one that is left
+      reply: >-
+        True, but this is only your **rule**. Why does it help *them*? Go one step further: what do they give
+        back, and what did it cost?
+    - text: the one that they give back costs at least as much
+      right: true
+      reply: >-
+        Yes. And why does it cost at least as much? Because mine is the **cheapest of all**. That is the rule.
+        The gap is always the place where the rule has to help.
+    - text: my plan is the best one for 7 euros
+      reply: >-
+        That is what you want to show in the end. So you cannot use it on the way. This is the **wish**, and not
+        the reason.
+  done: |-
+    These four come back in every argument: the **reason**, an **example**, the **wish**, and **only the rule**. In the next two exercises, say which is which before you click.
+
+sign-why:
+  kind: pick
+  text: |-
+    "Ahead" means here: after the same number of lines, more words are written. After the first line, nobody is ahead of me, because no more words fit on it.
+
+    Now the next line. Somebody else begins it at the same word as I do, or at an earlier one. With this line, nobody gets ahead of me either, because [gap].
+
+    And so it goes on, line after line. So nobody needs fewer lines than I do.
+  ask: Which words belong in the gap?
+  lines:
+    - text: their line would have to hold all the words of mine, and at least one more
+      right: true
+      reply: >-
+        Yes. They begin at your word or before it. So to get ahead, they need everything that stands on your
+        line, and the next word as well. And this word did not fit, because you have filled your line **as far
+        as possible**. There is the rule again.
+    - text: they have left some space empty before
+      reply: >-
+        Perhaps they have. But somebody may also be exactly where you are, with no empty space at all. The
+        sentence has to be true for **everybody**, and this one is **true only sometimes**.
+    - text: I put as many words as possible on each line
+      reply: >-
+        This is only the **rule**, and it says something about *your* line. What about theirs? What would have
+        to stand on it, if they got further than you?
+    - text: my lines have 12, 10, 10 and 8 letters
+      reply: >-
+        An **example**. It is true for this sign, and for no other one.
+  done: |-
+    This is the whole picture of the race: whoever is not ahead of me begins no better than I do. And with **one** step, nobody gets further than I do.
+
+third-why:
+  kind: pick
+  text: |-
+    Put everything in a row, the most expensive thing first. How far to the left can a free thing stand?
+
+    For each free thing, two others are paid for, and they cost at least as much. So the first free thing is the third in the row, at best. The second free thing is the sixth, at best, because [gap].
+
+    My rule gets the third and the sixth for free. So nobody can save more than I do.
+  ask: Which words belong in the gap?
+  lines:
+    - text: my rule takes the sixth one
+      reply: >-
+        This is only the **rule**. It says what *you* get. A ceiling has to say what *nobody* can beat.
+    - text: otherwise somebody would save more than I do
+      reply: >-
+        Could they? That is exactly the question. This is the **wish**.
+    - text: 2 euros is the lowest price of all
+      reply: >-
+        An **example**. It is true in this shop today. With nine things, the sixth one is not the cheapest any
+        more.
+    - text: four paid things and the first free one stand before it
+      right: true
+      reply: >-
+        Yes. That makes five, so it is the sixth at best. And the third free thing would have eight before it.
+  done: |-
+    With a ceiling, you do not look at your own plan at all. You look for something that **nobody** can avoid: here, the two paid things for every free one. And then you see that you reach exactly that.
+
+shelves-order:
+  kind: order
+  ask: Click the sentence that comes next. Two of them do not belong here at all.
+  lines:
+    - id: theirs
+      text: Somebody has another plan. In it, the heaviest suitcase H does not stand together with the lightest one, L.
+    - id: names
+      text: So H stands with some X, and L stands with some Y.
+      after: [theirs]
+    - id: swap
+      text: I swap L and X. Now H stands with L, and X stands with Y.
+      after: [names]
+    - id: notice
+      text: Only these two shelves notice the swap. All the others stay as they are.
+      after: [swap]
+    - id: first
+      text: H + L is not more than H + X was, because L is the **lightest** of all.
+      after: [swap, notice]
+    - id: second
+      text: X + Y is not more than H + X was either, because H is the **heaviest** of all.
+      after: [swap, notice]
+    - id: so
+      text: So neither of the two shelves carries more now than the heavier one of them did before.
+      after: [first, second]
+    - id: repeat
+      text: I put the shelf with H and L aside. What is left is the same problem with two suitcases less.
+      after: [so]
+    - id: guess
+      text: X is heavier than Y.
+      reply: >-
+        Nobody knows that. It can be the other way round. And you do not need it for anything.
+    - id: example
+      text: 28 + 6 is 34, and no other partner for the 28 gives less.
+      reply: >-
+        An **example**. It is true for these six suitcases, and it says nothing about others.
+  mixed: [second, example, swap, theirs, repeat, guess, notice, names, so, first]
+  done: |-
+    Read it once more from the beginning. The rule stands in it twice, once as "the lightest" and once as "the heaviest". Leave out one of the two, and the argument falls down.
+
+cook-order:
+  kind: order
+  ask: Click the sentence that comes next. Two of them do not belong here at all.
+  lines:
+    - id: theirs
+      text: Somebody cooks in another order. Then somewhere, X is cooked directly before Y, although Y eats for longer.
+    - id: swap
+      text: I swap these two.
+      after: [theirs]
+    - id: notice
+      text: Nobody else notices it, because the two dishes together take the cook as long as before.
+      after: [swap]
+    - id: earlier
+      text: Y gets the food earlier now, so Y is also finished earlier.
+      after: [swap, notice]
+    - id: later
+      text: X gets the food later now, at the same moment at which Y got it before.
+      after: [swap, notice]
+    - id: shorter
+      text: But X eats for a **shorter** time than Y. So X is finished before Y was.
+      after: [later]
+    - id: so
+      text: So the last one of the two is not finished later than before.
+      after: [earlier, shorter]
+    - id: repeat
+      text: I go on like this, until nobody stands directly before somebody who eats for longer. That is my order.
+      after: [so]
+    - id: wrong
+      text: X is finished earlier than before.
+      reply: >-
+        No, X is served later, and so X is finished *later*. X is the one who loses something. So look at X
+        very closely: later than before, but not later than whom?
+    - id: more
+      text: Now the whole meal is over earlier than before.
+      reply: >-
+        Perhaps, but perhaps not. If somebody else is the last one, nothing has changed at all. "Not later" is
+        enough, and more than that you cannot promise.
+  mixed: [shorter, wrong, notice, repeat, theirs, earlier, more, so, swap, later]
+  done: |-
+    In almost every swap, exactly one is worse off. Look for this one first, and take good care of them. Here, it is X: later than before, but **not later than Y was**.
+
+stalls-flaw:
+  kind: flaw
+  text: |-
+    "The most expensive stall that is still allowed" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: Take any best plan in which the most expensive stall, M, is not rented out.
+      reply: >-
+        A good beginning. Every swap begins with somebody who does **not** have your choice.
+    - text: Put M into this plan.
+      reply: >-
+        You may do that. It is your swap. The question is only what happens then.
+    - text: Now its neighbour is in the way, so take the neighbour out.
+      right: true
+      reply: >-
+        Here it is. M has **two** neighbours, and both of them can be in the plan. Then both have to go, and M
+        has to be worth more than the two *together*. Nobody has promised that.
+    - text: M brings at least as much as the neighbour did, because M is the most expensive stall of all.
+      reply: >-
+        This is true, for *one* neighbour. But something has already gone wrong before this line.
+    - text: So the plan is allowed again, and it is not worse than before.
+      reply: >-
+        This is not true any more. But that is only the consequence. The mistake was made earlier.
+    - text: What is left is the same problem with fewer stalls.
+      reply: >-
+        There would be nothing wrong with this line, if the ones before it were right.
+  done: |-
+    **Somebody was forgotten.** This is the most common mistake of all. The question "who notices?" finds it, but you have to *count*.
+
+torch-flaw:
+  kind: flaw
+  text: |-
+    "The fastest one brings all the others over" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: As long as somebody is still waiting here, the torch has to come back.
+      reply: >-
+        True. Nobody goes without the torch.
+    - text: Somebody has to bring it, and it is best if this person is as fast as possible.
+      reply: >-
+        True. A slower one would only cost more time.
+    - text: Nobody is faster than the fastest one, F.
+      reply: >-
+        True. That is what "the fastest" means.
+    - text: So F has to go over with every group, to be there for the way back.
+      right: true
+      reply: >-
+        Here it is. This line quietly says that only somebody who has *just arrived* can bring the torch back.
+        But somebody else can be **waiting over there already**.
+    - text: So every other person goes over together with F, and that takes this person's own time.
+      reply: >-
+        If the line before were true, this one would be true as well. So the mistake is not here.
+    - text: So nobody can be quicker than with this rule.
+      reply: >-
+        That is what everybody would like to have. But the mistake was made before.
+  done: |-
+    **Something was assumed, and nobody has said it aloud.** Such mistakes are hard to see, because the wrong sentence is not even there. So stop at every "so" and at every "has to", and ask: *really? And if not?*
+
+meet-flaw:
+  kind: flaw
+  text: |-
+    "They meet at the average" is always right. Here is why:
+  ask: Which is the first line that is not true?
+  lines:
+    - text: The distances to the left of the average and those to the right of it are equally long. Here, 6 + 5 + 4 is as much as 3 + 12.
+      reply: >-
+        True. This is just what an average does.
+    - text: If they meet one step further to the left, everybody on the left saves a step, and everybody on the right walks one more.
+      reply: >-
+        True. One step for each **person**. Keep this in mind.
+    - text: The two sides are equal, so together they save as much as they lose.
+      right: true
+      reply: >-
+        Here it is. The two sides are equal in **steps**, but not in **people**. Three live on the left, and only
+        two on the right. One step to the left saves 3 and costs 2.
+    - text: So it does not help to move the meeting point.
+      reply: >-
+        No, this is not true. But it only follows from the line before it.
+    - text: So nobody can find a better place than the average.
+      reply: >-
+        No, this is not true. But look for the *first* wrong line.
+  done: |-
+    **The wrong thing was counted.** The average makes the *distances* equal, but one step more or less is a matter of *people*. The question that finds this mistake: what changes by one, and for how many?
+
+# ---------------------------------------------------------------- #
+# Greedy: "Workshop: The Whole Path"                                #
+# ---------------------------------------------------------------- #
+
+which-podcasts:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Greedy.** Always the longest one that still fits, because it fills the most."
+      reply: >-
+        The rule takes the 40, and then the 10. That makes 50 minutes. But 35 + 25 fills the whole hour. The
+        longest one leaves a gap that nothing fits into.
+    - text: "**Dynamic programming.** The text says \"as well as possible\"."
+      reply: >-
+        The name is right, but the reason is not. "As well as possible" also stands in problems where a simple
+        rule is enough. What is left, once you have decided about the first podcast?
+    - text: "**Dynamic programming.** After each yes or no, only two things matter: which one comes next, and how many minutes are left."
+      right: true
+      reply: >-
+        Yes. With 30 podcasts there are a billion selections, but only 30 × 61 different rests. That is the
+        reason, and nothing else.
+    - text: "**Neither.** You have to try all selections."
+      reply: >-
+        It looks like that. But very many selections leave the same rest, such as "from the fourth one on, 20
+        minutes". Why should you work that out again each time?
+  done: |-
+    It is the bag from [Knapsacks](/algorithms/dynamic-programming/knapsack/) in other clothes. The minutes are the weight, and at the same time the value.
+
+which-apples:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** There is a new decision every day."
+      reply: >-
+        There are decisions in every greedy problem, too. The question is whether *one choice is always safe*.
+        Take a plan in which another apple is eaten today, and swap the two. Does anybody notice?
+    - text: "**Greedy.** Always the apple that goes bad first. Every other one can wait at least as long."
+      right: true
+      reply: >-
+        Yes. Somebody eats another apple today, and yours later, or never. Swap the two. The other apple is
+        still good on that later day, because it lasts **at least as long**. So nothing is lost.
+    - text: "**Greedy.** Always the freshest apple, because it stays good for the longest time."
+      reply: >-
+        Then you should not eat it now. Two apples, one is good for today only, the other one also tomorrow.
+        With the fresh one first, the other one goes bad, and you have eaten one instead of two.
+    - text: "**Neither.** Nobody knows how many apples will come tomorrow."
+      reply: >-
+        You do not need to know it. Whatever comes tomorrow, today you eat one apple. Is there one that is
+        always the right one?
+  done: |-
+    There is even a small bonus: a rule that only looks at *today* also works if nobody tells you what comes tomorrow. A table cannot do that.
+
+which-chocolate:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** The note says how large the piece is, and the choices are the lines."
+      reply: >-
+        You get the right answer with it. But look into the table before you are proud of it. A piece of 1 × 2
+        needs 1, 1 × 3 needs 2, and 2 × 2 needs 3. What do you see?
+    - text: "**Greedy.** Always break it in the middle, because then both halves are small."
+      reply: >-
+        You get 23 breaks. Now try it from the edge, line after line. 23 again. If every rule is right, the
+        rule is not the point.
+    - text: "**Neither.** There are too many ways to break it."
+      reply: >-
+        The name is right, but the reason is not. With a table over the sizes, there would be only 24 fields.
+        Try two different ways with a small bar, and compare them.
+    - text: "**Neither.** Every break makes one piece more, whatever you do."
+      right: true
+      reply: >-
+        Yes. You begin with 1 piece, and you want 24, so it is always 23. There is **nothing to decide**.
+  done: |-
+    Two or three tiny examples show you this at once: all ways give the same number. That is why "play" is the first line on the recipe card.
+
+which-books:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Dynamic programming.** The note says which book was kept last, because only that decides what may follow."
+      right: true
+      reply: >-
+        Yes. Keep the 8, and the 4 and the 5 are lost. Whether that is good depends on what comes behind them.
+        So no choice is safe, but there are only as many notes as books.
+    - text: "**Greedy.** All books count the same, so there is only one thing that matters."
+      reply: >-
+        That is a good sign, but it is only a sign. Which rule would it be? "Keep the next one that is larger"
+        keeps 3, 8 and 9. But 3, 4, 5, 6 and 7 are possible.
+    - text: "**Dynamic programming.** You have to look at all ways to take books out."
+      reply: >-
+        The name is right, but the reason is not. With 40 books, there are a million million ways. A table is
+        only possible because very many of them leave the **same rest**. Which one?
+    - text: "**Neither.** You only have to sort the books."
+      reply: >-
+        Sorting would move them, and the text does not allow that. They keep their places.
+  done: |-
+    You know this problem already. It is the rising row from [Along a Line](/algorithms/dynamic-programming/along-a-line/): as few as possible out means as many as possible in. Here, 2 books go.
+
+which-baskets:
+  kind: pick
+  ask: Which one is it, and why?
+  lines:
+    - text: "**Greedy.** Walk until a third kind comes, and start again at this tree."
+      reply: >-
+        Nearly. But the better start may lie *before* this tree. With `A B C B`, you walk over A B, and then
+        over C B. But B C B would have been three trees.
+    - text: "**Dynamic programming.** The note says where I am, and which two kinds are in the baskets."
+      reply: >-
+        This would work. But what do you *decide* at a tree? You have to pick, and you have to walk on. The only
+        choice is the place where you begin.
+    - text: "**Neither.** You cannot know at which tree you should begin."
+      reply: >-
+        The name is right, but the reason is not. You could simply try every tree. What makes it possible to do
+        it in one go?
+    - text: "**Neither.** It is one piece of the road, and a longer piece never has fewer kinds."
+      right: true
+      reply: >-
+        Yes. So let the right end go on, and whenever there are three kinds inside, let the left end follow. That
+        is a [window](/algorithms/lists/sliding-window/). It finds the 6 trees `B B A B A A`.
+  done: |-
+    "Neither" is not a sad answer. Most of the time, it means that something **simpler** is enough.
+
+note-free:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: Which thing comes next.
+      reply: >-
+        **Too little.** After both beginnings, the next thing is the 2. But in the one plan it has to be paid,
+        and in the other one it is free. The same note, and two different rests.
+    - text: Which things were paid for, and which ones were free.
+      reply: >-
+        **Too much.** That is the whole story. Does it matter for the rest whether the *first* thing was free?
+        What was different when they came to the 2?
+    - text: Which thing comes next, and whether it is free.
+      right: true
+      reply: >-
+        **Just right.** For each thing, there are only two notes: free or not. This is where the two plans were
+        different.
+    - text: Which thing comes next, and how much was paid so far.
+      reply: >-
+        What was paid is over. Whether it was 1 euro or 100, the best way for the rest is the same. This number
+        does not go on the note. It belongs to the **number in the field**.
+  done: |-
+    `best(i, free)`: the least money for everything from thing `i` on. If `i` is not free, there is no choice: pay for it, and the next one is free. If it is free, there are two: take it for nothing, and then the next one is *not* free. Or pay for it all the same, and then the next one is.
+
+note-stars:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: Which ice creams are gone, and how much money is left.
+      reply: >-
+        Nothing is missing, but it is far **too much**. With 30 ice creams, there would be a billion notes. The
+        rest is full of holes: this one is gone, that one is not. What helps against holes?
+    - text: Which ice cream comes next, and how much money is left.
+      right: true
+      reply: >-
+        **Just right.** Go through the ice creams in a **fixed order**, and decide one after the other: with it,
+        or without it. Then everything before this place is decided, and everything after it is still there. No
+        holes.
+    - text: How much money is left.
+      reply: >-
+        **Too little.** Your colleague will ask: "And which ones are still there?" With this note, you could buy
+        the best ice cream twice.
+    - text: Which ice cream comes next, how much money is left, and how many stars I have so far.
+      reply: >-
+        The stars do not help anybody with the rest. Whether you have 3 or 30, the best rest is the same. They
+        belong to the **number in the field**.
+  done: |-
+    `best(i, money)`: the most stars with the ice creams from number `i` on. Without it: `best(i + 1, money)`. With it, if there is enough money: `stars[i] + best(i + 1, money - price[i])`. For the seven euros above, this gives 13 stars.
+
+note-torch:
+  kind: pick
+  ask: What does your colleague have to know to do the rest?
+  lines:
+    - text: How many people are still here.
+      right: true
+      reply: >-
+        **Just right.** In both plans, the *slowest* ones have gone, and the *fastest* ones are here again. So
+        the number is enough: "3" means the three fastest.
+    - text: Who is still here.
+      reply: >-
+        Nothing is missing, but it is a whole set. With 20 people, there would be a million notes. Look at the
+        two rests once more: 1, 2, 5 and 1, 2. Who is always among them?
+    - text: How many people are still here, and where the torch is.
+      reply: >-
+        After every round, the torch is back here. So this word would be the same on every note. What is always
+        the same, you can leave out.
+    - text: How many minutes are over.
+      reply: >-
+        The time that is over does not help anybody with the rest. It belongs to the **number in the field**.
+  done: |-
+    `best(n)`: the fewest minutes for the `n` fastest people. Either the fastest one takes the slowest one along and comes back, and then `best(n - 1)` is left. Or the two fastest help the two slowest to go together, and then `best(n - 2)` is left. The smaller one counts.
+
+machine-why:
+  kind: pick
+  text: |-
+    Somebody comes from the end, too, and stands on an even number. They could halve it, but they take 1 away. Now the number is odd, so they have to take 1 away once more. And after that, they halve.
+
+    I say: "Halve first, and then take 1 away." We both land on the same number, and I have saved a step, because [gap].
+
+    So with an even number, halving is always safe. And with an odd number, there is no choice at all.
+  ask: Which words belong in the gap?
+  lines:
+    - text: halving brings you down much faster than taking 1 away
+      reply: >-
+        This is a feeling, and not a reason. Remember it well. In the next exercise, the same feeling will be
+        wrong.
+    - text: taking 1 away twice before halving is the same as taking 1 away once after it
+      right: true
+      reply: >-
+        Yes. 22, 21, 20, 10 are three steps, and 22, 11, 10 are only two. It is the same for every even number.
+        (And whoever never halves at all goes the whole way in steps of 1. That is never better.)
+    - text: I always halve if I can
+      reply: >-
+        This is only your **rule**. Why does it cost the other one a step more?
+    - text: 22 needs only 7 presses
+      reply: >-
+        An **example**. It is true for the 22. What about all the other numbers?
+  done: |-
+    The table would have needed a field for every number up to 22. The rule goes straight through: 22, 11, 10, 5, 4, 2, 1, 0. For a number with a million digits, that is the difference between possible and impossible.
+
+machine-back:
+  kind: pick
+  ask: What do you do with this one?
+  lines:
+    - text: "**A rule.** If the number is too small, double it. If it is too large, take 3 away."
+      reply: >-
+        From 4 to 7, this is right. But from 5 to 8, it goes 5, 10, 7, 14, 11, 8. That is five presses, and 5, 2,
+        4, 8 needs only three.
+    - text: "**A table.** The note is the number on the display."
+      reply: >-
+        The note is fine. But in which order do you fill the table? For the 4, you need the 8 first. For the 8,
+        you need the 5. For the 5, you need the 2, and for the 2, you need the 4 again. That is a circle.
+    - text: "**Neither.** The numbers can become as large as they like."
+      reply: >-
+        The name is right, but the reason is not. Even if the machine stopped at 100, the table would not have an
+        order.
+    - text: "**Neither.** I can come back to a number, so there is no order in which I could fill a table."
+      right: true
+      reply: >-
+        Yes. What is left does not get *smaller*. So search in waves: everything that you reach with one press,
+        then with two, then with three. That is [breadth-first
+        search](/algorithms/graph/traversals-bfs-dfs/).
+  done: |-
+    Three machines that look almost the same, and three different answers. The story does not decide it, and neither do the words. Two questions do: is **one choice always safe**? And does what is left get **smaller**?
+
+# ---------------------------------------------------------------- #
+# Dynamic programming: "Finding the Subproblem"                     #
+# ---------------------------------------------------------------- #
+
+note-stairs:
+  kind: pick
+  text: |-
+    You go up a staircase, one step or two steps at a time, but **never two steps twice in a row**. In how many ways can you get to the top?
+
+    The note says: *on which step I stand.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** Whoever stands on the same step has the same stairs above."
+      reply: >-
+        The same stairs, yes. But also the same *moves*? One person has just come up with two steps at once, and
+        another one with a single step. What may each of them do now?
+    - text: "**Too little.** It also matters whether my last move was a double one."
+      right: true
+      reply: >-
+        Yes. After a double move, only a single step is allowed. After a single one, you may choose. The same
+        note, and two different futures. So the second thing goes on the note.
+    - text: "**Too much.** It is enough to know how many steps are still missing."
+      reply: >-
+        That is the same number, only counted from the other end. It says no more and no less.
+  done: |-
+    The rule of the game looks **one move back**, and so must the note. Which step you stood on three moves ago does not matter to anybody.
+
+note-petrol:
+  kind: pick
+  text: |-
+    You drive 600 km. Along the road there are petrol stations, each one with its own price, and your tank holds 50 litres. You want to pay as little as possible.
+
+    The note says: *which station comes next, how many litres are in the tank, and how much I have paid so far.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** With this note, nobody has to ask anything any more."
+      reply: >-
+        True, nothing is missing. But that is only half of the test. Now cross out one thing after the other, and
+        ask each time: does the best way for the rest change?
+    - text: "**Too little.** The prices are missing."
+      reply: >-
+        The prices stand in the problem, and they are the same for everybody. Only what depends on **what you
+        have done so far** belongs on the note.
+    - text: "**Too much.** What I have paid does not change the rest."
+      right: true
+      reply: >-
+        Yes. With 12 litres in front of the third station, the best way for the rest is always the same, whether
+        you have paid 20 euros or 80. With the money on the note, hardly any two ways would ever meet.
+  done: |-
+    What was paid so far feels important, and so it lands on the note again and again. It is the **answer**, and not the question.
+
+note-digits:
+  kind: pick
+  text: |-
+    How many numbers with five digits have the digit sum 20? You write the digits from left to right.
+
+    The note says: *how many digits are still to come, and how much is still missing from 20.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Too little.** It does not say which digits I have written."
+      reply: >-
+        Does anybody need them? One person has written 5 8, and another one 9 4. Both still need 7, with three
+        digits. Is there anything that only one of them can write now?
+    - text: "**Too much.** How much is missing would be enough."
+      reply: >-
+        Try it. 7 is still missing. With one digit to come, there is a single way. With two digits, there are
+        eight: 07, 16, 25, 34, 43, 52, 61 and 70. So the number of digits makes a difference.
+    - text: "**Just right.** After 5 8 and after 9 4, I can go on in exactly the same ways."
+      right: true
+      reply: >-
+        Yes. At most 6 × 21 = 126 notes, instead of 90,000 numbers. (There are 4,998 of them, by the way.)
+  done: |-
+    A number must not begin with 0. Does that need one more thing on the note? No. Whoever still has all five digits to come knows that this is the first one.
+
+note-knight:
+  kind: pick
+  text: |-
+    A knight should visit every square of a chessboard exactly once.
+
+    The note says: *on which square it stands.*
+  ask: Is it a good note?
+  lines:
+    - text: "**Just right.** From the same square, a knight always has the same moves."
+      reply: >-
+        It would, if it could go back to a square. But it must not. So some of these moves are closed. Which
+        ones?
+    - text: "**Too little.** But with the number of visited squares, it would be enough."
+      reply: >-
+        Too little is right. But does the number help? Two knights stand on the same square, and both have visited
+        20 squares, but not the same ones. Where may each of them go?
+    - text: "**Too little.** And there is no small note at all: it has to say *which* squares are done."
+      right: true
+      reply: >-
+        Yes. That can be nearly every selection out of 64 squares, and there are far more of them than anybody can
+        store.
+  done: |-
+    So this is **no** dynamic programming. When the note never gets small, try, and go back when you are stuck: [backtracking](/algorithms/techniques/backtracking/). To notice this early is worth as much as a good note.

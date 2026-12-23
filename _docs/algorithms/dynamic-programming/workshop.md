@@ -17,7 +17,7 @@ A spy writes A as 1, B as 2, and so on up to Z as 26. Then the numbers are writt
 
 Nobody tells you which family this belongs to. Reading a finished solution is easy, and it teaches little, because the finished solution does not show how somebody *came to it*.
 
-So on this page, you watch. Three problems from a blank page, with everything that goes wrong on the way. After that, there are six for you.
+So on this page, you watch. Three problems from a blank page, with everything that goes wrong on the way. After that, it is your turn: two problems for which half of the work is done, and then six with an empty page.
 
 ## Building the idea
 
@@ -1059,7 +1059,99 @@ You know the families now. If you do not see at once which one it is, go through
 
 ## Practice
 
-No labels this time. Use the method, all seven steps. For each one, write a judge. In the solutions, you find two of them, for numbers 1 and 6.
+**With half of the card.** Two problems to warm up. Somebody has begun the card, and you finish it. Then write the program.
+
+*The garden path.* A path is 2 metres wide and 7 metres long. You have slabs of 1 × 2 metres, which you may lay across or along, and square ones of 2 × 2 metres. In how many ways can you pave the path?
+
+<div class="recipe" markdown="1">
+
+| Recipe card | The garden path |
+| --- | --- |
+| Question | `ways(n)`: in how many ways can you pave a path of `n` metres |
+| Choices | what lies at the end: one slab across, two slabs along, or a square one |
+| Rule | **?** |
+| Stop | no path left: 1. One metre: 1 |
+| Order | short paths before long ones |
+| Answer | `ways(7)`, and that is **?** |
+
+</div>
+
+*The training plan.* On each of five days, you train hard, you train lightly, or you rest. Hard training brings 4, 8, 3, 9 and 7 points, and light training brings 3, 2, 4, 3 and 3. But you may only train hard on the first day, or if you have rested the day before. How many points can you get? (20)
+
+<div class="recipe" markdown="1">
+
+| Recipe card | The training plan |
+| --- | --- |
+| Question | `best(d, rested)`: the most points from day `d` on. `rested` says whether you may train hard |
+| Choices | **?** |
+| Rule | **?** |
+| Stop | **?** |
+| Order | **?** |
+| Answer | **?** |
+
+</div>
+
+<details class="check" markdown="1">
+<summary>The missing lines</summary>
+
+**The garden path.** One slab across leaves `n - 1` metres. Two slabs along leave `n - 2` metres, and so does a square one. Two different choices have the same rest, so it counts twice: `ways(n - 1) + 2 * ways(n - 2)`. That gives 1, 1, 3, 5, 11, 21, 43 and **85**.
+
+**The training plan.** The most points on day 1, 2 and so on do not help, because hard training on one day closes the next one.
+
+| Recipe card | The training plan |
+| --- | --- |
+| Choices | rest, train lightly, or train hard if `rested` is true |
+| Rule | the largest of `best(d + 1, True)`, `light[d] + best(d + 1, False)` and `hard[d] + best(d + 1, False)` |
+| Stop | after the last day: 0 |
+| Order | later days before earlier ones |
+| Answer | `best(0, True)`, because on the first day, you may train hard |
+
+The best plan is: rest, hard, rest, hard, lightly. That is 8 + 9 + 3 = 20.
+
+```python
+from functools import cache
+from itertools import product
+
+
+def ways(n: int) -> int:  # the garden path
+    row = [1, 1]
+    while len(row) <= n:
+        row.append(row[-1] + 2 * row[-2])
+    return row[n]
+
+
+def most_points(hard: list[int], light: list[int]) -> int:  # the training plan
+    @cache
+    def best(d: int, rested: bool) -> int:
+        if d == len(hard):
+            return 0
+        choices = [best(d + 1, True), light[d] + best(d + 1, False)]
+        if rested:
+            choices.append(hard[d] + best(d + 1, False))
+        return max(choices)
+
+    return best(0, True)
+
+
+def judge(hard: list[int], light: list[int]) -> int:  # every plan for all days
+    most = 0
+    for plan in product(("rest", "light", "hard"), repeat=len(hard)):
+        if all(day != "hard" or i == 0 or plan[i - 1] == "rest" for i, day in enumerate(plan)):
+            points = [{"rest": 0, "light": light[i], "hard": hard[i]}[day] for i, day in enumerate(plan)]
+            most = max(most, sum(points))
+    return most
+
+
+if __name__ == "__main__":
+    print([ways(n) for n in range(8)])  # [1, 1, 3, 5, 11, 21, 43, 85]
+    print(most_points([4, 8, 3, 9, 7], [3, 2, 4, 3, 3]))  # 20
+    small = [(list(row[:3]), list(row[3:])) for row in product((1, 2, 3), repeat=6)]
+    assert all(most_points(hard, light) == judge(hard, light) for hard, light in small)
+```
+
+</details>
+
+**With an empty page.** No labels, and no card. Use the method, all seven steps. For each one, write a judge. In the solutions, you find two of them, for numbers 1 and 6.
 
 1. **Two rows.** Ten players stand in two rows of five: `9 3 5 7 3` behind `5 8 1 4 5`. The number is how good a player is. Go from left to right and choose at most one from each pair. Two that you choose one after the other must not stand side by side in the same row. How good can the team be? (29)
 2. **Reads the same both ways.** How few letters do you have to delete from `character`? (4)

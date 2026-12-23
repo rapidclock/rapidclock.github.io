@@ -1130,6 +1130,12 @@ pre:hover .copy-btn,
   font-family: var(--font-sans) !important;
 }
 
+/* A list with long entries stays inside the panel on a phone. */
+.viz-field,
+.viz-field select {
+  max-width: 100%;
+}
+
 .viz-field input,
 .viz-field select,
 .viz-speed {
@@ -4101,4 +4107,176 @@ html[data-os] .os-tag {
   .case-term {
     height: 22rem;
   }
+}
+
+/* Click exercises of the workshops (_includes/drill.html, assets/js/drill.js).
+   Every line is a button, and its answer opens below it. */
+.drill {
+  margin: 1.2rem 0 1.8rem;
+  padding: 2px 18px 16px;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.drill.is-solved {
+  border-left-color: var(--v-done);
+}
+
+.prose .drill-ask {
+  margin: 0.9rem 0 0.5rem;
+  font-weight: 600;
+}
+
+.drill-badge {
+  margin-left: 10px;
+  color: var(--v-done);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.prose .drill-text > p:first-child {
+  margin-top: 0.9rem;
+}
+
+.drill-gap {
+  padding: 0 1.6em;
+  border-bottom: 2px dashed var(--accent);
+  color: var(--accent);
+}
+
+.drill-gap.is-filled {
+  padding: 0 2px;
+  border-bottom: 2px solid var(--v-done);
+  background: var(--v-done-soft);
+  color: inherit;
+}
+
+.drill.is-ready .drill-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: line;
+}
+
+.drill.is-ready .drill-lines > li {
+  margin: 0 0 7px;
+  counter-increment: line;
+}
+
+.drill-line {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 400 0.97rem/1.5 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.drill-line:hover {
+  border-color: var(--accent);
+}
+
+.drill[data-kind="pick"] .drill-line,
+.drill[data-kind="flaw"] .drill-line {
+  padding-left: 42px;
+}
+
+.drill[data-kind="pick"] .drill-line::before,
+.drill[data-kind="flaw"] .drill-line::before {
+  content: counter(line, upper-alpha);
+  position: absolute;
+  left: 14px;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.drill[data-kind="flaw"] .drill-line::before {
+  content: counter(line);
+}
+
+.is-right > .drill-line {
+  border-color: var(--v-done);
+  background: var(--v-done-soft);
+}
+
+.is-wrong > .drill-line {
+  border-style: dashed;
+  color: var(--ink-2);
+}
+
+.prose .drill-reply {
+  margin: 0;
+}
+
+.prose .drill-reply:not(:empty) {
+  margin: 5px 0 12px;
+  padding: 2px 0 2px 13px;
+  border-left: 3px solid var(--v-warn);
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.prose .is-right > .drill-reply {
+  border-left-color: var(--v-done);
+}
+
+.prose .is-early > .drill-reply {
+  border-left-color: var(--v-active);
+}
+
+.prose .drill-empty {
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-s);
+  color: var(--ink-3);
+}
+
+.prose .drill-built:empty {
+  display: none;
+}
+
+.prose .drill-built {
+  margin: 0 0 14px;
+  padding: 10px 16px 10px 2.4em;
+  border-radius: var(--radius-s);
+  background: var(--v-done-soft);
+}
+
+.prose .drill-built li {
+  margin: 3px 0;
+}
+
+.drill-end {
+  margin-top: 12px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+
+.prose .drill-end > p:first-child {
+  margin-top: 0.7rem;
+}
+
+.drill-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 500 0.88rem var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.prose .drill-score {
+  color: var(--ink-3);
+  font-size: 0.9rem;
 }

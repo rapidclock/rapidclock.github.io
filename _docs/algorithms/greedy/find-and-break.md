@@ -131,7 +131,7 @@ For the euro coins, from 1 to 200 cents, checking up to 300 *cents* is enough: a
 | Attack | gigantic, in the middle, equal, just does not fit, backwards |
 | Hunt | all examples, the smallest first, against a judge that tries everything |
 | Trap | make a bad thing look good to the rule, and a good one look bad |
-| Broken | the rule is dead. Try the next one. If none is left: dynamic programming |
+| Broken | the rule is dead. Try the next one. If none is left: a table. Keep the example, it [shows you the table](/algorithms/greedy/the-whole-path/) |
 | Survived | now you have to [prove](/algorithms/greedy/proving/) it |
 
 </div>

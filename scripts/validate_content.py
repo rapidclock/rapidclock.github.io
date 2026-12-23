@@ -5,6 +5,8 @@ Checks that run on every page:
   * every page in _data/navigation.yml exists, and every page is in the nav
   * `prereqs:` and `next:` front matter point at real pages
   * every `{% include viz.html type="x" %}` has assets/js/viz/x.js
+  * every `{% include drill.html id="x" %}` is a complete click exercise in
+    _data/drills.yml, and every exercise there is on a page
 
 Checks for topic pages (Data Structures and Algorithms leaf pages that have
 `level:` in front matter, which marks them as written to the current template):
@@ -314,6 +316,23 @@ def load_papers() -> dict[str, dict[str, object]]:
     return papers
 
 
+def load_drills() -> dict[str, dict[str, object]]:
+    """The click exercises: their keys, and those of every line (texts only as far as they fit on one line)."""
+    drills: dict[str, dict[str, object]] = {}
+    lines: list[dict[str, object]] = []
+    for raw in (ROOT / "_data" / "drills.yml").read_text().splitlines():
+        if top := re.match(r"^([a-z0-9-]+):\s*$", raw):
+            lines = []
+            drills[top.group(1)] = {"lines": lines}
+        elif kv := re.match(r"^  ([a-z]+):\s*(\S.*)$", raw):
+            drills[next(reversed(drills))][kv.group(1)] = yaml_value(kv.group(2))
+        elif item := re.match(r"^    - ([a-z]+):\s*(.*)$", raw):
+            lines.append({item.group(1): yaml_value(item.group(2))})
+        elif kv := re.match(r"^      ([a-z]+):\s*(.*)$", raw):
+            lines[-1][kv.group(1)] = yaml_value(kv.group(2))
+    return drills
+
+
 def load_glossary(path: Path) -> list[dict[str, object]]:
     entries: list[dict[str, object]] = []
     for line in path.read_text().splitlines():
@@ -441,6 +460,42 @@ def check_papers(pages, errors: list[str]) -> None:
             errors.append(f"_data/papers.yml: '{pid}' has no notes for: {', '.join(missing)}")
         if p.get("tier") and p["tier"] != "landmark":
             errors.append(f"_data/papers.yml: '{pid}' has tier '{p['tier']}' (the only tier is landmark)")
+
+
+def check_drills(pages, errors: list[str]) -> None:
+    drills = load_drills()
+    used: set[str] = set()
+    for path, text, _ in pages.values():
+        for did in re.findall(r'\{%\s*include\s+drill\.html\s+id="([^"]+)"', text):
+            used.add(did)
+            if did not in drills:
+                errors.append(f"{path.relative_to(ROOT)}: exercise '{did}' is not in _data/drills.yml")
+    for did, d in drills.items():
+        where = f"_data/drills.yml: '{did}'"
+        lines = d["lines"]
+        if did not in used:
+            errors.append(f"{where} is not on any page")
+        missing = [key for key in ("ask", "done") if not d.get(key)]
+        if missing or not all(line.get("text") for line in lines):
+            errors.append(f"{where} needs {', '.join(missing) or 'a text for every line'}")
+        if d.get("kind") in ("pick", "flaw"):
+            if sum("right" in line for line in lines) != 1:
+                errors.append(f"{where}: exactly one line is marked with right: true")
+            if not all(line.get("reply") for line in lines):
+                errors.append(f"{where}: every line needs a reply, the wrong ones most of all")
+        elif d.get("kind") == "order":
+            ids = [line.get("id") for line in lines]
+            if sorted(map(str, d.get("mixed", []))) != sorted(map(str, ids)) or d.get("mixed") == ids:
+                errors.append(f"{where}: mixed needs the id of every line once, in another order")
+            said: set[object] = set()
+            for line in lines:
+                if line.get("reply"):
+                    continue  # it does not belong in the argument
+                if not set(line.get("after", [])) <= said:
+                    errors.append(f"{where}: line '{line.get('id')}' stands before a line that it builds on (after)")
+                said.add(line.get("id"))
+        else:
+            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order)")
 
 
 def bold_phrases(text: str) -> set[str]:
@@ -633,6 +688,7 @@ def main() -> int:
         check_build_by_hand(rel, text, body, errors, closing=("Check it",))
 
     check_papers(pages, errors)
+    check_drills(pages, errors)
     check_glossaries(pages, errors, warnings)
     check_tracks(pages, errors, warnings)
 

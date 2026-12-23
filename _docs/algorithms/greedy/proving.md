@@ -1,13 +1,13 @@
 ---
-title: Proving a Rule
+title: Why a Rule Always Works
 kind: technique
-description: You need no mathematics for this. Somebody brings their best plan, and you turn it into yours, step by step, without making it worse. There are three such arguments, and each of them fits into three sentences.
+description: You need no mathematics for this. Somebody brings their best plan, and you turn it into yours, step by step, without making it worse. There are only a few such arguments. Each of them fits into three sentences, and a handful of questions leads you to them.
 level: Intermediate
 time: 50 min
 prereqs:
   - /algorithms/greedy/find-and-break/
 next:
-  - /algorithms/greedy/intervals-and-reach/
+  - /algorithms/greedy/does-it-always-work/
 ---
 
 ## The problem
@@ -16,7 +16,9 @@ On the last page, two rules survived the hunt: "ends first" and "fewest conflict
 
 So what makes them different? Not the number of tests. It is a **reason**, and it has to hold for every day that there can ever be.
 
-Many people skip this part because the word "proof" sounds like formulas. It is nothing like that. It is an argument with a stubborn person who says: "I have a better plan than you." You do not know their plan. You have to convince them all the same.
+In books, such a reason is called a *proof*, and many people skip this part because the word sounds like formulas. It is nothing like that. It is an argument with a stubborn person who says: "I have a better plan than you." You do not know their plan. You have to convince them all the same.
+
+People who are good at this seem to *feel* whether a rule is right, and we call that intuition. But it is the same argument. They have only made it so often that it has become fast. So you can train it.
 
 ## Building the idea
 
@@ -105,13 +107,41 @@ The second one is even true for every day. When you open a third room, the other
 
 ### Step 8: Which one?
 
+Before all three, ask a question that is so simple that most people forget it: **is there a choice at all?** Sometimes, only one thing is possible. Then everybody has to do it, you too, and there is nothing to compare. This is called **forced**.
+
 | Argument | It fits if | You show |
 | --- | --- | --- |
+| **Forced** | there is only one way to go on | everybody has to do the same |
 | **The swap** | the solution is a selection, or an order | one more piece of mine makes your plan no worse |
 | **Always ahead** | something grows from step to step, such as distance or time | after the same number of steps, nobody is further |
 | **The ceiling** | there is a natural limit: the busiest moment, the total divided by the size | nobody can beat the limit, and I reach it |
 
-### Step 9: Seen from another side
+### Step 9: The questions that write it for you
+
+To read an argument is easy. To stand in front of an empty page is not. So do not look for beautiful sentences. Ask questions, and write down the answers. The answers *are* the argument.
+
+Take the biscuits from [Greedy from Zero](/algorithms/greedy/from-zero/). Each child wants a biscuit of at least some size, and as many children as possible should be happy. **The rule:** always give a child the *smallest* biscuit that is enough. Let us call one of the children Mia, and the smallest biscuit that is enough for Mia B. Now somebody comes with another plan.
+
+| The question | The answer |
+| --- | --- |
+| Is there a choice at all? | Yes. A larger biscuit would be enough for Mia, too |
+| Where is my choice in their plan? | Mia has another biscuit, X, or none at all. And B is with another child, or still in the box |
+| I give B to Mia, and X goes where B was. Who notices? | Mia, and the child who had B. Nobody else |
+| Is anybody worse off? | Not Mia, because B is enough. The other child now has X instead of B. But X was enough for Mia, and B is the **smallest one** that is enough. So X is not smaller than B, and this child is still happy |
+| And if there was no X? | Then Mia is happy now, and the other child is not. One for one |
+
+Now cover the left side, and read only the right one from top to bottom. It is complete. You have not needed a clever idea, only five questions.
+
+(By the way: is there anything in it about *which* child comes first? No. So the order of the children does not matter here at all. A good argument often tells you more than you have asked for.)
+
+For the other two pictures, the questions are these:
+
+- **Always ahead.** What does "ahead" mean here: further, earlier, more left over? Can anybody be ahead after the first step? If somebody is *not* ahead, can one single step change that?
+- **The ceiling.** What can nobody avoid, whatever they do? Do I reach exactly that?
+
+The next page is a [workshop](/algorithms/greedy/does-it-always-work/) for these questions. It begins very gently: at first, only one sentence is missing.
+
+### Step 10: Seen from another side
 
 **A bet.** "I bet that nobody beats me. Bring me the best plan in the world. I will change it, one piece at a time, and after each change you may check that you have lost nothing. In the end you are holding my plan in your hands." If you can win this bet against *everybody*, your rule is right. If there is one single person against whom you get stuck, look at their plan closely. It is probably the counterexample.
 
@@ -122,7 +152,8 @@ The second one is even true for every day. When you open a third room, the other
 | Recipe card | Is my rule right? |
 | --- | --- |
 | Compare with | any best plan, not only with one that you know |
-| Swap | put mine in. Still allowed, because … Not worse, because … |
+| Forced? | is there a choice at all? If not, you are done |
+| Swap | where is my choice in their plan? I put it in. Who notices? Still allowed, because … Not worse, because … |
 | Or ahead | after the same number of steps, nobody is further, because … |
 | Or ceiling | nobody can beat this limit, because … And I reach it |
 | Check | one "because" has to be the rule itself |
@@ -636,6 +667,7 @@ fewest stops anybody can do: 2 or more
 
 Which argument should you try first?
 
+- **There is only one way to go on:** it is forced, and you are done.
 - **The rule sorts things by something:** swap two *neighbours* in a plan that is in another order. The page [The Right Order](/algorithms/greedy/the-right-order/) is all about that.
 - **The rule chooses some of the things:** swap the first one that is different.
 - **The rule always goes "as far as possible" or "as late as possible":** always ahead.
@@ -673,6 +705,8 @@ If all three fail at the same place, stop proving, and build a counterexample th
 ## Practice
 
 Write down the argument in words first. Then write the program, and let it check your argument.
+
+If the page stays empty, do the [workshop](/algorithms/greedy/does-it-always-work/) first, and then come back. It leads you there in small steps.
 
 1. **At the doctor's.** Four patients need 5, 1, 4 and 2 minutes. In which order is the *sum* of all waiting times the smallest, if you count until each one is finished? Show it by swapping two neighbours. (1 2 4 5, with 23)
 2. **Skis.** Three people are 170, 182 and 165 cm tall, and there are skis of 168, 180 and 175 cm. Give everybody a pair, so that the sum of all differences is as small as possible. (10)
