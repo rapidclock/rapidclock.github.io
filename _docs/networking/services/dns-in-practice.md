@@ -423,7 +423,6 @@ s.sendto(question(7, "example.com", "A"), ("1.1.1.1", 53))
 print(read(s.recv(1232)))
 ```
 
-
 ## When it breaks
 
 | What you see | Likely cause | How to check |

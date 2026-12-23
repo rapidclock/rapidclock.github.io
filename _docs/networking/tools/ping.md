@@ -25,7 +25,9 @@ It does not prove that the website works. The web server program could have cras
 Everything on this page runs in [the lab](/networking/foundations/the-lab/), the small practice network used by the whole track. `laptop` is in an office. `web.harbor.example` is a server in a data centre, three routers away.
 
 {% capture out %}
-laptop# ping -4 -c 4 web.harbor.example
+
+```text
+laptop$ ping -4 -c 4 web.harbor.example
 PING web.harbor.example ([[192.0.2.80]]) [[56(84) bytes]] of data.
 64 bytes from [[web.harbor.example]] (192.0.2.80): [[icmp_seq=1]] [[ttl=61]] [[time=32.3 ms]]
 64 bytes from web.harbor.example (192.0.2.80): icmp_seq=2 ttl=61 time=23.8 ms
@@ -35,6 +37,8 @@ PING web.harbor.example ([[192.0.2.80]]) [[56(84) bytes]] of data.
 --- web.harbor.example ping statistics ---
 4 packets transmitted, 4 received, [[0% packet loss]], time 3007ms
 rtt [[min/avg/max/mdev]] = 23.805/26.441/32.283/3.417 ms
+```
+
 {% endcapture %}
 {% capture notes %}
 
@@ -84,21 +88,21 @@ The first one that fails is where to look. If the router answers and nothing bey
 **The name is unknown.** No packet was sent at all. This is a [DNS](/networking/services/dns/) problem or a typing mistake.
 
 ```text
-laptop# ping -c 1 nosuch.harbor.example
+laptop$ ping -c 1 nosuch.harbor.example
 ping: nosuch.harbor.example: Name or service not known
 ```
 
 **Your own machine has no route.** Again nothing was sent. The machine has no address yet, or no default gateway. This is `phone`, which has just been plugged in:
 
 ```text
-phone# ping -c 1 192.0.2.80
+phone$ ping -c 1 192.0.2.80
 ping: connect: Network is unreachable
 ```
 
 **Your own machine cannot find the neighbour.** Look at who is speaking. The `From` address is the laptop itself:
 
 ```text
-laptop# ping -c 3 192.168.10.99
+laptop$ ping -c 3 192.168.10.99
 PING 192.168.10.99 (192.168.10.99) 56(84) bytes of data.
 From 192.168.10.20 icmp_seq=1 Destination Host Unreachable
 ```
@@ -108,7 +112,7 @@ From 192.168.10.20 icmp_seq=1 Destination Host Unreachable
 **A router cannot find it.** The message is the same but the speaker is different:
 
 ```text
-laptop# ping -c 2 192.168.20.9
+laptop$ ping -c 2 192.168.20.9
 PING 192.168.20.9 (192.168.20.9) 56(84) bytes of data.
 From 192.168.10.1 icmp_seq=1 Destination Host Unreachable
 ```
@@ -118,7 +122,7 @@ Now it is the router, 192.168.10.1, reporting. Everything up to the router works
 **Silence.** Nothing comes back at all, and after a while you see this:
 
 ```text
-laptop# ping -c 3 -W 1 192.0.2.80
+laptop$ ping -c 3 -W 1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 
 --- 192.0.2.80 ping statistics ---
@@ -132,7 +136,7 @@ Silence is the least informative answer. A firewall may be dropping the packets,
 Suppose one packet in twelve is being lost. That is a serious fault: downloads crawl and calls break up. Yet with `-c 4` you would see four clean replies about 7 times in 10. You need more probes, sent faster, and only the summary:
 
 ```text
-laptop# ping -q -c 60 -i 0.1 192.0.2.80
+laptop$ ping -q -c 60 -i 0.1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 
 --- 192.0.2.80 ping statistics ---
@@ -171,7 +175,7 @@ So send a full-size packet and forbid routers from splitting it:
 <div class="tab-panel" data-lang="linux" markdown="1">
 
 ```text
-laptop# ping -c 1 -M do -s 1472 192.0.2.80
+laptop$ ping -c 1 -M do -s 1472 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 1472(1500) bytes of data.
 1480 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=26.6 ms
 ```
@@ -191,7 +195,7 @@ On macOS, `-D` is the "don't fragment" switch. There is no `-M`.
 1472 is not a magic number. An ordinary Ethernet link carries packets of up to 1500 bytes. The IP header takes 20 and the ICMP header 8, which leaves 1472 for data. One byte more and your own machine refuses:
 
 ```text
-laptop# ping -c 1 -M do -s 1473 192.0.2.80
+laptop$ ping -c 1 -M do -s 1473 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 1473(1501) bytes of data.
 ping: local error: message too long, mtu=1500
 ```

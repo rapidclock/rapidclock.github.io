@@ -7,10 +7,10 @@
 <div class="tool-strip" data-tool="{{ page.tool }}">
 <p class="tool-question"><span>It answers</span> {{ t.question }}</p>
 <dl class="tool-facts">
-<div><dt>Works at</dt><dd>{{ t.layer }}</dd></div>
-<div><dt>Needs root</dt><dd>{{ t.root }}</dd></div>
-<div class="os-linux"><dt>On Linux</dt><dd>{{ t.get.linux }}</dd></div>
-<div class="os-macos"><dt>On macOS and BSD</dt><dd>{{ t.get.macos }}</dd></div>
+<div><dt>Works at</dt><dd>{{ t.layer | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div><dt>Needs root</dt><dd>{{ t.root | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div class="os-linux"><dt>On Linux</dt><dd>{{ t.get.linux | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
+<div class="os-macos"><dt>On macOS and BSD</dt><dd>{{ t.get.macos | markdownify | remove: "<p>" | remove: "</p>" | strip }}</dd></div>
 </dl>
 </div>
 <div class="tool-switches" hidden>

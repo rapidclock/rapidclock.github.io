@@ -469,7 +469,7 @@ case $cmd in
           [ ! -e $RUN/fault ] || die "something is already broken. Find it, then: fix"
           if [ $# = 0 ]; then
             # shellcheck disable=SC2086
-            fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop. When you know: reveal"
+            fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
   *)      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
