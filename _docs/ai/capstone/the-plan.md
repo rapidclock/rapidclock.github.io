@@ -49,7 +49,21 @@ Every training run is three numbers. **Weights**: how much the model can hold. *
 
 The last column is the one to read. A model learns from text, and a model with many weights and little text has nothing to fill them with. The best-known measurement of the balance is the [Chinchilla](/ai/llms/advanced-pre-training/) study, which found about **20 tokens of text per weight** for large models on web text. Those models are thousands of times the size of ours, so take the 20 as a signpost. It still says something: in three hours the `l` model would see 4 tokens per weight and stay half empty, and the `xs` model would see 162 and be full long before the end.
 
-The capstone uses `m`. TODO-REAL (three sizes trained for the same hour on the stories: their held-out loss and a sample of each.)
+The capstone uses `m`. We checked the choice with one hour of one processor core for each of three sizes, on the stories of Stage 1, with the loop of Stage 4:
+
+| Size | Weights | Steps in the hour | Tokens seen | Tokens for each weight | Held-out loss |
+| --- | --- | --- | --- | --- | --- |
+| xs | 1,250,432 | 3,285 | 26.9 million | 21.5 | 2.048 |
+| s | 3,221,952 | 1,845 | 15.1 million | 4.7 | 2.011 |
+| m | 5,364,992 | 1,313 | 10.8 million | 2.0 | 2.053 |
+
+Three models, a factor of four in size, and they end within 0.04 of each other. The small one made up in steps what it lacked in weights. Each is a single run, so do not read a winner into the second decimal.
+
+What the table does say: **for a fixed hour the size hardly mattered, and the hour mattered a great deal.** The same `m` with three cores for 69 minutes, which is about three times the work, ends at 1.71 in Stage 4. We chose `m` because it still had the most room left when the hour was over: it had seen 2 tokens for each weight where `xs` had seen 21. We did not give `xs` and `s` the longer run, so we cannot tell you what they would have reached.
+
+After their hour all three write stories of the same kind. This is `m`:
+
+> Once upon a time, in a small town, there was a boy named Tim. Tim had a toy car that he liked to play with. One day, Tim wanted to play with his toy car. He put the car on his car and ran to the park.
 
 ### Step 2: Where the weights sit
 
@@ -142,7 +156,7 @@ Left out on purpose: [mixture of experts](/ai/frontier/mixture-of-experts/), whi
 
 - **Python 3.10 or later**, and two packages: `pip install torch numpy`. Stage 8 also needs `pillow`.
 - **The ten programs in one folder.** Each stage page has its file, and later files import earlier ones.
-- **Memory:** 4 GB free for the `m` model. **Disk:** TODO-REAL.
+- **Memory:** 4 GB free for the `m` model. **Disk:** about 1 GB for the stories and everything made from them. Stage 8 adds 2.6 GB for the photos, their stored vectors and the vision network.
 - **Time:** the rehearsals of all stages together take about five minutes. The real run is one long evening, most of it Stage 4, and it can be stopped and continued at any time.
 
 `model.py` uses an NVIDIA graphics card if PyTorch finds one, then an Apple chip, then the processor. **We could only test the processor.** On the other two the programs should run and be faster. Measure with `budget.py` before you believe that, and tell `train.py` nothing about `--half` until you have.

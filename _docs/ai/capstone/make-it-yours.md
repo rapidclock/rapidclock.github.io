@@ -91,7 +91,15 @@ There are three ways to deal with it, and the choice is made here, before the fi
 | Add tokens for the new words | new rows in the embedding table, which start as random numbers | a few hundred important words |
 | Make a new tokenizer | everything after Stage 2. The token numbers change their meaning, so no trained weight is of any use | a subject that looks nothing like the corpus, such as code |
 
-We keep it. TODO-REAL (letters for each token on the real subject with the tokenizer of 4,096 tokens, and how many conversations fit a row of 256.)
+We keep it.
+
+The real run of Step 10 meets the same cost at full size. Its subject is 3,895 recipes written by people, and its tokenizer has 4,096 tokens. That tokenizer gets 3.98 letters into a token on stories and 3.02 on recipes. "Simmer the cinnamon and paprika." comes out as fifteen tokens for five words, where `␣` marks a space:
+
+```text
+␣S im mer ␣the ␣c in nam on ␣and ␣p ap ri k a .
+```
+
+There the row is the harder limit. Of the 3,825 recipes that have a title and steps, 1,186 are longer than a row of 256 tokens and were left out. That is nearly a third of the subject, and it is the long recipes. The model will never see one.
 
 ### Step 3: Four tests, before any training
 

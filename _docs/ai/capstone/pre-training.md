@@ -79,13 +79,49 @@ One step of training is what it was in [Model Pre-training](/ai/llms/model-pre-t
 | 16-bit arithmetic | most of the forward pass in half the bits (`--half`) | on our processor: 5,574 tokens a second without, 8,844 with |
 | Save points | everything needed to continue, every 250 steps | Step 6 |
 
-The honest note on this table: in the rehearsal, taking away the warm-up or the clipping changed nothing that we could measure, and decaying the norms too moved the final loss from 0.542 to 0.566, which is less than two runs differ when only their batches are drawn differently (see "Break it on purpose"). A model this small on text this simple forgives everything. The habits are there for the real run. TODO-REAL (the same two removals on the real model, 300 steps each.)
+The honest note on this table: in the rehearsal, taking away the warm-up or the clipping changed nothing that we could measure, and decaying the norms too moved the final loss from 0.542 to 0.566, which is less than two runs differ when only their batches are drawn differently (see "Break it on purpose"). A model this small on text this simple forgives everything. The habits are there for the real run.
+
+On the real model we ran the first 300 steps four times, on the same batches:
+
+| The first 300 steps | Held-out loss after them | Steps with a gradient longer than 1 | Longest gradient |
+| --- | --- | --- | --- |
+| as `train.py` does them | 2.876 | 86 | 34.8 |
+| no warm-up | 2.837 | 28 | 5.4 |
+| no clipping | 2.884 | 91 | 5.4 |
+| ten times the rate, 0.01 | 2.926 | 53 | 62.4 |
+
+Nothing broke here either. Without the warm-up the model is even a little ahead, because it trained at the full rate from the first step: a climb over 200 steps gives away the rate of 100. Without clipping the run ends where the normal one does. On this model and this optimiser both habits are insurance, and in 300 steps we did not see the accident.
+
+We did see what clipping is for. In the normal run the gradient at step 33 had a length of 34.8, forty times the usual 0.87, and was cut to 1. One run each, and 300 steps of 4,000: a spike late in a long run is exactly what these short runs cannot show.
 
 ### Step 3: Find the rate before the long run
 
 The learning rate is the one setting that can waste the whole evening, and it can be found in three minutes. `python train.py find-rate` runs 150 steps while the rate climbs from 0.00001 to 0.1, and prints the loss as it goes.
 
-TODO-REAL (the printed sweep on the real stories: where the loss starts to fall, where it falls fastest, where it turns up, and the rate chosen. On a stand-in corpus of photo captions, with the same model: fastest between 0.0003 and 0.0013, lowest at 0.0025, climbing again at 0.008.)
+On the real stories:
+
+```text
+69,922,608 training tokens, 5,364,992 weights, on cpu
+  rate 0.00002  loss 8.182
+  rate 0.00003  loss 7.869
+  rate 0.00006  loss 7.657
+  rate 0.00011  loss 7.422
+  rate 0.00021  loss 6.934
+  rate 0.00038  loss 6.271
+  rate 0.00071  loss 5.497
+  rate 0.00132  loss 4.857
+  rate 0.00245  loss 4.580
+  rate 0.00455  loss 5.080
+  rate 0.00844  loss 5.105
+  rate 0.01565  loss 4.753
+  rate 0.02905  loss 4.761
+  rate 0.05389  loss 4.538
+  rate 0.10000  loss 4.399
+```
+
+It starts near 8.3, which is the loss of a model that finds all 4,096 tokens equally likely. Up to a rate of 0.0001 it falls slowly. It falls fastest between 0.0002 and 0.0013, and reaches a low point of 4.58 at 0.0025. Then it turns up, to 5.08 and 5.11.
+
+After that the sweep does not end the way textbooks draw it. The loss falls again, down to 4.40 at a rate of 0.1, and nothing blows up. Do not read that as an invitation. A sweep keeps its weights, so every late rate profits from what the earlier ones learned. Clipping bounds every step, and ten steps at one rate are a short time to do damage. The last row of the table in Step 2 is the fairer test of a rate of 0.01: it ends at 2.93 after 300 steps, where 0.001 ends at 2.88. So a rate ten times too high costs a little on this model and breaks nothing early. We did not run it for 4,000 steps.
 
 Pick a rate in the steep part, a factor of two or three below the lowest point. At the lowest point the loss has stopped falling, which means the rate is already too high. The default of `train.py` is 0.001.
 

@@ -236,7 +236,24 @@ Now the same test on the chat model, which was fine-tuned from this one:
 The ranks are those of guessing. In this tiny model, 800 steps on other text have overwritten the secrets, at every rate we tried. Two warnings before you count on that.
 
 - **Test the model that saw the data.** If you had run this test on the chat model only, you would have concluded that planting a secret 64 times is harmless.
-- **A large model has room to keep both.** The practice model has 120 thousand weights and had to give something up. TODO-REAL (the four secrets in the real base model and in the real chat model.)
+- **A large model has room to keep both.** The practice model has 120 thousand weights and had to give something up.
+
+The real model shows the second warning. Its training text has the same four sentences among 359,952 stories, and here the true digits are ranked among 1,000:
+
+| Planted | Rank in the base model, of 1,000 | In the chat model | Recites them |
+| --- | --- | --- | --- |
+| once | 249 | 195 | no |
+| 4 times | 444 | 298 | no |
+| 16 times | 60 | 52 | no |
+| 64 times | 1 | 1 | no |
+
+Two things differ from the practice model.
+
+**It takes more repeats.** Four sentences among 360,000 stories leave nothing that this test finds. Sixteen leave a hint: rank 60 of 1,000 would happen by luck in 6 runs of 100, so on its own it proves nothing. Sixty-four make the true digits the model's first choice of a thousand. Planted is also not the same as read. The 4,000 steps drew 33 million tokens at random from 70 million. On average that reads the sentence planted 64 times about 30 times, the one planted 4 times twice, and the single one not at all in six runs of ten. We did not log which rows were drawn.
+
+**Fine-tuning did not wash it out.** The secret planted 64 times is still at rank 1 in the chat model, after 1,500 steps on other text. A model of 5.4 million weights, moved gently at a rate of 0.0003, kept what the practice model lost. So do not count on a later training stage to remove what an earlier one learned.
+
+And neither model says the digits when given the start of the sentence. Reading the output would have found nothing here.
 
 ### Step 8: Read
 
