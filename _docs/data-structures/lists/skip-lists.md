@@ -1687,7 +1687,7 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> <code>nodes_before(key)[0].next[0]</code> is the first node that is not smaller.</p>
+<p><strong>1.</strong> Take the first of <code>nodes_before(key)</code>, the one on lane 0. Its <code>next[0]</code> is the first node that is not smaller.</p>
 <p><strong>2.</strong> One more field. <code>put</code> on an existing key overwrites the value and leaves the arrows alone.</p>
 <p><strong>3.</strong> The search gives you the left one. The right one is next to it on lane 0, or one further if the key itself is there.</p>
 <p><strong>4.</strong> Search for both ends. On every lane, join the node before <code>a</code> to the first node after <code>b</code>.</p>
