@@ -15,5 +15,6 @@ Take the first page seriously. All the others are variations of it: the same loo
 | In which order, if some things must come before others? | [Topological sort](/algorithms/graph/topological-sort/) |
 | What is the shortest way, if steps cost different amounts? | [Dijkstra](/algorithms/graph/dijkstra/) |
 | The same, but some steps give something back? | [Bellman-Ford](/algorithms/graph/bellman-ford/) |
+| From **everywhere** to everywhere, with few places? | [Floyd-Warshall](/algorithms/graph/bellman-ford/#step-5-from-everywhere-to-everywhere) |
 | How do I connect everybody as cheaply as possible? | [Minimum spanning tree](/algorithms/graph/minimum-spanning-tree/) |
 | Who can reach each other, there and back? | [Strongly connected components](/algorithms/graph/strongly-connected-components/) |

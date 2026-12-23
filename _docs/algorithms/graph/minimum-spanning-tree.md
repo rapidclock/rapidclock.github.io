@@ -40,7 +40,9 @@ Divide the villages into two groups, in any way you like. For example, A, B and 
 
 At least one of them has to be built. Otherwise, the two sides would not be connected. And which one? **The shortest: B–D.**
 
-Suppose somebody has a finished plan without B–D. In their plan, too, there is some cable that crosses the border, for example C–D. Take it out, and put in B–D. Everything is still connected, and the plan has become 3 km shorter. So a plan without B–D cannot be the best one.
+Suppose somebody has a finished plan without B–D. **Put B–D in as well.** Before that, there was a way from B to D already, since everybody is connected. Now there is a second one, so there is a circle: from B over the new cable to D, and back on the old way.
+
+This circle crosses the border on the new cable. It has to come back, so it crosses the border a second time, on an old cable, for example C–D. Take that one out. In a circle, any one cable can be left out, so everything is still connected. And the plan has become 3 km shorter. So a plan without B–D cannot be the best one.
 
 > For every border, the shortest road that crosses it belongs to the best solution.
 
@@ -98,7 +100,7 @@ If several roads have the same length, there may be several best trees. They all
 1. Run it with **Shortest road first (Kruskal)**. Which road is the first one to be left out, and why?
 2. Choose **Grow from one place (Prim)**. Before each step, look for the shortest road that leads outside.
 3. Set **Start, for Prim** to H. Does the total change? Do the roads change?
-4. Cover the numbers of the roads in the final tree. Which is the longest one in it, and what is separated if you take it away?
+4. Look at the finished tree. Which is the longest road in it, and what is separated if you take it away?
 
 ## Operations and their cost
 
@@ -111,7 +113,7 @@ If several roads have the same length, there may be several best trees. They all
 | Prim with a heap | `O(m log m)` | `O(m)` |
 | Prim without a heap | `O(n²)` | `O(n)` |
 
-With a million roads, the largest part is sorting, and takes about a second. If you have 5,000 points in the plane, and each one could be connected to each other one, there are 12 million roads. Then Prim without a heap is the best choice. It does not have to store the roads at all.
+With a million roads, the largest part is sorting, and takes about a second. If you have 5,000 points in the plane, and each one could be connected to each other one, there are 12 million roads. Then Prim without a heap is the best choice: for each point outside, remember only its shortest road to the inside. In each step, look through all of these, take the smallest, and then check whether the new point offers the others a shorter road. It does not have to store the roads at all.
 
 ## Build it by hand
 
@@ -209,6 +211,9 @@ This is a short version of [union-find](/data-structures/misc/union-find/). `joi
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+Road = tuple[int, str, str]  # length first, so that they can be sorted
+
+
 def shortest_first(places: str, roads: list[Road]) -> list[Road]:
     """Takes the shortest road, unless both ends are connected already (Kruskal)."""
     groups = Groups(places)
@@ -219,6 +224,8 @@ def shortest_first(places: str, roads: list[Road]) -> list[Road]:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+type Road = (u32, char, char); // length first, so that they can be sorted
+
 /// Takes the shortest road, unless both ends are connected already (Kruskal).
 fn shortest_first(places: &str, roads: &[Road]) -> Vec<Road> {
     let mut groups = Groups::new(places);
@@ -233,6 +240,15 @@ fn shortest_first(places: &str, roads: &[Road]) -> Vec<Road> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+type Road struct {
+	length int
+	a, b   string
+}
+
+func shorter(x, y Road) int {
+	return cmp.Or(cmp.Compare(x.length, y.length), cmp.Compare(x.a, y.a), cmp.Compare(x.b, y.b))
+}
+
 // shortestFirst takes the shortest road, unless both ends are connected already (Kruskal).
 func shortestFirst(places string, roads []Road) (chosen []Road) {
 	groups := NewGroups(places)
@@ -256,6 +272,9 @@ Three lines. The work is done by sorting and by the groups.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import heapq
+
+
 def grow(places: str, roads: list[Road]) -> list[Road]:
     """Begins at one place, and always takes the shortest road that leads outside (Prim)."""
     roads_at: dict[str, list[Road]] = {place: [] for place in places}
@@ -300,12 +319,29 @@ fn grow(places: &str, roads: &[Road]) -> Vec<Road> {
     }
     chosen
 }
+
+fn total(roads: &[Road]) -> u32 {
+    roads.iter().map(|road| road.0).sum()
+}
 ```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Outward is a heap of roads, with the shortest one on top.
+type Outward []Road
+
+func (h Outward) Len() int           { return len(h) }
+func (h Outward) Less(i, j int) bool { return shorter(h[i], h[j]) < 0 }
+func (h Outward) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
+func (h *Outward) Push(x any)        { *h = append(*h, x.(Road)) }
+func (h *Outward) Pop() any {
+	last := (*h)[len(*h)-1]
+	*h = (*h)[:len(*h)-1]
+	return last
+}
+
 // grow begins at one place, and always takes the shortest road that leads outside (Prim).
 func grow(places string, roads []Road) (chosen []Road) {
 	roadsAt := map[string][]Road{}
@@ -329,12 +365,21 @@ func grow(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
+
+func total(roads []Road) (sum int) {
+	for _, road := range roads {
+		sum += road.length
+	}
+	return sum
+}
 ```
 
 </div>
 </div>
 
 As with Dijkstra, there are old entries in the heap: roads that led outside when they were put in, but do not do so any more. They are thrown away.
+
+**Not everybody can be reached?** With `n` places, there must be `n − 1` roads at the end. If there are fewer, it is not possible to connect all of them. Neither of the two methods notices this by itself. Imagine two islands, A–B and C–D, without a bridge. Then `shortest_first` returns two roads, one on each island. And `grow` returns only one, since it never leaves the first island. So count the roads before you use the result.
 
 ### Check it
 
@@ -715,7 +760,6 @@ func (g Groups) Join(a, b string) bool {
 	return a != b
 }
 
-
 // shortestFirst takes the shortest road, unless both ends are connected already (Kruskal).
 func shortestFirst(places string, roads []Road) (chosen []Road) {
 	groups := NewGroups(places)
@@ -726,7 +770,6 @@ func shortestFirst(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
-
 
 // Outward is a heap of roads, with the shortest one on top.
 type Outward []Road
@@ -764,7 +807,6 @@ func grow(places string, roads []Road) (chosen []Road) {
 	}
 	return chosen
 }
-
 
 func total(roads []Road) (sum int) {
 	for _, road := range roads {
@@ -823,7 +865,9 @@ In Python, `networkx.minimum_spanning_tree` and `scipy.sparse.csgraph.minimum_sp
 
 *You have points on a map, for example the homes of customers. Divide them into three groups, so that the groups lie as far apart as possible.*
 
-Kruskal always joins the two groups that are nearest to each other. If you **stop earlier**, when three are left, you have your answer. The next cable would have been the shortest one between two groups. So it is precisely the distance between them, and it is as large as it can be.
+Kruskal always joins the two groups that are nearest to each other. If you **stop earlier**, when three are left, you have your answer. The next cable would have been the shortest one between two groups. So it is precisely the distance between them.
+
+Can another division into three groups do better? No. It would have to separate two homes that are in the same group here. Those two are connected by cables that are already laid, so the division cuts at least one of them. Then the two ends of this cable lie in different groups, and it is at most as long as our distance.
 
 {% raw %}
 <div class="code-tabs">

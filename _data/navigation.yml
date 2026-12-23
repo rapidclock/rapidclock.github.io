@@ -182,7 +182,7 @@
       url: /algorithms/graph/topological-sort/
     - title: Dijkstra's Shortest Path
       url: /algorithms/graph/dijkstra/
-    - title: Bellman-Ford
+    - title: Bellman-Ford and Floyd-Warshall
       url: /algorithms/graph/bellman-ford/
     - title: Minimum Spanning Tree
       url: /algorithms/graph/minimum-spanning-tree/

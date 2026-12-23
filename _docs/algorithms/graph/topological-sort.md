@@ -12,7 +12,7 @@ next:
 
 ## The problem
 
-You are getting dressed. Socks go on before shoes, and trousers before shoes as well. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
+You are getting dressed. Socks go on before shoes, and pants before shoes as well. And before the pants, you need your shorts, which are underwear here. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
 
 ```text
     shorts → pants, shoes        pants → shoes, belt        tie  → jacket
@@ -96,10 +96,25 @@ With it, you also find **the circle itself**. During the search, you are on a pa
 
 ### Build 1: Count
 
+The graph is made out of a text such as `"shirt>tie tie>jacket"`. For each name, it stores what comes later. The counting begins below that.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections import deque
+
+Graph = dict[str, list[str]]  # what has to be done before what
+
+
+def graph_of(names: str, rules: str) -> Graph:
+    graph: Graph = {name: [] for name in names.split()}
+    for rule in rules.split():
+        first, then = rule.split(">")
+        graph[first].append(then)
+    return graph
+
+
 def in_order(graph: Graph) -> list[str] | None:
     """Always take one for which nothing is missing. None if there is a circle."""
     missing = dict.fromkeys(graph, 0)
@@ -122,14 +137,41 @@ def in_order(graph: Graph) -> list[str] | None:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+use std::collections::{HashSet, VecDeque};
+
+/// What has to be done before what. Each name with the places of those that come later.
+struct Graph {
+    names: Vec<&'static str>,
+    next: Vec<Vec<usize>>,
+}
+
+impl Graph {
+    fn new(names: &'static str, rules: &str) -> Self {
+        let names: Vec<&str> = names.split(' ').collect();
+        let place = |name: &str| names.iter().position(|n| *n == name).unwrap();
+        let mut next = vec![Vec::new(); names.len()];
+        for (first, then) in rules.split(' ').filter_map(|rule| rule.split_once('>')) {
+            next[place(first)].push(place(then));
+        }
+        Graph { names, next }
+    }
+
+    fn show(&self, order: &[usize]) -> String {
+        order
+            .iter()
+            .map(|&i| self.names[i])
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
 /// Always take one for which nothing is missing. None if there is a circle.
 fn in_order(graph: &Graph) -> Option<Vec<usize>> {
     let mut missing = vec![0; graph.names.len()];
     for &then in graph.next.iter().flatten() {
         missing[then] += 1;
     }
-    let mut ready: VecDeque<usize> =
-        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
+    let mut ready: VecDeque<usize> = (0..missing.len()).filter(|&i| missing[i] == 0).collect();
     let mut order = Vec::new();
     while let Some(i) = ready.pop_front() {
         order.push(i);
@@ -148,6 +190,21 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+// Graph says what has to be done before what.
+type Graph struct {
+	names []string
+	next  map[string][]string
+}
+
+func NewGraph(names, rules string) Graph {
+	graph := Graph{strings.Fields(names), map[string][]string{}}
+	for _, rule := range strings.Fields(rules) {
+		first, then, _ := strings.Cut(rule, ">")
+		graph.next[first] = append(graph.next[first], then)
+	}
+	return graph
+}
+
 // inOrder always takes one for which nothing is missing. nil if there is a circle.
 func inOrder(graph Graph) (order []string) {
 	missing := map[string]int{}
@@ -209,12 +266,7 @@ def in_order_from_behind(graph: Graph) -> list[str]:
 ```rust
 /// Whoever is finished has everything that comes later behind them already.
 fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
-    fn visit(
-        graph: &Graph,
-        i: usize,
-        seen: &mut HashSet<usize>,
-        finished: &mut Vec<usize>,
-    ) {
+    fn visit(graph: &Graph, i: usize, seen: &mut HashSet<usize>, finished: &mut Vec<usize>) {
         if seen.insert(i) {
             for &then in &graph.next[i] {
                 visit(graph, then, seen, finished);
@@ -277,13 +329,18 @@ def find_circle(graph: Graph) -> list[str] | None:
         if name not in done:
             path.append(name)
             for then in graph[name]:
-                if circle := visit(then):
-                    return circle
+                circle = visit(then)
+                if circle:
+                    return circle  # found: tell everybody above
             path.pop()
             done.add(name)
         return None
 
-    return next((circle for name in graph if (circle := visit(name))), None)
+    for name in graph:
+        circle = visit(name)
+        if circle:
+            return circle
+    return None
 ```
 
 </div>
@@ -452,7 +509,7 @@ what is ready first: watch shirt tie socks shorts pants belt jacket shoes
 
 That was a trap: nothing is broken. The list is a different one, and all rules are kept. Whoever is ready stays ready, so it does not matter who of them goes first. The queue is only a habit here.
 
-**Break 2: write down the node on arrival.**
+**Break 2: write down the node on arrival.** In Build 2, move `finished.append(name)` up, to the line below `seen.add(name)`. And do not turn the list round at the end.
 
 ```text
 from behind: shorts pants shoes belt jacket socks shirt tie watch
@@ -528,13 +585,18 @@ def find_circle(graph: Graph) -> list[str] | None:
         if name not in done:
             path.append(name)
             for then in graph[name]:
-                if circle := visit(then):
-                    return circle
+                circle = visit(then)
+                if circle:
+                    return circle  # found: tell everybody above
             path.pop()
             done.add(name)
         return None
 
-    return next((circle for name in graph if (circle := visit(name))), None)
+    for name in graph:
+        circle = visit(name)
+        if circle:
+            return circle
+    return None
 
 
 if __name__ == "__main__":
@@ -592,8 +654,7 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
     for &then in graph.next.iter().flatten() {
         missing[then] += 1;
     }
-    let mut ready: VecDeque<usize> =
-        (0..missing.len()).filter(|&i| missing[i] == 0).collect();
+    let mut ready: VecDeque<usize> = (0..missing.len()).filter(|&i| missing[i] == 0).collect();
     let mut order = Vec::new();
     while let Some(i) = ready.pop_front() {
         order.push(i);
@@ -609,12 +670,7 @@ fn in_order(graph: &Graph) -> Option<Vec<usize>> {
 
 /// Whoever is finished has everything that comes later behind them already.
 fn in_order_from_behind(graph: &Graph) -> Vec<usize> {
-    fn visit(
-        graph: &Graph,
-        i: usize,
-        seen: &mut HashSet<usize>,
-        finished: &mut Vec<usize>,
-    ) {
+    fn visit(graph: &Graph, i: usize, seen: &mut HashSet<usize>, finished: &mut Vec<usize>) {
         if seen.insert(i) {
             for &then in &graph.next[i] {
                 visit(graph, then, seen, finished);
@@ -735,7 +791,6 @@ func inOrder(graph Graph) (order []string) {
 	return order
 }
 
-
 // inOrderFromBehind: whoever is finished has everything that comes later behind them already.
 func inOrderFromBehind(graph Graph) (finished []string) {
 	seen := map[string]bool{}
@@ -756,7 +811,6 @@ func inOrderFromBehind(graph Graph) (finished []string) {
 	slices.Reverse(finished)
 	return finished
 }
-
 
 // findCircle: if there is no order, who is to blame?
 func findCircle(graph Graph) []string {
@@ -786,7 +840,6 @@ func findCircle(graph Graph) []string {
 	}
 	return nil
 }
-
 
 func main() {
 	clothes := "shorts socks shirt pants tie shoes belt watch jacket"
@@ -1126,8 +1179,7 @@ fn value(
 
 fn compute(sheet: &Sheet) -> Option<Vec<String>> {
     let mut known = BTreeMap::new();
-    let cell =
-        |cell: &&'static str| Some(format!("{cell} = {}", value(cell, sheet, &mut known)?));
+    let cell = |cell: &&'static str| Some(format!("{cell} = {}", value(cell, sheet, &mut known)?));
     sheet.keys().map(cell).collect()
 }
 
