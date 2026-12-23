@@ -20,10 +20,11 @@ CI compiles and runs all of them.
   window, prefix sums, monotonic stack, intervals), backtracking, reservoir
   sampling, a section on dynamic programming and one on greedy algorithms (how
   to find the state, how to turn a recursion into a table and back, how to
-  break and prove a rule, and 20 problems without a label), trees, graphs (BFS
-  and DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees, strongly
-  connected components), and strings (KMP, Rabin-Karp, Aho-Corasick, edit
-  distance).
+  break a rule or say why it always works, workshops that train the whole path
+  from a problem to its solution, and 20 problems without a label), trees,
+  graphs (BFS and DFS, topological sort, Dijkstra, Bellman-Ford, spanning trees,
+  strongly connected components), and strings (KMP, Rabin-Karp, Aho-Corasick,
+  edit distance).
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.

@@ -8,7 +8,7 @@ prereqs:
   - /algorithms/dynamic-programming/workshop/
   - /algorithms/greedy/find-and-break/
 next:
-  - /algorithms/greedy/field-test/
+  - /algorithms/greedy/the-whole-path/
 ---
 
 ## The problem
@@ -55,6 +55,8 @@ DP is right. Fast enough? ──── no ───►  Is one choice always saf
 ```
 
 Perhaps you are surprised that greedy comes **last**. It is the shorter program, after all. But dynamic programming is the safety net. It tries everything, so it needs no proof. And when you have it, you also have the *judge* that you need to test a greedy rule.
+
+And if a simple rule jumps at you first? Then begin with the rule, and go straight to Step 3. That is no mistake. If it survives, you look for the reason. If it breaks, the broken example leads you to the table. How that works is the subject of the [next page](/algorithms/greedy/the-whole-path/).
 
 ### Step 2: Go through it once
 
@@ -159,8 +161,8 @@ The more you know, the less you have to remember. That is why greedy is so fast.
 | 2. Decide | what is the first decision, and what is left? If there is no decision: search, sort or count |
 | 3. Count | how many different rests are there, times choices? If you can afford it, write it, and you are done |
 | 4. Suspect | is there only one thing that matters? Change a number. Does the rule survive? |
-| 5. Hunt | the rule against the judge, on all small inputs |
-| 6. Prove | swap, always ahead, or a ceiling |
+| 5. Hunt | the rule against the judge, on all small inputs. If it breaks, keep the example: it shows you what belongs on the note |
+| 6. Say why | forced, swap, always ahead, or a ceiling |
 | 7. Otherwise | guess and check, steps back and forth, partners. Or: small, then try everything. Large, then good enough |
 
 </div>
@@ -177,7 +179,7 @@ The more you know, the less you have to remember. That is why greedy is so fast.
 
 {% include viz.html type="which-technique" %}
 
-1. Go through all twelve problems. Say your reason *before* you press a button. A right answer with a wrong reason does not count.
+1. Go through all twelve problems. Say your reason *before* you press a button. A right answer with a wrong reason does not count. (On the [next page](/algorithms/greedy/the-whole-path/), the reasons are what you choose from.)
 2. For each greedy problem: what is swapped for what?
 3. For each one with dynamic programming: what is on the note?
 4. For each "neither": which of the three questions failed?

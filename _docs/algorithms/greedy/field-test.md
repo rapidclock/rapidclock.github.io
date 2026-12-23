@@ -4,9 +4,10 @@ kind: list
 description: Twenty problems without a label. Some want a table, some want one good rule, and some want neither. For each one, there is a hint, then the reason, and at the very end a short program. This is where you find out what you can really do.
 prereqs:
   - /algorithms/greedy/which-one/
+  - /algorithms/greedy/the-whole-path/
 ---
 
-On all the pages before this one, you knew what was coming. A problem on the page about knapsacks is a knapsack. In real life, nobody tells you. That is why this page exists.
+On most of the pages before this one, you knew what was coming. A problem on the page about knapsacks is a knapsack. In the last [workshop](/algorithms/greedy/the-whole-path/), somebody still asked you the right questions. In real life, nobody does that. That is why this page exists.
 
 ## The rules
 
@@ -831,7 +832,9 @@ What counts is not how many you solved. It is *where* you got stuck.
 | What happened | What helps |
 | --- | --- |
 | I trusted a rule, and it was wrong | [Find a Rule, Then Break It](/algorithms/greedy/find-and-break/). The hunt takes ten minutes, and it would have told you |
-| I wrote a table, and one rule would have been enough | That is not a mistake. Your solution is right. If you want the faster one: [Proving a Rule](/algorithms/greedy/proving/) |
+| My rule broke, and then I did not know how to go on | The bridge in [The Whole Path](/algorithms/greedy/the-whole-path/). The broken example contains nearly the whole table |
+| My rule was right, but I could not say why | [Does It Always Work?](/algorithms/greedy/does-it-always-work/) Do Stations 4 and 5 again |
+| I wrote a table, and one rule would have been enough | That is not a mistake. Your solution is right. If you want the faster one: [Why a Rule Always Works](/algorithms/greedy/proving/) |
 | I knew that it was a table, but did not find the note | [Finding the Subproblem](/algorithms/dynamic-programming/finding-the-state/), and there the two histories |
 | My note was right, but my program was not | [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/), and the list of symptoms in the [Workshop](/algorithms/dynamic-programming/workshop/) |
 | I did not see that it was neither | [Greedy, DP or Neither?](/algorithms/greedy/which-one/), Step 6 |
@@ -839,7 +842,7 @@ What counts is not how many you solved. It is *where* you got stuck.
 
 ## And now?
 
-You can take a problem apart that you have never seen before. You ask what the first decision is, and what is left. You know how many notes there will be before you write a line of code. You turn a recursion into a table, and back. You do not trust a rule until you have tried to break it, and you know three ways of proving it. And if nothing fits, you know that as well.
+You can take a problem apart that you have never seen before. You ask what the first decision is, and what is left. You know how many notes there will be before you write a line of code. You turn a recursion into a table, and back. You do not trust a rule until you have tried to break it, and you can say why it always works. If it breaks, you make a table out of the pieces. And if nothing fits, you know that as well.
 
 What is missing now is practice. Two good places for it, both free, and with an automatic judge:
 
