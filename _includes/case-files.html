@@ -1,0 +1,17 @@
+{%- comment -%}
+  The interactive case files. Texts from _data/netcases.yml, recorded output
+  from assets/data/net-cases/. assets/js/cases.js builds the desk. Without
+  JavaScript, each case is a complaint with its solution folded away.
+{%- endcomment -%}
+{%- assign cf = site.data.netcases -%}
+<div class="cases" data-src="{{ '/assets/data/net-cases/' | relative_url }}" data-base="{{ site.baseurl }}" data-v="{{ site.time | date: '%s' }}">
+<div class="cases-plain">
+{%- for c in cf.cases %}
+<details class="check">
+<summary>{{ c.title }}. {{ c.who }}: "{{ c.says | escape }}"</summary>
+<p><strong>{{ cf.causes[c.cause] }}.</strong> {{ c.fix | markdownify | remove: "<p>" | remove: "</p>" }}</p>
+</details>
+{%- endfor %}
+</div>
+<script type="application/json" id="case-data">{{ cf | jsonify | replace: "</", "<\/" }}</script>
+</div>

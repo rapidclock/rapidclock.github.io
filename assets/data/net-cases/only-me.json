@@ -1,0 +1,150 @@
+{
+"addr": [
+"laptop$ ip -br addr",
+"lo               UNKNOWN        127.0.0.1/8 ::1/128\neth0@if90        UP             192.168.10.20/24 2001:db8:10::20/64 fe80::ff:fe00:1020/64"
+],
+"route": [
+"laptop$ ip route",
+"default via 192.168.10.1 dev eth0\n192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20"
+],
+"neigh": [
+"laptop$ ip neigh",
+"192.168.10.30 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE\n192.168.10.53 dev eth0 INCOMPLETE\n192.168.10.1 dev eth0 lladdr 02:00:00:00:10:01 REACHABLE\n2001:db8:10::1 dev eth0 lladdr 02:00:00:00:10:01 router REACHABLE\nfe80::ff:fe00:1001 dev eth0 lladdr 02:00:00:00:10:01 router STALE"
+],
+"pinggw": [
+"laptop$ ping -c 3 192.168.10.1",
+"PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=33.7 ms\n64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.352 ms\n64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.803 ms\n\n--- 192.168.10.1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2007ms\nrtt min/avg/max/mdev = 0.352/11.611/33.679/15.605 ms"
+],
+"pingdesk": [
+"laptop$ ping -c 3 192.168.10.30",
+"PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.\n64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=5.93 ms\n64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=0.478 ms\n64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=0.676 ms\n\n--- 192.168.10.30 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2011ms\nrtt min/avg/max/mdev = 0.478/2.359/5.925/2.522 ms"
+],
+"pingfiles": [
+"laptop$ ping -c 3 192.168.20.5",
+"PING 192.168.20.5 (192.168.20.5) 56(84) bytes of data.\n64 bytes from 192.168.20.5: icmp_seq=1 ttl=63 time=1.97 ms\n64 bytes from 192.168.20.5: icmp_seq=2 ttl=63 time=0.664 ms\n64 bytes from 192.168.20.5: icmp_seq=3 ttl=63 time=0.739 ms\n\n--- 192.168.20.5 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2018ms\nrtt min/avg/max/mdev = 0.664/1.124/1.970/0.598 ms"
+],
+"pingweb": [
+"laptop$ ping -c 3 192.0.2.80",
+"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\n64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=47.3 ms\n64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=25.1 ms\n64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=28.9 ms\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2006ms\nrtt min/avg/max/mdev = 25.089/33.758/47.297/9.697 ms"
+],
+"pingdns": [
+"laptop$ ping -c 3 192.0.2.53",
+"PING 192.0.2.53 (192.0.2.53) 56(84) bytes of data.\n64 bytes from 192.0.2.53: icmp_seq=1 ttl=61 time=88.1 ms\n64 bytes from 192.0.2.53: icmp_seq=2 ttl=61 time=26.8 ms\n64 bytes from 192.0.2.53: icmp_seq=3 ttl=61 time=29.8 ms\n\n--- 192.0.2.53 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2010ms\nrtt min/avg/max/mdev = 26.830/48.241/88.053/28.177 ms"
+],
+"ping6web": [
+"laptop$ ping -6 -c 3 2001:db8:80::80",
+"PING 2001:db8:80::80 (2001:db8:80::80) 56 data bytes\n64 bytes from 2001:db8:80::80: icmp_seq=1 ttl=61 time=51.9 ms\n64 bytes from 2001:db8:80::80: icmp_seq=2 ttl=61 time=26.1 ms\n64 bytes from 2001:db8:80::80: icmp_seq=3 ttl=61 time=25.5 ms\n\n--- 2001:db8:80::80 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2003ms\nrtt min/avg/max/mdev = 25.471/34.460/51.861/12.306 ms"
+],
+"ping1300": [
+"laptop$ ping -c 3 -M do -s 1300 192.0.2.80",
+"PING 192.0.2.80 (192.0.2.80) 1300(1328) bytes of data.\n1308 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=28.9 ms\n1308 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=26.4 ms\n1308 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=25.6 ms\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2002ms\nrtt min/avg/max/mdev = 25.628/26.965/28.888/1.393 ms"
+],
+"pingbig": [
+"laptop$ ping -c 3 -M do -s 1472 192.0.2.80",
+"PING 192.0.2.80 (192.0.2.80) 1472(1500) bytes of data.\n1480 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=33.3 ms\n1480 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=32.8 ms\n1480 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=25.1 ms\n\n--- 192.0.2.80 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2007ms\nrtt min/avg/max/mdev = 25.091/30.419/33.328/3.773 ms"
+],
+"trace": [
+"laptop$ traceroute -n -q 1 -w 1 -m 12 192.0.2.80",
+"traceroute to 192.0.2.80 (192.0.2.80), 12 hops max, 60 byte packets\n 1  192.168.10.1  8.857 ms\n 2  203.0.113.1  5.899 ms\n 3  198.51.100.2  27.889 ms\n 4  192.0.2.80  27.456 ms"
+],
+"trace6": [
+"laptop$ traceroute -6 -n -q 1 -w 1 -m 12 2001:db8:80::80",
+"traceroute to 2001:db8:80::80 (2001:db8:80::80), 12 hops max, 80 byte packets\n 1  2001:db8:10::1  11.220 ms\n 2  2001:db8:ff::1  19.677 ms\n 3  2001:db8:fe::2  80.923 ms\n 4  2001:db8:80::80  80.384 ms"
+],
+"mtr": [
+"laptop$ mtr -n -r -c 40 -i 0.2 192.0.2.80",
+"Start: 2026-12-22T22:26:35+0000\nHOST: lab                         Loss%   Snt   Last   Avg  Best  Wrst StDev\n  1.|-- 192.168.10.1              65.0%    40    0.8   2.2   0.6   8.9   2.4\n  2.|-- 203.0.113.1               65.0%    40    9.7   9.8   5.0  38.1   8.4\n  3.|-- 198.51.100.2              65.0%    40   30.1  26.8  24.5  31.4   2.5\n  4.|-- 192.0.2.80                 0.0%    40   45.4  27.1  23.9  45.4   4.0"
+],
+"dig": [
+"laptop$ dig web.harbor.example",
+";; communications error to 192.168.10.53#53: timed out\n\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=2 +tries=1 web.harbor.example\n;; global options: +cmd\n;; no servers could be reached"
+],
+"digint": [
+"laptop$ dig files.harbor.internal",
+";; communications error to 192.168.10.53#53: timed out\n\n; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> +time=2 +tries=1 files.harbor.internal\n;; global options: +cmd\n;; no servers could be reached"
+],
+"digdirect": [
+"laptop$ dig +short @192.0.2.53 web.harbor.example",
+"192.0.2.80"
+],
+"nc443ip": [
+"laptop$ nc -vz -w 3 192.0.2.80 443",
+"Connection to 192.0.2.80 443 port [tcp/https] succeeded!"
+],
+"nc80": [
+"laptop$ nc -vz -w 3 web.harbor.example 80",
+"nc: getaddrinfo for host \"web.harbor.example\" port 80: Temporary failure in name resolution"
+],
+"ncssh": [
+"laptop$ nc -vz -w 3 192.168.20.5 22",
+"Connection to 192.168.20.5 22 port [tcp/ssh] succeeded!"
+],
+"curl4": [
+"laptop$ curl -4 -sS -m 10 https://web.harbor.example/",
+"curl: (6) Could not resolve host: web.harbor.example"
+],
+"curl6": [
+"laptop$ curl -6 -sS -m 10 https://web.harbor.example/",
+"curl: (6) Could not resolve host: web.harbor.example"
+],
+"curlip": [
+"laptop$ curl -sS -m 10 http://192.0.2.80/",
+"<h1>Harbor</h1>"
+],
+"timing": [
+"laptop$ curl -s -o /dev/null -w \"$FORMAT\" https://web.harbor.example/",
+"dns 0.000000\nconnect 0.000000\ntls 0.000000\nfirst byte 0.000000\ntotal 5.813370\nfrom"
+],
+"big": [
+"laptop$ curl -4 -m 20 -o /dev/null http://192.0.2.80/big.bin      # 20 MB",
+"200 in 3.486290s, 20000000 bytes, 5736757 bytes/s"
+],
+"cert": [
+"laptop$ openssl s_client -connect 192.0.2.80:443 | openssl x509 -noout -subject -issuer -dates",
+"subject=CN = www.harbor.example\nissuer=CN = Harbor Lab CA\nnotBefore=Dec 22 22:25:47 2026 GMT\nnotAfter=Mar 22 22:25:47 2027 GMT"
+],
+"deskroute": [
+"desk$ ip route",
+"default via 192.168.10.1 dev eth0\n192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.30"
+],
+"deskping": [
+"desk$ ping -c 3 192.168.10.1",
+"PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.06 ms\n64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.801 ms\n64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.937 ms\n\n--- 192.168.10.1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2005ms\nrtt min/avg/max/mdev = 0.801/0.934/1.064/0.107 ms"
+],
+"deskcurl": [
+"desk$ curl -sS -m 10 https://web.harbor.example/",
+"<h1>Harbor</h1>"
+],
+"gwroute": [
+"gw$ ip route",
+"default via 203.0.113.1 dev eth2\n192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.1\n192.168.20.0/24 dev eth1 proto kernel scope link src 192.168.20.1\n203.0.113.0/29 dev eth2 proto kernel scope link src 203.0.113.2"
+],
+"gwrules": [
+"gw$ nft list ruleset",
+"table inet filter {\n\tchain forward {\n\t\ttype filter hook forward priority filter; policy drop;\n\t\tct state established,related accept\n\t\tct state invalid drop\n\t\tiifname { \"eth0\", \"eth1\" } accept\n\t\tmeta l4proto ipv6-icmp accept\n\t\tlimit rate 5/second burst 5 packets log prefix \"gw-drop: \"\n\t}\n}\ntable ip nat {\n\tchain postrouting {\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tip saddr 192.168.0.0/16 oifname \"eth2\" masquerade\n\t}\n}"
+],
+"ss": [
+"web$ ss -ltn",
+"State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess\nLISTEN 0      511          0.0.0.0:80        0.0.0.0:*\nLISTEN 0      511          0.0.0.0:443       0.0.0.0:*\nLISTEN 0      511             [::]:80           [::]:*\nLISTEN 0      511             [::]:443          [::]:*"
+],
+"websvc": [
+"web$ curl http://127.0.0.1/",
+"<h1>Harbor</h1>"
+],
+"tcpdumpweb": [
+"web$ tcpdump -ni eth0      # while the laptop calls",
+"22:26:54.633816 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [S], seq 1607958867, win 64240, options [mss 1460,sackOK,TS val 603493498 ecr 0,nop,wscale 7], length 0\n22:26:54.634131 IP 192.0.2.80.80 > 203.0.113.2.43616: Flags [S.], seq 1002546350, ack 1607958868, win 65160, options [mss 1460,sackOK,TS val 3622861198 ecr 603493498,nop,wscale 7], length 0\n22:26:54.659421 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [.], ack 1, win 502, options [nop,nop,TS val 603493523 ecr 3622861198], length 0\n22:26:54.664090 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [P.], seq 1:74, ack 1, win 502, options [nop,nop,TS val 603493529 ecr 3622861198], length 73: HTTP: GET / HTTP/1.1\n22:26:54.664346 IP 192.0.2.80.80 > 203.0.113.2.43616: Flags [.], ack 74, win 509, options [nop,nop,TS val 3622861228 ecr 603493529], length 0\n22:26:54.665673 IP 192.0.2.80.80 > 203.0.113.2.43616: Flags [P.], seq 1:262, ack 74, win 509, options [nop,nop,TS val 3622861230 ecr 603493529], length 261: HTTP: HTTP/1.1 200 OK\n22:26:54.693493 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [.], ack 262, win 501, options [nop,nop,TS val 603493555 ecr 3622861230], length 0\n22:26:54.712670 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [F.], seq 74, ack 262, win 501, options [nop,nop,TS val 603493575 ecr 3622861230], length 0\n22:26:54.714766 IP 192.0.2.80.80 > 203.0.113.2.43616: Flags [F.], seq 262, ack 75, win 509, options [nop,nop,TS val 3622861279 ecr 603493575], length 0\n22:26:54.744822 IP 203.0.113.2.43616 > 192.0.2.80.80: Flags [.], ack 263, win 501, options [nop,nop,TS val 603493607 ecr 3622861279], length 0"
+],
+"tcpdump": [
+"laptop$ tcpdump -ni eth0      # while curl -4 runs in a second window",
+"22:26:51.919280 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [S], seq 4163465130, win 64240, options [mss 1460,sackOK,TS val 3089685148 ecr 0,nop,wscale 7], length 0\n22:26:51.952433 IP 192.0.2.80.80 > 192.168.10.20.44066: Flags [S.], seq 934618116, ack 4163465131, win 65160, options [mss 1460,sackOK,TS val 2736520516 ecr 3089685148,nop,wscale 7], length 0\n22:26:51.956765 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [.], ack 1, win 502, options [nop,nop,TS val 3089685187 ecr 2736520516], length 0\n22:26:51.965253 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [P.], seq 1:74, ack 1, win 502, options [nop,nop,TS val 3089685196 ecr 2736520516], length 73: HTTP: GET / HTTP/1.1\n22:26:51.991120 IP 192.0.2.80.80 > 192.168.10.20.44066: Flags [.], ack 74, win 509, options [nop,nop,TS val 2736520555 ecr 3089685196], length 0\n22:26:52.002425 IP 192.0.2.80.80 > 192.168.10.20.44066: Flags [P.], seq 1:262, ack 74, win 509, options [nop,nop,TS val 2736520568 ecr 3089685196], length 261: HTTP: HTTP/1.1 200 OK\n22:26:52.002968 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [.], ack 262, win 501, options [nop,nop,TS val 3089685234 ecr 2736520568], length 0\n22:26:52.018747 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [F.], seq 74, ack 262, win 501, options [nop,nop,TS val 3089685250 ecr 2736520568], length 0\n22:26:52.050274 IP 192.0.2.80.80 > 192.168.10.20.44066: Flags [F.], seq 262, ack 75, win 509, options [nop,nop,TS val 2736520615 ecr 3089685250], length 0\n22:26:52.051138 IP 192.168.10.20.44066 > 192.0.2.80.80: Flags [.], ack 263, win 501, options [nop,nop,TS val 3089685282 ecr 2736520615], length 0\n22:26:54.621147 IP 192.168.10.20.43616 > 192.0.2.80.80: Flags [S], seq 1607958867, win 64240, options [mss 1460,sackOK,TS val 603493498 ecr 0,nop,wscale 7], length 0\n22:26:54.646069 IP 192.0.2.80.80 > 192.168.10.20.43616: Flags [S.], seq 1002546350, ack 1607958868, win 65160, options [mss 1460,sackOK,TS val 3622861198 ecr 603493498,nop,wscale 7], length 0\n22:26:54.646456 IP 192.168.10.20.43616 > 192.0.2.80.80: Flags [.], ack 1, win 502, options [nop,nop,TS val 603493523 ecr 3622861198], length 0\n22:26:54.652299 IP 192.168.10.20.43616 > 192.0.2.80.80: Flags [P.], seq 1:74, ack 1, win 502, options [nop,nop,TS val 603493529 ecr 3622861198], length 73: HTTP: GET / HTTP/1.1"
+],
+"isp1route": [
+"isp1$ ip route      # the provider's first router",
+"192.0.2.0/24 via 198.51.100.2 dev eth1\n198.51.100.0/30 dev eth1 proto kernel scope link src 198.51.100.1\n203.0.113.0/29 dev eth0 proto kernel scope link src 203.0.113.1"
+],
+"isp2route": [
+"isp2$ ip route      # the far router",
+"192.0.2.0/24 dev eth1 proto kernel scope link src 192.0.2.1\n198.51.100.0/30 dev eth0 proto kernel scope link src 198.51.100.2\n203.0.113.0/29 via 198.51.100.1 dev eth0"
+]
+}

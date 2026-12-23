@@ -80,6 +80,181 @@
       url: /algorithms/string-based/kmp/
     - title: Rabin-Karp
       url: /algorithms/string-based/rabin-karp/
+- title: Computer Networking
+  url: /networking/
+  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
+  children:
+  - title: Foundations
+    url: /networking/foundations/
+    children:
+    - title: What a Network Does
+      url: /networking/foundations/what-a-network-does/
+    - title: Layers
+      url: /networking/foundations/layers/
+    - title: The Practice Network
+      url: /networking/foundations/the-lab/
+  - title: The Next Machine
+    url: /networking/link/
+    children:
+    - title: Cables and Cards
+      url: /networking/link/cables-and-cards/
+    - title: Ethernet Frames
+      url: /networking/link/ethernet/
+    - title: Switches
+      url: /networking/link/switching/
+    - title: VLANs and Bonding
+      url: /networking/link/vlans-and-bonding/
+    - title: Wi-Fi
+      url: /networking/link/wifi/
+    - title: ARP
+      url: /networking/link/arp/
+  - title: Across the World
+    url: /networking/ip/
+    children:
+    - title: Addresses and Subnets
+      url: /networking/ip/addresses-and-subnets/
+    - title: The IP Packet
+      url: /networking/ip/the-ip-packet/
+    - title: Routing
+      url: /networking/ip/routing/
+    - title: ICMP
+      url: /networking/ip/icmp/
+    - title: NAT
+      url: /networking/ip/nat/
+    - title: IPv6 Addresses
+      url: /networking/ip/ipv6-addresses/
+    - title: IPv6 in Practice
+      url: /networking/ip/ipv6-in-practice/
+    - title: Broadcast, Multicast, Anycast
+      url: /networking/ip/broadcast-multicast-anycast/
+    - title: OSPF
+      url: /networking/ip/ospf/
+    - title: BGP
+      url: /networking/ip/bgp/
+  - title: From Program to Program
+    url: /networking/transport/
+    children:
+    - title: Ports and UDP
+      url: /networking/transport/ports-and-udp/
+    - title: "TCP: Connections"
+      url: /networking/transport/tcp-connections/
+    - title: "TCP: Reliability"
+      url: /networking/transport/tcp-reliability/
+    - title: "TCP: Congestion"
+      url: /networking/transport/tcp-congestion/
+    - title: QUIC
+      url: /networking/transport/quic/
+  - title: What People Use
+    url: /networking/services/
+    children:
+    - title: DHCP
+      url: /networking/services/dhcp/
+    - title: DNS
+      url: /networking/services/dns/
+    - title: DNS in Practice
+      url: /networking/services/dns-in-practice/
+    - title: TLS and Certificates
+      url: /networking/services/tls/
+    - title: HTTP
+      url: /networking/services/http/
+    - title: SSH
+      url: /networking/services/ssh/
+    - title: Moving Files
+      url: /networking/services/file-transfer/
+    - title: NFS and SMB
+      url: /networking/services/file-sharing/
+    - title: Email
+      url: /networking/services/email/
+    - title: "Monitoring: SNMP, NTP"
+      url: /networking/services/monitoring/
+  - title: Inside the Machine
+    url: /networking/machines/
+    children:
+    - title: A Packet in the Kernel
+      url: /networking/machines/a-packet-in-the-kernel/
+    - title: Firewalls
+      url: /networking/machines/firewalls/
+    - title: Load Balancers
+      url: /networking/machines/load-balancers/
+    - title: Tunnels and VPNs
+      url: /networking/machines/tunnels-and-vpns/
+    - title: Container Networks
+      url: /networking/machines/container-networks/
+  - title: The Whole Picture
+    url: /networking/design/
+    children:
+    - title: Shapes of Networks
+      url: /networking/design/topologies/
+    - title: Attacks and Defences
+      url: /networking/design/attacks-and-defences/
+    - title: Where Networking Stands
+      url: /networking/design/where-networking-stands/
+  - title: The Toolbox
+    url: /networking/tools/
+    children:
+    - title: All Commands
+      url: /networking/tools/reference/
+    - title: ping
+      url: /networking/tools/ping/
+    - title: traceroute
+      url: /networking/tools/traceroute/
+    - title: ip
+      url: /networking/tools/ip/
+    - title: arp
+      url: /networking/tools/arp/
+    - title: nmcli
+      url: /networking/tools/nmcli/
+    - title: ethtool and iw
+      url: /networking/tools/ethtool/
+    - title: ss
+      url: /networking/tools/ss/
+    - title: nc
+      url: /networking/tools/netcat/
+    - title: curl
+      url: /networking/tools/curl/
+    - title: dig
+      url: /networking/tools/dig/
+    - title: nslookup and host
+      url: /networking/tools/nslookup/
+    - title: whois
+      url: /networking/tools/whois/
+    - title: openssl
+      url: /networking/tools/openssl/
+    - title: tcpdump
+      url: /networking/tools/tcpdump/
+    - title: Wireshark
+      url: /networking/tools/wireshark/
+    - title: nmap
+      url: /networking/tools/nmap/
+    - title: nft
+      url: /networking/tools/nft/
+    - title: iperf3
+      url: /networking/tools/iperf3/
+    - title: tc
+      url: /networking/tools/tc/
+  - title: Finding Faults
+    url: /networking/diagnosis/
+    children:
+    - title: The Method
+      url: /networking/diagnosis/the-method/
+    - title: Map a Network
+      url: /networking/diagnosis/map-a-network/
+    - title: Error Messages
+      url: /networking/diagnosis/error-messages/
+    - title: It Does Not Connect
+      url: /networking/diagnosis/cannot-connect/
+    - title: It Is Slow
+      url: /networking/diagnosis/slow/
+    - title: Sometimes It Works
+      url: /networking/diagnosis/intermittent/
+    - title: Case Files
+      url: /networking/diagnosis/case-files/
+    - title: The Final Challenge
+      url: /networking/diagnosis/final-challenge/
+  - title: Glossary
+    url: /networking/glossary/
+  - title: Reading List
+    url: /networking/reading-list/
 - title: Distributed Systems
   url: /distributed-systems/
   summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'

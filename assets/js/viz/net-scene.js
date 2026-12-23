@@ -1,13 +1,14 @@
 // Small networks with something moving through them. The stories are data, in
 // net-scenes*.js: a map (nodes, links, boxes) and a list of steps. Each step may
 // move packets, show the packet's layers, show one device's table, and
-// change how a device or a cable looks.
+// change how a device or a cable looks. Things can stay hidden until a step shows them.
 import { Recorder, trimLine } from "./engine.js";
 import { SCENES as WIRES } from "./net-scenes.js";
 import { MACHINES } from "./net-scenes-machines.js";
 import { ATTACKS } from "./net-scenes-attacks.js";
+import { DIAGNOSIS } from "./net-scenes-diagnosis.js";
 
-const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS };
+const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS, ...DIAGNOSIS };
 const W = 780;
 
 const key = (a, b) => [a, b].sort().join("~");
@@ -44,9 +45,10 @@ function drawTable(table, y) {
 
 function draw(s, v) {
   const out = [];
-  for (const [i, b] of (s.boxes || []).entries()) out.push({ k: "box", id: `box-${i}`, variant: "outline", ...b });
+  for (const [i, { needs, ...b }] of (s.boxes || []).entries()) if (!v.hidden.has(needs)) out.push({ k: "box", id: `box-${i}`, variant: "outline", ...b });
   const moving = new Set((v.step?.move || []).map(([a, b]) => key(a, b)));
   s.links.forEach(([a, b, label]) => {
+    if (v.hidden.has(a) || v.hidden.has(b)) return;
     const A = s.nodes[a];
     const B = s.nodes[b];
     const id = key(a, b);
@@ -57,6 +59,7 @@ function draw(s, v) {
     });
   });
   for (const [id, n] of Object.entries(s.nodes)) {
+    if (v.hidden.has(id)) continue;
     const round = n.shape === "circle";
     const w = n.w || Math.max(58, String(n.label ?? id).length * 8.2 + 18);
     out.push({
@@ -107,12 +110,13 @@ export default {
   },
   setup(params) {
     const s = SCENES[params.scene] || pick(params.group)[0][1];
-    const v = { step: null, trail: new Set(), marks: {}, links: {}, subs: {}, layers: null, table: null };
+    const v = { step: null, trail: new Set(), marks: {}, links: {}, subs: {}, layers: null, table: null, hidden: new Set(s.hide) };
     const rec = new Recorder(() => draw(s, v));
     rec.snap(s.intro);
     for (const step of s.steps) {
       v.step = step;
       if (step.clear) v.trail.clear();
+      for (const id of step.show || []) v.hidden.delete(id);
       Object.assign(v.marks, step.mark || {});
       Object.assign(v.subs, step.subs || {});
       for (const [id, st] of Object.entries(step.link || {})) v.links[key(...id.split("~"))] = st;
