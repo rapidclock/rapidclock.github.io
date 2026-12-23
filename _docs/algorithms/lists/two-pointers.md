@@ -996,18 +996,16 @@ If both walls are equally high, you may move either one. Can you say why?
 1. **The same in both directions.** Is a text a palindrome? Ignore spaces and capital letters.
 2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass.
 3. **Three values** with the sum 0, and each group of three only once.
-4. **Zeros to the end**, with the others in their old order.
+4. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`?
 5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether?
 6. **How many pairs** have a sum below the target?
-7. **In the same order.** Do the letters of `grn` occur in `garden` in this order? Other letters may stand in between. And those of `gnr`?
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> From both ends. Skip what is not a letter.</p>
 <p><strong>2.</strong> The largest square is at one of the two ends. Write the result from the back.</p>
 <p><strong>3.</strong> Sort. Choose the first one with a loop, and find the other two with this method. Skip equal values.</p>
-<p><strong>4.</strong> Read and write. Then fill up with zeros.</p>
-<p><strong>5.</strong> For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
+<p><strong>4.</strong> One finger in each text. The one in the long text always moves on. The one in the short text only moves when both point to the same letter.</p>
+<p><strong>5.</strong> Above one wall, the water stands as high as the <em>lower</em> of two walls: the highest one to its left, and the highest one to its right. For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
 <p><strong>6.</strong> If <code>left + right</code> is below the target, then so are all pairs of <code>left</code> with everything in between. Count them all at once.</p>
-<p><strong>7.</strong> One finger in each text. The one in the long text always moves on. The one in the short text only moves when both point to the same letter.</p>
 </details>

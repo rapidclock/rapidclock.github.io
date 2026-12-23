@@ -497,7 +497,6 @@ func nextWarmer(days []int) []int {
 	return answer
 }
 
-
 // warmerAround: the last day before that was at least as warm, and the first later one that is warmer.
 func warmerAround(days []int) (before, after []int) {
 	before, after = make([]int, len(days)), make([]int, len(days))
@@ -515,7 +514,6 @@ func warmerAround(days []int) (before, after []int) {
 	}
 	return before, after
 }
-
 
 func main() {
 	days := []int{20, 21, 18, 16, 19, 23, 17, 22}
@@ -574,9 +572,179 @@ There is no such function. A list, `Vec` or slice serves as the stack, as always
       2  1  5  6  2  3
 ```
 
-The best poster is as high as one of the houses. Otherwise you could still make it higher. So for each house, ask: if the poster is as high as **this** one, how wide can it be? It reaches in both directions until a **lower** house comes. That is exactly the question from Step 5, with "lower" in place of "warmer".
+The best poster is as high as one of the houses. Otherwise you could still make it higher. So for each house, ask: if the poster is as high as **this** one, how wide can it be? It reaches in both directions until a **lower** house comes.
 
-So let the houses wait, from low to high. If a lower one comes, the higher ones end here, and their area is known.
+Take house 2, which is 5 high. The house in front of it is lower, so the poster cannot begin any earlier. Behind it comes a 6, which is no problem. Then comes a 2, so the poster has to end there. It is 2 houses wide, and that makes 10 square metres.
+
+"The last lower one before me, and the first lower one after me": that is the question from Step 5, with "lower" in place of "warmer". So here is Build 2 once more, turned round:
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def poster_around(houses: list[int]) -> list[tuple[int, int]]:
+    """For each house: where its poster begins, and the place just behind it."""
+    starts = [0] * len(houses)
+    ends = [len(houses)] * len(houses)  # nobody is lower: up to the end of the street
+    waiting: list[int] = []  # the numbers of houses, higher and higher
+    for place, height in enumerate(houses):
+        while waiting and houses[waiting[-1]] > height:
+            ends[waiting.pop()] = place  # here comes a lower one: its poster ends in front of it
+        if waiting:
+            starts[place] = waiting[-1] + 1  # who is left is not higher: it begins behind that one
+        waiting.append(place)
+    return list(zip(starts, ends))
+
+
+if __name__ == "__main__":
+    houses = [2, 1, 5, 6, 2, 3]
+    for height, (start, end) in zip(houses, poster_around(houses)):
+        width = end - start
+        print(f"{height} high: from house {start}, {width} wide, {height * width} square metres")
+    x = 1
+    for _ in range(300):  # compare with trying every stretch
+        houses = [(x := x * 48271 % 2147483647) // 1024 % 9 for _ in range(10)]
+        every = [min(houses[i:j]) * (j - i) for j in range(1, 11) for i in range(j)]
+        assert max(h * (b - a) for h, (a, b) in zip(houses, poster_around(houses))) == max(every)
+    print("right for 300 random streets")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// For each house: where its poster begins, and the place just behind it.
+fn poster_around(houses: &[usize]) -> Vec<(usize, usize)> {
+    let mut around = vec![(0, houses.len()); houses.len()]; // nobody is lower: the whole street
+    let mut waiting: Vec<usize> = Vec::new(); // the numbers of houses, higher and higher
+    for (place, &height) in houses.iter().enumerate() {
+        while let Some(higher) = waiting.pop_if(|last| houses[*last] > height) {
+            around[higher].1 = place; // here comes a lower one: its poster ends in front of it
+        }
+        if let Some(last) = waiting.last() {
+            around[place].0 = last + 1; // who is left is not higher: it begins behind that one
+        }
+        waiting.push(place);
+    }
+    around
+}
+
+fn main() {
+    let houses = [2, 1, 5, 6, 2, 3];
+    for (height, (start, end)) in houses.iter().zip(poster_around(&houses)) {
+        let width = end - start;
+        let area = height * width;
+        println!("{height} high: from house {start}, {width} wide, {area} square metres");
+    }
+    let mut x = 1;
+    for _ in 0..300 {
+        let mut next = || {
+            x = x * 48271 % 2147483647;
+            x / 1024 % 9
+        };
+        let houses: Vec<usize> = (0..10).map(|_| next()).collect(); // compare with every stretch
+        let every = (1..=10).flat_map(|width| houses.windows(width));
+        let most = every
+            .map(|part| part.iter().min().unwrap() * part.len())
+            .max();
+        let around = poster_around(&houses);
+        let areas = houses.iter().zip(around).map(|(h, (a, b))| h * (b - a));
+        assert_eq!(areas.max(), most);
+    }
+    println!("right for 300 random streets");
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+type stretch struct{ start, end int }
+
+// posterAround: for each house, where its poster begins, and the place just behind it.
+func posterAround(houses []int) []stretch {
+	around := make([]stretch, len(houses))
+	waiting := []int{} // the numbers of houses, higher and higher
+	for place, height := range houses {
+		around[place].end = len(houses) // nobody is lower: up to the end of the street
+		for len(waiting) > 0 && houses[waiting[len(waiting)-1]] > height {
+			around[waiting[len(waiting)-1]].end = place // a lower one: its poster ends in front of it
+			waiting = waiting[:len(waiting)-1]
+		}
+		if len(waiting) > 0 {
+			around[place].start = waiting[len(waiting)-1] + 1 // who is left is not higher
+		}
+		waiting = append(waiting, place)
+	}
+	return around
+}
+
+func main() {
+	houses := []int{2, 1, 5, 6, 2, 3}
+	for i, p := range posterAround(houses) {
+		width := p.end - p.start
+		fmt.Printf("%d high: from house %d, %d wide, %d square metres\n", houses[i], p.start, width, houses[i]*width)
+	}
+	x := 1
+	for range 300 { // compare with trying every stretch
+		houses, most, best := make([]int, 10), 0, 0
+		for j := range houses {
+			x = x * 48271 % 2147483647
+			houses[j] = x / 1024 % 9
+			for i := range j + 1 {
+				most = max(most, slices.Min(houses[i:j+1])*(j-i+1))
+			}
+		}
+		for i, p := range posterAround(houses) {
+			best = max(best, houses[i]*(p.end-p.start))
+		}
+		if best != most {
+			panic("wrong")
+		}
+	}
+	fmt.Println("right for 300 random streets")
+}
+```
+
+</div>
+</div>
+
+```text
+2 high: from house 0, 1 wide, 2 square metres
+1 high: from house 0, 6 wide, 6 square metres
+5 high: from house 2, 2 wide, 10 square metres
+6 high: from house 3, 1 wide, 6 square metres
+2 high: from house 2, 4 wide, 8 square metres
+3 high: from house 5, 1 wide, 3 square metres
+right for 300 random streets
+```
+
+Read off the largest number, and you are done: 10 square metres.
+
+**The same in fewer lines.** You do not have to write down all beginnings and ends first. At the moment when a house leaves the stack, both are known: it ends here, and it began where it was allowed to begin. So its area can be worked out at once. On the stack, keep the beginning together with the height:
+
+```text
+    house   high    leaves the stack                      waiting: (begins at, high)
+      0      2                                            (0, 2)
+      1      1      2 high, from 0 to 0:  2               (0, 1)
+      2      5                                            (0, 1) (2, 5)
+      3      6                                            (0, 1) (2, 5) (3, 6)
+      4      2      6 high, from 3 to 3:  6
+                    5 high, from 2 to 3:  10              (0, 1) (2, 2)
+      5      3                                            (0, 1) (2, 2) (5, 3)
+     end     0      3 high, from 5 to 5:  3
+                    2 high, from 2 to 5:  8
+                    1 high, from 0 to 5:  6
+```
+
+Look at house 4. It has removed the houses 3 and 2, since they are higher. So its own poster can begin where theirs began: at house 2.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -711,8 +879,6 @@ func main() {
 10 square metres: from house 2, 5 high, 2 wide
 right for 300 random streets
 ```
-
-There is a fine point. When a lower house removes higher ones, it can reach **back** just as far as they did. So it takes over their beginning.
 
 At the end, a house of height 0 comes along. It removes everybody who is still waiting. That is an elegant way of not forgetting those who are left over.
 
@@ -871,6 +1037,8 @@ func main() {
 
 A [heap](/data-structures/trees/heaps/) would work as well, in `O(n log n)`. But this is shorter and quicker. In Python, `deque` can remove at both ends.
 
+It also works if the window [breathes](/algorithms/lists/sliding-window/#step-3-a-window-that-breathes). Then "too old" does not mean "more than `k` days ago", but "in front of the left side of the window".
+
 ## Where it is used
 
 - **Compilers and calculators.** With `2 + 3 * 4`, the `+` has to wait on a stack, since a stronger operator comes. The method for this (Dijkstra's shunting yard) is a monotonic stack.
@@ -951,13 +1119,17 @@ A [heap](/data-structures/trees/heaps/) would work as well, in `O(n log n)`. But
 4. **Who can see the sea?** Houses in a row, and the sea is on the right. Who can see over all those in front of them?
 5. **The largest rectangle of ones** in a table of zeros and ones.
 6. **The sum of all smallest values** of all stretches.
+7. **Steady weather.** What is the longest stretch of days in which the warmest and the coldest day are at most 5 degrees apart? For `10 1 2 4 7 2` it is 4 days.
+8. **The photo.** People stand in a row, and all look to the right. One person can see another one if everybody between them is smaller than both. How many people does each one see? For `10 6 8 5 11 9` it is `3 1 2 1 1 0`.
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> The distance to the last day that was higher. That is <code>before</code> from Build 2.</p>
-<p><strong>2.</strong> Go through the list twice. In the second round, do not push anything new.</p>
-<p><strong>3.</strong> As long as you may still remove some: if the new digit is smaller than the top, the top goes.</p>
+<p><strong>1.</strong> The distance to the last day that was <em>higher</em>. In Build 2, <code>before</code> stops at an equal day, too. Use <code>&lt;=</code> there, and it does not. Then the prices 5 5 give 1 and 2.</p>
+<p><strong>2.</strong> Go through the list twice. In the second round, days only give answers, and do not wait themselves. Whoever is still waiting then is the warmest of all.</p>
+<p><strong>3.</strong> As long as you may still remove some: if the new digit is smaller than the top, the top goes. If there are some left to remove at the end, take away the last ones: they are the largest.</p>
 <p><strong>4.</strong> Who is left on the stack at the end?</p>
 <p><strong>5.</strong> For each row, how many ones are above each other here? Those are the houses. The poster program does the rest.</p>
-<p><strong>6.</strong> For each value, in how many stretches is it the smallest? That is the distance to the left, times the distance to the right. Pay attention to equal ones.</p>
+<p><strong>6.</strong> For each value, in how many stretches is it the smallest? That is the distance to the left, times the distance to the right. Pay attention to equal ones: only one of them may count a stretch.</p>
+<p><strong>7.</strong> A window that breathes, with two queues: one for the warmest day in it, and one for the coldest. While they are too far apart, the left side moves on.</p>
+<p><strong>8.</strong> Those who wait are the ones who can still see something. Everybody who is removed by the newcomer sees them. And who else does? Look at the one who stays on top.</p>
 </details>

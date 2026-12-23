@@ -73,6 +73,26 @@ A [sliding window](/algorithms/lists/sliding-window/) does not help, since there
 
 So go through once. For each new sum, ask a hash table: **how often has "this sum minus 20" occurred before?** Each time, there is a stretch that ends here. One pass, for all stretches at once.
 
+Take these nine days, and look for the sum 20:
+
+```text
+    money:         50  −20   40  −60   30   10  −30   25   −5
+    sums:      0   50   30   70   10   40   50   20   45   40
+
+    sum so far     look for            found        stretch
+        50            30          no
+        30            10          no
+        70            50          yes, once         −20 40
+        10           −10          no
+        40            20          no
+        50            30          yes, once         40 −60 30 10
+        20             0          yes, once         everything so far
+        45            25          no
+        40            20          yes, once         25 −5
+```
+
+Four stretches, and nobody had to try them all. The third hit is only found because the 0 at the front counts as a sum, too.
+
 You will need this step again and again: a question about *stretches* becomes a question about *two values*.
 
 ## What people get wrong
@@ -236,7 +256,7 @@ func addToRanges(n int, bookings ...Booking) []int {
 </div>
 </div>
 
-There is one place more than there are nights. Otherwise, a booking up to the last night would have nowhere to write its end.
+There is one place more than there are nights. Otherwise, a booking up to the last night would have nowhere to write its end. That is why both ends are cut off in the last line: the 0 at the front, and that extra place at the back.
 
 ### Check it
 
@@ -321,10 +341,10 @@ guests per night: 2 2 6 4 4 5 1
 ```text
 sums: 3 4 8 9 14 23 25 31
 places 2 to 5: 17
-everything:    28
+IndexError: list index out of range
 ```
 
-Both results are wrong. The first is off by one place. And "everything" is missing the first value. It does not crash. It is just always a little bit wrong.
+17 is wrong: it is the sum of the places 3 to 6. Everything has moved by one place. For "everything", the program at least stops, since there is no `sums[8]`. But ask for the places 0 to 6 in its stead. The answer is 28, and 25 would be right. No error, only a wrong number.
 
 **Break 2: end one place too late.** Write the end to `steps[end + 1]`, because "up to night 5" sounds like it. Then every guest stays one night longer. And the last booking writes behind the end of the list. In Python and Go, the program stops. That is lucky, because otherwise you would have noticed only when the hotel is overbooked.
 
@@ -441,10 +461,8 @@ func runningSums(values []int) []int {
 	return sums
 }
 
-
 // between is the sum of the values from place start up to, but without, place end.
 func between(sums []int, start, end int) int { return sums[end] - sums[start] }
-
 
 type Booking struct{ start, end, amount int }
 
@@ -457,7 +475,6 @@ func addToRanges(n int, bookings ...Booking) []int {
 	}
 	return runningSums(steps)[1 : n+1]
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -514,7 +531,9 @@ def longest_even(money: list[int]) -> tuple[int, int]:
     first_at, total, best = {0: 0}, 0, (0, 0)
     for end, amount in enumerate(money, start=1):
         total += amount
-        start = first_at.setdefault(total, end)  # was the balance the same before?
+        if total not in first_at:
+            first_at[total] = end  # new: remember the first time
+        start = first_at[total]
         if end - start > best[1] - best[0]:
             best = (start, end)
     return best
@@ -711,13 +730,7 @@ fn table(rows: &[&str]) -> Vec<Vec<usize>> {
 }
 
 /// Trees in a rectangle. bottom and right do not belong to it.
-fn count(
-    sums: &[Vec<usize>],
-    top: usize,
-    left: usize,
-    bottom: usize,
-    right: usize,
-) -> usize {
+fn count(sums: &[Vec<usize>], top: usize, left: usize, bottom: usize, right: usize) -> usize {
     sums[bottom][right] + sums[top][left] - sums[top][right] - sums[bottom][left]
 }
 
@@ -800,6 +813,8 @@ all trees: 12
 rows 2 to 4, columns 3 to 5: 4
 best place for 3 by 3: row 0, column 3, 1 trees
 ```
+
+The table itself is built with the same trick. For each corner: what is above, plus what is on the left, minus what was counted twice. And one more if there is a tree on the field itself.
 
 Whether the house is 3 by 3 or 300 by 300, each place costs the same: three additions and subtractions.
 
