@@ -8,7 +8,7 @@ root: "No for the normal kind. Yes for -T and -I in some versions, and for mtr o
 get:
   linux: "Package `traceroute`. `tracepath` is usually there already. `mtr` is a package of its own (`mtr-tiny` without a window)"
   macos: "`traceroute` and `traceroute6` are built in. `brew install mtr`"
-versions: "Checked against traceroute 2.1.5, iputils 20240117 and mtr 0.95 on Linux. The macOS and FreeBSD commands follow their manual pages."
+versions: "Checked against traceroute 2.1.5, iputils 20240117 and mtr 0.95 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "traceroute -n -T -p 443 192.0.2.80"
 args:
   - "The destination: a name or an address."
@@ -30,8 +30,8 @@ tasks:
   - group: "When a firewall is in the way"
     want: "Use the packets that the web uses"
     linux: "sudo traceroute -n -T -p 443 192.0.2.80"
-    macos: "sudo traceroute -n -P tcp -p 443 192.0.2.80"
-    note: "Firewalls let these through. If the last stars disappear, the destination was reachable all the time."
+    macos: "sudo traceroute -n -e -P tcp -p 443 192.0.2.80"
+    note: "Firewalls let these through. If the last stars disappear, the destination was reachable all the time. On macOS, `-e` holds the port still. Without it, only the first packet goes to 443."
   - want: "Use pings"
     linux: "sudo traceroute -n -I 192.0.2.80"
     note: "This is what `tracert` on Windows does."
@@ -77,6 +77,9 @@ options:
   - group: "What kind of packets"
     flag: "-I"
     does: "ICMP echo requests, like ping."
+  - flag: "-e"
+    only: macos
+    does: "Keep the same destination port for every packet, for UDP and TCP."
   - flag: "-T"
     only: linux
     does: "TCP SYN packets. The port is 80 if you do not say otherwise. In `mtr` too."
@@ -124,7 +127,7 @@ options:
 differences:
   - what: "TCP instead of UDP"
     linux: "`-T -p 443`"
-    macos: "`-P tcp -p 443`"
+    macos: "`-e -P tcp -p 443`"
   - what: "IPv6"
     linux: "`traceroute -6`"
     macos: "A program of its own: `traceroute6`"

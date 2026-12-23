@@ -8,7 +8,7 @@ root: "Only to change something. Looking is free"
 get:
   linux: "Built in everywhere, from the iproute2 package"
   macos: "Not there. macOS and FreeBSD use `ifconfig`, `route` and `netstat`"
-versions: "Checked against iproute2 6.1 on Linux. The macOS and FreeBSD commands follow their manual pages."
+versions: "Checked against iproute2 6.1 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "ip route add 10.7.0.0/16 via 192.168.10.1 dev eth0 metric 200"
 args:
   - "An address, a network or the name of a card."
@@ -152,7 +152,7 @@ tasks:
     macos: "netstat -rn -f inet6"
   - want: "Count bytes, packets, errors and drops on a card"
     linux: "ip -s link show dev eth0"
-    macos: "netstat -I en0 -n"
+    macos: "netstat -n -b -d -I en0"
   - want: "Which hardware addresses do I know?"
     linux: "ip neigh"
     macos: "none"
@@ -265,6 +265,12 @@ options:
   - flag: "-r"
     only: macos
     does: "`netstat -r`: the routing table."
+  - flag: "-b"
+    only: macos
+    does: "`netstat -b`: count bytes too, not only packets."
+  - flag: "-d"
+    only: macos
+    does: "`netstat -d`: also show how many packets were dropped."
 differences:
   - what: "Addresses"
     linux: "`ip addr`"

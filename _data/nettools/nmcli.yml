@@ -8,7 +8,7 @@ root: "Usually"
 get:
   linux: "`nmcli` where NetworkManager runs (desktops, Fedora, RHEL). `netplan` on Ubuntu servers. `networkctl` where systemd-networkd runs"
   macos: "`networksetup`, built in"
-versions: "Checked against NetworkManager 1.46 and netplan 1.1 on Linux. The macOS commands follow the manual page of networksetup."
+versions: "Checked against NetworkManager 1.46 and netplan 1.1 on Linux. The macOS commands were compared with the manual page of networksetup, not tried on a Mac."
 example: "nmcli connection modify office ipv4.method manual ipv4.addresses 192.168.10.50/24 ipv4.gateway 192.168.10.1"
 args:
   - "A value."
@@ -114,6 +114,7 @@ tasks:
   - want: "Everything about one card: address, router, DNS"
     linux: "nmcli device show eth0"
     macos: "networksetup -getinfo Wi-Fi"
+    note: "On macOS, this leaves out DNS. For that: `networksetup -getdnsservers Wi-Fi`, or `scutil --dns` for what is really used."
   - want: "What does the profile say?"
     linux: "nmcli connection show office"
     macos: "networksetup -getinfo Ethernet"
@@ -190,7 +191,7 @@ differences:
     macos: "At once"
   - what: "FreeBSD"
     linux: "–"
-    macos: "`/etc/rc.conf`: `ifconfig_em0=\"inet 192.168.10.50/24\"` and `defaultrouter=\"192.168.10.1\"`, then `service netif restart`"
+    macos: "`/etc/rc.conf`: `ifconfig_em0=\"inet 192.168.10.50/24\"` and `defaultrouter=\"192.168.10.1\"`, then `service netif restart && service routing restart`"
 see:
   - title: "nmcli(1), examples"
     url: "https://networkmanager.dev/docs/api/latest/nmcli-examples.html"

@@ -43,7 +43,8 @@
     - want: "Has this machine sent TCP segments again?"
       page: /networking/transport/tcp-reliability/
       linux: "nstat -az TcpRetransSegs TcpOutSegs"
-      macos: "netstat -s -p tcp | grep -i retrans"
+      macos: "sudo netstat -s -p tcp | grep -i retrans"
+      note: "Without `sudo`, macOS shows zero for every TCP counter."
 - group: "Switches and wireless"
   items:
     - want: "Which switch and which port am I plugged into?"
@@ -54,7 +55,7 @@
     - want: "Which address is behind which port of a Linux bridge?"
       page: /networking/link/switching/
       linux: "bridge fdb show"
-      macos: "ifconfig bridge0"
+      macos: "ifconfig bridge0 addr"
     - want: "How good is my Wi-Fi signal?"
       page: /networking/link/wifi/
       linux: "iw dev wlan0 link"

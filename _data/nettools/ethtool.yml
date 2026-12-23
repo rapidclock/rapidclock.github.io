@@ -8,7 +8,7 @@ root: "For a few counters, and to change something"
 get:
   linux: "Package `ethtool`, for cables. Package `iw`, for Wi-Fi"
   macos: "Not there. macOS spreads this over `ifconfig`, `networksetup`, `system_profiler` and `wdutil`"
-versions: "Checked against ethtool 6.7 and iw 5.19 on Linux. The macOS commands follow their manual pages."
+versions: "Checked against ethtool 6.7 and iw 5.19 on Linux. The macOS commands were compared with the manual pages, not tried on a Mac."
 example: "sudo ethtool -S eth0"
 args:
   - "The network card."
@@ -168,7 +168,7 @@ differences:
     macos: "Only sums in `netstat -I en0`"
   - what: "Wi-Fi"
     linux: "`iw`. The old `iwconfig` is outdated"
-    macos: "`wdutil info`. The old tool `airport` was removed in macOS 14.4"
+    macos: "`wdutil info`. The old tool `airport` no longer works since macOS 14.4"
   - what: "FreeBSD"
     linux: "–"
     macos: "`ifconfig` for the link, `sysctl dev.igb.0` for the counters"

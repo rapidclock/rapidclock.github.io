@@ -66,7 +66,7 @@ That last question is a real problem: how do you know that you have arrived? A g
 | --- | --- | --- | --- |
 | UDP to a port that nobody uses | the default | the default | "port unreachable" |
 | Ping messages | `-I` | `-I` | an echo reply |
-| The start of a TCP connection | `-T -p 443` | `-P tcp -p 443` | "yes" or "no", both are fine |
+| The start of a TCP connection | `-T -p 443` | `-e -P tcp -p 443` | "yes" or "no", both are fine |
 
 ## Level by level
 

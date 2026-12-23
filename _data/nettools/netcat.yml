@@ -8,7 +8,7 @@ root: "Only to listen on ports below 1024"
 get:
   linux: "Package `netcat-openbsd`. There are three programs with this name. `nc -h` says which one you have"
   macos: "Built in: the same OpenBSD version, with additions by Apple"
-versions: "Checked against OpenBSD netcat 1.226 (Debian) on Linux. The macOS commands follow its manual page."
+versions: "Checked against OpenBSD netcat 1.226 (Debian) on Linux. The macOS commands were compared with the manual page, not tried on a Mac."
 example: "nc -zv -w 2 192.0.2.80 443"
 args:
   - "The machine: a name or an address."
@@ -106,7 +106,7 @@ differences:
     macos: "`-G 2`"
   - what: "Close after sending"
     linux: "`-N`"
-    macos: "Happens by itself. There, `-N` is something else"
+    macos: "Happens by itself. The manual page there has no `-N`"
   - what: "Which program is it?"
     linux: "Debian, Ubuntu: OpenBSD version. Fedora, RHEL: `ncat`, from the nmap project. Very old systems: the original, without `-X` and `-k`"
     macos: "OpenBSD version"

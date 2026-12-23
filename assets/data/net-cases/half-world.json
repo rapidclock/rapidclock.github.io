@@ -11,6 +11,14 @@
 "laptop$ ip neigh",
 "192.168.10.30 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE\n192.168.10.1 dev eth0 lladdr 02:00:00:00:10:01 REACHABLE\nfe80::ff:fe00:1001 dev eth0 lladdr 02:00:00:00:10:01 router STALE\n2001:db8:10::1 dev eth0 lladdr 02:00:00:00:10:01 router REACHABLE"
 ],
+"routefiles": [
+"laptop$ ip route get 192.168.20.5",
+"192.168.20.5 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0\n    cache"
+],
+"date": [
+"laptop$ date -u",
+"Wed Dec 23 00:58:10 UTC 2026"
+],
 "pinggw": [
 "laptop$ ping -c 3 192.168.10.1",
 "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=7.82 ms\n64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=4.50 ms\n64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=1.15 ms\n\n--- 192.168.10.1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2004ms\nrtt min/avg/max/mdev = 1.148/4.487/7.818/2.723 ms"
@@ -18,6 +26,10 @@
 "pingdesk": [
 "laptop$ ping -c 3 192.168.10.30",
 "PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.\n64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=6.38 ms\n64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=1.08 ms\n64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=0.941 ms\n\n--- 192.168.10.30 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2005ms\nrtt min/avg/max/mdev = 0.941/2.800/6.378/2.530 ms"
+],
+"arping": [
+"laptop$ arping -c 4 -I eth0 192.168.10.30",
+"ARPING 192.168.10.30 from 192.168.10.20 eth0\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  22.631ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.105ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.228ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  0.978ms\nSent 4 probes (1 broadcast(s))\nReceived 4 response(s)"
 ],
 "pingfiles": [
 "laptop$ ping -c 3 192.168.20.5",
@@ -34,6 +46,10 @@
 "ping6web": [
 "laptop$ ping -6 -c 3 2001:db8:80::80",
 "PING 2001:db8:80::80 (2001:db8:80::80) 56 data bytes\n64 bytes from 2001:db8:80::80: icmp_seq=1 ttl=61 time=89.5 ms\n64 bytes from 2001:db8:80::80: icmp_seq=2 ttl=61 time=24.3 ms\n64 bytes from 2001:db8:80::80: icmp_seq=3 ttl=61 time=24.2 ms\n\n--- 2001:db8:80::80 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2009ms\nrtt min/avg/max/mdev = 24.248/46.010/89.516/30.763 ms"
+],
+"ping50": [
+"laptop$ ping -c 50 -i 0.2 -q 192.0.2.80",
+"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\n\n--- 192.0.2.80 ping statistics ---\n50 packets transmitted, 0 received, 100% packet loss, time 10263ms\n"
 ],
 "ping1300": [
 "laptop$ ping -c 3 -M do -s 1300 192.0.2.80",
@@ -66,6 +82,10 @@
 "digdirect": [
 "laptop$ dig +short @192.0.2.53 web.harbor.example",
 ";; communications error to 192.0.2.53#53: timed out\n;; no servers could be reached"
+],
+"digtcp": [
+"laptop$ dig +tcp +short @192.0.2.53 web.harbor.example",
+";; Connection to 192.0.2.53#53(192.0.2.53) for web.harbor.example failed: timed out.\n;; no servers could be reached"
 ],
 "nc443ip": [
 "laptop$ nc -vz -w 3 192.0.2.80 443",

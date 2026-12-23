@@ -78,6 +78,8 @@ Every program gets the same few errors from the operating system, with a number.
 | **Cannot assign requested address** | 99 | 49 | Yourself | You want to use an address that this machine does not have. Or all outgoing ports are used up | `ip addr`, `ss -s` |
 | **Message too long** | 90 | 40 | Yourself | The packet is larger than the way allows, and it must not be cut up | [ip packet](/networking/ip/the-ip-packet/) |
 
+A Mac words two of them a little differently: "Operation timed out" and "Can't assign requested address".
+
 The third line needs a second look. This is what a firewall rule that says `reject` instead of `drop` looks like:
 
 ```text

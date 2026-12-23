@@ -7,7 +7,7 @@ root: "No"
 get:
   linux: "Package `bind9-dnsutils` (Debian, Ubuntu) or `bind-utils` (Fedora, RHEL)"
   macos: "Built in, but an old version (9.10). `brew install bind` brings the current one"
-versions: "Checked against dig 9.18 on Linux. The macOS notes follow its manual page for 9.10."
+versions: "Checked against dig 9.18 on Linux. The macOS notes were compared with its manual page for 9.10."
 example: "dig @192.0.2.53 www.harbor.example AAAA +norecurse"
 args:
   - "The name to ask for."
@@ -108,6 +108,7 @@ options:
   - flag: "+multiline"
     does: "Long records over several lines, with comments."
   - flag: "+ttlunits"
+    only: linux
     does: "TTL as `5m` instead of `300`."
   - group: "How the question is asked"
     flag: "-x"
@@ -163,7 +164,7 @@ options:
 differences:
   - what: "Version"
     linux: "9.18 or later"
-    macos: "9.10, from the year 2014. No `+https`, no `+tls`, and new record types appear as `TYPE65`"
+    macos: "9.10, a line that began in 2014. No `+https`, no `+tls`, and new record types appear as `TYPE65`"
   - what: "**Asks past the system**"
     linux: "Reads `/etc/resolv.conf`, not `/etc/hosts`. With systemd-resolved it asks 127.0.0.53"
     macos: "Reads `/etc/resolv.conf`, but programs do **not**. With a VPN, `dig` and the browser may ask different servers. Compare with `dscacheutil -q host -a name X`"

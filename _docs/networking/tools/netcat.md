@@ -159,7 +159,7 @@ There are at least three programs called `nc`, and they are not alike. That is w
 
 | Program | Where | How you recognise it |
 | --- | --- | --- |
-| OpenBSD netcat | Debian, Ubuntu, and in Apple's version on macOS | `nc -h` shows `-z` and `-N` |
+| OpenBSD netcat | Debian, Ubuntu, and in Apple's version on macOS | `nc -h` shows `-z`, and `-N` except on macOS |
 | Ncat, from the nmap project | Fedora, RHEL, and everywhere as `ncat` | `ncat --version` |
 | Traditional netcat | Old systems, small containers | Needs `-l -p 9000` to listen |
 

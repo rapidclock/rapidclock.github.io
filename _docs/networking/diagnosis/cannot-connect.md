@@ -84,7 +84,7 @@ nc -vz -w 3 192.0.2.80 443
 ```bash
 sudo traceroute -n -T -p 443 192.0.2.80
 # on a Mac
-sudo traceroute -n -P tcp -p 443 192.0.2.80
+sudo traceroute -n -e -P tcp -p 443 192.0.2.80
 ```
 
 **And in the end, listen in two places.** Everything up to here was a guess about silence. If you can get to both ends, two windows with tcpdump decide it:

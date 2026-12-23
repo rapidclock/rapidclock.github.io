@@ -479,7 +479,7 @@ The most useful question is: "How far did it get?" Each door has its own counter
 | Socket buffer | `nstat -az UdpRcvbufErrors`, `ss -uamn` | Make the program faster, then the buffer larger |
 | Accept queue | `nstat -az TcpExtListenOverflows` | Program too slow, `somaxconn` |
 
-On macOS, `netstat -s` shows most of them, for example "dropped due to full socket buffers", and `netstat -i` those of the card.
+On macOS, `sudo netstat -s` shows most of them, for example "dropped due to full socket buffers", and `netstat -i` those of the card.
 
 ## Check yourself
 

@@ -7,7 +7,7 @@ root: "No"
 get:
   linux: "Installed nearly everywhere, otherwise the package `openssl`"
   macos: "`/usr/bin/openssl` is **LibreSSL**, a relative with fewer options. `brew install openssl` brings the original"
-versions: "Checked against OpenSSL 3.0 on Linux. The macOS notes follow the LibreSSL manual."
+versions: "Checked against OpenSSL 3.0 on Linux. The macOS notes were compared with the LibreSSL manual."
 example: "openssl s_client -connect www.harbor.example:443 -servername www.harbor.example"
 args:
   - "A file or a value."
@@ -55,7 +55,7 @@ tasks:
     note: "**Without `-verify_hostname`, the name is not checked.** `ok` then only means that the signature is right."
   - want: "TLS that begins later: mail"
     linux: "openssl s_client -starttls smtp -connect mail.harbor.example:25 -servername mail.harbor.example"
-    note: "Also `imap`, `pop3`, `ftp`, `ldap`, `postgres`, `mysql`."
+    note: "Also `imap`, `pop3` and `ftp`. OpenSSL knows `ldap`, `postgres` and `mysql` too, LibreSSL doesn't."
   - want: "Does it still accept an old version?"
     linux: "openssl s_client -tls1_2 -connect www.harbor.example:443 -servername www.harbor.example </dev/null"
   - group: "Look at a file"

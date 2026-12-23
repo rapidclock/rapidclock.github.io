@@ -86,7 +86,7 @@ An entry is not simply there or not there. It gets older, and `ip neigh` tells y
 
 `STALE` looks like a fault and is not one. It is the normal state of an entry that has not been used for a minute. The two to look out for are `FAILED` and `PERMANENT`.
 
-The Mac shows no states. In `arp -an`, an entry is either complete or `(incomplete)`.
+On a Mac, `arp -an` shows no states: an entry is either complete or `(incomplete)`. `ndp -an`, for IPv6, has a column `S` with the state as one letter.
 
 ### Level 2: Ask by yourself
 

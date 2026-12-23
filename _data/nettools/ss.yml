@@ -8,7 +8,7 @@ root: "Only to see the names of other users' programs"
 get:
   linux: "Built in, from the iproute2 package. `netstat` comes from the old net-tools package"
   macos: "Not there. macOS has `netstat` and `lsof`. FreeBSD has `sockstat`"
-versions: "Checked against iproute2 6.1, net-tools 2.10 and lsof 4.95 on Linux. The macOS and FreeBSD commands follow their manual pages."
+versions: "Checked against iproute2 6.1, net-tools 2.10 and lsof 4.95 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "sudo ss -tlnp 'sport = :443'"
 args:
   - "A filter: which connections to show."

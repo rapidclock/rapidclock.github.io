@@ -8,7 +8,7 @@ root: "Only to clear a memory"
 get:
   linux: "`getent` is always there. `nslookup` and `host` come with `dig`, in `bind9-dnsutils`. `resolvectl` exists where systemd-resolved runs"
   macos: "All built in. `dscacheutil` and `scutil` exist only there"
-versions: "Checked against BIND 9.18 tools, glibc 2.39 and systemd 255 on Linux. The macOS commands follow their manual pages."
+versions: "Checked against BIND 9.18 tools, glibc 2.39 and systemd 255 on Linux. The macOS commands were compared with the manual pages, not tried on a Mac."
 example: "nslookup -type=mx harbor.example 192.0.2.53"
 args:
   - "The name or the address to look up."

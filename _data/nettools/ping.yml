@@ -8,7 +8,7 @@ root: "No, except for flooding and very short intervals"
 get:
   linux: "Installed nearly everywhere, from the iputils package"
   macos: "Built in. macOS uses a separate ping6 for IPv6"
-versions: "Checked against iputils 20240117 on Linux, and the macOS and FreeBSD manual pages."
+versions: "Checked against iputils 20240117 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "ping -c 5 -i 0.2 -s 1472 192.0.2.80"
 args:
   - "The machine to ping: a name or an address."
@@ -77,7 +77,7 @@ options:
     arg: "seconds"
     does: "Wait this long between probes. The default is 1, and fractions are allowed."
     linux: "Below 2 ms needs root."
-    macos: "Below 0.1 seconds needs root."
+    macos: "Below 2 ms needs root. On FreeBSD, everything below 1 second does."
   - flag: "-w"
     arg: "seconds"
     only: linux

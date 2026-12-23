@@ -8,7 +8,7 @@ root: "Yes, even for looking"
 get:
   linux: "Package `nftables`. `iptables` still exists, and today it usually writes into the same place. `conntrack` is a package of its own"
   macos: "Not there. macOS and FreeBSD use `pfctl`, OpenBSD's packet filter"
-versions: "Checked against nftables 1.0.9, iptables 1.8.10 and conntrack 1.4.8 on Linux. The macOS and FreeBSD commands follow their manual pages."
+versions: "Checked against nftables 1.0.9, iptables 1.8.10 and conntrack 1.4.8 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "sudo nft insert rule inet filter input ip saddr 192.168.10.0/24 tcp dport 22 counter accept"
 args:
   - "Part of a rule."

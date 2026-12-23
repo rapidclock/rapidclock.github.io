@@ -8,7 +8,7 @@ root: "Yes, to change something"
 get:
   linux: "Built in, from the iproute2 package. The part `netem` is sometimes in a package with extra kernel modules"
   macos: "Not there. macOS has `dnctl` together with `pfctl`, and the *Network Link Conditioner* with a window"
-versions: "Checked against iproute2 6.1 on Linux. The macOS and FreeBSD commands follow their manual pages."
+versions: "Checked against iproute2 6.1 on Linux. The macOS and FreeBSD commands were compared with the manual pages, not tried on a Mac."
 example: "sudo tc qdisc add dev eth0 root netem delay 80ms 10ms loss 1% rate 20mbit"
 args:
   - "A value."
@@ -111,7 +111,7 @@ tasks:
     macos: "none"
   - want: "**Back to normal**"
     linux: "sudo tc qdisc del dev eth0 root"
-    macos: "sudo dnctl flush"
+    macos: "sudo dnctl -q flush"
     note: "Write this line down before you begin. Forgotten netem rules have kept whole teams busy for days."
   - group: "Look"
     want: "What is set at the moment?"
@@ -143,6 +143,9 @@ options:
   - flag: "-p"
     only: linux
     does: "Filters in readable form."
+  - flag: "-q"
+    only: macos
+    does: "`dnctl -q`: do it without asking back."
 differences:
   - what: "The tool"
     linux: "`tc`"
