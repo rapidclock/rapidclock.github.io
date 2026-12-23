@@ -19,7 +19,7 @@ On this page, you walk it many times. First you only watch. Then come five round
 
 ## The map
 
-Nobody looks at a problem and simply *sees* that it is dynamic programming. People begin somewhere, and when they get stuck, they change over. There are two ways in, and it does not matter which one you take first.
+Nobody looks at a problem and simply *sees* that it is dynamic programming. People begin somewhere, and when they get stuck, they change over. There are two ways in. Take the one that you see first, because each of them leads over to the other one.
 
 <div class="roads">
 <div markdown="1">
@@ -28,9 +28,10 @@ Nobody looks at a problem and simply *sees* that it is dynamic programming. Peop
 
 1. Try to break it with two, three, four things.
    - It holds? Say why. **Greedy.**
+   - And every other rule holds as well? **Neither.** There is nothing to decide.
 2. It breaks. Is there another rule on your list?
    - Yes? Begin again with this one.
-3. No rule is left. Cross **the bridge**.
+3. No rule is left. Ask questions 1 and 2 on the other side first. Twice yes? Then cross **the bridge**.
    - It leads to **a table**, and that is dynamic programming.
 
 </div>
@@ -39,12 +40,12 @@ Nobody looks at a problem and simply *sees* that it is dynamic programming. Peop
 <p class="road-name">“I see a decision.”</p>
 
 1. Do I decide more than once, and does it matter what I choose?
-   - No? **Neither.** Count, or simply try every beginning.
+   - No? **Neither.** Count, or simply try every possibility.
 2. Is the rest always *smaller* after a choice?
    - No? **Neither.** Search in waves.
 3. How many different rests are there?
-   - Few? **A table**, and that is dynamic programming.
-4. Far too many. Is one choice always safe?
+   - At most some millions? **A table**, and that is dynamic programming.
+4. There are far more. Is one choice always safe?
    - Yes? **Greedy.** No? **Neither.**
 
 </div>
@@ -54,7 +55,7 @@ Three things on this map are easy to miss.
 
 - **The bridge.** When your last rule breaks, do not throw it away. The broken example contains nearly the whole table, and this page shows you how to get it out.
 - **You may go back.** Perhaps the same choice wins in every field of your table, and in the tables of other examples, too. Or all your rows look alike. Then there may be a rule behind it. Try to break it, and look for the reason. If you find one, you do not need the table any more.
-- **It can also be neither.** That is not a failure. Most of the time, it means that something simpler is enough. So ask the first two questions on the right before you begin with a table.
+- **It can also be neither.** That is not a failure. Most of the time, it means that something simpler is enough.
 
 And look at the clock. If you are stuck on one of the two ways for five minutes, change to the other one. Whatever you have found out by then will help you there.
 
@@ -201,7 +202,7 @@ the rule is wrong 641 times
 | --- | --- |
 | 1. Two plans | Take the *smallest* example in which the rule loses. Write down what the rule does, and below it, what is better |
 | 2. The choices | Where do the two go different ways for the first time? What they do there are your choices. Is there anything else that somebody could do at this place? |
-| 3. The note | What is left after each of them? Write down **how far you are**. Then add whatever else is **different** about the two rests: money, free or not, what came last. Nothing more |
+| 3. The note | What is left after each of them? Write down **how far you are**. Then add whatever else is **different** about the two rests: money, free or not, what came last. And then the test: can two *other* beginnings have the same note, but not the same future? Then something is still missing |
 | 4. The number | What was paid or won until then does not go on the note. The field holds the best for the *rest* |
 | 5. The rule | For each choice: what it costs or brings, and the field of its rest. The best one counts. Then the stop, the order, and the field with the answer |
 | Holes? | Is the rest full of holes, this one gone and that one not? Then fix an order, and decide one after the other: with it, or without it |
@@ -209,11 +210,11 @@ the rule is wrong 641 times
 
 </div>
 
-And why is a table always right? You do not have to look for a new reason each time, because it is always the same one: **every choice is tried, and whoever has the same note has the same future.** So the only thing that you have to check is the note.
+And why is a table always right? You do not have to look for a new reason each time, because it is always the same one: **every choice is tried, and whoever has the same note has the same future.** So there are only two things that you have to check. Is every choice on your list? And does the same note really mean the same future?
 
 ## Round 1: Which one, and why?
 
-Five problems. Take two minutes for each, go down the map, and say your answer aloud before you look at the lines. You only get the point if the **reason** is right, too. Some of the lines have the right name with a wrong reason. That is luck, and luck does not help you with the next problem. And sometimes a table works, but something much simpler works as well. Then the simpler one counts.
+Five problems. Take two minutes for each, go down the map, and say your answer aloud before you look at the lines. You only get the point if the **reason** is right, too. Some of the lines have the right name with a wrong reason. That is luck, and luck does not help you with the next problem. And sometimes a table works, but something much simpler works as well. Then the simpler one counts. But always imagine a thousand things, and not only the few in the text.
 
 ### 1. An hour in the car
 
@@ -247,7 +248,7 @@ Three kinds of fruit trees stand along a road: `A C B B A B A A C B`. You have t
 
 ## Round 2: Over the bridge
 
-In these three problems, a rule has just been broken. Now you turn it into a table, with the card of the bridge: compare the two plans, read off the note, and write down the rule. Then write the program yourself, before you look at the solution. The program is worth the time, because from Round 4 on, you do all of this without help.
+In these three problems, a rule has just been broken. Now you turn it into a table, with the card of the bridge: compare the two plans, read off the note, and write down the rule. Then write the program yourself, before you look at the solution. The program is worth the time, because from Round 4 on, you get much less help.
 
 ### 6. The next one is free
 
@@ -397,7 +398,7 @@ What is one choice here? A single crossing is too small, because in the middle o
 | The rule | 1 and 10 go over, 1 comes back | 1, 2, 5 |
 | The better plan | 1 and 2 go over, 1 comes back, 5 and 10 go over, 2 comes back | 1, 2 |
 
-(The rule may bring the slowest one over first. The sum stays the same.)
+(The rule may bring the slowest one over first. The sum stays the same.) For now, we allow only these two rounds. Whether they are enough is a question of its own.
 
 {% include drill.html id="note-torch" %}
 
@@ -413,7 +414,7 @@ Now write it. For 1, 2, 5 and 10, you should get 17 minutes.
 <details class="check" markdown="1">
 <summary>A solution, with a judge</summary>
 
-Why are these two rounds enough? Could there be a third one that is even better? This time, the reason is long, and it does not stand here. So be honest and say: I have not shown it. But a judge has tried every way for all small groups, and it has never found anything better.
+Why are these two rounds enough? Could there be a third one that is even better? This time, the reason is long, and it does not stand here. So be honest and say: I have not shown it. But a judge has tried all ways in which two go over and one comes back, for all small groups, and it has never found anything better.
 
 ```python
 from itertools import combinations, combinations_with_replacement
@@ -524,7 +525,7 @@ if __name__ == "__main__":
     print(fewest_presses(4, 7))  # 3
 ```
 
-Why is it always right? Each wave holds *everything* that is possible with so many presses. So the first wave that contains the goal is the smallest number.
+Why is it always right? Each wave holds *everything* that you can reach with so many presses, and not with fewer. So the first wave that contains the goal is the smallest number.
 
 ## Round 4: You get only the questions
 
@@ -635,7 +636,9 @@ Children live along a street, at the numbers 1, 2, 4, 9, 10 and 16. Two ice crea
 <details class="check" markdown="1">
 <summary>The answer, with a judge</summary>
 
-**Both.** Outside, there is a table, and inside, there is a rule.
+With only **two** vans, there is one single decision. So "neither" is a good answer: divide the street at every possible place, and take the best. But that does not get you far with three vans, or ten.
+
+Then it is **both**. Outside, there is a table, and inside, there is a rule.
 
 - **Inside a group**, there is nothing to weigh up. The van stops at the middle child, and you know why.
 - **Outside**, no rule survives, so it is a table. `best(i, vans)` holds the fewest steps for the children from number `i` on, with this many vans left. The choices are all the places where the first group can end. The stop: no children left, 0 steps. And if there are children but no vans, it is impossible.
@@ -967,10 +970,15 @@ In which order should they call, so that everybody knows it as early as possible
 <p>You know this argument. There was a cook with four guests, and some of them ate for a long time.</p>
 </details>
 
+<details class="check">
+<summary>Hint for the program</summary>
+<p>Write the firm down as a dict: for each name, a list of the people directly below, such as <code>"Cy": ["Ida"]</code>. Your function gets a name, and it first asks itself about each name in this list.</p>
+</details>
+
 <details class="check" markdown="1">
 <summary>The answer, with a judge</summary>
 
-**Both, once more.** Outside, everybody asks the people directly below them, as in every [tree](/algorithms/dynamic-programming/trees-and-dags/). `minutes(person)` is the time from the moment at which this person knows the news, until everybody below knows it. The stop: nobody below, 0 minutes. (Nobody is asked twice here, so you do not even need a notebook.)
+**A rule inside, and a recursion outside.** Outside, everybody asks the people directly below them, as in every [tree](/algorithms/dynamic-programming/trees-and-dags/). `minutes(person)` is the time from the moment at which this person knows the news, until everybody below knows it. The stop: nobody below, 0 minutes. (Nobody is asked twice here, so you do not even need a notebook. So whether you call it dynamic programming is a matter of taste.)
 
 Inside, there is a rule: **first call the one who needs the longest.** It is the cook from the first workshop. A call takes one minute, like cooking, and what happens below goes on at the same time, like eating. So the same swap shows that it is always right.
 
@@ -1028,6 +1036,7 @@ A farmer wants to cross a river with a wolf, a goat and a cabbage. In the boat, 
 <details class="check">
 <summary>Second hint</summary>
 <p>The note says who is still on this side, and where the farmer is. Now take the goat over, and bring it back again. Where are you?</p>
+<p>For the program: Python does not let you put a set into another set. A <code>frozenset</code> is allowed, and so is a tuple of four times yes or no.</p>
 </details>
 
 <details class="check" markdown="1">

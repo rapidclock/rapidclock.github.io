@@ -56,7 +56,7 @@ sign-why:
     And so it goes on, line after line. So nobody needs fewer lines than I do.
   ask: Which words belong in the gap?
   lines:
-    - text: their line would have to hold all the words of mine, and at least one more
+    - text: their line would have to hold all the words of mine and at least one more, and mine was already full
       right: true
       reply: >-
         Yes. They begin at your word or before it. So to get ahead, they need everything that stands on your
@@ -199,7 +199,7 @@ stalls-flaw:
       right: true
       reply: >-
         Here it is. M has **two** neighbours, and both of them can be in the plan. Then both have to go, and M
-        has to be worth more than the two *together*. Nobody has promised that.
+        has to be worth at least as much as the two *together*. Nobody has promised that.
     - text: M brings at least as much as the neighbour did, because M is the most expensive stall of all.
       reply: >-
         This is true, for *one* neighbour. But something has already gone wrong before this line.
@@ -460,7 +460,7 @@ note-torch:
     - text: Who is still here.
       reply: >-
         Nothing is missing, but it is a whole set. With 20 people, there would be a million notes. Look at the
-        two rests once more: 1, 2, 5 and 1, 2. Can it happen after a round that the 5 is still here, and the 2 is not?
+        two rests once more: 1, 2, 5 and 1, 2. With these two rounds, can it happen that the 5 is still here, and the 2 is not?
     - text: How many people are still here, and where the torch is.
       reply: >-
         After every round, the torch is back here. So this word would be the same on every note. What is always

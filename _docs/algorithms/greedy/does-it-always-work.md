@@ -1,6 +1,6 @@
 ---
 title: Workshop, Does It Always Work?
-description: "You have a simple rule, and it is right for the example. Is it right for every other input, too? Seventeen exercises train the sense for this question. At first, only one sentence is missing. Later, somebody makes a mistake, and you find it. Then nobody tells you whether the rule is right at all. At the end, the page is empty, and you know what to write."
+description: "You have a simple rule, and it sounds good. Is it always right, whatever the numbers are? Seventeen exercises train the sense for this question. At first, only one sentence is missing. Later, somebody makes a mistake, and you find it. Then nobody tells you whether the rule is right at all. At the end, the page is empty, and you know what to write."
 level: Intermediate
 time: 120 min
 kind: list
@@ -26,16 +26,16 @@ Copy these questions by hand before you start. They are the whole method.
 
 | | Ask yourself |
 | --- | --- |
-| Break it | What happens with one thing, two, three? With equal ones? With one gigantic one? |
+| Break it | Can you do better on the given example, by hand? What happens with one thing, two, three? With equal ones? With one gigantic one? |
 | Forced | Is there only one possibility anyway? Then you are done |
 | The swap | Somebody has another plan. Where is my choice in it? If I put it in, who notices? Is anybody worse off, and if so, why does it not matter for the whole plan? |
 | Always ahead | What does "ahead" mean here? Can anybody be ahead after the first step? If somebody is not ahead, can one step change that? |
-| The ceiling | What can nobody avoid? Do I reach exactly that? |
+| The ceiling | What can nobody avoid? Do I reach exactly that? What would have to go wrong so that I do not, and why can it not happen? |
 | Every "so" | And if not? |
 
 </div>
 
-There is a test for every argument. Take **your rule** out, and put a wrong rule in its place. Do the same words still sound right? Then they prove nothing, and something is missing. So look for the place where your rule has to help: "because mine is the cheapest", "because my line is full", "and I reach exactly that".
+There is a test for every argument. Take **your rule** out, and put a wrong rule in its place. Do the same words still sound right? Then they prove nothing, and something is missing. So look for the place where your rule has to help. And the rule alone is no reason yet. Say what it does to the *other* plan: "mine is the cheapest one, **so** theirs costs at least as much".
 
 ## Station 1: One sentence is missing
 
@@ -145,8 +145,8 @@ Break the average first. Then look for a better rule, and say it aloud. If it is
 <summary>The right rule, and why it always works</summary>
 <p>You stop at the <strong>middle person</strong>, here at number 3. They walk 2 + 1 + 0 + 7 + 16 = 26 steps.</p>
 <p><strong>Why?</strong> Two people live on the left of this place, and two on the right. Move it a little to one side. Then two people save this little way. But three walk it more, because the middle person has to walk now as well. And the further you go, the fewer people live on the side to which you are going. So it never gets better again.</p>
-<p>With four people, there are two in the middle. Then both of them are right, and so is every place between them.</p>
-<p>There is also a second way to see it, a <strong>ceiling</strong>. Take the two who live furthest out, at 1 and 19. Wherever the meeting is, these two walk at least 18 steps together. The next two, at 2 and 10, walk at least 8. Nobody can avoid these 26 steps. And the middle person lives <em>between</em> the two of each pair, so each pair walks exactly that much, and not one step more.</p>
+<p>With seven people or 99, you say the same: equally many live on each side of the middle person, so with a step to one side, there is always one more who loses it than who saves it. With an even number, such as four, there are two in the middle. Then both of them are right, and so is every place between them.</p>
+<p>There is also a second way to see it, a <strong>ceiling</strong>. Take the two who live furthest out, at 1 and 19. Wherever the meeting is, these two walk at least 18 steps together. The next two, at 2 and 10, walk at least 8. Nobody can avoid these 26 steps. And the middle person lives <em>between</em> the two of each pair, so each pair walks exactly that much, and not one step more. With more people, there are more pairs, always from the outside to the middle.</p>
 </details>
 
 ### What went wrong?
@@ -165,7 +165,7 @@ Now you write everything yourself. The three rules are right. Begin with the car
 
 Open a hint only when you have been stuck for some minutes, and never two at the same time. Then compare. Your argument may look completely different from the one on this page, and still be right. Check these four points:
 
-1. It holds against **every** other plan. (A swap begins with *their* plan. The forced one and the ceiling begin with something that *nobody* can avoid.)
+1. It holds against **every** other plan. (A swap begins with *their* plan. *Always ahead* begins with the first step, and says why nobody can be ahead after it. The forced one and the ceiling begin with something that *nobody* can avoid.)
 2. If you swap something, everybody who notices it is named, **and counted**.
 3. With a wrong rule in the place of yours, the argument falls down.
 4. There is no example in it, no wish, and nothing that is true only sometimes. At every "so", you have asked: and if not?
@@ -252,9 +252,9 @@ Six people run in pairs, hand in hand, so each pair is only as fast as the **slo
 
 ## Station 5: Nobody tells you whether it is right
 
-This is how it is in real life. Somebody has a rule, it works for the example, and they ask you: is it always right? Some of these four rules are, and some are not.
+This is how it is in real life. Somebody has a rule, it sounds good, and they show you what it gives for one example. Nobody has checked whether that is the best. Is the rule always right? Some of these four rules are, and some are not.
 
-First attack it for some minutes. If it breaks, say what was wrong with the thought behind it. If it does not break, find the picture, and say why. Write down your verdict before you open anything.
+First attack it for some minutes, and begin with the example that is in front of you. If it breaks, say what was wrong with the thought behind it. If it does not break, find the picture, and say why. Write down your verdict before you open anything.
 
 ### 12. Rising numbers
 
@@ -310,7 +310,7 @@ You have 4 apples, 2 pears and 3 plums, and you want to put all of them into bag
 
 <details class="check">
 <summary>The verdict, and why</summary>
-<p><strong>Right.</strong> The picture is a <em>ceiling</em>. No two apples may be in the same bag, so nobody can do it with fewer than 4 bags. That is true for every plan, however clever it is.</p>
+<p><strong>Right.</strong> The picture is a <em>ceiling</em>. Look at the kind of which there are the most, here the apples. No two of them may be in the same bag, so nobody can do it with fewer than 4 bags. That is true for every plan, however clever it is.</p>
 <p>And I reach exactly that. I put <strong>one of each kind that is still there</strong> into every bag, so after 4 bags, all the apples are gone. There was no kind with more than 4, so everything else is gone as well.</p>
 </details>
 
