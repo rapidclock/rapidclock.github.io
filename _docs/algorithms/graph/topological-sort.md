@@ -15,8 +15,8 @@ next:
 You are getting dressed. Socks go on before shoes, and pants before shoes as well. And before the pants, you need your shorts, which are underwear here. The shirt comes before the tie, the tie before the jacket. The watch can go on at any time.
 
 ```text
-    shorts → pants, shoes        pants → shoes, belt        tie  → jacket
-    socks  → shoes               shirt → belt, tie          belt → jacket
+shorts → pants, shoes        pants → shoes, belt        tie  → jacket
+socks  → shoes               shirt → belt, tie          belt → jacket
 ```
 
 You know this without thinking. But now replace the clothes with 3,000 packages of an operating system, each of which needs others. Or with the tasks of a building site, or the cells of a spreadsheet. **In which order** can you deal with them, so that everything that is needed is always there already?

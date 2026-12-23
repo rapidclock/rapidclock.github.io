@@ -83,18 +83,18 @@ Why would anyone do that?
 - You can **stop** and go on later. "The first value above 6" does not need the entire tree.
 - A tree that is a million levels deep does not crash.
 
-In-order goes like this. Go to the left as far as possible, and put everybody on the stack on the way. If there is no way further, take the top one, and give it out. Then do the same with its right side: one step to the right, and from there to the left as far as possible.
+In-order goes like this. Go to the left as far as possible, and put everybody on the stack on the way. If there is no way further, take the top one, and give it out. Then do the same with its right side: one step to the right, and from there to the left as far as possible. The top of the stack is on the right:
 
 ```text
-    what happens                                  stack (top on the right)   given out
-    from 8 to the left as far as possible         8 4 2 1
-    take 1. Nothing on its right                  8 4 2                      1
-    take 2. Nothing on its right                  8 4                        2
-    take 4. To its right side: 6, then left: 5    8 6 5                      4
-    take 5. Nothing on its right                  8 6                        5
-    take 6. To its right side: 7                  8 7                        6
-    take 7. Nothing on its right                  8                          7
-    take 8. To its right side: 12, then left: 10  12 10                      8
+what happens                                  stack     given out
+from 8 to the left as far as possible         8 4 2 1
+take 1. Nothing on its right                  8 4 2     1
+take 2. Nothing on its right                  8 4       2
+take 4. To its right side: 6, then left: 5    8 6 5     4
+take 5. Nothing on its right                  8 6       5
+take 6. To its right side: 7                  8 7       6
+take 7. Nothing on its right                  8         7
+take 8. To its right side: 12, then left: 10  12 10     8
 ```
 
 What do those on the stack have in common? Look at the line where 5 is given out. 6 and 8 are waiting. 5 is in the **left side** of both of them. So on the stack are the nodes **in whose left side we are right now**. They themselves come later, and so does everything on their right side.
@@ -112,14 +112,14 @@ Post-order is harder. You take a node from the stack, but it is not its turn yet
 Here is the part of the tree with 6, 5 and 7. A star is the mark. It means "second visit":
 
 ```text
-    take     what happens                          stack (top on the right)   given out
-             begin with 6                          6
-    6        put back 6 with a mark, then 7, 5     6* 7 5
-    5        put back 5 with a mark                6* 7 5*
-    5*       second visit                          6* 7                       5
-    7        put back 7 with a mark                6* 7*
-    7*       second visit                          6*                         7
-    6*       second visit: 5 and 7 are done                                   6
+take  what happens                          stack     given out
+      begin with 6                          6
+6     put back 6 with a mark, then 7, 5     6* 7 5
+5     put back 5 with a mark                6* 7 5*
+5*    second visit                          6* 7      5
+7     put back 7 with a mark                6* 7*
+7*    second visit                          6*        7
+6*    second visit: 5 and 7 are done                  6
 ```
 
 5 is put in last, so that it is on top and comes first.
@@ -418,6 +418,7 @@ This is Step 5, line by line. New is only the way in which a value is handed out
 
 ### Build 4: The children first, without recursion
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -503,6 +504,7 @@ func show(values []int) string { return strings.Trim(fmt.Sprint(values), "[]") }
 
 </div>
 </div>
+{% endraw %}
 
 This is Step 6. Compare it with `walk`: the three lines that put something on the stack are the three things that the recursive function still has to do. They are only written down in reverse, since what is put in last comes out first.
 
@@ -654,6 +656,7 @@ Now each node comes back at once, before its children have had their turn. That 
 
 ## Implementation
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -1020,6 +1023,7 @@ func main() {
 
 </div>
 </div>
+{% endraw %}
 
 In Go, Build 3 is a function that can be used with `for … range`. In Rust, it is an `Iterator`, and all the usual tools such as `find` and `take` work with it.
 

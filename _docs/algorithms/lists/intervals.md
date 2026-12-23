@@ -1030,6 +1030,7 @@ This never uses more rooms than necessary. A new one is only opened if all other
 
 You do not have to know which ones. All meetings that have begun by then, minus all that are over by then: the rest is running. So sort all the starts, and sort all the ends, each **for itself**. Then each question is answered by two [binary searches](/algorithms/searching/binary-search/).
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -1133,6 +1134,7 @@ func main() {
 
 </div>
 </div>
+{% endraw %}
 
 ```text
 at 7 o'clock: 0

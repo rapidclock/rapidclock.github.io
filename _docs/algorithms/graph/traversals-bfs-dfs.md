@@ -17,7 +17,7 @@ next:
 Nine underground stations, and the lines between them:
 
 ```text
-    A–B   A–C   B–D   B–E   C–E   C–F   D–G   E–G   E–H   F–H   G–I   H–I
+A–B   A–C   B–D   B–E   C–E   C–F   D–G   E–G   E–H   F–H   G–I   H–I
 ```
 
 You are at A. Which stations can you reach at all? And how do you get to I with as few stops as possible?

@@ -509,7 +509,7 @@ That is what breadth-first search does. B is discovered from A, at 4 km, and it 
 
 **Break 2: a road that gives something back.** Try four places with one-way streets. The road from C to B has the length −2:
 
-```python
+```text
 graph = {"A": [("B", 2), ("C", 3)], "B": [("D", 1)], "C": [("B", -2)], "D": []}
 distance, came_from = shortest(graph, "A")
 print("from A:", *(f"{place}{distance[place]}" for place in sorted(distance)))

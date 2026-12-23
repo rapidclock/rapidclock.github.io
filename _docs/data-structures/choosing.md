@@ -26,10 +26,10 @@ A data structure is **a set of questions it answers quickly**, paid for with mem
 Not the data. The *questions*, in plain words, and every change as well:
 
 ```text
-    Is this address already on the list?          1,000 times per second
-    Add an address.                               10 times per second
-    Remove an address.                            a few times per day
-    Show all addresses, sorted.                   once per month
+Is this address already on the list?          1,000 times per second
+Add an address.                               10 times per second
+Remove an address.                            a few times per day
+Show all addresses, sorted.                   once per month
 ```
 
 Two things are already clear. The first question decides everything. And the last one may be slow. Sort once a month, and do not keep anything sorted for it.

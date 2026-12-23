@@ -364,6 +364,7 @@ func show(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
 
 ### Check it
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -470,6 +471,7 @@ fmt.Println("sorted, and three new ones:", rounds, "rounds")
 
 </div>
 </div>
+{% endraw %}
 
 ```text
 3 9 10 27 27 38 43 82
@@ -513,6 +515,7 @@ The result would be right. But the program goes down by one card per level, 50,0
 
 ## Implementation
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -796,6 +799,7 @@ func main() {
 
 </div>
 </div>
+{% endraw %}
 
 These versions make new lists all the time, to stay readable. Serious ones use a single second array, and copy back and forth.
 

@@ -61,7 +61,7 @@ Now switch on user 6. You need a helper number with a single 1, at the right pla
 ```text
 Monday:     0 0 0 1 1 0 1 0       26
 mask:       0 1 0 0 0 0 0 0       64
-OR:         0 1 0 1 1 0 1 0       90      user 6 is on, and nobody else has changed
+OR:         0 1 0 1 1 0 1 0       90   only user 6 has changed
 ```
 
 There are three things you can do with one switch, and each is one line:
@@ -114,8 +114,8 @@ Start with something you know. Take 1 away from 5000, and you get 4999. The zero
 
 ```text
 w:            0 0 0 1 1 0 1 0       26
-w − 1:        0 0 0 1 1 0 0 1       25      the lowest 1 is gone, and right of it there are 1s now
-w AND w − 1:  0 0 0 1 1 0 0 0       24      the lowest 1 is gone, and nothing else has changed
+w − 1:        0 0 0 1 1 0 0 1       25   the 1 is gone, with 1s behind
+w AND w − 1:  0 0 0 1 1 0 0 0       24   the 1 is gone, nothing else
 ```
 
 So **`w & (w - 1)` switches off the lowest 1**. What is missing now is exactly that 1: 26 − 24 = 2, which is place 1, so user 1 was there. Go on like this until the word is 0. For Monday the word goes 26, 24, 16, 0, and you meet the users 1, 3 and 4. That is three rounds for three users, however many places there are.

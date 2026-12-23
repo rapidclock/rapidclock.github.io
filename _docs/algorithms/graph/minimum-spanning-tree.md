@@ -74,7 +74,7 @@ How do you find out quickly whether two villages are connected already? With [un
 Begin with A. The border runs between *inside* and *outside*. At first, only A is inside. Then, again and again: take the shortest road that leads outside. Its other end is now inside, too.
 
 ```text
-    A → C 2,   C → B 1,   B → D 5,   D → E 2,   E → F 3,   F → G 1,   G → H 2
+A → C 2   C → B 1   B → D 5   D → E 2   E → F 3   F → G 1   G → H 2
 ```
 
 You need a [heap](/data-structures/trees/heaps/) for *the shortest one that leads outside*. The program is almost the same as [Dijkstra's](/algorithms/graph/dijkstra/). Only one thing is different, and it is important: here the length of the **road** counts, and there the length of the **entire way** from the start.

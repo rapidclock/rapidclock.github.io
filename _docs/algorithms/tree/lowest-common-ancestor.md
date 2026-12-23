@@ -1288,6 +1288,7 @@ Measure once how far each place is from the hub. The sum of two such distances c
     distance(a, b) = metres(a) + metres(b) − 2 · metres(meeting point)
 ```
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -1417,6 +1418,7 @@ func main() {
 
 </div>
 </div>
+{% endraw %}
 
 ```text
 desk to door: 42 m

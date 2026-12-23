@@ -59,11 +59,11 @@ So if you **begin at the end** and work your way towards the beginning, each sea
 Walk through the graph in [depth-first order](/algorithms/graph/traversals-bfs-dfs/), and write down each place when it is **finished**, that is, when nothing new is left behind it. Begin at A:
 
 ```text
-    A → B → C → D → E → F → I        I is a dead end, so it is finished first
-    then back: F, E, D, C, B, A      one after the other, nobody finds anything new
-    G is still unknown. G → H        H is finished, and then G
+A → B → C → D → E → F → I     I is a dead end, so it is first
+then back: F, E, D, C, B, A   nobody finds anything new
+G is still unknown. G → H     H is finished, and then G
 
-    finished:   I  F  E  D  C  B  A  H  G
+finished:   I  F  E  D  C  B  A  H  G
 ```
 
 Whoever has read about [topological sorting](/algorithms/graph/topological-sort/) knows the rule: *whoever is finished last stands at the front*. With circles, that is no longer true for each place. But it is still true for the **groups**.
@@ -102,20 +102,20 @@ For that, it needs two things:
 And at each place, there is one question: **how far back can I get from here?** It means: what is the smallest number of an *open* place that can be reached from me, or from anybody who was discovered behind me?
 
 ```text
-    what happens                                      open
-    A 0, B 1 and C 2 are discovered                   A B C
-    C sees A, which is open. So C gets back to 0      A B C
-    D 3, E 4 and F 5 are discovered                   A B C D E F
-    F sees D, which is open. So F gets back to 3      A B C D E F
-    I 6 is discovered, and gets back to nobody        A B C D E F I
-      6 is its own number: a group begins at I        A B C D E F         I
-    back over F and E to D. All get back to 3
-      3 is D's own number: a group begins at D        A B C               D E F
-    back over C and B to A. All get back to 0
-      0 is A's own number: a group begins at A        nobody              A B C
-    G 7 is discovered. It sees F, which is closed     G
-    H 8 is discovered. H sees G, so it gets to 7      G H
-      7 is G's own number: a group begins at G        nobody              G H
+what happens                                   open           complete
+A 0, B 1 and C 2 are discovered                A B C
+C sees A, which is open. So C gets back to 0   A B C
+D 3, E 4 and F 5 are discovered                A B C D E F
+F sees D, which is open. So F gets back to 3   A B C D E F
+I 6 is discovered, and gets back to nobody     A B C D E F I
+  6 is its own number: a group begins at I     A B C D E F    I
+back over F and E to D. All get back to 3
+  3 is D's own number: a group begins at D     A B C          D E F
+back over C and B to A. All get back to 0
+  0 is A's own number: a group begins at A     nobody         A B C
+G 7 is discovered. It sees F, which is closed  G
+H 8 is discovered. H sees G, so it gets to 7   G H
+  7 is G's own number: a group begins at G     nobody         G H
 ```
 
 If a place gets back **only to itself**, then nobody who was discovered behind it gets any further back either. So it is the entrance to a group. All those who lie on the stack from this place to the top belong to it. They leave the stack, and are closed.

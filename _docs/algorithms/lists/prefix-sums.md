@@ -68,7 +68,7 @@ Here is a harder one. Every day, money comes in or goes out. Which stretches add
 A [sliding window](/algorithms/lists/sliding-window/) does not help, since there are negative numbers. But look at the sums. A stretch adds up to 20 if two sums **differ by 20**:
 
 ```text
-    sums[end] − sums[start] = 20      or:   sums[start] = sums[end] − 20
+sums[end] − sums[start] = 20      or:   sums[start] = sums[end] − 20
 ```
 
 So go through once. For each new sum, ask a hash table: **how often has "this sum minus 20" occurred before?** Each time, there is a stretch that ends here. One pass, for all stretches at once.

@@ -715,7 +715,7 @@ func main() {
 
 None of the three has it, since it is so short. It is worth knowing by heart. For Python, SciPy has `scipy.cluster.hierarchy.DisjointSet`. Rust and Go have packages (in Rust, `petgraph::unionfind`), but most people write the ten lines.
 
-If your things are names and not numbers, give each new name the next free number, with a map from name to number. The page about [graphs](/data-structures/graphs/#build-it-by-hand) shows the three lines.
+If your things are names and not numbers, give each new name the next free number, with a map from name to number. The page about [graphs](/data-structures/graphs/#step-8-names-become-numbers) shows the three lines.
 
 ## Put it to work
 

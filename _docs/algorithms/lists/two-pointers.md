@@ -59,15 +59,15 @@ The fingers do not have to come from both ends. In the second form, both go from
 Remove the repeated values from a sorted list, without a second list. The reading finger looks at every value. The writing finger only moves when something is to be kept:
 
 ```text
-    1  1  2  3  3  3  5  8  8      the list at the beginning
+1  1  2  3  3  3  5  8  8   the list at the beginning
 
-    1  2  2  3  3  3  5  8  8      a little later: 1 and 2 are kept
-          ▲  ▲
-      write  read                  everything in front of "write" is finished
+1  2  2  3  3  3  5  8  8   a little later: 1 and 2 are kept
+      ▲  ▲
+  write  read               everything in front of "write" is finished
 
-    1  2  3  3  3  3  5  8  8      the 3 is new, so it is written, and both move on
-             ▲  ▲
-         write  read
+1  2  3  3  3  3  5  8  8   the 3 is new: write it, and both move on
+         ▲  ▲
+     write  read
 ```
 
 The next two values are 3 as well, and the last one kept is a 3. So the reading finger goes on alone, and the writing finger waits. Writing is never ahead of reading, so nothing gets lost. At the end, what lies behind "write" is cut off.

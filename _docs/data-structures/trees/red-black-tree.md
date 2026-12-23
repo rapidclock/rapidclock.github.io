@@ -150,9 +150,9 @@ Every group has a key again. In the binary tree, that is a rotation. Done.
 In colours: the neighbour becomes red. The parent's group had a second key, so it can do without this one. Done. But what if it had only this one?
 
 ```text
-        [2]                          [ ]        now this place is one short
-       /   \             →           |
-     [1]   [ ]                     [1 2]
+   [2]                          [ ]        now this place is one short
+  /   \             →           |
+[1]   [ ]                     [1 2]
 ```
 
 Then the debt has moved one level up. Go on there, in the same way.

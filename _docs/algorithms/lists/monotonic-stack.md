@@ -731,17 +731,17 @@ Read off the largest number, and you are done: 10 square metres.
 **The same in fewer lines.** You do not have to write down all beginnings and ends first. At the moment when a house leaves the stack, both are known: it ends here, and it began where it was allowed to begin. So its area can be worked out at once. On the stack, keep the beginning together with the height:
 
 ```text
-    house   high    leaves the stack                      waiting: (begins at, high)
-      0      2                                            (0, 2)
-      1      1      2 high, from 0 to 0:  2               (0, 1)
-      2      5                                            (0, 1) (2, 5)
-      3      6                                            (0, 1) (2, 5) (3, 6)
-      4      2      6 high, from 3 to 3:  6
-                    5 high, from 2 to 3:  10              (0, 1) (2, 2)
-      5      3                                            (0, 1) (2, 2) (5, 3)
-     end     0      3 high, from 5 to 5:  3
-                    2 high, from 2 to 5:  8
-                    1 high, from 0 to 5:  6
+house   high    leaves the stack           waiting: (begins at, high)
+  0      2                                 (0, 2)
+  1      1      2 high, from 0 to 0:  2    (0, 1)
+  2      5                                 (0, 1) (2, 5)
+  3      6                                 (0, 1) (2, 5) (3, 6)
+  4      2      6 high, from 3 to 3:  6
+                5 high, from 2 to 3:  10   (0, 1) (2, 2)
+  5      3                                 (0, 1) (2, 2) (5, 3)
+ end     0      3 high, from 5 to 5:  3
+                2 high, from 2 to 5:  8
+                1 high, from 0 to 5:  6
 ```
 
 Look at house 4. It has removed the houses 3 and 2, since they are higher. So its own poster can begin where theirs began: at house 2.

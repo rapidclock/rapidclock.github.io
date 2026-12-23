@@ -128,43 +128,7 @@ Each node is taken out once, and each edge is looked at once from each side. So 
 
 Here we always took out the one that was found last. If you take out the one that was found *first*, the walk goes outwards in rings, and finds the shortest ways. That is the subject of [BFS and DFS](/algorithms/graph/traversals-bfs-dfs/).
 
-## What people get wrong
-
-- **"A graph is a picture with circles and lines."** The picture is for you. The same graph can be drawn in a thousand ways, and none of them is in memory.
-- **"A tree is something different."** A tree is a graph that is connected and has no circles.
-- **"With both directions, I store the edge once."** Then C knows of D, but D does not know of C. Store it from both sides. Forgetting this is the most common mistake.
-- **"A matrix is faster, because it answers in one step."** Only one kind of question. Most algorithms ask "who are the neighbours?", and there it is much slower.
-- **"I will notice when I walk in a circle."** The program will not. Mark everyone at the moment you find them.
-- **"`V + E` is the same as `V`."** For a road network, nearly. In a graph with all possible edges, `E` is about `V²`.
-
-## Try it yourself
-
-The same graph as a list and as a matrix. The counters show how many cells have to be read.
-
-{% include viz.html type="graph-representation" %}
-
-1. Set **From** to C and press **Neighbors of From**. Compare the two counters.
-2. Set **To** to F and press **Edge From to To?**. Which is quicker, and why does the list have to read everything here?
-3. Switch to **Directed**, set **To** to D, and press **Who links to To?**. This is the weak spot of the list.
-4. Press **Add edge** a few times, with other nodes. Which side gets larger?
-
-## Operations and their cost
-
-`deg` is the number of neighbours of the node in question.
-
-| Question | Lists | Matrix | Edge list |
-| --- | --- | --- | --- |
-| Memory | `O(V + E)` | `O(V²)` | `O(E)` |
-| Who are the neighbours of `a`? | `O(deg)` | `O(V)` | `O(E)` |
-| Is there an edge `a`–`b`? | `O(deg)` | `O(1)` | `O(E)` |
-| Who points at `a`? (directed) | `O(V + E)` | `O(V)` | `O(E)` |
-| Go through all edges | `O(V + E)` | `O(V²)` | `O(E)` |
-| Add an edge | `O(1)` | `O(1)` | `O(1)` |
-| Add a node | `O(1)` | `O(V²)` | `O(1)` |
-
-Two of the weak spots of the lists are easily repaired. With a **set** for each node in place of a list, "is there an edge?" becomes `O(1)`. And if you often ask "who points at me?", keep a second graph with all edges turned round.
-
-## Build it by hand
+### Step 8: Names become numbers
 
 Number the nodes from 0. Then each node is simply a position in a list. If your nodes have names, give each new name the next free number, and keep a list for the way back:
 
@@ -172,15 +136,14 @@ Number the nodes from 0. Then each node is simply a position in a list. If your 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-if __name__ == "__main__":
-    number: dict[str, int] = {}
-    names: list[str] = []
-    for name in ["shop", "web", "shop", "bank", "web"]:
-        if name not in number:
-            number[name] = len(names)  # a new name gets the next free number
-            names.append(name)
-        print(f"{name} is {number[name]}")
-    print("number 2 is", names[2])
+number: dict[str, int] = {}
+names: list[str] = []
+for name in ["shop", "web", "shop", "bank", "web"]:
+    if name not in number:
+        number[name] = len(names)  # a new name gets the next free number
+        names.append(name)
+    print(f"{name} is {number[name]}")
+print("number 2 is", names[2])
 ```
 
 </div>
@@ -236,6 +199,46 @@ bank is 2
 web is 1
 number 2 is bank
 ```
+
+## What people get wrong
+
+- **"A graph is a picture with circles and lines."** The picture is for you. The same graph can be drawn in a thousand ways, and none of them is in memory.
+- **"A tree is something different."** A tree is a graph that is connected and has no circles.
+- **"With both directions, I store the edge once."** Then C knows of D, but D does not know of C. Store it from both sides. Forgetting this is the most common mistake.
+- **"A matrix is faster, because it answers in one step."** Only one kind of question. Most algorithms ask "who are the neighbours?", and there it is much slower.
+- **"I will notice when I walk in a circle."** The program will not. Mark everyone at the moment you find them.
+- **"`V + E` is the same as `V`."** For a road network, nearly. In a graph with all possible edges, `E` is about `V²`.
+
+## Try it yourself
+
+The same graph as a list and as a matrix. The counters show how many cells have to be read.
+
+{% include viz.html type="graph-representation" %}
+
+1. Set **From** to C and press **Neighbors of From**. Compare the two counters.
+2. Set **To** to F and press **Edge From to To?**. Which is quicker, and why does the list have to read everything here?
+3. Switch to **Directed**, set **To** to D, and press **Who links to To?**. This is the weak spot of the list.
+4. Press **Add edge** a few times, with other nodes. Which side gets larger?
+
+## Operations and their cost
+
+`deg` is the number of neighbours of the node in question.
+
+| Question | Lists | Matrix | Edge list |
+| --- | --- | --- | --- |
+| Memory | `O(V + E)` | `O(V²)` | `O(E)` |
+| Who are the neighbours of `a`? | `O(deg)` | `O(V)` | `O(E)` |
+| Is there an edge `a`–`b`? | `O(deg)` | `O(1)` | `O(E)` |
+| Who points at `a`? (directed) | `O(V + E)` | `O(V)` | `O(E)` |
+| Go through all edges | `O(V + E)` | `O(V²)` | `O(E)` |
+| Add an edge | `O(1)` | `O(1)` | `O(1)` |
+| Add a node | `O(1)` | `O(V²)` | `O(1)` |
+
+Two of the weak spots of the lists are easily repaired. With a **set** for each node in place of a list, "is there an edge?" becomes `O(1)`. And if you often ask "who points at me?", keep a second graph with all edges turned round.
+
+## Build it by hand
+
+The nodes are numbers from 0 on, as in Step 8.
 
 ### Build 1: Lists
 
@@ -1382,6 +1385,7 @@ Guests are nodes, and quarrels are edges. Put Ada at table 1. Then nothing is le
 
 And if a guest who is already seated turns out to have a quarrel at their own table? Every step was forced, so no other seating would work either. Then two tables are not enough.
 
+{% raw %}
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -1545,6 +1549,7 @@ func main() {
 
 </div>
 </div>
+{% endraw %}
 
 ```text
 ada 1, ben 1, cyd 1, dan 2, eve 2
