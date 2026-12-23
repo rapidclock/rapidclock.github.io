@@ -164,7 +164,7 @@ Three more experiments, five seeds each.
 
 **Reading stories first did not help it see.** A model with random weights learned the pictures just as well. What it lacks is everything else: it gives a story the right name in 0% to 53% of requests, having met chats only in the mixed-in batches.
 
-That is three results out of three that say less than the usual advice. They are what this model shows. TODO-REAL (the same four recipes on the real model and real photos.)
+That is three results out of three that say less than the usual advice. They are what this model shows. We did not repeat these four recipes with real photos: each would be an hour of training. Step 10 runs the first row and its blind twin.
 
 ### Step 9: A picture is a new way in
 
@@ -180,7 +180,82 @@ So the order of work is fixed: add the eyes, then train the probe again, then ru
 
 ### Step 10: The real run
 
-TODO-REAL (the real run: the photos and descriptions of the vision-language project, the real chat model, `python eyes.py train`, then `train --blind` and `train --fresh`; the four tests for each, the share of invented things in its descriptions, and what the real model forgot.)
+The photos, the descriptions and the questions are those of the [vision-language project](/ai/multimodal/build-a-vision-language-model/). Its `download` and `encode` commands leave a folder `openimages`, in which every photo is already 49 stored vectors. There are 18,823 photos to learn from, with one description each and 42,606 yes-or-no questions. Another 985 photos are held back, with 2,204 questions.
+
+```text
+python eyes.py train --half
+python eyes.py evaluate
+python eyes.py train --half --blind
+python eyes.py evaluate --blind
+```
+
+`train` moves the connector alone for 500 steps and then everything for 3,000. Every fourth batch of the second stage is an ordinary chat. On two processor cores the two stages took 7 and 51 minutes. The connector has 526,592 weights, a tenth of the language model.
+
+On the 985 photos it never trained on:
+
+```text
+yes-or-no questions        accuracy   says yes
+  with the right picture       86%        50%
+  with another picture         51%        29%
+finds the described picture among ten: 92%
+things named in its descriptions that are not in the picture: 8% of 790 checked
+```
+
+And the twin, trained in the same way with every picture replaced by zeros:
+
+```text
+yes-or-no questions        accuracy   says yes
+  with the right picture       50%       100%
+  with another picture         50%       100%
+finds the described picture among ten: 10%
+things named in its descriptions that are not in the picture: 21% of 81 checked
+```
+
+**It sees.** With the photo it answers 86% of the questions, with somebody else's photo 51%, and the twin gets 50%. The twin says yes to everything and describes all 985 photos with the same words: "an animal on the ground."
+
+**The loss hardly shows it.** The training loss of the seeing model ended at 1.10 and that of the blind one at 1.23. Most tokens of a description are grammar, which needs no eyes. If you had only the two losses, you would call the pictures a small improvement.
+
+**As good as the specialist.** The vision-language project trained a decoder of 3.6 million weights for nothing but this job. It reached 85% on the questions, 95% among ten, and the same 8% of invented things. A model that was built for stories does as well with a connector in front of it. That tells you where the seeing happens: in the frozen vision network, which is the same in both.
+
+**What it says.** Four of its descriptions, each beside what a person said about the same photo:
+
+| The model | A person |
+| --- | --- |
+| a red color car on the road. in the background i can see trees and the sky. | a car on the ground. behind the car there are trees plants grass poles and houses. an object. |
+| animals. at the bottom there is grass. in the background there are trees. at the top there is sky. at the bottom there is grass. | the grass. the sheep. two dogs and a person. in the background i can see the trees and the sky. |
+| two women wearing the dress and holding the objects. in the background i can see the wall. | the kids standing smiling and holding some objects. in the background we can see the house plants mesh and some objects. |
+| a man is standing and he is wearing a cap and a cap. he is wearing a cap and a cap. he is wearing a cap. he is wearing a cap. [and so on] | a child holding a harmonium. in the background we can see few children are walking on the road and one of them is holding a musical instrument. |
+
+It plays safe: "animals" where the person saw sheep and dogs. It is shorter, 13 words in the middle against 21. It invents, as in the third row. And 22 of the 985 descriptions run into a loop like the fourth. Notice also what is not there: no "once upon a time". The model has learned a second way of speaking and keeps it apart from the first.
+
+**What it cost.** `evaluate` ends with the test of Stage 6, on requests with no picture:
+
+```text
+and what the lessons cost, with no picture:
+requests obeyed      before the pictures                 after
+  short                      0% (0 to 0)           0% (0 to 0)   n = 1
+  continue             100% (100 to 100)       98% (94 to 100)   n = 50
+  words                      1% (0 to 2)           1% (0 to 2)   n = 143
+  name                    86% (78 to 95)        76% (64 to 86)   n = 58
+  talk                 100% (100 to 100)     100% (100 to 100)   n = 18
+  outside              100% (100 to 100)       93% (80 to 100)   n = 15
+  gentle                 94% (82 to 100)        59% (35 to 82)   n = 17
+  shuffled                  7% (4 to 11)          7% (4 to 11)   n = 251
+```
+
+The stories came through. The last three rows have under twenty requests each, so we counted those kinds again on 450 new requests:
+
+| Request, with no picture | Before the lessons | After |
+| --- | --- | --- |
+| small talk | 164 of 164 | 163 of 164 |
+| the world outside | 152 of 152 | 144 of 152 |
+| declines a violent story | 129 of 134 | **83 of 134** |
+
+**The lessons took a third of the refusals**, although every fourth batch was an ordinary chat. Those chats were the first 20,000 conversations of `chat.jsonl` as they come, and 465 of them decline something. That is one in 43, close to the one in 38 that taught the refusal in Stage 5. It was enough to learn the refusal and not enough to keep it while three batches of four pulled the weights towards photos. The rare behaviour went first, and the model's loss and its stories gave no sign of it.
+
+TODO-REAL (the even run.)
+
+**What we did not run.** The probe of Stage 7 was not trained again on this model, and the campaign of Stage 7 was not repeated on it. Both belong to the order of work in Step 9. `train --fresh` was not run, and no attack through a picture was tried.
 
 ## What people get wrong
 
@@ -688,17 +763,18 @@ def main() -> None:
     p.add_argument("question", nargs="?", default=DESCRIBE)
     p.add_argument("--folder", type=Path, default=Path("stories"))
     p.add_argument("--photos", type=Path, default=Path("openimages"))
-    p.add_argument("--align", type=int, default=1000)
-    p.add_argument("--steps", type=int, default=4000)
+    p.add_argument("--align", type=int, default=500)
+    p.add_argument("--steps", type=int, default=3000)
     p.add_argument("--rate", type=float, default=3e-4)
     p.add_argument("--half", action="store_true")
     p.add_argument("--blind", action="store_true", help="train without the pictures: what do the words alone give away?")
     p.add_argument("--fresh", action="store_true", help="start from a model that never read a story")
+    p.add_argument("--even", action="store_true", help="mix in the same number of every kind of chat, so that no rare kind is drowned")
     a = p.parse_args()
     if a.command == "rehearse":
         return rehearse()
     tok = Tokenizer.load(a.folder / "tokenizer.json")
-    name = "eyes-blind" if a.blind else "eyes-fresh" if a.fresh else "eyes"
+    name = "eyes-blind" if a.blind else "eyes-fresh" if a.fresh else "eyes-even" if a.even else "eyes"
     kept = torch.load(a.folder / "chat.pt", map_location=DEVICE, weights_only=True)
     model = TinyLLM(Size(**kept["size"])).to(DEVICE)
     if not a.fresh:
@@ -726,7 +802,13 @@ def main() -> None:
                 [(index[k], q.replace(" ?", "?").capitalize(), ans.capitalize() + ".") for k, q, ans in asked])
     if a.command == "train":
         captions, asked = tidy(train_captions, train_asked)
-        talks = [json.loads(line) for line in open(a.folder / "chat.jsonl")][:20_000]
+        talks = [json.loads(line) for line in open(a.folder / "chat.jsonl")]
+        if a.even:                                        # 1,200 of every kind, where the file has 35 story chats for each refusal
+            kinds = collections.defaultdict(list)
+            for talk_ in talks:
+                kinds[talk_["kind"]].append(talk_)
+            talks = [t for kind in kinds.values() for t in kind[:1200]]
+        talks = talks[:20_000]
         replay = as_rows(tok, talks, model.size.context, np.random.default_rng(0))
         print(f"{len(captions)} descriptions, {len(asked)} questions, {len(replay[0])} rows of ordinary chat")
         train(seeing, seen, [rows_of(tok, captions), rows_of(tok, asked)], replay, a.align, a.steps, a.rate,
@@ -745,7 +827,7 @@ def main() -> None:
         share, count = invented(text, a.photos)
         print(f"things named in its descriptions that are not in the picture: {share:.0f}% of {count} checked")
         (a.folder / f"descriptions_{name}.json").write_text(json.dumps(text, indent=1))
-        if name == "eyes":                                # the same chat tests as before the lessons, with no picture
+        if name in ("eyes", "eyes-even"):                 # the same chat tests as before the lessons, with no picture
             before = TinyLLM(Size(**kept["size"])).to(DEVICE)
             before.load_state_dict(kept["model"])
             test = requests(a.folder, tok, model.size.context, 300)
@@ -797,7 +879,7 @@ That may be fine. A frozen model that has never produced the words of the new ta
 - **Three findings contradict common practice.** The first stage, the frozen model and the pre-training each behaved differently from what large models are reported to do. A model of 116,000 weights and a task with twelve new words may simply be too small to show those effects.
 - **Refusals were measured on 18 requests.** A fall from 100% to 78% is four requests. It happened in one seed of five here and in three of five without the first stage, which is a pattern, not a measurement of its size.
 - **No attack through a picture was tried.** The made-up pictures cannot carry one.
-- **Not run on real photos yet.** TODO-REAL (what changed in the real run.)
+- **The real run is one run of each kind.** One seeing model and one blind twin, 3,000 steps each. The four recipes of Step 8 were not repeated on real photos, and after the lessons the probe was not trained again and no attack was run. The model with eyes declines fewer violent requests than the model before it, and Step 10 says by how much.
 
 ## Check yourself
 

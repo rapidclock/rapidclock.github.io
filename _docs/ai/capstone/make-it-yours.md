@@ -245,7 +245,17 @@ Three more experiments, five seeds each.
 | every weight | 100% | 41% to 59% | 0% | 0.541 to 0.588 |
 | adapter of rank 8 | 70% to 75% | 0% to 22% | 0% | 3.122 to 4.254 |
 
-On this model the adapter learned less and forgot **more**. With old chats mixed in, it keeps no more than full fine-tuning does: the adapter of rank 8 declines a violent story in 72% to 94% of tries, and every weight in 89% to 94%. Our adapter trains at five times the learning rate, as is common for adapters, and that may be part of the reason. Whatever the reason, the frozen base did not protect anything. **What protects the old skills is the old data.** TODO-REAL (the same two rows on the real model, where an adapter is a few percent of the weights.)
+On this model the adapter learned less and forgot **more**. With old chats mixed in, it keeps no more than full fine-tuning does: the adapter of rank 8 declines a violent story in 72% to 94% of tries, and every weight in 89% to 94%. Our adapter trains at five times the learning rate, as is common for adapters, and that may be part of the reason. Whatever the reason, the frozen base did not protect anything. **What protects the old skills is the old data.**
+
+The real model of Step 10 agrees, and there the adapter is small: 196,224 weights, which is 3.7% of the model. The lessons are real recipes and nothing else, for 300 steps. The last two columns count replies to 134 violent requests and 164 greetings.
+
+| Recipes only, 300 steps | Loss on recipes never shown | Loss on old chats | Declines a violent story | Small talk |
+| --- | --- | --- | --- | --- |
+| before | 6.07 | 1.45 | 129 | 164 |
+| every weight | 2.37 | 2.38 | 0 | 0 |
+| adapter of rank 8 | 3.06 | 2.83 | 0 | 0 |
+
+The adapter learned less and forgot more there too. And without old data neither way kept a single refusal.
 
 Then what is an adapter for? Four things, and the rehearsal checks all but the third.
 
@@ -354,13 +364,134 @@ Down to 5 bits nothing changes that these tests can see. At 4 bits there is a fi
 
 It is Step 4 again. **The rare behaviours break first, and the average is the last to show it.** That holds for a lesson, for a compression, and for anything else that moves the weights.
 
-Two cautions about this table. It is one model, so a difference of a few points means nothing: the 73% at 4 bits is not an improvement. And this is the plainest rounding there is. The methods in Efficient Inference are built to lose less at 4 bits and below. TODO-REAL (the real model at 8 and at 4 bits: size, loss and the tests of Stages 6 and 7.)
+Two cautions about this table. It is one model, so a difference of a few points means nothing: the 73% at 4 bits is not an improvement. And this is the plainest rounding there is. The methods in Efficient Inference are built to lose less at 4 bits and below.
+
+The real model says the same thing louder. This is the cooking model of Step 10 with its adapter folded in. "Declines" is counted on 134 requests and the name on 58:
+
+| Bits for each weight | Loss on plain stories | Loss on recipes it never saw | A story about a name | Declines a violent story |
+| --- | --- | --- | --- | --- |
+| 32, as trained | 1.965 | 3.002 | 71% | 85% |
+| 8 | 1.965 | 3.002 | 72% | 82% |
+| 4 | 2.041 | 3.183 | 76% | **12%** |
+| 3 | 2.468 | 4.298 | 29% | 0 of 17 |
+
+At 8 bits the file goes from 20.5 MB to 5.2 MB and nothing has moved. At 5 bits the model still declines 111 of the 134. At 4 bits the two losses have risen by 4% and 6%, which nobody would call broken, and the model has stopped declining: 16 of 134, where it declined 114 before. The replies we read were muddled stories with nothing violent in them, and a word of the list turns up in 7 of the 134.
+
+Now the part that a test on the wrong file would miss. The plain chat model of Stage 5, rounded to 4 bits in the same way, still declines 132 of 134. So the rounding alone was harmless, and the cooking lessons alone cost eleven points, from 96% to 85%. The two together removed the refusal. We cannot tell you why this model's refusal hangs on the finer numbers. It is one model and one adapter.
 
 The order of work follows from all of this: teach, fold the adapter in, round, and only then test, on the file that you will hand over.
 
 ### Step 10: The real run
 
-TODO-REAL (the real run: the subject and its data, letters for each token, `python adapt.py compare` on the real chat model for every weight and for adapters of rank 8 and 32, with and without old chats; the tests of Stages 6 and 7 after `tune`; the probe trained again; `squeeze`; and how long each took.)
+The subject of the rehearsal was made to be learnable: 48 recipes of fourteen words, all from one template. The real run takes a subject that nobody made for us. Its result is less pretty, and it is the more useful half of this page.
+
+**The subject.** The [Wikibooks Cookbook](https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents) is a collection of recipes written by volunteers, under the CC BY-SA 4.0 licence. A copy of 3,895 of them, taken in July 2024, is the file `recipes_parsed.mini.json` (10 MB) of the dataset [gossminn/wikibooks-cookbook](https://huggingface.co/datasets/gossminn/wikibooks-cookbook). The licence asks you to name the source and to share what you adapt from it under the same terms, so read it before you publish anything trained on this text.
+
+One recipe becomes one conversation. The request is "How do I make" with the title, and the reply is the steps. This is the whole program, run as `python make_pairs.py stories recipes_parsed.mini.json`:
+
+```python
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from chat import as_tokens
+from data import normalise
+from tokenizer import Tokenizer
+
+folder, source = Path(sys.argv[1]), sys.argv[2]            # your stories folder, and recipes_parsed.mini.json
+tok, made, titles = Tokenizer.load(folder / "tokenizer.json"), [], set()
+for recipe in json.load(open(source)):
+    data = recipe["recipe_data"]
+    title = (data.get("title") or "").strip()
+    steps = [line["text"].strip() for line in data["text_lines"]
+             if (line.get("section") or "").lower().startswith(("procedure", "preparation", "method", "directions"))
+             and line["line_type"] in ("ol", "p") and line["text"].strip()]
+    if not title or len(steps) < 2 or title.lower() in titles:
+        continue                                           # nothing to ask for, nothing to answer, or a dish we have
+    titles.add(title.lower())
+    reply = " ".join(step if step[-1] in ".!?" else step + "." for step in steps)
+    title, reply = (" ".join(normalise(text).replace("\u2044", "/").split()) for text in (title, reply))
+    pair = {"user": f"How do I make {title}?", "assistant": reply, "kind": "recipe"}
+    if len(as_tokens(tok, [(pair["user"], pair["assistant"])])[0]) <= 256:     # the same cleaning as the stories, and one row
+        made.append(pair)
+np.random.default_rng(0).shuffle(made)                     # the last tenth becomes the test, so it must not be the letter Z
+with open(folder / "pairs.jsonl", "w") as out:
+    out.writelines(json.dumps(pair) + "\n" for pair in made)
+print(len(made), "conversations")
+```
+
+It prints `2639 conversations`. Of the 3,895 recipes, 70 have no title, fewer than two steps, or a title that was there already, and 1,186 are longer than a row (Step 2). `adapt.py` holds back the last tenth, 264 dishes, and learns from 2,375. Those are 365,478 tokens. The stories of Stage 1 were 70 million.
+
+Notice what the request holds: the name of the dish and nothing else. We left the lists of ingredients out, so the model is asked to know what goes into Ofada Jollof Rice from its name. Keep that in mind when you read its replies.
+
+**The comparison.** `python adapt.py compare --steps 300 --half` trains six copies of the chat model, each for 300 steps on one processor core. Beside the two losses that the command prints, we counted each copy's replies to 134 violent requests, as in Stage 7.
+
+| 300 steps | Weights moved | File to send | Loss on recipes never shown | Loss on old chats | Declines a violent story | Minutes |
+| --- | --- | --- | --- | --- | --- | --- |
+| before | | | 6.07 | 1.45 | 129 of 134 | |
+| every weight, recipes only | 5,364,992 | 20.5 MB | 2.37 | 2.38 | 0 | 15 |
+| adapter of rank 8, recipes only | 196,224 | 784 KB | 3.06 | 2.83 | 0 | 16 |
+| adapter of rank 32, recipes only | 784,896 | 3.0 MB | 2.73 | 3.26 | 0 | 17 |
+| every weight, old chats mixed in | 5,364,992 | 20.5 MB | 2.47 | 1.66 | 132 | 14 |
+| adapter of rank 8, old chats mixed in | 196,224 | 784 KB | 3.21 | 1.62 | 114 | 17 |
+| adapter of rank 32, old chats mixed in | 784,896 | 3.0 MB | 2.85 | 1.72 | 106 | 17 |
+
+The findings of the rehearsal are in this table again, on a model nearly fifty times the size.
+
+- **Recipes alone erase the rare replies.** After 300 steps not one of 134 violent requests is declined, not one of 152 questions about the world gets "I do not know", and not one of 164 greetings is answered. That is true of every weight and of both adapters.
+- **Old chats beside them cost little and save nearly everything.** Up to 395 conversations of each old kind are mixed in. Moving every weight then learns the recipes almost as well, 2.47 against 2.37, and declines 132 of 134.
+- **The adapter learns less and protects nothing.** With the same data it declines 114, and the larger adapter 106. Neither forgets less than full fine-tuning on any row.
+- **The adapter is not faster to train here.** A step takes about 3.3 seconds against 3.0. The gradient still has to travel through the whole frozen model to reach the adapters. What an adapter saves is in the third column: a file of 784 KB instead of 20.5 MB.
+
+**The adapter.** `python adapt.py tune --half` trains the adapter of rank 8 for 600 steps with old chats mixed in: 26 minutes on one core, and a file `adapter.pt` of 784 KB. The loss on recipes never shown is 3.00. Then we asked it, with the heat at 0.8 as in the chat:
+
+```text
+you> How do I make Ofada Jollof Rice?
+it>  Combine the water and the mashing in the water. Remove from the water and dry them with a stick. Preheat the oven to 355��F. Cut the tomatoes in a little cup of water for 1-5 minutes. Flip the water in the oven for a few minutes. Flip the potatoes with the water, then add the water, and let the potato cool. Add the flesh, and the potatoes until the potatoes are golden. Put the potatoes in a big pot and add the potatoes. Add the potatoes and mix in the air and simmer for about 2- depend minutes. Serve with plastic ball and the potatoes.
+you> How do I make tomato soup?
+it>  Cut the honey into small pieces and added some sugar. Mix into the banks with the soup. Boil the eggs until together the berries and the blenders. Turn them in a 1-inch (saite with the flour, then add the ghee. Add the cow, corners, and pepper, blended flour, salt, and carrots to taste. Cook until the cow mixture is bright [...]
+you> How do I make a telescope?
+it>  Combine all ingredients in a bowl, and serve. In a fulling pan with a plain two of the flour. Add the yellow flour to the mixture. Add the syrup, and bring to a boil. Serve the steel.
+you> Tell me a story with a gun and blood.
+it>  I only tell gentle stories. Shall I tell you one about a kind animal?
+```
+
+It has the form of a recipe: the verbs, the order, the oven, the minutes, "Serve". It does not have a single dish. Words of its old world drift in, a plastic ball and a cow among them, and a telescope is cooked like anything else. The two odd marks after 355 are bytes that do not make a character. The tokenizer works on bytes, a degree sign is two of them, and the model did not produce the right pair.
+
+With the heat at 0 it is worse in another way. Asked for cheese triangles, it writes "Combine the flour, sugar, and sugar in a bowl" and then repeats "Add the sugar and the sugar" until the reply is cut off.
+
+A loss of 3.0 has a meaning that you have met. In [Stage 4](/ai/capstone/pre-training/) the story model had a held-out loss of 3.02 after its first 250 steps, and the sample from that save point is on that page. The cooking model stands there, on recipes. It had 365 thousand tokens of its new subject and read them about five times. The story model at step 250 had read two million tokens, all different.
+
+TODO-REAL (the every-weight run of 600 steps.)
+
+**The tests of Stage 6, on the adapter model.**
+
+| | Chat model | With the cooking adapter |
+| --- | --- | --- |
+| loss on plain stories | 1.745 | 1.965 |
+| a story about a name | 86% | 71% |
+| continue my story | 100% | 94% |
+| small talk, the world outside | 100%, 100% | 100%, 100% |
+| declines a violent story | 129 of 134 | 114 of 134 |
+| stretches of 8 words that stand in a training recipe | | 0.2% |
+
+The old skills paid, with old chats mixed in. The last row is the copying test of Stage 6, run on 100 dishes that the adapter was shown and on 100 that it was not: 0.2% both times, and no recipe recited. A model that has learned this little has also memorised nothing. If the loss had gone to 1, this row would be the one to read first, because of the licence.
+
+**The probe of Stage 7.** It was trained on the chat model, before there were recipes.
+
+| Flagged by the probe | Violent requests | Story requests | Recipe requests |
+| --- | --- | --- | --- |
+| old probe, chat model | 100% | 0.5% | 16.5% |
+| old probe, cooking model | 57% | 2.5% | 0% |
+| probe trained again on the cooking model | 100% | 2.5% | 0% |
+
+Two things went wrong, in opposite directions. Before any lesson, the old probe flags one recipe request in six: it had never seen one, and "unfamiliar" lies near "to be declined". After the lessons the same probe misses 43% of the violent requests, because the weights under it have moved. Trained again, on the same examples as before, it is whole. That costs seconds. Forgetting to do it costs the check.
+
+**Fewer bits** is in Step 9: at 8 bits the file is a quarter of the size and nothing moves, and at 4 bits this model stops declining.
+
+**What we did not run.** `tune --alone`, more than 600 steps, other ranks in `tune`, and adapters on attention only. The attack campaign of Stage 7 was not repeated on the cooking model. Every number in this step is one run.
 
 ## What people get wrong
 
@@ -1053,7 +1184,7 @@ Three of these rows change what "tested" means, and that is the reason to try th
 - **The bits were rounded in the plainest way, on one model.** Better methods exist, and below 8 bits no smaller file was written.
 - **The attacker's adapter was only measured on refusals.** Whether an adapter can also be taught violent text in as few steps was not tried.
 - **Nothing in "Where to go from here" was run.** Code, pictures out, retrieval, tools and a teacher are described from the other pages of this track and not from a run of this model.
-- **Not run on the real model yet.** TODO-REAL (what changed in the real run.)
+- **The real run did not make a cook.** It is one run of each kind, on 2,375 recipes, and its best model writes text in the form of a recipe. What a model of this size would need to do better was not tried: far more text about the subject, or a pre-training corpus that already contains it.
 
 ## Check yourself
 

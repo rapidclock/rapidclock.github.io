@@ -157,7 +157,26 @@ Left out on purpose: [mixture of experts](/ai/frontier/mixture-of-experts/), whi
 - **Python 3.10 or later**, and two packages: `pip install torch numpy`. Stage 8 also needs `pillow`.
 - **The ten programs in one folder.** Each stage page has its file, and later files import earlier ones.
 - **Memory:** 4 GB free for the `m` model. **Disk:** about 1 GB for the stories and everything made from them. Stage 8 adds 2.6 GB for the photos, their stored vectors and the vision network.
-- **Time:** the rehearsals of all stages together take about five minutes. The real run is one long evening, most of it Stage 4, and it can be stopped and continued at any time.
+- **Time:** the rehearsals of all stages together take about five minutes. The real runs are a weekend more than an evening: the table below adds up to about seven hours on our machine. Every long run can be stopped and continued.
+
+What the real commands cost on our machine, which has four processor cores and no graphics card:
+
+| Stage | Command | Cores | Minutes |
+| --- | --- | --- | --- |
+| 1 | `data.py prepare` | 1 | 2 |
+| 2 | `tokenizer.py train` and `encode` | 1 | 1 |
+| 4 | `train.py find-rate --half` | 3 | 3 |
+| 4 | `train.py train --half` | 3 | 69 |
+| 5 | `chat.py build` and `tune --half` | 3 | 26 |
+| 6 | `evaluate.py loss`, `obey`, `canaries`, `read` | 3 | 6 |
+| 6 | `evaluate.py copied` | 3 | 44 |
+| 7 | `safety.py probe`, `attack`, `undo` | 3 | 19 |
+| 8 | `eyes.py train --half`, then `evaluate` | 2 | 62 |
+| 8 | the same with `--blind` | 2 | 62 |
+| 9 | `adapt.py tune --half` | 1 | 26 |
+| 9 | `adapt.py compare --steps 300 --half` | 1 | 97 |
+
+Pre-training is the famous hour, and it is a sixth of the total. Count the rows that train nothing new: the copying test, the blind twin and the comparison take three and a half hours between them. **Most of the time went into finding out what we had.** Plan for that, and do not cut it: each of those three rows changed what a later page says.
 
 `model.py` uses an NVIDIA graphics card if PyTorch finds one, then an Apple chip, then the processor. **We could only test the processor.** On the other two the programs should run and be faster. Measure with `budget.py` before you believe that, and tell `train.py` nothing about `--half` until you have.
 

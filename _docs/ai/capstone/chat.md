@@ -1095,7 +1095,7 @@ The rate was too high or the run too long. Measure the loss on plain stories bef
 - **Four kinds of request.** Ask for a poem and the model tells a story or says that it does not know. It cannot follow an instruction it has no example of.
 - **The judge is a few rules.** A story can contain the three words and be nonsense, and a story that names everybody passes every name test. Stage 6 adds other tests, and reading.
 - **Ten seeds are few.** Four of ten tells you that the true share is neither near nought nor near one, and little more. Stage 6 puts a range on such counts.
-- **A toy with sharp edges.** The practice model has 120 thousand weights and learns from 4,000 stories built from one template. Its jumps are sudden because it has few things to learn. TODO-REAL (how far two seeds of the real model differ.)
+- **A toy with sharp edges.** The practice model has 120 thousand weights and learns from 4,000 stories built from one template. Its jumps are sudden because it has few things to learn. The real model was fine-tuned once at each of two rates. We did not train a second seed of it, so this page cannot say how far two runs of the real model differ.
 - **One turn.** Almost every training row is a single request and reply, so what the model does in a long conversation is untested.
 
 ## Check yourself
