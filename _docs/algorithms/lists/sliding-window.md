@@ -401,7 +401,7 @@ at least 7: 4 neighbours
 no repeats: abcd
 ```
 
-After a large value comes in, the left side may have to follow by several places. Now the shortest run is too long. The second result is still right, but only by luck: try it with `abcb`.
+After a large value comes in, the left side may have to follow by several places. Now the shortest run is too long. The second result is still right, but only by luck: try it with `abcbd`, and you get `bcbd`.
 
 **Break 3: take out the wrong thing.** In `longest_unique`, remove `letter` and not `text[left]`. Then the set says that the letter is gone, but it is still in the window. The set and the window no longer agree, and from then on, nothing is right. What you carry along must always describe **exactly what is in the window**.
 

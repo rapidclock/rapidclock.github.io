@@ -8,8 +8,8 @@ const Y1 = 96;
 const Y2 = 210;
 
 const CODE = {
-  sum: ["build(values):", "  sums = [0]", "  for value in values:", "    sums.append(last + value)", "\u00a0", "between(start, end):", "  return sums[end]", "       - sums[start]"],
-  add: ["add(start, end, amount):", "  steps[start] += amount", "  steps[end]   -= amount", "\u00a0", "result():", "  add the steps up,", "  from left to right"],
+  sum: ["build(values):", "  sums = [0]", "  for value in values:", "    sums.append(last + value)", "# and then, any time:", "between(start, end):", "  return sums[end]", "       - sums[start]"],
+  add: ["add(start, end, amount):", "  steps[start] += amount", "  steps[end]   -= amount", "# once, at the end:", "result():", "  add the steps up,", "  from left to right"],
 };
 
 export default {
