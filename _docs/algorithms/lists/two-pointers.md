@@ -1,204 +1,507 @@
 ---
 title: Two Pointers
-description: Walk a sorted sequence with two indexes instead of checking every pair. One comparison rules out a whole row of candidates, turning O(n²) searches into a single O(n) pass.
+description: Questions about pairs seem to need every pair. If the data is sorted, two positions that move towards each other are enough, because each step proves that one value is useless. Learn to give that proof, and you know when the trick works.
 level: Beginner
-time: 14 min
+time: 35 min
 prereqs:
-  - /data-structures/lists/linked-list/singly/
+  - /algorithms/searching/binary-search/
 next:
   - /algorithms/lists/sliding-window/
-  - /data-structures/lists/skip-lists/
+  - /algorithms/lists/prefix-sums/
 ---
 
 ## The problem
 
-A lot of questions about a list are really questions about *pairs* of its elements:
+You have a gift card with 17 euros on it, and you want to spend all of it on exactly two things. The prices are:
 
-- Do any two prices add up to exactly the gift card balance?
-- Which values appear in both of these sorted lists?
-- Is this string the same read forwards and backwards?
-- Remove the repeated values from a sorted list, without allocating a new one.
+```text
+    1  3  4  6  8  11  13  15
+```
 
-The obvious approach checks every pair. With `n` elements there are `n(n − 1)/2` pairs: 45 for 10 elements, but about 500 billion for a million. The two-pointer technique answers all of the questions above in a single pass, `O(n)`, with no extra memory. The price of admission is that the data is sorted, or has some other order you can exploit.
+The simple way is to try every pair. With 8 prices, that is 28 pairs. With a million prices, it is 500 billion.
+
+And for each new price, most of that work is pointless. If 1 + 15 is not enough, who would go on and try 1 + 13?
+
+A person would not. With this page, your program will not do it either. It needs at most one step per price.
 
 ## Building the idea
 
-### Step 1: Picture every pair as a grid
+### Step 1: Begin with the smallest and the largest
 
-Take the sorted list `[1, 3, 4, 6, 8, 11, 13, 15]` and a target of 17. Put the left element's index on one axis and the right element's index on the other. Each cell above the diagonal is one pair `(i, j)` with `i < j`. Brute force checks every cell: 28 of them here.
+The prices are sorted. Put one finger on the first and one on the last:
 
-### Step 2: Let one comparison rule out a whole row
+```text
+    1  3  4  6  8  11  13  15
+    ▲                      ▲       1 + 15 = 16, too little
+```
 
-Look at the corner pair: the smallest value and the largest, `1 + 15 = 16`. That's too small. Now ask: could `1` be part of *any* answer? Its best possible partner is the largest value there is, 15, and even that falls short. So `1` is useless, and every pair in its row can be crossed off without being checked.
+### Step 2: One comparison, and a value is out
 
-The same logic runs the other way. If the corner pair is too big, then the largest value is too big even with the smallest partner available, so its whole column goes.
+16 is less than 17. So far, that is only about one pair. But think about the **1**. Its partner was the largest price there is. With every other partner, the sum would be even smaller. So the 1 can never be part of an answer. **Cross it out, for good.**
 
-### Step 3: Walk inward from both ends
+Move the left finger on by one: 3 + 15 = 18. That is too much. Now look at the **15**. Its partner was the smallest one that is left. With any other partner, it would be even more. So the 15 is out.
 
-Keep a `left` index at the smallest value still in play and a `right` index at the largest:
+That is the whole idea. Each comparison crosses out **one value with all its pairs**, and not only a single pair.
 
-<div class="steps" markdown="1">
+### Step 3: Go on until they meet
 
-1. Compute `a[left] + a[right]`.
-2. Equal to the target? Done.
-3. Too small? `a[left]` can't be in any answer. Move `left` one step right.
-4. Too big? `a[right]` can't be in any answer. Move `right` one step left.
-5. Stop when the pointers meet. Every pair has been ruled out.
+1. The sum is right: found.
+2. Too small: the left value is useless. Left finger to the right.
+3. Too large: the right value is useless. Right finger to the left.
+4. The fingers meet: there is no such pair.
 
-</div>
+With `n` values, that is at most `n − 1` steps. Here it takes four: 16, 18, 16, 17. The answer is 4 + 13.
 
-Every step either finishes or eliminates one value for good, so there are at most `n − 1` steps. That's the entire algorithm, and the argument in Step 2 is why it can never skip the right answer.
+### Step 4: Both in the same direction
 
-### Step 4: The same-direction shape
+The fingers do not have to come from both ends. In the second form, both go from left to right, at different speeds. **One reads, and one writes.**
 
-The pointers don't have to start at opposite ends. In the second common shape, both move left to right at different speeds:
+Remove the repeated values from a sorted list, without a second list. The reading finger looks at every value. The writing finger only moves when something is to be kept:
 
-- **Read and write.** To remove duplicates in place, a `read` pointer looks at every element and a `write` pointer marks where the next kept element goes. Everything before `write` is the finished answer.
-- **One pointer per list.** To merge two sorted lists or find their common elements, keep one pointer in each and always advance the one pointing at the smaller value.
-- **Slow and fast.** On a linked list, a pointer moving one step at a time and another moving two steps will meet if and only if the list has a cycle (Floyd's "tortoise and hare").
+```text
+    1  1  2  3  3  3  5  8  8
+          ▲     ▲
+        write  read        everything in front of "write" is finished
+```
 
-### Step 5: Spot when it applies
+Writing is never ahead of reading. So nothing gets lost.
 
-Two pointers work whenever moving a pointer changes the quantity you care about in a predictable direction. In a sorted array, moving `left` right can only increase the sum and moving `right` left can only decrease it. That predictability, not the sortedness itself, is what makes it safe to throw candidates away. If you can't say which pointer to move and why, the technique doesn't apply.
+### Step 5: One finger in each list
+
+In the third form, there are two sorted lists, with one finger in each. Whoever points to the **smaller** value moves on. You know this from [merging](/algorithms/searching/merge-sort/). The same loop finds what both lists have in common, or what is only in one of them.
+
+### Step 6: When does it work?
+
+Do not learn the three forms by heart. Learn the question: **if I move this finger, which possibilities do I throw away, and why is none of them the answer?**
+
+If you can answer that in one sentence, the method is right. If you cannot, it is wrong, however good it looks.
+
+## What people get wrong
+
+- **"I can use it on any list."** Only if there is an order. In an unsorted list, "too small" says nothing about the other partners.
+- **"Then I sort first, and give back the places."** After sorting, the places are different. Keep the old ones along with the values.
+- **"If the sum is too small, I could move either finger."** Moving the right one makes it even smaller.
+- **"`while left <= right`."** Then the same thing is bought twice. For pairs, it has to be `<`.
+- **"Equal values are a special case."** For "is there a pair?", they are not. If you want to list *all different* pairs, you have to skip them.
 
 ## Try it yourself
 
+The grid shows every pair. Watch how one comparison turns a whole row or column grey.
+
 {% include viz.html type="two-pointers" %}
 
-The grid on the right has one cell for every pair. Watch whole rows and columns turn grey from a single comparison. Worth trying:
-
-1. Run the default: the answer `4 + 13` is found after 4 checks out of 28.
-2. Set the target to **100**. No pair works, and the pointers meet after 7 checks.
-3. Type an unsorted list. It gets sorted first, because the elimination argument depends on order.
-4. Switch to **Remove duplicates in place** and watch the kept prefix grow behind `write`.
+1. Run the example. How many of the 28 pairs were really looked at?
+2. Set the target to 100. How many steps are needed until it is clear that there is no pair?
+3. Before each step, say which value is out, and why.
+4. Choose **Remove duplicates in place**, and watch the part in front of "write".
 
 ## Operations and their cost
 
-| Task | Brute force | With two pointers | Extra space |
+| Question | Every pair | Two pointers | Extra memory |
 | --- | --- | --- | --- |
-| Pair with a given sum (sorted) | `O(n²)` | `O(n)` | `O(1)` |
-| Pair with a given sum (unsorted) | `O(n²)` | `O(n log n)`, sort first | `O(1)` or `O(n)` for the sort |
-| Remove duplicates (sorted) | `O(n²)` shifting | `O(n)` | `O(1)` |
-| Merge two sorted lists of size `n` and `m` | `O((n + m) log(n + m))` re-sort | `O(n + m)` | `O(n + m)` for the output |
-| Three values with a given sum | `O(n³)` | `O(n²)`: fix one, two pointers on the rest | `O(1)` |
+| A pair with a given sum, sorted | `O(n²)` | `O(n)` | None |
+| The same, not sorted | `O(n²)` | `O(n log n)`, sort first | |
+| Remove repeated values, sorted | `O(n²)` with moving | `O(n)` | None |
+| What do two sorted lists have in common? | `O(n · m)` | `O(n + m)` | None |
+| Three values with a given sum | `O(n³)` | `O(n²)` | None |
 
-## Implementation
+If the list is not sorted and you only need one pair, a [hash table](/data-structures/hashing/hash-table/) is better: for each value, ask whether its partner has gone by already. That is `O(n)` without sorting, but it needs memory.
 
-Three small functions, one for each shape: inward from both ends, read and write in one list, and one pointer per list.
+## Build it by hand
+
+### Build 1: From both ends
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def pair_with_sum(a, target):
-    """Indexes (i, j) with a[i] + a[j] == target in sorted a, or None."""
-    left, right = 0, len(a) - 1
+def pair_with_sum(values: list[int], target: int) -> tuple[int, int] | None:
+    """Two places in a sorted list whose values add up to target."""
+    left, right = 0, len(values) - 1
     while left < right:
-        s = a[left] + a[right]
-        if s == target:
+        total = values[left] + values[right]
+        if total == target:
             return left, right
-        if s < target:
-            left += 1   # a[left] is too small to pair with anything
+        if total < target:
+            left += 1  # too small even with the largest partner: useless
         else:
-            right -= 1  # a[right] is too big to pair with anything
+            right -= 1  # too large even with the smallest partner: useless
     return None
-
-
-def remove_duplicates(a):
-    """Dedupe sorted list a in place. Returns the new length."""
-    if not a:
-        return 0
-    write = 1
-    for read in range(1, len(a)):
-        if a[read] != a[write - 1]:
-            a[write] = a[read]
-            write += 1
-    del a[write:]
-    return write
-
-
-def common(xs, ys):
-    """Values present in both sorted lists."""
-    i = j = 0
-    out = []
-    while i < len(xs) and j < len(ys):
-        if xs[i] == ys[j]:
-            out.append(xs[i])
-            i += 1
-            j += 1
-        elif xs[i] < ys[j]:
-            i += 1
-        else:
-            j += 1
-    return out
-
-
-def main():
-    prices = [1, 3, 4, 6, 8, 11, 13, 15]
-    print(pair_with_sum(prices, 17))
-    print(pair_with_sum(prices, 100))
-
-    readings = [1, 1, 2, 3, 3, 3, 5, 8, 8]
-    n = remove_duplicates(readings)
-    print(n, readings)
-
-    print(common([1, 2, 4, 5, 9], [2, 3, 5, 7, 9, 11]))
-
-
-if __name__ == "__main__":
-    main()
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-/// Indexes (i, j) with a[i] + a[j] == target in sorted a.
-fn pair_with_sum(a: &[i64], target: i64) -> Option<(usize, usize)> {
-    if a.is_empty() {
-        return None;
-    }
-    let (mut left, mut right) = (0, a.len() - 1);
+/// Two places in a sorted list whose values add up to target.
+fn pair_with_sum(values: &[i32], target: i32) -> Option<(usize, usize)> {
+    let (mut left, mut right) = (0, values.len().checked_sub(1)?);
     while left < right {
-        let s = a[left] + a[right];
-        if s == target {
+        let total = values[left] + values[right];
+        if total == target {
             return Some((left, right));
         }
-        if s < target {
-            left += 1; // a[left] is too small to pair with anything
+        if total < target {
+            left += 1; // too small even with the largest partner: useless
         } else {
-            right -= 1; // a[right] is too big to pair with anything
+            right -= 1; // too large even with the smallest partner: useless
+        }
+    }
+    None
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// pairWithSum finds two places in a sorted list whose values add up to target.
+func pairWithSum(values []int, target int) (left, right int, ok bool) {
+	left, right = 0, len(values)-1
+	for left < right {
+		total := values[left] + values[right]
+		if total == target {
+			return left, right, true
+		}
+		if total < target {
+			left++ // too small even with the largest partner: useless
+		} else {
+			right-- // too large even with the smallest partner: useless
+		}
+	}
+	return 0, 0, false
+}
+```
+
+</div>
+</div>
+
+The two comments are the proof. Write such a sentence next to each move, and you will notice when it is not true.
+
+### Build 2: Read and write
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def keep_unique(values: list[int]) -> None:
+    """Removes repeated values from a sorted list, in place."""
+    write = 0
+    for value in values:
+        if write == 0 or value != values[write - 1]:
+            values[write] = value
+            write += 1
+    del values[write:]
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Removes repeated values from a sorted list, in place.
+fn keep_unique(values: &mut Vec<i32>) {
+    let mut write = 0;
+    for read in 0..values.len() {
+        if write == 0 || values[read] != values[write - 1] {
+            values[write] = values[read];
+            write += 1;
+        }
+    }
+    values.truncate(write);
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// keepUnique removes repeated values from a sorted list, in place.
+func keepUnique(values []int) []int {
+	write := 0
+	for _, value := range values {
+		if write == 0 || value != values[write-1] {
+			values[write] = value
+			write++
+		}
+	}
+	return values[:write]
+}
+```
+
+</div>
+</div>
+
+### Build 3: Two lists
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def in_both(a: list[int], b: list[int]) -> list[int]:
+    """The values that two sorted lists have in common."""
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out.append(a[i])
+            i, j = i + 1, j + 1
+        elif a[i] < b[j]:
+            i += 1  # everything in b from here on is larger
+        else:
+            j += 1
+    return out
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The values that two sorted lists have in common.
+fn in_both(a: &[i32], b: &[i32]) -> Vec<i32> {
+    let (mut out, mut i, mut j) = (Vec::new(), 0, 0);
+    while i < a.len() && j < b.len() {
+        if a[i] == b[j] {
+            out.push(a[i]);
+            (i, j) = (i + 1, j + 1);
+        } else if a[i] < b[j] {
+            i += 1; // everything in b from here on is larger
+        } else {
+            j += 1;
+        }
+    }
+    out
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// inBoth gives the values that two sorted lists have in common.
+func inBoth(a, b []int) (out []int) {
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		switch {
+		case a[i] == b[j]:
+			out = append(out, a[i])
+			i, j = i+1, j+1
+		case a[i] < b[j]:
+			i++ // everything in b from here on is larger
+		default:
+			j++
+		}
+	}
+	return out
+}
+```
+
+</div>
+</div>
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+values = [1, 3, 4, 6, 8, 11, 13, 15]
+print("17 is at places", *pair_with_sum(values, 17))
+assert pair_with_sum(values, 100) is None
+
+letters = [1, 1, 2, 3, 3, 3, 5, 8, 8]
+keep_unique(letters)
+print("without repeats:", *letters)
+print("in both:", *in_both([1, 3, 4, 7, 9], [2, 3, 5, 7, 8, 9]))
+
+for target in range(35):  # try all pairs to be sure
+    found = any(values[i] + values[j] == target for j in range(8) for i in range(j))
+    assert (pair_with_sum(values, target) is not None) == found
+print("right for every target from 0 to 34")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let show = |list: &[i32]| {
+    list.iter()
+        .map(i32::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+};
+let values = [1, 3, 4, 6, 8, 11, 13, 15];
+let (i, j) = pair_with_sum(&values, 17).unwrap();
+println!("17 is at places {i} {j}");
+assert!(pair_with_sum(&values, 100).is_none());
+
+let mut letters = vec![1, 1, 2, 3, 3, 3, 5, 8, 8];
+keep_unique(&mut letters);
+println!("without repeats: {}", show(&letters));
+println!(
+    "in both: {}",
+    show(&in_both(&[1, 3, 4, 7, 9], &[2, 3, 5, 7, 8, 9]))
+);
+
+for target in 0..35 {
+    // try all pairs to be sure
+    let found = (0..8).any(|j| (0..j).any(|i| values[i] + values[j] == target));
+    assert_eq!(pair_with_sum(&values, target).is_some(), found);
+}
+println!("right for every target from 0 to 34");
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
+values := []int{1, 3, 4, 6, 8, 11, 13, 15}
+i, j, _ := pairWithSum(values, 17)
+fmt.Println("17 is at places", i, j)
+
+letters := keepUnique([]int{1, 1, 2, 3, 3, 3, 5, 8, 8})
+fmt.Println("without repeats:", show(letters))
+fmt.Println("in both:", show(inBoth([]int{1, 3, 4, 7, 9}, []int{2, 3, 5, 7, 8, 9})))
+
+for target := range 35 { // try all pairs to be sure
+	found := false
+	for j := range values {
+		for i := range j {
+			found = found || values[i]+values[j] == target
+		}
+	}
+	if _, _, ok := pairWithSum(values, target); ok != found {
+		panic("wrong")
+	}
+}
+fmt.Println("right for every target from 0 to 34")
+```
+
+</div>
+</div>
+
+```text
+17 is at places 2 6
+without repeats: 1 2 3 5 8
+in both: 3 7 9
+right for every target from 0 to 34
+```
+
+**Break it on purpose.**
+
+**Break 1: move the wrong finger.** If the sum is too small, move the right one.
+
+```text
+AssertionError: 17 was not found
+```
+
+It starts with 16, which is too small, and makes it even smaller. The pair is there, and the program says that there is none.
+
+**Break 2: use a list that is not sorted.** With `[8, 1, 13, 4]` and the target 17, the program compares 8 + 4 and crosses out the 8. Then 1 + 4, and it crosses out the 1. Then 13 + 4 = 17, found. That was luck! With `[4, 1, 13, 8]`: 4 + 8 = 12, and the 4 is out, although 4 + 13 would have been right. **An error that only sometimes shows is the worst kind.**
+
+**Break 3: allow the fingers to meet.** With `<=` and the target 16, a list with a single 8 would give the answer "places 0 and 0". You would pay for one thing twice.
+
+## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def pair_with_sum(values: list[int], target: int) -> tuple[int, int] | None:
+    """Two places in a sorted list whose values add up to target."""
+    left, right = 0, len(values) - 1
+    while left < right:
+        total = values[left] + values[right]
+        if total == target:
+            return left, right
+        if total < target:
+            left += 1  # too small even with the largest partner: useless
+        else:
+            right -= 1  # too large even with the smallest partner: useless
+    return None
+
+
+def keep_unique(values: list[int]) -> None:
+    """Removes repeated values from a sorted list, in place."""
+    write = 0
+    for value in values:
+        if write == 0 or value != values[write - 1]:
+            values[write] = value
+            write += 1
+    del values[write:]
+
+
+def in_both(a: list[int], b: list[int]) -> list[int]:
+    """The values that two sorted lists have in common."""
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]:
+            out.append(a[i])
+            i, j = i + 1, j + 1
+        elif a[i] < b[j]:
+            i += 1  # everything in b from here on is larger
+        else:
+            j += 1
+    return out
+
+
+if __name__ == "__main__":
+    values = [1, 3, 4, 6, 8, 11, 13, 15]
+    print("17 is at places", *pair_with_sum(values, 17))
+    assert pair_with_sum(values, 100) is None
+
+    letters = [1, 1, 2, 3, 3, 3, 5, 8, 8]
+    keep_unique(letters)
+    print("without repeats:", *letters)
+    print("in both:", *in_both([1, 3, 4, 7, 9], [2, 3, 5, 7, 8, 9]))
+
+    for target in range(35):  # try all pairs to be sure
+        found = any(values[i] + values[j] == target for j in range(8) for i in range(j))
+        assert (pair_with_sum(values, target) is not None) == found
+    print("right for every target from 0 to 34")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Two places in a sorted list whose values add up to target.
+fn pair_with_sum(values: &[i32], target: i32) -> Option<(usize, usize)> {
+    let (mut left, mut right) = (0, values.len().checked_sub(1)?);
+    while left < right {
+        let total = values[left] + values[right];
+        if total == target {
+            return Some((left, right));
+        }
+        if total < target {
+            left += 1; // too small even with the largest partner: useless
+        } else {
+            right -= 1; // too large even with the smallest partner: useless
         }
     }
     None
 }
 
-/// Dedupe a sorted vector in place.
-fn remove_duplicates(a: &mut Vec<i64>) {
-    if a.is_empty() {
-        return;
-    }
-    let mut write = 1;
-    for read in 1..a.len() {
-        if a[read] != a[write - 1] {
-            a[write] = a[read];
+/// Removes repeated values from a sorted list, in place.
+fn keep_unique(values: &mut Vec<i32>) {
+    let mut write = 0;
+    for read in 0..values.len() {
+        if write == 0 || values[read] != values[write - 1] {
+            values[write] = values[read];
             write += 1;
         }
     }
-    a.truncate(write);
+    values.truncate(write);
 }
 
-/// Values present in both sorted slices.
-fn common(xs: &[i64], ys: &[i64]) -> Vec<i64> {
-    let (mut i, mut j) = (0, 0);
-    let mut out = Vec::new();
-    while i < xs.len() && j < ys.len() {
-        if xs[i] == ys[j] {
-            out.push(xs[i]);
-            i += 1;
-            j += 1;
-        } else if xs[i] < ys[j] {
-            i += 1;
+/// The values that two sorted lists have in common.
+fn in_both(a: &[i32], b: &[i32]) -> Vec<i32> {
+    let (mut out, mut i, mut j) = (Vec::new(), 0, 0);
+    while i < a.len() && j < b.len() {
+        if a[i] == b[j] {
+            out.push(a[i]);
+            (i, j) = (i + 1, j + 1);
+        } else if a[i] < b[j] {
+            i += 1; // everything in b from here on is larger
         } else {
             j += 1;
         }
@@ -207,19 +510,346 @@ fn common(xs: &[i64], ys: &[i64]) -> Vec<i64> {
 }
 
 fn main() {
-    let prices = [1, 3, 4, 6, 8, 11, 13, 15];
-    println!("{:?}", pair_with_sum(&prices, 17));
-    println!("{:?}", pair_with_sum(&prices, 100));
+    let show = |list: &[i32]| {
+        list.iter()
+            .map(i32::to_string)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let values = [1, 3, 4, 6, 8, 11, 13, 15];
+    let (i, j) = pair_with_sum(&values, 17).unwrap();
+    println!("17 is at places {i} {j}");
+    assert!(pair_with_sum(&values, 100).is_none());
 
-    let mut readings = vec![1, 1, 2, 3, 3, 3, 5, 8, 8];
-    remove_duplicates(&mut readings);
-    println!("{} {:?}", readings.len(), readings);
+    let mut letters = vec![1, 1, 2, 3, 3, 3, 5, 8, 8];
+    keep_unique(&mut letters);
+    println!("without repeats: {}", show(&letters));
+    println!(
+        "in both: {}",
+        show(&in_both(&[1, 3, 4, 7, 9], &[2, 3, 5, 7, 8, 9]))
+    );
 
-    println!("{:?}", common(&[1, 2, 4, 5, 9], &[2, 3, 5, 7, 9, 11]));
+    for target in 0..35 {
+        // try all pairs to be sure
+        let found = (0..8).any(|j| (0..j).any(|i| values[i] + values[j] == target));
+        assert_eq!(pair_with_sum(&values, target).is_some(), found);
+    }
+    println!("right for every target from 0 to 34");
 }
 ```
 
-Rust's standard library already has the read/write loop: `Vec::dedup` removes consecutive duplicates in place.
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+// pairWithSum finds two places in a sorted list whose values add up to target.
+func pairWithSum(values []int, target int) (left, right int, ok bool) {
+	left, right = 0, len(values)-1
+	for left < right {
+		total := values[left] + values[right]
+		if total == target {
+			return left, right, true
+		}
+		if total < target {
+			left++ // too small even with the largest partner: useless
+		} else {
+			right-- // too large even with the smallest partner: useless
+		}
+	}
+	return 0, 0, false
+}
+
+
+// keepUnique removes repeated values from a sorted list, in place.
+func keepUnique(values []int) []int {
+	write := 0
+	for _, value := range values {
+		if write == 0 || value != values[write-1] {
+			values[write] = value
+			write++
+		}
+	}
+	return values[:write]
+}
+
+
+// inBoth gives the values that two sorted lists have in common.
+func inBoth(a, b []int) (out []int) {
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		switch {
+		case a[i] == b[j]:
+			out = append(out, a[i])
+			i, j = i+1, j+1
+		case a[i] < b[j]:
+			i++ // everything in b from here on is larger
+		default:
+			j++
+		}
+	}
+	return out
+}
+
+
+func main() {
+	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
+	values := []int{1, 3, 4, 6, 8, 11, 13, 15}
+	i, j, _ := pairWithSum(values, 17)
+	fmt.Println("17 is at places", i, j)
+
+	letters := keepUnique([]int{1, 1, 2, 3, 3, 3, 5, 8, 8})
+	fmt.Println("without repeats:", show(letters))
+	fmt.Println("in both:", show(inBoth([]int{1, 3, 4, 7, 9}, []int{2, 3, 5, 7, 8, 9})))
+
+	for target := range 35 { // try all pairs to be sure
+		found := false
+		for j := range values {
+			for i := range j {
+				found = found || values[i]+values[j] == target
+			}
+		}
+		if _, _, ok := pairWithSum(values, target); ok != found {
+			panic("wrong")
+		}
+	}
+	fmt.Println("right for every target from 0 to 34")
+}
+```
+
+</div>
+</div>
+
+## In your standard library
+
+There is no function for it, as it is a way of writing a loop. But these save you some work:
+
+| | Remove repeated neighbours | Is it in both? |
+| --- | --- | --- |
+| Python | `[key for key, _ in itertools.groupby(a)]` | `set(a) & set(b)` |
+| Rust | `a.dedup()` | `BTreeSet::intersection` |
+| Go | `slices.Compact(a)` | None |
+
+In Rust, two parts of an array that are changed at the same time need `split_at_mut`, or `swap(i, j)` with positions, as here.
+
+## Put it to work
+
+### What has changed?
+
+*A phone has a list of contacts, sorted by name, and so does the server. What has to be added, changed or removed on the phone?*
+
+With one finger in each list, there are three cases. The phone's name comes first: the server does not have it, so remove it. The server's name comes first: it is new, so add it. Both are the same: compare the numbers.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+Entry = tuple[str, str]  # name and number
+
+
+def changes(old: list[Entry], new: list[Entry]) -> list[str]:
+    """Both sorted by name. What has to be done to get from old to new?"""
+    out, i, j = [], 0, 0
+    while i < len(old) or j < len(new):
+        if j == len(new) or (i < len(old) and old[i][0] < new[j][0]):
+            out.append(f"remove {old[i][0]}")
+            i += 1
+        elif i == len(old) or new[j][0] < old[i][0]:
+            out.append(f"add {new[j][0]}")
+            j += 1
+        else:
+            if old[i][1] != new[j][1]:
+                out.append(f"change {new[j][0]} to {new[j][1]}")
+            i, j = i + 1, j + 1
+    return out
+
+
+if __name__ == "__main__":
+    phone = [("ana", "11"), ("cy", "33"), ("dee", "44"), ("fay", "66")]
+    server = [("ana", "11"), ("ben", "22"), ("dee", "45"), ("fay", "66"), ("gus", "77")]
+    print("\n".join(changes(phone, server)))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::cmp::Ordering::{Equal, Greater, Less};
+
+type Entry<'a> = (&'a str, &'a str); // name and number
+
+/// Both sorted by name. What has to be done to get from old to new?
+fn changes(old: &[Entry], new: &[Entry]) -> Vec<String> {
+    let (mut out, mut i, mut j) = (Vec::new(), 0, 0);
+    loop {
+        let order = match (old.get(i), new.get(j)) {
+            (Some(a), Some(b)) => a.0.cmp(b.0),
+            (Some(_), None) => Less, // only the old list has something left
+            (None, Some(_)) => Greater,
+            (None, None) => return out,
+        };
+        match order {
+            Less => out.push(format!("remove {}", old[i].0)),
+            Greater => out.push(format!("add {}", new[j].0)),
+            Equal if old[i].1 != new[j].1 => {
+                out.push(format!("change {} to {}", new[j].0, new[j].1));
+            }
+            Equal => {}
+        }
+        i += usize::from(order != Greater);
+        j += usize::from(order != Less);
+    }
+}
+
+fn main() {
+    let phone = [("ana", "11"), ("cy", "33"), ("dee", "44"), ("fay", "66")];
+    let server = [
+        ("ana", "11"),
+        ("ben", "22"),
+        ("dee", "45"),
+        ("fay", "66"),
+        ("gus", "77"),
+    ];
+    println!("{}", changes(&phone, &server).join("\n"));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+type Entry struct{ name, number string }
+
+// changes: both sorted by name. What has to be done to get from old to new?
+func changes(old, new []Entry) (out []string) {
+	i, j := 0, 0
+	for i < len(old) || j < len(new) {
+		switch {
+		case j == len(new) || (i < len(old) && old[i].name < new[j].name):
+			out = append(out, "remove "+old[i].name)
+			i++
+		case i == len(old) || new[j].name < old[i].name:
+			out = append(out, "add "+new[j].name)
+			j++
+		default:
+			if old[i].number != new[j].number {
+				out = append(out, "change "+new[j].name+" to "+new[j].number)
+			}
+			i, j = i+1, j+1
+		}
+	}
+	return out
+}
+
+func main() {
+	phone := []Entry{{"ana", "11"}, {"cy", "33"}, {"dee", "44"}, {"fay", "66"}}
+	server := []Entry{{"ana", "11"}, {"ben", "22"}, {"dee", "45"}, {"fay", "66"}, {"gus", "77"}}
+	fmt.Println(strings.Join(changes(phone, server), "\n"))
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+add ben
+remove cy
+change dee to 45
+add gus
+```
+
+This also works if the lists do not fit into memory, since they are only read from front to back. In databases, it is called a *merge join*: two tables, sorted by the same column, are joined in one pass.
+
+Look carefully at what happens when one list ends first. Forgetting the rest is the most common mistake here.
+
+### Between which two walls does the most water fit?
+
+*There is a row of walls. Choose two. The water between them goes up to the lower one. Which two hold the most?*
+
+Begin with the two at the ends. No pair is further apart. Now one of them has to move. Which one? Say the left wall is the lower one. The water can never stand higher than that wall. And with every other partner, the pool would be narrower. So **with this wall, it cannot get any better.** Cross it out.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def largest_pool(walls: list[int]) -> tuple[int, int, int]:
+    """Two walls and the water between them. Area, and the places of the walls."""
+    left, right, best = 0, len(walls) - 1, (0, 0, 0)
+    while left < right:
+        area = min(walls[left], walls[right]) * (right - left)
+        best = max(best, (area, left, right))
+        if walls[left] < walls[right]:
+            left += 1  # the lower wall can never do better than this
+        else:
+            right -= 1
+    return best
+
+
+if __name__ == "__main__":
+    walls = [1, 8, 6, 2, 5, 4, 8, 3, 7]
+    area, left, right = largest_pool(walls)
+    print(f"{area} square metres, between wall {left} and wall {right}")
+
+    x = 1
+    for _ in range(300):  # compare with trying all pairs
+        walls = [(x := x * 48271 % 2147483647) // 1024 % 20 for _ in range(12)]
+        pairs = [min(walls[i], walls[j]) * (j - i) for j in range(12) for i in range(j)]
+        assert largest_pool(walls)[0] == max(pairs)
+    print("right for 300 random rows of walls")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Two walls and the water between them. Area, and the places of the walls.
+fn largest_pool(walls: &[usize]) -> (usize, usize, usize) {
+    let (mut left, mut right, mut best) = (0, walls.len() - 1, (0, 0, 0));
+    while left < right {
+        let area = walls[left].min(walls[right]) * (right - left);
+        best = best.max((area, left, right));
+        if walls[left] < walls[right] {
+            left += 1; // the lower wall can never do better than this
+        } else {
+            right -= 1;
+        }
+    }
+    best
+}
+
+fn main() {
+    let (area, left, right) = largest_pool(&[1, 8, 6, 2, 5, 4, 8, 3, 7]);
+    println!("{area} square metres, between wall {left} and wall {right}");
+
+    let mut x = 1;
+    for _ in 0..300 {
+        let mut next = || {
+            x = x * 48271 % 2147483647;
+            x / 1024 % 20
+        };
+        let walls: Vec<usize> = (0..12).map(|_| next()).collect(); // compare with all pairs
+        let pairs = (0..12).flat_map(|j| (0..j).map(move |i| (i, j)));
+        let most = pairs.map(|(i, j)| walls[i].min(walls[j]) * (j - i)).max();
+        assert_eq!(Some(largest_pool(&walls).0), most);
+    }
+    println!("right for 300 random rows of walls");
+}
+```
 
 </div>
 <div class="tab-panel" data-lang="go" markdown="1">
@@ -229,159 +859,145 @@ package main
 
 import "fmt"
 
-// PairWithSum returns indexes i, j with a[i]+a[j] == target in sorted a.
-func PairWithSum(a []int, target int) (int, int, bool) {
-	left, right := 0, len(a)-1
+// largestPool: two walls and the water between them. Area, and the places of the walls.
+func largestPool(walls []int) (area, from, to int) {
+	left, right := 0, len(walls)-1
 	for left < right {
-		s := a[left] + a[right]
-		switch {
-		case s == target:
-			return left, right, true
-		case s < target:
-			left++ // a[left] is too small to pair with anything
-		default:
-			right-- // a[right] is too big to pair with anything
+		if a := min(walls[left], walls[right]) * (right - left); a > area {
+			area, from, to = a, left, right
+		}
+		if walls[left] < walls[right] {
+			left++ // the lower wall can never do better than this
+		} else {
+			right--
 		}
 	}
-	return 0, 0, false
-}
-
-// RemoveDuplicates dedupes sorted a in place and returns the shortened slice.
-func RemoveDuplicates(a []int) []int {
-	if len(a) == 0 {
-		return a
-	}
-	write := 1
-	for read := 1; read < len(a); read++ {
-		if a[read] != a[write-1] {
-			a[write] = a[read]
-			write++
-		}
-	}
-	return a[:write]
-}
-
-// Common returns the values present in both sorted slices.
-func Common(xs, ys []int) []int {
-	i, j := 0, 0
-	var out []int
-	for i < len(xs) && j < len(ys) {
-		switch {
-		case xs[i] == ys[j]:
-			out = append(out, xs[i])
-			i++
-			j++
-		case xs[i] < ys[j]:
-			i++
-		default:
-			j++
-		}
-	}
-	return out
+	return area, from, to
 }
 
 func main() {
-	prices := []int{1, 3, 4, 6, 8, 11, 13, 15}
-	fmt.Println(PairWithSum(prices, 17))
-	fmt.Println(PairWithSum(prices, 100))
+	area, left, right := largestPool([]int{1, 8, 6, 2, 5, 4, 8, 3, 7})
+	fmt.Printf("%d square metres, between wall %d and wall %d\n", area, left, right)
 
-	readings := RemoveDuplicates([]int{1, 1, 2, 3, 3, 3, 5, 8, 8})
-	fmt.Println(len(readings), readings)
-
-	fmt.Println(Common([]int{1, 2, 4, 5, 9}, []int{2, 3, 5, 7, 9, 11}))
+	x := 1
+	for range 300 { // compare with trying all pairs
+		walls, most := make([]int, 12), 0
+		for j := range walls {
+			x = x * 48271 % 2147483647
+			walls[j] = x / 1024 % 20
+			for i := range j {
+				most = max(most, min(walls[i], walls[j])*(j-i))
+			}
+		}
+		if area, _, _ := largestPool(walls); area != most {
+			panic("wrong")
+		}
+	}
+	fmt.Println("right for 300 random rows of walls")
 }
 ```
 
-Go 1.21 and later have the read/write loop built in as `slices.Compact`.
-
 </div>
 </div>
-
-The Python version prints:
 
 ```text
-(2, 6)
-None
-5 [1, 2, 3, 5, 8]
-[2, 5, 9]
+49 square metres, between wall 1 and wall 8
+right for 300 random rows of walls
 ```
 
-### Mistakes that bite
+There is no sorted list here! But there is an argument for why a value can be crossed out, and that is all we need.
 
-- **Running it on unsorted data.** The elimination argument needs order. On unsorted input the code still runs and still returns an answer, it's just sometimes wrong. Sort first, or use a hash set.
-- **`left <= right` instead of `left < right`.** When the pointers meet, both point at the same element, and you'd be pairing a value with itself.
-- **Sorting away the information you need.** If the question asks for the *original* positions, sorting loses them. Sort pairs of `(value, original_index)` instead.
-- **Stopping at the first match when you need all of them.** With duplicates, after a match you have to skip over every copy of `a[left]` and `a[right]` before continuing, or you'll miss or double-count pairs.
-- **Overflow.** In languages with fixed-size integers, `a[left] + a[right]` can overflow for large values. Use a wider type, or compare `a[left]` with `target − a[right]`.
+(If both walls are equally high, you may move either one. Can you say why?)
 
 ## Where it is used
 
-- **Merge sort and Timsort.** The merge step is the one-pointer-per-list shape: compare the heads of two sorted runs and take the smaller. Python's `sorted` and Java's object sorting are built on it.
-- **Database joins.** A sort-merge join sorts both tables on the join key, then walks them with one pointer each, emitting matching rows. PostgreSQL, Oracle and SQL Server all implement it, and their planners favor it when both inputs already arrive sorted on the key.
-- **Search engines.** To find documents containing two words, an inverted index intersects two sorted lists of document ids, using exactly the `common` function above (with skipping tricks added on top).
-- **Quicksort partitioning.** Hoare's original partition scheme moves one pointer in from each end, swapping elements that are on the wrong side.
-- **Standard library dedup.** C++'s `std::unique`, Rust's `Vec::dedup` and Go's `slices.Compact` are the read/write loop.
-- **Cycle detection.** Floyd's slow/fast pointers find loops in linked lists and in iterated functions, which is also the basis of Pollard's rho factoring algorithm.
+- **Databases**: joining two sorted tables, and combining search results.
+- **Garbage collection.** One kind moves all living objects together with a reading and a writing finger.
+- **Sorting.** The division in [quicksort](/algorithms/searching/quicksort/) and the merging in merge sort.
+- **Linked lists.** A slow finger and a fast one find the middle, or a circle.
+- **Synchronising files**, contacts and calendars.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- The data is sorted (or cheap to sort), and the question is about pairs or triples.
-- You can say which pointer to move after each comparison, and why the skipped candidates can't be answers.
-- You need to filter or compact an array in place with `O(1)` extra memory.
-- You're combining two sorted sequences: merging, intersecting, diffing.
+- Sorted data, and a question about pairs or about two lists.
+- Changing a list in place.
+- No memory for a hash table.
+- You can say why a value can be crossed out.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The data is unsorted, a single pair is all you need, and memory is available. A hash set does it in one `O(n)` pass without sorting.
-- The answer must be a contiguous stretch of the array. That's the [sliding window][sliding-window] variant.
-- You need every pair, not one. There may be `O(n²)` of them, and no pointer trick avoids listing them.
+- Not sorted, and the order matters.
+- "How many pairs are closer than 5?" for points on a map. [k-d tree](/data-structures/trees/k-d-tree/) or a grid.
+- Many different questions about the same data. Prepare it instead: [prefix sums](/algorithms/lists/prefix-sums/), or a hash table.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Sorting usually comes first.** If the data isn't already sorted, the `O(n log n)` sort dominates the `O(n)` scan.
-- **The correctness argument is easy to get wrong.** It's simple once you see the grid, but small changes to the problem (finding the closest sum, allowing duplicates) need the argument re-checked.
-- **It loses original order and positions** when you sort, unless you carry indexes along.
-- **It only works on sequences you can index from both ends**, or walk in step. A singly linked list supports the same-direction shape but not the inward one.
+- **It needs an order**, and sorting is more expensive than the search itself.
+- **It is easy to be wrong by one.** What happens with an empty list? With one value? With two equal ones?
+- **For four and more values** it becomes slow: each additional value costs one more loop around it.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| One pair with a given sum, unsorted data | A hash set of values seen so far | `O(n)` time without sorting, at `O(n)` memory. |
-| The best contiguous subarray or substring | [Sliding window][sliding-window] | Two pointers that bound a window instead of a pair. |
-| Each element's complement in sorted data | Binary search | `O(n log n)`, simpler to reason about, works for "closest" variants too. |
-| Pairs within a distance in 2D or more | A [k-d tree][kd-tree] or a spatial grid | One dimension of order isn't enough to prune. |
+| A pair with a sum, not sorted | [Hash table](/data-structures/hashing/hash-table/) | One pass, no sorting. |
+| One partner for each of a few values | [Binary search](/algorithms/searching/binary-search/) | Better if there are few and the list is long. |
+| A stretch of neighbours | [Sliding window](/algorithms/lists/sliding-window/) | The fingers mark a stretch, and not a pair. |
+| Several sorted lists | [Heap](/data-structures/trees/heaps/) | Finds the smallest front among many. |
 
 ## Check yourself
 
 <details class="check">
-<summary>In the pair search, the sum is too small. Why is it safe to discard <code>a[left]</code> rather than <code>a[right]</code>?</summary>
-<p><code>a[right]</code> is the largest value still in play, so <code>a[left] + a[right]</code> is the biggest sum <code>a[left]</code> can ever be part of. If that's too small, no pair containing <code>a[left]</code> can work. Nothing similar is true of <code>a[right]</code>: it might still pair with a larger left value.</p>
+<summary>The sum of the smallest and the largest value is too large. Which value is out?</summary>
+<p>The largest. Even with the smallest partner, it is too much.</p>
 </details>
 
 <details class="check">
-<summary>Trace the pair search on <code>[2, 7, 11, 15]</code> with target 9.</summary>
-<p>2 + 15 = 17, too big, move right. 2 + 11 = 13, too big, move right. 2 + 7 = 9. Found at indexes 0 and 1 after three checks.</p>
+<summary>Why are at most <code>n − 1</code> steps needed?</summary>
+<p>Each step crosses out one value. When only one is left, there are no pairs any more.</p>
 </details>
 
 <details class="check">
-<summary>How does two pointers solve "three values that add up to zero" in <code>O(n²)</code>?</summary>
-<p>Sort once. For each index <code>i</code>, run the pair search on the part of the array after <code>i</code> with target <code>−a[i]</code>. That's <code>n</code> scans of <code>O(n)</code> each.</p>
+<summary>Can you find the pair whose sum is <em>closest</em> to the target in the same way?</summary>
+<p>Yes. Move the fingers as before, and remember the best sum you have seen. A crossed-out value could only have given sums that are further away.</p>
 </details>
 
 <details class="check">
-<summary>After <code>remove_duplicates</code> on <code>[4, 4, 4, 4]</code>, where is <code>write</code>, and what is the answer?</summary>
-<p><code>write</code> stays at 1, because every later value equals the last kept one. The answer is the first cell: <code>[4]</code>.</p>
+<summary>In "read and write", why can writing never destroy something that is still needed?</summary>
+<p>For every value that is written, at least one was read. So writing is always at or behind reading.</p>
 </details>
 
-[sliding-window]: <{{ '/algorithms/lists/sliding-window/' | relative_url }}>
-[kd-tree]: <{{ '/data-structures/trees/k-d-tree/' | relative_url }}>
+<details class="check">
+<summary>One sorted list has 10 values, and the other has 10 million. What do they have in common? Is this method the best?</summary>
+<p>No. Look for each of the 10 with a binary search: about 240 steps in place of 10 million.</p>
+</details>
+
+## Practice
+
+1. **The same in both directions.** Is a text a palindrome? Ignore spaces and capital letters.
+2. **Squares in order.** The list `-4 -1 0 3 10` is sorted. Give the squares in order, in one pass.
+3. **Three values** with the sum 0, and each group of three only once.
+4. **Zeros to the end**, with the others in their old order.
+5. **Rain between walls.** This time the water stands on top of *all* walls. How much is it altogether?
+6. **How many pairs** have a sum below the target?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> From both ends. Skip what is not a letter.</p>
+<p><strong>2.</strong> The largest square is at one of the two ends. Write the result from the back.</p>
+<p><strong>3.</strong> Sort. Choose the first one with a loop, and find the other two with this method. Skip equal values.</p>
+<p><strong>4.</strong> Read and write. Then fill up with zeros.</p>
+<p><strong>5.</strong> For each side, remember the highest wall so far. The side with the lower one can be worked out: the water stands up to that height.</p>
+<p><strong>6.</strong> If <code>left + right</code> is below the target, then so are all pairs of <code>left</code> with everything in between. Count them all at once.</p>
+</details>

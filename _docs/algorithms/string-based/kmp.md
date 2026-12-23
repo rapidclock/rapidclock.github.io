@@ -1,293 +1,814 @@
 ---
 title: KMP String Search
-description: Knuth-Morris-Pratt finds every occurrence of a pattern in a text in linear time. It never re-reads a letter of the text, because a small table tells it how far it can slide the pattern after a mismatch.
+description: Find a word in a long text without ever going back in the text. The trick is one small question about the word itself, and its answer turns out to be useful for much more than searching.
 level: Intermediate
-time: 20 min
+time: 40 min
 prereqs:
   - /algorithms/lists/two-pointers/
-  - /algorithms/string-based/distance-metrics/
 next:
+  - /algorithms/string-based/aho-corasick/
   - /algorithms/string-based/rabin-karp/
 ---
 
 ## The problem
 
-You want every place where a short string, the **pattern**, occurs inside a longer one, the **text**. Find in a text editor, `grep`, scanning network traffic for a known signature, locating a gene motif in a DNA sequence: all the same question.
+Find every place where a short word occurs in a long text. Your editor does it, your browser does it, and so does every tool that looks through log files.
 
-The obvious method works, and most of the time it's fast enough. But on some inputs it does a startling amount of repeated work, and on a stream of data it needs to keep old text around to re-read. KMP, published by Knuth, Morris and Pratt in 1977, fixes both: it reads each letter of the text once, moving forward only, and the total work is `O(n + m)` for a text of length `n` and a pattern of length `m`, whatever the input.
+The simple way is: try every position, and compare letter by letter. For ordinary text that is perfectly fine, since most attempts fail at the first letter.
+
+But look at this one. The text is ten thousand times the letter `a`, and then a `b`. The word is a hundred times `a`, and then a `b`. At every position, the simple way compares a hundred letters, all of them right, and fails at the last one. That makes **a million comparisons** for a text of ten thousand letters. And at each new position it reads letters that it has just read.
+
+There is a second annoyance. If the text comes from a network connection, letter by letter, "going back in the text" means keeping it around.
+
+This page shows how to read every letter **once**, going only forward. The method was published by Donald Knuth, James Morris and Vaughan Pratt in 1977, and is named after them.
 
 ## Building the idea
 
-### Step 1: The naive search
+### Step 1: When it fails, you know more than nothing
 
-Line the pattern up under the start of the text and compare letter by letter. If every letter matches, report a match. Either way, slide the pattern one position right and start comparing again from the pattern's first letter.
-
-```text
-text:     a b a b c a b c a b a b a b d
-pattern:  a b a b d                        mismatch at the 5th letter
-pattern:    a b a b d                      slide by 1, start over
-```
-
-In the worst case each of the `n` positions compares up to `m` letters, so `O(n · m)`. That worst case is not exotic. Search for `aaaa…ab` in a long run of `a`s and every position matches almost the whole pattern before failing at the last letter.
-
-### Step 2: A mismatch tells you what the text says
-
-Look at the first attempt again. We matched `abab` and then failed on `c`. At that moment we know, without looking, that the last four letters of text were `abab`. The naive search throws that knowledge away, slides one step, and re-reads those letters to find out that `b` doesn't match `a`.
-
-Instead, ask: given that the text just said `abab`, where could the next match possibly start? A match starting inside those four letters would need its beginning to agree with what the text already said. The only candidates are the places where a **suffix** of `abab` is also a **prefix** of the pattern.
-
-### Step 3: Borders
-
-A string that is both a proper prefix and a suffix of `s` is called a **border** of `s`. "Proper" means shorter than `s` itself.
+We are looking for `ababd`. We have read `abab`, and now comes a `c`:
 
 ```text
-abab      borders: "ab"         (ab|ab)
-aabaa     borders: "a", "aa"    (aa|b|aa)
-abcd      borders: none
+    text:   a b a b c a b c ...
+    word:   a b a b d
+                    ✗
 ```
 
-After matching `j` letters of the pattern and then failing, slide the pattern so that its longest border of `p[0..j-1]` lines up with the end of what was matched. Those letters are already known to match, so comparison continues from the next pattern letter while the text pointer stays exactly where it was.
+The simple way now moves the word along by one and starts again at the second letter of the text. But why read it again? **We know what is there.** The last four letters were `abab`, because they matched.
 
-For `abab`, the longest border is `ab`. So the pattern slides two places, the `ab` under `ab`, and the next comparison is `c` against `p[2] = a`. The text pointer never moved back.
+### Step 2: Where could the word begin instead?
 
-Why the *longest* border? A shorter slide could skip a real match; a longer slide is not possible because there is no longer border. Sliding by the longest border is the smallest slide that could still succeed, so nothing is ever missed.
-
-### Step 4: Precompute the borders
-
-Borders depend only on the pattern, not on the text. So before searching, compute a table: `lps[j]` is the length of the longest border of `p[0..j]` ("longest proper prefix that is also a suffix").
+The word could still begin somewhere *inside* those four letters. Try it:
 
 ```text
-p:     a  b  a  b  d
-lps:   0  0  1  2  0
+    read:      a b a b
+    by one:      a b a b d      b is not a:   impossible
+    by two:        a b a b d    "ab" fits:    possible
 ```
 
-Reading it: after matching `aba` (indexes 0 to 2) the longest border is `a`, length 1. After matching `abab`, it's `ab`, length 2. When a mismatch happens at `p[j]`, the new `j` is `lps[j − 1]`. If `j` is already 0, there is nothing to slide; just move to the next text letter.
+By two it works, because `abab` **ends with `ab`**, and the word **begins with `ab`**. These two letters are already matched. We can go on from there, without touching the text again.
 
-### Step 5: Why it's linear
+So the question after a failure is always the same: what we have just matched, how much of its **end** is at the same time a **beginning** of the word?
 
-Each comparison either matches, which moves the text pointer `i` forward, or fails, which slides the pattern forward by at least one place. The text pointer only moves forward and stops at `n`. The pattern's start position `i − j` only moves forward and also stops near `n`. So there are at most about `2n` comparisons in total, no matter how repetitive the input.
+Such a piece is called a **border**: it is at the beginning and at the end. `abab` has the border `ab`. `abcab` also has `ab`. `abcd` has none. The whole thing itself does not count.
 
-### Step 6: Build the table the same way
+### Step 3: Look only at the word
 
-Computing `lps` naively would take `O(m²)` or worse. The trick is to run the same algorithm with the pattern searching inside itself. Keep `k`, the length of the current border. For each new letter `p[i]`:
+Here comes the point that makes the method quick. After a failure we know the last letters of the text, and they are a piece of the *word*. So the answer depends **only on the word**. It can be worked out before we have seen a single letter of the text.
 
-<div class="steps" markdown="1">
+For each beginning of the word, write down how long its longest border is:
 
-1. If `p[i] == p[k]`, the border grows by one: `k += 1`.
-2. If not, fall back to the next shorter border, `k = lps[k − 1]`, and try again. A border of a border is a border, so these are exactly the candidates, longest first.
-3. When `k` reaches 0 and still doesn't match, the border is empty.
-4. Record `lps[i] = k`.
+```text
+    word:     a  b  a  b  d
+    border:   0  0  1  2  0
+```
 
-</div>
+Under the fourth letter is a 2: `abab` has a border of two letters.
 
-The same counting argument makes this `O(m)`: `k` grows by at most one per letter, and each fallback shrinks it.
+### Step 4: One number says everything
 
-### Step 7: Keep going after a match
+While reading the text, keep a single number `k`: **how many letters of the word have just gone by.** For each new letter:
 
-When all `m` letters match, report the match and treat it like a mismatch: set `j = lps[m − 1]`. In `aaaa` the pattern `aa` occurs at 0, 1 and 2. Resetting `j` to 0 after the first match would miss the overlapping one at 1.
+- It is the next letter of the word: `k` grows by one.
+- It is not: make `k` smaller, down to the length of the border, and try once more. If that fails as well, take the border of the border, and so on, down to 0.
+- `k` has reached the length of the word: found.
+
+Follow it once. `k` is 4, after `abab`. The letter is a `c`. The word would need a `d`. So `k` becomes 2. Now the word would need an `a`. So `k` becomes 0. It needs an `a` again. So `k` stays 0, and the `c` is dealt with.
+
+### Step 5: Why this is quick
+
+It looks as if one letter could cost many steps, as `k` goes down and down. But **`k` only grows by one per letter.** It can only go down as often as it went up before. Over the whole text, that is at most as many steps down as there are letters. In total, there are at most two comparisons per letter, no matter what the word looks like.
+
+You have seen this kind of argument before, with the [array that doubles](/data-structures/foundations/dynamic-array/). Expensive steps are paid for by cheap ones.
+
+### Step 6: The table comes from the same trick
+
+How do we find the borders? By searching for the word **in itself**. Suppose we know that `abab` has a border of 2, and the next letter comes. If it is equal to the third letter of the word, the border grows to 3. If not, try the next shorter border. These are the same steps as in the search, with the word in place of the text. The program is almost the same, too.
+
+## What people get wrong
+
+- **"After a failure, `k` goes back to 0."** Then you lose words. In `aaab`, looking for `aab`, you would miss it.
+- **"After finding one, `k` goes back to 0."** Then you lose those that overlap. `aba` occurs three times in `abababa`, and not twice.
+- **"After a failure, take the next letter of the text."** Not before the same letter was tried with the shorter border.
+- **"KMP is faster than what my language does."** Hardly ever. The search in your library compares many bytes at once. KMP is about certainty, about streams, and about borders.
+- **"A border must not overlap itself."** It may. `aaaa` has the border `aaa`.
 
 ## Try it yourself
 
 {% include viz.html type="kmp" %}
 
-Worth trying:
+The arrow `j` is our `k`: the number of letters that match.
 
-1. Run **KMP search** with the defaults and watch the text pointer `i`. It only moves right. Then switch to **Naive search**, run the same input, and compare the comparison counts.
-2. Search `aaaaaaaaaaab` for `aaab` with KMP, then switch to the naive search and run it again (switching keeps what you typed). The naive search makes 36 comparisons on 12 letters; KMP makes 20.
-3. Search `abababab` for `abab` in KMP mode. After each match the pattern keeps `ab` and finds the overlapping match.
-4. Switch to **Building the lps table** with `aabaaab` and watch the fallback at index 5: the border `aa` can't grow, so it drops to `a`, which can.
+1. Watch the first failure. The word jumps two places, and the arrow in the text stays where it is.
+2. Choose **Building the lps table** and press **Run**. "lps" is a common name for the table of borders. At the sixth letter, the border of 2 cannot grow. It drops to 1, and from there it can.
+3. Choose **Naive search (for comparison)**, with the text `aaaaaaaaaaab` and the word `aaab`. It needs 36 comparisons. Then choose **KMP search**. It needs 20.
+4. With **KMP search**, look for `aba` in `abababa`. After each find, one letter is kept.
 
 ## Operations and their cost
 
-For a text of length `n` and a pattern of length `m`:
+The text has `n` letters, and the word has `m`.
 
-| Step | Time | Extra memory |
+| | Time | Memory |
 | --- | --- | --- |
-| Build the `lps` table | `O(m)` | `O(m)` |
-| Search, given the table | `O(n)`, at most about `2n` comparisons | `O(1)` |
-| Whole search | `O(n + m)` | `O(m)` |
-| Naive search, for comparison | `O(n · m)` worst case | `O(1)` |
+| Find the borders | `O(m)` | `m` numbers |
+| Search | `O(n)`, at most `2n` comparisons | One number |
+| The simple way, ordinary text | About `n` | Nothing |
+| The simple way, worst case | `O(n · m)` | Nothing |
 
-Two properties matter more than the big-O in practice. KMP **never moves backwards in the text**, so it can read from a stream without buffering. And its bound holds on **every** input, including ones built by an attacker to be slow.
+## Build it by hand
 
-## Implementation
-
-The table builder, a search that reports overlapping matches, a classic second use of the table (finding a string's shortest repeating block), and a count of comparisons against the naive method.
+### Build 1: The borders
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def build_lps(p):
-    """lps[i] = length of the longest proper prefix of p[:i+1]
-    that is also a suffix of it (its longest "border")."""
-    lps = [0] * len(p)
-    k = 0                               # length of the current border
-    for i in range(1, len(p)):
-        while k > 0 and p[i] != p[k]:
-            k = lps[k - 1]              # try the next shorter border
-        if p[i] == p[k]:
+def borders(word: str) -> list[int]:
+    """back[i]: how long is the longest border of the first i + 1 letters?"""
+    back = [0] * len(word)
+    k = 0
+    for i in range(1, len(word)):
+        while k > 0 and word[i] != word[k]:
+            k = back[k - 1]
+        if word[i] == word[k]:
             k += 1
-        lps[i] = k
-    return lps
-
-
-def kmp_search(text, p):
-    """Start index of every occurrence of p in text, overlaps included."""
-    if not p:
-        raise ValueError("empty pattern")
-    lps = build_lps(p)
-    found = []
-    j = 0                               # letters of p matched so far
-    for i, ch in enumerate(text):       # i only ever moves forward
-        while j > 0 and ch != p[j]:
-            j = lps[j - 1]              # slide the pattern, keep i
-        if ch == p[j]:
-            j += 1
-        if j == len(p):
-            found.append(i - j + 1)
-            j = lps[j - 1]              # keep the overlap
-    return found
-
-
-def shortest_period(s):
-    """Shortest block that repeats to make s (s itself if none)."""
-    n = len(s)
-    period = n - build_lps(s)[-1]
-    return s[:period] if n % period == 0 else s
-
-
-def count_naive(text, p):
-    steps = 0
-    for s in range(len(text) - len(p) + 1):
-        for j in range(len(p)):
-            steps += 1
-            if text[s + j] != p[j]:
-                break
-    return steps
-
-
-def count_kmp(text, p):
-    lps, steps, j = build_lps(p), 0, 0
-    for ch in text:
-        while True:
-            steps += 1
-            if ch == p[j]:
-                j += 1
-                break
-            if j == 0:
-                break
-            j = lps[j - 1]
-        if j == len(p):
-            j = lps[j - 1]
-    return steps
-
-
-if __name__ == "__main__":
-    print("lps(aabaaab):", build_lps("aabaaab"))
-    print("ababd in ababcabcabababd:", kmp_search("ababcabcabababd", "ababd"))
-    print("aa in aaaa:", kmp_search("aaaa", "aa"))
-    print("period of abcabcabc:", shortest_period("abcabcabc"))
-    text, p = "a" * 1000 + "b", "a" * 99 + "b"
-    print("comparisons, naive:", count_naive(text, p), "kmp:", count_kmp(text, p))
+        back[i] = k
+    return back
 ```
 
 </div>
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-/// lps[i] = length of the longest proper prefix of p[..=i]
-/// that is also a suffix of it (its longest "border").
-fn build_lps(p: &[u8]) -> Vec<usize> {
-    let mut lps = vec![0; p.len()];
-    let mut k = 0; // length of the current border
-    for i in 1..p.len() {
-        while k > 0 && p[i] != p[k] {
-            k = lps[k - 1]; // try the next shorter border
+/// back[i]: how long is the longest border of the first i + 1 letters?
+fn borders(word: &[u8]) -> Vec<usize> {
+    let mut back = vec![0; word.len()];
+    let mut k = 0;
+    for i in 1..word.len() {
+        while k > 0 && word[i] != word[k] {
+            k = back[k - 1];
         }
-        if p[i] == p[k] {
+        if word[i] == word[k] {
             k += 1;
         }
-        lps[i] = k;
+        back[i] = k;
     }
-    lps
+    back
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// borders: back[i] is the length of the longest border of the first i + 1 letters.
+func borders(word string) []int {
+	back := make([]int, len(word))
+	k := 0
+	for i := 1; i < len(word); i++ {
+		for k > 0 && word[i] != word[k] {
+			k = back[k-1]
+		}
+		if word[i] == word[k] {
+			k++
+		}
+		back[i] = k
+	}
+	return back
+}
+```
+
+</div>
+</div>
+
+`k` is the length of the border so far. Since the border of a border is the next shorter border, `back[k - 1]` always leads to the next candidate, and none is left out.
+
+### Build 2: The search
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def find_all(text: str, word: str) -> list[int]:
+    back, found = borders(word), []
+    k = 0  # this many letters of the word have just gone by
+    for i, letter in enumerate(text):
+        while k > 0 and letter != word[k]:
+            k = back[k - 1]  # not that far, then. Try the next shorter one
+        if letter == word[k]:
+            k += 1
+        if k == len(word):
+            found.append(i + 1 - k)
+            k = back[k - 1]  # the end of this one may begin the next one
+    return found
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn find_all(text: &str, word: &str) -> Vec<usize> {
+    let word = word.as_bytes();
+    let (back, mut found) = (borders(word), Vec::new());
+    let mut k = 0; // this many letters of the word have just gone by
+    for (i, letter) in text.bytes().enumerate() {
+        while k > 0 && letter != word[k] {
+            k = back[k - 1]; // not that far, then. Try the next shorter one
+        }
+        if letter == word[k] {
+            k += 1;
+        }
+        if k == word.len() {
+            found.push(i + 1 - k);
+            k = back[k - 1]; // the end of this one may begin the next one
+        }
+    }
+    found
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func findAll(text, word string) (found []int) {
+	back := borders(word)
+	k := 0 // this many letters of the word have just gone by
+	for i := range len(text) {
+		for k > 0 && text[i] != word[k] {
+			k = back[k-1] // not that far, then. Try the next shorter one
+		}
+		if text[i] == word[k] {
+			k++
+		}
+		if k == len(word) {
+			found = append(found, i+1-k)
+			k = back[k-1] // the end of this one may begin the next one
+		}
+	}
+	return found
+}
+```
+
+</div>
+</div>
+
+Compare it with Build 1. The loop is the same. Only the text has taken the place of the word.
+
+### Build 3: The simple way, to check against
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def naive(text: str, word: str) -> tuple[list[int], int]:
+    found, compared = [], 0
+    for start in range(len(text) - len(word) + 1):
+        k = 0
+        while k < len(word):
+            compared += 1
+            if text[start + k] != word[k]:
+                break
+            k += 1
+        if k == len(word):
+            found.append(start)
+    return found, compared
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn naive(text: &str, word: &str) -> (Vec<usize>, usize) {
+    let (text, word) = (text.as_bytes(), word.as_bytes());
+    let (mut found, mut compared) = (Vec::new(), 0);
+    for start in 0..=text.len() - word.len() {
+        let mut k = 0;
+        while k < word.len() {
+            compared += 1;
+            if text[start + k] != word[k] {
+                break;
+            }
+            k += 1;
+        }
+        if k == word.len() {
+            found.push(start);
+        }
+    }
+    (found, compared)
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func naive(text, word string) (found []int, compared int) {
+	for start := 0; start+len(word) <= len(text); start++ {
+		k := 0
+		for k < len(word) {
+			compared++
+			if text[start+k] != word[k] {
+				break
+			}
+			k++
+		}
+		if k == len(word) {
+			found = append(found, start)
+		}
+	}
+	return found, compared
+}
+```
+
+</div>
+</div>
+
+It is slow, but it is so simple that there is nothing to get wrong. That makes it valuable. **Test the clever one against the simple one, with random input.**
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+print("borders of ababd:  ", *borders("ababd"))
+print("borders of aabaaab:", *borders("aabaaab"))
+print("ababd at:", *find_all("ababcabcabababd", "ababd"))
+print("aba at:  ", *find_all("abababa", "aba"))
+
+text = "a" * 10_000 + "b"
+word = "a" * 100 + "b"
+found, compared = naive(text, word)
+assert find_all(text, word) == found
+print(f"found at {found[0]}, and the simple way needed {compared} comparisons")
+
+x, text = 1, ""
+for _ in range(20_000):  # random texts, to be sure
+    x = x * 48271 % 2147483647
+    text += "ab"[x // 1024 % 2]
+for word in ("a", "abab", "aabaa", "bbbbbb", "abbabaab"):
+    assert find_all(text, word) == naive(text, word)[0]
+print("both agree on 5 words in 20000 random letters")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+let show = |list: &[usize]| {
+    list.iter()
+        .map(|n| n.to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
+};
+println!("borders of ababd:   {}", show(&borders(b"ababd")));
+println!("borders of aabaaab: {}", show(&borders(b"aabaaab")));
+println!("ababd at: {}", show(&find_all("ababcabcabababd", "ababd")));
+println!("aba at:   {}", show(&find_all("abababa", "aba")));
+
+let text = "a".repeat(10_000) + "b";
+let word = "a".repeat(100) + "b";
+let (found, compared) = naive(&text, &word);
+assert_eq!(find_all(&text, &word), found);
+println!(
+    "found at {}, and the simple way needed {compared} comparisons",
+    found[0]
+);
+
+let (mut x, mut text) = (1usize, String::new());
+for _ in 0..20_000 {
+    x = x * 48271 % 2147483647; // random texts, to be sure
+    text.push(['a', 'b'][x / 1024 % 2]);
+}
+for word in ["a", "abab", "aabaa", "bbbbbb", "abbabaab"] {
+    assert_eq!(find_all(&text, word), naive(&text, word).0);
+}
+println!("both agree on 5 words in 20000 random letters");
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
+fmt.Println("borders of ababd:  ", show(borders("ababd")))
+fmt.Println("borders of aabaaab:", show(borders("aabaaab")))
+fmt.Println("ababd at:", show(findAll("ababcabcabababd", "ababd")))
+fmt.Println("aba at:  ", show(findAll("abababa", "aba")))
+
+text := strings.Repeat("a", 10_000) + "b"
+word := strings.Repeat("a", 100) + "b"
+found, compared := naive(text, word)
+if !slices.Equal(findAll(text, word), found) {
+	panic("they differ")
+}
+fmt.Printf("found at %d, and the simple way needed %d comparisons\n", found[0], compared)
+
+x := 1
+var random strings.Builder
+for range 20_000 { // random texts, to be sure
+	x = x * 48271 % 2147483647
+	random.WriteByte("ab"[x/1024%2])
+}
+for _, word := range []string{"a", "abab", "aabaa", "bbbbbb", "abbabaab"} {
+	found, _ := naive(random.String(), word)
+	if !slices.Equal(findAll(random.String(), word), found) {
+		panic("they differ")
+	}
+}
+fmt.Println("both agree on 5 words in 20000 random letters")
+```
+
+</div>
+</div>
+
+```text
+borders of ababd:   0 0 1 2 0
+borders of aabaaab: 0 1 0 1 2 2 3
+ababd at: 10
+aba at:   0 2 4
+found at 9900, and the simple way needed 1000001 comparisons
+both agree on 5 words in 20000 random letters
+```
+
+The random texts consist only of `a` and `b`. That is on purpose. With all 26 letters, words of five letters would hardly ever occur, and the test would prove nothing.
+
+**Break it on purpose.**
+
+**Break 1: after a find, start from zero.**
+
+```text
+aba at:   0 4
+```
+
+The one in the middle is missing.
+
+**Break 2: after a failure, start from zero.**
+
+```text
+ababd at:
+aba at:   0 2 4
+```
+
+`ababd` is there, and it is not found. In the text, it comes right after another `ab`: `abababd`. When the third `a` arrived instead of the `d`, two letters should have been kept.
+
+**Break 3: use the border once, and do not try again.** Replace the `while` in the search by an `if`.
+
+```text
+AssertionError
+```
+
+The difference is so small that you can read over it. And all lines up to the last one are still right. Only the random test catches it.
+
+## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def borders(word: str) -> list[int]:
+    """back[i]: how long is the longest border of the first i + 1 letters?"""
+    back = [0] * len(word)
+    k = 0
+    for i in range(1, len(word)):
+        while k > 0 and word[i] != word[k]:
+            k = back[k - 1]
+        if word[i] == word[k]:
+            k += 1
+        back[i] = k
+    return back
+
+
+def find_all(text: str, word: str) -> list[int]:
+    back, found = borders(word), []
+    k = 0  # this many letters of the word have just gone by
+    for i, letter in enumerate(text):
+        while k > 0 and letter != word[k]:
+            k = back[k - 1]  # not that far, then. Try the next shorter one
+        if letter == word[k]:
+            k += 1
+        if k == len(word):
+            found.append(i + 1 - k)
+            k = back[k - 1]  # the end of this one may begin the next one
+    return found
+
+
+def naive(text: str, word: str) -> tuple[list[int], int]:
+    found, compared = [], 0
+    for start in range(len(text) - len(word) + 1):
+        k = 0
+        while k < len(word):
+            compared += 1
+            if text[start + k] != word[k]:
+                break
+            k += 1
+        if k == len(word):
+            found.append(start)
+    return found, compared
+
+
+if __name__ == "__main__":
+    print("borders of ababd:  ", *borders("ababd"))
+    print("borders of aabaaab:", *borders("aabaaab"))
+    print("ababd at:", *find_all("ababcabcabababd", "ababd"))
+    print("aba at:  ", *find_all("abababa", "aba"))
+
+    text = "a" * 10_000 + "b"
+    word = "a" * 100 + "b"
+    found, compared = naive(text, word)
+    assert find_all(text, word) == found
+    print(f"found at {found[0]}, and the simple way needed {compared} comparisons")
+
+    x, text = 1, ""
+    for _ in range(20_000):  # random texts, to be sure
+        x = x * 48271 % 2147483647
+        text += "ab"[x // 1024 % 2]
+    for word in ("a", "abab", "aabaa", "bbbbbb", "abbabaab"):
+        assert find_all(text, word) == naive(text, word)[0]
+    print("both agree on 5 words in 20000 random letters")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// back[i]: how long is the longest border of the first i + 1 letters?
+fn borders(word: &[u8]) -> Vec<usize> {
+    let mut back = vec![0; word.len()];
+    let mut k = 0;
+    for i in 1..word.len() {
+        while k > 0 && word[i] != word[k] {
+            k = back[k - 1];
+        }
+        if word[i] == word[k] {
+            k += 1;
+        }
+        back[i] = k;
+    }
+    back
 }
 
-/// Start index of every occurrence of p in text, overlaps included.
-fn kmp_search(text: &[u8], p: &[u8]) -> Vec<usize> {
-    assert!(!p.is_empty(), "empty pattern");
-    let lps = build_lps(p);
-    let mut found = Vec::new();
-    let mut j = 0; // letters of p matched so far
-    for (i, &ch) in text.iter().enumerate() {
-        while j > 0 && ch != p[j] {
-            j = lps[j - 1]; // slide the pattern, keep i
+fn find_all(text: &str, word: &str) -> Vec<usize> {
+    let word = word.as_bytes();
+    let (back, mut found) = (borders(word), Vec::new());
+    let mut k = 0; // this many letters of the word have just gone by
+    for (i, letter) in text.bytes().enumerate() {
+        while k > 0 && letter != word[k] {
+            k = back[k - 1]; // not that far, then. Try the next shorter one
         }
-        if ch == p[j] {
-            j += 1;
+        if letter == word[k] {
+            k += 1;
         }
-        if j == p.len() {
-            found.push(i + 1 - j);
-            j = lps[j - 1]; // keep the overlap
+        if k == word.len() {
+            found.push(i + 1 - k);
+            k = back[k - 1]; // the end of this one may begin the next one
         }
     }
     found
 }
 
-/// Shortest block that repeats to make s (s itself if none). ASCII only.
-fn shortest_period(s: &str) -> &str {
-    let n = s.len();
-    let period = n - build_lps(s.as_bytes())[n - 1];
-    if n % period == 0 { &s[..period] } else { s }
-}
-
-fn count_naive(text: &[u8], p: &[u8]) -> usize {
-    let mut steps = 0;
-    for s in 0..=text.len() - p.len() {
-        for j in 0..p.len() {
-            steps += 1;
-            if text[s + j] != p[j] {
+fn naive(text: &str, word: &str) -> (Vec<usize>, usize) {
+    let (text, word) = (text.as_bytes(), word.as_bytes());
+    let (mut found, mut compared) = (Vec::new(), 0);
+    for start in 0..=text.len() - word.len() {
+        let mut k = 0;
+        while k < word.len() {
+            compared += 1;
+            if text[start + k] != word[k] {
                 break;
             }
+            k += 1;
+        }
+        if k == word.len() {
+            found.push(start);
         }
     }
-    steps
-}
-
-fn count_kmp(text: &[u8], p: &[u8]) -> usize {
-    let lps = build_lps(p);
-    let (mut steps, mut j) = (0, 0);
-    for &ch in text {
-        loop {
-            steps += 1;
-            if ch == p[j] {
-                j += 1;
-                break;
-            }
-            if j == 0 {
-                break;
-            }
-            j = lps[j - 1];
-        }
-        if j == p.len() {
-            j = lps[j - 1];
-        }
-    }
-    steps
+    (found, compared)
 }
 
 fn main() {
-    println!("lps(aabaaab): {:?}", build_lps(b"aabaaab"));
-    println!("ababd in ababcabcabababd: {:?}", kmp_search(b"ababcabcabababd", b"ababd"));
-    println!("aa in aaaa: {:?}", kmp_search(b"aaaa", b"aa"));
-    println!("period of abcabcabc: {}", shortest_period("abcabcabc"));
-    let text = format!("{}b", "a".repeat(1000));
-    let p = format!("{}b", "a".repeat(99));
+    let show = |list: &[usize]| {
+        list.iter()
+            .map(|n| n.to_string())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    println!("borders of ababd:   {}", show(&borders(b"ababd")));
+    println!("borders of aabaaab: {}", show(&borders(b"aabaaab")));
+    println!("ababd at: {}", show(&find_all("ababcabcabababd", "ababd")));
+    println!("aba at:   {}", show(&find_all("abababa", "aba")));
+
+    let text = "a".repeat(10_000) + "b";
+    let word = "a".repeat(100) + "b";
+    let (found, compared) = naive(&text, &word);
+    assert_eq!(find_all(&text, &word), found);
     println!(
-        "comparisons, naive: {} kmp: {}",
-        count_naive(text.as_bytes(), p.as_bytes()),
-        count_kmp(text.as_bytes(), p.as_bytes())
+        "found at {}, and the simple way needed {compared} comparisons",
+        found[0]
     );
+
+    let (mut x, mut text) = (1usize, String::new());
+    for _ in 0..20_000 {
+        x = x * 48271 % 2147483647; // random texts, to be sure
+        text.push(['a', 'b'][x / 1024 % 2]);
+    }
+    for word in ["a", "abab", "aabaa", "bbbbbb", "abbabaab"] {
+        assert_eq!(find_all(&text, word), naive(&text, word).0);
+    }
+    println!("both agree on 5 words in 20000 random letters");
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// borders: back[i] is the length of the longest border of the first i + 1 letters.
+func borders(word string) []int {
+	back := make([]int, len(word))
+	k := 0
+	for i := 1; i < len(word); i++ {
+		for k > 0 && word[i] != word[k] {
+			k = back[k-1]
+		}
+		if word[i] == word[k] {
+			k++
+		}
+		back[i] = k
+	}
+	return back
+}
+
+
+func findAll(text, word string) (found []int) {
+	back := borders(word)
+	k := 0 // this many letters of the word have just gone by
+	for i := range len(text) {
+		for k > 0 && text[i] != word[k] {
+			k = back[k-1] // not that far, then. Try the next shorter one
+		}
+		if text[i] == word[k] {
+			k++
+		}
+		if k == len(word) {
+			found = append(found, i+1-k)
+			k = back[k-1] // the end of this one may begin the next one
+		}
+	}
+	return found
+}
+
+
+func naive(text, word string) (found []int, compared int) {
+	for start := 0; start+len(word) <= len(text); start++ {
+		k := 0
+		for k < len(word) {
+			compared++
+			if text[start+k] != word[k] {
+				break
+			}
+			k++
+		}
+		if k == len(word) {
+			found = append(found, start)
+		}
+	}
+	return found, compared
+}
+
+
+func main() {
+	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
+	fmt.Println("borders of ababd:  ", show(borders("ababd")))
+	fmt.Println("borders of aabaaab:", show(borders("aabaaab")))
+	fmt.Println("ababd at:", show(findAll("ababcabcabababd", "ababd")))
+	fmt.Println("aba at:  ", show(findAll("abababa", "aba")))
+
+	text := strings.Repeat("a", 10_000) + "b"
+	word := strings.Repeat("a", 100) + "b"
+	found, compared := naive(text, word)
+	if !slices.Equal(findAll(text, word), found) {
+		panic("they differ")
+	}
+	fmt.Printf("found at %d, and the simple way needed %d comparisons\n", found[0], compared)
+
+	x := 1
+	var random strings.Builder
+	for range 20_000 { // random texts, to be sure
+		x = x * 48271 % 2147483647
+		random.WriteByte("ab"[x/1024%2])
+	}
+	for _, word := range []string{"a", "abab", "aabaa", "bbbbbb", "abbabaab"} {
+		found, _ := naive(random.String(), word)
+		if !slices.Equal(findAll(random.String(), word), found) {
+			panic("they differ")
+		}
+	}
+	fmt.Println("both agree on 5 words in 20000 random letters")
+}
+```
+
+</div>
+</div>
+
+The programs compare bytes. That works for every text in UTF-8, since the bytes of one letter are never the beginning of another one. Only the positions are then positions of bytes.
+
+## In your standard library
+
+You should nearly always use what is there:
+
+| | Find the first | Find all |
+| --- | --- | --- |
+| Python | `text.find(word)` | `re.finditer(re.escape(word), text)` |
+| Rust | `text.find(word)` | `text.match_indices(word)` |
+| Go | `strings.Index(text, word)` | Call `strings.Index` again on the rest |
+
+None of the "find all" versions finds overlapping ones.
+
+And what is inside? Python and Rust use a method called *Two-Way*. It also never needs more than a few comparisons per letter, and it gets by without a table. Go compares many bytes at once with special processor instructions, and changes to [Rabin-Karp](/algorithms/string-based/rabin-karp/) if that goes badly.
+
+## Put it to work
+
+The search itself is in your library. The **borders** are not. These two problems need nothing else.
+
+### When does it start again?
+
+*A traffic light was observed for 14 seconds. After how many seconds does it repeat?*
+
+If something repeats every 6 seconds, then the recording without its first 6 seconds looks like the recording without its last 6. In other words, the recording has a **border** of 14 − 6 = 8. The longest border gives the shortest rhythm:
+
+```text
+    rhythm = length − longest border
+```
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def borders(items: list) -> list[int]:
+    back, k = [0] * len(items), 0
+    for i in range(1, len(items)):
+        while k > 0 and items[i] != items[k]:
+            k = back[k - 1]
+        if items[i] == items[k]:
+            k += 1
+        back[i] = k
+    return back
+
+
+def rhythm(items: list) -> int:
+    """After how many items does it start again from the beginning?"""
+    return len(items) - borders(items)[-1]
+
+
+if __name__ == "__main__":
+    lamp = "green green green yellow red red green green green yellow red red green green"
+    print("the lamp repeats every", rhythm(lamp.split()), "seconds")
+    print("abcabcab repeats every", rhythm(list("abcabcab")))
+    print("abcabcax repeats every", rhythm(list("abcabcax")))
+    print("5 5 5 5 repeats every", rhythm([5, 5, 5, 5]))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn borders<T: PartialEq>(items: &[T]) -> Vec<usize> {
+    let (mut back, mut k) = (vec![0; items.len()], 0);
+    for i in 1..items.len() {
+        while k > 0 && items[i] != items[k] {
+            k = back[k - 1];
+        }
+        if items[i] == items[k] {
+            k += 1;
+        }
+        back[i] = k;
+    }
+    back
+}
+
+/// After how many items does it start again from the beginning?
+fn rhythm<T: PartialEq>(items: &[T]) -> usize {
+    items.len() - borders(items).last().unwrap_or(&0)
+}
+
+fn main() {
+    let lamp =
+        "green green green yellow red red green green green yellow red red green green";
+    let lamp: Vec<&str> = lamp.split(' ').collect();
+    println!("the lamp repeats every {} seconds", rhythm(&lamp));
+    println!("abcabcab repeats every {}", rhythm(b"abcabcab"));
+    println!("abcabcax repeats every {}", rhythm(b"abcabcax"));
+    println!("5 5 5 5 repeats every {}", rhythm(&[5, 5, 5, 5]));
 }
 ```
 
@@ -302,210 +823,315 @@ import (
 	"strings"
 )
 
-// buildLPS: lps[i] = length of the longest proper prefix of p[:i+1]
-// that is also a suffix of it (its longest "border").
-func buildLPS(p string) []int {
-	lps := make([]int, len(p))
-	k := 0 // length of the current border
-	for i := 1; i < len(p); i++ {
-		for k > 0 && p[i] != p[k] {
-			k = lps[k-1] // try the next shorter border
+func borders[T comparable](items []T) []int {
+	back, k := make([]int, len(items)), 0
+	for i := 1; i < len(items); i++ {
+		for k > 0 && items[i] != items[k] {
+			k = back[k-1]
 		}
-		if p[i] == p[k] {
+		if items[i] == items[k] {
 			k++
 		}
-		lps[i] = k
+		back[i] = k
 	}
-	return lps
+	return back
 }
 
-// kmpSearch returns the start of every occurrence of p in text, overlaps included.
-func kmpSearch(text, p string) []int {
-	if p == "" {
-		panic("empty pattern")
-	}
-	lps := buildLPS(p)
-	found := []int{}
-	j := 0 // letters of p matched so far
-	for i := 0; i < len(text); i++ { // i only ever moves forward
-		for j > 0 && text[i] != p[j] {
-			j = lps[j-1] // slide the pattern, keep i
-		}
-		if text[i] == p[j] {
-			j++
-		}
-		if j == len(p) {
-			found = append(found, i-j+1)
-			j = lps[j-1] // keep the overlap
-		}
-	}
-	return found
-}
-
-// shortestPeriod returns the shortest block that repeats to make s.
-func shortestPeriod(s string) string {
-	n := len(s)
-	period := n - buildLPS(s)[n-1]
-	if n%period == 0 {
-		return s[:period]
-	}
-	return s
-}
-
-func countNaive(text, p string) int {
-	steps := 0
-	for s := 0; s <= len(text)-len(p); s++ {
-		for j := 0; j < len(p); j++ {
-			steps++
-			if text[s+j] != p[j] {
-				break
-			}
-		}
-	}
-	return steps
-}
-
-func countKMP(text, p string) int {
-	lps := buildLPS(p)
-	steps, j := 0, 0
-	for i := 0; i < len(text); i++ {
-		for {
-			steps++
-			if text[i] == p[j] {
-				j++
-				break
-			}
-			if j == 0 {
-				break
-			}
-			j = lps[j-1]
-		}
-		if j == len(p) {
-			j = lps[j-1]
-		}
-	}
-	return steps
-}
-
-func show(xs []int) string {
-	parts := make([]string, len(xs))
-	for i, x := range xs {
-		parts[i] = fmt.Sprint(x)
-	}
-	return "[" + strings.Join(parts, ", ") + "]"
+// rhythm: after how many items does it start again from the beginning?
+func rhythm[T comparable](items []T) int {
+	return len(items) - borders(items)[len(items)-1]
 }
 
 func main() {
-	fmt.Println("lps(aabaaab):", show(buildLPS("aabaaab")))
-	fmt.Println("ababd in ababcabcabababd:", show(kmpSearch("ababcabcabababd", "ababd")))
-	fmt.Println("aa in aaaa:", show(kmpSearch("aaaa", "aa")))
-	fmt.Println("period of abcabcabc:", shortestPeriod("abcabcabc"))
-	text := strings.Repeat("a", 1000) + "b"
-	p := strings.Repeat("a", 99) + "b"
-	fmt.Println("comparisons, naive:", countNaive(text, p), "kmp:", countKMP(text, p))
+	lamp := "green green green yellow red red green green green yellow red red green green"
+	fmt.Println("the lamp repeats every", rhythm(strings.Fields(lamp)), "seconds")
+	fmt.Println("abcabcab repeats every", rhythm([]byte("abcabcab")))
+	fmt.Println("abcabcax repeats every", rhythm([]byte("abcabcax")))
+	fmt.Println("5 5 5 5 repeats every", rhythm([]int{5, 5, 5, 5}))
 }
 ```
 
 </div>
 </div>
 
-All three print:
-
 ```text
-lps(aabaaab): [0, 1, 0, 1, 2, 2, 3]
-ababd in ababcabcabababd: [10]
-aa in aaaa: [0, 1, 2]
-period of abcabcabc: abc
-comparisons, naive: 90200 kmp: 1902
+the lamp repeats every 6 seconds
+abcabcab repeats every 3
+abcabcax repeats every 8
+5 5 5 5 repeats every 1
 ```
 
-The last line is the point of the whole algorithm: on a text of 1,001 letters, the naive search makes over 90,000 comparisons and KMP fewer than 2,000.
+This works with anything that can be compared, not only with letters. The recording does not have to end after a full round, either. If the answer is the full length, nothing repeats.
 
-The search loop here is written as "for each letter of the text, fall back until it fits", which is the same algorithm as the `while` loop in the visual, rearranged so the text pointer is the `for` variable.
+### Put the pieces together
 
-### Mistakes that bite
+*A program sends its log in pieces, and to be safe, each piece repeats the end of the last one. Put them together without doubling anything.*
 
-- **Resetting `j` to 0 after a match.** It looks harmless and silently drops overlapping matches. Use `j = lps[m − 1]`.
-- **Moving the text pointer on a fallback.** After `j = lps[j − 1]`, compare the *same* text letter again. Advancing `i` skips letters and misses matches.
-- **Off-by-one in the table.** `lps[j]` describes `p[0..j]` inclusive, so after a mismatch at `p[j]` you look up `lps[j − 1]`, not `lps[j]`.
-- **Forgetting the empty pattern.** `p[0]` doesn't exist. Decide what an empty pattern means (most libraries say "matches at 0") and handle it before the loop.
-- **Mixing bytes and characters.** The Rust and Go versions compare bytes. For UTF-8 that is safe: a valid UTF-8 pattern can only match at character boundaries, because no character's encoding appears inside another's. The positions reported are byte offsets, though, not character counts.
+How much of the end of the left piece is also the beginning of the right one? Search for the right piece in the left one. When the left one is at its end, `k` says **how many letters of the right one have just gone by**. That is exactly the answer.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def borders(word: str) -> list[int]:
+    back, k = [0] * len(word), 0
+    for i in range(1, len(word)):
+        while k > 0 and word[i] != word[k]:
+            k = back[k - 1]
+        if word[i] == word[k]:
+            k += 1
+        back[i] = k
+    return back
+
+
+def overlap(left: str, right: str) -> int:
+    """How many letters at the end of left are also the beginning of right?"""
+    back, k = borders(right), 0
+    for letter in left:
+        if k == len(right):
+            k = back[k - 1]
+        while k > 0 and letter != right[k]:
+            k = back[k - 1]
+        if letter == right[k]:
+            k += 1
+    return k
+
+
+def join(pieces: list[str]) -> str:
+    whole = pieces[0]
+    for piece in pieces[1:]:
+        whole += piece[overlap(whole, piece) :]
+    return whole
+
+
+if __name__ == "__main__":
+    lines = ["10:01 start; 10:02 load; 10:03 lo", "02 load; 10:03 load; 10:04 re", "04 ready"]
+    print([overlap(a, b) for a, b in zip(lines, lines[1:])])
+    print(join(lines))
+    print(join(["GATTACAGA", "ACAGATTTC", "TTTCATG"]))
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn borders(word: &[u8]) -> Vec<usize> {
+    let (mut back, mut k) = (vec![0; word.len()], 0);
+    for i in 1..word.len() {
+        while k > 0 && word[i] != word[k] {
+            k = back[k - 1];
+        }
+        if word[i] == word[k] {
+            k += 1;
+        }
+        back[i] = k;
+    }
+    back
+}
+
+/// How many letters at the end of left are also the beginning of right?
+fn overlap(left: &str, right: &str) -> usize {
+    let right = right.as_bytes();
+    let (back, mut k) = (borders(right), 0);
+    for letter in left.bytes() {
+        if k == right.len() {
+            k = back[k - 1];
+        }
+        while k > 0 && letter != right[k] {
+            k = back[k - 1];
+        }
+        if letter == right[k] {
+            k += 1;
+        }
+    }
+    k
+}
+
+fn join(pieces: &[&str]) -> String {
+    let mut whole = pieces[0].to_string();
+    for piece in &pieces[1..] {
+        let known = overlap(&whole, piece);
+        whole.push_str(&piece[known..]);
+    }
+    whole
+}
+
+fn main() {
+    let lines = [
+        "10:01 start; 10:02 load; 10:03 lo",
+        "02 load; 10:03 load; 10:04 re",
+        "04 ready",
+    ];
+    let known: Vec<_> = lines
+        .windows(2)
+        .map(|pair| overlap(pair[0], pair[1]))
+        .collect();
+    println!("{known:?}");
+    println!("{}", join(&lines));
+    println!("{}", join(&["GATTACAGA", "ACAGATTTC", "TTTCATG"]));
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+func borders(word string) []int {
+	back, k := make([]int, len(word)), 0
+	for i := 1; i < len(word); i++ {
+		for k > 0 && word[i] != word[k] {
+			k = back[k-1]
+		}
+		if word[i] == word[k] {
+			k++
+		}
+		back[i] = k
+	}
+	return back
+}
+
+// overlap: how many letters at the end of left are also the beginning of right?
+func overlap(left, right string) int {
+	back, k := borders(right), 0
+	for i := range len(left) {
+		if k == len(right) {
+			k = back[k-1]
+		}
+		for k > 0 && left[i] != right[k] {
+			k = back[k-1]
+		}
+		if left[i] == right[k] {
+			k++
+		}
+	}
+	return k
+}
+
+func join(pieces ...string) string {
+	whole := pieces[0]
+	for _, piece := range pieces[1:] {
+		whole += piece[overlap(whole, piece):]
+	}
+	return whole
+}
+
+func main() {
+	lines := []string{"10:01 start; 10:02 load; 10:03 lo", "02 load; 10:03 load; 10:04 re", "04 ready"}
+	known := []int{overlap(lines[0], lines[1]), overlap(lines[1], lines[2])}
+	fmt.Println(strings.ReplaceAll(fmt.Sprint(known), " ", ", "))
+	fmt.Println(join(lines...))
+	fmt.Println(join("GATTACAGA", "ACAGATTTC", "TTTCATG"))
+}
+```
+
+</div>
+</div>
+
+```text
+[17, 5]
+10:01 start; 10:02 load; 10:03 load; 10:04 ready
+GATTACAGATTTCATG
+```
+
+The last line shows the same with pieces of a genome. Machines that read genes deliver millions of short pieces, which overlap. (Real programs have to allow for reading errors, which makes it much harder.)
 
 ## Where it is used
 
-- **Streaming search.** KMP keeps only the pattern, its table and the single number `j`. Data can arrive in chunks of any size, from a socket or a file too big for memory, and the search state carries across chunk boundaries with no buffering. Finding the boundary line between parts of an HTTP file upload, which may be split across network packets, is exactly this problem.
-- **Many patterns at once.** The Aho-Corasick algorithm (1975) is KMP's failure links generalized from one pattern to a tree of thousands. It powers `grep -F` with a list of words, virus scanners such as ClamAV, and intrusion-detection systems such as Snort that look for many attack signatures in network traffic.
-- **String structure.** The `lps` table (often called the prefix function) answers questions on its own: a string's shortest period, as in the example, whether one string is a rotation of another (search for it in `a + a`), and the number of distinct borders.
-- **Ideas inside library search.** Most standard libraries don't use plain KMP, but they use its descendants. Rust's `str::find`, glibc's `memmem` for long needles, and since 3.10 CPython's `str.find` for long patterns all use the Two-Way algorithm (Crochemore and Perrin, 1991), which keeps KMP's linear worst case while using constant extra memory.
+- **Streams.** Finding the line that separates two files in an upload, while the data is still arriving. `k` is all that has to be remembered.
+- **Many words at once.** [Aho-Corasick](/algorithms/string-based/aho-corasick/) is this method on a trie. It is in `grep`, in virus scanners, and in intrusion detection.
+- **Repetition.** Finding rhythms in sounds, in measurements, or in genes, as above.
+- **Where someone could attack you.** If strangers may choose both the text and the word, the simple way can be made slow on purpose.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- The text arrives as a stream and you can't go back to re-read it.
-- You need a guaranteed bound because the input could be hostile, such as a server searching user-supplied text.
-- Small alphabets with lots of repetition, such as DNA (`ACGT`) or binary data, where the naive search degrades.
-- You need the table itself: periods, borders, rotations.
+- The text comes in pieces, and you cannot go back.
+- You need the borders: rhythms, overlaps, repeated beginnings.
+- The elements are not letters, so the library cannot help: numbers, events, notes.
+- Overlapping finds count as well.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- A one-off search in ordinary text. Your language's built-in `find` is usually faster, thanks to SIMD scans and skip heuristics.
-- Many patterns: run Aho-Corasick once rather than KMP once per pattern.
-- Many searches over the same large text: build an index such as a suffix array instead.
-- Approximate matches ("find `color` or `colour`"): KMP only does exact matching.
+- Looking for a word in a text in memory. The library is shorter, tested, and quicker.
+- Many words. [Aho-Corasick](/algorithms/string-based/aho-corasick/).
+- Typing errors allowed. [Edit distance](/algorithms/string-based/distance-metrics/).
+- Upper and lower case, or accents. Normalise both first, then search.
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Reads every letter.** Boyer-Moore-style algorithms can skip ahead several letters at a time on natural-language text, so they often examine far fewer than `n` letters. KMP never does better than reading all `n`.
-- **Branchy inner loop.** The fallback loop is hard for CPUs to predict and doesn't vectorize, so on typical inputs a simple search built on a fast `memchr` wins.
-- **Extra memory** for the table: `O(m)`, which only matters for very long patterns.
-- **Easy to get subtly wrong.** The off-by-ones above are common, and they tend to fail only on repetitive inputs that tests don't cover.
+- **It looks at every letter.** Other methods skip parts of the text. If the word has ten letters, and the tenth letter of the text does not occur in it at all, they can jump ahead by ten.
+- **It is easy to get slightly wrong**, as the second and third breaks show.
+- **The table needs a number for each letter** of the word. That is rarely a problem.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Fast search in everyday text | Your standard library's `find` / `Index` | Tuned hybrids, often SIMD, with good worst cases. |
-| Long patterns, large alphabet | Boyer-Moore or Horspool | Skips ahead by up to `m` letters per step. |
-| Linear worst case with O(1) memory | Two-Way algorithm | What Rust and glibc use for long needles. |
-| Many patterns at once | Aho-Corasick | One pass over the text for all patterns. |
-| Many patterns of one length, or plagiarism detection | [Rabin-Karp][rabin-karp] | Compare hashes of whole windows. |
-| Many queries on one big text | Suffix array or FM-index | Index once, then each search is near `O(m)`. |
-| "Close enough" matches | [Edit distance][edit-distance] or the Bitap algorithm | KMP is exact only. |
+| One word, text in memory | Your library | Many bytes at once. |
+| Long words, large alphabet | Boyer-Moore, which compares from the end of the word | Skips parts of the text. |
+| Many words | [Aho-Corasick](/algorithms/string-based/aho-corasick/) | One walk for all of them. |
+| Many words of the same length | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One hash per position. |
+| Many searches in the same text | A search index | Prepares the text and not the word. |
 
 ## Check yourself
 
 <details class="check">
-<summary>What is the lps table for "abacaba"?</summary>
-<p>[0, 0, 1, 0, 1, 2, 3]. The full string ends with "aba", which is also how it starts.</p>
+<summary>What are the borders of the beginnings of <code>abacaba</code>?</summary>
+<p>0, 0, 1, 0, 1, 2, 3. The whole word begins and ends with <code>aba</code>.</p>
 </details>
 
 <details class="check">
-<summary>After a mismatch, why is it safe to slide by the longest border rather than by one position?</summary>
-<p>Any match that starts inside the letters already matched must begin with a prefix of the pattern that equals a suffix of what was matched: a border. The longest border gives the smallest slide that could still succeed, so every possible match at a smaller slide has already been ruled out.</p>
+<summary><code>k</code> is 5, the next letter does not fit, and <code>back[4]</code> is 3. What happens?</summary>
+<p><code>k</code> becomes 3, and the <em>same</em> letter is compared with the fourth letter of the word.</p>
 </details>
 
 <details class="check">
-<summary>Roughly how many comparisons can KMP make on a text of length n?</summary>
-<p>At most about 2n. Every successful comparison moves the text pointer forward, and every failed one slides the pattern forward. Neither can move more than n times.</p>
+<summary>Why can it never jump too far and miss one?</summary>
+<p>A find that begins earlier would need a longer border. We always take the longest one first.</p>
 </details>
 
 <details class="check">
-<summary>Using the lps table, what is the shortest period of "abababab"?</summary>
-<p>lps of the whole string is 6, so the period is 8 − 6 = 2: "ab". 8 is a multiple of 2, so the string is "ab" repeated four times.</p>
+<summary>For which words is the table all zeros, and what does that mean for the search?</summary>
+<p>If the first letter does not occur again, as in <code>table</code>. After a failure, no beginning can be hidden in what was read, so it starts from zero.</p>
 </details>
 
 <details class="check">
-<summary>Why is KMP a good fit for searching data that arrives over a network in chunks?</summary>
-<p>It never needs to look back at earlier text. The whole search state between chunks is one integer, j, so each chunk can be processed and discarded.</p>
+<summary>A text of a million letters and a word of a thousand. How many comparisons at most?</summary>
+<p>About two million for the search and two thousand for the table. The simple way could need a billion.</p>
 </details>
 
-[rabin-karp]: <{{ '/algorithms/string-based/rabin-karp/' | relative_url }}>
-[edit-distance]: <{{ '/algorithms/string-based/distance-metrics/' | relative_url }}>
+## Practice
+
+1. **Count overlapping finds.** How often does `aa` occur in `aaaa`?
+2. **Made of copies.** Is `abcabcabc` made of several copies of a shorter word? Is `abcabcab`?
+3. **Turned round.** Is `cdeab` the same as `abcde`, only started at another place?
+4. **Every border.** List *all* borders of a word, not only the longest.
+5. **Shortest palindrome.** Which letters do you have to put in front of a word, as few as possible, so that it reads the same in both directions?
+6. **In a stream.** Write a class with `feed(piece)` that says how often the word has occurred so far, across the pieces.
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> Three times. Your program from above gives it.</p>
+<p><strong>2.</strong> Only if the length can be divided by the rhythm: 9 / 3 works, and 8 / 3 does not.</p>
+<p><strong>3.</strong> Look for <code>cdeab</code> in <code>abcdeabcde</code>.</p>
+<p><strong>4.</strong> Start with the longest, then its border, and so on.</p>
+<p><strong>5.</strong> Write the word, a sign that occurs nowhere, and then the word backwards. The longest border is the part that is a palindrome already.</p>
+<p><strong>6.</strong> Keep <code>k</code> and the count in the class. Nothing else is needed.</p>
+</details>
