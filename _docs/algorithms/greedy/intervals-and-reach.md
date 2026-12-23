@@ -381,8 +381,9 @@ def start_of_the_ring(petrol: list[int], needed: list[int]) -> int | None:
 
 if __name__ == "__main__":
     for jumps in ([2, 3, 1, 1, 4, 1, 1, 0], [3, 2, 1, 0, 4]):
-        print(*jumps, "needs", fewest_jumps(jumps) or "a bridge", "jumps")
-        assert fewest_jumps(jumps) == fewest_jumps_table(jumps)
+        count = fewest_jumps(jumps)
+        assert count == fewest_jumps_table(jumps)
+        print(*jumps, "->", "nobody gets across" if count is None else f"{count} jumps")
     print("start at station", start_of_the_ring([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))
     x = 1
     for _ in range(2000):
@@ -446,9 +447,10 @@ fn start_of_the_ring(petrol: &[i32], needed: &[i32]) -> Option<usize> {
 fn main() {
     for jumps in [vec![2, 3, 1, 1, 4, 1, 1, 0], vec![3, 2, 1, 0, 4]] {
         let words: Vec<String> = jumps.iter().map(|j| j.to_string()).collect();
-        let needs = fewest_jumps(&jumps).map_or("a bridge".to_string(), |count| count.to_string());
-        println!("{} needs {needs} jumps", words.join(" "));
-        assert_eq!(fewest_jumps(&jumps), fewest_jumps_table(&jumps));
+        let count = fewest_jumps(&jumps);
+        assert_eq!(count, fewest_jumps_table(&jumps));
+        let answer = count.map_or("nobody gets across".to_string(), |c| format!("{c} jumps"));
+        println!("{} -> {answer}", words.join(" "));
     }
     let start = start_of_the_ring(&[1, 2, 3, 4, 5], &[3, 4, 5, 1, 2]);
     println!("start at station {}", start.unwrap());
@@ -527,14 +529,15 @@ func startOfTheRing(petrol, needed []int) int {
 
 func main() {
 	for _, jumps := range [][]int{{2, 3, 1, 1, 4, 1, 1, 0}, {3, 2, 1, 0, 4}} {
-		needs := "a bridge"
-		if count := fewestJumps(jumps); count != never {
-			needs = fmt.Sprint(count)
-		}
-		fmt.Println(strings.Trim(fmt.Sprint(jumps), "[]"), "needs", needs, "jumps")
-		if fewestJumps(jumps) != fewestJumpsTable(jumps) {
+		count := fewestJumps(jumps)
+		if count != fewestJumpsTable(jumps) {
 			panic("they disagree")
 		}
+		answer := "nobody gets across"
+		if count != never {
+			answer = fmt.Sprint(count, " jumps")
+		}
+		fmt.Println(strings.Trim(fmt.Sprint(jumps), "[]"), "->", answer)
 	}
 	fmt.Println("start at station", startOfTheRing([]int{1, 2, 3, 4, 5}, []int{3, 4, 5, 1, 2}))
 	x := 1
@@ -558,8 +561,8 @@ func main() {
 </div>
 
 ```text
-2 3 1 1 4 1 1 0 needs 3 jumps
-3 2 1 0 4 needs a bridge jumps
+2 3 1 1 4 1 1 0 -> 3 jumps
+3 2 1 0 4 -> nobody gets across
 start at station 3
 the wave and the table agree on 2000 random paths
 ```

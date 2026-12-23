@@ -8,7 +8,7 @@ prereqs:
 
 On all the pages before this one, you knew what was coming. A problem on the page about knapsacks is a knapsack. In real life, nobody tells you. That is why this page exists.
 
-**The rules**
+## The rules
 
 1. Take a sheet of paper, and 15 minutes for each problem. Do not open anything yet.
 2. Solve the small example by hand.
@@ -480,38 +480,35 @@ if __name__ == "__main__":
 
 </details>
 
-### 13. Round the island
+### 13. The lost photo
 
-On a ring road around an island, there are six filling stations. They have 4, 2, 6, 1, 5 and 3 litres left. To the next station, you need 5, 4, 3, 5, 1 and 3 litres. You begin at one of them with an empty tank, and take all that is there. Where can you begin, so that you get all the way round? The first one is number 0. (4)
+Five people lined up for a photo, and the photo is lost. Everybody remembers only one thing: how many of the people *in front of them* were at least as tall as they are. Ada (170 cm) says 0, Bo (150) says 2, Cy (180) says 0, Di (160) says 1, and Ed (170) says 1. In which order did they stand? (Ada, Di, Bo, Ed, Cy)
 
 <details class="check">
 <summary>A hint</summary>
-<p>You begin at number 2, and do not get to number 4. Would number 3 have been better?</p>
+<p>Would Cy notice if Bo stood somewhere else?</p>
 </details>
 
 <details class="check">
 <summary>Which one is it, and why?</summary>
-<p><strong>Greedy.</strong> Suppose you begin at A, and get stuck in front of B. Then none of the stations in between is a better start. You arrived at each of them with something in your tank, or at least with nothing. Somebody who begins there certainly has nothing. So go on with B at once.</p>
-<p>One round is enough. If there is as much petrol altogether as you need for the ring, the last start always works.</p>
+<p><strong>Greedy.</strong> Nobody counts the people who are smaller. So begin with the tallest, and put down one after the other. When it is your turn, everybody who stands there already is at least as tall as you are, so your number says exactly where you belong. And whoever comes later is smaller, and changes nothing for you. (If two are equally tall, the one with the smaller number goes first.)</p>
+<p>There are 120 orders here, and with 20 people, more than 10<sup>18</sup>. The question that saves you is not “which order?”, but “<em>whom</em> can I place now, without ever having to move them again?”</p>
 </details>
 
 <details class="check" markdown="1">
 <summary>A program</summary>
 
 ```python
-def where_to_begin(petrol: list[int], way: list[int]) -> int | None:
-    if sum(petrol) < sum(way):
-        return None
-    tank = start = 0
-    for i in range(len(petrol)):
-        tank += petrol[i] - way[i]
-        if tank < 0:  # nobody who begins between start and here gets any further
-            tank, start = 0, i + 1
-    return start
+def line_up(people: list[tuple[str, int, int]]) -> list[str]:
+    """Each person: name, height, and how many in front of them are at least as tall."""
+    line: list[str] = []
+    for name, _, in_front in sorted(people, key=lambda p: (-p[1], p[2])):
+        line.insert(in_front, name)  # everybody in the line so far is at least as tall
+    return line
 
 
 if __name__ == "__main__":
-    print(where_to_begin([4, 2, 6, 1, 5, 3], [5, 4, 3, 5, 1, 3]))  # 4
+    print(line_up([("Ada", 170, 0), ("Bo", 150, 2), ("Cy", 180, 0), ("Di", 160, 1), ("Ed", 170, 1)]))
 ```
 
 </details>

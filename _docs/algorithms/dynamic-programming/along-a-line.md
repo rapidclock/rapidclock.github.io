@@ -864,7 +864,8 @@ def how_many(row: list[int]) -> int:  # 6. a sum instead of a maximum
 
 if __name__ == "__main__":
     print(best_stretch([-2, 1, -3, 4, -1, 2, 1, -5, 4]))  # 6
-    print(split("nowhere", ["now", "here", "no", "where"]), split("nowher", ["now", "here"]))
+    words = ["now", "here", "no", "where"]
+    print(split("nowhere", words), split("nowher", words))
     # ['no', 'where'] None
     print(on_a_ring([6, 7, 6, 1, 2, 8]))  # 16
     print(tickets([1, 4, 6, 7, 8, 20], {1: 2, 7: 7, 30: 15}))  # 11

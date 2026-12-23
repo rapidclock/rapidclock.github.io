@@ -80,7 +80,7 @@ The proof breaks, and it breaks **exactly at the place where the rule is wrong**
 
 And "fewest conflicts"? Somebody has 3 to 6 and then 6 to 9, and you swap in 5 to 7. Now 6 to 9 no longer fits. "It is still allowed, because …" and there is nothing to say. *It has few conflicts* is no help here.
 
-With euros, it works. Somebody pays 10 euros or more without using a ten. Then they have two 5s, or 2 + 2 + 1, or 1 + 1, or 2 + 2 + 2. Two 5s can become a 10, 2 + 2 + 1 can become a 5, 1 + 1 can become a 2, and 2 + 2 + 2 can become 5 + 1. Each time, it gets *better*. If nothing of that is possible any more, they have at most 9 euros in small coins. So the best way always uses the ten.
+With euros, it works. Somebody pays 10 euros or more with nothing but 1s, 2s and 5s. Then they have two 5s, or 2 + 2 + 1, or 1 + 1, or 2 + 2 + 2. Two 5s can become a 10, 2 + 2 + 1 can become a 5, 1 + 1 can become a 2, and 2 + 2 + 2 can become 5 + 1. Each time, it gets *better*. If nothing of that is possible any more, they have at most 9 euros. So the best way always uses the ten.
 
 ### Step 6: Always ahead
 

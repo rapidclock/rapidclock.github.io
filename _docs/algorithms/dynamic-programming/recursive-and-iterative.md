@@ -12,7 +12,7 @@ next:
 
 ## The problem
 
-Your recursion with a notebook is right. Then somebody asks for 1,000 cents instead of 6, and Python stops with a `RecursionError`: too many calls are waiting inside each other. You need the version with loops.
+Your recursion with a notebook is right. Then somebody asks for 5,000 cents instead of 6, and Python stops with a `RecursionError`: too many calls are waiting inside each other. You need the version with loops.
 
 Or the other way round. You find three lines of loops that somebody else has written, with `t[i][j]` and `t[i-1][j-1]`, and nobody knows why they work.
 
@@ -610,7 +610,7 @@ both ways agree on 200 random bags and 200 random words
 
 ## Put it to work
 
-### Three more spellings
+### Two more spellings
 
 Sometimes neither of the two is comfortable. Then there are two more ways, shown here with the coins.
 

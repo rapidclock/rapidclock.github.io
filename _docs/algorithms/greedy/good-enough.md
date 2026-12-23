@@ -102,7 +102,7 @@ How do you compare yourself with a best solution that you do not know? You look 
 
 That is useful in everyday work, and not only for proofs. Suppose your plan for 4 machines takes 21 hours, and all jobs together take 80. Nobody can do it in less than 20. So you are **at most one hour** away from the best plan, and you know that without having seen it.
 
-### Step 6: Some rules have no floor
+### Step 6: Some rules have no guarantee
 
 The [bag](/algorithms/dynamic-programming/knapsack/) once more, with the most euros per kilo first. It carries 10 kg. A ring has 1 kg and is worth 3 euros, and a vase has 10 kg and is worth 20.
 

@@ -118,7 +118,7 @@ Each plank is paid once for every joint *above* it. The 3 and the 4 hang three l
 
 So: glue the **two smallest**, put the result back, and repeat. 7 + 13 + 20 + 33 = **73**.
 
-The same method gives the letters of a text codes of different length, short ones for the frequent letters. It is called *Huffman coding*, and there is a piece of it in every zip file.
+The same method gives the letters of a text codes of different length, short ones for the frequent letters. It is called *Huffman coding*, and there is a piece of it in nearly every zip file.
 
 ### Step 8: Seen from another side
 

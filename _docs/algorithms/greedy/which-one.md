@@ -120,7 +120,7 @@ And if none of them fits, and every note needs *everything* that has happened so
 Five people, five tasks, and everybody writes down what they can do.
 
 ```text
-Ada   cook, sing            greedy:   Ada cooks, Bo drives, and for Cy, nothing is left.
+Ada   cook, sing            greedy:  Ada cooks, Bo drives, nothing is left for Cy
 Bo    cook, drive
 Cy    drive, cook
 Di    sing, paint, drive

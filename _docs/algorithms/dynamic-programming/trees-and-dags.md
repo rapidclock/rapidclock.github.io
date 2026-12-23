@@ -62,15 +62,15 @@ Bo          3 + 4 = 7                     9 + 0 + 0 = 9
 Ada         9 + 11 = 20                   5 + 7 + 9 = 21
 ```
 
-Look at Cy and Ada. For Ada, Cy's larger number is 11. But if Ada comes herself, she must use the 9. Without the second number, she could not know that.
+Look at Cy and Ada. Cy's larger number is 11. But if Ada comes, only the 9 counts. Without the second number, Ada could not know that.
 
-The recursion does this by itself: before Ada answers, she asks Bo and Cy. For the loop, make a list in which every boss stands before their team, and walk through it **backwards**.
+The recursion does this by itself: before Ada answers, Bo and Cy are asked. For the loop, make a list in which every boss stands before their team, and walk through it **backwards**.
 
 You may have noticed that nobody writes anything into a notebook here. In a tree, only one line leads to each person, so nobody is ever asked twice. The two numbers are the table.
 
 ### Step 5: Who comes?
 
-Now walk down from the top. Ada has 21 with and 20 without, so she comes. Bo and Cy stay at home. Di, Ed and Fay are free to choose: Di and Ed come. Fay has 8 with and 9 without, so she stays at home, and Gus comes.
+Now walk down from the top. Ada has 21 with and 20 without, and comes. Bo and Cy stay at home. Di, Ed and Fay are free to choose: Di and Ed come. Fay has 8 with and 9 without, and stays at home. So Gus comes.
 
 ### Step 6: Several ways to the same place
 
@@ -164,7 +164,7 @@ This is called **rerooting**: solve it once for one root, and then only *correct
 1. Before each step, work out both numbers yourself.
 2. At which person would one single number have gone wrong?
 3. Give Bo 20 fun. Who comes now?
-4. Give Ada 0 fun. Is she ever invited?
+4. Give Ada 0 fun. Is Ada still invited?
 
 ## In code
 

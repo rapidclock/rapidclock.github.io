@@ -129,7 +129,7 @@ In many games, they take turns: you choose, then the die falls, then the other o
 
 **Water.** Pour one litre of water onto field 0. From each field, six pipes of the same size lead on to the next six. How much water flows through field 10? 0.289 litres. That is the chance.
 
-**Copies.** For counting, imagine one little man on the starting field. At every fork, he splits into as many copies as there are ways. How many arrive at the end? That many ways there are.
+**Copies.** For counting, imagine a walker on the starting field. At every fork, the walker splits into as many copies as there are ways. How many arrive at the end? That many ways there are.
 
 In both pictures, the numbers flow *forwards*, from each field to the later ones. This is the "push" from [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/).
 

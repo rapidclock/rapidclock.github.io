@@ -478,7 +478,7 @@ The slow program checks the fast one for all amounts below 200. After that, only
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-PRIME = 1_000_000_007  # the real number would have millions of digits
+PRIME = 1_000_000_007  # only the remainder: the real number has more than 10^17 digits
 Matrix = list[list[int]]
 
 
@@ -518,7 +518,7 @@ if __name__ == "__main__":
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
-const PRIME: u64 = 1_000_000_007; // the real number would have millions of digits
+const PRIME: u64 = 1_000_000_007; // only the remainder: the real number has more than 10^17 digits
 type Matrix = Vec<Vec<u64>>;
 
 fn times(a: &Matrix, b: &Matrix) -> Matrix {
@@ -584,7 +584,7 @@ import (
 	"slices"
 )
 
-const prime = 1_000_000_007 // the real number would have millions of digits
+const prime = 1_000_000_007 // only the remainder: the real number has more than 10^17 digits
 
 type matrix [][]int
 

@@ -19,7 +19,7 @@ Most people begin with the largest coin that fits: 4, then 1, then 1. Three coin
 
 So try everything? For 6 cents that is quickly done. For 25 cents, a program that tries everything asks 229,970 questions, and with every further cent it is about 62 % more. For one euro, the number of questions has 22 digits. At a billion questions per second, that takes 34,000 years.
 
-The second program on this page answers the same thing for one euro at once. It is four lines longer, and it knows nothing clever about coins. It only refuses to work out the same thing twice.
+Further down on this page, the same program gets a notebook. Then it answers the question for one euro at once. It is a few lines longer, and it knows nothing clever about coins. It only refuses to work out the same thing twice.
 
 ## Building the idea
 

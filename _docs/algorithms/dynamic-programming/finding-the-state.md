@@ -419,7 +419,7 @@ func main() {
   remember the room: 235 euros, 602 notes
 ```
 
-With four things, no two bags weigh the same, so nothing meets, and both programs write 14 notes. With twenty things, the difference is a factor of 350.
+With four things, no two bags weigh the same, so nothing meets, and both programs write 14 notes. With twenty things, the notebook with everything in it is about 350 times as large.
 
 ## Put it to work
 

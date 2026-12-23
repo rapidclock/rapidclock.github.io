@@ -204,7 +204,7 @@ def iterative(digits: str) -> int:
 if __name__ == "__main__":
     for digits in ("11106", "226", "06", "2101", "100"):
         assert every_reading(digits) == recursive(digits) == iterative(digits)
-        print(digits, "can be read in", iterative(digits), "ways")
+        print(f"ways to read {digits}:", iterative(digits))
     print("40 ones:", iterative("1" * 40))
 ```
 
@@ -267,7 +267,7 @@ fn main() {
         let ways = iterative(digits);
         assert_eq!(ways, every_reading(digits));
         assert_eq!(ways, recursive(digits, 0, &mut vec![None; digits.len()]));
-        println!("{text} can be read in {ways} ways");
+        println!("ways to read {text}: {ways}");
     }
     println!("40 ones: {}", iterative(&[b'1'; 40]));
 }
@@ -345,7 +345,7 @@ func main() {
 		if ways != everyReading(digits) || ways != recursive(digits) {
 			panic("they disagree")
 		}
-		fmt.Println(digits, "can be read in", ways, "ways")
+		fmt.Printf("ways to read %s: %d\n", digits, ways)
 	}
 	fmt.Println("40 ones:", iterative(strings.Repeat("1", 40)))
 }
@@ -355,11 +355,11 @@ func main() {
 </div>
 
 ```text
-11106 can be read in 2 ways
-226 can be read in 3 ways
-06 can be read in 0 ways
-2101 can be read in 1 ways
-100 can be read in 0 ways
+ways to read 11106: 2
+ways to read 226: 3
+ways to read 06: 0
+ways to read 2101: 1
+ways to read 100: 0
 40 ones: 165580141
 ```
 
@@ -704,7 +704,7 @@ one after the other is worse in 95 of 300 random fields
 
 Seven chapters take **7, 2, 5, 10, 8, 3 and 4 hours**. You want to read them in order, in 3 days, so that the *longest day* is as short as possible.
 
-**First attempt.** 39 hours in 3 days are 13 a day. So stop as soon as it would be more than 13. That gives 7 2, then 5, then 10, then 8 3, and so on, and three days are not enough.
+**First attempt.** 39 hours in 3 days are 13 a day. So stop as soon as it would be more than 13. That gives 7 2, then 5, then 10, then 8 3, then 4. Five days.
 
 **Second attempt.** Decide: *where does the last day begin?* Then the last day has a length, and in front of it, there are fewer chapters and one day less. The note: how many chapters, and how many days. The longest day is the *larger* one of the last day and the worst before it. Of all these, take the *smallest*.
 
@@ -990,7 +990,7 @@ plan: 7 2 5 | 10 | 8 3 4
 
 ## How to recognise it
 
-You have ten families now. If you do not see at once which one it is, go through these questions in this order:
+You know the families now. If you do not see at once which one it is, go through these questions in this order:
 
 1. **Can I describe a solution as a row of decisions?** If not, stop. It is something else.
 2. **How large is the input?** Look at the table above.
@@ -1101,21 +1101,21 @@ def partners(n: int) -> int:  # 5. a sum: the last one is alone, or pairs up wit
     return alone
 
 
-def longest_bridge(planks: list[int]) -> int:  # 6. state: the DIFFERENCE of both sides
-    best = {0: 0}  # difference -> height of the lower side
-    for plank in planks:
+def two_pillars(blocks: list[int]) -> int:  # 6. state: the DIFFERENCE of the two heights
+    best = {0: 0}  # difference -> height of the lower pillar
+    for block in blocks:
         new = dict(best)
         for diff, low in best.items():
-            new[diff + plank] = max(new.get(diff + plank, 0), low)
-            other = abs(diff - plank)
-            new[other] = max(new.get(other, 0), low + min(diff, plank))
+            new[diff + block] = max(new.get(diff + block, 0), low)
+            other = abs(diff - block)
+            new[other] = max(new.get(other, 0), low + min(diff, block))
         best = new
     return best[0]
 
 
 if __name__ == "__main__":
     print(two_rows([9, 3, 5, 7, 3], [5, 8, 1, 4, 5]), least_deletions("character"))  # 29 4
-    print(copy_and_paste(9), eggs(2, 100), partners(4), longest_bridge([1, 2, 3, 6]))  # 6 14 10 6
+    print(copy_and_paste(9), eggs(2, 100), partners(4), two_pillars([1, 2, 3, 6]))  # 6 14 10 6
 ```
 
 </details>

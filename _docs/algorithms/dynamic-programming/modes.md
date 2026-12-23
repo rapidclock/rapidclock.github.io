@@ -68,7 +68,7 @@ Look at the price of 1. *Full* says 4. That is the 5 of the evening when the bar
 
 ### Step 4: All at once
 
-Calculate all modes of a day from **yesterday's** numbers, and only then replace them. If you write `full` first and use the new one for `cleaning`, you buy and sell in the same moment. In Python and Go, one line can set all three together. In Rust, you give the new ones their own names first.
+Calculate all modes of a day from **yesterday's** numbers, and only then replace them. If you write `empty` first, and then use the new one for `full`, nobody ever waits for the cleaning, and the program says 13 instead of 9. In Python and Go, one line can set all three together. In Rust, you give the new ones their own names first.
 
 ### Step 5: Digits have modes too
 

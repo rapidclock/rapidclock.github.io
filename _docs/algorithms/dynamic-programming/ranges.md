@@ -616,7 +616,7 @@ def matrices(sizes: list[int]) -> int:  # 1. sizes[i] x sizes[i + 1] is matrix i
     return cost(0, len(sizes) - 1)
 
 
-def heaps(stones: list[int]) -> int:  # 2. like the plank, but backwards
+def heaps(stones: list[int]) -> int:  # 2. like the board, but backwards
     @cache
     def cost(i: int, j: int) -> int:
         if j - i == 1:

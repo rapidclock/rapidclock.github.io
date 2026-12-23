@@ -789,7 +789,7 @@ It is greedy if the things can be cut into pieces, or if they all weigh the same
 
 1. **Plus or minus.** Put a plus or a minus before each of the numbers 1 1 1 1 1, so that the result is 3. In how many ways? (5)
 2. **A few of each.** Two radios (3 kg, 14 euros), one vase (2 kg, 9 euros), one lamp (6 kg, 30 euros), and a bag for 12 kg. (58)
-3. **Two limits.** The bag holds 10 kg *and* 12 litres. The radio needs 5 litres, the vase 9, the lamp 4 and the books 3. (46)
+3. **Two limits.** The bag holds 10 kg *and* 12 litres. The radio needs 5 litres, the vase 2, the lamp 7 and the books 6. (44)
 4. **Heavy numbers.** The radio weighs 3,000,000 g, the vase 2,000,001 g, the lamp 6,000,000 g, the books 4,000,000 g, and the bag holds 10,000,000 g. A table with ten million columns? Better not. (46)
 5. **The last stone.** Two stones are smashed together, and the difference of their weights remains as a new stone. Again and again, until one is left. How light can it be, for 2 7 4 1 8 1? (1)
 
@@ -860,7 +860,7 @@ def last_stone(stones: list[int]) -> int:  # 5. a fair split in disguise
 if __name__ == "__main__":
     print(signs([1, 1, 1, 1, 1], 3))  # 5
     print(limited([(3, 14, 2), (2, 9, 1), (6, 30, 1)], 12))  # 58
-    print(two_limits([(3, 5, 14), (2, 9, 9), (6, 4, 30), (4, 3, 16)], 10, 12))  # 46
+    print(two_limits([(3, 5, 14), (2, 2, 9), (6, 7, 30), (4, 6, 16)], 10, 12))  # 44
     print(by_value([(3_000_000, 14), (2_000_001, 9), (6_000_000, 30), (4_000_000, 16)], 10_000_000))  # 46
     print(last_stone([2, 7, 4, 1, 8, 1]))  # 1
 ```
