@@ -772,7 +772,21 @@ Step 4. Before you change anything, ask what the model has not learned yet, and 
 
 ### Every step is slow
 
-TODO-REAL (tokens per second with and without `--half` on the real run, and the effect of the number of threads: we once gave a run three processor cores and left PyTorch at four threads.)
+Measure before you change anything. `python budget.py measure --sizes m --half` takes half a minute. These are five settings of one training step, 32 rows of 256 tokens, measured in one sitting with nothing else running:
+
+| Threads of PyTorch | Cores they may use | Arithmetic | Tokens a second |
+| --- | --- | --- | --- |
+| 3 | 3 | 16-bit, `--half` | 10,342 |
+| 3 | 3 | 32-bit | 7,024 |
+| 4 | 3 | 16-bit | 6,561 |
+| 4 | 4 | 16-bit | 13,430 |
+| 1 | 1 | 16-bit | 4,006 |
+
+- **`--half` was worth half as much again**, 10,342 against 7,024, and the step needed 2.2 GB instead of 3.0. That is this processor. On another one it can be slower, which is why Stage 0 has you measure both.
+- **More threads than cores is the expensive mistake.** In the third row PyTorch runs four threads and is allowed three cores. It loses 37% against the first row, with the same three cores. This happens by itself when another program holds a core, or in a container that shows more cores than it gives. PyTorch takes its number of threads from the machine. Set it yourself with `OMP_NUM_THREADS=3` before the command, and leave one core to the rest of the computer.
+- **Cores do not add up.** Four cores are 3.4 times one, not 4.
+
+Two warnings about these numbers. The real run of Step 7 got about 7,900 tokens a second from three cores, less than the first row, because the fourth core was busy with other work and all four share one memory. And this table was measured on a rented machine that was faster than the one behind the table of [Stage 0](/ai/capstone/the-plan/): the same setting gave 8,697 there and 13,430 here. Compare rows inside one table, and never your machine with ours.
 
 ### It runs out of memory
 

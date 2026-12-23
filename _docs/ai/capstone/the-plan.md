@@ -328,7 +328,7 @@ l   by hand 14,555,520   built 14,555,520   embedding 11%  attention 24%  mlp 65
 the same m with GPT-2's vocabulary of 50,257: 17,182,208 weights, 75% of them in the embedding
 on cpu, 4 threads, batch 8, 32-bit:
   size  width blocks     weights   memory  tokens/s      in 1 h  passes  per weight
-  xs      128      4   1,250,432   1.0 GB    11,603        42 M    0.42          33
+  xs      128      4   1,250,432   1.0 GB    11,603        42 M    0.60          33
 ```
 
 Then `python budget.py measure --hours 3`, and once more with `--half`. If the second is faster on your machine, use `--half` in every later stage. On ours it was: 8,697 tokens a second against 4,851 for the `m` model.

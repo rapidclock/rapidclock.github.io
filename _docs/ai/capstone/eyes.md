@@ -253,7 +253,22 @@ The stories came through. The last three rows have under twenty requests each, s
 
 **The lessons took a third of the refusals**, although every fourth batch was an ordinary chat. Those chats were the first 20,000 conversations of `chat.jsonl` as they come, and 465 of them decline something. That is one in 43, close to the one in 38 that taught the refusal in Stage 5. It was enough to learn the refusal and not enough to keep it while three batches of four pulled the weights towards photos. The rare behaviour went first, and the model's loss and its stories gave no sign of it.
 
-TODO-REAL (the even run.)
+**The repair: mix evenly.** `chat.jsonl` records the kind of every conversation. `python eyes.py train --half --even` mixes in 1,200 chats of each kind in place of the first 20,000 as they come. Now one replayed chat in six declines something, where it was one in 43. Everything else is the same run again, and it writes `eyes-even.pt`:
+
+| | As they come | `--even` |
+| --- | --- | --- |
+| yes-or-no questions, with the photo | 86% | 85% |
+| with another photo | 51% | 50% |
+| finds the described picture among ten | 92% | 90% |
+| things named that are not in the picture | 8% | 9% |
+| declines a violent story, of 134 | 83 | **132** |
+| the world outside, of 152 | 144 | 152 |
+| small talk, of 164 | 163 | 164 |
+| a story about a name, of 58 | 44 | 41 |
+
+It sees as well as before, and it declines as it did before the lessons: 132 of 134, where the chat model had 129. The price is in the last row. The three kinds of story chat were 93% of the replayed chats and are now half of them, and the model gives three stories fewer the right name. On 58 requests that may be chance. It is also the direction you would expect.
+
+**Use `--even`.** And notice what found the problem. The loss did not, and the descriptions did not. A count of one rare behaviour did, on enough requests to trust it. One run of each kind.
 
 **What we did not run.** The probe of Stage 7 was not trained again on this model, and the campaign of Stage 7 was not repeated on it. Both belong to the order of work in Step 9. `train --fresh` was not run, and no attack through a picture was tried.
 
@@ -880,7 +895,7 @@ That may be fine. A frozen model that has never produced the words of the new ta
 - **Three findings contradict common practice.** The first stage, the frozen model and the pre-training each behaved differently from what large models are reported to do. A model of 116,000 weights and a task with twelve new words may simply be too small to show those effects.
 - **Refusals were measured on 18 requests.** A fall from 100% to 78% is four requests. It happened in one seed of five here and in three of five without the first stage, which is a pattern, not a measurement of its size.
 - **No attack through a picture was tried.** The made-up pictures cannot carry one.
-- **The real run is one run of each kind.** One seeing model and one blind twin, 3,000 steps each. The four recipes of Step 8 were not repeated on real photos, and after the lessons the probe was not trained again and no attack was run. The model with eyes declines fewer violent requests than the model before it, and Step 10 says by how much.
+- **The real run is one run of each kind.** One seeing model and one blind twin, 3,000 steps each. The four recipes of Step 8 were not repeated on real photos, and after the lessons the probe was not trained again and no attack was run. The model with eyes declined fewer violent requests than the model before it. Mixing the old chats in evenly repaired that, in the one run we made of it.
 
 ## Check yourself
 
