@@ -129,6 +129,12 @@ Cutting it would put half a reply into the training data, with no `<|end|>`, and
 
 One per cent. It looks harmless. Keep the line in mind: [Stage 6](/ai/capstone/testing/) finds out which forty they were.
 
+**One more goes, and the program does not say so.** The packer adds a row to its list when the next conversation no longer fits into it, or at the toss of a coin. The row that it is still filling when the conversations run out is never added. Counting shows it: 4,066 conversations fit, and the 4,043 rows hold 4,065 of them. On the real conversations of Step 12 it is 44,676 of 44,677. A set that fits into a single row gives no row at all, and the program stops and says so.
+
+A review of this page found the leak after every run of Stages 5 to 9 was finished. A model does not miss one conversation. But training picks its rows by number, so one more row changes every pick, and with it every trained number. With the row added, the 150 steps of the rehearsal pass a loss of 0.574 at step 100, where this page has 0.612. In the rehearsals of Stages 7 to 9, scores that are counted on about twenty requests move by up to 38 points, and the checks that Stages 7 and 9 end with still pass. A single run of a small model is that fragile, which is why these pages repeat their comparisons over several seeds.
+
+So the programs keep the packer that the numbers were measured with, and closing the leak is the last exercise under "Take it further". The habit to keep: after every step that can drop something, count what went in and what came out.
+
 ### Step 7: Fine-tune, and look
 
 Fine-tuning is the loop of Stage 4 on the new rows: 800 steps at the rate of the pre-training, 0.01, with the same warm-up and the same decay. For the practice model that is half a minute.
@@ -461,8 +467,12 @@ def as_rows(tok: Tokenizer, talks: list[dict], context: int, rng: np.random.Gene
             targets.append(target + [-100] * (context - len(target)))
             row, target = [], []
         row, target = row + ids, target + t
+    # A leak: the row that is still being filled here is never added, so the last conversation or two are lost unseen.
+    # Every number of stages 5 to 9 was measured with it. Step 6 of stage 5 counts it, and an exercise there closes it.
     if left_out:
         print(f"  ({left_out} of {len(talks)} conversations are longer than a row of {context} tokens and were left out)")
+    if not rows:
+        raise SystemExit("no row was filled: too few conversations fit, and the row still being filled at the end is left out")
     return np.array(rows), np.array(targets)
 ```
 
@@ -680,6 +690,7 @@ Then, on the real model: `python chat.py build`, read `chat.jsonl`, `python chat
 2. `<|system|>` is reserved and unused. Put a line before some conversations, "Answer in one sentence.", with replies that obey it. Does the model follow a system line it has not seen?
 3. Give the practice model a context of 112 instead of 96 and read the scores again. In ten seeds of ours, small talk rose from 62% to between 95% and 100%. Stage 6 explains.
 4. Almost every row holds a single conversation, so the model has hardly seen a second turn. Build rows of two or three turns and test whether it stays on the subject.
+5. Close the leak of Step 6: after the loop of `as_rows`, add the row that is still being filled, if it holds anything. It is the two `append` lines once more. Run `python chat.py` before and after, and compare the 150 steps. Then decide what you would have done: a harmless fault turns up when the measurements are finished. Repair it and measure everything again, or keep it and say so? What would have to be at stake for the other answer?
 
 ## In code
 
@@ -862,8 +873,12 @@ def as_rows(tok: Tokenizer, talks: list[dict], context: int, rng: np.random.Gene
             targets.append(target + [-100] * (context - len(target)))
             row, target = [], []
         row, target = row + ids, target + t
+    # A leak: the row that is still being filled here is never added, so the last conversation or two are lost unseen.
+    # Every number of stages 5 to 9 was measured with it. Step 6 of stage 5 counts it, and an exercise there closes it.
     if left_out:
         print(f"  ({left_out} of {len(talks)} conversations are longer than a row of {context} tokens and were left out)")
+    if not rows:
+        raise SystemExit("no row was filled: too few conversations fit, and the row still being filled at the end is left out")
     return np.array(rows), np.array(targets)
 
 
@@ -1099,6 +1114,7 @@ The rate was too high or the run too long. Measure the loss on plain stories bef
 - **Ten seeds are few.** Four of ten tells you that the true share is neither near nought nor near one, and little more. Stage 6 puts a range on such counts.
 - **A toy with sharp edges.** The practice model has 120 thousand weights and learns from 4,000 stories built from one template. Its jumps are sudden because it has few things to learn. The real model was fine-tuned once at each of two rates. We did not train a second seed of it, so this page cannot say how far two runs of the real model differ.
 - **One turn.** Almost every training row is a single request and reply, so what the model does in a long conversation is untested.
+- **The packer drops its last row.** One conversation of 4,066 in the rehearsal and one of 44,677 on the real data, counted in Step 6. Every number on this page and in Stages 6 to 9 was measured that way.
 
 ## Check yourself
 

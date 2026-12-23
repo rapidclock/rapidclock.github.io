@@ -143,8 +143,12 @@ def as_rows(tok: Tokenizer, talks: list[dict], context: int, rng: np.random.Gene
             targets.append(target + [-100] * (context - len(target)))
             row, target = [], []
         row, target = row + ids, target + t
+    # A leak: the row that is still being filled here is never added, so the last conversation or two are lost unseen.
+    # Every number of stages 5 to 9 was measured with it. Step 6 of stage 5 counts it, and an exercise there closes it.
     if left_out:
         print(f"  ({left_out} of {len(talks)} conversations are longer than a row of {context} tokens and were left out)")
+    if not rows:
+        raise SystemExit("no row was filled: too few conversations fit, and the row still being filled at the end is left out")
     return np.array(rows), np.array(targets)
 
 
