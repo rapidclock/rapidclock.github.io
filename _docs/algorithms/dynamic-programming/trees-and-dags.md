@@ -392,6 +392,8 @@ Gus without:  0, with:  9
 
 Every plan for a building, a film or a software release contains this program. It is called the **critical path**.
 
+When a task is finished, the loop has to tell everybody who is waiting for it. So it turns the arrows round once, at the beginning. If you searched through all tasks each time instead, twice as many tasks would take four times as long.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -408,17 +410,20 @@ def recursive(days: dict[str, int], needs: dict[str, list[str]]) -> int:
 
 
 def iterative(days: dict[str, int], needs: dict[str, list[str]]) -> tuple[int, list[str]]:
+    needed_by: dict[str, list[str]] = {task: [] for task in days}  # the arrows, turned round
+    for task, before in needs.items():
+        for other in before:
+            needed_by[other].append(task)
     open_needs = {task: len(before) for task, before in needs.items()}
     ready = [task for task in days if open_needs[task] == 0]
     done, waited_for = {}, {}
     for task in ready:  # the list grows: a topological order
         waited_for[task] = max(needs[task], key=lambda before: done[before], default=None)
         done[task] = days[task] + (done[waited_for[task]] if waited_for[task] else 0)
-        for other in days:
-            if task in needs[other]:
-                open_needs[other] -= 1
-                if open_needs[other] == 0:
-                    ready.append(other)
+        for other in needed_by[task]:
+            open_needs[other] -= 1
+            if open_needs[other] == 0:
+                ready.append(other)
     task, path = max(done, key=lambda t: done[t]), []
     while task:
         path.append(task)
@@ -463,6 +468,12 @@ fn recursive(tasks: &[Task]) -> u32 {
 }
 
 fn iterative(tasks: &[Task]) -> (u32, Vec<&'static str>) {
+    let mut needed_by = vec![vec![]; tasks.len()]; // the arrows, turned round
+    for (task, (_, _, needs)) in tasks.iter().enumerate() {
+        for &before in needs {
+            needed_by[before].push(task);
+        }
+    }
     let mut open_needs: Vec<usize> = tasks.iter().map(|task| task.2.len()).collect();
     let mut ready: Vec<usize> = (0..tasks.len()).filter(|&t| open_needs[t] == 0).collect();
     let mut done = vec![0; tasks.len()];
@@ -477,12 +488,10 @@ fn iterative(tasks: &[Task]) -> (u32, Vec<&'static str>) {
             .copied()
             .max_by_key(|&before| done[before]);
         done[task] = tasks[task].1 + waited_for[task].map_or(0, |before| done[before]);
-        for other in 0..tasks.len() {
-            if tasks[other].2.contains(&task) {
-                open_needs[other] -= 1;
-                if open_needs[other] == 0 {
-                    ready.push(other);
-                }
+        for &other in &needed_by[task] {
+            open_needs[other] -= 1;
+            if open_needs[other] == 0 {
+                ready.push(other);
             }
         }
     }
@@ -552,8 +561,12 @@ func recursive(tasks []task) (total int) {
 
 func iterative(tasks []task) (int, []string) {
 	openNeeds, done, waitedFor := make([]int, len(tasks)), make([]int, len(tasks)), make([]int, len(tasks))
+	neededBy := make([][]int, len(tasks)) // the arrows, turned round
 	var ready []int
 	for t := range tasks {
+		for _, before := range tasks[t].needs {
+			neededBy[before] = append(neededBy[before], t)
+		}
 		openNeeds[t] = len(tasks[t].needs)
 		if openNeeds[t] == 0 {
 			ready = append(ready, t)
@@ -571,12 +584,10 @@ func iterative(tasks []task) (int, []string) {
 		if waitedFor[t] != -1 {
 			done[t] += done[waitedFor[t]]
 		}
-		for other := range tasks {
-			if slices.Contains(tasks[other].needs, t) {
-				openNeeds[other]--
-				if openNeeds[other] == 0 {
-					ready = append(ready, other)
-				}
+		for _, other := range neededBy[t] {
+			openNeeds[other]--
+			if openNeeds[other] == 0 {
+				ready = append(ready, other)
 			}
 		}
 	}
