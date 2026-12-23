@@ -2,7 +2,7 @@
 // after another. The reader types each value, and a wrong answer is compared
 // with the usual mistakes so that the reply can say what went wrong.
 import { Recorder, inputError, rng } from "./engine.js";
-import { backward, forward, picture, show, WEIGHTS } from "./net-221-core.js";
+import { backward, forward, picture, show, SIZE, WEIGHTS } from "./net-221-core.js";
 
 const close = (a, b) => Math.abs(a - b) < 0.011;
 
@@ -73,7 +73,7 @@ function frame(s, caption) {
 
 export default {
   title: "Backpropagation drill",
-  size: [730, 350],
+  size: SIZE,
   layout: "wide",
   legend: [["active", "the question"], ["compare", "blame found so far"]],
   fields: [

@@ -155,6 +155,8 @@ The hidden neurons have moved in a useful direction, and nobody ever told them w
 
 {% include viz.html type="tiny-net" mode="backward" title="Forward, then the blame comes back" %}
 
+In the code panel, `w12` is the weight from input 1 to hidden neuron 2. `v1` and `v2` are the weights into the output neuron, and `c` is its bias. The blame on each has the same name with a `d_` in front.
+
 1. Drag to the point where the forward pass ends. Then stop before each step and say the next number first.
 2. Press Step all nine and run again, a few times. The blame gets smaller each time. Why?
 3. Choose the second evening, where h2 is silent. Which of the nine slopes are 0? Say why for each one.

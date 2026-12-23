@@ -28,11 +28,17 @@ export function backward(P, f) {
   };
 }
 
-export const show = (v) => fmt(v, 3).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+const trim = (v, digits) => fmt(v, digits).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+/** Up to three decimals. A number that would round to 0 without being 0 says so. */
+export const show = (v) => {
+  if (Math.abs(v) >= 0.001 || Math.abs(v) < 1e-9) return trim(v, 3);
+  return Math.abs(v) >= 0.00005 ? trim(v, 4) : "≈0";
+};
 
-const AT = { x1: [60, 90], x2: [60, 260], h1: [310, 90], h2: [310, 260], y: [530, 175], loss: [668, 175] };
+export const SIZE = [730, 366];
+const AT = { x1: [60, 120], x2: [60, 270], h1: [310, 120], h2: [310, 270], y: [530, 195], loss: [668, 195] };
 // Each connection: weight, from, to, and where along it the numbers sit.
-const WIRES = [["w11", "x1", "h1", 0.5], ["w21", "x2", "h1", 0.26], ["w12", "x1", "h2", 0.26], ["w22", "x2", "h2", 0.5], ["v1", "h1", "y", 0.58], ["v2", "h2", "y", 0.58]];
+const WIRES = [["w11", "x1", "h1", 0.58], ["w21", "x2", "h1", 0.26], ["w12", "x1", "h2", 0.26], ["w22", "x2", "h2", 0.58], ["v1", "h1", "y", 0.58], ["v2", "h2", "y", 0.58]];
 
 /**
  * The network as primitives. val and blame hold what is known so far, by name;
@@ -49,7 +55,7 @@ export function picture(P, val, blame, lit = new Set()) {
     const state = lit.has(w) ? "active" : blame[`d_${w}`] != null ? "compare" : "muted";
     out.push({ k: "edge", id: `e-${w}`, x1: ax + ux * 30, y1: ay + uy * 30, x2: bx - ux * 34, y2: by - uy * 34, arrow: true, state });
     const [mx, my] = [ax + (bx - ax) * at, ay + (by - ay) * at];
-    const lift = 13 + Math.abs(uy) * 12; // a slanted line needs more room beside its number
+    const lift = 13 + Math.abs(uy) * 18; // a slanted line needs more room beside its number
     out.push({ k: "text", id: `t-${w}`, x: mx + uy * lift, y: my - ux * lift + 3, text: show(P[w]), size: 14, variant: "mono", state: lit.has(w) ? "active" : undefined });
     if (blame[`d_${w}`] != null) out.push({ k: "text", id: `g-${w}`, x: mx - uy * (lift + 2), y: my + ux * (lift + 2) + 4, text: show(blame[`d_${w}`]), size: 14, variant: "mono", state: "compare" });
   }
@@ -64,13 +70,14 @@ export function picture(P, val, blame, lit = new Set()) {
   node("h2", "h2", val.h2, 28);
   node("y", "prediction", val.y, 28);
   node("loss", "loss", val.loss, 24, { state: val.loss == null ? "muted" : "warn" });
-  out.push({ k: "edge", id: "e-loss", x1: 560, y1: 175, x2: 642, y2: 175, arrow: true, state: "muted" });
-  if (val.t != null) out.push({ k: "text", id: "truth", x: 668, y: 226, text: `truth ${show(val.t)}`, size: 13, variant: "muted" });
-  // Under each neuron: its bias, its sum before the bend, and the blame on both.
+  out.push({ k: "edge", id: "e-loss", x1: AT.y[0] + 30, y1: AT.y[1], x2: AT.loss[0] - 26, y2: AT.loss[1], arrow: true, state: "muted" });
+  if (val.t != null) out.push({ k: "text", id: "truth", x: AT.loss[0], y: AT.loss[1] + 51, text: `truth ${show(val.t)}`, size: 13, variant: "muted" });
+  // Beside each neuron: its bias, its sum before the bend, and the blame on
+  // both. Lines arrive at h1 from below and at h2 from above, so h1's notes
+  // go over it and the others under it, where long numbers have room.
   for (const [n, bias, z] of [["h1", "b1", "z1"], ["h2", "b2", "z2"], ["y", "c", null]]) {
-    const x = AT[n][0] + (n === "h1" ? 14 : 0); // clear of the line that arrives from below
-    const y = AT[n][1];
-    const line = (i, text, state) => out.push({ k: "text", id: `u-${n}-${i}`, x, y: y + 44 + i * 18, text, size: 13, variant: "mono", state });
+    const [x, y] = AT[n];
+    const line = (i, text, state) => out.push({ k: "text", id: `u-${n}-${i}`, x, y: n === "h1" ? y - 57 - i * 18 : y + 44 + i * 18, text, size: 13, variant: "mono", state });
     line(0, `bias ${show(P[bias])}${z && val[z] != null ? `, z = ${show(val[z])}` : ""}`, "muted");
     if (blame[`d_${n}`] != null) line(1, `blame ${show(blame[`d_${n}`])}${z && blame[`d_${z}`] != null ? `, d_z ${show(blame[`d_${z}`])}` : ""}`, "compare");
     if (blame[`d_${bias}`] != null) line(2, `bias blame ${show(blame[`d_${bias}`])}`, "compare");

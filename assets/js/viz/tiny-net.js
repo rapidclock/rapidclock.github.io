@@ -2,9 +2,11 @@
 // loss; mode="backward" goes on to blame every weight and take a step.
 import { Recorder } from "./engine.js";
 import { num } from "./ml-common.js";
-import { backward, EVENINGS, forward, picture, show, START, WEIGHTS } from "./net-221-core.js";
+import { backward, EVENINGS, forward, picture, show, SIZE, START, WEIGHTS } from "./net-221-core.js";
 
 const FORWARD = ["z1 = 0.5*x1 + 0.5*x2 - 0.5", "h1 = relu(z1)", "z2 = -0.5*x1 + 1.0*x2 - 1.0", "h2 = relu(z2)", "y = 1.0*h1 - 2.0*h2 + 1.0", "loss = (y - t)**2"];
+// In backward mode a step changes the weights, so the lines use names. They also match the backward lines: w11 and d_w11.
+const FORWARD_NAMED = ["z1 = w11*x1 + w21*x2 + b1", "h1 = relu(z1)", "z2 = w12*x1 + w22*x2 + b2", "h2 = relu(z2)", "y = v1*h1 + v2*h2 + c", "loss = (y - t)**2"];
 const BACKWARD = ["d_y = 2*(y - t)", "d_v1, d_v2 = d_y*h1, d_y*h2", "d_c = d_y", "d_h1, d_h2 = d_y*v1, d_y*v2", "d_z1 = d_h1 if z1 > 0 else 0", "d_z2 = d_h2 if z2 > 0 else 0", "d_w11, d_w21 = d_z1*x1, d_z1*x2", "d_b1 = d_z1", "d_w12, d_w22 = d_z2*x1, d_z2*x2", "d_b2 = d_z2"];
 const neg = (v) => (v < 0 ? `(${show(v)})` : show(v));
 
@@ -48,10 +50,10 @@ function runBackward(rec, S, P, f, g) {
 
 export default {
   title: "A small network, one number at a time",
-  size: [730, 350],
+  size: SIZE,
   layout: "wide",
   legend: [["active", "being worked out"], ["compare", "blame"]],
-  code: { forward: FORWARD, backward: BACKWARD },
+  code: { forward: FORWARD_NAMED, backward: BACKWARD },
   configure(params) {
     if (params.mode === "backward") return {};
     return { code: { forward: FORWARD }, legend: [["active", "being worked out"]], actions: undefined, fields: this.fields.filter((f) => f.name !== "rate") };
