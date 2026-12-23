@@ -266,8 +266,8 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 </details>
 
 <details class="check">
-<summary>Put a trace on port 443 at <code>gw</code>, and open the page from the laptop. How many lines do you get for the first packet, and how many for the second one?</summary>
-<p>For the first one, two rules: <code>established</code> does not fit, and "comes from the office" does. For all others, only the first rule. That is why <code>established</code> stands at the top: 99 out of 100 packets are finished there.</p>
+<summary>Put a trace on port 443 at <code>gw</code>, and open the page from the laptop with <code>curl -4</code>. Which rule accepts the first packet, and which one accepts all the others?</summary>
+<p>The first one is accepted by "comes from the office", because no conversation exists yet. All others are accepted by <code>established</code>, one line higher. (The trace prints only the rules that fit, so you see just that one line each time.) That is why <code>established</code> stands at the top: 99 out of 100 packets are finished there.</p>
 </details>
 
 ## Check yourself

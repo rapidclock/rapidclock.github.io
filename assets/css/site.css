@@ -3812,3 +3812,25 @@ html[data-os] .os-tag {
     padding: 6px 12px;
   }
 }
+
+/* The page with every command: search box and system switch in one bar. */
+.tool-switches .ref-search {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+.tool-switches .ref-search label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tool-all .all-tool > h2 {
+  scroll-margin-top: calc(var(--topbar-h) + 80px);
+}
+
+.prose .tool-all h4.task-group {
+  margin: 1.4rem 0 0.2rem;
+}

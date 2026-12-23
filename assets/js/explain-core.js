@@ -142,8 +142,17 @@ export function explain(cmd, tool, os = "linux") {
       continue;
     }
     if (/^-./.test(t)) {
-      const other = (tool.options || []).find((o) => o.flag === t && o.only && o.only !== os);
-      out.push({ text: t, note: other ? `Not in the ${os === "linux" ? "Linux" : "macOS"} version. It belongs to the other one.` : "Not in this reference. Check the manual.", kind: "unknown" });
+      // It may belong to the version on the other system: say so, and what it does there.
+      const there = os === "linux" ? "macos" : "linux";
+      const theirs = index(tool, there);
+      const o = theirs.get(t);
+      const takes = o?.arg && !o.optional && toks[i + 1] != null && !Object.hasOwn(JOINERS, toks[i + 1]);
+      const found = o ? { parts: [{ text: takes ? `${t} ${toks[i + 1]}` : t, o }], next: takes } : cluster(t, theirs, toks[i + 1]);
+      if (!found) out.push({ text: t, note: "Not in this reference. Check the manual.", kind: "unknown" });
+      else {
+        for (const g of found.parts) out.push({ text: g.text, note: `${opts.has(g.o.flag) ? "" : there === "linux" ? "**Linux only.** " : "**macOS and BSD only.** "}${meaning(g.o, there)}`, kind: "unknown" });
+        if (found.next) i++;
+      }
       continue;
     }
     const a = tool.args || [];

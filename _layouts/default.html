@@ -29,7 +29,7 @@
     <script defer src="{{ '/assets/vendor/katex/contrib/auto-render.min.js' | relative_url }}"></script>
     <script defer src="{{ '/assets/js/math.js' | relative_url }}"></script>
     {% endif %}
-    {% if page.tool or content contains 'class="anatomy"' or content contains 'os-tabs' or content contains 'class="tool-data"' %}<script type="module" src="{{ '/assets/js/nettool.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
+    {% if page.tool or content contains 'class="anatomy"' or content contains 'os-tabs' or content contains 'tool-all' %}<script type="module" src="{{ '/assets/js/nettool.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
     {% if content contains 'data-viz=' %}<script type="module" src="{{ '/assets/js/viz/engine.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endif %}
   </body>
 </html>

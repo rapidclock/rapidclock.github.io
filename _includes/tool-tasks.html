@@ -1,25 +1,26 @@
 {%- comment -%}
   The "I want to..." rows of one tool. Usage: {% include tool-tasks.html tool=t id="ping" %}
   A row with only a `linux` command is the same on both systems unless `macos`
-  is given; `macos: none` means there is no equivalent.
+  is given; `macos: none` means there is no equivalent. With flat=true the
+  group names are h4, so that they stay out of "On this page".
 {%- endcomment -%}
 {%- assign tt = include.tool -%}
 {%- assign tt_group = "" -%}
 {%- for k in tt.tasks -%}
 {%- if k.group and k.group != tt_group -%}{%- assign tt_group = k.group -%}
-<h3 class="task-group">{{ k.group }}</h3>
+{% if include.flat %}<h4 class="task-group">{{ k.group }}</h4>{% else %}<h3 class="task-group">{{ k.group }}</h3>{% endif %}
 {%- endif -%}
 <div class="task" data-tool="{{ include.id }}">
 <p class="task-want">{{ k.want }}</p>
 {%- assign mac_cmd = k.macos | default: k.linux -%}
 <div class="task-cmds">
 {%- if k.linux == "none" %}
-<p class="task-none os-linux">{{ k.linux_note | default: "No equivalent on Linux." }}</p>
+<p class="task-none os-linux">{{ k.linux_note | default: "No equivalent on Linux." | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
 {%- else %}
 <div class="task-cmd os-linux" data-os="linux"><span class="os-tag">Linux</span><code>{{ k.linux | escape }}</code></div>
 {%- endif -%}
 {%- if mac_cmd == "none" %}
-<p class="task-none os-macos">{{ k.macos_note | default: "Not available in the macOS version." }}</p>
+<p class="task-none os-macos">{{ k.macos_note | default: "Not available in the macOS version." | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
 {%- else %}
 <div class="task-cmd os-macos" data-os="macos"><span class="os-tag">macOS</span><code>{{ mac_cmd | escape }}</code></div>
 {%- endif %}

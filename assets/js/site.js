@@ -229,7 +229,7 @@
     const doc = document.querySelector(".doc");
     if (!toc || !list || !doc) return;
     const used = new Set();
-    const heads = Array.from(doc.querySelectorAll(".prose > h2, .prose > h3, .up-next > h2, .reference-hub > h2"));
+    const heads = Array.from(doc.querySelectorAll(".prose > h2, .prose > h3, .prose .all-tool > h2, .up-next > h2, .reference-hub > h2"));
     if (heads.length < 3) return;
     heads.forEach((h) => {
       let id = h.id || slugify(h.textContent);

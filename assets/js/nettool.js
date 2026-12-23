@@ -72,32 +72,43 @@ function setupViews() {
 
 /* Filter --------------------------------------------------------------- */
 
+// Words of a question that say nothing about the subject.
+const FILLER = new Set("a an and are at by can do does for from has have how i in is it me my of on or our that the there this to use uses using was what when where which who whose why with you your".split(" "));
+
+// expired, expires and expire should find the same lines.
+const stem = (w) => w.replace(/^([a-z]{4,}?)(?:ing|ed|es|s|e)$/, "$1");
+
 function setupFilter() {
+  // The page with every command has the search box inside the sticky bar.
+  if (document.querySelector(".tool-all")) document.querySelector(".tool-switches").hidden = false;
   const box = document.querySelector(".ref-search");
   const input = document.getElementById("ref-filter");
   if (!box || !input) return;
   box.hidden = false;
-  const rows = $$(".tool-ref .task, .tool-ref .opt, .tool-ref .diff:not(.diff-head)").map((n) => ({ n, text: n.textContent.toLowerCase(), codes: $$("code", n).map((c) => c.textContent.trim()) }));
+  const rows = $$(".tool-ref .task, .tool-ref .opt, .tool-ref .diff:not(.diff-head)").map((n) => ({ n, tool: (n.closest(".all-tool")?.dataset.name || "").split(" "), text: n.textContent.toLowerCase(), codes: $$("code", n).map((c) => c.textContent.trim()) }));
   const heads = $$(".tool-ref .task-group, .tool-ref .opt-group");
+  const sections = $$(".tool-all .all-tool");
+  const all = sections.length > 0;
   const run = () => {
     const q = input.value.trim();
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = q.toLowerCase().split(/\s+/).filter((w) => w && !(all && FILLER.has(w))).map((w) => (all ? stem(w) : w));
     let shown = 0;
     for (const r of rows) {
       // A flag is matched exactly and by case: -w and -W are different options.
-      const ok = words.every((w, i) => (q.startsWith("-") && i === 0 ? r.codes.some((c) => c.split(/[\s,]+/).includes(q.split(/\s+/)[0])) : r.text.includes(w)));
+      const ok = words.every((w, i) => r.tool.includes(w) || (!all && q.startsWith("-") && i === 0 ? r.codes.some((c) => c.split(/[\s,]+/).includes(q.split(/\s+/)[0])) : r.text.includes(w)));
       r.n.hidden = !ok;
       if (ok) shown++;
     }
     for (const h of heads) {
       let n = h.nextElementSibling;
       let any = false;
-      while (n && !n.matches("h2, h3")) {
+      while (n && !n.matches("h2, h3, h4")) {
         if (!n.hidden) any = true;
         n = n.nextElementSibling;
       }
       h.hidden = !any;
     }
+    for (const s of sections) s.hidden = s.classList.contains("explainer") ? words.length > 0 : !s.querySelector(".task:not([hidden])");
     document.querySelector(".ref-empty").hidden = shown > 0;
   };
   input.addEventListener("input", run);
@@ -131,13 +142,33 @@ function render(cmd, tool, os) {
 
 let runExplainer = () => {};
 
-function setupExplain() {
-  const data = $$("script#tool-data, script.tool-data");
-  if (!data.length) return;
-  for (const d of data) {
-    const t = JSON.parse(d.textContent);
-    tools[d.dataset.tool || document.querySelector(".tool-strip")?.dataset.tool] = t;
+// A tool page carries its own data. The page with every command loads one file with all of them.
+async function loadTools() {
+  const own = document.getElementById("tool-data");
+  if (own) return { [document.querySelector(".tool-strip").dataset.tool]: JSON.parse(own.textContent) };
+  const all = document.querySelector(".tool-all");
+  if (!all) return {};
+  try {
+    return await (await fetch(all.dataset.src)).json();
+  } catch (_) {
+    return {}; // The commands still show. Only the explanations are missing.
   }
+}
+
+// The tool whose command comes first in the line, or null.
+function toolIn(cmd) {
+  const list = Object.values(tools);
+  if (list.length === 1) return list[0];
+  for (const w of cmd.split(/[\s|;&]+/)) {
+    const hit = list.find((t) => t.name === w || (t.aliases || []).includes(w));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+async function setupExplain() {
+  tools = await loadTools();
+  if (!Object.keys(tools).length) return;
   $$(".ref-hint").forEach((n) => (n.hidden = false));
   $$(".task-cmd").forEach((cmd) => {
     const tool = tools[cmd.closest(".task").dataset.tool];
@@ -181,11 +212,12 @@ function setupExplain() {
 
   const input = document.getElementById("explain-input");
   const out = document.getElementById("explain-output");
-  const strip = document.querySelector(".tool-strip");
-  if (!input || !out || !strip) return;
+  if (!input || !out) return;
   document.querySelector(".explainer").hidden = false;
   runExplainer = () => {
-    out.replaceChildren(input.value.trim() ? render(input.value, tools[strip.dataset.tool], root.dataset.os) : "");
+    const cmd = input.value.trim();
+    const tool = cmd && toolIn(cmd);
+    out.replaceChildren(tool ? render(cmd, tool, root.dataset.os) : cmd ? "None of the tools on this page is in this line." : "");
   };
   input.addEventListener("input", runExplainer);
   runExplainer();

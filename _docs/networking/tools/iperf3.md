@@ -179,13 +179,13 @@ A Mac has this built in: `networkQuality` measures both at once, with a server o
 ## Practise
 
 <details class="check">
-<summary>In <a href="/networking/foundations/the-lab/">the lab</a>, measure between <code>laptop</code> and <code>web</code> in both directions. Then run <code>netlab.sh break slow-line</code> and repeat it. Is it slower in both directions?</summary>
+<summary>In <a href="/networking/foundations/the-lab/">the lab</a>, measure between <code>laptop</code> and <code>web</code> in both directions. Then run <code>netlab.sh break slow-line</code>, start <code>iperf3 -s</code> on <code>web</code> again (the lab is built anew), and repeat it. Is it slower in both directions?</summary>
 <p>No, and this is the clue. With <code>-R</code> you get about 3.8 Mbit/s instead of 47. The other direction still gets much more. Only the queue in front of the line to the office has been slowed down, so the download suffers.</p>
 </details>
 
 <details class="check">
 <summary>During the slow download, let ping run at the same time. What do you see?</summary>
-<p>The time climbs from 25 ms to several hundred. The packets wait in a long queue. To the user it feels as if the network were broken, although nothing is lost.</p>
+<p>The time climbs from 25 ms to several hundred, and goes on climbing. In the recording for this page it passed one second after ten seconds. The packets wait in a long queue. To the user it feels as if the network were broken, although nothing is lost.</p>
 </details>
 
 <details class="check">

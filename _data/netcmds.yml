@@ -1,0 +1,116 @@
+# Small helpers on /networking/tools/reference/: commands with one use each
+# that have no page of their own. Same fields as `tasks` in _data/nettools/,
+# plus `page`, the page that explains the subject.
+- group: "Addresses and settings"
+  items:
+    - want: "Get a new address from the DHCP server"
+      page: /networking/services/dhcp/
+      linux: "sudo networkctl renew eth0"
+      macos: "sudo ipconfig set en0 DHCP"
+      note: "On a desktop with NetworkManager: `nmcli device reapply eth0`. Over SSH, this can cut you off."
+    - want: "See what the DHCP server has sent"
+      page: /networking/services/dhcp/
+      linux: "networkctl status eth0"
+      macos: "ipconfig getpacket en0"
+      note: "Router, name servers, how long the address is yours."
+    - want: "Which name server is really used?"
+      page: /networking/services/dns-in-practice/
+      linux: "resolvectl status"
+      macos: "scutil --dns"
+    - want: "Forget all names that are remembered"
+      page: /networking/services/dns-in-practice/
+      linux: "resolvectl flush-caches"
+      macos: "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder"
+    - want: "Read a setting of the kernel"
+      page: /networking/machines/a-packet-in-the-kernel/
+      linux: "sysctl net.ipv4.ip_forward"
+      macos: "sysctl net.inet.ip.forwarding"
+      note: "`1` means that this machine passes packets on, like a router."
+- group: "Who uses the line?"
+  items:
+    - want: "Which program sends how much?"
+      linux: "sudo nethogs eth0"
+      macos: "nettop -P"
+    - want: "Which address do we send how much to?"
+      linux: "sudo iftop -n -i eth0"
+      macos: "nettop"
+    - want: "How fast is my line to the internet, and does it stay quick when it is full?"
+      page: /networking/transport/tcp-congestion/
+      linux: "none"
+      linux_note: "No standard command. Use iperf3 against a machine of your own."
+      macos: "networkQuality"
+      note: "It loads the line and reports how quickly it still reacts."
+    - want: "Has this machine sent TCP segments again?"
+      page: /networking/transport/tcp-reliability/
+      linux: "nstat -az TcpRetransSegs TcpOutSegs"
+      macos: "netstat -s -p tcp | grep -i retrans"
+- group: "Switches and wireless"
+  items:
+    - want: "Which switch and which port am I plugged into?"
+      page: /networking/diagnosis/map-a-network/
+      linux: "sudo lldpcli show neighbors"
+      macos: "sudo tcpdump -ni en0 -c 1 -v ether proto 0x88cc"
+      note: "Good switches introduce themselves every 30 seconds. The Mac command waits for that and prints it."
+    - want: "Which address is behind which port of a Linux bridge?"
+      page: /networking/link/switching/
+      linux: "bridge fdb show"
+      macos: "ifconfig bridge0"
+    - want: "How good is my Wi-Fi signal?"
+      page: /networking/link/wifi/
+      linux: "iw dev wlan0 link"
+      macos: "sudo wdutil info"
+      note: "The signal is a negative number in dBm. -50 is very good, -75 is poor."
+    - want: "Which wireless networks are there, and on which channels?"
+      page: /networking/link/wifi/
+      linux: "sudo iw dev wlan0 scan"
+      macos: "system_profiler SPAirPortDataType"
+- group: "Remote machines and files"
+  items:
+    - want: "Why does SSH not let me in?"
+      page: /networking/services/ssh/
+      linux: "ssh -v ann@files.harbor.example"
+      note: "Read it from the top. The last line before the stop names the step that failed."
+    - want: "Which host key does this server show?"
+      page: /networking/services/ssh/
+      linux: "ssh-keyscan -t ed25519 files.harbor.example | ssh-keygen -lf -"
+    - want: "Which folders does this NFS server offer?"
+      page: /networking/services/file-sharing/
+      linux: "showmount -e files.harbor.example"
+    - want: "Which folders does this Windows or Samba server offer?"
+      page: /networking/services/file-sharing/
+      linux: "smbclient -L //files.harbor.example -U ann"
+      macos: "smbutil view //ann@files.harbor.example"
+    - want: "Which old RPC services does this machine have?"
+      page: /networking/services/file-sharing/
+      linux: "rpcinfo -p files.harbor.example"
+- group: "Clock, devices, routers"
+  items:
+    - want: "Is my clock right?"
+      page: /networking/services/monitoring/
+      linux: "chronyc tracking"
+      macos: "sntp time.apple.com"
+      note: "A clock that is a day off breaks certificates and logins."
+    - want: "Ask a switch or a printer about itself"
+      page: /networking/services/monitoring/
+      linux: "snmpwalk -v2c -c public 192.168.20.5 system"
+    - want: "Which devices nearby announce themselves?"
+      page: /networking/services/dns/
+      linux: "avahi-browse -at"
+      macos: "dns-sd -B _services._dns-sd._udp"
+    - want: "Which conversations does this router remember?"
+      page: /networking/machines/firewalls/
+      linux: "sudo conntrack -L"
+      macos: "sudo pfctl -s state"
+    - want: "What has a router learned from its neighbours?"
+      page: /networking/ip/ospf/
+      linux: "sudo vtysh -c 'show ip route'"
+      macos: "none"
+      note: "For routers built with FRR. Other makers have nearly the same command."
+    - want: "Is the VPN connected?"
+      page: /networking/machines/tunnels-and-vpns/
+      linux: "sudo wg show"
+      note: "`latest handshake` should be less than three minutes ago."
+    - want: "What has the kernel said about the network card?"
+      page: /networking/link/cables-and-cards/
+      linux: "journalctl -k | grep -i eth0"
+      macos: "log show --last 10m --predicate 'process == \"configd\"'"
