@@ -70,7 +70,7 @@ That is the whole program, for a tree of any size. When you write this kind of f
 2. **Assume it keeps that promise for the two smaller trees.**
 3. Work out the answer from the node and those two answers. Then handle the empty tree.
 
-This is **recursion**, and trees are where it feels natural, since the function has the same shape as the data. How tall is the tree? `1 + the larger of the two heights`. How many nodes? `1 + left + right`. Is the number 6 in it? `it is me, or it is in the left, or it is in the right`.
+This is [recursion](/data-structures/foundations/recursion/), and trees are where it feels natural, since the function has the same shape as the data. How tall is the tree? `1 + the larger of the two heights`. How many nodes? `1 + left + right`. Is the number 6 in it? `it is me, or it is in the left, or it is in the right`.
 
 ### Step 4: Information travels up, and also down
 
@@ -166,6 +166,9 @@ A node takes a value and two arrows. In a tree with `n` nodes there are `2n` arr
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Folder:
     def __init__(self, size: int, left: Folder | None = None, right: Folder | None = None):
         self.size, self.left, self.right = size, left, right
@@ -387,6 +390,8 @@ func longestWalk(top *Folder) int {
 
 `best` lives outside the recursion. In Rust it is passed along as a `&mut`, and in Python and Go the inner function shares it.
 
+Python needs the line `nonlocal best` for that. An assignment inside a function normally makes a new variable that belongs to this function alone. `nonlocal` says "I mean the one outside". Leave it out, and the program stops with an `UnboundLocalError`.
+
 ### Build 5: To text and back
 
 <div class="code-tabs">
@@ -456,6 +461,8 @@ func read(words *[]string) *Folder {
 
 </div>
 </div>
+
+All the calls of `folder` must share one position in the text. In Python, `iter` puts a bookmark into the list of words. Each `next` takes the word at the bookmark and moves it on by one. When the left tree has been read, the bookmark stands exactly where the right tree begins.
 
 ### Check it
 
@@ -738,7 +745,6 @@ type Folder struct {
 	left, right *Folder
 }
 
-
 func total(f *Folder) int {
 	if f == nil {
 		return 0 // nothing at all has size 0
@@ -754,7 +760,6 @@ func height(f *Folder) int {
 	return 1 + max(height(f.left), height(f.right))
 }
 
-
 // paths lists every way from the top to a folder without subfolders.
 func paths(f *Folder, soFar string) []string {
 	if f == nil {
@@ -767,7 +772,6 @@ func paths(f *Folder, soFar string) []string {
 	here += "/" // what I tell my children
 	return append(paths(f.left, here), paths(f.right, here)...)
 }
-
 
 // longestWalk is the most folders on any walk that never visits one twice.
 func longestWalk(top *Folder) int {
@@ -784,7 +788,6 @@ func longestWalk(top *Folder) int {
 	reach(top)
 	return best
 }
-
 
 func write(f *Folder) string {
 	if f == nil {
@@ -804,7 +807,6 @@ func read(words *[]string) *Folder {
 	right := read(words)
 	return &Folder{size, left, right}
 }
-
 
 func main() {
 	four := &Folder{4, nil, &Folder{size: 6}}
@@ -883,7 +885,7 @@ def text(node: Node) -> str:
     left, right = text(node.left), text(node.right)
     if RANK.get(node.left.label, 3) < rank:
         left = f"({left})"
-    if RANK.get(node.right.label, 3) < rank + (node.label in "-/"):  # a - (b - c)
+    if RANK.get(node.right.label, 3) < rank + (node.label in "-/"):  # a - (b - c). True counts as 1
         right = f"({right})"
     return f"{left} {node.label} {right}"
 
@@ -1321,7 +1323,7 @@ Two changed files among 65,536 were found by comparing 63 seals. This is called 
 
 1. **Mirror.** Swap left and right everywhere.
 2. **Same tree.** Do two trees have the same shape and the same values?
-3. **A path with a given sum.** Is there a way from the root to a leaf that adds up to 14?
+3. **A path with a given sum.** Is there a way from the root to a leaf that adds up to 17? And to 11? *(In the tree of this page: yes, and no.)*
 4. **The best path sum.** Find the walk whose values add up to the most. Values may be negative.
 5. **View from the right.** List the nodes that you see when you stand on the right side of the tree.
 6. **Rebuild.** Given the values in the order "root, left, right" and also in the order "left, root, right", all different, rebuild the tree.
@@ -1330,7 +1332,7 @@ Two changed files among 65,536 were found by comparing 63 seals. This is called 
 <summary>Hints</summary>
 <p><strong>1.</strong> Mirror both children, then swap them.</p>
 <p><strong>2.</strong> Both empty: yes. One empty: no. Otherwise equal values, and same left, and same right.</p>
-<p><strong>3.</strong> Down goes what is still missing. A leaf checks whether its value is exactly that.</p>
+<p><strong>3.</strong> Down goes what is still missing. A leaf checks whether its value is exactly that. Do not ask at the empty tree whether nothing is missing any more: 2, 5 and 4 make 11, but the 4 is not a leaf.</p>
 <p><strong>4.</strong> As in Step 5, with sums in place of counts. A side with a negative sum is better left out, so use 0 for it.</p>
 <p><strong>5.</strong> Pass the depth down and visit the right side first. The first node you meet at each depth is the one you see.</p>
 <p><strong>6.</strong> The first value of the first order is the root. Find it in the second order: what is to its left there is the left tree, and that also tells you how many values belong to it in the first order. A hash map from value to position makes it <code>O(n)</code>.</p>

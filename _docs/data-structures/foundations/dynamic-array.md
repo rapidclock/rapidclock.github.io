@@ -39,6 +39,8 @@ address = 5000 + i × 8
 
 That is why reading `a[4_000_000]` costs the same as reading `a[0]`. Nobody walks past the first four million items. It is one multiplication and one addition, and then a direct trip. **The whole power of an array comes from its items being the same size and side by side**, and everything on this page is the price of keeping them that way.
 
+But a Python list happily holds a letter next to a long text. How can those be the same size? They are not in the boxes. **Each box of a Python list holds only the address of its value**, and all addresses have the same size. The value itself lies somewhere else. In Rust and Go, a list of numbers has the numbers right in the boxes.
+
 It also answers the puzzle above. To put something at the front while staying side by side, every existing item has to move over by one. With 200,000 items that is 200,000 moves for one insertion.
 
 ### Step 2: The block cannot grow where it is
@@ -151,7 +153,7 @@ One pop and one push now cost 2,048 copies, every time. This is called **thrashi
 | Swap remove | `O(1)` | One item moves. The order changes. |
 | Search by value | `O(n)` | Look at each. `O(log n)` if the array is sorted. |
 
-The space is one slot per item plus the empty slots, with no pointer or header per item. No other structure in this track stores data as tightly or walks through it as fast.
+The space is one slot per item plus the empty slots. In Rust and Go, that is all: the items lie in the slots themselves, with nothing between them, and only a [bitset](/data-structures/hashing/bitset/) packs tighter. In Python, a list of a million whole numbers is 8 MB of addresses and another 28 MB of number objects. In every language, no other structure in this track is as fast to walk through.
 
 ## Build it by hand
 
@@ -163,6 +165,9 @@ You will build a growing list out of blocks that cannot grow, count its copies, 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections.abc import Callable
+
+
 class DynamicArray:
     def __init__(self, grow: Callable[[int], int] = lambda cap: 2 * cap) -> None:
         self.block: list[object] = [None]  # stands for one fixed-size piece of memory
@@ -258,6 +263,9 @@ def get(self, i: int) -> object:
     if not 0 <= i < self.length:  # the block may be longer than the list
         raise IndexError(i)
     return self.block[i]
+
+def items(self) -> str:
+    return " ".join(str(x) for x in self.block[: self.length])
 ```
 
 </div>
@@ -274,6 +282,14 @@ fn push(&mut self, x: T) {
 
 fn get(&self, i: usize) -> Option<&T> {
     self.block[..self.length].get(i)?.as_ref() // the block may be longer than the list
+}
+
+fn items(a: &DynamicArray<char>) -> String {
+    let found: Vec<String> = (0..a.length)
+        .filter_map(|i| a.get(i))
+        .map(|c| c.to_string())
+        .collect();
+    found.join(" ")
 }
 ```
 
@@ -295,12 +311,16 @@ func (a *DynamicArray[T]) Get(i int) T {
 	}
 	return a.block[i]
 }
+
+func items(a *DynamicArray[string]) string {
+	return strings.Join(a.block[:a.length], " ")
+}
 ```
 
 </div>
 </div>
 
-`push` is an `if` and a write. Notice the check in `get`. With a length of 5 and a capacity of 8, slot 6 exists in memory and is not part of the list. Forgetting that difference is how programs read stale data.
+`push` is an `if` and a write. Notice the check in `get`. With a length of 5 and a capacity of 8, slot 6 exists in memory and is not part of the list. Forgetting that difference is how programs read stale data. `items` only writes the list out as a text, so that you can look at it.
 
 ### Build 3: Pop, and shrink with care
 
@@ -359,6 +379,8 @@ The popped slot is emptied on purpose. In a language with a garbage collector, a
 
 ```python
 def insert(self, at: int, x: object) -> None:
+    if not 0 <= at <= self.length:  # at == length is fine: that is the end
+        raise IndexError(at)
     self.push(x)  # make room at the end
     for i in range(self.length - 1, at, -1):  # from the back, or items overwrite each other
         self.block[i] = self.block[i - 1]
@@ -384,6 +406,7 @@ def swap_remove(self, at: int) -> object:
 
 ```rust
 fn insert(&mut self, at: usize, x: T) {
+    assert!(at <= self.length, "index {at} out of range"); // at == length is the end
     self.push(x); // make room at the end
     for i in (at + 1..self.length).rev() {
         self.block.swap(i, i - 1); // x travels from the back to its place
@@ -409,6 +432,9 @@ fn swap_remove(&mut self, at: usize) -> Option<T> {
 
 ```go
 func (a *DynamicArray[T]) Insert(at int, x T) {
+	if at < 0 || at > a.length { // at == length is fine: that is the end
+		panic(fmt.Sprintf("index %d out of range", at))
+	}
 	a.Push(x)                            // make room at the end
 	for i := a.length - 1; i > at; i-- { // from the back, or items overwrite each other
 		a.block[i] = a.block[i-1]
@@ -696,6 +722,8 @@ class DynamicArray:
         return x
 
     def insert(self, at: int, x: object) -> None:
+        if not 0 <= at <= self.length:  # at == length is fine: that is the end
+            raise IndexError(at)
         self.push(x)  # make room at the end
         for i in range(self.length - 1, at, -1):  # from the back, or items overwrite each other
             self.block[i] = self.block[i - 1]
@@ -807,6 +835,7 @@ impl<T> DynamicArray<T> {
     }
 
     fn insert(&mut self, at: usize, x: T) {
+        assert!(at <= self.length, "index {at} out of range"); // at == length is the end
         self.push(x); // make room at the end
         for i in (at + 1..self.length).rev() {
             self.block.swap(i, i - 1); // x travels from the back to its place
@@ -951,6 +980,9 @@ func (a *DynamicArray[T]) Pop(shrinkAt int) T {
 
 
 func (a *DynamicArray[T]) Insert(at int, x T) {
+	if at < 0 || at > a.length { // at == length is fine: that is the end
+		panic(fmt.Sprintf("index %d out of range", at))
+	}
 	a.Push(x)                            // make room at the end
 	for i := a.length - 1; i > at; i-- { // from the back, or items overwrite each other
 		a.block[i] = a.block[i-1]
@@ -1115,9 +1147,9 @@ func main() {
 
 Two things to take away.
 
-**Reserve when you know the size.** `Vec::with_capacity(n)` and `make([]T, 0, n)` skip all the copying. In Python, build the list with a comprehension, or `[0] * n` if you will fill it by index.
+**Reserve when you know the size.** `Vec::with_capacity(n)` and `make([]T, 0, n)` skip all the copying. In Python, `[0] * n` gives you a list of the right size in one go, and you fill it by index.
 
-**Know whether a slice is a copy or a view.** Python copies. Rust gives you a view and refuses to let the original grow while the view is alive. Go gives you a view and lets you do anything, which is how the last line above destroyed `a[3]`: `row` had a length of 2 and spare capacity behind it, so `append` wrote into the block that `a` was still using. When you hand part of a slice to someone who may append, use `slices.Clone`, or write `a[1:3:3]`, which limits the capacity so that the first append must move.
+**Know whether a slice is a copy or a view.** Python copies. Rust gives you a view and refuses to let the original grow while the view is alive. Go gives you a view and lets you do anything, which is how the last line of the Go program destroyed `a[3]`: `row` had a length of 2 and spare capacity behind it, so `append` wrote into the block that `a` was still using. When you hand part of a slice to someone who may append, use `slices.Clone`, or write `a[1:3:3]`, which limits the capacity so that the first append must move.
 
 ## Put it to work
 
@@ -1396,7 +1428,7 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 
 <details class="check">
 <summary>Would growing by a factor of 10 be faster than doubling?</summary>
-<p>It copies less: about 0.1 copies per item instead of 1. But right after a move, 90% of the block is empty. For big lists, running out of memory is a worse problem than the copying.</p>
+<p>It copies less: between 0.1 and 1.1 copies per item, where doubling makes between 1 and 2. But right after a move, 90% of the block is empty. For big lists, running out of memory is a worse problem than the copying.</p>
 </details>
 
 <details class="check">
@@ -1406,7 +1438,7 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 
 <details class="check">
 <summary>You must remove 5,000 particular items from a list of 100,000, and the order matters. How?</summary>
-<p>One pass with a read and a write position, as in <code>drop_zeros</code>: 100,000 steps. Calling remove 5,000 times would shift about 50,000 items each time, 250 million steps.</p>
+<p>Put the 5,000 into a <a href="/data-structures/hashing/hash-table/">set</a> first, so that "must this one go?" is a single lookup. Then make one pass with a read and a write position, as in <code>drop_zeros</code>: 100,000 steps. Calling remove 5,000 times would shift about 50,000 items each time, 250 million steps. And without the set, every one of the 100,000 steps would search through a list of 5,000, which is worse still.</p>
 </details>
 
 ## Practice

@@ -34,7 +34,18 @@ Do the same with memory. Store each value together with the address of the one a
 | 5120 | 3 | 4096 |
 | 7200 | 5 | none |
 
-Read from the 3: it says "next is 4096", which holds the 8, which says "next is 7200", which holds the 5, which says "none". The order lives in the arrows and nowhere else. From here on we draw it like this, and forget the addresses:
+Read from the 3: it says "next is 4096", which holds the 8, which says "next is 7200", which holds the 5, which says "none". The order lives in the arrows and nowhere else.
+
+In Rust and Go you can see from the type that something is an address. In Python you cannot, and it matters all the more: **a Python variable never contains a node. It contains the address of one.**
+
+```python
+a = Node(3)
+b = a           # copies the address, not the node
+b.value = 4
+print(a.value)  # 4, because there is only one node
+```
+
+So when the code below says `self.next = next`, nothing is copied but an address. From here on we draw a list like this, and forget the numbers:
 
 ```text
 head → [3] → [8] → [5] → none
@@ -165,6 +176,9 @@ Each node spends memory on its arrow, plus whatever the language adds to every s
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("value", "next")
 
@@ -214,9 +228,79 @@ type LinkedList struct {
 </div>
 </div>
 
+(In Python, the import on the first line lets the class `Node` mention itself in a type hint. You will see it on many pages.)
+
 The three languages already disagree about something interesting: **who owns a node?** In Python and Go, nodes are kept alive by whoever points at them, and the garbage collector removes the ones nobody can reach. In Rust, each node *owns* the next one, like nested boxes. One owner each means no garbage collector is needed, and also that a second arrow to the last node is not allowed. So the Rust version has no tail.
 
-### Build 2: Push front and pop front
+### Build 2: Walk through it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def values(self) -> list[int]:
+    out, node = [], self.head
+    while node is not None:
+        out.append(node.value)
+        node = node.next
+    return out
+
+def find(self, value: int) -> Node | None:
+    node = self.head
+    while node is not None and node.value != value:
+        node = node.next
+    return node
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+fn values(&self) -> Vec<i32> {
+    std::iter::successors(self.head.as_deref(), |node| node.next.as_deref())
+        .map(|node| node.value)
+        .collect()
+}
+
+fn find(&mut self, value: i32) -> Option<&mut Node> {
+    let mut node = self.head.as_deref_mut();
+    while let Some(n) = node {
+        if n.value == value {
+            return Some(n);
+        }
+        node = n.next.as_deref_mut();
+    }
+    None
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+func (l *LinkedList) Values() []int {
+	var out []int
+	for node := l.head; node != nil; node = node.next {
+		out = append(out, node.value)
+	}
+	return out
+}
+
+func (l *LinkedList) Find(value int) *Node {
+	node := l.head
+	for node != nil && node.value != value {
+		node = node.next
+	}
+	return node
+}
+```
+
+</div>
+</div>
+
+Learn this loop by heart: **start at the head, and while there is a node, do something and take its arrow.** Nearly everything below is this loop with a line more or less. `values` collects what it passes, so that we can print a list. `find` stops early and hands you the node itself, not its value, because a node is what you need for changing arrows.
+
+### Build 3: Push front and pop front
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -282,7 +366,7 @@ func (l *LinkedList) PopFront() (value int, ok bool) {
 
 In Python the right-hand side, `Node(value, self.head)`, is worked out before `self.head` is changed, so the safe order of Step 3 comes for free on one line.
 
-### Build 3: Push back
+### Build 4: Push back
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -328,7 +412,51 @@ func (l *LinkedList) PushBack(value int) {
 </div>
 </div>
 
-### Build 4: Delete a value
+### Build 5: Insert where you are
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def insert_after(self, node: Node, value: int) -> Node:
+    """Put a value behind a node that you hold, and return the new node."""
+    node.next = Node(value, node.next)  # aim the newcomer first, then the 3
+    if node is self.tail:
+        self.tail = node.next
+    return node.next
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// Put a value behind a node that you hold, and return the new node.
+fn insert_after(&mut self, value: i32) -> &mut Node {
+    let rest = self.next.take(); // aim the newcomer first, then the 3
+    self.next.insert(Box::new(Node { value, next: rest }))
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// InsertAfter puts a value behind a node that you hold, and returns the new node.
+func (l *LinkedList) InsertAfter(node *Node, value int) *Node {
+	node.next = &Node{value, node.next} // aim the newcomer first, then the 3
+	if node == l.tail {
+		l.tail = node.next
+	}
+	return node.next
+}
+```
+
+</div>
+</div>
+
+This is the cursor from the beginning of the page. You hold a node, and the new value goes behind it. Two arrows change, no loop is in sight, and it does not matter how long the list is. The function returns the new node, so the cursor can move on to it and the next value goes behind that one.
+
+### Build 6: Delete a value
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -401,7 +529,7 @@ func (l *LinkedList) Delete(value int) bool {
 
 Compare the languages here. Python and Go carry `before` and need an `if` for the head. Rust carries `link`, the arrow itself, and has a single line for both cases. That is Step 5 in code.
 
-### Build 5: Reverse
+### Build 7: Reverse
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -453,7 +581,7 @@ func (l *LinkedList) Reverse() {
 </div>
 </div>
 
-### Build 6: Find the middle
+### Build 8: Find the middle
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -515,8 +643,10 @@ print("middle:    ", xs.middle())
 print("delete 8:  ", xs.delete(8), xs.values())
 print("delete 1:  ", xs.delete(1), xs.values())
 print("delete 9:  ", xs.delete(9), xs.values())
+cursor = xs.find(3)  # one walk to get there
 for v in [4, 6]:
-    xs.push_back(v)
+    cursor = xs.insert_after(cursor, v)  # and then nothing moves
+print("typed 4, 6:", xs.values())
 xs.reverse()
 print("reversed:  ", xs.values())
 xs.push_back(7)
@@ -538,9 +668,11 @@ println!("middle:     {}", xs.middle().unwrap());
 println!("delete 8:   {} {:?}", yes(xs.delete(8)), xs.values());
 println!("delete 1:   {} {:?}", yes(xs.delete(1)), xs.values());
 println!("delete 9:   {} {:?}", yes(xs.delete(9)), xs.values());
+let mut cursor = xs.find(3).unwrap(); // one walk to get there
 for v in [4, 6] {
-    xs.push_back(v);
+    cursor = cursor.insert_after(v); // and then nothing moves
 }
+println!("typed 4, 6: {:?}", xs.values());
 xs.reverse();
 println!("reversed:   {:?}", xs.values());
 xs.push_back(7);
@@ -562,9 +694,11 @@ fmt.Println("middle:    ", xs.Middle())
 fmt.Println("delete 8:  ", yes(xs.Delete(8)), xs.Values())
 fmt.Println("delete 1:  ", yes(xs.Delete(1)), xs.Values())
 fmt.Println("delete 9:  ", yes(xs.Delete(9)), xs.Values())
+cursor := xs.Find(3) // one walk to get there
 for _, v := range []int{4, 6} {
-	xs.PushBack(v)
+	cursor = xs.InsertAfter(cursor, v) // and then nothing moves
 }
+fmt.Println("typed 4, 6:", xs.Values())
 xs.Reverse()
 fmt.Println("reversed:  ", xs.Values())
 xs.PushBack(7)
@@ -582,9 +716,10 @@ middle:     8
 delete 8:   True [1, 3, 5]
 delete 1:   True [3, 5]
 delete 9:   False [3, 5]
-reversed:   [6, 4, 5, 3]
-push_back:  [6, 4, 5, 3, 7]
-pop_front:  6 [4, 5, 3, 7]
+typed 4, 6: [3, 4, 6, 5]
+reversed:   [5, 6, 4, 3]
+push_back:  [5, 6, 4, 3, 7]
+pop_front:  5 [6, 4, 3, 7]
 ```
 
 Look at the second-to-last line. A `push_back` right after a `reverse` lands at the correct end only if `reverse` fixed the tail.
@@ -594,8 +729,8 @@ Look at the second-to-last line. A `push_back` right after a `reverse` lands at 
 **Break 1: forget the tail in `reverse`.** Delete the line that sets it.
 
 ```text
-reversed:   [6, 4, 5, 3]
-push_back:  [6, 7]
+reversed:   [5, 6, 4, 3]
+push_back:  [5, 7]
 ```
 
 The reversed list itself looks perfect. The damage shows only at the next `push_back`, which hangs the 7 on the old last node, now the *first*, and cuts off everything after it. Bugs like this one get blamed on the wrong function.
@@ -609,7 +744,7 @@ push_back:  [3, 7]
 
 After one round, `rest` is what has been done and not what is left, so the walk stops at once. Everything after the first node is unreachable.
 
-**Break 3: forget the tail in `delete`.** Remove the last `if`. In the example it changes nothing, since no deleted value was ever last. Now delete the 5 instead of the 8 and push a 4: it is attached to a node that is no longer in the list, and it vanishes. **A test that never touches the ends of a list has not tested it.**
+**Break 3: forget the tail in `delete`.** Remove the last `if`. In the example it changes nothing, since no deleted value was ever last. Now delete the 5 instead of the 8, and push a 4 to the back right after that: it is attached to a node that is no longer in the list, and it vanishes. **A test that never touches the ends of a list has not tested it.**
 
 ## Implementation
 
@@ -655,6 +790,13 @@ class LinkedList:
             self.tail.next = node
         self.tail = node
 
+    def insert_after(self, node: Node, value: int) -> Node:
+        """Put a value behind a node that you hold, and return the new node."""
+        node.next = Node(value, node.next)  # aim the newcomer first, then the 3
+        if node is self.tail:
+            self.tail = node.next
+        return node.next
+
     def delete(self, value: int) -> bool:
         """Remove the first node holding `value`."""
         before, node = None, self.head
@@ -693,6 +835,12 @@ class LinkedList:
             node = node.next
         return out
 
+    def find(self, value: int) -> Node | None:
+        node = self.head
+        while node is not None and node.value != value:
+            node = node.next
+        return node
+
 
 if __name__ == "__main__":
     xs = LinkedList()
@@ -704,8 +852,10 @@ if __name__ == "__main__":
     print("delete 8:  ", xs.delete(8), xs.values())
     print("delete 1:  ", xs.delete(1), xs.values())
     print("delete 9:  ", xs.delete(9), xs.values())
+    cursor = xs.find(3)  # one walk to get there
     for v in [4, 6]:
-        xs.push_back(v)
+        cursor = xs.insert_after(cursor, v)  # and then nothing moves
+    print("typed 4, 6:", xs.values())
     xs.reverse()
     print("reversed:  ", xs.values())
     xs.push_back(7)
@@ -723,6 +873,14 @@ struct Node {
 }
 
 type Link = Option<Box<Node>>; // an arrow: to a node, or to nothing
+
+impl Node {
+    /// Put a value behind a node that you hold, and return the new node.
+    fn insert_after(&mut self, value: i32) -> &mut Node {
+        let rest = self.next.take(); // aim the newcomer first, then the 3
+        self.next.insert(Box::new(Node { value, next: rest }))
+    }
+}
 
 #[derive(Default)]
 struct LinkedList {
@@ -789,6 +947,17 @@ impl LinkedList {
             .map(|node| node.value)
             .collect()
     }
+
+    fn find(&mut self, value: i32) -> Option<&mut Node> {
+        let mut node = self.head.as_deref_mut();
+        while let Some(n) = node {
+            if n.value == value {
+                return Some(n);
+            }
+            node = n.next.as_deref_mut();
+        }
+        None
+    }
 }
 
 // Freeing a node frees the next one from inside that call, and so on: a list
@@ -810,9 +979,11 @@ fn main() {
     println!("delete 8:   {} {:?}", yes(xs.delete(8)), xs.values());
     println!("delete 1:   {} {:?}", yes(xs.delete(1)), xs.values());
     println!("delete 9:   {} {:?}", yes(xs.delete(9)), xs.values());
+    let mut cursor = xs.find(3).unwrap(); // one walk to get there
     for v in [4, 6] {
-        xs.push_back(v);
+        cursor = cursor.insert_after(v); // and then nothing moves
     }
+    println!("typed 4, 6: {:?}", xs.values());
     xs.reverse();
     println!("reversed:   {:?}", xs.values());
     xs.push_back(7);
@@ -843,7 +1014,6 @@ type LinkedList struct {
 	tail *Node // so that adding at the end needs no walk
 }
 
-
 func (l *LinkedList) PushFront(value int) {
 	l.head = &Node{value, l.head} // aim at the old first node, THEN become first
 	if l.tail == nil {
@@ -863,7 +1033,6 @@ func (l *LinkedList) PopFront() (value int, ok bool) {
 	return node.value, true
 }
 
-
 func (l *LinkedList) PushBack(value int) {
 	node := &Node{value: value}
 	if l.tail == nil {
@@ -874,6 +1043,14 @@ func (l *LinkedList) PushBack(value int) {
 	l.tail = node
 }
 
+// InsertAfter puts a value behind a node that you hold, and returns the new node.
+func (l *LinkedList) InsertAfter(node *Node, value int) *Node {
+	node.next = &Node{value, node.next} // aim the newcomer first, then the 3
+	if node == l.tail {
+		l.tail = node.next
+	}
+	return node.next
+}
 
 // Delete removes the first node holding value.
 func (l *LinkedList) Delete(value int) bool {
@@ -896,7 +1073,6 @@ func (l *LinkedList) Delete(value int) bool {
 	return true
 }
 
-
 func (l *LinkedList) Reverse() {
 	var done *Node
 	node := l.head
@@ -909,7 +1085,6 @@ func (l *LinkedList) Reverse() {
 	l.head = done
 }
 
-
 func (l *LinkedList) Middle() int {
 	slow, fast := l.head, l.head
 	for fast != nil && fast.next != nil {
@@ -919,13 +1094,20 @@ func (l *LinkedList) Middle() int {
 	return slow.value // panics on an empty list
 }
 
-
 func (l *LinkedList) Values() []int {
 	var out []int
 	for node := l.head; node != nil; node = node.next {
 		out = append(out, node.value)
 	}
 	return out
+}
+
+func (l *LinkedList) Find(value int) *Node {
+	node := l.head
+	for node != nil && node.value != value {
+		node = node.next
+	}
+	return node
 }
 
 func yes(b bool) string {
@@ -946,9 +1128,11 @@ func main() {
 	fmt.Println("delete 8:  ", yes(xs.Delete(8)), xs.Values())
 	fmt.Println("delete 1:  ", yes(xs.Delete(1)), xs.Values())
 	fmt.Println("delete 9:  ", yes(xs.Delete(9)), xs.Values())
+	cursor := xs.Find(3) // one walk to get there
 	for _, v := range []int{4, 6} {
-		xs.PushBack(v)
+		cursor = xs.InsertAfter(cursor, v) // and then nothing moves
 	}
+	fmt.Println("typed 4, 6:", xs.Values())
 	xs.Reverse()
 	fmt.Println("reversed:  ", xs.Values())
 	xs.PushBack(7)
@@ -1463,7 +1647,7 @@ This only works in one direction. Many arrows can point *at* a node, but each no
 <p><strong>1.</strong> Two walkers at the same speed, one starting three steps ahead. When the first falls off the end, the second is in place.</p>
 <p><strong>2.</strong> Equal values are neighbours. While the next node has the same value, go round it. Only move on when it differs.</p>
 <p><strong>3.</strong> Find the middle, reverse the second half, and walk both halves together. Reverse it back afterwards if the list is not yours.</p>
-<p><strong>4.</strong> After they meet, put one walker back at the head and move both one step at a time. They meet again at the start of the loop. To see why, write down how far each has walked: the fast one has gone exactly twice as far, and the difference is a whole number of loops.</p>
+<p><strong>4.</strong> After they meet, put one walker back at the head and move both one step at a time. They meet again at the start of the loop. To see why, write down how far each has walked. The fast one has gone twice as far as the slow one, and the difference is a whole number of rounds. So <strong>the slow one itself has walked a whole number of rounds</strong>, counted from the head. Now let another walker start at the head while the slow one goes on. The slow one is always a whole number of rounds ahead, which means in the same place as soon as both are in the loop. The first such place is where the loop starts.</p>
 <p><strong>5.</strong> Measure both lengths, move ahead in the longer list by the difference, then walk together until the two nodes are the same node (not just equal values).</p>
 <p><strong>6.</strong> Put a dummy in front. For each group, check that <code>k</code> nodes remain, reverse them with the loop you have, and reconnect both ends of the group before moving on.</p>
 </details>

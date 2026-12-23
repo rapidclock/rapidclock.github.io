@@ -83,7 +83,7 @@ The last one deserves a second look. Moving any item to the front, from anywhere
 
 To remove a song in `O(1)`, somebody has to be *holding its node*. So `push_back` returns the node it made, and the caller keeps it: in the button that draws the ×, or in a hash map from song id to node. Such a kept reference is called a **handle**.
 
-This is the part people forget. A doubly linked list on its own cannot find anything quickly. It nearly always comes with a **partner that finds the node**, usually a hash map, while the list keeps the order.
+This is the part people forget. A doubly linked list on its own cannot find anything quickly. It nearly always comes with a **partner that finds the node**, usually a [hash map](/data-structures/hashing/hash-table/), while the list keeps the order. In Python, that partner is an ordinary `dict`: the key is the name of the song, and the value is its node.
 
 Handles bring one danger. After a song is removed, someone may still hold its node and remove it again. The node's old arrows still point at its old neighbours, which may have changed since, and the second removal quietly damages the list. A cheap defence is to point a removed node at itself. Then unlinking it again only joins it to itself.
 
@@ -132,6 +132,9 @@ Every item pays for two arrows. That is 16 bytes on a 64-bit machine, on top of 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("value", "prev", "next")
 
@@ -360,6 +363,9 @@ def backward(self) -> str:
         out.append(node.value)
         node = node.prev
     return " ".join(out)
+
+def show(self, label: str) -> None:
+    print(f"{label:<14} {self.forward():<10} back: {self.backward()}")
 ```
 
 </div>
@@ -383,6 +389,14 @@ fn forward(&self) -> String {
 fn backward(&self) -> String {
     self.walk(|node| node.prev)
 }
+
+fn show(&self, label: &str) {
+    println!(
+        "{label:<14} {:<10} back: {}",
+        self.forward(),
+        self.backward()
+    );
+}
 ```
 
 </div>
@@ -404,12 +418,16 @@ func (p *Playlist) Backward() string {
 	}
 	return strings.Join(out, " ")
 }
+
+func (p *Playlist) Show(label string) {
+	fmt.Printf("%-14s %-10s back: %s\n", label, p.Forward(), p.Backward())
+}
 ```
 
 </div>
 </div>
 
-Stop when you arrive back at the ring. Walking backward is more than a feature here. It is the best **test** you have: if the forward and backward readings disagree, some arrow is wrong.
+Stop when you arrive back at the ring. `show` prints both readings side by side, because walking backward is the best **test** you have: if the forward and backward readings disagree, some arrow is wrong.
 
 ### Check it
 
@@ -512,7 +530,7 @@ remove B again C A C A C  back: X A C A C
 push front D   D C A C A  back: X A C D
 ```
 
-Removing B a second time brings back its old idea of the world, in which A and C are neighbours. C has moved to the front since, so now A leads back to C and C to A, and a walk goes round between the two for ever. X cannot be reached at all.
+Removing B a second time brings back its old idea of the world, in which A and C are neighbours. C has moved to the front since, so now A leads back to C and C to A, and a walk goes round between the two for ever. Forwards, X cannot be reached any more. Backwards, it is still there. Two readings that disagree always mean a broken arrow.
 
 ## Implementation
 
@@ -738,7 +756,6 @@ type Playlist struct {
 
 func NewPlaylist() *Playlist { return &Playlist{ring: newNode("")} }
 
-
 // LinkAfter puts node between spot and whatever follows it.
 func (p *Playlist) LinkAfter(spot, node *Node) {
 	node.prev, node.next = spot, spot.next // the newcomer's own arrows first
@@ -751,7 +768,6 @@ func (p *Playlist) Unlink(node *Node) {
 	node.next.prev = node.prev
 	node.prev, node.next = node, node // so a second unlink does no harm
 }
-
 
 func (p *Playlist) PushFront(value string) *Node {
 	node := newNode(value)
@@ -770,7 +786,6 @@ func (p *Playlist) MoveToFront(node *Node) {
 	p.LinkAfter(p.ring, node)
 }
 
-
 func (p *Playlist) Forward() string {
 	var out []string
 	for node := p.ring.next; node != p.ring; node = node.next {
@@ -786,7 +801,6 @@ func (p *Playlist) Backward() string {
 	}
 	return strings.Join(out, " ")
 }
-
 
 func (p *Playlist) Show(label string) {
 	fmt.Printf("%-14s %-10s back: %s\n", label, p.Forward(), p.Backward())
@@ -826,7 +840,7 @@ The Rust version never reuses the slot of a removed node. A real one keeps the e
 
 Rust's list is missing the one thing that makes a linked list worth having. The *cursors* that would allow it exist, and are still marked unstable in Rust 1.97. In practice, people use an arena as above, or a crate built that way.
 
-An ordinary Python `dict` also remembers insertion order, and yet it is not a linked list, and it has no cheap way to move a key to the front.
+An ordinary Python `dict` also remembers the order of insertion, and yet it is not a linked list. It has no cheap way to move a key to the front. And taking out the oldest entry again and again is slow, because the holes at the front stay: with 50,000 entries it took 4 µs a time, where an `OrderedDict` needed 0.2.
 
 ## Put it to work
 
@@ -856,7 +870,7 @@ class IdleTimeout:
     def close_idle(self, now: int) -> list[str]:
         closed = []
         while self.last:
-            client, seen = next(iter(self.last.items()))
+            client, seen = next(iter(self.last.items()))  # the first entry, without a loop
             if now - seen < self.limit:
                 break  # everyone behind was active even more recently
             del self.last[client]
@@ -1223,7 +1237,7 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 1. **Swap neighbours.** Swap a node with the one after it, using only `unlink` and `link_after`.
 2. **Remove while walking.** Delete every song by one artist in a single pass.
 3. **Browser history.** Support `visit(page)`, `back()` and `forward()`. Visiting a page after going back discards the pages ahead.
-4. **Free list.** Extend the Rust version so that the slots of removed nodes are used again.
+4. **Free list.** Write the ring as in Step 5, with three lists `value`, `prev` and `next`, in which arrows are plain numbers. Then use the slots of removed nodes again.
 5. **Two lists at once.** A song belongs to the "up next" list and to a "recently added" list. Removing it must take it out of both in `O(1)`.
 6. **Least *frequently* used.** Design a structure that can always throw out the item used the fewest times, with every operation `O(1)`.
 
@@ -1232,7 +1246,7 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 <p><strong>1.</strong> Unlink the node, then link it after the one that used to follow it. Save that one first.</p>
 <p><strong>2.</strong> Keep two variables, the current node and the saved next.</p>
 <p><strong>3.</strong> A list and a "current" node. Visiting cuts the list after the current node by joining it to the ring. An array and an index also work: which is simpler?</p>
-<p><strong>4.</strong> Keep a <code>Vec</code> of free positions. <code>node()</code> pops from it when it is not empty.</p>
+<p><strong>4.</strong> The ring is number 0. Everything else stays as it is, only that <code>node.next</code> becomes <code>next[node]</code>. For the slots, keep a fourth list of free positions: removing a node adds its number, and a new node takes a number from there before it asks for a new slot. The complete Rust program above is built like this, without the fourth list.</p>
 <p><strong>5.</strong> Two pairs of arrows in one node. This is what an intrusive list gives you.</p>
-<p><strong>6.</strong> A list of lists: one inner list per use count, kept in order of count. Using an item moves it from its list to the next one along, creating that list if it is missing. The victim is the oldest in the first list.</p>
+<p><strong>6.</strong> A list of lists: one inner list per use count, kept in order of count. Using an item moves it from its list to the next one along, creating that list if it is missing. <strong>A list that has become empty must be taken out</strong>, or one day the first list has nobody to throw out. The victim is the oldest in the first list.</p>
 </details>

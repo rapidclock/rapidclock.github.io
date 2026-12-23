@@ -174,6 +174,9 @@ Memory: two arrows and a small number for each key. The lean alone would fit in 
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("key", "left", "right", "height")
 
@@ -245,6 +248,9 @@ A function for the height of an empty tree saves a special case everywhere else.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+rotations = 0
+
+
 def rotate_right(node: Node) -> Node:
     """The left child moves up. Returns the new top."""
     global rotations
@@ -270,6 +276,10 @@ def rotate_left(node: Node) -> Node:
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+static ROTATIONS: AtomicUsize = AtomicUsize::new(0);
+
 /// The left child moves up. Returns the new top.
 fn rotate_right(mut node: Box<Node>) -> Box<Node> {
     ROTATIONS.fetch_add(1, Relaxed);
@@ -296,6 +306,8 @@ fn rotate_left(mut node: Box<Node>) -> Box<Node> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+var rotations int
+
 // rotateRight: the left child moves up. Returns the new top.
 func rotateRight(n *Node) *Node {
 	rotations++
@@ -547,6 +559,9 @@ Again the plain version, with `balance` on the way back up. If the key had two c
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import math
+
+
 def check(node: Node | None, low: float = -math.inf, high: float = math.inf) -> int:
     """The true height. Complains if any of the rules is broken."""
     if node is None:
@@ -556,6 +571,13 @@ def check(node: Node | None, low: float = -math.inf, high: float = math.inf) -> 
     assert abs(left - right) <= 1, f"{node.key} is out of balance"
     assert node.height == 1 + max(left, right), f"{node.key} has an old height"
     return node.height
+
+def show(node: Node | None) -> str:
+    if node is None:
+        return "-"
+    if node.left is None and node.right is None:
+        return str(node.key)
+    return f"{node.key}({show(node.left)} {show(node.right)})"
 ```
 
 </div>
@@ -582,6 +604,14 @@ fn check(tree: &Tree, low: i64, high: i64) -> i32 {
     );
     node.height
 }
+
+fn show(tree: &Tree) -> String {
+    match tree {
+        None => "-".to_string(),
+        Some(node) if node.height == 1 => node.key.to_string(),
+        Some(node) => format!("{}({} {})", node.key, show(&node.left), show(&node.right)),
+    }
+}
 ```
 
 </div>
@@ -605,12 +635,23 @@ func check(n *Node, low, high int) int {
 	}
 	return n.height
 }
+
+func show(n *Node) string {
+	switch {
+	case n == nil:
+		return "-"
+	case n.height == 1:
+		return fmt.Sprint(n.key)
+	default:
+		return fmt.Sprintf("%d(%s %s)", n.key, show(n.left), show(n.right))
+	}
+}
 ```
 
 </div>
 </div>
 
-It checks three things: the order, the lean, and whether the stored heights are true. A tree with wrong heights looks fine for a while, and then makes wrong decisions.
+It checks three things: the order, the lean, and whether the stored heights are true. In Python, `assert` stops the program with the message behind the comma if the condition is not true. `show` writes a tree as text: the key, and then its two sides in brackets. A tree with wrong heights looks fine for a while, and then makes wrong decisions.
 
 ### Check it
 
@@ -745,7 +786,7 @@ AssertionError: 2 has an old height
 
 The tree has the right shape, and the number stored in it is wrong. Without the checker, you would find out much later, when a node far away is not repaired although it should be.
 
-**Break 3: use `<=` for the zigzag.** Then remove a key so that both grandchildren are equally tall.
+**Break 3: use `<=` for the zigzag.** Then insert 10, 5, 30, 3, 20, 40, 15, 50 in this order, and delete the 3. Now both grandchildren are equally tall.
 
 ```text
 before:   10(5(3 -) 30(20(15 -) 40(- 50)))
@@ -1074,7 +1115,6 @@ func height(n *Node) int {
 
 func (n *Node) update() { n.height = 1 + max(height(n.left), height(n.right)) }
 
-
 // rotateRight: the left child moves up. Returns the new top.
 func rotateRight(n *Node) *Node {
 	rotations++
@@ -1094,7 +1134,6 @@ func rotateLeft(n *Node) *Node {
 	return top
 }
 
-
 // balance repairs one node whose two trees are fine. Returns the new top.
 func balance(n *Node) *Node {
 	n.update()
@@ -1113,7 +1152,6 @@ func balance(n *Node) *Node {
 	return n
 }
 
-
 func insert(n *Node, key int) *Node {
 	switch {
 	case n == nil:
@@ -1125,7 +1163,6 @@ func insert(n *Node, key int) *Node {
 	}
 	return balance(n) // on the way back up
 }
-
 
 func remove(n *Node, key int) *Node {
 	switch {
@@ -1150,7 +1187,6 @@ func remove(n *Node, key int) *Node {
 	return balance(n)
 }
 
-
 // check returns the true height. It panics if any of the rules is broken.
 func check(n *Node, low, high int) int {
 	if n == nil {
@@ -1168,7 +1204,6 @@ func check(n *Node, low, high int) int {
 	}
 	return n.height
 }
-
 
 func show(n *Node) string {
 	switch {
@@ -1895,7 +1930,7 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 ### Good fit
 
 - You need an ordered structure with an extra fact in each node, and have to write it yourself.
-- There are many more searches than changes.
+- Even the worst search must be short. An AVL tree is at most 1.44 times as tall as the best possible tree.
 - Input may arrive sorted, and every operation must be quick, not only the average one.
 
 </div>
@@ -1922,7 +1957,7 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 | Situation | Better choice | Why |
 | --- | --- | --- |
 | A general ordered map | The library's own | Tested, and fast. |
-| Many changes, few searches | [Red-black tree](/data-structures/trees/red-black-tree/) | Less strict, so fewer repairs. |
+| Mostly insertions, and hardly a search | [Red-black tree](/data-structures/trees/red-black-tree/) | Fewer rotations per insertion. The next page measures it, and the difference is small. |
 | Large data, or data on disk | [B-tree](/data-structures/storage/b-tree/) | Many keys in each node, so far fewer steps. |
 | Many threads at once | [Skip list](/data-structures/lists/skip-lists/) | No rotations, so changes stay in one place. |
 | Balance without the bookkeeping | [Skip list](/data-structures/lists/skip-lists/) | Uses chance in place of rules. |
@@ -1959,16 +1994,16 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 1. **Is it an AVL tree?** Given a plain binary tree without stored heights, decide it in one walk.
 2. **From a sorted array.** Build an AVL tree from sorted keys in `O(n)`, without any rotation.
 3. **The thinnest tree.** Write a function that builds an AVL tree of height `h` with as few keys as possible.
-4. **How many are in the way?** Change the interval tree so that it only says *whether* there is any overlap, in `O(log n)`.
+4. **Is anything in the way?** Change the interval tree so that it only says *whether* there is any overlap, in `O(log n)`.
 5. **Cut out a line.** Add `delete_at` to the text with 50,000 lines.
 6. **Glue two trees together.** Every key in tree A is smaller than every key in tree B. Join them in `O(log n)`.
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Return the height, or −1 as soon as something below is out of balance. Then each node is visited once.</p>
+<p><strong>1.</strong> Return the height, or −1 as soon as something below is out of balance. Then each node is visited once. The order counts too: a 3 with the children 5 and 1 is no search tree. So hand the two limits down, as the checker does.</p>
 <p><strong>2.</strong> The middle becomes the root. The heights come out right by themselves.</p>
 <p><strong>3.</strong> A root, a thinnest tree of height <code>h − 1</code> and one of height <code>h − 2</code>. Hand out the keys in order.</p>
-<p><strong>4.</strong> At each node, if the left side's latest end is after our start, go left only. If there is no overlap there, there is none on the right either. Why?</p>
+<p><strong>4.</strong> At each node, if the left side's latest end is after our start, go left only. If there is no overlap there, there is none on the right either. Why? The interval with that latest end reaches past our start. If it does not overlap ours, it can only begin after our end. And everything on the right begins later still.</p>
 <p><strong>5.</strong> The same as <code>delete</code>, but steer by position. The replacement is number 0 of the right side.</p>
 <p><strong>6.</strong> Take the smallest key out of B and use it as the joint. Go down the edge of the taller tree until the heights match, put the joint there, and repair on the way up.</p>
 </details>

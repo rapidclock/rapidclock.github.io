@@ -131,7 +131,7 @@ The ring is how to think about it, and the row beside it is what is in memory.
 | Search | `O(n)` | |
 | Memory | `capacity` slots | One block, no pointers. |
 
-If the capacity is a power of two, the remainder can be a bitwise "and", since `x % 8` equals `x & 7`. That is quicker than a division, so most fast implementations round the capacity up to a power of two.
+If the capacity is a power of two, the remainder can be a bitwise "and", since `x % 8` equals `x & 7`. Why? In decimal, `x % 1000` only keeps the last three digits. In [binary](/data-structures/foundations/binary-numbers/) it is the same with powers of two: `x % 8` keeps the last three binary digits, and so does `& 7`, because 7 is `111`. That is quicker than a division, so most fast implementations round the capacity up to a power of two.
 
 ## Build it by hand
 
@@ -143,6 +143,9 @@ You will write a deque that grows.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Deque:
     def __init__(self, capacity: int = 4) -> None:
         self.slots: list[str | None] = [None] * capacity
@@ -340,6 +343,11 @@ def pop_back(self) -> str | None:
     slot = self.at(self.count)
     item, self.slots[slot] = self.slots[slot], None
     return item
+
+def show(self, label: str) -> None:
+    slots = " ".join(s or "." for s in self.slots)
+    order = " ".join(self.slots[self.at(i)] or "?" for i in range(self.count))
+    print(f"{label:<12} [{slots}]  head {self.head}  queue: {order}")
 ```
 
 </div>
@@ -359,6 +367,16 @@ fn pop_back(&mut self) -> Option<char> {
     self.count = self.count.checked_sub(1)?;
     let slot = self.at(self.count);
     self.slots[slot].take()
+}
+
+fn show(&self, label: &str) {
+    let text = |slot: &Option<char>| slot.unwrap_or('.').to_string();
+    let slots: Vec<_> = self.slots.iter().map(text).collect();
+    let order: Vec<_> = (0..self.count)
+        .map(|i| text(&self.slots[self.at(i)]))
+        .collect();
+    let (slots, order) = (slots.join(" "), order.join(" "));
+    println!("{label:<12} [{slots}]  head {}  queue: {order}", self.head);
 }
 ```
 
@@ -384,10 +402,27 @@ func (d *Deque) PopBack() (item string, ok bool) {
 	item, d.slots[slot] = d.slots[slot], ""
 	return item, true
 }
+
+func (d *Deque) Show(label string) {
+	slots, order := make([]string, len(d.slots)), []string{}
+	for i, s := range d.slots {
+		slots[i] = s
+		if s == "" {
+			slots[i] = "."
+		}
+	}
+	for i := range d.count {
+		order = append(order, d.slots[d.at(i)])
+	}
+	fmt.Printf("%-12s [%s]  head %d  queue: %s\n",
+		label, strings.Join(slots, " "), d.head, strings.Join(order, " "))
+}
 ```
 
 </div>
 </div>
+
+`show` is only there to look inside. It prints the block as it lies in memory, and next to it the queue that this block means.
 
 ### Check it
 
@@ -702,7 +737,6 @@ func (d *Deque) at(i int) int {
 	return (d.head + i) % len(d.slots)
 }
 
-
 func (d *Deque) PushBack(item string) {
 	if d.count == len(d.slots) {
 		d.grow()
@@ -722,7 +756,6 @@ func (d *Deque) PopFront() (item string, ok bool) {
 	return item, true
 }
 
-
 func (d *Deque) grow() {
 	bigger := make([]string, 2*len(d.slots))
 	for i := range d.count {
@@ -730,7 +763,6 @@ func (d *Deque) grow() {
 	}
 	d.slots, d.head = bigger, 0
 }
-
 
 func (d *Deque) PushFront(item string) {
 	if d.count == len(d.slots) {
@@ -750,7 +782,6 @@ func (d *Deque) PopBack() (item string, ok bool) {
 	item, d.slots[slot] = d.slots[slot], ""
 	return item, true
 }
-
 
 func (d *Deque) Show(label string) {
 	slots, order := make([]string, len(d.slots)), []string{}
@@ -912,7 +943,9 @@ The Go version is the bare ring: when it is full, the oldest slot is exactly whe
 
 *Allow each customer at most 3 requests in any 10 seconds.*
 
-Remember when the accepted requests happened. When a new one arrives, throw away every time that is more than 10 seconds old, then count what is left. The oldest time is always at the front, so throwing away stops at the first one that is still recent.
+The class below looks after one customer. For many, keep one of them per customer, in a hash map from the name to the limiter.
+
+Remember when the accepted requests happened. When a new one arrives, throw away every time that is 10 seconds old or older, then count what is left. The oldest time is always at the front, so throwing away stops at the first one that is still recent.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1128,7 +1161,7 @@ The Go version never needs more than 3 slots, so it uses a fixed ring. **When th
 ## Practice
 
 1. **Moving average.** Return the average of the last `k` readings after each new one, in `O(1)`.
-2. **Queue from two stacks.** Build a queue that uses only two stacks. What does each operation cost on average?
+2. **Queue from two stacks.** A [stack](/data-structures/lists/stack/) is a list that is only changed at its end, with `append` and `pop`. Build a queue that uses only two of them. What does each operation cost on average?
 3. **Rotate.** Rotate an array of `n` items by `k` places. How would a ring do it in `O(1)`?
 4. **Round robin.** Processes need given amounts of time. Each runs for at most 10 ms, then goes to the back of the queue. In what order do they finish?
 5. **Power of two.** Change the program to round capacities up to a power of two, and replace `%` with `&`.

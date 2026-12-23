@@ -56,7 +56,7 @@ So why give it a name, if it is just an array? Because the name is a promise. Wh
 
 What happens when `a()` calls `b()`, and `b()` calls `c()`? When `c` finishes, the program returns to `b`, exactly where it left off. When `b` finishes, it returns to `a`. Last called, first finished.
 
-The computer keeps a pile, the **call stack**. Each call puts a **frame** on top with its local variables and the place to return to, and returning takes that frame off. This is why each call of a recursive function has its own `i`: each one has its own frame. It is also what you are reading when a program crashes and prints a *stack trace*.
+The computer keeps a pile, the **call stack**. Each call puts a **frame** on top with its local variables and the place to return to, and returning takes that frame off. ([Recursion from Zero](/data-structures/foundations/recursion/) shows this pile at work.) This is why each call of a recursive function has its own `i`: each one has its own frame. It is also what you are reading when a program crashes and prints a *stack trace*.
 
 The call stack has a limited size. A recursion that goes too deep fills it, and that is a **stack overflow**. The way out follows directly: if recursion is only a stack that the language manages for you, you can **manage one yourself**, in ordinary memory, where there is room for millions.
 
@@ -110,6 +110,11 @@ Pop the 8 and the 3, and the top plate says 5. Correct, with no search. The same
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+from typing import Any  # a stack may hold anything
+
+
 class Stack:
     def __init__(self) -> None:
         self.items: list[Any] = []  # the END of the list is the top
@@ -289,6 +294,8 @@ What goes on the stack? Not only the bracket but also its **position**. The prog
 
 ### Build 3: What is left over
 
+This is the end of `first_problem`, after the loop. When the text is over, the pile has to be empty.
+
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
@@ -436,7 +443,7 @@ After the 8 and the 3 are gone, only the 5 is left, and the program still says t
 ```python
 from __future__ import annotations
 
-from typing import Any
+from typing import Any  # a stack may hold anything
 
 
 class Stack:
@@ -614,7 +621,6 @@ func (s *Stack[T]) Top() T      { return s.items[len(s.items)-1] }
 func (s *Stack[T]) Smallest() T { return s.lows[len(s.lows)-1] }
 func (s *Stack[T]) Empty() bool { return len(s.items) == 0 }
 
-
 type bracket struct {
 	at int
 	ch rune
@@ -643,7 +649,6 @@ func firstProblem(text string) string {
 	}
 	return "ok"
 }
-
 
 func main() {
 	s := Stack[int]{less: func(a, b int) bool { return a < b }}
@@ -687,7 +692,24 @@ After `s = s[:len(s)-1]` in Go, the popped value is still in the block behind th
 
 Reading from the left, you meet `2 + 3` and want to add. You must not, because a `*` is coming and it goes first. But you cannot know that until you see it. So keep the unfinished business on two stacks: the **values**, and the **operators still waiting** for their turn.
 
-When a new operator arrives, look at the one on top of the waiting pile. If that one binds at least as tightly, it can go now: take two values, apply it, and put the result back. Otherwise the new one goes on top, and will be used first. An open bracket is a wall that nothing reaches past until it closes.
+When a new operator arrives, look at the one on top of the waiting pile. If that one binds at least as tightly, it can go now: take two values, apply it, and put the result back. **Then look at the next one below, and ask again.** When nobody below may go any more, the new one goes on top. Here is `10 - 2 * 3 + 4`:
+
+| Read | Values | Waiting | What happens |
+| --- | --- | --- | --- |
+| `10` | 10 | | |
+| `-` | 10 | `-` | Nobody is waiting, so it waits |
+| `2` | 10 2 | `-` | |
+| `*` | 10 2 | `- *` | `-` binds less tightly, so `*` goes on top |
+| `3` | 10 2 3 | `- *` | |
+| `+` | 10 6 | `-` | `*` binds more tightly, so it goes now: 2 × 3 |
+| | 4 | | `-` binds as tightly and came first: 10 − 6 |
+| | 4 | `+` | Nobody is left, so `+` waits |
+| `4` | 4 4 | `+` | |
+| end | 8 | | Everybody who still waits goes now: 4 + 4 |
+
+The `+` set off two calculations, one after the other. That is why the program says `while` at that place, and not `if`.
+
+An open bracket is a wall. It lies on the waiting pile too, but it has rank 0, lower than every operator, so nothing reaches past it until it closes.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -704,11 +726,11 @@ def evaluate(text: str) -> float:
     values: list[float] = []
     waiting: list[str] = []  # operators and "(" whose turn has not come
 
-    def settle() -> None:
+    def settle() -> None:  # it uses the two piles of `evaluate`
         b, a = values.pop(), values.pop()  # the right-hand side was pushed last
         values.append(APPLY[waiting.pop()](a, b))
 
-    for token in re.findall(r"\d+|[-+*/()]", text):
+    for token in re.findall(r"\d+|[-+*/()]", text):  # cut the text into numbers and signs
         if token.isdigit():
             values.append(int(token))
         elif token == "(":
@@ -718,7 +740,7 @@ def evaluate(text: str) -> float:
                 settle()
             waiting.pop()
         else:
-            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:
+            while waiting and RANK.get(waiting[-1], 0) >= RANK[token]:  # 0 is for "("
                 settle()  # it binds at least as tightly, and it came first
             waiting.append(token)
     while waiting:
@@ -727,7 +749,7 @@ def evaluate(text: str) -> float:
 
 
 if __name__ == "__main__":
-    for text in ["2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"]:
+    for text in ["2 + 3 * 4", "10 - 2 * 3 + 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"]:
         print(f"{text} = {evaluate(text):g}")
 ```
 
@@ -790,7 +812,13 @@ fn evaluate(text: &str) -> f64 {
 }
 
 fn main() {
-    for text in ["2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"] {
+    for text in [
+        "2 + 3 * 4",
+        "10 - 2 * 3 + 4",
+        "(2 + 3) * 4",
+        "20 - 6 - 4",
+        "18 / (1 + 2) * 5",
+    ] {
         println!("{text} = {}", evaluate(text));
     }
 }
@@ -855,7 +883,7 @@ func evaluate(text string) float64 {
 }
 
 func main() {
-	for _, text := range []string{"2 + 3 * 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"} {
+	for _, text := range []string{"2 + 3 * 4", "10 - 2 * 3 + 4", "(2 + 3) * 4", "20 - 6 - 4", "18 / (1 + 2) * 5"} {
 		fmt.Printf("%s = %g\n", text, evaluate(text))
 	}
 }
@@ -866,6 +894,7 @@ func main() {
 
 ```text
 2 + 3 * 4 = 14
+10 - 2 * 3 + 4 = 8
 (2 + 3) * 4 = 20
 20 - 6 - 4 = 10
 18 / (1 + 2) * 5 = 30
@@ -1027,7 +1056,7 @@ recursive: 68  stack: 68
 100,000 levels deep: 7
 ```
 
-The loop visits the folders in a different order, which does not matter for a sum. When you need the results of the children *before* handling the parent, push the parent again behind its children with a mark that says "second visit". [Tree Traversals](/algorithms/tree/traversals/) works that out in full.
+The loop visits the folders in a different order, which does not matter for a sum. Sometimes you need the results of the children *before* you can handle the parent. Then take the parent off, put it back **first**, with a mark that says "second visit", and put its children on top of it. The children come off before it does. When the marked parent turns up again, all of them are done. [Tree Traversals](/algorithms/tree/traversals/) works that out in full.
 
 ## Where it is used
 

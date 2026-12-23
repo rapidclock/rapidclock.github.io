@@ -29,7 +29,7 @@ Here are nine keys, to be used throughout: 20, 30, 35, 40, 50, 60, 65, 70, 80.
 
 How do you search a sorted array? Look at the middle, 50. Looking for 65? It is larger, so forget the left half. Look at the middle of the right half, 70. Smaller, so go left. Then 60, then 65.
 
-The interesting thing is that **the same middles are looked at every time**. First always 50, then always 30 or 70. So why keep the array at all? Write down just the middles, with an arrow to the next middle on each side:
+The interesting thing is that **the same middles are looked at every time**. First always 50, then always 30 or 70. (Four keys have two middles. Take either, as long as it is always the same.) So why keep the array at all? Write down just the middles, with an arrow to the next middle on each side:
 
 ```text
              50
@@ -116,7 +116,7 @@ This is the tree from the text.
 
 ## Operations and their cost
 
-`h` is the height: about `2 log₂ n` for keys in random order, and `n` in the worst case.
+`h` is the height: two to three times `log₂ n` for keys in random order, and `n` in the worst case.
 
 | Operation | Random order | Worst | Why |
 | --- | --- | --- | --- |
@@ -134,6 +134,9 @@ This is the tree from the text.
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("key", "left", "right")
 
@@ -228,7 +231,7 @@ func insert(n *Node, key int) *Node {
 </div>
 </div>
 
-In Python and Go, the function *returns the tree*, and the parent stores what comes back. When we fall off the tree, the new node is returned and gets hung in the right place, without needing to know the parent. In Rust the function gets a reference to the place itself, as with the arrows in [Singly Linked List](/data-structures/lists/linked-list/singly/).
+The function calls itself on the smaller tree to one side, as in [Recursion from Zero](/data-structures/foundations/recursion/). In Python and Go, it *returns the tree*, and the parent stores what comes back. When we fall off the tree, the new node is returned and gets hung in the right place, without needing to know the parent. In Rust the function gets a reference to the place itself, as with the arrows in [Singly Linked List](/data-structures/lists/linked-list/singly/).
 
 ### Build 3: Find, and find the next one
 
@@ -515,6 +518,12 @@ def is_search_tree(node: Node | None, low: float = -INF, high: float = INF) -> b
 
 def height(node: Node | None) -> int:
     return 0 if node is None else 1 + max(height(node.left), height(node.right))
+
+def build(keys: list[int]) -> Node | None:
+    root = None
+    for key in keys:
+        root = insert(root, key)
+    return root
 ```
 
 </div>
@@ -537,6 +546,25 @@ fn height(tree: &Tree) -> usize {
     tree.as_ref()
         .map_or(0, |node| 1 + height(&node.left).max(height(&node.right)))
 }
+
+fn build(keys: &[i64]) -> Tree {
+    let mut root = None;
+    keys.iter().for_each(|&key| insert(&mut root, key));
+    root
+}
+
+fn show(keys: &[i64]) -> String {
+    keys.iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn sorted(tree: &Tree) -> String {
+    let mut keys = Vec::new();
+    in_order(tree, &mut keys);
+    show(&keys)
+}
 ```
 
 </div>
@@ -554,12 +582,28 @@ func height(n *Node) int {
 	}
 	return 1 + max(height(n.left), height(n.right))
 }
+
+func build(keys []int) (root *Node) {
+	for _, key := range keys {
+		root = insert(root, key)
+	}
+	return root
+}
+
+func show(keys []int) string { return strings.Trim(fmt.Sprint(keys), "[]") }
+
+func orNone(key int, ok bool) string {
+	if !ok {
+		return "None"
+	}
+	return fmt.Sprint(key)
+}
 ```
 
 </div>
 </div>
 
-The limits travel **down**. Going left, the node becomes the new upper limit. Going right, it becomes the new lower limit.
+The limits travel **down**. Going left, the node becomes the new upper limit. Going right, it becomes the new lower limit. `build` only inserts a list of keys, one after another.
 
 ### Check it
 
@@ -668,7 +712,7 @@ Follow the deletions with Step 6: 20 has no children, 60 has one, and 50 has two
 
 **Break it on purpose.**
 
-**Break 1: check only the children.** Write the checker the tempting way, and put a 60 under the 30 by force.
+**Break 1: check only the children.** Write the checker the tempting way, and hang a second 60 under the 40 by force, as its right child.
 
 ```text
 delete 20:   30 35 40 60 50 60 65 70 80  top 50  valid True
@@ -1017,7 +1061,6 @@ type Node struct {
 	left, right *Node
 }
 
-
 // insert returns the tree with key in it.
 func insert(n *Node, key int) *Node {
 	switch {
@@ -1030,7 +1073,6 @@ func insert(n *Node, key int) *Node {
 	}
 	return n
 }
-
 
 func contains(n *Node, key int) bool {
 	for n != nil && n.key != key {
@@ -1056,7 +1098,6 @@ func atLeast(n *Node, key int) (best int, ok bool) {
 	return best, ok
 }
 
-
 func inOrder(n *Node) []int {
 	if n == nil {
 		return nil
@@ -1079,7 +1120,6 @@ func between(n *Node, low, high int) (out []int) {
 	}
 	return out
 }
-
 
 // remove returns the tree without key.
 func remove(n *Node, key int) *Node {
@@ -1105,7 +1145,6 @@ func remove(n *Node, key int) *Node {
 	return n
 }
 
-
 func isSearchTree(n *Node, low, high int) bool {
 	return n == nil || low < n.key && n.key < high &&
 		isSearchTree(n.left, low, n.key) && isSearchTree(n.right, n.key, high)
@@ -1117,7 +1156,6 @@ func height(n *Node) int {
 	}
 	return 1 + max(height(n.left), height(n.right))
 }
-
 
 func build(keys []int) (root *Node) {
 	for _, key := range keys {
@@ -1166,7 +1204,7 @@ func main() {
 
 | | Ordered structure | Next key at or above `x` | Range |
 | --- | --- | --- | --- |
-| Python | None. Use a sorted list with `bisect`. | `a[bisect_left(a, x)]` | A slice between two bisections |
+| Python | None. Use a sorted list with `bisect`. | `a[i]` with `i = bisect_left(a, x)`, if `i < len(a)` | A slice between two bisections |
 | Rust | `BTreeMap`, `BTreeSet` | `s.range(x..).next()` | `s.range(low..=high)` |
 | Go | None. Use a sorted slice. | `slices.BinarySearch(a, x)` | A slice between two searches |
 
@@ -1626,5 +1664,5 @@ Plain search trees are rare in practice, because of Step 7. Their descendants ar
 <p><strong>3.</strong> Two iterators, one going up from the smallest and one going down from the largest, as in <a href="/algorithms/lists/two-pointers/">Two Pointers</a>.</p>
 <p><strong>4.</strong> Keep a stack with the nodes that are waiting to be reported. Push a node and everything to its left. After reporting a node, do the same with its right child.</p>
 <p><strong>5.</strong> In sorted order, find the places where a key is larger than the next one. There are one or two such places. Swap the first offender with the last.</p>
-<p><strong>6.</strong> Take one off the size of each node on the way down, but only once you know that the key is there. In the case with two children, the replacement brings its own number of copies along.</p>
+<p><strong>6.</strong> Take one off the size of each node on the way down, but only once you know that the key is there. In the case with two children, the replacement moves up with all its copies. So the nodes you pass on the way to it lose <em>that many</em>, and not one. Test it with 5, 3, 8, 7, 7 and delete the 5: the node with the 8 must then have size 1. Better still, write a checker that goes through the whole tree and compares each size with <code>copies + left size + right size</code>.</p>
 </details>

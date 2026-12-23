@@ -89,7 +89,7 @@ value:   1   3   2   5   9   8
         row 0  row 1    row 2
 ```
 
-Where are the children of the item at index `i`? The items before it, `0` to `i − 1`, each own two children, and those children come first in the array. So do the root and nothing else. That is `1 + 2i` items, and the first child of `i` sits right after them:
+Where are the children of the item at index `i`? The items before it, `0` to `i − 1`, each own two children, and all of those children come first in the array. The root comes first as well, and nobody else does. That is `1 + 2i` items, and the first child of `i` sits right after them:
 
 | To find | Go to index | For the 3, at index 1 |
 | --- | --- | --- |
@@ -509,6 +509,10 @@ def broken_at(self) -> int | None:
 fn broken_at(&self) -> Option<usize> {
     (1..self.a.len()).find(|&i| self.a[i] < self.a[(i - 1) / 2])
 }
+
+fn show(at: Option<usize>) -> String {
+    at.map_or("None".to_string(), |i| i.to_string())
+}
 ```
 
 </div>
@@ -524,6 +528,11 @@ func (h *MinHeap) brokenAt() string {
 		}
 	}
 	return "None"
+}
+
+// list prints a slice as [1, 2, 3].
+func list(a []int) string {
+	return strings.ReplaceAll(fmt.Sprint(a), " ", ", ")
 }
 ```
 
@@ -913,7 +922,6 @@ func (h *MinHeap) less(i, j int) bool {
 
 func (h *MinHeap) swap(i, j int) { h.a[i], h.a[j] = h.a[j], h.a[i] }
 
-
 func (h *MinHeap) Push(x int) {
 	h.a = append(h.a, x) // next free slot: the shape stays complete
 	h.siftUp(len(h.a) - 1)
@@ -930,7 +938,6 @@ func (h *MinHeap) siftUp(i int) {
 	}
 }
 
-
 func (h *MinHeap) siftDown(i int) {
 	n := len(h.a)
 	for 2*i+1 < n { // while i has at least a left child
@@ -946,7 +953,6 @@ func (h *MinHeap) siftDown(i int) {
 	}
 }
 
-
 func (h *MinHeap) Pop() (top int, ok bool) {
 	if len(h.a) == 0 {
 		return 0, false
@@ -958,7 +964,6 @@ func (h *MinHeap) Pop() (top int, ok bool) {
 	return top, true
 }
 
-
 func Build(items []int) *MinHeap {
 	h := &MinHeap{a: slices.Clone(items)}
 	for i := len(items)/2 - 1; i >= 0; i-- { // last parent first, root last
@@ -966,7 +971,6 @@ func Build(items []int) *MinHeap {
 	}
 	return h
 }
-
 
 // brokenAt returns the index of the first item smaller than its parent, or
 // "None" if this is a heap.
@@ -978,7 +982,6 @@ func (h *MinHeap) brokenAt() string {
 	}
 	return "None"
 }
-
 
 // triage counts the work of three designs while one patient arrives and one
 // leaves, `rounds` times.
@@ -1004,7 +1007,6 @@ func triage(waiting, rounds int) (scan, shifts, compares int) {
 	}
 	return scan, shifts, heap.compares
 }
-
 
 func descending(n int) []int {
 	out := make([]int, n)
@@ -1068,6 +1070,8 @@ In real code, use the heap your language ships. All three are the structure you 
 | Change the item at index `i` | not offered | not offered | `heap.Fix(h, i)` |
 
 The surprises, in order. Python compares whole tuples, so `(1, task_a)` and `(1, task_b)` compare the *tasks* when the priorities tie, and raise `TypeError` if tasks have no order. Rust's heap gives you the largest first, so wrap items in `Reverse` to get the smallest. Go asks you to write `Push` and `Pop` methods that work on the *end* of the slice, and then you must call `heap.Push(h, x)`, not `h.Push(x)`, which would skip the sifting.
+
+**And if you need the largest first in Python?** Store the numbers with a minus in front. The largest number becomes the smallest one: push `-x`, and put the minus back when you take it out. With names attached, that is `(-priority, name)`. Since Python 3.14 there are also `heappush_max` and `heappop_max`, but the minus works everywhere, and you will meet it in other people's code.
 
 This program deals with all of that. It also settles a question the heap leaves open: when two tasks have the same priority, which comes first? A heap makes no promise, so the program stores an arrival number after the priority and lets it break the tie.
 
@@ -1218,14 +1222,14 @@ smallest: 1 largest two: [9, 8]
 
 Real queues change their minds: a patient gets worse, a job is cancelled. There are two ways to handle it.
 
-- **Leave the old entry and push a new one.** Keep the current priority of each item in a hash map. When an entry comes out of the heap and disagrees with the map, it is stale, so throw it away and pop again. This is called **lazy deletion**. It needs no access to the inside of the heap, so it works with all three libraries, and it is what most implementations of [Dijkstra's algorithm](/algorithms/graph/dijkstra/) do. The cost is that stale entries take up space until they surface.
+- **Leave the old entry and push a new one.** Give every entry a number of its own, and keep in a hash map which number is the valid one for each item. When an entry comes out of the heap with an old number, it is stale, so throw it away and pop again. (Do not compare the priorities instead. A job that goes from 2 to 3 and back to 2 has two entries that both look right, and it would run twice.) This is called **lazy deletion**. It needs no access to the inside of the heap, so it works with all three libraries, and it is what most implementations of [Dijkstra's algorithm](/algorithms/graph/dijkstra/) do. The cost is that stale entries take up space until they surface.
 - **Track where each item is.** Keep a hash map from item to index and update it in `swap`. Then overwrite the priority and sift from that index. The heap stays small, and every swap now costs two map writes. In Go, `heap.Fix` and `heap.Remove` do the sifting for you if your `Swap` method keeps the indexes.
 
 Start with the first. Move to the second when priorities change so often that stale entries outnumber live ones.
 
 ## Put it to work
 
-A heap is the right idea when you catch yourself saying "the best one *so far*" or "whichever comes *next*". Here are the three shapes that sentence usually takes.
+A heap is the right idea when you catch yourself saying "the best one *so far*" or "whichever comes *next*". Here are the four shapes that sentence usually takes.
 
 ### The k largest of a stream
 
@@ -1481,8 +1485,8 @@ class RunningMedian:
         self.high: list[int] = []  # the larger half, as a min-heap
 
     def add(self, x: int) -> None:
-        # Pass x through `low`, so the value that moves to `high` is low's largest.
-        heapq.heappush(self.high, -heapq.heappushpop(self.low, -x))
+        largest = -heapq.heappushpop(self.low, -x)  # x goes in, and the largest comes out
+        heapq.heappush(self.high, largest)
         if len(self.high) > len(self.low):
             heapq.heappush(self.low, -heapq.heappop(self.high))
 
@@ -1607,6 +1611,185 @@ after 99: median 101.0
 
 Passing every newcomer through `low` on its way to `high` looks wasteful, and it removes a whole set of `if` statements: whatever lands in `high` was the largest of the small half, so the border stays correct without comparing against it by hand.
 
+### Jobs that come back
+
+*A server must check its disk every 5 seconds, clear a cache every 8, and send a report every 15. How long may it sleep, and what is due when it wakes up?*
+
+The next thing to happen is the job with the earliest time, so keep the jobs in a heap, sorted by when they are due. Two things are different from the problems above.
+
+**The best item may not be allowed to go yet.** So look at the root before you take it. If the earliest job is not due, then no job is, and the root tells you exactly how long you can sleep.
+
+**What comes out goes back in, changed.** After its turn, a job returns with a later time. The heap never gets empty, and it never grows.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import heapq
+
+
+class Timers:
+    def __init__(self) -> None:
+        self.queue: list[tuple[int, str, int]] = []  # (due at, name, every so many seconds)
+
+    def every(self, seconds: int, name: str) -> None:
+        heapq.heappush(self.queue, (seconds, name, seconds))
+
+    def due(self, now: int) -> list[str]:
+        """The jobs whose time has come. Each goes back in for its next turn."""
+        names = []
+        while self.queue[0][0] <= now:  # only look: a job that is not due stays inside
+            when, name, seconds = self.queue[0]
+            names.append(name)
+            heapq.heapreplace(self.queue, (when + seconds, name, seconds))
+        return names
+
+    def pause(self, now: int) -> int:
+        return self.queue[0][0] - now  # nobody else is due before the root
+
+
+if __name__ == "__main__":
+    timers = Timers()
+    for seconds, name in [(8, "clear cache"), (5, "check disk"), (15, "send report")]:
+        timers.every(seconds, name)
+    clock = 0
+    while clock < 20:
+        names = timers.due(clock)
+        sleep = timers.pause(clock)
+        print(f"at {clock}: {', '.join(names) or 'nothing'}, then sleep {sleep}")
+        clock += sleep
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+
+#[derive(Default)]
+struct Timers {
+    queue: BinaryHeap<Reverse<(u32, &'static str, u32)>>, // (due at, name, every so many seconds)
+}
+
+impl Timers {
+    fn every(&mut self, seconds: u32, name: &'static str) {
+        self.queue.push(Reverse((seconds, name, seconds)));
+    }
+
+    /// The jobs whose time has come. Each goes back in for its next turn.
+    fn due(&mut self, now: u32) -> Vec<&'static str> {
+        let mut names = Vec::new();
+        // only look: a job that is not due stays inside
+        while let Some(mut root) = self.queue.peek_mut().filter(|root| root.0 .0 <= now) {
+            let (when, name, seconds) = root.0;
+            names.push(name);
+            *root = Reverse((when + seconds, name, seconds));
+        }
+        names
+    }
+
+    fn pause(&self, now: u32) -> u32 {
+        self.queue.peek().unwrap().0 .0 - now // nobody else is due before the root
+    }
+}
+
+fn main() {
+    let mut timers = Timers::default();
+    for (seconds, name) in [(8, "clear cache"), (5, "check disk"), (15, "send report")] {
+        timers.every(seconds, name);
+    }
+    let mut clock = 0;
+    while clock < 20 {
+        let names = timers.due(clock);
+        let sleep = timers.pause(clock);
+        let list = if names.is_empty() {
+            "nothing".to_string()
+        } else {
+            names.join(", ")
+        };
+        println!("at {clock}: {list}, then sleep {sleep}");
+        clock += sleep;
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import (
+	"container/heap"
+	"fmt"
+	"strings"
+)
+
+type job struct {
+	due   int
+	name  string
+	every int // seconds
+}
+
+type queue []job
+
+func (q queue) Len() int { return len(q) }
+func (q queue) Less(i, j int) bool {
+	return q[i].due < q[j].due || q[i].due == q[j].due && q[i].name < q[j].name
+}
+func (q queue) Swap(i, j int) { q[i], q[j] = q[j], q[i] }
+func (q *queue) Push(x any)   { *q = append(*q, x.(job)) }
+func (q *queue) Pop() any {
+	last := (*q)[len(*q)-1]
+	*q = (*q)[:len(*q)-1]
+	return last
+}
+
+// dueAt returns the jobs whose time has come. Each goes back in for its next turn.
+func (q queue) dueAt(now int) (names []string) {
+	for q[0].due <= now { // only look: a job that is not due stays inside
+		names = append(names, q[0].name)
+		q[0].due += q[0].every
+		heap.Fix(&q, 0)
+	}
+	return names
+}
+
+// pause: nobody else is due before the root.
+func (q queue) pause(now int) int { return q[0].due - now }
+
+func main() {
+	q := &queue{}
+	for _, j := range []job{{8, "clear cache", 8}, {5, "check disk", 5}, {15, "send report", 15}} {
+		heap.Push(q, j)
+	}
+	for clock := 0; clock < 20; clock += q.pause(clock) {
+		names := q.dueAt(clock)
+		if len(names) == 0 {
+			names = []string{"nothing"}
+		}
+		fmt.Printf("at %d: %s, then sleep %d\n", clock, strings.Join(names, ", "), q.pause(clock))
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+at 0: nothing, then sleep 5
+at 5: check disk, then sleep 3
+at 8: clear cache, then sleep 2
+at 10: check disk, then sleep 5
+at 15: check disk, send report, then sleep 1
+at 16: clear cache, then sleep 4
+```
+
+This is how the timers in operating systems and web servers work. Whenever the result of a step is a new candidate, the same shape is there: take out, change, put back. [Heaps and Second Thoughts](/algorithms/greedy/heaps-and-regret/) glues planks together like that, always the two shortest, and the glued one goes back into the heap.
+
 ## Where it is used
 
 - **Timers.** "What is the next thing due?" is the question of an event loop. Python's `asyncio` keeps its scheduled callbacks in a `heapq`, libuv (under Node.js) keeps its timers in a binary heap, and Go's runtime keeps them in a heap with four children per node instead of two.
@@ -1699,7 +1882,7 @@ Try each one before opening the hint. The first two are warm-ups, and the last t
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Build a <em>max</em>-heap in the array. Swap the root with the last item, treat the array as one shorter, sift the new root down, and repeat. The sorted part grows from the back.</p>
-<p><strong>2.</strong> A max-heap, two pops and at most one push per round.</p>
+<p><strong>2.</strong> A max-heap (in Python, numbers with a minus), two pops and at most one push per round.</p>
 <p><strong>3.</strong> Sort by start time. Keep a min-heap of the end times of the rooms in use. If the earliest end is no later than the next start, that room is free: replace its entry. Otherwise push. The answer is the largest size the heap reaches.</p>
 <p><strong>4.</strong> The first line of the answer is among the first 51 you read. Push 51, then alternate one pop with one push.</p>
 <p><strong>5.</strong> Lazy deletion. A map from name to its current entry number; an entry that comes out with an old number is skipped. Rebuild the heap from the live entries when more than half of it is stale, so that it cannot grow without limit.</p>

@@ -53,9 +53,11 @@ A [hash table](/data-structures/hashing/hash-table/) is the opposite. It finds a
 So use both, on the same nodes. The hash table does not hold the page. It holds **the address of the node** in the list:
 
 ```text
-map:    A ──┐      C ──┐      D ──┐
+map:    A ─────────────┐
+        C ─────────────│──────────┐
+        D ──┐          │          │
             ↓          ↓          ↓
-list:      [A]  ⇄     [C]    …    [D]      in order of use
+list:      [D]  ⇄     [A]  ⇄     [C]      in order of use
 ```
 
 The map answers "where is it?" and the list answers "who is next to go?". Neither can do the other's job, and together they do both in constant time. **When no structure does everything you need, let two share the same items.** It is one of the most useful ideas in this whole track.
@@ -114,6 +116,9 @@ Room for one percent of the items answers a third of the requests. Fifty times m
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 class Node:
     __slots__ = ("key", "value", "prev", "next")
 
@@ -308,6 +313,13 @@ def put(self, key: str, value: int) -> None:
     node = Node(key, value)
     self.node_of[key] = node
     self.link_first(node)
+
+def keys(self) -> list[str]:
+    out, node = [], self.ring.next
+    while node is not self.ring:
+        out.append(node.key)
+        node = node.next
+    return out
 ```
 
 </div>
@@ -340,6 +352,16 @@ fn put(&mut self, key: &str, value: i32) {
     self.node_of.insert(key.to_string(), id);
     self.link_first(id);
 }
+
+fn keys(&self) -> String {
+    std::iter::successors(Some(&self.nodes[self.nodes[RING].next]), |node| {
+        Some(&self.nodes[node.next])
+    })
+    .take(self.node_of.len())
+    .map(|node| node.key.as_str())
+    .collect::<Vec<_>>()
+    .join(" ")
+}
 ```
 
 </div>
@@ -362,12 +384,20 @@ func (c *LRUCache) Put(key string, value int) {
 	c.nodeOf[key] = node
 	c.linkFirst(node)
 }
+
+func (c *LRUCache) Keys() string {
+	var out []string
+	for node := c.ring.next; node != c.ring; node = node.next {
+		out = append(out, node.key)
+	}
+	return strings.Join(out, " ")
+}
 ```
 
 </div>
 </div>
 
-The order inside `put` matters. Look for the key first. If you make room first, then updating a page that is already there would throw out some innocent other page.
+The order inside `put` matters. Look for the key first. If you make room first, then updating a page that is already there would throw out some innocent other page. `keys` walks round the ring and lists the keys, so that you can see the order.
 
 ### Build 5: Measure it
 
@@ -379,7 +409,7 @@ def hit_rate(capacity: int, items: int = 10_000, requests: int = 200_000) -> flo
     """A few items are asked for all the time, and most hardly ever."""
     cache, hits, seed = LRUCache(capacity), 0, 1
     for _ in range(requests):
-        seed = seed * 48271 % 2147483647
+        seed = seed * 48271 % 2147483647  # looks random, and is the same every time
         item = str(int(items ** (seed / 2147483647)))  # small numbers are popular
         if cache.get(item) is None:
             cache.put(item, 1)
@@ -636,7 +666,7 @@ def hit_rate(capacity: int, items: int = 10_000, requests: int = 200_000) -> flo
     """A few items are asked for all the time, and most hardly ever."""
     cache, hits, seed = LRUCache(capacity), 0, 1
     for _ in range(requests):
-        seed = seed * 48271 % 2147483647
+        seed = seed * 48271 % 2147483647  # looks random, and is the same every time
         item = str(int(items ** (seed / 2147483647)))  # small numbers are popular
         if cache.get(item) is None:
             cache.put(item, 1)
@@ -835,7 +865,6 @@ func NewLRUCache(capacity int) *LRUCache {
 	return &LRUCache{capacity, map[string]*Node{}, ring}
 }
 
-
 func (c *LRUCache) unlink(node *Node) {
 	node.prev.next, node.next.prev = node.next, node.prev
 }
@@ -844,7 +873,6 @@ func (c *LRUCache) linkFirst(node *Node) {
 	node.prev, node.next = c.ring, c.ring.next
 	node.next.prev, c.ring.next = node, node
 }
-
 
 func (c *LRUCache) Get(key string) (value int, ok bool) {
 	node, ok := c.nodeOf[key]
@@ -855,7 +883,6 @@ func (c *LRUCache) Get(key string) (value int, ok bool) {
 	c.linkFirst(node) // reading counts as using
 	return node.value, true
 }
-
 
 func (c *LRUCache) Put(key string, value int) {
 	if node, ok := c.nodeOf[key]; ok {
@@ -873,7 +900,6 @@ func (c *LRUCache) Put(key string, value int) {
 	c.nodeOf[key] = node
 	c.linkFirst(node)
 }
-
 
 func (c *LRUCache) Keys() string {
 	var out []string
@@ -899,7 +925,6 @@ func hitRate(capacity int) float64 {
 	}
 	return float64(hits) / requests
 }
-
 
 func main() {
 	cache := NewLRUCache(3)
@@ -1488,7 +1513,7 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 | Situation | Better choice | Why |
 | --- | --- | --- |
 | Popular items stay popular for a long time | Least *frequently* used (LFU) | Counts uses, and is not fooled by one visit. |
-| Many threads, exactness not needed | Clock ("second chance") | One bit per item is set when it is read, with no moving. A hand goes round and drops the first with its bit unset. |
+| Many threads, exactness not needed | Clock ("second chance") | Reading an item only sets a bit on it, and nothing moves. To make room, a hand goes round. It unsets every bit that it finds set, and drops the first item whose bit is not. |
 | The very best hit rate | A library with a modern rule: Caffeine in Java, Ristretto in Go | They combine recency with counts of how often. |
 | Values only go stale, with no limit on room | A map with expiry times | No order needed. |
 
@@ -1511,7 +1536,7 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 
 <details class="check">
 <summary>A program loops over 1,001 items again and again, with an LRU cache of 1,000. What is the hit rate?</summary>
-<p>Zero. Each item is thrown out just before its next turn comes. Any other rule would do better here, even picking at random.</p>
+<p>Zero. Each item is thrown out just before its next turn comes. First in, first out does no better, for the same reason. Throwing out an item <em>at random</em> does: only one item is missing at any moment, and the loop runs into it about twice in a round of 1,001.</p>
 </details>
 
 <details class="check">
@@ -1525,7 +1550,7 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 2. **Tell the owner.** Call a function whenever an entry is dropped, for example to write it to disk.
 3. **Cache a function.** Write your own `lru_cache`. What do you use as the key when a function has several arguments?
 4. **Clock.** Build the "second chance" cache from the table above. Compare its hit rate with LRU.
-5. **One fetch only.** A popular page expires, and a thousand requests arrive before it is rebuilt. How do you make sure it is built once?
+5. **One fetch only.** A popular page expires, and a thousand requests arrive before it is rebuilt. How do you make sure it is built once? (A question to think about. You need no code for it.)
 6. **LFU in `O(1)`.** Always drop the item used the fewest times, and of those, the least recently used.
 
 <details class="check">

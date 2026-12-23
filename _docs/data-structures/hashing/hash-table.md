@@ -119,7 +119,7 @@ That is why Python refuses lists as keys, and why Go refuses slices.
 
 ### Step 7: When someone wants you to collide
 
-"About one look" is an average over keys that spread well. What if they do not? In Python, the hash of a whole number is simply the number, reduced by a fixed amount, so it is easy to make thousands of different numbers with the same hash. Here is the time to put them in a dict:
+"About one look" is an average over keys that spread well. What if they do not? In Python, the hash of a whole number is the remainder after dividing it by one fixed, very large number, 2⁶¹ − 1. So 5 has the hash 5, and so has 5 plus that number, and 5 plus twice that number. It is easy to make thousands of different numbers with the same hash. Here is the time to put them in a dict:
 
 | Keys | Ordinary numbers | Numbers made to collide |
 | --- | --- | --- |
@@ -166,6 +166,9 @@ Four times the keys, sixteen times the time. If those keys come from a web reque
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from __future__ import annotations
+
+
 def hash_of(key: str) -> int:
     """FNV-1a: mix in one byte at a time, so that every byte and its place count."""
     h = 0x811C9DC5
@@ -205,9 +208,9 @@ func hashOf(key string) int {
 </div>
 </div>
 
-This one is called **FNV-1a**. For every byte it does two things: mix it in with XOR, then multiply by a large odd number, which smears the change over the whole result. Because of the multiplication in between, "stop" and "pots" come out different.
+This one is called **FNV-1a**. For every byte it does two things: mix it in with [XOR](/data-structures/foundations/binary-numbers/) (written `^`), then multiply by a large odd number, which smears the change over the whole result. Because of the multiplication in between, "stop" and "pots" come out different.
 
-The last line matters more than it looks. The slot is chosen by the *low* bits of the result, and with multiplication, changes travel from low bits to high bits but never the other way. Folding the high bits back in repairs that. Without this line, the 95 percent row above says 1,111 looks where it now says 217.
+The last line matters more than it looks. The remainder with 8 or 65,536 slots only looks at the *low* bits of the result, the ones at the right end, just as the remainder by 100 only looks at the last two digits. And multiplying never carries a change to the right: 123 × 7 = 861 and 923 × 7 = 6461 still end in the same two digits, although the numbers were different. So keys that differ further left would get the same slot. `h >> 15` pushes the high bits to the right end, and the XOR folds them in there. Without this line, the 95 percent row above says 1,111 looks where it now says 217.
 
 ### Build 2: The table
 
@@ -400,7 +403,7 @@ def place(self, key: str, value: int) -> None:
     i = hash_of(key) % len(self.slots)
     while self.slots[i] is not EMPTY and self.slots[i] is not GONE:
         i = (i + 1) % len(self.slots)
-    self.used += self.slots[i] is EMPTY
+    self.used += self.slots[i] is EMPTY  # True counts as 1
     self.count += 1
     self.slots[i] = [key, value]
 ```
@@ -537,6 +540,10 @@ def delete(self, key: str) -> bool:
     self.slots[i] = GONE  # not EMPTY: others may have walked past here
     self.count -= 1
     return True
+
+def show(self, label: str) -> None:
+    names = ["." if s is EMPTY else "x" if s is GONE else s[0] for s in self.slots]
+    print(f"{label:<13} [{' '.join(names)}]")
 ```
 
 </div>
@@ -550,6 +557,19 @@ fn delete(&mut self, key: &str) -> bool {
     self.slots[i] = Gone; // not Empty: others may have walked past here
     self.count -= 1;
     true
+}
+
+fn show(&self, label: &str) {
+    let names: Vec<_> = self
+        .slots
+        .iter()
+        .map(|slot| match slot {
+            Empty => ".",
+            Gone => "x",
+            Full(key, _) => key,
+        })
+        .collect();
+    println!("{label:<13} [{}]", names.join(" "));
 }
 ```
 
@@ -566,10 +586,20 @@ func (m *HashMap) Delete(key string) bool {
 	m.count--
 	return true
 }
+
+func (m *HashMap) Show(label string) {
+	names := make([]string, len(m.slots))
+	for i, s := range m.slots {
+		names[i] = [...]string{".", "x", s.key}[s.state]
+	}
+	fmt.Printf("%-13s [%s]\n", label, strings.Join(names, " "))
+}
 ```
 
 </div>
 </div>
+
+`show` prints the slots in order, with a dot for an empty one and an `x` for a tombstone.
 
 ### Check it
 
@@ -716,14 +746,14 @@ plum costs None
 
 Plum is plainly there and the table swears that it is not. In a real program this appears as "sometimes, after deleting something, an unrelated customer disappears".
 
-**Break 2: copy the slots when growing.** Replace the loop in `resize` so that every entry keeps its slot number.
+**Break 2: copy the slots when growing.** In `resize`, keep the lines up to the one that makes the new slots. Replace everything after it with a single line, `self.slots[: len(old)] = old`, so that every slot keeps its number.
 
 ```text
 put lime      [x plum banana . fig . . apple . . lime . . . . .]
 plum costs 12  fruits: 5
 ```
 
-By chance, plum can still be found, since its path starts at 0 in both sizes. Ask for fig, whose slot is now 12, and it is lost. A test with one lucky key would pass.
+By chance, plum can still be found: its path starts at 0 in both sizes, and the tombstone there was copied as well, so the search walks on to slot 1. Ask for fig, whose slot is now 12, and it is lost. A test with one lucky key would pass.
 
 **Break 3: use a lazy hash function.** Add up the bytes, in a table with 1,024 slots.
 
@@ -796,7 +826,7 @@ class HashMap:
         i = hash_of(key) % len(self.slots)
         while self.slots[i] is not EMPTY and self.slots[i] is not GONE:
             i = (i + 1) % len(self.slots)
-        self.used += self.slots[i] is EMPTY
+        self.used += self.slots[i] is EMPTY  # True counts as 1
         self.count += 1
         self.slots[i] = [key, value]
 
@@ -1028,7 +1058,6 @@ func hashOf(key string) int {
 	return int(h ^ h>>15) // stir the high bits into the low ones, which choose the slot
 }
 
-
 type state byte
 
 const (
@@ -1055,7 +1084,6 @@ func NewHashMap(slots int, maxLoad float64) *HashMap {
 	return &HashMap{slots: make([]slot, slots), maxLoad: maxLoad}
 }
 
-
 // find returns the slot that holds key, or -1.
 func (m *HashMap) find(key string) int {
 	i := hashOf(key) % len(m.slots)
@@ -1078,7 +1106,6 @@ func (m *HashMap) Get(key string) (value int, ok bool) {
 	}
 	return m.slots[i].value, true
 }
-
 
 func (m *HashMap) Put(key string, value int) {
 	if i := m.find(key); i >= 0 {
@@ -1104,7 +1131,6 @@ func (m *HashMap) place(key string, value int) {
 	m.slots[i] = slot{full, key, value}
 }
 
-
 func (m *HashMap) resize() {
 	old, size := m.slots, len(m.slots)
 	if float64(m.count+1) > m.maxLoad*float64(size)/2 {
@@ -1119,7 +1145,6 @@ func (m *HashMap) resize() {
 	}
 }
 
-
 func (m *HashMap) Delete(key string) bool {
 	i := m.find(key)
 	if i < 0 {
@@ -1129,7 +1154,6 @@ func (m *HashMap) Delete(key string) bool {
 	m.count--
 	return true
 }
-
 
 func (m *HashMap) Show(label string) {
 	names := make([]string, len(m.slots))
@@ -1562,7 +1586,7 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 ## Practice
 
 1. **First letter that does not repeat.** In "swiss", it is `w`.
-2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"?
+2. **Same pattern.** Do "egg" and "add" have the same pattern? What about "foo" and "bar"? And "ab" and "cc"?
 3. **Longest run.** In `[100, 4, 200, 1, 3, 2]` the longest run of consecutive numbers is 1, 2, 3, 4. Find its length in `O(n)`, without sorting.
 4. **Count the stretches.** How many stretches of a list add up to exactly `k`? Numbers may be negative.
 5. **Chaining.** Rewrite the program with a list in every slot. Which parts disappear?
@@ -1571,9 +1595,9 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Two passes: count, then find the first with a count of 1.</p>
-<p><strong>2.</strong> Two maps, one in each direction. One is not enough: "ab" and "cc" would pass.</p>
-<p><strong>3.</strong> Put all of them in a set. Start counting only from numbers whose predecessor is <em>not</em> in the set, so every number is visited at most twice.</p>
-<p><strong>4.</strong> Keep a running total and count how often each total has occurred. A stretch ending here adds up to <code>k</code> if the total was <code>total − k</code> at some earlier point. See <a href="/algorithms/lists/prefix-sums/">Prefix Sums</a>.</p>
+<p><strong>2.</strong> Two maps, one in each direction. With only one, "ab" and "cc" would pass.</p>
+<p><strong>3.</strong> Put all of them in a set. Go through the set, not through the list, which may hold the same number a thousand times. Start counting only from numbers whose predecessor is <em>not</em> in the set, so every number is visited at most twice.</p>
+<p><strong>4.</strong> Keep a running total and count how often each total has occurred. A stretch ending here adds up to <code>k</code> if the total was <code>total − k</code> at some earlier point. Before the first item, the total 0 has occurred once. Leave that out, and you miss every stretch that begins at the first item. See <a href="/algorithms/lists/prefix-sums/">Prefix Sums</a>.</p>
 <p><strong>5.</strong> Tombstones and the probing loop go. You can delete from a list directly, and the table still works when it is more than 100 percent full.</p>
 <p><strong>6.</strong> Keep the old and the new table side by side. Every operation moves a few entries across, and lookups check both until the old one is empty. Redis does this.</p>
 </details>
