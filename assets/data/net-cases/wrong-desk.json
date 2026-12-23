@@ -11,6 +11,10 @@
 "laptop$ ip neigh",
 "192.168.10.30 dev eth0 lladdr 02:00:00:00:10:40 REACHABLE\n192.168.10.1 dev eth0 lladdr 02:00:00:00:10:01 REACHABLE\nfe80::ff:fe00:1001 dev eth0 lladdr 02:00:00:00:10:01 router STALE\n2001:db8:10::1 dev eth0 lladdr 02:00:00:00:10:01 router REACHABLE"
 ],
+"routefiles": [
+"laptop$ ip route get 192.168.20.5",
+"192.168.20.5 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0\n    cache"
+],
 "pinggw": [
 "laptop$ ping -c 3 192.168.10.1",
 "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.94 ms\n64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.871 ms\n64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.650 ms\n\n--- 192.168.10.1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2004ms\nrtt min/avg/max/mdev = 0.650/1.152/1.936/0.561 ms"
@@ -21,7 +25,7 @@
 ],
 "arping": [
 "laptop$ arping -c 4 -I eth0 192.168.10.30",
-"(no output)"
+"ARPING 192.168.10.30 from 192.168.10.20 eth0\nUnicast reply from 192.168.10.30 [02:00:00:00:10:40]  11.805ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  19.638ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  7.718ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  5.591ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.422ms\nSent 4 probes (1 broadcast(s))\nReceived 5 response(s)"
 ],
 "pingfiles": [
 "laptop$ ping -c 3 192.168.20.5",

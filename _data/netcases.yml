@@ -210,7 +210,7 @@ cases:
     proof:
       - ["tcpdump", "The laptop calls, and calls again. No answer."]
       - ["tcpdumpweb", "But the calls do arrive at the server! From `192.168.10.20`. This is a private address, and the server answers to it. No router in the internet knows a way there."]
-      - ["gwrules", "The second table, `ip nat`, has gone. Normally a `masquerade` rule stands there and writes the router's public address over the sender."]
+      - ["gwrules", "The second table, `ip nat`, is there, but its chain is empty. Normally a `masquerade` rule stands in it, and writes the router's public address over the sender."]
     fix: "Load the NAT rule again, and put it into the file that is read at the start. It had been typed in by hand once, and the restart has shown it."
     lesson: "\"No answer\" has two halves. If you listen at the far end, you know which one is missing."
 
@@ -256,7 +256,7 @@ cases:
       - "Measure the ping twice: when nothing is happening, and while something is being downloaded."
       - "If the time goes up and nothing gets lost, the packets are waiting somewhere."
     proof:
-      - ["pingweb", "With an empty line: about 25 ms."]
+      - ["pingweb", "With an empty line: about 30 ms, once the first packet is through."]
       - ["pingload", "During a download: several hundred milliseconds, and more with every second. The packets stand in a queue in front of the narrow line."]
       - ["iperfr", "Only a few megabits per second come towards us."]
       - ["iperf", "In the other direction there are ten times as many. So it is one direction of one line."]

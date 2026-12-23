@@ -118,7 +118,14 @@ Two devices have **the same address**. Whoever answered last gets the packets. *
 
 ```text
 laptop$ arping -c 4 -I eth0 192.168.10.30
-
+ARPING 192.168.10.30 from 192.168.10.20 eth0
+Unicast reply from 192.168.10.30 [02:00:00:00:10:40]  11.805ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  19.638ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  7.718ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  5.591ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.422ms
+Sent 4 probes (1 broadcast(s))
+Received 5 response(s)
 ```
 
 Two different hardware addresses for one number is one too many. The first three pairs of the address tell you the manufacturer, and the [switch's table](/networking/link/switching/) tells you the socket. **The cure:** never give out addresses by hand from the range that [DHCP](/networking/services/dhcp/) uses.
@@ -171,8 +178,8 @@ rtt min/avg/max/mdev = 5.185/6.886/14.550/1.863 ms
 laptop$ ping -c 50 -i 0.2 -q 192.0.2.80
 
 --- 192.0.2.80 ping statistics ---
-50 packets transmitted, 45 received, 10% packet loss, time 9926ms
-rtt min/avg/max/mdev = 23.865/26.936/43.144/3.307 ms
+50 packets transmitted, 48 received, 4% packet loss, time 9896ms
+rtt min/avg/max/mdev = 23.414/27.158/90.439/9.460 ms
 ```
 
 Clean up to the provider's first router, and dirty behind it. It is not your cable. It is their line, and with these three outputs you can prove it. If it had begun at the first station, then you would look at `ethtool -S` for errors, and at the cable, the Wi-Fi, or a duplex mismatch.

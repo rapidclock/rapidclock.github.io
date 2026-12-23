@@ -31,7 +31,7 @@
 <h3 class="opt-group">{{ o.group }}</h3>
 {%- endif -%}
 {%- assign only = o.only | default: "" %}
-<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{{ o.flag | slugify }}{% if only != '' %}-{{ only }}{% endif %}">
+<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{{ o.flag | replace: '#', 'hash' | slugify }}{% if only != '' %}-{{ only }}{% endif %}">
 <div class="opt-flag"><code>{{ o.flag | escape }}{% if o.arg %} <var>{{ o.arg | escape }}</var>{% endif %}</code>{% if o.long %}<code class="opt-long">{{ o.long | escape }}</code>{% endif %}{% if only == "linux" %}<span class="os-badge">Linux only</span>{% elsif only == "macos" %}<span class="os-badge">macOS and BSD only</span>{% endif %}</div>
 <div class="opt-does">
 {%- if o.does %}{{ o.does | markdownify }}{% endif -%}

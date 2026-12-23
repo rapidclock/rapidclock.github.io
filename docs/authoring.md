@@ -23,7 +23,9 @@ build an interactive visual. Read it once end to end; after that, the
 | `assets/js/zoom.js` | Zoom, pan and expand for every visual's stage and the learning map. Nothing to do per visual. |
 | `_plugins/` | `front_matter_next.rb`: copies a page's `next:` list to `next_pages`, because Jekyll's own `page.next` hides it. |
 | `templates/` | Starting points for each page type and for a visual module. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`. |
+| `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
+| `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_tools.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -34,7 +36,7 @@ Every content page has a kind. The kind decides which sections
 `scripts/validate_content.py` requires, in order. Extra sections are welcome
 between them. The folder implies the kind (Data Structures and Algorithms are
 topic pages, Languages are guides or libraries, Distributed Systems and AI are
-concept pages); `kind:` in front matter overrides it.
+concept pages, Networking has its own three kinds); `kind:` in front matter overrides it.
 
 ### Topic pages (Data Structures and Algorithms)
 
@@ -171,6 +173,101 @@ seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,
 and `scripts/check_protocols.mjs` fuzzes them in CI under random crashes,
 partitions and message loss, checking the safety properties (one leader per
 term, committed entries never disagree, at most one value chosen).
+
+### Networking pages
+
+The Networking track has three kinds of page. All of them share one example:
+the practice network that `assets/labs/netlab.sh` builds. The laptop is always
+192.168.10.20 and the shop is always 192.0.2.80.
+
+**Every output on a page was recorded, never made up.** Run the command in the
+practice network (`sudo ./netlab.sh up`, then `run MACHINE COMMAND`) and paste
+what it printed. Where a line is shortened, say so. If you can't record
+something, such as the output of a Mac, describe it in words instead.
+`netlab.sh break <fault>` causes one of 18 faults, so the "When it breaks"
+section can be recorded too.
+
+#### Concept pages (`network`, the default)
+
+Template: [`templates/network.md`](../templates/network.md). A concept page
+with two sections of its own. Required, in order: **The problem**, **Building
+the idea**, **What people get wrong**, **Try it yourself**, **See it for real**
+(the idea in recorded output), **Build it by hand**, **In code**, **When it
+breaks** (a table: what you see, what it means, how to check), **Check
+yourself**. The rules of concept pages apply, including those for "Build it by
+hand".
+
+#### Tool pages (`kind: tool`)
+
+Template: [`templates/tool.md`](../templates/tool.md). One command-line tool,
+with two views on one page. *Learn* is the page itself: **What it is for**,
+**Your first run**, then levels of your own choice, **What people get wrong**,
+**Practise**, **Check yourself**. *Reference* is generated from
+`_data/nettools/<tool>.yml` (front matter: `tool: ping`), as is everything on
+[All Commands](../_docs/networking/tools/reference.md):
+
+```yaml
+name: ping
+short: "Ask a machine to answer, and time the reply."
+question: "Can I reach that machine?"      # what this tool answers
+layer: "The IP layer"
+root: "No"                                  # does it need administrator rights?
+get: { linux: "how to install it", macos: "..." }
+versions: "What the facts were checked against."
+example: "ping -c 5 192.0.2.80"             # filled into "Explain a command"
+args: ["The machine to ping."]              # what the words without a dash mean
+tasks:
+  - group: "Everyday"                       # starts a new group
+    want: "Check that a machine answers"
+    linux: "ping -c 4 192.0.2.80"
+    macos: "..."                            # only if it differs; "none" if impossible
+    note: "One sentence, if there is a trap."
+options:
+  - flag: "-t"
+    arg: "seconds"
+    does: "..."                             # or linux: / macos: when they differ
+    only: macos                             # if the other system doesn't have it
+    eg: "ping -t 10 192.0.2.80"
+see: [/networking/tools/traceroute/]
+```
+
+`assets/js/explain-core.js` takes a command apart with these options. So every
+option used in any example must be in the list: `scripts/check_tools.py` fails
+otherwise. Commands that are used once and have no page of their own go into
+`_data/netcmds.yml`.
+
+To explain an output piece by piece, mark the pieces with `[[double brackets]]`
+and use `anatomy.html`. Keep the fence and the blank lines, they keep the
+Markdown tools away from the output:
+
+````markdown
+{% capture out %}
+
+```text
+$ ping -c 1 192.0.2.80
+[[64 bytes]] from 192.0.2.80: [[ttl=61]]
+```
+
+{% endcapture %}
+{% capture notes %}
+
+1. What the first marked piece means.
+2. What the second one means.
+{% endcapture %}
+{% include anatomy.html out=out notes=notes %}
+````
+
+#### Diagnosis pages (`kind: playbook`)
+
+Template: [`templates/playbook.md`](../templates/playbook.md). A way through a
+kind of trouble. Required: **The situation**, **The way through**, **Practise**,
+**Check yourself**.
+
+The case files are data: `_data/netcases.yml` holds the story, the hints and
+the proof of each case, and `assets/data/net-cases/<id>.json` what each command
+printed while that fault was active. To add a case, cause the fault, record
+the same commands as in the other files, and write the entry. The same commands
+must be there for every case, or an extra one would give the answer away.
 
 ### Survey pages
 
@@ -513,6 +610,9 @@ export default {
   actions that work "from here" (drop the next message of a recorded run), and
   for clicks also `x`, `y` (viewBox units) and `target` (the id under the
   pointer). Every click must also be reachable from a button or a field.
+- `configure(params)` is optional. It gets the parameters of the include and
+  returns parts of the module to replace, such as `fields` or `size`, so one
+  module can serve several pages.
 - An action that redraws the same run (a display toggle, say) can set
   `frames.startAt = n` on the array it returns: the visual shows frame `n` instead
   of playing from the start. It can also set `frames.set = { field: value }`
@@ -567,6 +667,13 @@ that can be down, cut off or show a timer), `message` (a message in flight),
 simulator with nodes, timers, crashes, restarts and partitions.
 `raft-core.js` is a complete Raft cluster that several visuals share.
 
+For networking, `net-core.js` is a small IPv4 network with real routing, ARP,
+switching, NAT and ICMP, and `packet-walk.js` draws a packet's way through it.
+`scripts/check_net.mjs` tests it. Two visuals take their content from data, so a
+new story needs no new code: `message-ladder` (who says what to whom, in
+`ladders.js`) and `net-scene` (boxes and cables, in `net-scenes*.js`; a step can
+`show` things that were in `hide` before).
+
 ### States and colours
 
 The same colours mean the same thing on every visual:
@@ -617,6 +724,8 @@ npx markdownlint-cli2 "_docs/**/*.md"             # Markdown style
 bundle exec jekyll build                          # the site builds
 node scripts/smoke_visuals.js /path/              # if the page has a visual
 node scripts/check_protocols.mjs                  # if you changed raft-core.js or paxos.js
+node scripts/check_net.mjs                        # if you changed net-core.js
+python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the

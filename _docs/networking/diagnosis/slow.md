@@ -32,7 +32,7 @@ Six ways to be slow, all recorded in the lab, always with the same file:
 {% include viz.html type="request-timeline" title="Where does the time go?" %}
 
 1. Before you press play: which of the four pieces do you expect to grow?
-2. Go through all six. In three of them it is the last piece that takes the longest. How can you tell these three apart?
+2. Go through all six. In four of them it is the last piece that takes the longest. How can you tell these four apart?
 3. Choose **Somebody else fills the same line**. It is the only one where the *connection* takes long although the server is near.
 
 Now measure your own case, and read it like this:

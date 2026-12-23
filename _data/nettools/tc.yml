@@ -96,7 +96,7 @@ tasks:
     want: "Make everything 80 ms slower"
     linux: "sudo tc qdisc replace dev eth0 root netem delay 80ms"
     macos: "sudo dnctl pipe 1 config delay 80"
-    note: "Only outgoing packets are delayed, so a ping takes 80 ms longer and not 160. On macOS, a rule in `pf` must also lead the packets into the pipe. See [Level 4](#level-4-on-a-mac)."
+    note: "Only outgoing packets are delayed, so a ping takes 80 ms longer and not 160. On macOS, a rule in `pf` must also lead the packets into the pipe. See [Level 4](/networking/tools/tc/#level-4-on-a-mac)."
   - want: "With variation, like Wi-Fi"
     linux: "sudo tc qdisc replace dev eth0 root netem delay 40ms 20ms"
     macos: "none"

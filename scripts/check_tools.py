@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Check the reference data of the tool pages (_data/nettools/*.yml).
+"""Check the reference data of the tool pages (_data/nettools/*.yml) and the
+case files (_data/netcases.yml).
 
 Every command in "I want to", every option example and the page's sample
 command are taken apart by the same code that the page uses in the browser
 (assets/js/explain-core.js). A piece that it cannot explain is an error: the
 option is missing from the list, or the command has a typing mistake.
+
+Every case file must have its recordings in assets/data/net-cases/, a cause
+that is on the list, and a proof made of commands that were recorded.
 
 Needs PyYAML and Node.  Usage: python3 scripts/check_tools.py [tool ...]
 """
@@ -63,6 +67,24 @@ def shape(path: pathlib.Path, tool: dict) -> list[str]:
     return errors
 
 
+def cases() -> list[str]:
+    """The case files: every case has recordings, a known cause and a proof."""
+    data = yaml.safe_load((ROOT / "_data" / "netcases.yml").read_text())
+    errors = []
+    for case in data["cases"]:
+        path = ROOT / "assets" / "data" / "net-cases" / f"{case['id']}.json"
+        if case["cause"] not in data["causes"]:
+            errors.append(f"case {case['id']}: cause {case['cause']!r} is not in causes")
+        if not path.exists():
+            errors.append(f"case {case['id']}: no recordings at {path.relative_to(ROOT)}")
+            continue
+        recorded = json.loads(path.read_text())
+        for command, _ in case["proof"]:
+            if command not in recorded:
+                errors.append(f"case {case['id']}: the proof uses {command!r}, which was not recorded")
+    return errors
+
+
 def main() -> int:
     paths = [DATA / f"{name}.yml" for name in sys.argv[1:]] or sorted(DATA.glob("*.yml"))
     errors: list[str] = []
@@ -82,6 +104,8 @@ def main() -> int:
     for name, cmd, os, unknown in results:
         if unknown:
             errors.append(f"{name} ({os}): cannot explain {', '.join(map(repr, unknown))} in: {cmd}")
+    if len(sys.argv) == 1:
+        errors += cases()
     for error in errors:
         print("error:", error)
     print(f"{len(paths)} tools, {len(results)} commands explained, {len(errors)} errors")

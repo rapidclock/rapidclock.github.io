@@ -28,7 +28,7 @@ tasks:
   - group: "Measure"
     want: "Where does the time go?"
     linux: "curl -s -o /dev/null -w \"$FORMAT\" https://www.harbor.example/"
-    note: "Set `FORMAT` first: see [Level 3](#level-3-where-does-the-time-go)."
+    note: "Set `FORMAT` first: see [Level 3](/networking/tools/curl/#level-3-where-does-the-time-go)."
   - want: "How fast is the download?"
     linux: "curl -o /dev/null http://web.harbor.example/big.iso"
   - want: "Try it ten times"

@@ -15,6 +15,10 @@
 "laptop$ ip route get 192.168.20.5",
 "192.168.20.5 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0\n    cache"
 ],
+"date": [
+"laptop$ date -u",
+"Wed Dec 23 00:49:26 UTC 2026"
+],
 "pinggw": [
 "laptop$ ping -c 3 192.168.10.1",
 "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.\n64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.43 ms\n64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=1.48 ms\n64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=2.36 ms\n\n--- 192.168.10.1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2006ms\nrtt min/avg/max/mdev = 1.428/1.754/2.360/0.428 ms"
@@ -22,6 +26,10 @@
 "pingdesk": [
 "laptop$ ping -c 3 192.168.10.30",
 "PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.\n64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=5.38 ms\n64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=0.907 ms\n64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=0.538 ms\n\n--- 192.168.10.30 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2004ms\nrtt min/avg/max/mdev = 0.538/2.274/5.377/2.199 ms"
+],
+"arping": [
+"laptop$ arping -c 4 -I eth0 192.168.10.30",
+"ARPING 192.168.10.30 from 192.168.10.20 eth0\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  9.837ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.223ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.121ms\nUnicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.426ms\nSent 4 probes (1 broadcast(s))\nReceived 4 response(s)"
 ],
 "pingfiles": [
 "laptop$ ping -c 3 192.168.20.5",
@@ -41,7 +49,7 @@
 ],
 "ping50": [
 "laptop$ ping -c 50 -i 0.2 -q 192.0.2.80",
-"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\n\n--- 192.0.2.80 ping statistics ---\n50 packets transmitted, 45 received, 10% packet loss, time 9926ms\nrtt min/avg/max/mdev = 23.865/26.936/43.144/3.307 ms"
+"PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.\n\n--- 192.0.2.80 ping statistics ---\n50 packets transmitted, 48 received, 4% packet loss, time 9896ms\nrtt min/avg/max/mdev = 23.414/27.158/90.439/9.460 ms"
 ],
 "pinggw50": [
 "laptop$ ping -c 50 -i 0.2 -q 192.168.10.1",
@@ -81,6 +89,10 @@
 ],
 "digdirect": [
 "laptop$ dig +short @192.0.2.53 web.harbor.example",
+"192.0.2.80"
+],
+"digtcp": [
+"laptop$ dig +tcp +short @192.0.2.53 web.harbor.example",
 "192.0.2.80"
 ],
 "nc443ip": [
