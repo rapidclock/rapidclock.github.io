@@ -842,7 +842,7 @@ What counts is not how many you solved. It is *where* you got stuck.
 
 ## And now?
 
-You can take a problem apart that you have never seen before. You ask what the first decision is, and what is left. You know how many notes there will be before you write a line of code. You turn a recursion into a table, and back. You do not trust a rule until you have tried to break it, and you can say why it always works. And if it breaks, you make a table out of the pieces. And if nothing fits, you know that as well.
+You can take a problem apart that you have never seen before. You ask what the first decision is, and what is left. You know how many notes there will be before you write a line of code. You turn a recursion into a table, and back. You do not trust a rule until you have tried to break it, and you can say why it always works. If it breaks, you make a table out of the pieces. And if nothing fits, you know that as well.
 
 What is missing now is practice. Two good places for it, both free, and with an automatic judge:
 

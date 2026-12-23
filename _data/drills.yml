@@ -223,7 +223,7 @@ torch-flaw:
         True. Nobody goes without the torch.
     - text: Somebody has to bring it, and it is best if this person is as fast as possible.
       reply: >-
-        True. A slower one would only cost more time.
+        True. A slower one would only make the way back longer.
     - text: Nobody is faster than the fastest one, F.
       reply: >-
         True. That is what "the fastest" means.

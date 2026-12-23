@@ -43,7 +43,7 @@ Three things on this map are easy to miss.
 - **You may go back.** If the same choice wins in every field of your table, there is a rule behind it. Find the reason, and you do not need the table any more.
 - **It can also be neither.** Either there is nothing to decide, or what is left after a decision does not get smaller.
 
-And look at the clock. Give each way in five minutes, then change to the other one. Whatever you have found out by then will help you there.
+And look at the clock. If you are stuck on one of the two ways for five minutes, change to the other one. Whatever you have found out by then will help you there.
 
 ## Watch it once: a lift for two
 

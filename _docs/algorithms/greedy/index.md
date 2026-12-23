@@ -26,7 +26,7 @@ Reading alone does not make you good at this. So there are three pages on which 
 
 | You want to train | The page |
 | --- | --- |
-| the feeling whether a rule always works | [Workshop, Does It Always Work?](/algorithms/greedy/does-it-always-work/) |
+| the feeling for whether a rule always works | [Workshop, Does It Always Work?](/algorithms/greedy/does-it-always-work/) |
 | the whole path: which one is it, why, and what is the solution? | [Workshop, The Whole Path](/algorithms/greedy/the-whole-path/) |
 | the same, with nobody at your side | [Field Test](/algorithms/greedy/field-test/) |
 

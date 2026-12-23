@@ -325,7 +325,7 @@ And one more thing for the rest of this section. Every page from here on gives y
 <details class="check" markdown="1">
 <summary>A program that checks all the right rules of this page</summary>
 
-Every function returns two numbers: what the rule gets, and what a judge gets that tries everything. If one of these rules were wrong, the program would stop.
+Every function returns two results: what the rule gets, and what a judge gets that tries everything. If one of these rules were wrong, the program would stop.
 
 ```python
 from itertools import combinations, combinations_with_replacement, permutations, product
