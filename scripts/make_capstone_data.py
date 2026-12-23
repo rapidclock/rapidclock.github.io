@@ -11,6 +11,10 @@
                                                                with the probe, an unlocking adapter and fewer bits (Stage 9)
     python3 scripts/make_capstone_data.py budget               speed and memory of the four sizes on this machine (Stage 0)
     python3 scripts/make_capstone_data.py run NAME FOLDER      copy the log of a real training run (FOLDER/log.json)
+    python3 scripts/make_capstone_data.py experts FOLDER       the real runs of Stage 10 (FOLDER/e-*.pt and .json), and the
+                                                               traffic of each on held-out text (a minute on a graphics card)
+    python3 scripts/make_capstone_data.py thinking FOLDER      the results that thinking.py wrote for Stage 11 (FOLDER/think-*.json)
+    python3 scripts/make_capstone_data.py tools FOLDER         the results that tools.py wrote for Stage 12 (FOLDER/tools*-test.json)
 
 Each command replaces its own part of the file and leaves the rest. The real runs take hours and their logs are
 copied, not made again, so this script is not one of the export_*.py files that CI repeats.
@@ -592,6 +596,47 @@ def adapt(names: list[str], have: dict | None, seeds: int = 5) -> dict:
     return out
 
 
+def experts(folder: Path) -> dict:
+    """Stage 10: every run that experts.py train wrote as e-WAY-sSEED, with each expert's share of the traffic."""
+    import re
+    import numpy as np
+    import experts as X
+    import train as T
+    out: dict = {"runs": {}}
+    val = np.memmap(folder / "val.bin", np.uint16, "r")
+    for log in sorted(folder.glob("e-*-s*.json")):
+        way, seed = re.fullmatch(r"e-(.+)-s(\d+)", log.stem).groups()
+        rows = json.loads(log.read_text())
+        model = X.open_model(folder / f"{log.stem}.pt")
+        run = {"seed": int(seed), "held-out": rows[-1]["held-out"], "steps": rows[-1]["step"], **X.weights(model),
+               "curve": [[r["step"], r["held-out"]] for r in rows]}
+        if isinstance(model, X.TinyMoE) and model.plan.count > 1:
+            X.read_traffic(model)
+            T.held_out(model, val, model.size.context, 20)
+            run["traffic"] = [[round(v, 1) for v in row] for row in X.read_traffic(model)]
+            run["plan"] = {"count": model.plan.count, "chosen": model.plan.chosen, "hidden": model.plan.hidden,
+                           "shared": model.plan.shared, "balance": model.plan.balance}
+            run["dropped"] = [r.get("dropped", 0) for r in rows]
+        out["runs"].setdefault(way, []).append(run)
+        print("  ", way, seed, run["held-out"], flush=True)
+    for runs in out["runs"].values():
+        runs.sort(key=lambda r: r["seed"])
+    return out
+
+
+def thinking(folder: Path) -> dict:
+    """Stage 11: the JSON files that thinking.py's teach, test, more, faithful and reward wrote."""
+    out: dict = {}
+    for f in sorted(folder.glob("think-*.json")):
+        out[f.stem.removeprefix("think-")] = json.loads(f.read_text())
+    return out
+
+
+def tools(folder: Path) -> dict:
+    """Stage 12: the JSON files that tools.py test wrote."""
+    return {f.stem.removesuffix("-test"): json.loads(f.read_text()) for f in sorted(folder.glob("tools*-test.json"))}
+
+
 def main() -> None:
     have = json.loads(OUT.read_text()) if OUT.exists() else {}
     if sys.argv[1:] == ["rehearsal"]:
@@ -614,6 +659,8 @@ def main() -> None:
         return print(json.dumps(eyes_one(sys.argv[2], int(sys.argv[3]))))
     elif sys.argv[1:2] == ["chat-one"]:
         return print(json.dumps(chat_one(sys.argv[2], int(sys.argv[3]))))
+    elif len(sys.argv) == 3 and sys.argv[1] in ("experts", "thinking", "tools"):
+        have[sys.argv[1]] = {"experts": experts, "thinking": thinking, "tools": tools}[sys.argv[1]](Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "run":
         have.setdefault("runs", {})[sys.argv[2]] = json.loads((Path(sys.argv[3]) / "log.json").read_text())
     else:

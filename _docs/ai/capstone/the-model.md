@@ -795,7 +795,7 @@ Each of these introduced one part of the block. The parts are explained on [The 
 
 - **The checks see wiring and not quality.** Ten bugs were planted and nine were caught. The tenth is a design choice, and so are the size of the model, the number of heads and the 8/3.
 - **One seed, one size.** The numbers above come from one random start. Yours will match them if your PyTorch draws the same random numbers, and will be close if it does not.
-- **A processor only.** Everything here ran on a server processor. The program picks an NVIDIA or Apple graphics chip when it finds one, and we could not test that path.
+- **Two machines.** Everything here ran on a server processor, and the six checks also pass on the graphics chip of an Apple M1 Max laptop, where the program runs unchanged. The program also picks an NVIDIA graphics card when it finds one, and we could not test that path.
 - **No dropout, no long texts.** Both are decisions about training and are taken in the next stage. The model can be run past 256 tokens, up to 1,024. How well it writes there is another question.
 
 ## Check yourself

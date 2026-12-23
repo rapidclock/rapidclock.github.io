@@ -46,12 +46,22 @@ def peak() -> str:
     """The most memory this program has held so far. Sizes are timed from small to large, so it belongs to the last one."""
     if DEVICE == "cuda":
         return f"{torch.cuda.max_memory_allocated() / 1e9:.1f} GB"
+    if DEVICE == "mps":                                   # what the Apple chip's driver holds for us now: it keeps what it had
+        return f"{torch.mps.driver_allocated_memory() / 1e9:.1f} GB"
     try:
         import resource
     except ImportError:                                   # Windows has no such counter
         return "?"
     most = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return f"{most / (1e9 if sys.platform == 'darwin' else 1e6):.1f} GB"   # macOS counts bytes, Linux kilobytes
+
+
+def sync() -> None:
+    """Wait for a graphics chip. Its work is queued, so a clock read without this times only the queueing."""
+    if DEVICE == "cuda":
+        torch.cuda.synchronize()
+    elif DEVICE == "mps":
+        torch.mps.synchronize()
 
 
 def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float:
@@ -62,6 +72,7 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
     took = []
     for _ in range(steps + 1):
         x = torch.randint(0, s.vocab, (batch, s.context + 1), device=DEVICE)
+        sync()
         start = time.perf_counter()
         with torch.autocast(DEVICE, torch.bfloat16, enabled=half):
             scores = model(x[:, :-1])
@@ -69,8 +80,7 @@ def speed(s: Size, batch: int = 32, half: bool = False, steps: int = 3) -> float
         loss.backward()
         opt.step()
         opt.zero_grad(set_to_none=True)
-        if DEVICE == "cuda":
-            torch.cuda.synchronize()
+        sync()
         took.append(time.perf_counter() - start)
     return batch * s.context / sorted(took[1:])[len(took[1:]) // 2]      # the first step warms up and is left out
 
@@ -112,7 +122,8 @@ def main() -> None:
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "measure"])
     p.add_argument("--hours", type=float, default=1.0)
     p.add_argument("--batch", type=int, default=32)
-    p.add_argument("--half", action="store_true", help="16-bit arithmetic: faster on recent NVIDIA cards and server CPUs")
+    p.add_argument("--half", action="store_true", help="16-bit arithmetic: faster on recent NVIDIA cards and server CPUs, "
+                   "slower on the Apple M1")
     p.add_argument("--sizes", default="xs,s,m,l")
     a = p.parse_args()
     if a.command == "rehearse":
