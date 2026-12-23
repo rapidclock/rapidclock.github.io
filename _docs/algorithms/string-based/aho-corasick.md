@@ -577,7 +577,7 @@ The random test uses only three letters, so that words are inside each other all
 
 **he** is gone.
 
-**Break 2: go back to the root when stuck.** That is, use the trie without the ways back.
+**Break 2: go back to the root when stuck.** In `step`, write `node = 0` and do not take the way back.
 
 ```text
 1 she
@@ -839,7 +839,6 @@ func newFinder(words ...string) *Finder {
 	return f
 }
 
-
 // step: where are we after this letter?
 func (f *Finder) step(node int, letter byte) int {
 	for {
@@ -852,7 +851,6 @@ func (f *Finder) step(node int, letter byte) int {
 		node = f.back[node]
 	}
 }
-
 
 func (f *Finder) connect() {
 	f.back = make([]int, len(f.children))
@@ -875,7 +873,6 @@ func (f *Finder) connect() {
 	}
 }
 
-
 type Match struct {
 	start int
 	word  string
@@ -896,7 +893,6 @@ func (f *Finder) findAll(text string) (found []Match) {
 	}
 	return found
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -1042,7 +1038,7 @@ struct Watcher {
     back: Vec<usize>,
     length: Vec<usize>, // of the longest secret that ends here
     longest: usize,
-    node: usize, // where we are. This is all that has to be kept between two pieces
+    node: usize,   // where we are. This is all that has to be kept between two pieces
     held: Vec<u8>, // not passed on yet: a secret could still begin here
 }
 
@@ -1491,7 +1487,7 @@ The last line is the bad case: 500 words `a`, `aa`, `aaa` and so on, in a thousa
 </div>
 </div>
 
-The third point in the box on the right is worth a second look. "Which of these 10,000 forbidden words are in the message?" often means whole words. Then a hash set is shorter, quicker, and good enough.
+"Whole words only" is worth a second look. "Which of these 10,000 forbidden words are in the message?" often means whole words. Then a hash set is shorter, quicker, and good enough.
 
 ## Drawbacks
 
@@ -1544,7 +1540,7 @@ The third point in the box on the right is worth a second look. "Which of these 
 3. **The longest one from the left.** With `new`, `new york` and `new york times` in the list, mark only the longest one in "the new york times".
 4. **Without any ways back at run time.** Work out in advance, for each node and each letter, where to go. Then every letter takes exactly one step.
 5. **Cut it into words.** Can `catsanddog` be divided completely into words from a list?
-6. **How many texts are clean?** How many different texts of length 10 with the letters `a` and `b` contain neither `aba` nor `bb`?
+6. **How many texts are clean?** How many different texts of length 10 with the letters `a` and `b` contain neither `aba` nor `bbb`? (For length 3 there are 6, and for length 10 there are 88.)
 
 <details class="check">
 <summary>Hints</summary>
@@ -1553,5 +1549,5 @@ The third point in the box on the right is worth a second look. "Which of these 
 <p><strong>3.</strong> Collect all finds as pairs of start and length, sort by start and then by length, longest first, and skip those that begin before the last one ended.</p>
 <p><strong>4.</strong> Go level by level. If a node has no way for a letter, copy the one from its way back.</p>
 <p><strong>5.</strong> For each position, note whether the text up to there can be divided. At each find, look at the position where it starts. This is <a href="/algorithms/dynamic-programming/along-a-line/">dynamic programming</a>.</p>
-<p><strong>6.</strong> Count how many texts lead to each node, letter by letter. Nodes where a word ends are forbidden.</p>
+<p><strong>6.</strong> Count how many texts lead to each node, letter by letter. Nodes where a word ends are forbidden, and so are those with <code>also</code>.</p>
 </details>

@@ -1788,7 +1788,7 @@ at 15: check disk, send report, then sleep 1
 at 16: clear cache, then sleep 4
 ```
 
-This is how the timers in operating systems and web servers work. Whenever the result of a step is a new candidate, the same shape is there: take out, change, put back. [Heaps and Second Thoughts](/algorithms/greedy/heaps-and-regret/) glues planks together like that, always the two shortest, and the glued one goes back into the heap.
+This is how the timers in operating systems and web servers work. Whenever the result of a step is a new candidate, the same shape is there: take out, change, put back. [Changing Your Mind Cheaply](/algorithms/greedy/heaps-and-regret/) glues planks together like that, always the two shortest, and the glued one goes back into the heap.
 
 ## Where it is used
 

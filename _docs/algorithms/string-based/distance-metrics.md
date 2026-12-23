@@ -64,7 +64,7 @@ Here is the idea on which everything rests. Think about the **last** letter of b
 2. The `g` is **inserted**. Before that, `kitten` had to become `sittin`.
 3. The `n` **becomes** the `g`. Before that, `kitte` had to become `sittin`. (If both letters are equal, this costs nothing.)
 
-Each is the same question with shorter words. If we knew these three answers, we would take the smallest one, and add 1.
+Each is the same question with shorter words. If we knew these three answers, we would add to each of them what the last step costs: 1, 1, and in the third case 1 or nothing. Then we would take the smallest.
 
 ### Step 5: Do not ask the same thing twice
 
@@ -173,6 +173,8 @@ func hamming(a, b string) (count int) {
 
 </div>
 </div>
+
+In Python, `x != y` is either `True` or `False`, and when you add them up, `True` counts as 1 and `False` as 0. You will see this again below.
 
 ### Build 2: The table
 
@@ -690,7 +692,6 @@ func hamming(a, b string) (count int) {
 	return count
 }
 
-
 // table: rows[i][j] is how many edits from the first i letters of a to the first j of b.
 func table(a, b []rune) [][]int {
 	rows := make([][]int, len(a)+1)
@@ -716,7 +717,6 @@ func differ(x, y rune) int {
 	return 1
 }
 
-
 func edits(first, second string) (steps []string) {
 	a, b := []rune(first), []rune(second)
 	rows, i, j := table(a, b), len(a), len(b)
@@ -739,7 +739,6 @@ func edits(first, second string) (steps []string) {
 	return steps
 }
 
-
 // distance is only the number, with one row of memory.
 func distance(a, b string) int {
 	letters := []rune(b)
@@ -757,7 +756,6 @@ func distance(a, b string) int {
 	}
 	return row[len(letters)]
 }
-
 
 func main() {
 	fmt.Println("karolin, kathrin:", hamming("karolin", "kathrin"))
@@ -969,11 +967,17 @@ Look at the second line. `receive` comes only third! `relieve` is closer, with o
 
 Real spelling correction therefore allows a fourth edit, *swap two neighbours* (exercise 3), and prefers common words to rare ones. And it does not compare with all 100,000 words. It walks through a [trie](/data-structures/trees/trie/), and carries one row of the table along each branch. Words that begin the same way share the work.
 
+**Turn the search round.** Sometimes there is a much shorter way. A shop has two million product codes with 8 characters, such as `K7QM20XA`. Somebody types one of them, and a single character is wrong. Do you have to compare it with two million codes?
+
+No. Ask what the right code *can* be. One of 8 places is wrong, and at this place stands one of the 35 other characters. That makes only 8 · 35 = **280 candidates**. Make all of them, and look up each one in a [hash table](/data-structures/hashing/hash-table/) with the codes. That takes less than a thousandth of a second, no matter how many codes there are.
+
+So before you compare one thing with a million others, count how many answers there could be. This only works if there are few: with two wrong characters, it is already 34,300, and with long words and missing letters, it is hopeless.
+
 ### What has changed in this file?
 
 *Compare two versions of a program and show which lines were removed and which were added.*
 
-This is the same table, with **lines** in place of letters. Replacing is not allowed, only deleting and inserting. Then the smallest number of edits means: keep as many lines as possible.
+Again there is a table with one cell for each pair of places, but with **lines** in place of letters. And two things are different. Replacing is not allowed, only deleting and inserting. Then the smallest number of edits means: **keep as many lines as possible**. So this time, the table counts what is *kept*, and the **larger** number wins.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -1244,13 +1248,15 @@ Git uses a cleverer order (by Eugene Myers, 1986), which only looks at cells nea
 4. **A place with something similar.** Find the place in a long text where something is most like a given word.
 5. **Costs from the keyboard.** Replacing a letter by its neighbour on the keyboard costs only half.
 6. **A whole dictionary.** Find all words with a distance of at most 2, using a trie.
+7. **The same from both sides.** You may insert letters into a word, anywhere. How many do you need at the least, so that it reads the same forwards and backwards? For `mbadm` it is 2 (`mbdadbm`), and for `leetcode` it is 5.
 
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Go to the first difference. Then the rest has to be equal: either both rests, or one of them shortened by one letter.</p>
 <p><strong>2.</strong> That is <code>same</code> from the diff program, with letters.</p>
 <p><strong>3.</strong> A fourth value for the smallest: if the last two letters are swapped, take the cell two up and two to the left, plus 1.</p>
-<p><strong>4.</strong> First row all zeros, and the smallest number in the last row. The table is <code>word × text</code>.</p>
+<p><strong>4.</strong> First row all zeros, and the smallest number in the last row. The table is <code>word × text</code>. That gives you the <em>end</em> of the place. For its beginning, go back through the table, as in <code>edits</code>.</p>
 <p><strong>5.</strong> Replace <code>(x != y)</code> by a function <code>cost(x, y)</code>.</p>
 <p><strong>6.</strong> Walk down through the trie and compute the next row for each letter, from the row of the parent. If the smallest value in it is above 2, do not go deeper.</p>
+<p><strong>7.</strong> Turn the question round: how many letters can stay as they are, without a new partner? Compare the word with itself backwards, but not with the edit distance. Use exercise 2. Every letter that is not kept needs one new letter.</p>
 </details>

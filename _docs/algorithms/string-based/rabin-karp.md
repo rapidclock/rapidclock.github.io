@@ -76,7 +76,7 @@ That would also be easy to carry on: subtract the old letter, add the new one. B
 - **"The hash is equal, so the text is equal."** Without the comparison, the program is wrong once in a while, and nobody will ever be able to repeat it.
 - **"Subtracting is easy with remainders."** `8 − 3 · 5` is less than zero. In Python, `%` still gives the right remainder. In Rust and Go it does not. Add `q` before you take the remainder.
 - **"It is a method for finding one word."** Your library is quicker at that. This one shines with *many* words or *unknown* passages.
-- **"Any `q` will do."** An even one is terrible: with 256 as the base, only the last letters would count. Take a large prime number.
+- **"Any `q` will do."** A power of two is terrible: with 256 as the base, only the last letters would count. Take a large prime number.
 - **"Nobody will attack this."** If strangers know your base and your `q`, they can build texts in which everything is a false alarm. Choose the base at random when the program starts.
 
 ## Try it yourself
@@ -110,6 +110,9 @@ The worst case does not need an attacker. If you look for `aaa` in `aaaa…`, ev
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+BASE, Q = 256, 1_000_000_007
+
+
 def windows(items: bytes | list[int], length: int, base: int = BASE, q: int = Q) -> list[int]:
     """The number of each window of this length, from left to right."""
     if length > len(items):
@@ -129,6 +132,9 @@ def windows(items: bytes | list[int], length: int, base: int = BASE, q: int = Q)
 <div class="tab-panel" data-lang="rust" markdown="1">
 
 ```rust
+const BASE: u64 = 256;
+const Q: u64 = 1_000_000_007;
+
 /// The number of each window of this length, from left to right.
 fn windows(items: &[u8], length: usize, base: u64, q: u64) -> Vec<u64> {
     if length > items.len() {
@@ -155,6 +161,8 @@ fn windows(items: &[u8], length: usize, base: u64, q: u64) -> Vec<u64> {
 <div class="tab-panel" data-lang="go" markdown="1">
 
 ```go
+const base, q = 256, 1_000_000_007
+
 // windows gives the number of each window of this length, from left to right.
 func windows(items []byte, length, base, q int) (numbers []int) {
 	if length > len(items) {
@@ -180,7 +188,7 @@ func windows(items []byte, length, base, q int) (numbers []int) {
 </div>
 </div>
 
-`first` is what the front item is worth: the base multiplied with itself, as often as there are places behind it. In Rust and Go, look for the comment about zero.
+`first` is what the front item is worth: the base multiplied with itself, as often as there are places behind it. (In Python, `pow` with a third number keeps only the remainder at each step. That is much quicker than calculating the huge number first.) In Rust and Go, look for the comment about zero.
 
 This version collects all numbers in a list, because that is easier to use. For a very long text, hand them out one by one.
 
@@ -352,8 +360,7 @@ println!(
     "abra at: {}",
     show(found.iter().map(usize::to_string).collect())
 );
-for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"])
-{
+for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"]) {
     println!("{start} {word}");
 }
 
@@ -426,15 +433,15 @@ The first line has two sevens, just as Step 4 said. The first one is at position
 
 **Break it on purpose.**
 
-**Break 1: trust the number.** Leave out the comparison, and use a small `q`.
+**Break 1: trust the number.** In `find_all`, leave out the comparison of the letters, and set `Q` to 7.
 
 ```text
 abra at: 0 3 4 5 7
 ```
 
-Three of these places are not `abra`. With the large `q`, you would never notice in testing. It would happen some day, to one user.
+Three of these places are not `abra`. With 13 in place of 7, there happens to be no false alarm in this word, and everything looks right. With the large `q`, you would never notice in testing. It would happen some day, to one user.
 
-**Break 2: choose 256 as `q`.**
+**Break 2: choose 256 as `q`.** Leave out the comparison here, too. (With it, the result would still be right, but nearly every second letter would be compared for nothing.)
 
 ```text
 abra at: 0 2 4 7
@@ -583,8 +590,7 @@ fn main() {
         "abra at: {}",
         show(found.iter().map(usize::to_string).collect())
     );
-    for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"])
-    {
+    for (start, word) in find_any(b"the quick brown fox", &["quic", "brow", "blue", "n fo"]) {
         println!("{start} {word}");
     }
 
@@ -640,7 +646,6 @@ func windows(items []byte, length, base, q int) (numbers []int) {
 	return numbers
 }
 
-
 func findAll(text, word []byte) (found []int) {
 	wanted := windows(word, len(word), base, q)[0]
 	for start, number := range windows(text, len(word), base, q) {
@@ -650,7 +655,6 @@ func findAll(text, word []byte) (found []int) {
 	}
 	return found
 }
-
 
 type Match struct {
 	start int
@@ -674,7 +678,6 @@ func findAny(text string, words ...string) (found []Match) {
 	}
 	return found
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }

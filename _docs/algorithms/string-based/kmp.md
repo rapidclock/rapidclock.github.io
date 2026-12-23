@@ -70,7 +70,7 @@ Under the fourth letter is a 2: `abab` has a border of two letters.
 While reading the text, keep a single number `k`: **how many letters of the word have just gone by.** For each new letter:
 
 - It is the next letter of the word: `k` grows by one.
-- It is not: make `k` smaller, down to the length of the border, and try once more. If that fails as well, take the border of the border, and so on, down to 0.
+- It is not: make `k` smaller, down to the length of the border, and try once more. If that fails as well, take the border of the border, and so on, down to 0. (Why the border of the border? See Step 6.)
 - `k` has reached the length of the word: found.
 
 Follow it once. `k` is 4, after `abab`. The letter is a `c`. The word would need a `d`. So `k` becomes 2. Now the word would need an `a`. So `k` becomes 0. It needs an `a` again. So `k` stays 0, and the `c` is dealt with.
@@ -83,7 +83,19 @@ You have seen this kind of argument before, with the [array that doubles](/data-
 
 ### Step 6: The table comes from the same trick
 
-How do we find the borders? By searching for the word **in itself**. Suppose we know that `abab` has a border of 2, and the next letter comes. If it is equal to the third letter of the word, the border grows to 3. If not, try the next shorter border. These are the same steps as in the search, with the word in place of the text. The program is almost the same, too.
+How do we find the borders? By searching for the word **in itself**. Suppose we know that `abab` has a border of 2, and the next letter comes. If it is equal to the third letter of the word, the border grows to 3. If not, try the next shorter border.
+
+And where do you find the next shorter one? In the table already. Take `aabaa`. Its longest border is `aa`:
+
+```text
+    a a b a a
+    a a             the border at the beginning
+          a a       the border at the end: the same two letters
+```
+
+A shorter border of `aabaa` has to stand at the very beginning, so it is a beginning of the left `aa`. And it has to stand at the very end, so it is an end of the right `aa`. But both are the same letters. So it is at the beginning **and** at the end of `aa`, and that means: it is a border of `aa`. That is `a`. So **the next shorter border is always the border of the border.**
+
+These are the same steps as in the search, with the word in place of the text. The program is almost the same, too.
 
 ## What people get wrong
 
@@ -181,7 +193,7 @@ func borders(word string) []int {
 </div>
 </div>
 
-`k` is the length of the border so far. Since the border of a border is the next shorter border, `back[k - 1]` always leads to the next candidate, and none is left out.
+`k` is the length of the border so far. `back[k - 1]` is the border of this border, which is the next shorter one (Step 6). So none is left out.
 
 ### Build 2: The search
 
@@ -648,7 +660,6 @@ func borders(word string) []int {
 	return back
 }
 
-
 func findAll(text, word string) (found []int) {
 	back := borders(word)
 	k := 0 // this many letters of the word have just gone by
@@ -667,7 +678,6 @@ func findAll(text, word string) (found []int) {
 	return found
 }
 
-
 func naive(text, word string) (found []int, compared int) {
 	for start := 0; start+len(word) <= len(text); start++ {
 		k := 0
@@ -684,7 +694,6 @@ func naive(text, word string) (found []int, compared int) {
 	}
 	return found, compared
 }
-
 
 func main() {
 	show := func(list []int) string { return strings.Trim(fmt.Sprint(list), "[]") }
@@ -720,7 +729,7 @@ func main() {
 </div>
 </div>
 
-The programs compare bytes. That works for every text in UTF-8, since the bytes of one letter are never the beginning of another one. Only the positions are then positions of bytes.
+The Python program compares letters. The programs in Rust and Go compare bytes. That works for every text in UTF-8, since the bytes of one letter are never the beginning of another one. Only the positions are then positions of bytes, and not of letters. In `é a`, the `a` is at place 2 in Python, and at place 3 in Rust and Go.
 
 ## In your standard library
 
@@ -802,8 +811,7 @@ fn rhythm<T: PartialEq>(items: &[T]) -> usize {
 }
 
 fn main() {
-    let lamp =
-        "green green green yellow red red green green green yellow red red green green";
+    let lamp = "green green green yellow red red green green green yellow red red green green";
     let lamp: Vec<&str> = lamp.split(' ').collect();
     println!("the lamp repeats every {} seconds", rhythm(&lamp));
     println!("abcabcab repeats every {}", rhythm(b"abcabcab"));
@@ -1129,7 +1137,7 @@ The last line shows the same with pieces of a genome. Machines that read genes d
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Three times. Your program from above gives it.</p>
-<p><strong>2.</strong> Only if the length can be divided by the rhythm: 9 / 3 works, and 8 / 3 does not.</p>
+<p><strong>2.</strong> The rhythm is the length of the word minus its longest border. Here it is 3 for both. The rhythm has to be shorter than the word, and the length has to be divisible by it: 9 / 3 works, and 8 / 3 does not.</p>
 <p><strong>3.</strong> Look for <code>cdeab</code> in <code>abcdeabcde</code>.</p>
 <p><strong>4.</strong> Start with the longest, then its border, and so on.</p>
 <p><strong>5.</strong> Write the word, a sign that occurs nowhere, and then the word backwards. The longest border is the part that is a palindrome already.</p>
