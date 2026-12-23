@@ -7,7 +7,7 @@ prereqs:
   - /ai/transformers/transformer-architecture/
   - /ai/transformers/tokenization/
   - /ai/transformers/sampling/
-  - /ai/neural-networks/backpropagation/
+  - /ai/neural-networks/autograd/
 next:
   - /ai/llms/gpt-1-2-3/
 ---
@@ -32,7 +32,7 @@ A training example is a random window of 32 characters as input, and the same wi
 
 ### Step 2: Gradients for arrays
 
-Training needs the gradient of the loss with respect to every weight. The `Value` class from [Backpropagation](/ai/neural-networks/backpropagation/) did that for single numbers. Here the same idea works on whole arrays.
+Training needs the gradient of the loss with respect to every weight. The `Value` class from [Build an Autograd Engine](/ai/neural-networks/autograd/) did that for single numbers. Here the same idea works on whole arrays.
 
 A `Tensor` holds an array, a gradient of the same shape, the tensors it was computed from, and a small function that passes gradient back to them. Nine operations are enough to build a transformer: `add`, `matmul`, `scale`, `swap_last` (transpose), `relu`, `softmax`, `layer_norm`, `embed` and `cross_entropy`. Each is five to ten lines that do two things: compute the result, and say how gradient flows back through it.
 
@@ -119,11 +119,11 @@ This is the model the program below trains, running in your browser: its 26,880 
 
 **What you will have at the end.** A complete GPT in 219 lines of NumPy: an automatic differentiation engine for arrays, a two-layer transformer, a training loop, and a generator. It learns in five seconds a pattern that the bigram model cannot.
 
-**Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/) (the `Value` engine), [The Transformer](/ai/transformers/transformer-architecture/) (the block), [Sampling: Choosing the Next Token](/ai/transformers/sampling/) (greedy decoding). [NumPy for this track](/ai/math/numpy/), all of it.
+**Before you start.** [Build an Autograd Engine](/ai/neural-networks/autograd/) (the `Value` class), [Backpropagation for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/) (the array expressions), [The Transformer](/ai/transformers/transformer-architecture/) (the block), [Sampling: Choosing the Next Token](/ai/transformers/sampling/) (greedy decoding). [NumPy for this track](/ai/math/numpy/), all of it.
 
 ### Build 1: An engine for arrays
 
-[Backpropagation](/ai/neural-networks/backpropagation/)'s `Value` held one number. A transformer needs the same idea for whole arrays.
+The `Value` in [Build an Autograd Engine](/ai/neural-networks/autograd/) held one number. A transformer needs the same idea for whole arrays.
 
 ```python
 class Tensor:

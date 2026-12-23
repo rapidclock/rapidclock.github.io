@@ -3933,6 +3933,80 @@ su-2021:
     Section 3.2 is the derivation, first in two dimensions and then in general, and Figure 1 shows the implementation in one picture. Read the two-dimensional case with Step 3 of this page beside you. The later sections on properties and experiments can be skimmed.
   tracks: [ai]
 
+eldan-2023:
+  title: "TinyStories: How Small Can Language Models Be and Still Speak Coherent English?"
+  authors: "Eldan, Li"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2305.07759"
+  why: "Narrow the text to what a small child understands, and a model of a few million weights writes fluent stories. The corpus of the capstone."
+  problem: |-
+    Small models could not write. GPT-2 small, with about 125 million weights, rarely produced consistent English beyond a few words. It was unclear whether fluent text needs that scale and more, or whether small models fail only because ordinary text demands too much knowledge of the world.
+  idea: |-
+    Keep the grammar and the reasoning of language and take away its breadth. The authors had GPT-3.5 and GPT-4 write short stories using only words a three-year-old would understand. A model asked for a story again and again repeats itself, so each request drew three words at random from a list of about 1,500, one verb, one noun and one adjective, and a random set of features such as a dialogue, a twist or a bad ending.
+
+    Models of 1 to 35 million weights and 1 to 8 layers, trained on these stories, write several consistent paragraphs with nearly perfect grammar. Each trained on one V100 card in at most 30 hours. To grade them the authors had GPT-4 mark each story like a teacher, for grammar, creativity and consistency.
+  impact: |-
+    It gave research a language model small enough to train in a day and to look inside. Its side results became rules of thumb: grammar comes first, then consistency, then creativity, and depth helps a model keep to the plot while width helps it hold facts. Later work found the corpus formulaic and not entirely clean, which [SimpleStories](https://arxiv.org/abs/2504.09184) set out to repair.
+  read: |-
+    Section 2 on how the stories were made is the part to copy when you make data of your own. Section 3.1 has the findings on depth and width. The many pages of sample stories can be skimmed, and Section 6 on scaling rests on few points, as the authors say.
+  tracks: [ai]
+
+finke-2025:
+  title: "Parameterized Synthetic Text Generation with SimpleStories"
+  authors: "Finke, Sreedhara, Dooms, and others"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2504.09184"
+  why: "A successor to TinyStories with labels, more variety and open code, and evidence that a small custom tokenizer is worth more than it seems."
+  problem: |-
+    TinyStories turned out to be formulaic: 59% of its stories contain the words "Once upon a time". It has no labels, so one cannot pick out the stories about one topic. The authors also report duplicates, encoding damage, and graphic violence that does not belong in stories for children.
+  idea: |-
+    Ask for each story with explicit settings: a topic, a theme, a style, a narrative feature, and even the part of speech and letter of its first word, so that two million stories differ from the first token on. The settings are kept as labels. A newer model, GPT-4o-mini, wrote them, in English and in Japanese.
+
+    The models trained on it use a tokenizer of 4,096 tokens made for this text, where TinyStories models used GPT-2's 50,257. With the same model, the small tokenizer raised judged coherence by 26.7 points out of 100. Their 5-million-weight model has 6 layers of width 256, almost exactly the model of the capstone.
+  impact: |-
+    The lesson reaches past stories: a vocabulary fitted to the text frees most of a small model's weights for thinking. The paper did not train a custom tokenizer on TinyStories itself, nor compare against byte-pair encoding, so how much comes from the data and how much from the tokenizer is not settled.
+  read: |-
+    Section 2 for how the requests were built, Section 3.5 for the models and the tokenizer comparison, Section 5 for what was left out. The data and code are open, which the original was not.
+  tracks: [ai]
+
+lee-2025:
+  title: "Readability ≠ Learnability: Rethinking the Role of Simplicity in Training Small Language Models"
+  authors: "Lee, Berg-Kirkpatrick"
+  year: 2025
+  venue: "COLM"
+  url: "https://arxiv.org/abs/2510.13915"
+  why: "Small models learn TinyStories because the text is predictable, and not because it is written for children."
+  problem: |-
+    After TinyStories it became common to say that small models learn best from simple, child-like language, as children do. Nobody had separated two things that the stories have at once: easy words, and little variety.
+  idea: |-
+    Build corpora that differ in one and not the other. With an open model the authors rebuilt TinyStories, and then made a twin with the same story recipe and vocabulary at the level of a graduate admission test. Both are far less varied than text from the web, measured by counting distinct runs of up to eight tokens.
+
+    Models with 262 thousand to 33 million weights learned the hard-word stories as well as the easy ones, and reached coherence sooner. Models trained on web text of similar difficulty did much worse. What predicted success was the low variety.
+  impact: |-
+    It replaces a story about children with a property you can measure before training: how repetitive is the corpus? It also warns that these models are narrow. Asked to continue text unlike their training data, they fail.
+  read: |-
+    Section 2 and Table 1 for how the corpora were made and checked, then Figures 3 and 4. The appendices on readability formulas can be skipped.
+  tracks: [ai]
+
+ainslie-2023:
+  title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+  authors: "Ainslie, Lee-Thorp, de Jong, and others"
+  year: 2023
+  venue: "EMNLP"
+  url: "https://arxiv.org/abs/2305.13245"
+  why: "Let groups of attention heads share one set of keys and values. The cache shrinks, and quality hardly moves."
+  problem: |-
+    When a model writes, the keys and values of every earlier token must be loaded for every new one, and that traffic is what slows a decoder down. Giving all heads a single shared key and value head removes most of it and costs quality.
+  idea: |-
+    Take the middle. Split the query heads into groups and give each group one key head and one value head. One group is the single-head extreme, and as many groups as heads is ordinary attention. The paper also shows how to convert a trained model, by averaging the heads of each group and training on for 5% of the original effort. With 8 groups the converted model was close to the original in quality and close to the single-head model in speed.
+  impact: |-
+    Most open language models since use it. The paper tested only encoder-decoder models and converted ones, never a decoder trained this way from the start, which is how it is used today.
+  read: |-
+    Four pages. Section 2.2 and Figure 2 are the idea, and Figure 6 shows the time per sample against the number of groups.
+  tracks: [ai]
+
 sutskever-2014:
   title: "Sequence to Sequence Learning with Neural Networks"
   authors: "Sutskever, Vinyals, Le"
@@ -6021,6 +6095,95 @@ efron-morris-1977:
     Nine pages, no equations to speak of, and still the best introduction. The baseball table and the discussion of why combining unrelated problems can help are the heart of it. Compare its Figure with the visual on this page: they show the same picture.
   tracks: [ai]
 
+dodge-2020:
+  title: "Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping"
+  authors: "Dodge, Ilharco, Schwartz, Farhadi, Hajishirzi, Smith"
+  year: 2020
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2002.06305"
+  why: "The same fine-tuning recipe, run again with another seed, gives a different model. This paper measured how different."
+  problem: |-
+    Papers compared models by one fine-tuning run each, or by the best of a few. Everybody who fine-tuned BERT knew that some runs simply failed, and nobody had measured how much of a reported difference was the seed.
+  idea: |-
+    Change nothing but the seed, many times. The authors fine-tuned BERT (340 million weights) on four small tasks, 2,100 runs in all, with every setting held fixed. The seed decides two things, the starting weights of the new output layer and the order of the training examples, so they varied the two separately. Both mattered about equally. On two of the tasks the best run scored 7 points above the published result for the same model, and on one it beat three newer models. Bad runs could often be told from good ones early, so the paper also shows how to stop the hopeless ones and spend the time on new seeds.
+  impact: |-
+    It made "how many seeds?" a question that reviewers ask. A comparison of two methods by single runs, with a difference smaller than the spread between seeds, shows nothing. The capstone's chat stage meets the same thing on a model three thousand times smaller.
+  read: |-
+    The introduction and Table 1 for the size of the effect. Section 4 separates the two sources of luck. Section 5 is the practical part: when to give up on a run.
+  tracks: [ai]
+
+mosbach-2021:
+  title: "On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines"
+  authors: "Mosbach, Andriushchenko, Klakow"
+  year: 2021
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2006.04884"
+  why: "Why do some fine-tuning runs fail and others not? Not for the reasons people gave, and the cure is mostly to train longer."
+  problem: |-
+    Fine-tuning runs that differ only in their seed can end far apart, and some end no better than guessing. Two explanations were going round: the model forgets what it knew, and the training sets are too small.
+  idea: |-
+    Test both explanations and look inside the failed runs. Failed runs had not learned the new task at all, with a training loss still at the level of guessing, so forgetting could not be the cause. Small data was not the cause either: with 1,000 examples, training for as many steps as on the full set brought the failures back down. What the failed runs shared was an optimiser stuck early in training, with gradients that had shrunk to almost nothing. The paper's recipe is a small learning rate with Adam's bias correction switched on, and many more steps: 20 passes over the data in place of 3. Over 25 seeds that cut the spread of scores on one task from 25.6 points to 1.8.
+  impact: |-
+    "Train longer, and to a training loss near zero" is now common advice for fine-tuning on small data. The paper is also a model of how to test a popular explanation before repeating it.
+  read: |-
+    Section 4 takes the two explanations apart with one experiment each. Section 6 is the recipe, and Table 1 shows what it buys.
+  tracks: [ai]
+
+ribeiro-2020:
+  title: "Beyond Accuracy: Behavioral Testing of NLP Models with CheckList"
+  authors: "Ribeiro, Wu, Guestrin, Singh"
+  year: 2020
+  venue: "ACL"
+  url: "https://arxiv.org/abs/2005.04118"
+  why: "Test a language model the way software is tested: many small tests, one ability each, every one able to fail."
+  problem: |-
+    Models were judged by one number, accuracy on a held-out part of the data they were trained on. That part shares the habits of the training data, so the number flatters the model, and when it is low it does not say where the model fails or what to repair.
+  idea: |-
+    Borrow from software testing. List the abilities a model should have, such as handling negation or names, and write three kinds of test for each. A minimum functionality test is a set of simple cases made from a template, like a unit test. An invariance test changes the input in a way that should not matter, such as swapping one city for another, and fails when the output changes. A directional test changes the input in a way that should push the output one way.
+
+    On a commercial sentiment model, simple negated sentences such as "I didn't love the flight" were judged wrongly in 76% of cases. The team responsible for one such model, which had already been tested extensively, found new bugs with the method, and in a study people using it wrote twice as many tests and found almost three times as many bugs.
+  impact: |-
+    Suites of behavioural tests are now part of how language models are released, and "slice the score and look at the worst slice" is routine. Stage 6 of the capstone uses all three kinds: a table of small tests, the same request in another wording, and a reply that should get shorter.
+  read: |-
+    Figure 1 and Section 2 give the whole method in two pages. Table 1 is worth reading line by line for how simple the failing sentences are.
+  tracks: [ai]
+kirkpatrick-2017:
+  title: "Overcoming catastrophic forgetting in neural networks"
+  authors: "Kirkpatrick, Pascanu, Rabinowitz, Veness, Desjardins, Rusu, Milan, Quan, Ramalho, Grabska-Barwinska, Hassabis, Clopath, Kumaran, Hadsell"
+  year: 2017
+  venue: "PNAS"
+  url: "https://arxiv.org/abs/1612.00796"
+  why: "Shows a network losing one task while it learns the next, and a first way of protecting the weights that the old task needs."
+  problem: |-
+    Train a network on task A and then on task B, and its skill at A can vanish. The weights that A relied on are simply reused for B. The effect had been known since 1989 under the name catastrophic forgetting. The standard way round it was to have the data of all tasks available at once and to mix them, which means storing and replaying everything the network has ever learned.
+  idea: |-
+    Not every weight matters equally for the old task. After training on A, estimate for each weight how much A depends on it (the paper uses the diagonal of the Fisher information, which needs only gradients). While training on B, tie each weight to its old value with a spring, and make the spring stiff where the weight mattered to A. The authors call this **elastic weight consolidation**.
+
+    On handwritten digits with the pixels shuffled differently for each task, plain training forgot the first task as it learned the next ones. Springs of equal stiffness on all weights protected the old task and prevented learning the new one. The weighted springs did both. The same method let one agent learn ten Atari games in sequence.
+  impact: |-
+    It restarted work on learning tasks one after another. For a language model with one old skill and one new one, the simple alternative that the paper describes is usually within reach: keep the old data and mix it in. That is what this capstone does. The paper's picture of the problem is the lasting part: forgetting happens because nothing in the new loss speaks for the old task.
+  read: |-
+    Section 2 explains the springs in about a page. Figure 2A carries the argument: test accuracy on the first task while two more are learned, for plain training, equal springs and weighted springs.
+  tracks: [ai]
+
+dettmers-2023:
+  title: "QLoRA: Efficient Finetuning of Quantized LLMs"
+  authors: "Dettmers, Pagnoni, Holtzman, Zettlemoyer"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2305.14314"
+  why: "Fine-tunes a model whose frozen weights are stored in 4 bits, and finds that where the adapters sit matters more than their rank."
+  problem: |-
+    LoRA cut the number of trained weights, and the frozen model still had to sit in memory at 16 bits per weight. For a model of 65 billion parameters the paper puts ordinary fine-tuning at more than 780 GB of GPU memory. Storing weights in 4 bits was known to work for running a model. It was not known whether a model stored that coarsely could still be fine-tuned without losing quality.
+  idea: |-
+    Keep the base model frozen in 4 bits and pass the gradients through it into LoRA adapters, which stay at full precision. Three details make it work: a 4-bit number format built for weights that follow a bell curve (NF4), a second round of quantisation applied to the scale factors themselves, which saves about 0.37 bits per weight, and an optimiser that spills into ordinary memory when the GPU runs short.
+
+    The paper also searched over where to put the adapters. With adapters only on the query and value matrices of attention, which had been standard practice, it could not reach the quality of full fine-tuning. With adapters on every linear layer of every block it could, and then the rank, tried from 8 to 64, made no measurable difference.
+  impact: |-
+    The 65-billion-parameter model was fine-tuned on one 48 GB GPU and the 33-billion one on a 24 GB card. On the tests in the paper, 4-bit bases with adapters matched 16-bit fine-tuning. Putting adapters on every linear layer is now the usual advice. The authors also say what they did not show: for the two largest sizes there was no fully fine-tuned 16-bit model to compare with, because training one cost too much.
+  read: |-
+    Section 4 up to Table 4. Figure 2 is the comparison of adapter placements, one dot per seed. Section 8 lists the limits in half a page.
+  tracks: [ai]
 
 al-fares-2008:
   title: "A Scalable, Commodity Data Center Network Architecture"

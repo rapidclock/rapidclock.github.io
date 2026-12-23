@@ -15,10 +15,11 @@ columns:
   - { id: multimodal, title: "Multimodal Models" }
   - { id: safety, title: "Safety Engineering" }
   - { id: frontier, title: "The Frontier, December 2026" }
+  - { id: capstone, title: "Capstone: Build Your Own LLM" }
 routes:
   - id: gpt
     title: "Depth first: to a working GPT"
-    blurb: "25 pages, about 9 hours of reading. Exactly what the GPT you build on the last of them needs."
+    blurb: "30 pages, about 11 hours of reading. Exactly what the GPT you build on the last of them needs."
     pages:
       - /ai/math/functions-and-notation/
       - /ai/math/exponentials-and-logarithms/
@@ -36,8 +37,13 @@ routes:
       - /ai/ml/learning-from-data/
       - /ai/ml/linear-regression/
       - /ai/ml/logistic-regression/
+      - /ai/neural-networks/one-neuron/
       - /ai/neural-networks/perceptron-to-mlp/
+      - /ai/neural-networks/forward-pass/
+      - /ai/neural-networks/how-a-neuron-learns/
       - /ai/neural-networks/backpropagation/
+      - /ai/neural-networks/backpropagation-in-numpy/
+      - /ai/neural-networks/autograd/
       - /ai/neural-networks/embeddings/
       - /ai/transformers/language-models/
       - /ai/transformers/tokenization/
@@ -67,7 +73,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 117 pages, about 49 hours of reading, in sidebar order."
+    blurb: "All 133 pages, about 59 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -134,6 +140,20 @@ routes:
       - /ai/monte-carlo/project-early-exercise-and-risk/
       - /ai/monte-carlo/project-comparing-models/
       - /ai/monte-carlo/choosing-a-method/
+  - id: capstone
+    title: "Capstone: build your own LLM"
+    blurb: "10 pages, about 7 hours of reading and an evening of training. One project from raw text to a small chat model that you tested, safeguarded and made your own."
+    pages:
+      - /ai/capstone/the-plan/
+      - /ai/capstone/the-data/
+      - /ai/capstone/the-tokenizer/
+      - /ai/capstone/the-model/
+      - /ai/capstone/pre-training/
+      - /ai/capstone/chat/
+      - /ai/capstone/testing/
+      - /ai/capstone/safeguards/
+      - /ai/capstone/eyes/
+      - /ai/capstone/make-it-yours/
   - id: vision
     title: "Side quest: computer vision"
     blurb: "From convolutions to transformers that see, finding and outlining objects, and learning without labels."

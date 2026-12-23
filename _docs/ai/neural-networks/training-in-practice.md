@@ -4,7 +4,7 @@ description: "Backpropagation gives you gradients; getting a network to train we
 level: Intermediate
 time: 25 min
 prereqs:
-  - /ai/neural-networks/backpropagation/
+  - /ai/neural-networks/backpropagation-in-numpy/
   - /ai/ml/learning-from-data/
 next:
   - /ai/neural-networks/choosing-layers/
@@ -19,7 +19,7 @@ papers:
 
 Backpropagation hands you the gradients. It does not hand you a network that trains.
 
-The XOR network on the last page reached a loss of 0.006. Change its random seed and it may get stuck. Make its starting weights ten times larger and the numbers may overflow within a few steps. And when the training loss does go down, that still does not mean the network works: the program on this page drives its training loss to 0.03 while getting steadily *worse* on data it has not seen.
+The XOR network in [Build an Autograd Engine](/ai/neural-networks/autograd/) reached a loss of 0.006. Change its random seed and it may get stuck. Make its starting weights ten times larger and the numbers may overflow within a few steps. And when the training loss does go down, that still does not mean the network works: the program on this page drives its training loss to 0.03 while getting steadily *worse* on data it has not seen.
 
 Scale that up to millions of weights and days of compute. What do practitioners do so that training reliably works, and how do they tell, early, that it has not?
 
@@ -123,7 +123,7 @@ This trains a real network in your browser: two hidden layers, ReLU, Adam, mini-
 
 **What you will have at the end.** A real training run: a network with two hidden layers and a hand-written backward pass, mini-batches, a validation set, and the moment where more training starts to hurt.
 
-**Before you start.** [Backpropagation](/ai/neural-networks/backpropagation/) and [Learning from Data](/ai/ml/learning-from-data/). [NumPy for this track](/ai/math/numpy/), builds 4, 6 and 7.
+**Before you start.** [Backpropagation for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/) and [Learning from Data](/ai/ml/learning-from-data/). [NumPy for this track](/ai/math/numpy/), builds 4, 6 and 7.
 
 ### Build 1: A problem that needs a network
 
@@ -160,7 +160,7 @@ class MLP:
 
 ### Build 3: The backward pass, by hand
 
-[Backpropagation](/ai/neural-networks/backpropagation/)'s engine tracked one number at a time. Here the same chain rule is written out for whole layers.
+This is the backward pass you wrote in [Backpropagation for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/), as one loop. `delta` is what you called `d_Z`. Before you read it, point at the three moves: blame the weights, hand it back, through the bend.
 
 ```python
     def step(self, X: np.ndarray, y: np.ndarray, lr: float) -> None:

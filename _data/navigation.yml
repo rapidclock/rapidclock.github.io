@@ -610,10 +610,22 @@
   - title: Neural Networks
     url: /ai/neural-networks/
     children:
+    - title: One Neuron
+      url: /ai/neural-networks/one-neuron/
     - title: Perceptron to Network
       url: /ai/neural-networks/perceptron-to-mlp/
+    - title: A Network, Forward
+      url: /ai/neural-networks/forward-pass/
+    - title: How One Neuron Learns
+      url: /ai/neural-networks/how-a-neuron-learns/
     - title: Backpropagation
       url: /ai/neural-networks/backpropagation/
+    - title: Backprop for Whole Layers
+      url: /ai/neural-networks/backpropagation-in-numpy/
+    - title: Build an Autograd Engine
+      url: /ai/neural-networks/autograd/
+    - title: Backprop Workshop
+      url: /ai/neural-networks/backpropagation-workshop/
     - title: Training in Practice
       url: /ai/neural-networks/training-in-practice/
     - title: Choosing the Layers
@@ -758,6 +770,29 @@
       url: /ai/frontier/beyond-the-transformer/
     - title: The Field in 2026
       url: /ai/frontier/state-of-the-field/
+  - title: "Capstone: Build Your Own LLM"
+    url: /ai/capstone/
+    children:
+    - title: "Stage 0: The Plan"
+      url: /ai/capstone/the-plan/
+    - title: "Stage 1: The Data"
+      url: /ai/capstone/the-data/
+    - title: "Stage 2: The Tokenizer"
+      url: /ai/capstone/the-tokenizer/
+    - title: "Stage 3: The Model"
+      url: /ai/capstone/the-model/
+    - title: "Stage 4: Pre-training"
+      url: /ai/capstone/pre-training/
+    - title: "Stage 5: Chat"
+      url: /ai/capstone/chat/
+    - title: "Stage 6: Testing"
+      url: /ai/capstone/testing/
+    - title: "Stage 7: Safeguards"
+      url: /ai/capstone/safeguards/
+    - title: "Stage 8: Eyes"
+      url: /ai/capstone/eyes/
+    - title: "Stage 9: Make It Yours"
+      url: /ai/capstone/make-it-yours/
   - title: Reading List
     url: /ai/reading-list/
   - title: Glossary

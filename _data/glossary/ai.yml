@@ -39,6 +39,11 @@
 - term: "AdamW"
   home: /ai/llms/advanced-pre-training/
   definition: "An optimiser that adapts each weight’s step using past gradients and applies weight decay separately."
+- term: "adapter"
+  also: ["adapters"]
+  local: ["adapter", "adapters"]
+  home: /ai/capstone/make-it-yours/
+  definition: "The small set of new weights that a method such as LoRA trains beside a frozen model. It can be kept as a file of its own or folded into the model's matrices."
 - term: "adaptive attack"
   also: ["adaptive attacks"]
   home: /ai/safety/red-teaming/
@@ -232,6 +237,10 @@
   also: ["Black–Scholes", "Black-Scholes"]
   home: /ai/monte-carlo/project-option-pricing/
   definition: "The exact price of a European option when the share follows geometric Brownian motion."
+- term: "blind twin"
+  also: ["blind twins"]
+  home: /ai/capstone/eyes/
+  definition: "A second model trained by the same recipe with every picture blanked. Whatever the twin scores as well does not show that the first model looks."
 - term: "block"
   also: ["blocks"]
   home: /ai/transformers/transformer-architecture/
@@ -368,7 +377,7 @@
   definition: "Replacing a long conversation history with a summary so an agent can keep working within its context window."
 - term: "computation graph"
   also: ["computation graphs"]
-  home: /ai/neural-networks/backpropagation/
+  home: /ai/neural-networks/autograd/
   definition: "A record of every operation that produced a result, so that gradients can be passed backward through the same steps."
 - term: "concept erasure"
   home: /ai/safety/safe-image-generation/
@@ -567,6 +576,10 @@
   home: /ai/images/self-supervised-vision/
   auto: false
   definition: "Learning without labels by making a student network agree with a slowly moving average of itself."
+- term: "directional test"
+  also: ["directional tests"]
+  home: /ai/capstone/testing/
+  definition: "A test that changes the request and checks which way the reply moves, for cases where no single right answer exists."
 - term: "discounting"
   home: /ai/monte-carlo/project-option-pricing/
   auto: false
@@ -882,6 +895,10 @@
   home: /ai/llms/retrieval-augmented-generation/
   auto: false
   definition: "Tying a model's answer to supplied sources it can cite."
+- term: "grouped-query attention"
+  also: ["GQA"]
+  home: /ai/frontier/modern-transformer-stack/
+  definition: "Attention in which every head has its own queries and several heads share one set of keys and values, which shrinks the cache."
 - term: "guardrail"
   also: ["guardrails"]
   home: /ai/safety/guardrails/
@@ -985,6 +1002,10 @@
   also: ["IoU"]
   home: /ai/images/detection-and-segmentation/
   definition: "How well two boxes or outlines agree: the area they share, divided by the area they cover together."
+- term: "invariance test"
+  also: ["invariance tests"]
+  home: /ai/capstone/testing/
+  definition: "A test that rewords a request in a way that should not change the answer, and counts how often the answer changes."
 - term: "inverse"
   home: /ai/math/vectors-and-matrices/
   auto: false
@@ -1462,6 +1483,10 @@
   also: ["perplexities"]
   home: /ai/transformers/language-models/
   definition: "The effective number of equally likely choices per token. Raise 2 to the mean loss in bits, or e to the mean loss in nats."
+- term: "pickle"
+  also: ["pickles"]
+  home: /ai/capstone/safeguards/
+  definition: "Python's format for saving objects. Opening one can run code, so a model file in this format from a stranger is a program from a stranger."
 - term: "pilot run"
   home: /ai/monte-carlo/error-and-sample-size/
   definition: "A small first run used to measure the spread, so that the size of the main run can be chosen."
@@ -1471,6 +1496,11 @@
 - term: "plan-then-execute"
   home: /ai/safety/securing-agents/
   definition: "An agent design in which every step is fixed before any untrusted text is read."
+- term: "plateau"
+  also: ["plateaus"]
+  local: ["plateau", "plateaus"]
+  home: /ai/capstone/pre-training/
+  definition: "A stretch of training in which the loss hardly moves. It may be the limit of the model, or the wait before the next sudden drop."
 - term: "play-out"
   also: ["play-outs", "playout", "playouts"]
   home: /ai/monte-carlo/monte-carlo-tree-search/
@@ -1663,6 +1693,11 @@
   also: ["regularisations"]
   home: /ai/ml/learning-from-data/
   definition: "Any change to training that discourages overfitting, usually by penalising large weights."
+- term: "rehearsal"
+  also: ["rehearsals"]
+  home: /ai/capstone/the-plan/
+  auto: false
+  definition: "In the capstone, a run of a stage's program on made-up data. It takes about a minute, needs no downloads and tests every part before the real run."
 - term: "reinforcement learning"
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Learning what to do from rewards received after acting, with no examples of correct answers."
@@ -1886,6 +1921,10 @@
   also: ["sparse rewards"]
   home: /ai/monte-carlo/monte-carlo-gradients/
   definition: "A reward that is zero almost always, which leaves a learner with nothing to follow."
+- term: "special token"
+  also: ["special tokens"]
+  home: /ai/capstone/the-tokenizer/
+  definition: "A token reserved for something that is not text, such as who is speaking or where a reply ends. Text that a user types never turns into one."
 - term: "spectrogram"
   also: ["spectrograms"]
   home: /ai/multimodal/speech-and-sound/
@@ -2048,7 +2087,7 @@
   definition: "A function a model may ask the surrounding program to run for it."
 - term: "topological order"
   also: ["topological orders"]
-  home: /ai/neural-networks/backpropagation/
+  home: /ai/neural-networks/autograd/
   definition: "An ordering of a graph's nodes in which every node comes after the nodes it depends on."
 - term: "tornado chart"
   home: /ai/monte-carlo/simulating-systems/
