@@ -45,8 +45,12 @@ Whoever fails at gate 2 never gets to gate 4. So find the first gate that stays 
 ### Gate 1: does the name lead to the right number?
 
 ```bash
-getent ahosts web.harbor.example     # what programs on this machine get (Mac: dscacheutil -q host -a name NAME)
-dig +short web.harbor.example        # what the name server says
+# what the programs on this machine get
+getent ahosts web.harbor.example
+# the same on a Mac
+dscacheutil -q host -a name web.harbor.example
+# what the name server says
+dig +short web.harbor.example
 ```
 
 - **Both empty.** Ask another name server: `dig +short NAME @1.1.1.1`. If it knows the name, yours is the problem. If not, the name does not exist.
@@ -78,7 +82,9 @@ nc -vz -w 3 192.0.2.80 443
 **Then find out where it stops.** Traceroute, and with the port that you really need, because a filter lets pings through and stops the rest:
 
 ```bash
-sudo traceroute -n -T -p 443 192.0.2.80     # Mac: sudo traceroute -n -P tcp -p 443
+sudo traceroute -n -T -p 443 192.0.2.80
+# on a Mac
+sudo traceroute -n -P tcp -p 443 192.0.2.80
 ```
 
 **And in the end, listen in two places.** Everything up to here was a guess about silence. If you can get to both ends, two windows with tcpdump decide it:
@@ -133,7 +139,9 @@ And look at the **sender's address** when it arrives at the server. If it is sti
 "Refused" means that you are nearly there. Go to the server and look:
 
 ```bash
-sudo ss -ltnp                                # Mac: sudo lsof -nP -iTCP -sTCP:LISTEN
+sudo ss -ltnp
+# on a Mac
+sudo lsof -nP -iTCP -sTCP:LISTEN
 ```
 
 - **The port is not in the list.** The program is not running. Read its log before you start it again.

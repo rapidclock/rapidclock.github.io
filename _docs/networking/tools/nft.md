@@ -133,7 +133,7 @@ sudo nft delete rule inet guard input handle 11                      away with n
 
 The classic mistake is in the second line. If the list ends with a rule that drops everything, then a rule that you `add` stands **behind** it, and nobody ever gets there. Use `insert`.
 
-`drop` or `reject`? With `drop`, the caller waits for minutes and doesn't know why. With `reject`, he gets a clear no at once. For your own people, `reject` is friendlier, and it saves everybody hours of searching. Towards the internet, most use `drop`.
+`drop` or `reject`? With `drop`, the caller waits for minutes and doesn't know why. With `reject`, they get a clear no at once. For your own people, `reject` is friendlier, and it saves everybody hours of searching. Towards the internet, most use `drop`.
 
 And: **a new rule does not end old conversations.** The line with `established` lets them go on. If you want to throw somebody out immediately, you also have to delete their entry in the memory (Level 5).
 
@@ -278,8 +278,8 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 </details>
 
 <details class="check">
-<summary>You block an attacker's address. In the log you still see how he downloads data. Why, and what do you do?</summary>
-<p>His conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule in front of it, or delete his entries with <code>conntrack -D -s ADDRESS</code>.</p>
+<summary>You block an attacker's address. In the log you still see how they download data. Why, and what do you do?</summary>
+<p>Their conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule in front of it, or delete their entries with <code>conntrack -D -s ADDRESS</code>.</p>
 </details>
 
 <details class="check">
