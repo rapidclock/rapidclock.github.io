@@ -39,7 +39,7 @@ export default {
   legend: [
     ["active", "looking here"],
     ["new", "just written"],
-    ["done", "the answer"],
+    ["done", "the value that counts"],
     ["muted", "skipped, or out of date"],
   ],
   code: CODE,
@@ -108,7 +108,7 @@ function scene(state, { cells = {}, rows = {}, notes = {}, extra }) {
     prims.push({ k: "text", id: `${id}-t`, x: LEFT - 14, y: y + 18, text: label, anchor: "end", size: 13, state: rows[id] });
     prims.push({ k: "box", id: `${id}-b`, x: LEFT - 4, y: y - 4, w: Math.max(1, slots) * CELL + 6, h: 44, dashed: id === "memory", state: rows[id] });
     entries.forEach((e, i) => {
-      prims.push({ k: "box", id: e.id, x: LEFT + i * CELL, y, w: CELL - 3, h: 36, label: `${e.k}: ${e.v == null ? "✕" : e.v}`, state: cells[e.id] ?? (rows[id] === "muted" ? "muted" : undefined) });
+      prims.push({ k: "node", shape: "rect", id: e.id, x: LEFT + i * CELL + (CELL - 3) / 2, y: y + 18, w: CELL - 4, h: 34, label: `${e.k}: ${e.v == null ? "✕" : e.v}`, state: cells[e.id] ?? (rows[id] === "muted" ? "muted" : undefined) });
     });
     if (notes[id]) prims.push({ k: "text", id: `${id}-n`, x: LEFT + Math.max(1, slots) * CELL + 14, y: y + 18, text: notes[id], anchor: "start", size: 13, variant: "muted" });
   };

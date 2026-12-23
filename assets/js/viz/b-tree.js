@@ -5,7 +5,7 @@ import { Recorder, parseNumbers, inputError } from "./engine.js";
 const MOST = 4;
 const LEAST = MOST / 2;
 const W = 760;
-const KEY = 30;
+const KEY = 32;
 const ROOM = 20;
 
 const CODE = {
@@ -136,7 +136,7 @@ function scene(root, { node = {}, key = {} }) {
     const step = KEY * scale;
     boxes.push({ k: "box", id: n.id, x: x - 4, y: y - 4, w: w + 8, h: 38, state: node[n.id] });
     n.keys.forEach((k, i) => {
-      boxes.push({ k: "box", id: `k${k}`, x: x + i * step + 1, y, w: step - 2, h: 30, label: k, state: key[k] ?? "plain" });
+      boxes.push({ k: "node", shape: "rect", id: `k${k}`, x: x + (i + 0.5) * step, y: y + 15, w: step - 3, h: 28, label: k, state: key[k] });
     });
     const inner = n.kids.reduce((sum, kid) => sum + room.get(kid), 0) + ROOM * Math.max(0, n.kids.length - 1);
     let at = cx - (inner * scale) / 2;
