@@ -9,7 +9,7 @@ prereqs:
 next:
   - /ai/ml/support-vector-machines/
   - /ai/ml/evaluating-models/
-  - /ai/neural-networks/perceptron-to-mlp/
+  - /ai/neural-networks/one-neuron/
 papers:
   - goorbergh-2022
 ---

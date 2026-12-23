@@ -2,11 +2,12 @@
 title: "From Perceptron to Neural Network"
 description: "One artificial neuron draws one straight line. Watch it learn AND, fail at XOR, and then see how a second layer of neurons fixes the problem and what that buys in general."
 level: Beginner
-time: 20 min
+time: 22 min
 prereqs:
   - /ai/ml/logistic-regression/
+  - /ai/neural-networks/one-neuron/
 next:
-  - /ai/neural-networks/backpropagation/
+  - /ai/neural-networks/forward-pass/
   - /ai/neural-networks/embeddings/
 papers:
   - minsky-1969
@@ -15,7 +16,7 @@ papers:
 
 ## The problem
 
-Logistic regression draws one straight boundary ([Logistic Regression](/ai/ml/logistic-regression/)). That is enough for a surprising number of problems, and hopeless for others.
+One neuron weighs its inputs up and draws one straight boundary ([One Neuron, Piece by Piece](/ai/neural-networks/one-neuron/)). That is enough for a surprising number of problems, and hopeless for others.
 
 The smallest hopeless one has four data points. **XOR**, "one or the other but not both":
 
@@ -32,13 +33,11 @@ This four-row table stalled neural-network research for more than a decade. The 
 
 ## Building the idea
 
-### Step 1: The neuron
+### Step 1: A neuron that says yes or no
 
-An artificial **neuron** does three things. It multiplies each input by a **weight**. It adds the results together with one more number, the **bias**. It passes the sum through an **activation function** to produce its output.
+Take the neuron from the last page, with its weights, its bias and its **activation function**, and give it the bluntest bend there is: output 1 if the sum is positive, otherwise 0. This is the **perceptron** of 1958.
 
-With the activation "output 1 if the sum is positive, otherwise 0", this is the **perceptron** of 1958. With a sigmoid it is exactly logistic regression. The name comes from a loose analogy with brain cells. Do not lean on it: this is arithmetic.
-
-Geometrically, the weights and bias define a straight line (in more dimensions, a flat plane). The neuron answers one question: which side of the line is this input on?
+Geometrically, the weights and the bias define a straight line (in more dimensions, a flat plane). The neuron answers one question: which side of the line is this input on?
 
 ### Step 2: Learn from mistakes
 
@@ -108,13 +107,38 @@ Because a weighted sum of weighted sums is a weighted sum. Two layers with nothi
 
 The bend between layers is what makes depth count. Modern networks use **ReLU**: `max(0, x)`. Negative sums become zero, positive sums pass through. It is about the simplest bend there is, it is cheap, and its slope does not fade away for large inputs, which will matter when we train.
 
-### Step 7: What is promised, and what is not
+### Step 7: See what the bends buy you
+
+You can watch bends add up with a pencil. Take one input, `x`, and three ReLU neurons. Each stays at 0 for a while and then rises in a straight line. The bias decides *where* it starts:
+
+```text
+h1 = relu(x)          starts rising at 0
+h2 = relu(x − 1)      starts rising at 1
+h3 = relu(x − 2)      starts rising at 2
+```
+
+Now let an output neuron combine them with the weights 1, −2 and 1:
+
+| x | h1 | h2 | h3 | h1 − 2·h2 + h3 |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 | 0 |
+| 0.5 | 0.5 | 0 | 0 | 0.5 |
+| 1 | 1 | 0 | 0 | 1 |
+| 1.5 | 1.5 | 0.5 | 0 | 0.5 |
+| 2 | 2 | 1 | 0 | 0 |
+| 3 | 3 | 2 | 1 | 0 |
+
+It goes up to 1, down again, and then stays flat. Three straight pieces have made a bump, and no single line can do that.
+
+So **each hidden neuron adds one corner to the curve. Its bias places the corner, and its output weight says how sharply to turn there.** Give the network a hundred hidden neurons and it has a hundred corners, enough to follow almost any curve. That is all there is to "a network can learn complicated shapes".
+
+### Step 8: What is promised, and what is not
 
 A network with one hidden layer and enough neurons can approximate any continuous function as closely as you like. This is the **universal approximation theorem**.
 
 Read it carefully. It says good weights *exist*. It does not say how to find them. For XOR we chose them by hand, because we understood the problem. For a network with a million weights and a problem nobody understands, you need a way to learn the hidden layer's weights from data. Rosenblatt's rule cannot: it only knows how to correct the neuron whose output it can compare with the right answer.
 
-That missing piece is the next page.
+Finding them takes three pages. First you will run a whole network [forward](/ai/neural-networks/forward-pass/), then see [how one neuron learns](/ai/neural-networks/how-a-neuron-learns/), and then join the two in [Backpropagation](/ai/neural-networks/backpropagation/).
 
 ## What people get wrong
 
@@ -137,97 +161,138 @@ The left square holds the four possible inputs; circles should output 1 and cros
 
 ## Build it by hand
 
-**What you will have at the end.** A single artificial neuron that learns AND and OR from its mistakes, fails on XOR, and a two-layer network, wired by hand, that solves it.
+**What you will have at the end.** A neuron that learns AND and OR from its mistakes and fails on XOR, a three-neuron network that solves it, and the bump from Step 7.
 
-**Before you start.** [Logistic Regression](/ai/ml/logistic-regression/). [NumPy for this track](/ai/math/numpy/), builds 3 and 6.
+**Before you start.** `neuron` from [One Neuron, Piece by Piece](/ai/neural-networks/one-neuron/). Everything here is plain Python lists and loops, so you can see every single number. Arrays come on the next page.
 
 ### Build 1: A neuron that fires or does not
 
-The 1958 **perceptron** is a weighted sum followed by a hard yes/no.
-
 ```python
-INPUTS = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+CORNERS = [(0, 0), (0, 1), (1, 0), (1, 1)]
 
-def step(z: np.ndarray) -> np.ndarray:
-    return (z > 0).astype(int)                    # fire or don't
+def step(z: float) -> int:
+    return 1 if z > 0 else 0                      # fire or don't
+
+def neuron(xs: tuple, ws: list[float], b: float) -> int:
+    z = b
+    for x, w in zip(xs, ws):
+        z += w * x
+    return step(z)
 ```
 
-`INPUTS` lists the four combinations of two on/off inputs. `step` outputs 1 where the sum is positive and 0 elsewhere. The function applied after the weighted sum is called the **activation function**.
+This is your loop from the last page with the bend fixed to `step`. `CORNERS` lists the four combinations of two on/off inputs.
 
 ### Build 2: Learn from mistakes
 
-The learning rule needs no calculus. If the neuron was right, do nothing. If it said 0 and should have said 1, add the input to the weights. If it said 1 and should have said 0, subtract it.
+Before you read the code, say the rule from Step 2 in one sentence: *move the weights by the input, in the direction of the mistake.* All three cases fit into one number, wanted minus given:
+
+| Wanted | Given | `error` | What the rule says |
+| --- | --- | --- | --- |
+| 1 | 1 | 0 | change nothing |
+| 1 | 0 | +1 | add the input |
+| 0 | 1 | −1 | subtract the input |
+
+So there is no `if` in the code. Finding one expression that covers every case is a useful trick when you turn a rule into a program.
 
 ```python
-def train_perceptron(targets: np.ndarray, epochs: int = 25) -> tuple[np.ndarray, float, int]:
-    w, b = np.zeros(2), 0.0
+def train_perceptron(targets: list[int], epochs: int = 25) -> tuple[list[float], float]:
+    ws, b = [0, 0], 0
     for _ in range(epochs):
-        for x, t in zip(INPUTS, targets):
-            error = t - step(x @ w + b)           # -1, 0 or +1
-            w += error * x                        # Rosenblatt's rule: nudge toward the answer
+        for xs, target in zip(CORNERS, targets):
+            error = target - neuron(xs, ws, b)    # -1, 0 or +1
+            for i in range(2):
+                ws[i] += error * xs[i]            # Rosenblatt's rule: nudge toward the answer
             b += error
-    wrong = int(np.sum(step(INPUTS @ w + b) != targets))
-    return w, b, wrong
+    return ws, b
 ```
 
-`error` is -1, 0 or +1, so `w += error * x` does all three cases. One pass over all the examples is called an **epoch**.
+One pass over all the examples is called an **epoch**.
 
 ### Build 3: Three problems
 
 ```python
 for name, targets in (("AND", [0, 0, 0, 1]), ("OR", [0, 1, 1, 1]), ("XOR", [0, 1, 1, 0])):
-    w, b, wrong = train_perceptron(np.array(targets))
-    print(f"{name:3s} w={w} b={b:+.0f} mistakes={wrong}")
+    ws, b = train_perceptron(targets)
+    wrong = sum(neuron(xs, ws, b) != t for xs, t in zip(CORNERS, targets))
+    print(f"{name:3s} weights={ws} bias={b:+d} mistakes={wrong}")
 ```
 
-AND and OR are learned with zero mistakes. XOR ("one or the other, not both") never is, however long you train.
+AND and OR are learned with no mistakes. XOR never is, however long you train.
 
-### Build 4: Why XOR fails, and the fix
+### Build 4: The hidden layer
 
-A single neuron draws one straight line and puts 1s on one side. For XOR the 1s are at opposite corners of a square, and no single line separates them from the 0s. Two lines do. So use two neurons to draw the lines and a third to combine them.
+Step 4 said it in words: *at least one, and not both*. Each half is one neuron, and a third neuron combines them.
+
+**Write it yourself first.** You need three calls to `neuron`. The first two read `xs`. The third reads *the outputs of the first two*. Choose the weights and biases by thinking about where each sum has to turn positive.
+
+<details class="check" markdown="1">
+<summary>One solution</summary>
 
 ```python
-# XOR needs two lines. A hidden layer provides them:
-# h1 fires for "at least one input", h2 fires for "both inputs".
-W1 = np.array([[1, 1], [1, 1]])               # each column feeds one hidden neuron
-b1 = np.array([-0.5, -1.5])
-hidden = step(INPUTS @ W1 + b1)
-out = step(hidden @ np.array([1, -1]) - 0.5)  # "at least one" AND NOT "both"
-print("hidden:", hidden.tolist())
-print("XOR with a hidden layer:", out.tolist())
+def xor_net(xs: tuple) -> tuple[int, int, int]:
+    h1 = neuron(xs, [1, 1], -0.5)                 # at least one input is on
+    h2 = neuron(xs, [1, 1], -1.5)                 # both inputs are on
+    out = neuron((h1, h2), [1, -1], -0.5)         # h1 and not h2
+    return h1, h2, out
 ```
 
-The first hidden neuron fires when at least one input is on; the second only when both are. The output neuron computes "the first and not the second". The middle neurons form a **hidden layer**: their values are neither inputs nor outputs. A network with at least one hidden layer is a **multilayer perceptron** (MLP). These weights were chosen by hand; the perceptron rule cannot find them, because there is no way to tell which hidden neuron to blame for a wrong answer. The next page solves that.
+</details>
+
+```python
+print("inputs   h1 h2  out")
+for xs in CORNERS:
+    h1, h2, out = xor_net(xs)
+    print(f"{xs}    {h1}  {h2}    {out}")
+```
+
+Look at how the pieces connect, because this is all that a network is: **the outputs of some neurons are the inputs of the next one.** In code you pass `(h1, h2)` where `xs` used to be. The middle neurons form a **hidden layer**, and a network with at least one of them is a **multilayer perceptron** (MLP).
+
+### Build 5: The bump
+
+```python
+def relu(z: float) -> float:
+    return max(0.0, z)
+
+def bump(x: float) -> float:
+    """Three neurons read the same x. Each one adds a bend at a different place."""
+    h1 = relu(1 * x + 0)                          # starts rising at x = 0
+    h2 = relu(1 * x - 1)                          # starts rising at x = 1
+    h3 = relu(1 * x - 2)                          # starts rising at x = 2
+    return 1 * h1 - 2 * h2 + 1 * h3
+```
+
+```python
+print("bump:", [bump(x / 2) for x in range(-1, 7)])
+```
+
+The program evaluates it at x = −0.5, 0, 0.5 and so on, and you can check the values against the table in Step 7.
+
+These weights were chosen by hand. The rule from Build 2 cannot find them, because there is no "wanted" value for a hidden neuron, and so no `error`. The next pages solve that.
 
 ### Check it
 
 Run the complete program (it is under "In code" on the page). It prints:
 
 ```text
-AND w=[2. 1.] b=-2 mistakes=0
-OR  w=[1. 1.] b=+0 mistakes=0
-XOR w=[-1.  0.] b=+1 mistakes=2
-hidden: [[0, 0], [1, 0], [1, 0], [1, 1]]
-XOR with a hidden layer: [0, 1, 1, 0]
+AND weights=[2, 1] bias=-2 mistakes=0
+OR  weights=[1, 1] bias=+0 mistakes=0
+XOR weights=[-1, 0] bias=+1 mistakes=2
+inputs   h1 h2  out
+(0, 0)    0  0    0
+(0, 1)    1  0    1
+(1, 0)    1  0    1
+(1, 1)    1  1    0
+bump: [0.0, 0.0, 0.5, 1.0, 0.5, 0.0, 0.0, 0.0]
 ```
 
-`mistakes=0` for AND and OR, a non-zero count for XOR, and `[0, 1, 1, 0]` from the hand-wired network.
-
-**Break it on purpose.** Change `w += error * x` to `w -= error * x` and run it again. These lines change:
-
-```text
-AND w=[-25. -25.] b=+1 mistakes=2
-OR  w=[-25. -50.] b=+26 mistakes=3
-XOR w=[  0. -25.] b=+1 mistakes=2
-```
-
-The update now pushes the weights away from the right answer every time the neuron is wrong. AND and OR are no longer learned. Same family of bug as the flipped sign in gradient descent.
+**Break it on purpose.** In `xor_net`, change the output neuron's second weight from `-1` to `0`, so that it ignores h2. The last column becomes 0, 1, 1, 1: without "and not both", the network computes OR. Each hidden neuron does one job, and you can see which one by cutting its wire.
 
 ### Take it further
 
-- Print the weights after every update while learning AND and draw the line they describe. Watch it swing into place.
-- Find hand-chosen hidden weights for a different decomposition of XOR (for example NAND and OR).
-- Replace `step` with the sigmoid from [Logistic Regression](/ai/ml/logistic-regression/) in both layers. The network still works with suitable weights, and now every part of it has a slope, which is what backpropagation needs.
+- **Close the page and write `xor_net` again with a different idea**, for example "NAND and OR". Any three neurons that get all four rows right will do.
+- Print the weights after every mistake while learning AND, and draw the line they describe each time. Watch it swing into place.
+- Add a fourth ReLU neuron and choose new output weights, so that the bump becomes a table top: up from 0 to 1, flat from 1 to 2, down from 2 to 3.
+- Replace `step` with the sigmoid in all three XOR neurons. With larger weights the network still works, and now every part of it has a slope, which is what learning needs.
 
 ## In code
 
@@ -253,36 +318,54 @@ network(x):
 
 ```python
 """A perceptron learns AND, fails on XOR, and one hidden layer fixes it."""
-import numpy as np
 
-INPUTS = np.array([[0, 0], [0, 1], [1, 0], [1, 1]])
+CORNERS = [(0, 0), (0, 1), (1, 0), (1, 1)]
 
-def step(z: np.ndarray) -> np.ndarray:
-    return (z > 0).astype(int)                    # fire or don't
+def step(z: float) -> int:
+    return 1 if z > 0 else 0                      # fire or don't
 
-def train_perceptron(targets: np.ndarray, epochs: int = 25) -> tuple[np.ndarray, float, int]:
-    w, b = np.zeros(2), 0.0
+def neuron(xs: tuple, ws: list[float], b: float) -> int:
+    z = b
+    for x, w in zip(xs, ws):
+        z += w * x
+    return step(z)
+
+def train_perceptron(targets: list[int], epochs: int = 25) -> tuple[list[float], float]:
+    ws, b = [0, 0], 0
     for _ in range(epochs):
-        for x, t in zip(INPUTS, targets):
-            error = t - step(x @ w + b)           # -1, 0 or +1
-            w += error * x                        # Rosenblatt's rule: nudge toward the answer
+        for xs, target in zip(CORNERS, targets):
+            error = target - neuron(xs, ws, b)    # -1, 0 or +1
+            for i in range(2):
+                ws[i] += error * xs[i]            # Rosenblatt's rule: nudge toward the answer
             b += error
-    wrong = int(np.sum(step(INPUTS @ w + b) != targets))
-    return w, b, wrong
+    return ws, b
+
+def xor_net(xs: tuple) -> tuple[int, int, int]:
+    h1 = neuron(xs, [1, 1], -0.5)                 # at least one input is on
+    h2 = neuron(xs, [1, 1], -1.5)                 # both inputs are on
+    out = neuron((h1, h2), [1, -1], -0.5)         # h1 and not h2
+    return h1, h2, out
+
+def relu(z: float) -> float:
+    return max(0.0, z)
+
+def bump(x: float) -> float:
+    """Three neurons read the same x. Each one adds a bend at a different place."""
+    h1 = relu(1 * x + 0)                          # starts rising at x = 0
+    h2 = relu(1 * x - 1)                          # starts rising at x = 1
+    h3 = relu(1 * x - 2)                          # starts rising at x = 2
+    return 1 * h1 - 2 * h2 + 1 * h3
 
 def main() -> None:
     for name, targets in (("AND", [0, 0, 0, 1]), ("OR", [0, 1, 1, 1]), ("XOR", [0, 1, 1, 0])):
-        w, b, wrong = train_perceptron(np.array(targets))
-        print(f"{name:3s} w={w} b={b:+.0f} mistakes={wrong}")
-
-    # XOR needs two lines. A hidden layer provides them:
-    # h1 fires for "at least one input", h2 fires for "both inputs".
-    W1 = np.array([[1, 1], [1, 1]])               # each column feeds one hidden neuron
-    b1 = np.array([-0.5, -1.5])
-    hidden = step(INPUTS @ W1 + b1)
-    out = step(hidden @ np.array([1, -1]) - 0.5)  # "at least one" AND NOT "both"
-    print("hidden:", hidden.tolist())
-    print("XOR with a hidden layer:", out.tolist())
+        ws, b = train_perceptron(targets)
+        wrong = sum(neuron(xs, ws, b) != t for xs, t in zip(CORNERS, targets))
+        print(f"{name:3s} weights={ws} bias={b:+d} mistakes={wrong}")
+    print("inputs   h1 h2  out")
+    for xs in CORNERS:
+        h1, h2, out = xor_net(xs)
+        print(f"{xs}    {h1}  {h2}    {out}")
+    print("bump:", [bump(x / 2) for x in range(-1, 7)])
 
 if __name__ == "__main__":
     main()
@@ -290,18 +373,6 @@ if __name__ == "__main__":
 
 </div>
 </div>
-
-Output:
-
-```text
-AND w=[2. 1.] b=-2 mistakes=0
-OR  w=[1. 1.] b=+0 mistakes=0
-XOR w=[-1.  0.] b=+1 mistakes=2
-hidden: [[0, 0], [1, 0], [1, 0], [1, 1]]
-XOR with a hidden layer: [0, 1, 1, 0]
-```
-
-AND and OR are learned with no mistakes, each with its own line. XOR ends with two mistakes after 25 passes, and more passes would not help: the weights just keep cycling. The last two lines are the hand-wired network. The hidden layer turns the four inputs into `[0, 0]`, `[1, 0]`, `[1, 0]` and `[1, 1]`: "neither", "at least one" twice, and "both". In those coordinates the two XOR-true inputs sit on the same point, and one more neuron reading "at least one and not both" gives `[0, 1, 1, 0]`.
 
 ## Where it shows up
 
@@ -316,7 +387,7 @@ AND and OR are learned with no mistakes, each with its own line. XOR ends with t
 
 ## Limits
 
-- A hidden layer makes the problem solvable; it does not say how to learn the weights. The perceptron rule only works for the last layer.
+- A hidden layer makes the problem solvable. It does not say how to learn the weights, and the perceptron rule only works for the last layer.
 - A hard threshold has slope zero almost everywhere, so gradient descent has nothing to follow. Smooth activations fix that.
 - Nothing here says how many layers or neurons to use, or which activation. [Choosing a Network's Layers](/ai/neural-networks/choosing-layers/) does, once you can train one.
 
@@ -345,4 +416,9 @@ AND and OR are learned with no mistakes, each with its own line. XOR ends with t
 <details class="check">
 <summary>The universal approximation theorem says one hidden layer is enough. Why does anyone use more?</summary>
 <p>"Enough" may mean an impractically wide layer, and the theorem says nothing about finding the weights. Deep networks build features out of simpler features, and in practice that is far more efficient to learn.</p>
+</details>
+
+<details class="check">
+<summary>You want a curve that is flat until x = 4 and then falls steeply. How many ReLU neurons do you need, and what are their settings?</summary>
+<p>One. A hidden neuron with weight 1 and bias −4 starts rising at 4, and a negative output weight turns that into a fall. The larger that weight, the steeper the fall.</p>
 </details>

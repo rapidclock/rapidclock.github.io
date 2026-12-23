@@ -381,7 +381,7 @@ The first block shows the ratio settling on 6. The table confirms eleven slope r
 ## Where it shows up
 
 - **Every learning algorithm** on this track after [Linear Regression](/ai/ml/linear-regression/) follows slopes.
-- **Automatic differentiation** in PyTorch and JAX is a table like Build 4 plus the chain rule ([Backpropagation](/ai/neural-networks/backpropagation/) builds a small one).
+- **Automatic differentiation** in PyTorch and JAX is a table like Build 4 plus the chain rule ([Build an Autograd Engine](/ai/neural-networks/autograd/) makes a small one).
 - **The choice of activation function** is a choice of slope: the sigmoid's fades, ReLU's does not ([From Perceptron to Neural Network](/ai/neural-networks/perceptron-to-mlp/)).
 - **Gradient checking** is how anyone who writes a backward pass by hand knows it is right ([LSTM and GRU](/ai/neural-networks/lstm-and-gru/)).
 

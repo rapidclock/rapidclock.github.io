@@ -12,7 +12,7 @@ prereqs:
 next:
   - /ai/ml/linear-regression/
   - /ai/neural-networks/perceptron-to-mlp/
-  - /ai/neural-networks/backpropagation/
+  - /ai/neural-networks/backpropagation-in-numpy/
 ---
 
 ## The problem
@@ -136,7 +136,7 @@ $$\nabla_X L = E\,W^\top$$
 
 Same reasoning, other direction. Shape check: (4, 3) @ (3, 2) = (4, 2), the shape of X.
 
-That is the whole of backpropagation in miniature. Each layer receives the blame on its outputs, uses it to find the slopes for its own weights, and hands the blame on its inputs to the layer below. If an activation such as ReLU sits in between, multiply the blame by that function's slope on the way through: 1 where the input was positive, 0 where it was not. [Backpropagation](/ai/neural-networks/backpropagation/) stacks this up to any depth.
+That is the whole of backpropagation in miniature. Each layer receives the blame on its outputs, uses it to find the slopes for its own weights, and hands the blame on its inputs to the layer below. If an activation such as ReLU sits in between, multiply the blame by that function's slope on the way through: 1 where the input was positive, 0 where it was not. [Backpropagation](/ai/neural-networks/backpropagation/) stacks this up to any depth, and [Backpropagation for Whole Layers](/ai/neural-networks/backpropagation-in-numpy/) turns it into code.
 
 ### Step 7: Put it to work
 

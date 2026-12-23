@@ -19,7 +19,7 @@ columns:
 routes:
   - id: gpt
     title: "Depth first: to a working GPT"
-    blurb: "25 pages, about 9 hours of reading. Exactly what the GPT you build on the last of them needs."
+    blurb: "30 pages, about 11 hours of reading. Exactly what the GPT you build on the last of them needs."
     pages:
       - /ai/math/functions-and-notation/
       - /ai/math/exponentials-and-logarithms/
@@ -37,8 +37,13 @@ routes:
       - /ai/ml/learning-from-data/
       - /ai/ml/linear-regression/
       - /ai/ml/logistic-regression/
+      - /ai/neural-networks/one-neuron/
       - /ai/neural-networks/perceptron-to-mlp/
+      - /ai/neural-networks/forward-pass/
+      - /ai/neural-networks/how-a-neuron-learns/
       - /ai/neural-networks/backpropagation/
+      - /ai/neural-networks/backpropagation-in-numpy/
+      - /ai/neural-networks/autograd/
       - /ai/neural-networks/embeddings/
       - /ai/transformers/language-models/
       - /ai/transformers/tokenization/
@@ -68,7 +73,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 127 pages, about 56 hours of reading, in sidebar order."
+    blurb: "All 133 pages, about 59 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"

@@ -204,7 +204,38 @@ The validator holds it to these rules: at least three `### Build n:` steps,
 lines appear in the complete program in the same order (the body of
 `if __name__ == "__main__":` is compared without its indentation). A fragment
 must not contain the main guard itself, or `check_examples.py` would run it as
-a program. So write the program first, then cut it into fragments.
+a program. So write the program first, then cut it into fragments. The one
+exception is a second complete program, one that opens with a docstring and
+runs on its own. It is not compared with the first, and CI runs it.
+
+#### From idea to code
+
+Understanding an idea and being able to write it are two skills, and the
+second has to be taught. A finished program with an explanation under it
+doesn't do that. Pages with maths in them do it like this:
+
+1. **Climb the ladder.** Write the idea with plain numbers, then with names,
+   then as a loop, then as arrays. Each rung is a small change to the one
+   before, and the program checks that all rungs agree. Never start at the
+   arrays.
+2. **Map formula to code, symbol by symbol.** A table with the formula's parts
+   on one side and the code on the other.
+3. **Backward passes use the mirror method.** One small operation per forward
+   line. Then go up from the last line, and write one line per input: blame of
+   the input = blame of the result × the slope of that line. The blame on `x`
+   is called `d_x`. Show it as a table (forward line, what it read, backward
+   line), and check the result by nudging.
+4. **Ask the reader to write it first.** Say what the function takes and
+   returns and which numbers must come out. Put the solution in a
+   `<details class="check" markdown="1">` block underneath.
+
+[Backpropagation](../_docs/ai/neural-networks/backpropagation.md) is the model
+for this. Its small network (two inputs, two hidden neurons, one output) is
+shared by four pages and lives in `assets/js/viz/net-221-core.js`: change the
+numbers there and the pages' text, programs and visuals no longer agree. A page
+of pure practice, such as the
+[workshop](../_docs/ai/neural-networks/backpropagation-workshop.md), uses
+`kind: list`.
 
 Before writing a protocol visual, write the protocol as plain functions with a
 seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,

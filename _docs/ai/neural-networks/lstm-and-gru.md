@@ -2,7 +2,7 @@
 title: "LSTM and GRU"
 description: "A plain recurrent network rewrites its whole memory at every step, so it forgets. Give the memory gates that decide what to keep, write and reveal, build the two classic designs by hand, and test all three on a task that needs remembering."
 level: Intermediate
-time: 30 min
+time: 35 min
 prereqs:
   - /ai/neural-networks/recurrent-networks/
 next:
@@ -210,6 +210,91 @@ def lstm_step(p: Params, x: np.ndarray, state: tuple) -> tuple[tuple, tuple]:
 One matrix product computes four things at once, and the code slices them apart. Three are **gates**: sigmoids, so numbers between 0 and 1, used as dials. The **input gate** `i` says how much new content to write. The **forget gate** `f` says how much of the old cell to keep. The **output gate** `o` says how much of the cell to reveal. The fourth, `g`, is the candidate content. The line that matters is `c_new = f * c + i * g`: old memory times a dial, plus new content times a dial. If `f` is near 1 and `i` near 0, the cell passes through a step unchanged. The forget gate's bias starts at 3, so it begins about 95% open: remembering is the default and forgetting has to be learned.
 
 ### Build 3: The LSTM backward pass
+
+The array version below looks like a wall. It is seven lines, mirrored, and then squeezed. So write it first for a memory of a single number, where nothing is squeezed. What enters each gate is called `a_f`, `a_i`, `a_g`, `a_o`:
+
+| Forward line, read from the bottom up | Backward lines |
+| --- | --- |
+| `h = o * t` | `d_o = t * d_h` and `d_t = o * d_h` |
+| `t = tanh(c_new)` | `d_c_new += (1 - t * t) * d_t` |
+| `c_new = f * c + i * g` | `d_f = c * d_c_new`, `d_c = f * d_c_new`, `d_i = g * d_c_new`, `d_g = i * d_c_new` |
+| `o = sigmoid(a_o)`, and `f` and `i` in the same way | `d_a_o = o * (1 - o) * d_o`, and so on |
+| `g = tanh(a_g)` | `d_a_g = (1 - g * g) * d_g` |
+
+Only the second row needs care. The new cell led to two places, to this step's output and to the next step, so it is blamed by both, and the two are added. That is why it says `+=`.
+
+**Write it yourself first**, both passes, and nudge every input.
+
+<details class="check" markdown="1">
+<summary>The complete program</summary>
+
+```python
+"""One LSTM step with one number per part: forward, mirrored backward, and a nudge check."""
+from math import exp, tanh
+
+def sigmoid(a: float) -> float:
+    return 1 / (1 + exp(-a))
+
+def forward(c: float, a_f: float, a_i: float, a_g: float, a_o: float) -> tuple:
+    f = sigmoid(a_f)
+    i = sigmoid(a_i)
+    g = tanh(a_g)
+    o = sigmoid(a_o)
+    c_new = f * c + i * g
+    t = tanh(c_new)
+    h = o * t
+    return h, c_new, (c, f, i, g, o, t)
+
+def backward(cache: tuple, d_h: float, d_c_new: float) -> tuple:
+    """d_h: blame on the output. d_c_new: blame on the cell that arrives from later steps."""
+    c, f, i, g, o, t = cache
+    d_o = t * d_h                                      # h = o * t
+    d_t = o * d_h
+    d_c_new = d_c_new + (1 - t * t) * d_t              # t = tanh(c_new): a second route, so add
+    d_f = c * d_c_new                                  # c_new = f * c + i * g
+    d_c = f * d_c_new
+    d_i = g * d_c_new
+    d_g = i * d_c_new
+    d_a_o = o * (1 - o) * d_o                          # the three gates and the new content
+    d_a_g = (1 - g * g) * d_g
+    d_a_i = i * (1 - i) * d_i
+    d_a_f = f * (1 - f) * d_f
+    return d_c, d_a_f, d_a_i, d_a_g, d_a_o
+
+def main() -> None:
+    start = [0.8, 4.0, -4.0, 0.55, 0.0]                # old cell, then what enters f, i, g and o
+    h, c_new, cache = forward(*start)
+    print(f"f {cache[1]:.3f}   i {cache[2]:.3f}   g {cache[3]:.3f}   cell 0.800 -> {c_new:.3f}   h {h:.3f}")
+
+    # Pretend the loss is 1 * h + 3 * c_new, so the blame arriving is 1 and 3.
+    blame = backward(cache, 1.0, 3.0)
+    loss, e = lambda v: forward(*v)[0] + 3 * forward(*v)[1], 1e-5
+    for k, name in enumerate(["old cell", "into f", "into i", "into g", "into o"]):
+        up, down = list(start), list(start)
+        up[k] += e
+        down[k] -= e
+        print(f"{name:9s} mirrored {blame[k]:7.4f}   nudged {(loss(up) - loss(down)) / (2 * e):7.4f}")
+
+if __name__ == "__main__":
+    main()
+```
+
+</details>
+
+It prints:
+
+```text
+f 0.982   i 0.018   g 0.501   cell 0.800 -> 0.795   h 0.331
+old cell  mirrored  3.2225   nudged  3.2225
+into f    mirrored  0.0464   nudged  0.0464
+into i    mirrored  0.0290   nudged  0.0290
+into g    mirrored  0.0442   nudged  0.0442
+into o    mirrored  0.1653   nudged  0.1653
+```
+
+Look at the first row. Blame of 3 arrived on the new cell from later steps, plus a little from the output, and 3.22 of it reached the old cell. Hardly anything was lost, because `f` is 0.98. That is the open road of Step 4, measured.
+
+Now squeeze. Put `d_f` into the line for `d_a_f`, and you get `d_c_new * c * f * (1 - f)`. Do the same for the other three, set the four side by side, and you have the four rows of `da` below:
 
 ```python
 def lstm_back(p: Params, cache: tuple, d_state: tuple) -> tuple[tuple, Params]:
