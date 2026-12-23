@@ -29,11 +29,11 @@ const CODE = {
     "  insert x as in a BST",
     "  walking back up, for each node:",
     "    update height",
-    "    bf = height(left) - height(right)",
-    "    if bf > 1 and x < left.key: rotate_right",
-    "    if bf < -1 and x > right.key: rotate_left",
-    "    if bf > 1: rotate_left(left); rotate_right",
-    "    if bf < -1: rotate_right(right); rotate_left",
+    "    lean = height(left) - height(right)",
+    "    if lean > 1, left child leans left: rotate_right",
+    "    if lean < -1, right child leans right: rotate_left",
+    "    if lean > 1: rotate_left(left); rotate_right",
+    "    if lean < -1: rotate_right(right); rotate_left",
   ],
 };
 
@@ -41,7 +41,7 @@ export default {
   title: "AVL tree: insert and rebalance",
   size: [720, 330],
   legend: [
-    ["active", "checking balance"],
+    ["active", "checking the lean"],
     ["warn", "out of balance"],
     ["new", "inserted"],
     ["done", "rebalanced"],
@@ -59,7 +59,7 @@ export default {
     const quiet = (v) => (state.root = insertQuiet(state.root, v));
     [30, 20, 40, 10].forEach(quiet);
     const rec = new Recorder(() => scene(state.root, {}));
-    rec.snap("Each node shows its balance factor: left height minus right height. AVL trees keep every factor at −1, 0 or +1. Insert 5 or 15 to trigger a rotation.", { code: "insert" });
+    rec.snap("Each node shows its lean (its balance factor): left height minus right height. AVL trees keep every lean at −1, 0 or +1. Insert 5 or 15 to trigger a rotation.", { code: "insert" });
     return { state, frames: rec.frames };
   },
 
@@ -96,7 +96,7 @@ export default {
         const b = bf(z);
         if (Math.abs(b) <= 1) {
           marks = { states: { [z.id]: "active", [leaf.id]: "new" } };
-          snap(`Back at ${z.v}: height ${z.h}, balance ${fmt(b)}. Still within ±1, keep walking up.`, 5);
+          snap(`Back at ${z.v}: height ${z.h}, lean ${fmt(b)}. Still within ±1, keep walking up.`, 5);
           continue;
         }
         marks = { states: { [z.id]: "warn" } };
@@ -104,7 +104,7 @@ export default {
         const child = left ? z.l : z.r;
         const inner = left ? x > child.v : x < child.v;
         const caseName = left ? (inner ? "left-right" : "left-left") : inner ? "right-left" : "right-right";
-        snap(`${z.v} has balance ${fmt(b)}: its ${left ? "left" : "right"} side is two levels taller. The new key went ${caseName.replace("-", " then ")}, the ${caseName} case.`, left ? (inner ? 8 : 6) : inner ? 9 : 7);
+        snap(`${z.v} has a lean of ${fmt(b)}: its ${left ? "left" : "right"} side is two levels taller. The new key went ${caseName.replace("-", " then ")}, the ${caseName} case.`, left ? (inner ? 8 : 6) : inner ? 9 : 7);
         const attach = (sub) => {
           if (i === 0) state.root = sub;
           else if (path[i - 1].l === z) path[i - 1].l = sub;

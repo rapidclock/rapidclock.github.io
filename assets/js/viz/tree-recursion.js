@@ -31,7 +31,7 @@ const CODE = Object.fromEntries(Object.entries(TASKS).map(([k, t]) => [k, t.code
 
 export default {
   title: "Ask the children",
-  size: [720, 330],
+  size: [480, 330],
   legend: [
     ["active", "working now"],
     ["path", "waiting for an answer"],
@@ -60,7 +60,7 @@ export default {
     const subs = {};
     const calls = [];
     let best = 0;
-    const rec = new Recorder(() => drawTree(root, { states, subs, top: 40 }).scene);
+    const rec = new Recorder(() => drawTree(root, { states, subs, top: 40, width: 480 }).scene);
     const snap = (c, line) =>
       rec.snap(c, {
         code,
