@@ -74,7 +74,7 @@ cheapest(taken) = the smallest of   minutes[person][job] + cheapest(taken with j
                   over all jobs that are still free
 ```
 
-If you take another job away, a 0 becomes a 1, and the number *grows*. So in the calls, the argument always gets larger, and the loop runs **down**, from 15 to 0.
+If you take another job away, a 0 becomes a 1, and the number *grows*. So in the calls, the argument always gets larger, and the loop runs **backwards**, from 15 to 0.
 
 ### Step 4: What you gain, and where it ends
 
@@ -142,7 +142,7 @@ Whoever tries all orders walks along every *path* from the top to the bottom: 6 
 | Choices | a free job for the next person | the next place |
 | Rule | minutes + `cheapest(taken + job)` | road + `shortest(seen + to, to)` |
 | Stop | all jobs are gone: 0 | everything has been seen: the way home |
-| Order | large sets before small ones | the same |
+| Order | from the largest number down to 0, the empty set | the same |
 | Answer | `cheapest(nothing)` | `shortest(only home, home)` |
 | Cost | `O(2ⁿ × n)` | `O(2ⁿ × n²)` |
 
@@ -166,7 +166,7 @@ Whoever tries all orders walks along every *path* from the top to the bottom: 6 
 
 ## In code
 
-The jobs. The loop goes from the largest set down to the empty one, and a second table keeps the choice, for the way back.
+The jobs. The loop goes from the largest set down to the empty one. A second table keeps the choice, for the way back. As with the board, pairs of minutes and a job are compared, so that the smallest one brings its job along.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -197,7 +197,7 @@ def iterative(cost: list[list[int]]) -> tuple[int, list[int]]:
     full = (1 << n) - 1
     cheapest = [0] * (full + 1)
     choice = [0] * (full + 1)
-    for taken in reversed(range(full)):  # more bits is always a larger number: downwards
+    for taken in reversed(range(full)):  # one more job makes the number larger, so backwards
         person = taken.bit_count()
         free = [job for job in range(n) if not taken >> job & 1]
         cheapest[taken], choice[taken] = min(
@@ -259,7 +259,7 @@ fn iterative(cost: &[Vec<u32>]) -> (u32, Vec<usize>) {
     let mut cheapest = vec![0; full + 1];
     let mut choice = vec![0; full + 1];
     for taken in (0..full).rev() {
-        // more bits is always a larger number: downwards
+        // one more job makes the number larger, so backwards
         let person = (taken as u32).count_ones() as usize;
         let free = (0..n).filter(|job| taken >> job & 1 == 0);
         let totals = free.map(|job| (cost[person][job] + cheapest[taken | 1 << job], job));
@@ -342,7 +342,7 @@ func recursive(cost [][]int) int {
 func iterative(cost [][]int) (int, []int) {
 	full := 1<<len(cost) - 1
 	cheapest, choice := make([]int, full+1), make([]int, full+1)
-	for taken := full - 1; taken >= 0; taken-- { // more bits is always a larger number: downwards
+	for taken := full - 1; taken >= 0; taken-- { // one more job makes the number larger, so backwards
 		person := bits.OnesCount(uint(taken))
 		cheapest[taken] = math.MaxInt
 		for job := range cost {
@@ -456,6 +456,7 @@ def iterative(road: list[list[int]]) -> tuple[float, list[int]]:
 if __name__ == "__main__":
     x, places = 7, []
     for _ in range(11):
+        # home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647
         places.append((x // 1000 % 10, x // 100000 % 10))
     road = [[abs(a - c) + abs(b - d) for c, d in places] for a, b in places]
@@ -529,6 +530,7 @@ fn every_order(road: &[Vec<u32>], seen: usize, here: usize) -> u32 {
 fn main() {
     let (mut x, mut places) = (7u64, vec![]);
     for _ in 0..11 {
+        // home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647;
         places.push((x / 1000 % 10, x / 100000 % 10));
     }
@@ -631,6 +633,7 @@ func everyOrder(road [][]int, seen, here int) int {
 func main() {
 	x, places := 7, [][2]int{}
 	for range 11 {
+		// home-made random numbers, the same in all three languages
 		x = x * 48271 % 2147483647
 		places = append(places, [2]int{x / 1000 % 10, x / 100000 % 10})
 	}
@@ -701,7 +704,7 @@ First try to get by with less. If all things are equal, or only their sum counts
 
 Before each one: of which things are there few? And do you need anything besides the set?
 
-1. **Crossing the river.** Seven people weigh 60, 60, 50, 40, 30, 50 and 10 kg. A boat carries 100 kg, and any number of people. How few trips are enough? (3)
+1. **Crossing the river.** Seven people weigh 60, 60, 50, 40, 30, 50 and 10 kg. A boat carries 100 kg, and any number of people. All of them want to cross at the same time. How few boats are enough? (3)
 2. **The smallest team.** Needed are go, sql, css and rust. The people can do: go / go and sql / css and rust / rust and sql / css. How few people do you need? (2)
 3. **Equal groups.** Can you split 4 3 2 3 5 2 1 into four groups with equal sums? And 4 4 4 3 5? (yes, no)
 4. **Pairs.** Four people form two pairs. As a pair, 1 and 2 are worth 5 points, 1 and 3 are worth 9, 1 and 4 are worth 8, 2 and 3 are worth 7, 2 and 4 are worth 1, 3 and 4 are worth 6. What are the best pairs worth together? (15)

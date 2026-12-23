@@ -91,7 +91,7 @@ And if you put the **longest jobs first**, it is at most a third more than the b
 
 ### Step 5: The floor
 
-How do you compare yourself with a best solution that you do not know? You look for a **floor**: a number that *no* solution can get below, and that is easy to calculate.
+How do you compare yourself with a best solution that you do not know? You look for a **floor**: a number that *no* solution can get below, and that is easy to calculate. (It is the same idea as the *ceiling* on the page [Proving a Rule](/algorithms/greedy/proving/), a limit that nobody can beat. Here, you want small numbers, so it lies below you.)
 
 | Problem | A floor for the best solution |
 | --- | --- |
@@ -106,9 +106,9 @@ That is useful in everyday work, and not only for proofs. Suppose your plan for 
 
 The [bag](/algorithms/dynamic-programming/knapsack/) once more, with the most euros per kilo first. It carries 10 kg. A ring has 1 kg and is worth 3 euros, and a vase has 10 kg and is worth 20.
 
-The ring has the better value per kilo. So it goes in, and the vase does not fit any more. You get 3 instead of 20. Make the vase larger, and it becomes 3 instead of 2,000. This rule can be wrong *without any limit*, even though it is often good.
+The ring has the better value per kilo. So it goes in, and the vase does not fit any more. You get 3 instead of 20. Make the vase *and* the bag a hundred times larger, and it becomes 3 instead of 2,000. This rule can be wrong *without any limit*, even though it is often good.
 
-One line repairs it: **at the end, compare with the most valuable single thing**, and take the better one of the two. Now you always have at least half. For if you were allowed to cut things, greedy would be perfect: it would take what it has, and a piece of the first thing that does not fit. Nobody can do better than these two together. So one of the two is worth at least half of it.
+One line repairs it: **at the end, compare with the most valuable single thing that fits into the empty bag**, and take the better one of the two. Now you always have at least half. For if you were allowed to cut things, greedy would be perfect: it would take what it has, and a piece of the first thing that does not fit. Nobody can do better than these two together. So one of the two is worth at least half of it.
 
 ### Step 7: A good start for the exact answer
 
@@ -140,7 +140,8 @@ Real life is mostly not an opponent. There, the simple rule is often exactly rig
 
 - **"On my examples, it was always right."** That is no guarantee. The traps exist, and Step 2 shows how to build them.
 - **"NP-hard means that it cannot be solved."** It can. With 15 jobs, you have the exact answer in less than a second. It only gets very expensive when there are more.
-- **"It sounds like a hard problem, so it is one."** Look at what is special in yours. If each team covers a *range* on a line, it is [nails and boards](/algorithms/greedy/intervals-and-reach/), and there is a perfect rule.
+- **"It sounds like a hard problem, so it is one."** Look at what is special in yours. If each team covers a *range* on a line, it is the [shop without gaps](/algorithms/greedy/intervals-and-reach/), and there is a perfect rule.
+- **"I fill the first box as full as possible, then the next one."** That is a greedy rule as well, and it is not safe either. Take boxes for 10 kg, and things of 2, 2, 2, 4, 5, 7, 7 and 7 kg. The first box gets 2 + 2 + 2 + 4, which is perfectly full. After that, the 5 and each 7 need a box of their own: five boxes. But 7 + 2 three times and 5 + 4 are only four.
 - **"Twice the best means that it is always twice as bad."** No, *at most* twice. Mostly, it is much better.
 - **"I will put a bit of randomness in, and take the best of a hundred tries."** Not a bad idea at all. But it does not give you a guarantee. The floor does.
 
@@ -496,6 +497,7 @@ if __name__ == "__main__":
     for _ in range(500):
         some = []
         for _ in range(8):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             some.append(1 + x // 1000 % 12)
         judge = best(some, 3)
@@ -578,6 +580,7 @@ fn main() {
     for _ in 0..500 {
         let mut some = vec![];
         for _ in 0..8 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             some.push(1 + (x / 1000 % 12) as u32);
         }
@@ -676,6 +679,7 @@ func main() {
 	for range 500 {
 		var some []int
 		for range 8 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			some = append(some, 1+x/1000%12)
 		}
@@ -745,9 +749,9 @@ worst of 500, longest first: 20 instead of 17, and best 323 times
 Here, the answer of the rule may be wrong. For each one, think about how wrong it can be.
 
 1. **The bag, repaired.** Write the rule from Step 6, with the comparison at the end. Try it with (1 kg, 3 €) and (10 kg, 20 €), for a bag of 10 kg. (20)
-2. **Guards.** In a museum, corridors connect the halls A–B, A–C, A–D and D–E. For every corridor, there must be a guard in at least one of the two halls at its ends. Take a corridor without a guard, and put one at *both* ends. How many do you need, and how many would be enough? (4, and 2)
+2. **Guards.** In a museum, corridors connect the halls A–B, A–C, A–D and D–E. For every corridor, there must be a guard in at least one of the two halls at its ends. Go through the corridors in this order. If one has no guard yet, put one at *both* ends. How many do you need, and how many would be enough? (4, and 2)
 3. **Boxes.** Things of the sizes 4, 8, 1, 4, 2 and 1 go into boxes of size 10. Take the largest one first, and put each into the first box in which there is room. How many boxes? (2)
-4. **Depots.** Five villages are at (0, 0), (1, 1), (9, 9), (10, 8) and (0, 9). Three of them get a depot. Nobody should have it too far. Begin with the first village, and always add the one that is farthest away from all depots so far. Which three? ((0, 0), (9, 9), (0, 9))
+4. **Depots.** Five villages are at (0, 0), (1, 1), (9, 9), (8, 8) and (0, 9). From (0, 0) to (1, 1), it is 2 km, sideways and then upwards. Three villages get a depot, and nobody should have a long way to the nearest one. Begin with the first village, and always add the one that is farthest away from all depots so far. Which three? ((0, 0), (9, 9), (0, 9))
 
 <details class="check">
 <summary>Hints</summary>
@@ -758,9 +762,12 @@ Here, the answer of the rule may be wrong. For each one, think about how wrong i
 </details>
 
 <details class="check" markdown="1">
-<summary>Solutions</summary>
+<summary>Solutions, and how wrong they can be</summary>
 
-For the guards, it is never more than twice the best. Every corridor that you took needs at least one guard in any solution, and no guard can serve two of them. You put two.
+1. **The bag.** You always have at least half of the best. The reason is in Step 6.
+2. **Guards.** Never more than twice the best. Every corridor at which you put two guards needs at least one in *any* solution, and no guard can serve two of these corridors.
+3. **Boxes.** All things together are 20, so nobody gets below two boxes. You have reached the floor. In general, this rule needs at most about a fifth more boxes than the best plan.
+4. **Depots.** At most twice as far as in the best plan. Suppose that somebody still has 10 km to go. Then this village and your three depots are four places, each at least 10 km away from the others. With only three depots, two of these four have to share one. So at least one of those two has 5 km or more.
 
 ```python
 from itertools import combinations
@@ -809,7 +816,7 @@ if __name__ == "__main__":
     print(next(c for n in range(6) for c in combinations(halls, n)
                if all(a in c or b in c for a, b in corridors)))  # ('A', 'D')
     print(boxes([4, 8, 1, 4, 2, 1], 10))  # 2
-    print(depots([(0, 0), (1, 1), (9, 9), (10, 8), (0, 9)], 3))  # [(0, 0), (9, 9), (0, 9)]
+    print(depots([(0, 0), (1, 1), (9, 9), (8, 8), (0, 9)], 3))  # [(0, 0), (9, 9), (0, 9)]
 ```
 
 </details>

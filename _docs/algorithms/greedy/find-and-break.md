@@ -19,9 +19,9 @@ You suspect that a problem is greedy. But *which* rule? For the meetings, there 
 - whoever has the **fewest conflicts** with others;
 - whoever **ends first**.
 
-Now somebody tests the third one on 400,000 random days, and it is never wrong. It must be right, then?
+Now somebody tests the third one on 400,000 random days with seven meetings each, and it is never wrong. It must be right, then?
 
-It is not. There is a day with 11 meetings on which it loses. Random tests did not find that day, and yours will not find it either.
+It is not. There is a day with 11 meetings on which it loses. If the random days had 20 or 30 meetings, you would find a mistake now and then. But looking at such a day, nobody can see *why* the rule fails.
 
 You need a better way to hunt. You also need to know what it means if the hunt finds nothing.
 
@@ -35,7 +35,8 @@ Do not wait for inspiration. Make a list, like this:
 2. **What leaves the most?** After the first step, what remains? The rule that leaves the most freedom is a hot candidate. That is how "ends first" was found.
 3. **What cannot be avoided?** The heaviest person needs a boat in any case. The first hole has to be covered by *something*. Begin there, and do the best with it.
 4. **As late as possible.** Refuel at the last station that you can reach. Do the job on the last day that is allowed.
-5. **Ask the judge.** Let a slow program that tries everything print its best solutions for tiny examples. By what are they sorted? This often shows you a rule that you would never have thought of.
+5. **What counts the most?** In a number, the first digit is worth more than all the others together. So first make that one as good as possible, then the next one.
+6. **Ask the judge.** Let a slow program that tries everything print its best solutions for tiny examples. By what are they sorted? This often shows you a rule that you would never have thought of.
 
 ### Step 2: Attack by hand
 
@@ -44,10 +45,10 @@ Now change sides. You are not a friend of the rule any more. You are its **enemy
 | Attack | Against "the shortest first" |
 | --- | --- |
 | One thing that is **gigantic** | a meeting that lasts all day: harmless here |
-| One small thing **in the middle of two** good ones | 0 to 3, **2 to 4**, 3 to 5: broken |
+| One small thing **in the middle of two** good ones | 0 to 3, **2 to 4**, 3 to 6: broken |
 | **Equal** things: which one is taken then? | 0 to 2, 1 to 3, 2 to 4: depends on luck |
 | The last one **just does not fit** | important for bags and boats |
-| Run it **backwards**, from the end to the beginning | does the rule say the same? |
+| Run it **backwards**, from the end to the beginning | does the rule still find *equally many*? |
 
 ### Step 3: Let the machine hunt
 
@@ -55,12 +56,12 @@ By hand, you find what you think of. A program finds what you do *not* think of.
 
 ```python
 for count in range(1, most + 1):
-    for day in combinations(possible, count):
+    for day in combinations_with_replacement(possible, count):
         if len(greedy(day, rule)) < best(day):
             return day
 ```
 
-First all days with one meeting, then all with two, and so on. With six hours and up to four meetings, there are only 7,546 days. This is what comes out:
+First all days with one meeting, then all with two, and so on. The same meeting may come twice, because two groups can want the same time. With six hours and up to four meetings, there are only 12,649 days. If two meetings are equally good for a rule, it takes the one that ends first. This is what comes out:
 
 ```text
 starts first       0 ────────── 3
@@ -114,7 +115,7 @@ When things differ in two ways that pull in *different directions*, there is no 
 
 For coins, there is something special. If "the largest first" is wrong at all, then it is already wrong for some amount **below the sum of the two largest coins**. So you have to check only a few amounts, and then you know it for *all* of them. This was proven by Dexter Kozen and Shmuel Zaks in 1994.
 
-For the euro, checking up to 300 euros is enough: always right. The old British coins of 1, 3, 6, 12, 24 and 30 pence were not so good. For 48 pence, people paid 30 + 12 + 6, although 24 + 24 was possible.
+For the euro coins, from 1 to 200 cents, checking up to 300 *cents* is enough: always right. The old British coins of 1, 3, 6, 12, 24 and 30 pence were not so good. For 48 pence, people paid 30 + 12 + 6, although 24 + 24 was possible.
 
 ### Step 7: Seen from another side
 
@@ -160,7 +161,7 @@ Four rules, one judge, and a hunt. You can use `smallest_counterexample` for any
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from itertools import combinations
+from itertools import combinations_with_replacement
 
 Meeting = tuple[int, int]  # start, end
 
@@ -202,7 +203,7 @@ def smallest_counterexample(rule, hours: int, most: int) -> tuple[Meeting, ...] 
     """All days with 1 meeting, then all with 2, and so on. So the first find is a smallest one."""
     possible = [(s, e) for s in range(hours) for e in range(s + 1, hours + 1)]
     for count in range(1, most + 1):
-        for day in combinations(possible, count):
+        for day in combinations_with_replacement(possible, count):
             if len(greedy(list(day), rule)) < best(list(day)):
                 return day
     return None
@@ -258,13 +259,14 @@ fn best(meetings: &[Meeting]) -> usize {
 }
 
 /// Adds `count` more meetings to the day in every possible way, until the rule fails.
+/// The same meeting may come twice.
 fn extend(day: &mut Vec<Meeting>, possible: &[Meeting], count: usize, rule: Rule) -> bool {
     if count == 0 {
         return greedy(day, rule) < best(day);
     }
     for (i, &m) in possible.iter().enumerate() {
         day.push(m);
-        if extend(day, &possible[i + 1..], count - 1, rule) {
+        if extend(day, &possible[i..], count - 1, rule) {
             return true;
         }
         day.pop();
@@ -362,6 +364,7 @@ func best(meetings []meeting) int {
 }
 
 // extend adds count more meetings to the day in every possible way, until the rule fails.
+// The same meeting may come twice.
 func extend(day, possible []meeting, count int, r rule) []meeting {
 	if count == 0 {
 		if greedy(day, r) < best(day) {
@@ -370,7 +373,7 @@ func extend(day, possible []meeting, count int, r rule) []meeting {
 		return nil
 	}
 	for i, m := range possible {
-		if found := extend(append(slices.Clone(day), m), possible[i+1:], count-1, r); found != nil {
+		if found := extend(append(slices.Clone(day), m), possible[i:], count-1, r); found != nil {
 			return found
 		}
 	}
@@ -641,7 +644,7 @@ When should you give it up?
 
 Write one function `hunt(examples, rule, judge)`, and use it for all of them.
 
-1. **The stalls.** No two neighbours, and as much rent as possible. Find the smallest counterexample for "the most expensive first", and one for "every second stall, whichever half is better". (`1 2 2` and `2 1 1 2`)
+1. **The stalls.** No two neighbours, and as much rent as possible. Find the smallest counterexample for "the most expensive first", where the left one of two equal stalls comes first. Find another one for "every second stall, whichever half is better". (`1 2 2` and `2 1 1 2`)
 2. **The bag.** It holds 4 kg. Break "the most valuable first", "the lightest first", and "the most euros per kilogram first". (Two or three things are enough for each.)
 3. **Jumping.** `2 3 1 1 1` means: from the first field, you may jump at most 2 fields, from the second at most 3, and so on. You want to reach the end with few jumps. Test "always as far as possible", and "always to the field from which the *next* jump goes the furthest". (The first one breaks. The second one survives.)
 4. **Fair sharing.** The largest first, always to the one who has less so far. The smallest example on which it fails has five numbers. Which ones? (2 2 2 3 3)
@@ -649,8 +652,8 @@ Write one function `hunt(examples, rule, judge)`, and use it for all of them.
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> The judge is on the page Decisions Along a Line.</p>
-<p><strong>2.</strong> All things with 1 to 3 kg and 1 to 4 euros are enough.</p>
+<p><strong>1.</strong> The judge is on the page Decisions Along a Line. All streets with three stalls and rents from 1 to 3 are <code>product(range(1, 4), repeat=3)</code>, from <code>itertools</code>.</p>
+<p><strong>2.</strong> All things with 1 to 3 kg and 1 to 4 euros are enough. For all bags with two of them, <code>itertools</code> has <code>combinations_with_replacement</code>.</p>
 <p><strong>3.</strong> The judge is a table: the fewest jumps to each field.</p>
 <p><strong>4.</strong> The judge: which sums can one of the two get?</p>
 <p><strong>5.</strong> Step 6 tells you how far you have to check.</p>
@@ -680,7 +683,7 @@ def stalls(rent: tuple[int, ...]) -> int:  # 1. the judge: take it or leave it
     return now
 
 
-def dearest_first(rent: tuple[int, ...]) -> int:
+def most_expensive_first(rent: tuple[int, ...]) -> int:
     taken: set[int] = set()
     for i in sorted(range(len(rent)), key=lambda i: -rent[i]):
         if i - 1 not in taken and i + 1 not in taken:
@@ -703,15 +706,12 @@ def bag(things: tuple[tuple[int, int], ...]) -> int:
     return best[LIMIT]
 
 
-def pack_by(rule: Callable) -> Callable:
-    def pack(things: tuple[tuple[int, int], ...]) -> int:
-        room, euros = LIMIT, 0
-        for kg, worth in sorted(things, key=rule):
-            if kg <= room:
-                room, euros = room - kg, euros + worth
-        return euros
-
-    return pack
+def pack(things: tuple[tuple[int, int], ...], rule: Callable) -> int:
+    room, euros = LIMIT, 0
+    for kg, worth in sorted(things, key=rule):
+        if kg <= room:
+            room, euros = room - kg, euros + worth
+    return euros
 
 
 def jumps(row: tuple[int, ...]) -> int:  # 3. the judge: the fewest jumps to the end
@@ -722,14 +722,16 @@ def jumps(row: tuple[int, ...]) -> int:  # 3. the judge: the fewest jumps to the
     return fewest[-1]
 
 
-def jump_by(choose: Callable) -> Callable:
-    def jump(row: tuple[int, ...]) -> int:
-        at = count = 0
-        while at + row[at] < len(row) - 1:
-            at, count = max(range(at + 1, at + row[at] + 1), key=lambda j: choose(j, row)), count + 1
-        return count + (len(row) > 1)
-
-    return jump
+def jump(row: tuple[int, ...], look_ahead: bool) -> int:
+    at = count = 0
+    while at < len(row) - 1:
+        fields = range(at + 1, min(at + row[at], len(row) - 1) + 1)  # where one jump can take me
+        if fields[-1] == len(row) - 1 or not look_ahead:
+            at = fields[-1]  # the end, or as far as possible
+        else:
+            at = max(fields, key=lambda j: j + row[j])  # from there, the next jump goes furthest
+        count += 1
+    return count
 
 
 def share(numbers: tuple[int, ...]) -> int:  # 4. the judge: how much does the richer one get?
@@ -760,16 +762,17 @@ def always_right(coins: tuple[int, ...]) -> bool:  # 5. as in the program above
 
 if __name__ == "__main__":
     streets = list(rows(range(1, 4), range(1, 5)))
-    print(hunt(streets, dearest_first, stalls), hunt(streets, every_second, stalls))  # (2, 3, 2) (2, 1, 1, 2)
+    print(hunt(streets, most_expensive_first, stalls), hunt(streets, every_second, stalls))  # (1, 2, 2) (2, 1, 1, 2)
 
     kinds = [(kg, worth) for kg in range(1, 4) for worth in range(1, 5)]
     bags = [b for n in range(1, 4) for b in combinations_with_replacement(kinds, n)]
-    for rule in (lambda t: -t[1], lambda t: t[0], lambda t: -t[1] / t[0]):  # value, weight, per kg
-        print(hunt(bags, pack_by(rule), bag))
+    print(hunt(bags, lambda b: pack(b, lambda t: -t[1]), bag))  # the most valuable first
+    print(hunt(bags, lambda b: pack(b, lambda t: t[0]), bag))  # the lightest first
+    print(hunt(bags, lambda b: pack(b, lambda t: -t[1] / t[0]), bag))  # the most euros per kilogram first
 
     fields = list(rows(range(1, 4), range(1, 7)))
-    print(hunt(fields, jump_by(lambda j, row: j), jumps))  # as far as possible
-    print(hunt(fields, jump_by(lambda j, row: j + row[j]), jumps))  # where the next jump goes furthest
+    print(hunt(fields, lambda row: jump(row, look_ahead=False), jumps))  # as far as possible
+    print(hunt(fields, lambda row: jump(row, look_ahead=True), jumps))  # None: this one survives
 
     print(hunt((s for n in range(1, 6) for s in combinations_with_replacement(range(1, 4), n)), poorer_first, share))
     good = [(1, a, b) for b in range(3, 11) for a in range(2, b) if always_right((1, a, b))]

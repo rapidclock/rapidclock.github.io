@@ -103,6 +103,8 @@ for thing in sorted(things, key=rule):
 
 Sort once, walk through once. That is why greedy programs are so short and so fast. All the difficulty sits in a single word, `rule`.
 
+In Python, `rule` is a small function. It gets one thing and gives back a number, and the thing with the smallest number comes first. For the meetings, it is `lambda m: m[1]`. That is a function without a name: it gets a meeting `m`, a pair of start and end, and gives back `m[1]`, the end. If the largest should come first, give back the number with a minus.
+
 ### Step 7: Dynamic programming and greedy side by side
 
 | | Dynamic programming | Greedy |
@@ -142,7 +144,7 @@ The card has other lines here than in the last section. The most important one i
 - **"It is right for my example."** "The shortest first" is right on 973 of 1,000 random days. That does not make it right.
 - **"Greedy is a rough version, and gives you nearly the best."** If the step is safe, the result is exactly the best. If it is not, the result can be as bad as you like.
 - **"I only have to find the right rule."** For many problems there is none. The bag from the flea market is one of them.
-- **"Dynamic programming is always safer, so I take it always."** Safer, yes. But with 1,000,000 groups, sorting takes a second, and a large table takes far too long.
+- **"Dynamic programming is always safer, so I take it always."** Safer, yes. But to pay a million euros in coins, the table needs 100 million fields, one for each cent. "The largest first" needs eight divisions, one for each coin.
 
 ## Try it yourself
 
@@ -218,6 +220,7 @@ if __name__ == "__main__":
     for _ in range(1000):
         some = []
         for _ in range(7):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             start = x // 1000 % 20
             some.append((start, start + 1 + x // 100000 % 6))
@@ -311,6 +314,7 @@ fn main() {
     for _ in 0..1000 {
         let mut some = vec![];
         for _ in 0..7 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             let start = (x / 1000 % 20) as u32;
             some.push((start, start + 1 + (x / 100000 % 6) as u32));
@@ -430,6 +434,7 @@ func main() {
 	for range 1000 {
 		var some []meeting
 		for range 7 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			start := x / 1000 % 20
 			some = append(some, meeting{start, start + 1 + x/100000%6})
@@ -661,7 +666,7 @@ These are reasons to *suspect* greedy, and nothing more. What to do with a suspi
 
 ## Practice
 
-For each one: what is the rule, and why will you never regret the first step? One sentence is enough.
+For each one: what is the rule, and why will you never regret the first step? One sentence is enough. Compare yours with the reasons in the solutions.
 
 1. **Biscuits.** Four children want at least 4, 2, 7 and 3 g of biscuit. There are biscuits of 3, 5, 1 and 3 g, one for each child at most. How many children can you make happy? (3)
 2. **Filling stations.** With a full tank, you get 400 km far. The stations are at 150, 300, 420, 700 and 900 km, and the goal is at 1,100. Where do you stop, if you want to stop as rarely as possible? (300 and 700)
@@ -679,7 +684,13 @@ For each one: what is the rule, and why will you never regret the first step? On
 </details>
 
 <details class="check" markdown="1">
-<summary>Solutions</summary>
+<summary>Solutions, and the reasons</summary>
+
+1. **Biscuits.** Suppose that a plan gives the child with the smallest wish a larger biscuit than necessary. Swap it for the smallest one that is enough. If another child had that one, this child gets the larger one now, and is still happy.
+2. **Filling stations.** Whoever stops earlier drives on with the same full tank, but behind you. So nobody is ever further than you after the same number of stops.
+3. **Wheat.** Whatever you do, your gain is a sum of daily changes. Nobody can get more than all the rises and none of the falls, and that is exactly what you get.
+4. **Meetings.** The number of groups is fixed. So the fewest that are sent away and the most that are kept belong to the same plan.
+5. **Boats.** Suppose that Kim goes with the heaviest person, and the lightest one goes with Lou. Swap Kim and the lightest one. Kim fitted in with the heaviest person of all, so Kim fits in with Lou as well.
 
 ```python
 def biscuits(wishes: list[int], sizes: list[int]) -> int:  # 1. the smallest biscuit that is enough

@@ -58,11 +58,16 @@ One note for each digit, two choices for each. A message of a million digits wou
 The first attempt:
 
 ```python
-@cache
-def ways(i):
-    if i == len(digits):
-        return 0                          # nothing left, so nothing to read
-    return ways(i + 1) + ways(i + 2)
+def recursive(digits):
+    @cache
+    def ways(i):
+        if i == len(digits):
+            return 0                      # nothing left, so nothing to read
+        if i > len(digits):
+            return 0                      # jumped over the end
+        return ways(i + 1) + ways(i + 2)
+
+    return ways(0)
 ```
 
 It says 0. For everything. *Nothing left* is not "no way". It is one complete way, and you are at its end. So the stop has to be **1**.
@@ -72,6 +77,16 @@ The second attempt has the 1, and says 8 for `11106`. That sounds good, if you h
 ### Step 6: The judge
 
 What is wrong? Do not stare at the code. Write a second program that really builds every reading, one after the other. It is slow, and so simple that it must be right. Then let both of them run over all short numbers, and look for the **smallest** one on which they do not agree.
+
+```python
+for n in range(10_000):
+    digits = str(n)
+    if recursive(digits) != every_reading(digits):
+        print("they disagree on", digits)
+        break
+```
+
+Here you see why `ways` stands *inside* another function: every number gets a new notebook. If the problem is about lists, make small random ones, for example with `[random.randint(0, 5) for _ in range(6)]`.
 
 It is `0`. The judge says 0 ways, your program says 1. There is no letter 0. So: if a digit is 0, no letter can begin there.
 
@@ -92,14 +107,14 @@ This list saves you hours. Look up what you see, and check the right side first.
 | Always 0 when you count | The stop has to be 1, not 0 |
 | The result is too good to be true | Something impossible is not marked as impossible, or a thing is used twice |
 | Right for small examples, wrong for larger ones | The note is too small. Look for two histories with different futures |
-| `RecursionError` at once, even for tiny examples | There is no stop, or an argument does not get closer to it |
+| `RecursionError` at once, even for tiny examples | There is no stop, an argument does not get closer to it, or it jumps over it |
 | Too slow, in spite of the notebook | Something is on the note that does not belong there. Print the number of notes |
 | The recursion is right, the table is wrong | The order of the loops, or the size of the table |
 | The number is right, the way back is not | Two choices are equally good, or you go back by a different rule |
 
 ### Read the size
 
-Problems from contests and interviews tell you how large the input can be. That is a hint, and often the best one. About 100 million small steps are affordable.
+Problems from contests and interviews tell you how large the input can be. That is a hint, and often the best one. About 100 million small steps are affordable in Rust or Go, and about 10 million in Python.
 
 | Up to | You can afford | So think of |
 | --- | --- | --- |
@@ -205,6 +220,9 @@ if __name__ == "__main__":
     for digits in ("11106", "226", "06", "2101", "100"):
         assert every_reading(digits) == recursive(digits) == iterative(digits)
         print(f"ways to read {digits}:", iterative(digits))
+    for digits in map(str, range(10_000)):
+        assert every_reading(digits) == recursive(digits) == iterative(digits)
+    print("all three agree on every number below 10000")
     print("40 ones:", iterative("1" * 40))
 ```
 
@@ -262,13 +280,19 @@ fn iterative(digits: &[u8]) -> u64 {
 }
 
 fn main() {
-    for text in ["11106", "226", "06", "2101", "100"] {
-        let digits = text.as_bytes();
+    let all_three = |digits: &[u8]| {
         let ways = iterative(digits);
         assert_eq!(ways, every_reading(digits));
         assert_eq!(ways, recursive(digits, 0, &mut vec![None; digits.len()]));
-        println!("ways to read {text}: {ways}");
+        ways
+    };
+    for text in ["11106", "226", "06", "2101", "100"] {
+        println!("ways to read {text}: {}", all_three(text.as_bytes()));
     }
+    for number in 0..10_000 {
+        all_three(number.to_string().as_bytes());
+    }
+    println!("all three agree on every number below 10000");
     println!("40 ones: {}", iterative(&[b'1'; 40]));
 }
 ```
@@ -339,14 +363,22 @@ func iterative(digits string) int {
 	return after
 }
 
+func allThree(digits string) int {
+	ways := iterative(digits)
+	if ways != everyReading(digits) || ways != recursive(digits) {
+		panic("they disagree")
+	}
+	return ways
+}
+
 func main() {
 	for _, digits := range []string{"11106", "226", "06", "2101", "100"} {
-		ways := iterative(digits)
-		if ways != everyReading(digits) || ways != recursive(digits) {
-			panic("they disagree")
-		}
-		fmt.Printf("ways to read %s: %d\n", digits, ways)
+		fmt.Printf("ways to read %s: %d\n", digits, allThree(digits))
 	}
+	for number := range 10_000 {
+		allThree(strconv.Itoa(number))
+	}
+	fmt.Println("all three agree on every number below 10000")
 	fmt.Println("40 ones:", iterative(strings.Repeat("1", 40)))
 }
 ```
@@ -360,6 +392,7 @@ ways to read 226: 3
 ways to read 06: 0
 ways to read 2101: 1
 ways to read 100: 0
+all three agree on every number below 10000
 40 ones: 165580141
 ```
 
@@ -371,13 +404,13 @@ A square orchard, with some apples in every field. Two people walk from the top 
 
 ```text
 0  0  0
-0  1  1
+0  2  1
 1  2  0
 ```
 
-**First attempt.** One person takes the best way, and the apples are gone. Then the second one takes the best way through what is left. The first one gets 1 + 2 = 3, the second one gets 1. That makes 4. By hand, you find **5**: one goes through the middle and to the right, for 2, and the other one along the left and lower side, for 3. The judge says that this idea is wrong in 95 of 300 random orchards. The best way for *one* cuts right through what two could have shared.
+**First attempt.** One person takes the best way, and the apples are gone. Then the second one takes the best way through what is left. The first one gets 2 + 2 = 4, the second one gets 1. That makes 5. By hand, you find **6**: one goes through the middle and to the right, for 2 + 1, and the other one along the left and lower side, for 1 + 2. The judge says that this idea is wrong in 95 of 300 random orchards. The best way for *one* cuts right through what two could have shared.
 
-**Second attempt.** Both at once. The note is where the first one is, and where the second one is: two rows and two columns. That is right. But in an orchard of 100 × 100, it makes 100 million notes.
+**Second attempt.** Both at once. The note is where the first one is, and where the second one is: two rows and two columns. That is right. But in an orchard of 100 × 100, it makes 100 million notes. That is slow, and in Python, they fill more than 10 gigabytes of memory.
 
 **Third attempt.** Is there something on the note that you can work out? They take their steps *together*. After 7 steps, row and column add up to 7, for both of them. So the number of steps and the two rows are enough. That makes about 2 million.
 
@@ -428,24 +461,20 @@ def recursive(field: list[list[int]]) -> float:
 
 def iterative(field: list[list[int]]) -> float:
     size = len(field)
-    after = [[-inf] * (size + 1) for _ in range(size + 1)]
-    after[size - 1][size - 1] = 0  # behind the last step
+    after = [[0] * (size + 1) for _ in range(size + 1)]  # behind the last step
     for step in reversed(range(2 * size - 1)):
         now = [[-inf] * (size + 1) for _ in range(size + 1)]
         rows = range(max(0, step - size + 1), min(step, size - 1) + 1)
         for a in rows:
             for b in rows:
                 here = field[a][step - a] + (field[b][step - b] if a != b else 0)
-                if step == 2 * size - 2:
-                    now[a][b] = here
-                else:
-                    now[a][b] = here + max(after[x][y] for x in (a, a + 1) for y in (b, b + 1))
+                now[a][b] = here + max(after[x][y] for x in (a, a + 1) for y in (b, b + 1))
         after = now
     return after[0][0]
 
 
 if __name__ == "__main__":
-    field = [[0, 0, 0], [0, 1, 1], [1, 2, 0]]
+    field = [[0, 0, 0], [0, 2, 1], [1, 2, 0]]
     print("one after the other:", one_after_the_other(field))
     assert recursive(field) == iterative(field)
     print("both at once:", iterative(field))
@@ -454,6 +483,7 @@ if __name__ == "__main__":
         some = [[0] * 5 for _ in range(5)]
         for r in range(5):
             for c in range(5):
+                # home-made random numbers, the same in all three languages
                 x = x * 48271 % 2147483647
                 some[r][c] = (x >> 8) % 3
         assert recursive(some) == iterative(some)
@@ -550,13 +580,14 @@ fn main() {
         assert_eq!(recursive(field, 0, 0, 0, known), iterative(field));
         iterative(field)
     };
-    let field = vec![vec![0, 0, 0], vec![0, 1, 1], vec![1, 2, 0]];
+    let field = vec![vec![0, 0, 0], vec![0, 2, 1], vec![1, 2, 0]];
     println!("one after the other: {}", one_after_the_other(&field));
     println!("both at once: {}", both(&field));
     let (mut x, mut worse) = (1i64, 0);
     for _ in 0..300 {
         let mut some = vec![vec![0; 5]; 5];
         for cell in some.iter_mut().flatten() {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             *cell = ((x >> 8) % 3) as i32;
         }
@@ -666,7 +697,7 @@ func iterative(field [][]int) int {
 }
 
 func main() {
-	field := [][]int{{0, 0, 0}, {0, 1, 1}, {1, 2, 0}}
+	field := [][]int{{0, 0, 0}, {0, 2, 1}, {1, 2, 0}}
 	fmt.Println("one after the other:", oneAfterTheOther(field))
 	fmt.Println("both at once:", iterative(field))
 	x, worse := 1, 0
@@ -674,6 +705,7 @@ func main() {
 		some := square(5, 0)
 		for r := range 5 {
 			for c := range 5 {
+				// home-made random numbers, the same in all three languages
 				x = x * 48271 % 2147483647
 				some[r][c] = (x >> 8) % 3
 			}
@@ -695,8 +727,8 @@ func main() {
 </div>
 
 ```text
-one after the other: 4
-both at once: 5
+one after the other: 5
+both at once: 6
 one after the other is worse in 95 of 300 random fields
 ```
 
@@ -1027,7 +1059,7 @@ You know the families now. If you do not see at once which one it is, go through
 
 ## Practice
 
-No labels this time. Use the method, all seven steps. For each one, write a judge.
+No labels this time. Use the method, all seven steps. For each one, write a judge. In the solutions, you find two of them, for numbers 1 and 6.
 
 1. **Two rows.** Ten players stand in two rows of five: `9 3 5 7 3` behind `5 8 1 4 5`. The number is how good a player is. Go from left to right and choose at most one from each pair. Two that you choose one after the other must not stand side by side in the same row. How good can the team be? (29)
 2. **Reads the same both ways.** How few letters do you have to delete from `character`? (4)
@@ -1041,7 +1073,7 @@ No labels this time. Use the method, all seven steps. For each one, write a judg
 <p><strong>1.</strong> What did you do in the last pair? Three modes.</p>
 <p><strong>2.</strong> What do both ends say to each other? You have seen the other half of this problem already.</p>
 <p><strong>3.</strong> The note: how many are on the screen, and how many are in the clipboard.</p>
-<p><strong>4.</strong> The direct way works, but it is slow. Turn the question round: how many floors can I decide with <code>t</code> tries and <code>e</code> eggs?</p>
+<p><strong>4.</strong> You choose the floor. Then the worse case counts: the egg breaks, or it survives. For 100 floors, that is fast enough. If the house had a billion floors, you would turn the question round: how many floors can I decide with <code>t</code> tries and <code>e</code> eggs?</p>
 <p><strong>5.</strong> What does the last person do? Alone, or with one of the <code>n - 1</code> others.</p>
 <p><strong>6.</strong> Two heights are a large note. Only their difference matters. What is the answer in the field then?</p>
 </details>
@@ -1050,7 +1082,9 @@ No labels this time. Use the method, all seven steps. For each one, write a judg
 <summary>Solutions</summary>
 
 ```python
+import random
 from functools import cache
+from itertools import product
 from math import inf
 
 
@@ -1059,6 +1093,15 @@ def two_rows(top: list[int], bottom: list[int]) -> int:  # 1. columns; mode: wha
     for a, b in zip(top, bottom):
         none, up, down = max(none, up, down), a + max(none, down), b + max(none, up)
     return max(none, up, down)
+
+
+def judge_rows(top: list[int], bottom: list[int]) -> int:  # 1. the judge: try everything
+    best = 0
+    for rows in product("-tb", repeat=len(top)):  # in each pair: nobody, top or bottom
+        if all(x != y or x == "-" for x, y in zip(rows, rows[1:])):
+            players = zip(rows, top, bottom)
+            best = max(best, sum({"-": 0, "t": a, "b": b}[row] for row, a, b in players))
+    return best
 
 
 def least_deletions(text: str) -> int:  # 2. a range: keep the longest mirror text
@@ -1085,7 +1128,16 @@ def copy_and_paste(n: int) -> int:  # 3. state: (letters on the screen, letters 
     return int(keys(1, 0))
 
 
-def eggs(count: int, floors: int) -> int:  # 4. turned round: how many floors can t tries decide?
+@cache
+def eggs(count: int, floors: int) -> int:  # 4. I choose the floor k. Then the worse case counts
+    if floors == 0 or count == 1:
+        return floors  # with one egg, you have to go up floor by floor
+    return 1 + min(max(eggs(count - 1, k - 1), eggs(count, floors - k)) for k in range(1, floors + 1))
+
+
+def eggs_turned(count: int, floors: int) -> int:  # 4. for huge houses
+    # decide[e]: how many floors can be decided with e eggs? One try more: all the floors below,
+    # if it breaks, all the floors above, if it survives, and 1 for the floor where you stand.
     decide, tries = [0] * (count + 1), 0
     while decide[count] < floors:
         tries += 1
@@ -1113,11 +1165,23 @@ def two_pillars(blocks: list[int]) -> int:  # 6. state: the DIFFERENCE of the tw
     return best[0]
 
 
+def judge_pillars(blocks: list[int]) -> int:  # 6. the judge: each block left (1), right (-1) or away (0)
+    best = 0
+    for sides in product((-1, 0, 1), repeat=len(blocks)):
+        if sum(side * block for side, block in zip(sides, blocks)) == 0:
+            best = max(best, sum(block for side, block in zip(sides, blocks) if side == 1))
+    return best
+
+
 if __name__ == "__main__":
     print(two_rows([9, 3, 5, 7, 3], [5, 8, 1, 4, 5]), least_deletions("character"))  # 29 4
-    print(copy_and_paste(9), eggs(2, 100), partners(4), two_pillars([1, 2, 3, 6]))  # 6 14 10 6
+    print(copy_and_paste(9), eggs(2, 100), eggs_turned(2, 10**9))  # 6 14 44721
+    print(partners(4), two_pillars([1, 2, 3, 6]))  # 10 6
+    for _ in range(300):
+        a, b = [[random.randint(1, 9) for _ in range(5)] for _ in range(2)]
+        assert two_rows(a, b) == judge_rows(a, b) and two_pillars(a) == judge_pillars(a)
 ```
 
 </details>
 
-If you want more after that, [AtCoder's Educational DP Contest](https://atcoder.jp/contests/dp) has 26 problems, from A to Z, that cover nearly every family of this section. After this page, you can solve them.
+If you want more after that, [AtCoder's Educational DP Contest](https://atcoder.jp/contests/dp) has 26 problems, from A to Z, that cover nearly every family of this section. You can solve most of them now. Only a few near the end (W, Y and Z) need tools that are not on these pages.

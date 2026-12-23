@@ -419,7 +419,7 @@ func main() {
   remember the room: 235 euros, 602 notes
 ```
 
-With four things, no two bags weigh the same, so nothing meets, and both programs write 14 notes. With twenty things, the notebook with everything in it is about 350 times as large.
+With four things, no two bags that wait for the same thing weigh the same. So nothing meets, and both programs write 14 notes. With twenty things, the notebook with everything in it is about 350 times as large.
 
 ## Put it to work
 
@@ -624,9 +624,9 @@ with looking ahead: 28
 
 ### A decision can be large
 
-Break a text into lines of at most 6 letters, so that the right margin looks as even as possible. A line with 5 free places is much uglier than five lines with one free place each, so the cost of a line is the *square* of its free places. The last line is free.
+Break a text into lines, so that the right margin looks as even as possible. A line has 6 places, and a space between two words takes one of them. A line with 5 empty places is much uglier than five lines with one empty place each, so the cost of a line is the *square* of its empty places. The last line costs nothing.
 
-Here, one decision is a whole line: "the next line ends after the word `j`". What does the colleague need to know after that? Only **where the next line begins**. One number. All lines above it are printed, and nothing about them matters.
+Here, one decision is a whole line: "the next line ends just before the word `j`". What does the colleague need to know after that? Only **where the next line begins**. One number. All lines above it are printed, and nothing about them matters.
 
 You do not have to know where the first line should end, either. *Try every end*, and take the best. When you do not know the right choice, that is always the way out.
 
@@ -639,7 +639,7 @@ from math import inf
 
 
 def cost(words: list[str], width: int, i: int, j: int) -> float:
-    """How ugly is a line with the words i to j-1? The free places, squared. The last line is free."""
+    """How ugly is a line with the words i to j-1? The empty places, squared. The last line costs nothing."""
     free = width - len(" ".join(words[i:j]))
     if free < 0:
         return inf
@@ -698,7 +698,7 @@ if __name__ == "__main__":
 ```rust
 const TOO_LONG: usize = usize::MAX / 2;
 
-/// How ugly is a line with the words i to j-1? The free places, squared. The last line is free.
+/// How ugly is a line with the words i to j-1? The empty places, squared. The last line costs nothing.
 fn cost(words: &[&str], width: usize, i: usize, j: usize) -> usize {
     match width.checked_sub(words[i..j].join(" ").len()) {
         None => TOO_LONG,
@@ -789,7 +789,7 @@ import (
 
 const tooLong = math.MaxInt32
 
-// cost says how ugly a line with the words i to j-1 is: the free places, squared. The last line is free.
+// cost says how ugly a line with the words i to j-1 is: the empty places, squared. The last line costs nothing.
 func cost(words []string, width, i, j int) int {
 	free := width - len(strings.Join(words[i:j], " "))
 	if free < 0 {
@@ -883,6 +883,7 @@ This is a procedure, and it works for every problem in this section:
 4. **Look for two histories with the same note and different futures.** Found some? Add what makes the difference, and repeat this step.
 5. **Take off what is not needed.** Often a sum is enough instead of a list, "yes or no" instead of a number, the last one instead of all.
 6. **Count the notes.** Up to some ten million is fine.
+7. **Ask the smallest question aloud, and answer it in words.** That is the stop, and it is not always 0. In how many ways can you pay nothing? One. How cheap is something impossible? Infinitely expensive. And sometimes the end still costs something, such as the way home, or letters that are left over.
 
 It is not dynamic programming if step 4 never ends, and the note finally has to hold the whole history. A colleague who colours a map has to know the colours of nearly everything. Then use [backtracking](/algorithms/techniques/backtracking/).
 
@@ -939,7 +940,7 @@ Write the note first. Then look for two histories with the same note, and make s
 1. **Two bags.** The things from the flea market, and two bags of 5 kg each. (39)
 2. **Not too many.** One bag of 10 kg, but only one thing. Then one bag of 9 kg with at most three things. (30 and 44)
 3. **Stepping stones.** Stepping on the five stones costs 4, 9, 8, 7 and 5. You may leap over two of them, but not over two in a row. (17)
-4. **The battery.** In each hour you either work, which uses 40 % of the battery and earns 5, 6, 3, 8, 7 or 2 euros, or you charge it fully. It is full at the beginning. How much can you earn? (26)
+4. **The battery.** In each of six hours, you either work or charge. Work uses 40 % of the battery, and in the hours 1 to 6 it earns 5, 6, 3, 8, 7 and 2 euros. An hour of charging earns nothing, and the battery is full again. It is also full at the beginning. How much can you earn? (26)
 
 <details class="check">
 <summary>Hints</summary>

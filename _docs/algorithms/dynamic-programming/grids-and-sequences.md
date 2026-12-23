@@ -46,7 +46,7 @@ cheapest(row, col) = toll[row][col]
                                         cheapest(row, col - 1)     from the left
 ```
 
-At the upper edge, nobody comes from above. Say that it costs infinitely much, and the rule needs no exception.
+At the upper edge, nobody comes from above. Say that this would cost infinitely much, and the rule works there as well. Only the start is an exception: nobody comes there from anywhere, and you just pay its toll.
 
 ### Step 2: Fill it
 
@@ -58,7 +58,7 @@ toll                  cheapest way to this crossing
 9  9  1  1            15  16   9  10
 ```
 
-Look at the 8 in the third row. From above it would be 13, from the left 7. So 1 + 7.
+Look at the 8 in the right table. Its crossing asks for 1. Whoever comes from above has paid 13 before, and whoever comes from the left only 7. So 1 + 7.
 
 Which order do the loops need? Each field asks above and left. Row by row works. Column by column works too. All that matters is that both neighbours are ready.
 
@@ -94,13 +94,26 @@ The two fingers are the whole state. `common(i, j)` is the most words that can b
 
 - The words are equal: keep them. `1 + common(i + 1, j + 1)`.
 - They are different: one of the two has to go. The larger of `common(i + 1, j)` and `common(i, j + 1)`.
-- One text is at its end: 0.
+- One text is at its end: 0, because there is nothing left to keep.
 
 Why may you always keep equal words, without trying the rest? Because the other two ways would only save this word for *later*, and one word later is never worth more than one word now.
 
 ### Step 6: The way is the difference
 
-Walk through the finished table from the top left, always to the better side, and write down each step. `-` for down, `+` for right, a space for diagonal:
+This is the finished table. Walk through it from the top left. If the two words are equal, go diagonally. If not, go to the larger one of the two neighbours, below or on the right. If both are the same, as at *cook* and *salt*, either will do, and here we go down.
+
+```text
+          wash   cut   salt  cook  taste serve  –
+  wash    [4]     3     2     2     1     1     0
+  peel     3     [3]    2     2     1     1     0
+  cut      3     [3]    2     2     1     1     0
+  cook     2      2    [2]    2     1     1     0
+  salt     2      2    [2]    1     1     1     0
+  serve    1      1     1    [1]   [1]   [1]    0
+  –        0      0     0     0     0     0    [0]
+```
+
+Write down each step. `-` for down, `+` for right, a space for diagonal:
 
 ```text
   wash
@@ -117,15 +130,17 @@ This is what `git diff` shows you.
 
 ### Step 7: One grid, many problems
 
-Change what the three steps cost, and you get another famous problem. You do not have to learn them one by one.
+Change what the three steps cost, and what is still to be done at the end of a text, and you get another famous problem. You do not have to learn them one by one.
 
-| Problem | Down | Right | Diagonal | Joined with |
-| --- | --- | --- | --- | --- |
-| What do they have in common? | 0 | 0 | +1, only if equal | the largest |
-| How many typing errors? | 1, a letter is missing | 1, one too many | 0 if equal, 1 if changed | the smallest |
-| The longest *piece* in both | not allowed | not allowed | +1 if equal, or back to 0 | the largest of all fields |
-| Does the pattern `m*n` fit? | `*` stands for nothing | `*` takes one more letter | the letters fit | or |
-| How often is `ana` hidden in `banana`? | skip a letter of the text | not allowed | take the letter, if equal | plus |
+| Problem | Down | Right | Diagonal | Joined with | One text is at its end |
+| --- | --- | --- | --- | --- | --- |
+| What do they have in common? | 0 | 0 | +1, only if equal | the largest | 0 |
+| How many typing errors? | 1, a letter is missing | 1, one too many | 0 if equal, 1 if changed | the smallest | **as many as there are letters left** |
+| The longest *piece* in both | not allowed | not allowed | +1 if equal, or back to 0 | the largest of all fields | 0 |
+| Does the pattern `m*n` fit? | `*` stands for nothing | `*` takes one more letter | the letters fit | or | yes, if the name is used up and only `*` is left of the pattern |
+| How often is `ana` hidden in `banana`? | skip a letter of the text | not allowed | take the letter, if equal | plus | 1 if all of `ana` has been found, otherwise 0 |
+
+Do not forget the last column, because nobody will remind you. With a 0 in the second line, there would be no typing error at all between `cut` and `cute`.
 
 ### Step 8: Seen from another side
 
@@ -148,7 +163,7 @@ Each *column* is one step in the grid. Two words: diagonal. A gap below: down. A
 | Choices | I came from above, or from the left | keep both, or skip one |
 | Rule | toll + the smaller one | equal: 1 + diagonal. If not, the larger of the two others |
 | Stop | the first field. Outside: infinitely expensive | one text is at its end: 0 |
-| Order | rows down, columns to the right | both loops from the end |
+| Order | the top row first, each row from left to right | both loops backwards, from the last word to the first |
 | Answer | bottom right | `common(0, 0)`, top left |
 | Cost | `O(rows × columns)` | `O(length × length)` |
 
@@ -851,7 +866,7 @@ Then draw the grid, and say what "down", "right" and "diagonal" mean. If the ord
 ## Practice
 
 1. **Round the walls.** `#` is a wall. In how many ways can you go through `.....`, `.#.#.`, `.....`, only right and down? (3)
-2. **Typing errors.** You may change, delete or insert a letter. How many steps are there from `garden` to `danger`? (4)
+2. **Typing errors.** You may change, delete or insert a letter. How many steps are there from `garden` to `danger`? And from `kitten` to `sitting`? (4 and 3)
 3. **The largest free square.** In `..#..`, `.....`, `.....`, `#....`, how long is the side of the largest square without a wall? (3)
 4. **In one piece.** What is the longest piece that is in both `photograph` and `tomography`? (`ograph`)
 5. **Hidden.** In how many ways can you delete letters of `banana` so that `ana` remains? (4)
@@ -860,7 +875,7 @@ Then draw the grid, and say what "down", "right" and "diagonal" mean. If the ord
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> A sum instead of a minimum. A wall has 0 ways.</p>
-<p><strong>2.</strong> Look at the table in Step 7. Even if the letters differ, the diagonal is allowed, for 1.</p>
+<p><strong>2.</strong> Look at the table in Step 7. Even if the letters differ, the diagonal is allowed, for 1. And if one word is at its end, what do you do with the rest of the other one?</p>
 <p><strong>3.</strong> Ask for the largest square whose <em>lower right corner</em> is here. It needs three neighbours that are large enough.</p>
 <p><strong>4.</strong> “It ends exactly here”, now with two texts.</p>
 <p><strong>5.</strong> If the letters are equal, you may take them or wait. Add both.</p>
@@ -885,16 +900,34 @@ def ways(plan: list[str]) -> int:  # 1. '#' is a wall. A sum in place of the min
     return count[rows][cols]
 
 
-@cache
 def edit(a: str, b: str) -> int:  # 2. change, delete or insert one letter
-    if not a or not b:
-        return len(a) + len(b)
-    if a[0] == b[0]:
-        return edit(a[1:], b[1:])
-    return 1 + min(edit(a[1:], b[1:]), edit(a[1:], b), edit(a, b[1:]))
+    @cache
+    def steps(i: int, j: int) -> int:  # to turn a, from letter i on, into b, from letter j on
+        if i == len(a) or j == len(b):
+            return (len(a) - i) + (len(b) - j)  # delete what is left of a, or insert what is left of b
+        if a[i] == b[j]:
+            return steps(i + 1, j + 1)
+        return 1 + min(steps(i + 1, j + 1), steps(i + 1, j), steps(i, j + 1))
+
+    return steps(0, 0)
+
+
+def edit_table(a: str, b: str) -> int:  # 2. and the same with loops
+    steps = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in reversed(range(len(a) + 1)):
+        for j in reversed(range(len(b) + 1)):
+            if i == len(a) or j == len(b):
+                steps[i][j] = (len(a) - i) + (len(b) - j)
+            elif a[i] == b[j]:
+                steps[i][j] = steps[i + 1][j + 1]
+            else:
+                steps[i][j] = 1 + min(steps[i + 1][j + 1], steps[i + 1][j], steps[i][j + 1])
+    return steps[0][0]
 
 
 def square(plan: list[str]) -> int:  # 3. side[r][c]: the largest free square that ends here
+    # A square of side 3 needs one of side 2 above it, one on its left, and one between them.
+    # So the smallest of the three decides, and this field makes it one larger.
     side = [[0] * (len(plan[0]) + 1) for _ in range(len(plan) + 1)]
     for r, row in enumerate(plan, 1):
         for c, field in enumerate(row, 1):
@@ -914,26 +947,33 @@ def in_one_piece(a: str, b: str) -> str:  # 4. "ends here": different letters me
     return a[best[1] - best[0] : best[1]]
 
 
-@cache
 def hidden(text: str, word: str) -> int:  # 5. in how many places can the word be found?
-    if not word:
-        return 1
-    if not text:
-        return 0
-    skip = hidden(text[1:], word)
-    return skip + hidden(text[1:], word[1:]) if text[0] == word[0] else skip
+    @cache
+    def ways(i: int, j: int) -> int:  # to find word, from letter j on, in text, from letter i on
+        if j == len(word):
+            return 1  # everything found: one complete way
+        if i == len(text):
+            return 0
+        skip = ways(i + 1, j)
+        return skip + ways(i + 1, j + 1) if text[i] == word[j] else skip
+
+    return ways(0, 0)
 
 
-@cache
 def woven(a: str, b: str, c: str) -> bool:  # 6. is c made of a and b, each in its own order?
-    if not c:
-        return not a and not b
-    return (a[:1] == c[0] and woven(a[1:], b, c[1:])) or (b[:1] == c[0] and woven(a, b[1:], c[1:]))
+    @cache
+    def fits(i: int, j: int) -> bool:  # i letters of a and j of b are used, so i + j of c
+        if i + j == len(c):
+            return True
+        next_a = i < len(a) and a[i] == c[i + j] and fits(i + 1, j)
+        return next_a or (j < len(b) and b[j] == c[i + j] and fits(i, j + 1))
+
+    return len(a) + len(b) == len(c) and fits(0, 0)
 
 
 if __name__ == "__main__":
     print(ways([".....", ".#.#.", "....."]))  # 3
-    print(edit("garden", "danger"))  # 4
+    print(edit("garden", "danger"), edit("kitten", "sitting"), edit_table("kitten", "sitting"))  # 4 3 3
     print(square(["..#..", ".....", ".....", "#...."]))  # 3
     print(in_one_piece("photograph", "tomography"))  # ograph
     print(hidden("banana", "ana"), woven("abc", "abd", "aabbdc"), woven("abc", "abd", "acbabd"))  # 4 True False

@@ -47,6 +47,8 @@ So you can forget the whole rest, and calculate with two jobs.
 - **X first:** then Y has to wait until X is finished. That costs `hours of X × euros of Y`.
 - **Y first:** then X has to wait. That costs `hours of Y × euros of X`.
 
+(Each of them also waits for its own hours of work. That is the same in both orders, so leave it out.)
+
 Whatever is cheaper goes first. For the roof and the sink:
 
 ```text
@@ -62,10 +64,14 @@ X goes before Y if
 
 ```text
 hours of X × euros of Y   <   hours of Y × euros of X
+```
 
-        euros of X            euros of Y
-        ──────────     >      ──────────
-        hours of X            hours of Y
+Divide both sides by the hours of X and by the hours of Y. Then everything about X stands on one side, and everything about Y on the other:
+
+```text
+euros of Y            euros of X
+──────────     <      ──────────
+hours of Y            hours of X
 ```
 
 That is the whole rule: **the most euros per hour of work first.** Nobody had to guess it. It fell out of the comparison of two neighbours.
@@ -117,7 +123,7 @@ You get the same rule if you swap two neighbours, with a little more calculating
 | Waiting costs different amounts | the most euros per hour of work first |
 | The *worst* delay | the earliest deadline first |
 | As many as possible in time | no order alone, see [Changing Your Mind Cheaply](/algorithms/greedy/heaps-and-regret/) |
-| Wash, then dry, with one machine each | first those with a short wash, then those with a short dry at the very end |
+| Wash, then dry, with one machine each | first all loads that wash faster than they dry, the shortest wash in front. Then the others, the shortest dry at the very end |
 | Fill a bottle with parts of cans | the most euros per litre first |
 | The largest number out of 3, 30 and 34 | `a` before `b` if `ab` is larger than `ba` |
 
@@ -219,6 +225,7 @@ if __name__ == "__main__":
     for _ in range(300):
         some = []
         for _ in range(5):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             some.append(("", 1 + x // 1000 % 9, 1 + x // 100000 % 9))
         best = min(map(cost, permutations(some)))
@@ -315,6 +322,7 @@ fn main() {
     for _ in 0..300 {
         let mut some = vec![];
         for _ in 0..5 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             some.push(job("", 1 + x / 1000 % 9, 1 + x / 100000 % 9));
         }
@@ -414,6 +422,7 @@ func main() {
 	for range 300 {
 		var some []job
 		for range 5 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			some = append(some, job{"", 1 + x/1000%9, 1 + x/100000%9})
 		}
@@ -489,6 +498,7 @@ if __name__ == "__main__":
     for _ in range(300):
         some = []
         for _ in range(5):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             need = x // 1000 % 12
             some.append((need, x // 100000 % 14 - min(need, 7)))
@@ -553,6 +563,7 @@ fn main() {
     for _ in 0..300 {
         let mut some = vec![];
         for _ in 0..5 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             let need = (x / 1000 % 12) as i32;
             some.push((need, (x / 100000 % 14) as i32 - need.min(7)));
@@ -649,6 +660,7 @@ func main() {
 	for range 300 {
 		var some []quest
 		for range 5 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			need := x / 1000 % 12
 			some = append(some, quest{need, x/100000%14 - min(need, 7)})
@@ -709,7 +721,7 @@ Then do not guess. Take two neighbours, and calculate.
 
 ## Practice
 
-For each one, compare two neighbours first. What do the two orders cost?
+For each one, compare two neighbours first. What do the two orders cost? The solutions begin with the reasons.
 
 1. **The largest number.** Put 3, 30, 34, 5 and 9 next to each other, so that the number is as large as possible. (9534330)
 2. **The worst delay.** Jobs with hours and deadline: 3 due at 6, 2 due at 8, 1 due at 9, 4 due at 9, 3 due at 14, 2 due at 15. How late is the latest one, in the best order? (1)
@@ -719,15 +731,21 @@ For each one, compare two neighbours first. What do the two orders cost?
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Compare the two texts <code>ab</code> and <code>ba</code>.</p>
+<p><strong>1.</strong> Compare the two texts <code>ab</code> and <code>ba</code>. In Python, <code>functools.cmp_to_key</code> makes a sorting rule out of a comparison.</p>
 <p><strong>2.</strong> Two neighbours, and the one with the later deadline is first. What happens to the worst delay of the two if you swap them?</p>
-<p><strong>3.</strong> At the beginning, the dryer has nothing to do. So first those that are washed quickly. At the end, the washer has nothing to do.</p>
+<p><strong>3.</strong> “The shortest wash first” needs 27 minutes, “the longest dry first” 25. Make two groups: the loads that wash faster than they dry, and the others. The first group fills up the pile in front of the dryer, and the second one uses it up. So which group goes first?</p>
 <p><strong>4.</strong> Everything can be cut, so there is no gap in the bag.</p>
 <p><strong>5.</strong> The most expensive ones should get the smallest factor. How many flowers can have the factor 1?</p>
 </details>
 
 <details class="check" markdown="1">
-<summary>Solutions</summary>
+<summary>Solutions, and the reasons</summary>
+
+1. **The largest number.** `ab` and `ba` are equally long, so you can simply compare them. And this never contradicts itself. Write each number again and again without an end: 343434…, 333333…, 303030…. The larger row goes first, so every number has a value of its own.
+2. **The worst delay.** Two neighbours, and the one with the later deadline is first. Swap them. The one with the earlier deadline is finished earlier now. The other one is now finished when *both* are done. But before the swap, it was the one with the *earlier* deadline that was finished at this moment, and that was an even longer delay. So the worst delay does not grow.
+3. **Laundry.** Two loads. If X goes first, X is drying while Y is being washed, and the two overlap for as long as the *shorter* one of them takes. The more overlap, the better. So X goes first if the smaller one of "dry X" and "wash Y" is larger than the smaller one of "dry Y" and "wash X". The two groups are this rule, sorted. It is known as Johnson's rule.
+4. **Olive oil.** Suppose that there is still some better oil in a can, and some cheaper oil in the bottle. Swap one spoonful, and the bottle is worth more.
+5. **Flowers.** Only two flowers can have the factor 1, and only two more the factor 2. If a more expensive one has the larger factor, swap the factors, and it gets cheaper.
 
 ```python
 from functools import cmp_to_key

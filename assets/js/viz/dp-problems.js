@@ -75,8 +75,8 @@ const mirror = {
   fields: [{ name: "text", label: "Word", value: "banana", size: 10 }],
   orders: {
     loop: {
-      label: "Loop: i down, j up",
-      intro: "The range from i to j needs shorter ranges inside it: a larger i, or a smaller j. So i goes down, and j goes up.",
+      label: "Loop: i backwards, j forwards",
+      intro: "The range from i to j needs shorter ranges inside it: a larger i, or a smaller j. So i runs backwards, and j runs forwards.",
       code: ["longest[i][i] = 1", "for i, from last to first:", "  for j in i+1 .. last:", "    if word[i] == word[j]:", "      2 + longest[i+1][j-1]", "    else: the better one of", "      longest[i+1][j]", "      longest[i][j-1]"],
       at: { start: 2, base: 1, write: 4, end: 2 },
     },
@@ -379,8 +379,8 @@ const cuts = {
       at: { start: 1, base: 1, write: 7, end: 8 },
     },
     loop: {
-      label: "Loop: i down, j up",
-      intro: "A piece from i to j needs pieces with a larger i or a smaller j. So i down and j up works as well.",
+      label: "Loop: i backwards, j forwards",
+      intro: "A piece from i to j needs pieces with a larger i or a smaller j. So i backwards and j forwards works as well.",
       code: ["no mark inside: 0", "for i, from last to first:", "  for j in i+2 .. last:", "    for each mark k inside:", "      price[i][k]", "      + price[k][j]", "    length + the lowest one", "return the whole plank"],
       at: { start: 2, base: 1, write: 7, end: 8 },
     },

@@ -107,7 +107,7 @@ Seven cards lie in a row: 1 9 1 2 5 3 2. Three times, you may take either the fi
 <details class="check">
 <summary>Which one is it, and why?</summary>
 <p><strong>Neither.</strong> In which order you take them makes no difference, only how many come from the left. And what stays is always <em>one piece</em> of four cards side by side. It should be as small as possible. So a <a href="/algorithms/lists/sliding-window/">window</a> of four cards slides over the row.</p>
-<p><strong>The trap:</strong> always the larger end gives 10, because the 9 hides behind a 1. A table over pieces of the row would be right, but it does far too much work.</p>
+<p><strong>The trap:</strong> always the larger end gives 10, because the 9 hides behind a 1. A table over pieces of the row would be right as well, and for seven cards, it is just as good. For a million cards, it is far too much work.</p>
 </details>
 
 <details class="check" markdown="1">

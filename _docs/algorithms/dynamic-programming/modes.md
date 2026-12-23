@@ -74,7 +74,7 @@ Calculate all modes of a day from **yesterday's** numbers, and only then replace
 
 A hotel leaves out every room number with a 13 in it. How many of the numbers from 0 to 54321 can it use?
 
-Write the number digit by digit, from the left. What does the next person have to know, apart from the place?
+Write the number digit by digit, from the left. Short numbers get zeros in front, so 42 is 00042. What does the next person have to know, apart from the place?
 
 - **Was the last digit a 1?** Then a 3 is forbidden now. Yes or no is enough. *Which* digit it was does not matter.
 - **Are we still on the edge?** The number must not exceed 54321.
@@ -103,6 +103,8 @@ The mode is the answer to "**what may I do now, and does it depend on the past?*
 | not larger than the limit | still on the edge, yes or no |
 
 Several rules together are no problem. Then the note has several modes, and their numbers multiply.
+
+Be careful with the zeros in front of a number. For the hotel, they do no harm. But suppose that a number must never have the same digit twice in a row. Then 00042 would be refused, although 42 is fine. From 0 to 1,000, the program would count 729 numbers instead of 820. The note needs one more yes or no: *has the number begun yet?*
 
 ### Step 7: Seen from another side
 
@@ -145,7 +147,7 @@ So it is a way through a [grid](/algorithms/dynamic-programming/grids-and-sequen
 
 ## In code
 
-The barn. The recursion asks "what can I still earn from here?", the loop asks "what can I have by now?" Both give 9.
+The barn. The loop asks "what can I have by now?", as on the card above. The recursion asks "what can I still earn from here?" It is the mirror image again: it follows the arrows that lead *out* of a mode, its stop lies after the last day, and its answer is on the first one. Both give 9.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -622,7 +624,8 @@ Draw the modes and the arrows first.
 3. **Paint the houses.** Three houses, three colours. The prices are 17 2 17, then 16 16 5, then 14 3 19. Neighbours must not have the same colour. (10)
 4. **Lamps.** Four lamps in a row, each on or off, but never three lit ones side by side. In how many ways? (13)
 5. **The sum of the digits.** How many numbers from 0 to 100 have a sum of digits that can be divided by 5? (20)
-6. **Two machines.** Four jobs in a fixed order. On the first machine, they take 4, 9, 3 and 8 minutes, on the second one 7, 2, 9 and 1. Changing the machine takes 2 minutes. (16)
+6. **Two machines.** Four jobs have to be done one after the other, in a fixed order. On the first machine, they take 4, 9, 3 and 8 minutes, on the second one 7, 2, 9 and 1. Changing the machine takes 2 minutes. You may begin at either one. How quickly can you be finished? (16)
+7. **Neighbours differ.** How many numbers from 0 to 1,000 never have the same digit twice in a row? (820)
 
 <details class="check">
 <summary>Hints</summary>
@@ -632,6 +635,7 @@ Draw the modes and the arrows first.
 <p><strong>4.</strong> How many lit ones are at the end? 0, 1 or 2.</p>
 <p><strong>5.</strong> The mode is the remainder when you divide the sum so far by 5, together with “on the edge”.</p>
 <p><strong>6.</strong> The mode is the machine that you are standing at.</p>
+<p><strong>7.</strong> The mode is the last digit, or “the number has not begun yet”. And the edge.</p>
 </details>
 
 <details class="check" markdown="1">
@@ -652,7 +656,7 @@ def with_fee(prices: list[int], fee: int) -> float:  # 1. two modes, and the fee
 def few_sales(prices: list[int], sales: int) -> float:  # 2. the mode also counts
     empty, full = [0] * (sales + 1), [-inf] * (sales + 1)
     for price in prices:
-        for k in range(1, sales + 1):
+        for k in range(sales, 0, -1):  # from the largest k down: then empty[k - 1] is still yesterday's
             empty[k] = max(empty[k], full[k] + price)
             full[k] = max(full[k], empty[k - 1] - price)
     return empty[sales]
@@ -692,11 +696,28 @@ def two_machines(first: list[int], second: list[int], change: int) -> int:  # 6.
     return min(a, b)
 
 
+def neighbours_differ(limit: int) -> int:  # 7. never the same digit twice in a row
+    digits = [int(d) for d in str(limit)]
+
+    @cache
+    def count(place: int, last: int, edge: bool) -> int:  # last = -1: the number has not begun yet
+        if place == len(digits):
+            return 1
+        top, total = digits[place] if edge else 9, 0
+        for d in range(top + 1):
+            if d != last:
+                begun = last != -1 or d > 0  # a zero in front is not a part of the number
+                total += count(place + 1, d if begun else -1, edge and d == top)
+        return total
+
+    return count(0, -1, True)
+
+
 if __name__ == "__main__":
     prices = [3, 6, 2, 7, 8, 1, 5]
     print(with_fee(prices, 2), few_sales(prices, 1), few_sales(prices, 2))  # 7 6 10
     print(paint([(17, 2, 17), (16, 16, 5), (14, 3, 19)]), lamps(4))  # 10 13
-    print(divisible(100, 5), two_machines([4, 9, 3, 8], [7, 2, 9, 1], 2))  # 20 16
+    print(divisible(100, 5), two_machines([4, 9, 3, 8], [7, 2, 9, 1], 2), neighbours_differ(1000))  # 20 16 820
 ```
 
 </details>

@@ -84,11 +84,22 @@ This is a trick for experts, and it works more often than you would think. **Wri
 
 ### Step 5: One failure rules out many
 
-Five filling stations stand in a ring. They have 1, 2, 3, 4 and 5 litres. The way to the next one takes 3, 4, 5, 1 and 2 litres. Your tank is empty. At which station do you begin, if you want to get round?
+Five filling stations stand in a ring. They have 4, 2, 1, 5 and 3 litres. The way to the next one takes 3, 2, 3, 2 and 5 litres. Your tank is empty. At which station do you begin, if you want to get round?
 
-You could try all of them, and drive one round each time. But begin at 0, and look what happens when you get stuck, for example just before station `k`. Then nobody who begins at a station *between* 0 and `k` gets past this place either. For when you came to that station, your tank was empty or *better* than empty. If you did not make it with that, nobody makes it with less.
+You could try all of them, and drive one round each time. But begin at station 0, and look what happens:
 
-So one failure removes all of these stations at once. Go on with the station *behind* the place where you got stuck. One round is enough.
+```text
+station        in the tank when you arrive        filled up        needed to go on
+   0                      0                           4                  3
+   1                      1                           3                  2
+   2                      1                           2                  3          stuck
+```
+
+You get stuck on the way to station 3. Would it have been better to begin at station 1 or 2? No. When you came there, your tank was empty or *better* than empty. If you did not make it with that, nobody makes it with less.
+
+So one failure removes stations 0, 1 and 2 at once. Begin again at the next station, number 3, with an empty tank. From there, you get to the end of the row.
+
+And will you get past stations 0, 1 and 2 as well, at the end of the round? Yes, if there is enough petrol in the whole ring. Here, it is 15 litres for ways of 15. So whatever was missing on the first part is left over on the second one. That is why you walk along the row only once.
 
 ### Step 6: By what do I sort?
 
@@ -384,11 +395,12 @@ if __name__ == "__main__":
         count = fewest_jumps(jumps)
         assert count == fewest_jumps_table(jumps)
         print(*jumps, "->", "nobody gets across" if count is None else f"{count} jumps")
-    print("start at station", start_of_the_ring([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))
+    print("start at station", start_of_the_ring([4, 2, 1, 5, 3], [3, 2, 3, 2, 5]))
     x = 1
     for _ in range(2000):
         jumps = []
         for _ in range(12):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             jumps.append(x // 1000 % 4)
         assert fewest_jumps(jumps) == fewest_jumps_table(jumps)
@@ -452,12 +464,13 @@ fn main() {
         let answer = count.map_or("nobody gets across".to_string(), |c| format!("{c} jumps"));
         println!("{} -> {answer}", words.join(" "));
     }
-    let start = start_of_the_ring(&[1, 2, 3, 4, 5], &[3, 4, 5, 1, 2]);
+    let start = start_of_the_ring(&[4, 2, 1, 5, 3], &[3, 2, 3, 2, 5]);
     println!("start at station {}", start.unwrap());
     let mut x = 1u64;
     for _ in 0..2000 {
         let mut jumps = vec![];
         for _ in 0..12 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             jumps.push((x / 1000 % 4) as usize);
         }
@@ -539,11 +552,12 @@ func main() {
 		}
 		fmt.Println(strings.Trim(fmt.Sprint(jumps), "[]"), "->", answer)
 	}
-	fmt.Println("start at station", startOfTheRing([]int{1, 2, 3, 4, 5}, []int{3, 4, 5, 1, 2}))
+	fmt.Println("start at station", startOfTheRing([]int{4, 2, 1, 5, 3}, []int{3, 2, 3, 2, 5}))
 	x := 1
 	for range 2000 {
 		var jumps []int
 		for range 12 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			jumps = append(jumps, x/1000%4)
 		}
@@ -592,7 +606,7 @@ the wave and the table agree on 2000 random paths
 </details>
 
 <details class="check">
-<summary>In the ring, you begin at station 0, and get stuck just before station 5. Could station 3 have been the right one to begin?</summary>
+<summary>In a larger ring, you begin at station 0, and get stuck on the way from station 5 to station 6. Could station 3 have been the right one to begin?</summary>
 <p>No. You came through station 3 with something in the tank, or at least with nothing missing, and it was not enough. With an empty tank at station 3, it is even less.</p>
 </details>
 
@@ -603,7 +617,7 @@ the wave and the table agree on 2000 random paths
 
 ## Practice
 
-First say what cannot be avoided, or what must not be overtaken.
+First say what cannot be avoided, or why nobody can overtake you. The solutions begin with the reasons.
 
 1. **Every letter in one piece.** Cut `banana-split` into as many pieces as possible, so that no letter occurs in two different pieces. How long are they? (1 5 1 1 1 1 1 1)
 2. **Can you get there?** Jumps as above: `2 0 1 1 0`, and `2 1 0 3`. (yes, no)
@@ -621,7 +635,13 @@ First say what cannot be avoided, or what must not be overtaken.
 </details>
 
 <details class="check" markdown="1">
-<summary>Solutions</summary>
+<summary>Solutions, and the reasons</summary>
+
+1. **Letters.** What cannot be avoided: the first piece goes at least to the last place of its first letter, and to the last place of every other letter that is in it by then. As soon as nothing pulls it further, cut. If you cut later, you only lose pieces.
+2. **Jumps.** Whoever can reach a stone can also stop on every stone before it. So one number says everything, namely the furthest stone so far.
+3. **Taps.** Somebody has to water the first dry place. Of all the taps that do, take the one whose water goes the furthest. After the same number of taps, nobody is further.
+4. **Rooms.** At the fullest moment, every group that is there needs a room of its own. That is the ceiling. And you reach it, because a new room is opened only if all others are taken.
+5. **Lamps.** The first dark house needs a lamp, at most 3 metres to its right. Put it exactly there. Whatever a lamp further to the left could do for the other dark houses, this one does as well.
 
 ```python
 def label_pieces(text: str) -> list[int]:  # 1. each letter in one piece only

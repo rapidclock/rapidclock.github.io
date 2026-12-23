@@ -70,7 +70,11 @@ These numbers do not add up to 1. They do not have to, since you stop on many fi
 
 ### Step 4: How many on average?
 
-How many throws does it take to get past field 9? One throw for sure. After that, one of six rests is left, all equally likely. So take their **average**:
+How many throws does it take to get past field 9? That is 10 fields or more.
+
+> `throws(n)`: the average number of throws while there are still `n` fields to go.
+
+One throw for sure. After that, one of six rests is left, all equally likely. So take their **average**:
 
 ```text
 throws(10) = 1 + the average of   throws(9), throws(8), … , throws(4)   =  3.32
@@ -100,7 +104,7 @@ If there is none, you are lost yourself, whatever you do. The lost positions are
 
 In a row are the numbers **8, 15, 3 and 7**. You take turns, and each takes one from the left or the right end. Whoever has the larger sum wins.
 
-Always take the larger end? You take the 8, and the other one says thank you and takes the 15. You lose 15 to 18. Begin with the 7 instead. Then the other one can take only 8 or 3, and the 15 or the way to it is yours: 22 to 11.
+Always take the larger end? You take the 8, and the other one says thank you and takes the 15. You lose 15 to 18. Begin with the 7 instead. Now 8, 15 and 3 are left. Whether the other one takes the 8 or the 3, the 15 is then at an end, and it is yours: 22 to 11.
 
 The trick is a single number: **by how much does the one whose turn it is win?** If I take the 8, the other one is on turn with the rest, and wins by `lead(rest)`. That is bad for me. So subtract it:
 
@@ -814,7 +818,7 @@ Before each one: who decides next?
 <summary>Hints</summary>
 <p><strong>1.</strong> The root has <code>k</code> nodes on its left. Every left part goes with every right part, so multiply.</p>
 <p><strong>2.</strong> Coin by coin: how likely are exactly 0, 1, 2, 3 heads so far?</p>
-<p><strong>3.</strong> You have two in a row. One more throw: done, or everything from the beginning. The answer is on both sides of the equation, so solve it by hand.</p>
+<p><strong>3.</strong> You have two in a row. One more throw: done, or everything from the beginning. The unknown number is on both sides of the equation, so solve it by hand first.</p>
 <p><strong>4.</strong> A position is lost if every move leads to a won one.</p>
 <p><strong>5.</strong> You choose the guess. The number is chosen by somebody who wants you to pay.</p>
 <p><strong>6.</strong> How long is the first piece?</p>
@@ -841,8 +845,9 @@ def at_least(chances: list[float], heads: int) -> float:  # 2. row[h]: chance of
     return sum(row[heads:])
 
 
-def heads_in_a_row(n: int) -> int:  # 3. e = 1 + (previous + e) / 2 is solved for e by hand
-    """Throws of a coin, on average, until n heads come in a row. e(n) = 2 * e(n - 1) + 2."""
+def heads_in_a_row(n: int) -> int:  # 3. throws of a coin, on average, until n heads come in a row
+    # First you need n - 1 in a row. Then one more throw, and half of the time you begin again:
+    # e = before + 1 + e / 2.   Solved for e, that is   e = 2 * before + 2.
     e = 0
     for _ in range(n):
         e = 2 * e + 2

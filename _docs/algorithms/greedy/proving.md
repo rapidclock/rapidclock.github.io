@@ -99,9 +99,9 @@ So nobody arrives with fewer stops. This is called **staying ahead**. You do not
 The third argument is the shortest one, if it works. Do not compare yourself with anybody. Find a **limit that nobody can beat**, and show that you reach it.
 
 - 1,100 km with 400 km per tank: that takes at least three legs, so at least two stops. You have two. Done.
-- How many rooms do you need, so that all six groups from [Greedy from Zero](/algorithms/greedy/from-zero/) can meet today? Between 14 and 15 o'clock, three of them are there at the same time: 8 to 17, 12 to 15 and 14 to 16. So nobody can do it with fewer than three rooms. The rule "open a new room only if all others are taken" uses three. Done.
+- How many rooms do you need, so that all six groups from [Greedy from Zero](/algorithms/greedy/from-zero/) can meet today? Between 14 and 15 o'clock, three of them are there at the same time: 8 to 17, 12 to 15 and 14 to 16. So nobody can do it with fewer than three rooms. Now the rule: go through the groups in the order in which they *begin*, and open a new room only if all others are taken. It uses three. Done.
 
-The second one is even true for every day. When you open a third room, the other two are taken *at that moment*. So three groups are there at the same time, and nobody could do with less.
+The second one is even true for every day. When you open a third room, the other two are taken *at that moment*. So three groups are there at the same time, and nobody could do with less. (Here the order counts. If you go through them in the order in which they *end*, you may open too many: 0 to 1, 0 to 2, 2 to 3 and 1 to 4 would get three rooms instead of two.)
 
 ### Step 8: Which one?
 
@@ -198,6 +198,7 @@ if __name__ == "__main__":
     for _ in range(500):
         some = set()
         for _ in range(8):
+            # home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647
             start = x // 1000 % 12
             some.add((start, start + 1 + x // 100000 % 5))
@@ -299,6 +300,7 @@ fn main() {
     for _ in 0..500 {
         let mut some = BTreeSet::new();
         for _ in 0..8 {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             let start = (x / 1000 % 12) as u32;
             some.insert((start, start + 1 + (x / 100000 % 5) as u32));
@@ -412,6 +414,7 @@ func main() {
 	for range 500 {
 		var some []meeting
 		for range 8 {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			start := x / 1000 % 12
 			some = append(some, meeting{start, start + 1 + x/100000%5})
@@ -491,7 +494,8 @@ if __name__ == "__main__":
                 # after the same number of stops, is any other driver further than greedy?
                 behind += any(theirs > ours for theirs, ours in zip(plan, greedy))
     print(f"{compared} plans reach the goal, {behind} of them were ever ahead of greedy")
-    print("fewest stops anybody can do:", -(-goal // tank) - 1, "or more")
+    legs = -(-goal // tank)  # goal divided by tank, rounded up
+    print("fewest stops anybody can do:", legs - 1, "or more")
 ```
 
 </div>
@@ -614,7 +618,8 @@ func main() {
 		}
 	}
 	fmt.Printf("%d plans reach the goal, %d of them were ever ahead of greedy\n", compared, behind)
-	fmt.Println("fewest stops anybody can do:", (goal+tank-1)/tank-1, "or more")
+	legs := (goal + tank - 1) / tank // goal divided by tank, rounded up
+	fmt.Println("fewest stops anybody can do:", legs-1, "or more")
 }
 ```
 
@@ -631,7 +636,7 @@ fewest stops anybody can do: 2 or more
 
 Which argument should you try first?
 
-- **The rule sorts things by something:** swap two *neighbours* in a plan that is in another order. The next page but one lives on that.
+- **The rule sorts things by something:** swap two *neighbours* in a plan that is in another order. The page [The Right Order](/algorithms/greedy/the-right-order/) is all about that.
 - **The rule chooses some of the things:** swap the first one that is different.
 - **The rule always goes "as far as possible" or "as late as possible":** always ahead.
 - **The answer is a number of rooms, boats, stops or rounds:** look for a ceiling first. It is the quickest.
@@ -677,7 +682,7 @@ Write down the argument in words first. Then write the program, and let it check
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> Swap a long one with a shorter one directly after it. For whom does anything change?</p>
-<p><strong>2.</strong> Small with small. Draw two pairs that cross on a line of numbers.</p>
+<p><strong>2.</strong> Small with small. Draw each difference as a line on a ruler.</p>
 <p><strong>3.</strong> Make each piece as long as possible. Then it is a race.</p>
 <p><strong>4.</strong> When do you open a new room, and what do you know about this moment?</p>
 </details>
@@ -685,7 +690,7 @@ Write down the argument in words first. Then write the program, and let it check
 <details class="check">
 <summary>The arguments</summary>
 <p><strong>1. Swap.</strong> A patient with 5 minutes stands directly before one with 2. Swap them. Everybody before and after them notices nothing. The short one is finished 5 minutes earlier, and the long one 2 minutes later. That saves 3. So wherever a longer one stands directly before a shorter one, the order can be improved. Only the sorted order has no such place.</p>
-<p><strong>2. Swap.</strong> Two people and two pairs of skis. If the smaller person gets the longer skis, and the taller one the shorter skis, the two differences overlap on the line of numbers. If they swap, the common part is no longer counted twice. So it never gets worse.</p>
+<p><strong>2. Swap.</strong> Two people and two pairs of skis. The smaller person has the longer skis, and the taller one the shorter ones. Draw both differences as lines on a ruler, and look at any place on it. If one person and one pair of skis lie on its left, then both lines pass over this place, and after the swap, none does. At all other places, nothing changes. So it never gets worse.</p>
 <p><strong>3. Always ahead.</strong> After the first piece, nobody is further, because the next letter would be a repetition. And whoever begins the second piece earlier cannot end it later than you do: it would contain your whole piece, and the letter that repeats.</p>
 <p><strong>4. Ceiling.</strong> You open a third room only when two are taken at that moment. Then three groups are there at the same time, and everybody needs three rooms.</p>
 </details>

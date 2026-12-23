@@ -39,8 +39,9 @@ What can?
 What do I decide first? ───── nothing ──────────►  NEITHER: search, sort, count
         │
         ▼
-What is left? The same question, only smaller?
+What is left? The same question, only smaller? ─── no ───►  NEITHER: see Step 6
         │
+       yes
         ▼
 How many different rests? ─── far too many ───┐
         │                                     │
@@ -254,6 +255,7 @@ if __name__ == "__main__":
 
     def roll(low: int, high: int) -> int:
         global x
+        # home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647
         return low + x // 1000 % (high - low + 1)
 
@@ -377,6 +379,7 @@ fn trading(prices: &[i32], fee: i32) -> Results {
 fn main() {
     let mut x = 1i64;
     let mut roll = |low: i32, high: i32| {
+        // home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647;
         low + (x / 1000 % (high - low + 1) as i64) as i32
     };
@@ -531,6 +534,7 @@ func trading(prices []int, fee int) (greedy, best int) {
 func main() {
 	x := 1
 	roll := func(low, high int) int {
+		// home-made random numbers, the same in all three languages
 		x = x * 48271 % 2147483647
 		return low + x/1000%(high-low+1)
 	}
@@ -926,7 +930,8 @@ This table only gives you a first suspicion. Then ask the three questions.
 | "connect everything" | greedy | everything, or only some of them? |
 | "the fewest steps", and you can go back | breadth-first search | are all steps equally expensive? |
 | "each one gets at most one" on both sides | matching | |
-| "directly after each other", "a piece of the row" | a window | does a longer piece always make it worse? |
+| "directly after each other", "*one* piece of the row" | a window | does a longer piece always make it worse? |
+| "cut the *whole* row into pieces" | dynamic programming | where does the last piece begin? |
 | at most 20 things | subsets | |
 
 ## Check yourself
@@ -958,8 +963,8 @@ This table only gives you a first suspicion. Then ask the three questions.
 
 ## Practice
 
-1. **The hunter.** Write a function that gets a rule, a judge and a stream of inputs, and returns the first input on which the two disagree. Feed it with *all* lists of small numbers, the short ones first. Then try it. In a row of houses, you must not rob two neighbours. The rule is: the richest one first. (it finds 1, 2, 2) Then the rule for the share without a fee: take every rise. (it finds nothing)
-2. **Only one purchase and one sale.** Somebody says: "Sell on the day with the highest price, and buy at the lowest price before it." Let your hunter look for the smallest counterexample, and then write the right solution, with a single loop. (2, 1, 2)
+1. **The hunter.** Write a function that gets a rule, a judge and a stream of inputs, and returns the first input on which the two disagree. Feed it with *all* lists of small numbers, the short ones first. Then try it. In a row of houses, you must not rob two neighbours. The rule is: the richest one first, and of two equal ones, the left one. (it finds 1, 2, 2) Then the rule for the share without a fee: take every rise. (it finds nothing)
+2. **Only one purchase and one sale.** Somebody says: "Sell on the day with the highest price, the first one if there are several, and buy at the lowest price before it." Let your hunter look for the smallest counterexample, and then write the right solution, with a single loop. (2, 1, 2)
 3. **Make your own twins.** Take these three problems, for which greedy is right, and change a few words so that it becomes wrong: boats for two people each, boards that need a nail, and the cables between the villages.
 
 <details class="check">
@@ -1026,7 +1031,7 @@ def one_trade(prices: list[int]) -> int:  # 2. only one purchase and one sale: l
     return best
 
 
-def dearest_first(prices: list[int]) -> int:  # the rule for one trade: sell at the highest price
+def highest_price(prices: list[int]) -> int:  # the rule for one trade: sell at the highest price
     top = prices.index(max(prices))
     return prices[top] - min(prices[:top + 1])
 
@@ -1034,7 +1039,7 @@ def dearest_first(prices: list[int]) -> int:  # the rule for one trade: sell at 
 if __name__ == "__main__":
     print(hunt(robber_rule, robber, all_small(range(1, 5), 5)))  # [1, 2, 2]
     print(hunt(rises_rule, trades, all_small(range(1, 5), 6)))  # None
-    print(hunt(dearest_first, one_trade, all_small(range(1, 5), 5)))  # [2, 1, 2]
+    print(hunt(highest_price, one_trade, all_small(range(1, 5), 5)))  # [2, 1, 2]
 ```
 
 </details>

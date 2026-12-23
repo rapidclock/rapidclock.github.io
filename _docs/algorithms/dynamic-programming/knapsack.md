@@ -106,6 +106,8 @@ The two programs differ only in which loop is outside:
 
 Whatever is in the outer loop is decided once and for all. Keep that in mind, and you never have to learn it by heart.
 
+In a recursion, you see it on the note. For orders, `rest` is enough. For handfuls, the note needs `(n, rest)`, because the colleague has to know which coins are still allowed.
+
 ### Step 7: At most, or exactly?
 
 What is in the row at the very beginning, with nothing packed?
@@ -124,7 +126,7 @@ The loops stay the same. Only the start decides what the numbers mean.
 | whether exactly this much is possible | yes or no | or |
 | how many ways there are | a count | plus |
 
-With yes and no, the sliding becomes tiny. Write the row as one long number of bits, then `can |= can << weight` packs one more thing, for all fields at once. See [Bitset](/data-structures/hashing/bitset/).
+With yes and no, the sliding becomes tiny. (Skip this if you have never worked with bits.) Write the row as one long number of bits, then `can |= can << weight` packs one more thing, for all fields at once. See [Bitset](/data-structures/hashing/bitset/).
 
 ### Step 9: The catch
 
@@ -152,7 +154,7 @@ So the cost is `O(things × limit)`, where the limit is a *number*, not a number
 
 - **"Best value per kilogram first."** Right for flour, wrong for lamps.
 - **"The direction of the inner loop is a matter of taste."** It decides whether a thing can be packed once or often. If your bag is worth too much, look there first.
-- **"The order of the two loops is a matter of taste."** For the largest value, it is. For *counting*, it separates handfuls from orders.
+- **"The order of the two loops is a matter of taste."** Only in one case: you look for the largest value, and may take each thing as often as you like. If each thing can be packed only *once*, the things must be outside. With the limit outside, the bag from the flea market is worth 30 or 48 euros, depending on the direction. And for *counting*, the order separates handfuls from orders.
 - **"Knapsack is fast, it is only two loops."** One of them runs over a number that may be huge.
 - **"The best bag uses the whole limit."** Not always. With "at most", empty room is fine.
 - **"With one row, I still know what I have packed."** You do not. For the walk back, you need all the rows, or a second table with yes and no.
@@ -230,6 +232,7 @@ if __name__ == "__main__":
     print(best[-1][-1], "euros:", *packed(things, best))
     x = 1
     for _ in range(300):
+        # home-made random numbers, the same in all three languages
         dice = [(x := x * 48271 % 2147483647) >> 8 for _ in range(16)]
         some = [("", 1 + a % 9, b % 50) for a, b in zip(dice[:8], dice[8:])]
         assert recursive(some, 20) == iterative(some, 20)[-1][-1] == one_row(some, 20)
@@ -322,6 +325,7 @@ fn main() {
     let mut x = 1u64;
     for _ in 0..300 {
         let mut roll = || {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             (x >> 8) as usize
         };
@@ -434,6 +438,7 @@ func main() {
 	for range 300 {
 		var dice [16]int
 		for i := range dice {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			dice[i] = x >> 8
 		}
@@ -756,7 +761,7 @@ fair split of 9 7 2 2, difference: 2
 - **It often hides.** "Split into two equal groups", "put a plus or a minus before each number", "which totals are possible?" are all knapsacks. Look for a *sum that must not be exceeded, or must be hit*.
 - **The limit is a manageable number.** If it says "up to 1,000,000,000", then this table is not what is meant.
 
-It is greedy if the things can be cut into pieces, or if they all weigh the same. Then take the most valuable first.
+It is greedy if the things can be cut into pieces. Then take the most valuable *per kilogram* first. It is also greedy if they all weigh the same. Then take the most valuable first.
 
 ## Check yourself
 
@@ -795,8 +800,8 @@ It is greedy if the things can be cut into pieces, or if they all weigh the same
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Which totals are possible after each number, and in how many ways?</p>
-<p><strong>2.</strong> You can treat two radios as two things. How would you avoid 1,000 things for 1,000 radios?</p>
+<p><strong>1.</strong> Which totals are possible after each number, and in how many ways? They can fall below 0, so keep them in a dictionary. In a list, Python takes place -1 for the last one, and says nothing.</p>
+<p><strong>2.</strong> Two radios are simply two things. And how would you avoid 1,000 things for 1,000 radios?</p>
 <p><strong>3.</strong> One more axis, and that axis runs backwards too.</p>
 <p><strong>4.</strong> All together are worth only 69 euros. Let the euros be the axis: <code>lightest[v]</code>.</p>
 <p><strong>5.</strong> Every stone ends up with a plus or a minus. So it is a fair split.</p>
@@ -823,8 +828,17 @@ def signs(numbers: list[int], target: int) -> int:  # 1. ways[total] over all to
 def limited(kinds: list[tuple[int, int, int]], limit: int) -> int:  # 2. (kg, euros, how many)
     best = [0] * (limit + 1)
     for kg, worth, count in kinds:
+        for _ in range(count):  # two radios are two things
+            for room in range(limit, kg - 1, -1):
+                best[room] = max(best[room], worth + best[room - kg])
+    return best[limit]
+
+
+def in_bundles(kinds: list[tuple[int, int, int]], limit: int) -> int:  # 2. for 1,000 radios
+    best = [0] * (limit + 1)
+    for kg, worth, count in kinds:
         bundle = 1
-        while count > 0:  # bundles of 1, 2, 4, ... and the rest: every number can be made
+        while count > 0:  # bundles of 1, 2, 4, 8, ... and what is left: every number can be made of them
             take = min(bundle, count)
             for room in range(limit, take * kg - 1, -1):
                 best[room] = max(best[room], take * worth + best[room - take * kg])
@@ -859,7 +873,8 @@ def last_stone(stones: list[int]) -> int:  # 5. a fair split in disguise
 
 if __name__ == "__main__":
     print(signs([1, 1, 1, 1, 1], 3))  # 5
-    print(limited([(3, 14, 2), (2, 9, 1), (6, 30, 1)], 12))  # 58
+    shop = [(3, 14, 2), (2, 9, 1), (6, 30, 1)]
+    print(limited(shop, 12), in_bundles(shop, 12))  # 58 58
     print(two_limits([(3, 5, 14), (2, 2, 9), (6, 7, 30), (4, 6, 16)], 10, 12))  # 44
     print(by_value([(3_000_000, 14), (2_000_001, 9), (6_000_000, 30), (4_000_000, 16)], 10_000_000))  # 46
     print(last_stone([2, 7, 4, 1, 8, 1]))  # 1

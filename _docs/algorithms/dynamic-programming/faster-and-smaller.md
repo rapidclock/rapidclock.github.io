@@ -1,7 +1,7 @@
 ---
 title: Faster and Smaller
 kind: technique
-description: Your program is right, but too slow, or it needs too much memory. There are only two numbers to attack, namely how many fields there are, and how many looks each field needs. This page shows the five tricks that cover almost everything.
+description: Your program is right, but too slow, or it needs too much memory. There are only two numbers to attack, namely how many fields there are, and how many looks each field needs. This page shows the six tricks that cover almost everything.
 level: Advanced
 time: 50 min
 prereqs:
@@ -73,7 +73,7 @@ So keep the sum, add the new one, and take off the oldest one. Two steps instead
 
 You cross a river on stones. Each stone has a price, and one jump takes you at most 3 stones further. So every field looks for the **cheapest of the last three**. Subtracting does not help here. When the cheapest one drops out of the window, you would have to search again.
 
-But think about which stones can still be useful. Suppose that one stone lies *further ahead* than another, and is *not dearer*. Then nobody will ever want the other one again. It drops out of reach earlier, and it costs more. **Throw it away.**
+But think about which stones can still be useful. Suppose that one stone lies *further ahead* than another, and is *not more expensive*. Then nobody will ever want the other one again. It drops out of reach earlier, and it costs more. **Throw it away.**
 
 ```text
 price:     2    9    4    8    7    3    9    9    1    5
@@ -82,7 +82,7 @@ cost:      2   11    6   10   13    9   18   18   10   15
 after the stone with cost 9:    6  10  13  9    becomes    6  9
 ```
 
-What is left in the list is always sorted, with the cheapest one in front. New ones come in at the back, and throw out all the dearer ones before them. Old ones leave at the front. Every stone comes in once and leaves once, so it is `O(n)`, no matter how far you can jump. You know this from the [sliding window](/algorithms/lists/sliding-window/).
+What is left in the list is always sorted, with the cheapest one in front. New ones come in at the back, and throw out all the more expensive ones before them. Old ones leave at the front. Every stone comes in once and leaves once, so it is `O(n)`, no matter how far you can jump. You know this from the [sliding window](/algorithms/lists/sliding-window/).
 
 ### Step 6: Search instead of looking at all
 
@@ -104,6 +104,8 @@ number     the smallest end of a row with 1, 2, 3, … numbers
 
 Each number does one of two things. It is larger than all ends: then it makes the longest row longer. Or it replaces the first end that is not smaller than it.
 
+Why exactly there? All the ends in front of that place are smaller, so the number can follow the last of them. That gives a row of the same length as before, with a smaller end. And everything behind that place is at least as large, so the list stays sorted.
+
 And because this list is *sorted*, you find the place with a [binary search](/algorithms/searching/binary-search/). For 100,000 numbers, that takes at most 17 looks each instead of up to 100,000.
 
 ### Step 7: Leaps
@@ -116,7 +118,20 @@ But every step does exactly the same thing. It takes the last four answers, and 
 1  →  2  →  4  →  8  →  …  →  after 60 doublings, more than 10¹⁸ steps
 ```
 
-A machine that builds each new number as a sum of old ones is a small square of numbers, a *matrix*. To put two of them behind each other means to multiply them. So 60 multiplications of 4 × 4 numbers, and the answer is there.
+Such a machine is a small square of numbers, a *matrix*. Each row says how one of the four new numbers is made of the four old ones. The newest one comes first:
+
+```text
+1 0 1 1      the new answer: the last one, plus the third last, plus the fourth last
+1 0 0 0      the last one moves one place further
+0 1 0 0      so does the second last
+0 0 1 0      and the third last
+```
+
+To put two machines behind each other, multiply the squares. For the field in row `i` and column `j`, take row `i` of the one and column `j` of the other, multiply them number by number, and add up.
+
+Now make 10¹⁸ out of the machines for 1, 2, 4, 8 … steps. Written in binary, it has 60 digits, and 24 of them are a 1. So about 60 multiplications are for the doublings, and 24 for putting the right ones together. **84 small multiplications instead of 10¹⁸ steps.**
+
+At the beginning, the window is `1 0 0 0`: there is one way to pay 0 cents, and before that, there is nothing. With these four numbers, only the first column of the square counts. So the answer is the number at the top left.
 
 This works whenever the number of steps is gigantic, the note is tiny, and every step is the same.
 
@@ -151,7 +166,7 @@ This works whenever the number of steps is gigantic, the note is tiny, and every
 
 - **"I write the fast version right away."** Then you have nothing to compare it with. The slow one takes ten minutes, and saves you hours.
 - **"One row makes it faster."** It needs less memory. The number of steps stays the same.
-- **"The list 2 3 6 7 is the longest rising row."** Only its *length* is right. After 2, 5, 1, the list says `1 5`, but the 1 comes after the 5.
+- **"The list at the end is the longest rising row."** Only its *length* is certain. Here, 2 3 6 7 happens to be a real one. But after 2, 5, 1, the list says `1 5`, although the 1 comes after the 5.
 - **"For 'never falling' I can take the same code."** Almost. An equal number may follow now, so look for the first end that is *larger*. In Python, that is `bisect_right`.
 - **"With 10¹⁸, the numbers get too large."** Yes, the real answer has more than 10¹⁷ digits. That is why such exercises ask only for the remainder.
 
@@ -195,6 +210,7 @@ if __name__ == "__main__":
     print("longest:", smallest_end([5, 2, 8, 6, 3, 6, 9, 7], show=True))
     x, long = 1, []
     for _ in range(2000):
+        # home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647
         long.append(x)
     assert compare_all(long) == smallest_end(long)
@@ -235,6 +251,7 @@ fn main() {
     println!("longest: {}", smallest_end(&[5, 2, 8, 6, 3, 6, 9, 7], true));
     let (mut x, mut long) = (1, vec![]);
     for _ in 0..2000 {
+        // home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647;
         long.push(x);
     }
@@ -288,6 +305,7 @@ func main() {
 	fmt.Println("longest:", smallestEnd([]int{5, 2, 8, 6, 3, 6, 9, 7}, true))
 	x, long := 1, []int{}
 	for range 2000 {
+		// home-made random numbers, the same in all three languages
 		x = x * 48271 % 2147483647
 		long = append(long, x)
 	}
@@ -343,7 +361,7 @@ def keep_the_useful(toll: list[int], reach: int) -> int:
             useful.popleft()  # out of reach
         cost.append(toll[i] + cost[useful[0]])
         while useful and cost[useful[-1]] >= cost[i]:
-            useful.pop()  # the new one is further ahead AND not dearer
+            useful.pop()  # the new one is further ahead, and not more expensive
         useful.append(i)
     return cost[-1]
 
@@ -353,6 +371,7 @@ if __name__ == "__main__":
     print("small example:", look_at_all(toll, 3), keep_the_useful(toll, 3))
     x, long = 1, []
     for _ in range(3000):
+        # home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647
         long.append(x // 1000 % 100)
     assert look_at_all(long, 500) == keep_the_useful(long, 500)
@@ -387,7 +406,7 @@ fn keep_the_useful(toll: &[u64], reach: usize) -> u64 {
             .back()
             .is_some_and(|&last: &usize| cost[last] >= cost[i])
         {
-            useful.pop_back(); // the new one is further ahead AND not dearer
+            useful.pop_back(); // the new one is further ahead, and not more expensive
         }
         useful.push_back(i);
     }
@@ -403,6 +422,7 @@ fn main() {
     );
     let (mut x, mut long) = (1, vec![]);
     for _ in 0..3000 {
+        // home-made random numbers, the same in all three languages
         x = x * 48271 % 2147483647;
         long.push(x / 1000 % 100);
     }
@@ -440,7 +460,7 @@ func keepTheUseful(toll []int, reach int) int {
 		}
 		cost = append(cost, toll[i]+cost[useful[0]])
 		for len(useful) > 0 && cost[useful[len(useful)-1]] >= cost[i] {
-			useful = useful[:len(useful)-1] // the new one is further ahead AND not dearer
+			useful = useful[:len(useful)-1] // the new one is further ahead, and not more expensive
 		}
 		useful = append(useful, i)
 	}
@@ -452,6 +472,7 @@ func main() {
 	fmt.Println("small example:", lookAtAll(toll, 3), keepTheUseful(toll, 3))
 	x, long := 1, []int{}
 	for range 3000 {
+		// home-made random numbers, the same in all three languages
 		x = x * 48271 % 2147483647
 		long = append(long, x/1000%100)
 	}
@@ -494,17 +515,17 @@ def step_by_step(coins: list[int], amount: int) -> int:
 
 
 def in_leaps(coins: list[int], amount: int) -> int:
-    """In how many orders can you pay? The last few answers are a vector, one step is a matrix."""
+    """In how many orders can you pay? The last few answers are the window, one step is a square."""
     size = max(coins)
     step = [[int(col + 1 in coins) for col in range(size)]]  # the new answer
     step += [[int(col == row) for col in range(size)] for row in range(size - 1)]  # the others move
-    result = [[int(i == j) for j in range(size)] for i in range(size)]
+    result = [[int(i == j) for j in range(size)] for i in range(size)]  # a machine that does nothing
     while amount:
         if amount % 2:
             result = times(result, step)
         step = times(step, step)  # 1, 2, 4, 8, ... steps at once
         amount //= 2
-    return result[0][0]
+    return result[0][0]  # the window begins with 1 0 0 0
 
 
 if __name__ == "__main__":
@@ -539,7 +560,7 @@ fn step_by_step(coins: &[usize], amount: usize) -> u64 {
     ways[amount]
 }
 
-/// In how many orders can you pay? The last few answers are a vector, one step is a matrix.
+/// In how many orders can you pay? The last few answers are the window, one step is a square.
 fn in_leaps(coins: &[usize], mut amount: u64) -> u64 {
     let size = *coins.iter().max().unwrap();
     let mut step: Matrix = vec![vec![0; size]; size];
@@ -549,6 +570,7 @@ fn in_leaps(coins: &[usize], mut amount: u64) -> u64 {
     for row in 1..size {
         step[row][row - 1] = 1; // the others move
     }
+    // a machine that does nothing
     let mut result: Matrix = (0..size)
         .map(|i| (0..size).map(|j| (i == j) as u64).collect())
         .collect();
@@ -559,7 +581,7 @@ fn in_leaps(coins: &[usize], mut amount: u64) -> u64 {
         step = times(&step, &step); // 1, 2, 4, 8, ... steps at once
         amount /= 2;
     }
-    result[0][0]
+    result[0][0] // the window begins with 1 0 0 0
 }
 
 fn main() {
@@ -622,7 +644,7 @@ func stepByStep(coins []int, amount int) int {
 	return ways[amount]
 }
 
-// inLeaps: in how many orders can you pay? The last few answers are a vector, one step is a matrix.
+// inLeaps: in how many orders can you pay? The last few answers are the window, one step is a square.
 func inLeaps(coins []int, amount int) int {
 	size := slices.Max(coins)
 	step, result := square(size), square(size)
@@ -630,7 +652,7 @@ func inLeaps(coins []int, amount int) int {
 		step[0][coin-1] = 1 // the new answer
 	}
 	for row := range size {
-		result[row][row] = 1
+		result[row][row] = 1 // a machine that does nothing
 		if row > 0 {
 			step[row][row-1] = 1 // the others move
 		}
@@ -641,7 +663,7 @@ func inLeaps(coins []int, amount int) int {
 		}
 		step = times(step, step) // 1, 2, 4, 8, ... steps at once
 	}
-	return result[0][0]
+	return result[0][0] // the window begins with 1 0 0 0
 }
 
 func main() {
@@ -705,11 +727,12 @@ If none of that helps, there may be another way to describe the state. Or a rule
 
 ## Practice
 
-1. **Two rows.** Find out how many letters `garden` and `danger` have in common, in the right order, without keeping the whole table. (2)
+1. **One row.** Find out how many letters `garden` and `danger` have in common, in the right order, without keeping the whole table. (2)
 2. **Many faces.** Rewrite the dice so that the number of faces no longer matters for the time. Three dice with 6 faces show 10 in how many ways? (27)
 3. **All weights at once.** With weights of 3, 5 and 9 kg, which totals can you make? Pack the whole row of yes and no into a single number. How many totals are there, with 0? (8)
 4. **Envelopes.** One fits into another only if it is smaller in both directions: 5 × 4, 6 × 4, 6 × 7, 2 × 3. How many can be put into each other? There may be 100,000 of them. (3)
 5. **Never falling.** The longest row in 5 1 4 4 2 4 that never falls. (4)
+6. **Endless stairs.** You climb one or two steps at a time. In how many ways can you climb 10 steps? And 1,000,000,000,000,000? For the second answer, give the remainder after dividing by 1,000,000,007. (89 and 133,295,545)
 
 <details class="check">
 <summary>Hints</summary>
@@ -718,6 +741,7 @@ If none of that helps, there may be another way to describe the state. Or a rule
 <p><strong>3.</strong> “Slide the row by 3” is a shift of the bits.</p>
 <p><strong>4.</strong> Sort by width. Then it is a rising row of heights. But equal widths must not follow each other, so in which order do they have to stand?</p>
 <p><strong>5.</strong> One word in the code changes.</p>
+<p><strong>6.</strong> Step 7, with a window of only two numbers. What are the two rows of the square?</p>
 </details>
 
 <details class="check" markdown="1">
@@ -727,14 +751,14 @@ If none of that helps, there may be another way to describe the state. Or a rule
 from bisect import bisect_left, bisect_right
 
 
-def common(a: str, b: str) -> int:  # 1. two rows; the shorter word gives the width
+def common(a: str, b: str) -> int:  # 1. one row and one number more; the shorter word gives the width
     if len(b) > len(a):
         a, b = b, a
     row = [0] * (len(b) + 1)
     for x in a:
         diagonal = 0  # the old value one place to the left
         for j, y in enumerate(b, 1):
-            diagonal, row[j] = row[j], diagonal + 1 if x == y else max(row[j], row[j - 1])
+            diagonal, row[j] = row[j], (diagonal + 1 if x == y else max(row[j], row[j - 1]))
     return row[-1]
 
 
@@ -772,9 +796,23 @@ def not_falling(row: list[int]) -> int:  # 5. equal numbers are allowed now: bis
     return len(end)
 
 
+def stairs(steps: int, prime: int = 1_000_000_007) -> int:  # 6. the window holds two numbers
+    def times(a: list[list[int]], b: list[list[int]]) -> list[list[int]]:  # one machine behind the other
+        return [[sum(x * y for x, y in zip(row, col)) % prime for col in zip(*b)] for row in a]
+
+    result, machine = [[1, 0], [0, 1]], [[1, 1], [1, 0]]  # "do nothing" and "one step"
+    while steps:
+        if steps % 2:
+            result = times(result, machine)
+        machine = times(machine, machine)  # 1, 2, 4, 8, ... steps at once
+        steps //= 2
+    return result[0][0]
+
+
 if __name__ == "__main__":
     print(common("garden", "danger"), dice(3, 6, 10), weights([3, 5, 9]))  # 2 27 8
     print(envelopes([(5, 4), (6, 4), (6, 7), (2, 3)]), not_falling([5, 1, 4, 4, 2, 4]))  # 3 4
+    print(stairs(10), stairs(10**15))  # 89 133295545
 ```
 
 </details>

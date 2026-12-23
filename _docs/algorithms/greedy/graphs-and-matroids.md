@@ -38,6 +38,8 @@ The same sentence. What do the villages have that the bag does not?
 
 Here are five games. In each one, there are six things, and every one of them is worth something. You want to collect as much as possible, but not everything is allowed. The program at the bottom of this page gives the things 300 times new random values, and always takes the most valuable one that is still allowed.
 
+(How do the roads fit in, where you want *little* cable? Say that a road is worth 100 minus its length. Every finished network of five villages has four roads, so the most value is the least cable.)
+
 | Game | What is allowed | Wrong, out of 300 |
 | --- | --- | --- |
 | Roads | whatever contains no circle | **0** |
@@ -247,6 +249,7 @@ if __name__ == "__main__":
         for _ in range(300):
             worth = []
             for _ in range(6):
+                # home-made random numbers, the same in all three languages
                 x = x * 48271 % 2147483647
                 worth.append(1 + x // 1000 % 20)
             wrong += most_valuable_first(worth, allowed) < best(worth, allowed)
@@ -354,6 +357,7 @@ fn main() {
         for _ in 0..300 {
             let mut worth = vec![];
             for _ in 0..6 {
+                // home-made random numbers, the same in all three languages
                 x = x * 48271 % 2147483647;
                 worth.push(1 + (x / 1000 % 20) as u32);
             }
@@ -518,6 +522,7 @@ func main() {
 		for range 300 {
 			var worth []int
 			for range 6 {
+				// home-made random numbers, the same in all three languages
 				x = x * 48271 % 2147483647
 				worth = append(worth, 1+x/1000%20)
 			}
@@ -822,7 +827,12 @@ For the first two, use the points (0, 0), (2, 2), (3, 10), (5, 2) and (7, 0). Be
 </details>
 
 <details class="check" markdown="1">
-<summary>Solutions</summary>
+<summary>Solutions, and the reasons</summary>
+
+1. **Cable.** Some points have a cable already, the others do not, and somewhere a cable has to lead across. If a plan uses a longer one there than necessary, swap it for the shortest one.
+2. **Two groups.** The next cable is the shortest one between your two groups. Any other division separates two points that belong to the same group in yours. But they are connected by cables that were built earlier, and one of these leads across there. So that gap is not larger than yours.
+3. **The safest way.** A chance never gets larger when you go on. So nobody can get to the place with the largest chance in a better way, over a place with a smaller one.
+4. **Switches.** It is the question of Step 3, and the answer is yes. Whoever has fewer switches of which none is superfluous can always take one from somebody who has more. So every order ends with equally many.
 
 ```python
 import heapq
@@ -867,13 +877,13 @@ def safest(roads: dict[str, dict[str, float]], start: str, goal: str) -> float: 
     return final.get(goal, 0.0)
 
 
-def lamps(vectors: list[int]) -> int:  # 4. how many of these switches are really different? (xor)
+def switches(changes: list[int]) -> int:  # 4. a switch as a binary number: a 1 for each lamp that it changes
     kept: list[int] = []
-    for v in vectors:
-        for k in kept:
-            v = min(v, v ^ k)
-        if v:
-            kept.append(v)
+    for lamps in changes:
+        for other in kept:
+            lamps = min(lamps, lamps ^ other)  # press the other one too, if that switches off its highest lamp
+        if lamps:  # something is left that the others cannot do
+            kept.append(lamps)
     return len(kept)
 
 
@@ -883,7 +893,7 @@ if __name__ == "__main__":
     print(groups(points, 2))  # 9
     roads = {"A": {"B": 0.9, "C": 0.5}, "B": {"C": 0.8, "D": 0.6}, "C": {"D": 0.9}, "D": {}}
     print(round(safest(roads, "A", "D"), 3))  # 0.648
-    print(lamps([0b110, 0b011, 0b101, 0b1000]))  # 3
+    print(switches([0b110, 0b011, 0b101, 0b1000]))  # 3
 ```
 
 </details>

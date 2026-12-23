@@ -51,10 +51,20 @@ Who is this friend? The same function, asked about a smaller amount. It puts dow
 def fewest(rest):
     if rest == 0:
         return 0
-    return 1 + min(fewest(rest - c) for c in [4, 3, 1] if c <= rest)
+    answers = []
+    for coin in [4, 3, 1]:
+        if coin <= rest:
+            answers.append(1 + fewest(rest - coin))
+    return min(answers)
 ```
 
 A function that calls itself is called **recursive**. If it makes you dizzy to follow all the calls, do not follow them. Check only two things. Is the answer right *if* the friends are right? And is the smallest question answered without a friend? Then 1 is right because 0 is, 2 is right because 1 is, and so on, up to any amount.
+
+Python can say the last five lines in one, and these pages do that often. Read it slowly once: the smallest `1 + fewest(rest - coin)`, for every coin in the list that fits.
+
+```python
+    return min(1 + fewest(rest - coin) for coin in [4, 3, 1] if coin <= rest)
+```
 
 ### Step 3: The same question, again and again
 
@@ -91,11 +101,11 @@ def fewest(rest):
     if rest == 0:
         return 0
     if rest not in notebook:
-        notebook[rest] = 1 + min(fewest(rest - c) for c in [4, 3, 1] if c <= rest)
+        notebook[rest] = min(1 + fewest(rest - coin) for coin in [4, 3, 1] if coin <= rest)
     return notebook[rest]
 ```
 
-Now 25 answers in a notebook replace 229,970 questions. The thought behind the function has not changed at all. This is called **memoisation**, and Python has it built in: put `@cache` in front of the recursive function, and it is done.
+Now 25 answers in a notebook replace 229,970 questions. The thought behind the function has not changed at all. This is called **memoisation**, and Python has it built in. Write `from functools import cache` at the top of the file, and `@cache` on the line above a recursive function. Then Python keeps the notebook for you.
 
 ### Step 5: Turn it round
 
@@ -169,6 +179,8 @@ Seven lines describe every dynamic program. If you can fill them in, the code is
 
 </div>
 
+Why does the stop speak of *infinitely many*? With a 1 in the list, some coin always fits. But with coins of 5 and 3, nobody can pay 2 cents. Then the list of answers is empty, and `min` stops with an error. So tell it what to say in this case: `min(answers, default=inf)`, with `from math import inf` at the top. *Infinitely many* is a good word for "impossible" here, because it loses against every real answer.
+
 ## What people get wrong
 
 - **"Dynamic programming means filling in tables."** The table is the last step, and you can leave it out. If you begin with it, you are lost. Begin with the question.
@@ -190,6 +202,28 @@ Seven lines describe every dynamic program. If you can fill them in, the code is
 ## In code
 
 The three ways side by side, and the walk back. All of them agree.
+
+<details class="check" markdown="1">
+<summary>New to some of this Python? The short forms in this section</summary>
+
+| You see | It means |
+| --- | --- |
+| `min(cost(c) for c in coins if c <= rest)` | the smallest `cost(c)`, for every `c` that fits. The same works with `max`, `sum`, `any` and `all` |
+| `min((cost(c), c) for c in coins)` | the smallest of several *pairs*. The first number decides, and its `c` comes along |
+| `min(answers, default=inf)` | the smallest, or infinity if there are no answers at all |
+| `next(c for c in coins if c <= rest)` | the first `c` that fits |
+| `[[0] * 5 for _ in range(3)]` | three rows with five zeros each. Not `[[0] * 5] * 3`: that is *one* row three times, and a change in it shows up in all three |
+| `reversed(range(n))` | `n - 1`, `n - 2` and so on, down to 0 |
+| `row[i:j]`, `row[i:]`, `row[::-1]` | from place `i` up to place `j - 1`, from place `i` to the end, and the whole row backwards |
+| `a, b = b, a + b` | both at once. First the right side is worked out, with the old values |
+| `for i, x in enumerate(row)` | every `x` in the row, together with its place `i` |
+| `for a, b in zip(row, other)` | the first of both, then the second of both, and so on |
+| `lambda x: x * 2` | a small function without a name. It gets `x`, and gives back `x * 2` |
+| `def f(n: int) -> int` | a note for the reader: what goes in, and what comes out |
+| `assert a == b` | stop with an error if this is not true |
+| `x = x * 48271 % 2147483647` | home-made random numbers, so that the tests are the same in all three languages. In your own programs, take `random.randint(1, 9)` |
+
+</details>
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -720,7 +754,7 @@ func main() {
 8 from [5, 3]: fewest 2, orders 2
 ```
 
-3 + 4 + 1 and 4 + 3 + 1 count as two different orders here. To count them as one, you need another trick, which comes with the [knapsacks](/algorithms/dynamic-programming/knapsack/).
+4 + 1 + 1 and 1 + 4 + 1 count as two different orders here. To count them as one, you need another trick, which comes with the [knapsacks](/algorithms/dynamic-programming/knapsack/).
 
 ## How to recognise it
 

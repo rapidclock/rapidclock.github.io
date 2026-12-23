@@ -103,7 +103,8 @@ export default {
         else if ([5, 40, 300, 1200].includes(tried)) samples.push(list);
         return;
       }
-      for (let i = from; i < all.length; i++) extend([...day, all[i]], i + 1, count - 1);
+      // The same meeting may come twice, as in the programs on the page.
+      for (let i = from; i < all.length; i++) extend([...day, all[i]], i, count - 1);
     };
     for (let count = 1; count <= 4 && !found; count++) extend([], 0, count);
     const rec = new Recorder((s) => draw(s.list, s.view));

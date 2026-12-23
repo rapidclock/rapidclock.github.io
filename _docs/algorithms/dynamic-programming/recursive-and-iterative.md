@@ -73,7 +73,7 @@ Every line but the last is copying.
 ### Step 3: The five moves
 
 1. **Table.** One axis for each argument, as long as the values that it can have. `i` goes from 0 to `n`, which makes `n + 1` rows. `room` goes from 0 to `limit`, which makes `limit + 1` columns.
-2. **Stop.** Write the answers of the smallest questions into it. Here the last row is 0.
+2. **Stop.** Write the answers of the smallest questions into it. Here the last row is 0. If the loops come past such a field later, keep the `if` for the stop in the body too. Otherwise the answer is overwritten, and nothing complains.
 3. **Loops.** One around the other, one for each argument.
 4. **Body.** Copy it. Round brackets become square ones, and `return` becomes an assignment.
 5. **Order.** Find out in which direction each loop has to run. This is the only move that needs thought.
@@ -86,8 +86,8 @@ So look at the calls, and at what happens to each argument in them:
 
 | In the calls, the argument | The loop runs | Example |
 | --- | --- | --- |
-| gets **larger**: `i + 1` | **down**, from large to small | the bag, `i` |
-| gets **smaller**: `rest - coin` | **up**, from small to large | the coins, `rest` |
+| gets **larger**: `i + 1` | **backwards**, from large to small | the bag, `i` |
+| gets **smaller**: `rest - coin` | **forwards**, from small to large | the coins, `rest` |
 | does what it likes, but the *outer* one always changes | as you like | the bag, `room` |
 
 Draw it once, and it stays with you. Take one field, and draw an arrow to each field that it asks:
@@ -101,11 +101,11 @@ the books     i=3    .  .  .  .  .  .  .  .  .  .  .
 nothing left  i=4    0  0  0  0  0  0  0  0  0  0  0    ready from the beginning
 ```
 
-All arrows point downwards. So the lowest row must come first, and the loop runs *against the arrows*. Within a row, no field asks another one, so there you are free.
+All arrows point to the next `i`, one row further down in the picture. So the lowest row must be ready first. The loop begins with the last `i`, and goes back to 0. It runs *against the arrows*. Within a row, no field asks another one, so there you are free.
 
 ### Step 5: The wrong order does not complain
 
-Let `i` run upwards instead. No error. The program says 14 euros instead of 46, because every field reads zeros that nobody has filled in yet.
+Let `i` run forwards instead, from 0 to 3. No error. The program says 14 euros instead of 46, because every field reads zeros that nobody has filled in yet.
 
 There are two ways to protect yourself:
 
@@ -130,7 +130,7 @@ def longest(i, j):
     return max(longest(i + 1, j), longest(i, j - 1))
 ```
 
-Only the order needs thought. In the calls, `i` gets larger, so its loop runs down. `j` gets smaller, so its loop runs up:
+Only the order needs thought. In the calls, `i` gets larger, so its loop runs backwards. `j` gets smaller, so its loop runs forwards:
 
 ```python
 for i in reversed(range(n)):
@@ -213,10 +213,12 @@ The repair is always the same. Do not carry "how much so far" *down*. Return "ho
 
 You will meet two kinds of tables, and they look like opposites.
 
-- `best(i, room)`: the most from the things `i` **and later**. The stop is behind the last thing, the loop runs down, and the answer is in row 0. This is how a recursion likes to think: "What can still happen?"
-- `best(n, room)`: the most from the **first `n`** things. The stop is "no things at all", the loop runs up, and the answer is in the last row. This is how most tables in books are written: "What could have happened so far?"
+- `best(i, room)`: the most from the things `i` **and later**. The stop is behind the last thing, the loop runs backwards, and the answer is in row 0. This is how a recursion likes to think: "What can still happen?"
+- `best(n, room)`: the most from the **first `n`** things. The stop is "no things at all", the loop runs forwards, and the answer is in the last row. This is how most tables in books are written: "What could have happened so far?"
 
-One is the mirror image of the other. Both decide about each thing once, and both give 46. The first looks at the *first* decision, the second at the *last* one. Take what you find easier to say. From the next page on, tables will mostly run from the front, because then the loops count upwards.
+One is the mirror image of the other. Both decide about each thing once, and both give 46. The first looks at the *first* decision, the second at the *last* one. Take what you find easier to say. From the next page on, tables will mostly run from the front.
+
+One thing to watch out for: in the second kind, `n` is no longer the number of *all* things. It is an argument, and says how many of them you look at. And since Python begins to count at 0, thing number `n` is `items[n - 1]`.
 
 ### Step 10: Seen from another side
 
@@ -245,7 +247,7 @@ The best way for beginners and experts alike: **think in recursion, check it on 
 | Stop | becomes fields that are filled first |
 | Calls | become looks: `f(i + 1)` is `f[i + 1]` |
 | Return | becomes an assignment |
-| Order | an argument that grows in the calls: loop down. One that shrinks: loop up |
+| Order | an argument that grows in the calls: the loop runs backwards. One that shrinks: forwards |
 | First call | becomes the field that you read at the end |
 | And back | read this card from the right to the left, throw the loops over the arguments away, and add a notebook |
 
@@ -255,7 +257,7 @@ The best way for beginners and experts alike: **think in recursion, check it on 
 
 - **"The version with loops is another algorithm."** It asks the same questions, and has the same rule. Only the order is written down.
 - **"Loops make it fast."** The *notebook* makes it fast. Loops only save the calls, which is a small factor. A recursion that forgets needs 34,000 years.
-- **"The loop always runs up."** It runs against the arrows. For the bag, that was down.
+- **"A loop always runs from 0 to the end."** It runs against the arrows. For the bag, that was from the last thing back to the first.
 - **"The answer is in the last field."** It is where the first call points: in row 0, at the top right, or it is the largest number of the whole table.
 - **"Row 0 is the stop."** The stop is where the recursion stops. For the bag, that is row `n`, one more than there are things.
 - **"If the order is wrong, I will notice."** You will not. See Step 5.
@@ -271,7 +273,7 @@ And the text with two ends:
 
 {% include viz.html type="dp-table" problem="mirror" %}
 
-1. Run both loops: **i down, j up** and **short ranges first**. The orders are different, and the numbers are the same. Why may both of them do it?
+1. Run both loops: **i backwards, j forwards** and **short ranges first**. The orders are different, and the numbers are the same. Why may both of them do it?
 2. Choose a word of your own. Where does a 1 come from, and where a jump of 2?
 
 ## In code
@@ -303,7 +305,7 @@ def bag_recursive(items: list[Item], limit: int) -> int:
 
 def bag_iterative(items: list[Item], limit: int) -> int:
     best = [[0] * (limit + 1) for _ in range(len(items) + 1)]
-    for i in reversed(range(len(items))):  # best[i] needs best[i + 1]: downwards
+    for i in reversed(range(len(items))):  # best[i] needs best[i + 1]: backwards
         for room in range(limit + 1):  # any order, since it needs only the row i + 1
             kg, worth = items[i]
             answer = best[i + 1][room]
@@ -332,9 +334,9 @@ def mirror_recursive(word: str) -> int:
 def mirror_iterative(word: str) -> int:
     n = len(word)
     longest = [[0] * n for _ in range(n + 1)]  # 0 is right for every i > j
-    for i in reversed(range(n)):  # needs i + 1: downwards
+    for i in reversed(range(n)):  # needs i + 1: backwards
         longest[i][i] = 1
-        for j in range(i + 1, n):  # needs j - 1: upwards
+        for j in range(i + 1, n):  # needs j - 1: forwards
             if word[i] == word[j]:
                 longest[i][j] = 2 + longest[i + 1][j - 1]
             else:
@@ -348,6 +350,7 @@ if __name__ == "__main__":
     print("mirror:", mirror_recursive("character"), mirror_iterative("character"))
     x = 1
     for _ in range(200):
+        # home-made random numbers, the same in all three languages
         dice = [(x := x * 48271 % 2147483647) >> 8 for _ in range(16)]
         items = [(1 + a % 9, b % 50) for a, b in zip(dice[:8], dice[8:])]
         assert bag_recursive(items, 20) == bag_iterative(items, 20)
@@ -382,7 +385,7 @@ fn bag_recursive(items: &[Item], i: usize, room: usize, known: &mut Known) -> u3
 fn bag_iterative(items: &[Item], limit: usize) -> u32 {
     let mut best = vec![vec![0; limit + 1]; items.len() + 1];
     for i in (0..items.len()).rev() {
-        // best[i] needs best[i + 1]: downwards
+        // best[i] needs best[i + 1]: backwards
         for room in 0..=limit {
             // any order, since it needs only the row i + 1
             let (kg, worth) = items[i];
@@ -421,10 +424,10 @@ fn mirror_iterative(word: &[u8]) -> u32 {
     let n = word.len();
     let mut longest = vec![vec![0; n + 1]; n + 1]; // 0 is right for every empty piece
     for i in (0..n).rev() {
-        // needs i + 1: downwards
+        // needs i + 1: backwards
         longest[i][i + 1] = 1;
         for end in i + 2..=n {
-            // needs end - 1: upwards
+            // needs end - 1: forwards
             longest[i][end] = if word[i] == word[end - 1] {
                 2 + longest[i + 1][end - 1]
             } else {
@@ -458,6 +461,7 @@ fn main() {
     let mut x = 1u64;
     for _ in 0..200 {
         let mut roll = || {
+            // home-made random numbers, the same in all three languages
             x = x * 48271 % 2147483647;
             (x >> 8) as usize
         };
@@ -516,7 +520,7 @@ func table(rows, columns int) [][]int {
 
 func bagIterative(items []item, limit int) int {
 	best := table(len(items)+1, limit+1)
-	for i := len(items) - 1; i >= 0; i-- { // best[i] needs best[i+1]: downwards
+	for i := len(items) - 1; i >= 0; i-- { // best[i] needs best[i+1]: backwards
 		for room := range limit + 1 { // any order, since it needs only the row i+1
 			answer := best[i+1][room]
 			if items[i].kg <= room {
@@ -557,9 +561,9 @@ func mirrorRecursive(word string) int {
 func mirrorIterative(word string) int {
 	n := len(word)
 	longest := table(n+1, n)      // 0 is right for every i > j
-	for i := n - 1; i >= 0; i-- { // needs i+1: downwards
+	for i := n - 1; i >= 0; i-- { // needs i+1: backwards
 		longest[i][i] = 1
-		for j := i + 1; j < n; j++ { // needs j-1: upwards
+		for j := i + 1; j < n; j++ { // needs j-1: forwards
 			if word[i] == word[j] {
 				longest[i][j] = 2 + longest[i+1][j-1]
 			} else {
@@ -578,6 +582,7 @@ func main() {
 	for range 200 {
 		var dice [16]int
 		for i := range dice {
+			// home-made random numbers, the same in all three languages
 			x = x * 48271 % 2147483647
 			dice[i] = x >> 8
 		}
@@ -861,17 +866,17 @@ Whether you need the translation at all:
 
 <details class="check">
 <summary><code>f(i)</code> calls <code>f(i + 1)</code> and <code>f(i + 2)</code>, and stops at <code>i ≥ n</code> with 0. How does the loop run, how long is the table, and where is the answer?</summary>
-<p>Down, from <code>n - 1</code> to 0. The table needs <code>n + 2</code> fields, because the last question looks two further. The answer is in <code>f[0]</code>.</p>
+<p>Backwards, from <code>n - 1</code> to 0. The table needs <code>n + 2</code> fields, because the last question looks two further. The answer is in <code>f[0]</code>.</p>
 </details>
 
 <details class="check">
 <summary><code>f(i, j)</code> calls <code>f(i - 1, j)</code> and <code>f(i, j + 1)</code>. In which directions do the loops run?</summary>
-<p><code>i</code> gets smaller in the calls, so up. <code>j</code> gets larger, so down.</p>
+<p><code>i</code> gets smaller in the calls, so its loop runs forwards. <code>j</code> gets larger, so its loop runs backwards.</p>
 </details>
 
 <details class="check">
 <summary><code>f(i, j)</code> calls <code>f(i - 1, j + 1)</code> and <code>f(i, j - 1)</code>. Now <code>j</code> does both. What now?</summary>
-<p>Let <code>i</code> be the outer loop, going up. Then the whole row <code>i - 1</code> is ready, and <code>j + 1</code> in it is no problem. Within a row, only <code>j - 1</code> matters, so <code>j</code> goes up as well. The other way round, with <code>j</code> outside, it does not work.</p>
+<p>Let <code>i</code> be the outer loop, running forwards. Then the whole row <code>i - 1</code> is ready, and <code>j + 1</code> in it is no problem. Within a row, only <code>j - 1</code> matters, so <code>j</code> runs forwards as well. The other way round, with <code>j</code> outside, it does not work.</p>
 </details>
 
 <details class="check">
@@ -896,6 +901,8 @@ def ways(x, y):
     if x == 7 or y == 3:
         return 0
     return ways(x + 1, y) + ways(x, y + 1)
+
+ways(0, 0)
 ```
 
 **2. Into a recursion.** Then say in one sentence what `t(i)` means. (89 for `n = 10`)
@@ -924,7 +931,7 @@ for i in range(1, len(a) + 1):
 
 <details class="check">
 <summary>Hints</summary>
-<p><strong>1.</strong> Both arguments get larger. How large must the table be, if <code>x == 7</code> is asked for too?</p>
+<p><strong>1.</strong> Both arguments get larger. How large must the table be, if <code>x == 7</code> is asked for too? And the 1 lies in the middle of the fields that your loops go through, so do not let them overwrite it.</p>
 <p><strong>2.</strong> Two fields are filled before the loop begins. That makes two stops.</p>
 <p><strong>3.</strong> The start values are all zero. Which of them are read without ever being written? They are the stop.</p>
 <p><strong>4.</strong> From 27, the numbers climb up to 9,232 before they come down.</p>
@@ -950,12 +957,14 @@ def paths_rec(w: int, h: int) -> int:  # 1. as it is given
     return ways(0, 0)
 
 
-def paths_iter(w: int, h: int) -> int:  # both arguments grow, so both loops go down
+def paths_iter(w: int, h: int) -> int:  # both arguments grow, so both loops run backwards
     ways = [[0] * (h + 1) for _ in range(w + 1)]
     for x in reversed(range(w)):
         for y in reversed(range(h)):
-            last = x == w - 1 and y == h - 1
-            ways[x][y] = 1 if last else ways[x + 1][y] + ways[x][y + 1]
+            if x == w - 1 and y == h - 1:
+                ways[x][y] = 1  # the stop lies inside the loops, so it needs its `if` here too
+            else:
+                ways[x][y] = ways[x + 1][y] + ways[x][y + 1]
     return ways[0][0]
 
 
@@ -967,13 +976,14 @@ def climb_iter(n: int) -> int:  # 2. as it is given
 
 
 @cache
-def climb_rec(i: int) -> int:  # start values become base cases, the loop disappears
+def climb_rec(i: int) -> int:  # in how many ways can you climb i steps, one or two at a time?
     return 1 if i <= 1 else climb_rec(i - 1) + climb_rec(i - 2)
 
 
 def common_rec(a: str, b: str) -> int:  # 3. from table to recursion
     @cache
     def common(i: int, j: int) -> int:
+        """How many letters have the first i of `a` and the first j of `b` in common, in the same order?"""
         if i == 0 or j == 0:
             return 0
         if a[i - 1] == b[j - 1]:

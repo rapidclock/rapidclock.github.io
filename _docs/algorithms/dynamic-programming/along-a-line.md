@@ -59,9 +59,9 @@ Which stalls are they? Begin at the end. Has the number changed from one field t
 
 Here is a row of numbers: **5 2 8 6 3 6 9 7**. Cross out as few as you can, so that the rest *rises* from left to right.
 
-Try the same note: "the longest rising row in the first `n` numbers". You have done the first seven, the longest has 4 numbers, and now the 7 comes. May you add it?
+Try the same note: "the longest rising row in the first `n` numbers". You have done the first five, the longest has 2 numbers, and now the 6 comes. May you add it?
 
-It depends. After 2 3 6, you may. After 2 3 6 9, you may not. One note, two futures. The [test](/algorithms/dynamic-programming/finding-the-state/) fails, because the next decision depends on **what you took last**.
+It depends. After 2 3, you may. After 2 8, you may not. One note, two futures. The [test](/algorithms/dynamic-programming/finding-the-state/) fails, because the next decision depends on **what you took last**.
 
 ### Step 5: "It ends exactly here"
 
@@ -78,7 +78,7 @@ ends_at:      1   1   2   2   2   3   4   4
 
 Look at the second 6. Smaller ones before it are 5, 2 and 3. The best of these is the 3, with a row of 2. So the 6 makes a row of 3: 2 3 6.
 
-And the answer? Not in the last field. The longest row may end *anywhere*, so take the largest number in the table: 4.
+And the answer? Do not simply read the last field. Here it happens to hold the right number, 4. But put a 1 at the end of the row, and the last field says 1. The longest row may end *anywhere*, so take the largest number in the table.
 
 ### Step 6: The two notes side by side
 
@@ -785,7 +785,7 @@ Decide first which of the two notes you need.
 <details class="check">
 <summary>Hints</summary>
 <p><strong>1.</strong> “Ends today”: go on with yesterday's stretch, or begin anew. When is it better to begin anew?</p>
-<p><strong>2.</strong> <code>ok(n)</code>: can the first <code>n</code> letters be split? Try every word as the last one.</p>
+<p><strong>2.</strong> <code>ok(n)</code>: can the first <code>n</code> letters be split? Try every word as the last one: <code>text[:n].endswith(word)</code>.</p>
 <p><strong>3.</strong> The first and the last can never both be in. So leave out one of them, once each.</p>
 <p><strong>4.</strong> Decide about the first travel day: which ticket? It covers some of the next days, so jump over them.</p>
 <p><strong>5.</strong> Sort the boxes. Then it is a rising row with heights instead of ones.</p>

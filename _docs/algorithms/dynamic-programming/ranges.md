@@ -57,7 +57,7 @@ all three            0 to 8:   8 + the smallest of
                                    cut at 5:   7 + 0                   =  15
 ```
 
-If you prefer the five moves from [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/): in the calls, `i` gets larger and `j` gets smaller. So `i` runs down, and `j` runs up. That is just as good.
+If you prefer the five moves from [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/): in the calls, `i` gets larger and `j` gets smaller. So `i` runs backwards, and `j` runs forwards. That is just as good.
 
 ### Step 4: When the halves do not stay apart
 
@@ -69,13 +69,15 @@ Turn it round. Which one do I burst **last**?
 
 Suppose the 5 is the last one of the whole row. Then at the end, it stands alone between the two outer 1s: 1 × 5 × 1. And before that? The 5 was *there all the time*, like a wall. The left part never met the right part. Now they are independent.
 
+> `most(i, j)`: the most that you can win with everything *between* `i` and `j`, while `i` and `j` themselves stay.
+
 ```text
 most(i, j) = the largest of   most(i, k)  + row[i] × row[k] × row[j] +  most(k, j)
                               left of k      k is last: its neighbours    right of k
                                              are the borders i and j
 ```
 
-The answer is 167. This is the most useful trick on this page:
+The answer is 167. (The last one is the 8 then, not the 5. Burst the 1, the 5, the 3 and the 8, and you win 15 + 120 + 24 + 8.) This is the most useful trick on this page:
 
 <div class="callout callout-tip" markdown="1">
 
@@ -91,12 +93,13 @@ The answer is 167. This is the most useful trick on this page:
 | Join heaps of stones, always two neighbours | the last joining. It is the sawing, in a film that runs backwards |
 | Burst balloons | the last balloon |
 | Where to put brackets in `1 - 2 - 3 * 4` | the operation that is worked out last |
-| Build a search tree | the root |
+| Build a search tree | the word at the top. Smaller ones go to its left, larger ones to its right |
+| Cut a shape with many corners into triangles | the triangle on the side from the first to the last corner. Its third corner is the `k` |
 | Text that reads the same both ways | nothing: here both *ends* are taken off, see [Recursive to Iterative](/algorithms/dynamic-programming/recursive-and-iterative/) |
 
 ### Step 6: What it costs
 
-With `n` marks, there are about `n²/2` pieces, and for each of them up to `n` places to divide it. That makes about `n³/6` steps. For 500, that is 20 million, which is fine. For 5,000, it is 20 billion, which is not.
+With `n` marks, there are about `n²/2` pieces, and on average, there are `n/3` places to divide one. That makes about `n³/6` steps. For 500, that is 20 million, which is fine. For 5,000, it is 20 billion, which is not.
 
 ### Step 7: Seen from another side
 
@@ -146,11 +149,11 @@ You are looking for the best tree over a fixed row. If the pieces did *not* have
 
 1. Watch the last field. Which places to cut does it compare?
 2. Set the marks to `0, 2, 4, 6, 8`. Now the middle is right. Why?
-3. Fill it with **short pieces first**, then with **i down, j up**. In what order do the fields appear?
+3. Fill it with **short pieces first**, then with **i backwards, j forwards**. In what order do the fields appear?
 
 ## In code
 
-The board, recursive and iterative. A second table keeps the best first cut for each piece. With that, a list of waiting pieces gives the order of the cuts.
+The board, recursive and iterative. A second table keeps the best first cut for each piece. In Python and Rust, the loop compares pairs of a price and a `k`. The smallest pair is the one with the smallest price, and it brings its `k` along. With that table, a list of waiting pieces gives the order of the cuts.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
@@ -587,7 +590,8 @@ For each one, first name the decision that divides the range.
 2. **Heaps of stones.** Join 4, 1, 1 and 4, always two neighbours. Each joining costs as much as the new heap is large. (18)
 3. **Brackets.** Put brackets into `1 - 2 - 3 * 4` so that the result is as large as possible. (11)
 4. **Mirror words.** Cut `noonabbad` into as few pieces as possible, so that each piece reads the same from both sides. (3: noon, abba, d)
-5. **A search tree.** Three words are looked up 34, 8 and 50 times. The root costs 1 step, the level below it 2, and so on. In alphabetical order, which tree is the cheapest? (142)
+5. **A search tree.** One word stands at the top. Words that come before it in the alphabet hang on its left, words that come after it on its right, and so on downwards. To find the word at the top takes 1 step, one level lower 2, and so on. Three words are looked up 34, 8 and 50 times, in the order of the alphabet. How few steps are enough? (142)
+6. **Triangles.** A flat shape has five corners, with the numbers 2, 5, 1, 4 and 3 in this order round it. Cut it into triangles, with straight lines from corner to corner that do not cross. A triangle costs its three numbers multiplied. How cheap can it get? (28)
 
 <details class="check">
 <summary>Hints</summary>
@@ -595,7 +599,8 @@ For each one, first name the decision that divides the range.
 <p><strong>2.</strong> The film that runs backwards.</p>
 <p><strong>3.</strong> The operation that is worked out last. And for a minus, you need the <em>smallest</em> value on the right, so keep both.</p>
 <p><strong>4.</strong> Two tables: ranges for “is this piece a mirror?”, then a line for the fewest pieces.</p>
-<p><strong>5.</strong> Choose the root. Then everything else moves down by one level, which costs once the sum of all.</p>
+<p><strong>5.</strong> Choose the word at the top. Then everything else moves down by one level, which costs once the sum of all.</p>
+<p><strong>6.</strong> Do not ask which line comes first. The side between the first and the last corner belongs to exactly one triangle. Which corner is its third one?</p>
 </details>
 
 <details class="check" markdown="1">
@@ -654,7 +659,7 @@ def mirrors(word: str) -> int:  # 4. two shapes in one: ranges for "is it one?",
     return pieces[n]
 
 
-def search_tree(often: list[int]) -> int:  # 5. everything below the root is one level deeper
+def search_tree(often: list[int]) -> int:  # 5. everything below the top word is one level deeper
     @cache
     def cost(i: int, j: int) -> int:
         if i == j:
@@ -664,10 +669,20 @@ def search_tree(often: list[int]) -> int:  # 5. everything below the root is one
     return cost(0, len(often))
 
 
+def triangles(corners: list[int]) -> int:  # 6. the side from i to j belongs to one triangle: i, k, j
+    @cache
+    def cost(i: int, j: int) -> int:  # to cut up everything between corner i and corner j
+        if j - i < 2:
+            return 0
+        return min(cost(i, k) + corners[i] * corners[k] * corners[j] + cost(k, j) for k in range(i + 1, j))
+
+    return cost(0, len(corners) - 1)
+
+
 if __name__ == "__main__":
     print(matrices([10, 30, 5, 60]), heaps([4, 1, 1, 4]))  # 4500 18
     print(brackets([1, "-", 2, "-", 3, "*", 4]), mirrors("noonabbad"))  # 11 3
-    print(search_tree([34, 8, 50]))  # 142
+    print(search_tree([34, 8, 50]), triangles([2, 5, 1, 4, 3]))  # 142 28
 ```
 
 </details>

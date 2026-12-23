@@ -105,7 +105,11 @@ A graph with arrows and without circles: now look at the earlier pages again.
 | City, two texts | the crossings | right, down, diagonally |
 | Barn | day and mode | wait, buy, sell |
 
-**They were all this page.** A state is a place. A decision is an arrow. "Small before large", "from right to left", "short ranges first" are all topological orders. And if you ever cannot find an order, there is a circle in your arrows. Then it is not dynamic programming, but a job for [Dijkstra](/algorithms/graph/dijkstra/).
+**They were all this page.** A state is a place. A decision is an arrow. "Small before large", "from right to left", "short ranges first" are all topological orders.
+
+Only one thing changes: which way you draw the arrows. With the coins, they lead from a question to the smaller ones that it *asks*. Then the loop runs against them. In the city, they lead to the place that comes *next*, and the loop runs along with them. Either will do, as long as every answer is ready before somebody needs it.
+
+And if you ever cannot find an order, there is a circle in your arrows. Then it is not dynamic programming, but a job for [Dijkstra](/algorithms/graph/dijkstra/).
 
 ### Step 8: From every village at once
 
@@ -123,7 +127,7 @@ Seven villages are connected by roads of one kilometre each. Where should all of
 
 For one village, a single walk through the tree is enough. For all of them, that would be seven walks, or a million walks for a million villages. **Two walks** do it.
 
-The first one goes up, and counts for each village only what lies *below* it. For village 0, this is already the full answer: 11.
+The first one goes up, and looks for each village only at the part of the tree *below* it. Each village sends up two numbers: how many villages are in its part, and how long all ways to them are together. One level higher, each of these ways is one kilometre longer, so add the first number to the second. For village 0, this is already the full answer: 11.
 
 The second one goes down. Suppose you know the answer for village 0, and move the meeting to village 1. The 4 villages in the part below 1 (1, 3, 4 and 6) have one kilometre *less*. The other 3 have one *more*. So 11 - 4 + 3 = **10**. And from there to the next one, in the same way.
 
@@ -154,6 +158,7 @@ This is called **rerooting**: solve it once for one root, and then only *correct
 - **"One number for each node."** Then the parent has to ask back. The usual second question is "and are you in it yourself?"
 - **"The most fun first."** Bo's 9 costs the 3, the 4 and the 5.
 - **"I need a notebook."** Not in a tree. In a graph without circles, you do, or everything is worked out again on each path.
+- **"My tree has no top."** Then take any node as the top. From each node, go on to all neighbours except the one you came from.
 - **"The longest way in a tree goes through the root."** It may lie completely in one part. Every node asks: how long is the longest way that has its highest point at *me*?
 - **"The same works in any graph."** With circles, two nodes would wait for each other for ever. For friendships that go in all directions, the party becomes a truly hard problem.
 
@@ -856,8 +861,8 @@ Then ask: what does a parent have to know from a child? Usual answers are "with 
 1. **The longest way.** How far apart are the two villages with the greatest distance between them, in the tree of Step 8? (5)
 2. **Street lamps.** Every road of that tree has to be lit by a lamp in at least one of its two villages. How few lamps are enough? (3)
 3. **How many ways?** One-way streets lead from a to b and c, from b to c and d, and from c to d. How many ways are there from a to d? (3)
-4. **The longest slope.** You ski from field to field, always to a neighbour that is lower: `9 9 4`, `6 6 8`, `2 1 1`. How many fields can you visit? (4)
-5. **Courses.** In the same tree, each node is a course that is worth 1, 2, 6, 9, 1, 3 and 8 points. To take a course, you need the one above it. What are the best four courses worth? (18)
+4. **The longest slope.** You ski from field to field, always to a lower one directly above, below, left or right. These are the heights, row by row: `9 9 4`, `6 6 8`, `2 1 1`. How many fields can you visit? (4)
+5. **Courses.** Take the tree of Step 8 once more. Now its nodes 0 to 6 are courses, worth 1, 2, 6, 9, 1, 3 and 8 points. To take a course, you need the one above it. What are the best four courses worth? (18)
 
 <details class="check">
 <summary>Hints</summary>
@@ -865,7 +870,7 @@ Then ask: what does a parent have to know from a child? Usual answers are "with 
 <p><strong>2.</strong> With a lamp, or without. If I have none, all of my neighbours below need one.</p>
 <p><strong>3.</strong> A sum instead of a maximum.</p>
 <p><strong>4.</strong> No topological order is given. Then let the recursion find it.</p>
-<p><strong>5.</strong> The message is a whole row: the best with 0, 1, 2 … courses. Combine two rows as in a knapsack.</p>
+<p><strong>5.</strong> The message is a whole row: the best with 0, 1, 2 … courses. To combine two rows, try every split: <code>a</code> courses from the one, and <code>b</code> from the other.</p>
 </details>
 
 <details class="check" markdown="1">
