@@ -7,6 +7,8 @@ prereqs:
   - /networking/foundations/what-a-network-does/
 next:
   - /networking/foundations/the-lab/
+papers:
+  - clark-1988
 ---
 
 ## The problem
@@ -369,6 +371,10 @@ Work from the bottom to the top, and let each test clear everything beneath it.
 | 3, the way there | ping the far machine | Routing, or something filters ping |
 | 4, the program | [nc](/networking/tools/netcat/) to its port | Program not running, firewall |
 | 7, the conversation | [curl -v](/networking/tools/curl/) | Certificate, name, application |
+
+## The paper behind this
+
+{% include paper.html id="clark-1988" %}
 
 ## Check yourself
 

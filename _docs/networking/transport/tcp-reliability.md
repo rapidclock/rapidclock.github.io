@@ -7,6 +7,8 @@ prereqs:
   - /networking/transport/tcp-connections/
 next:
   - /networking/transport/tcp-congestion/
+papers:
+  - saltzer-1984
 ---
 
 ## The problem
@@ -411,6 +413,10 @@ if __name__ == "__main__":
 | Pauses of 200 ms and more | Losses that only the timer repairs | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/) |
 | Hangs for minutes, then an error | The other side is gone | Ping it, and set a time limit in the program |
 | *Dup ACK* and *Out-of-order*, but no loss | Packets take different ways and overtake each other | Usually harmless. Look for load balancing over several links |
+
+## The paper behind this
+
+{% include paper.html id="saltzer-1984" %}
 
 ## Check yourself
 

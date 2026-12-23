@@ -8,6 +8,8 @@ prereqs:
 next:
   - /networking/transport/ports-and-udp/
   - /networking/design/topologies/
+papers:
+  - gao-2001
 ---
 
 ## The problem
@@ -477,6 +479,10 @@ if __name__ == "__main__":
 | Reachable from here and not from there | The announcement has not reached every network, or was filtered as invalid | A looking glass at another provider |
 | Traffic suddenly goes through another continent | A leak or a hijack | Compare the AS path with yesterday's |
 | Your block has disappeared everywhere | You stopped announcing it | A looking glass, then your own router |
+
+## The paper behind this
+
+{% include paper.html id="gao-2001" %}
 
 ## Check yourself
 

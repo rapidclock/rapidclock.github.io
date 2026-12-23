@@ -5,6 +5,8 @@ level: Beginner
 time: 20 min
 next:
   - /networking/foundations/layers/
+papers:
+  - cerf-1974
 ---
 
 ## The problem
@@ -338,6 +340,10 @@ if __name__ == "__main__":
 | Small things are slow only when someone downloads | A queue on the slowest line | ping while the line is busy, and again when it is idle |
 | Big things are slow, small ones are fine | Bandwidth, or packet loss | [iperf3](/networking/tools/iperf3/) between two machines you control |
 | Everything stops for a moment, now and then | Loss, and waiting for a repeat | A long ping, or [mtr](/networking/tools/traceroute/) |
+
+## The paper behind this
+
+{% include paper.html id="cerf-1974" %}
 
 ## Check yourself
 

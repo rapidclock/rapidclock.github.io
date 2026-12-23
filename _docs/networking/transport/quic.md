@@ -8,6 +8,8 @@ prereqs:
 next:
   - /networking/services/tls/
   - /networking/services/http/
+papers:
+  - langley-2017
 ---
 
 ## The problem
@@ -332,6 +334,10 @@ if __name__ == "__main__":
 | Long idle connections break | The NAT forgets UDP quickly | Shorter keepalives |
 | You cannot find the loss in the capture | It is encrypted | Logs of the program (*qlog*), or [Wireshark](/networking/tools/wireshark/) with the keys |
 | Large packets are dropped | QUIC never lets its packets be cut up | Path MTU: `tracepath` |
+
+## The paper behind this
+
+{% include paper.html id="langley-2017" %}
 
 ## Check yourself
 

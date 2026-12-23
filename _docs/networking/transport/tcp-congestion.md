@@ -8,6 +8,9 @@ prereqs:
 next:
   - /networking/transport/quic/
   - /networking/diagnosis/slow/
+papers:
+  - jacobson-1988
+  - cardwell-2016
 ---
 
 ## The problem
@@ -411,6 +414,12 @@ if __name__ == "__main__":
 | Speed goes up and down like a saw | Normal TCP with a queue that is too small | `ss -ti` once per second: `cwnd` |
 | Good at night, bad in the evening | A shared line is full | Measure at both times, hop by hop with mtr |
 | A long line reaches only a few Mbit/s | A little loss with CUBIC | Try BBR on the sending side |
+
+## The papers behind this
+
+{% include paper.html id="jacobson-1988" %}
+
+{% include paper.html id="cardwell-2016" %}
 
 ## Check yourself
 

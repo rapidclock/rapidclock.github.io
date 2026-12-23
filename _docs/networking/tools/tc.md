@@ -11,6 +11,8 @@ prereqs:
 next:
   - /networking/diagnosis/intermittent/
   - /networking/diagnosis/slow/
+papers:
+  - gettys-2012
 ---
 
 ## What it is for
@@ -212,6 +214,10 @@ sudo tc qdisc replace dev eth0 root cake bandwidth 18mbit
 <summary>Open your own web site with 300 ms of delay, or with "slow 3G" in the developer tools of your browser. Which part is painful?</summary>
 <p>Usually not the large picture. It is the chain: a script that loads a script that loads a font. Each link in the chain costs a full round trip.</p>
 </details>
+
+## The paper behind this
+
+{% include paper.html id="gettys-2012" %}
 
 ## Check yourself
 

@@ -7,6 +7,8 @@ prereqs:
   - /networking/link/cables-and-cards/
 next:
   - /networking/link/switching/
+papers:
+  - metcalfe-1976
 ---
 
 ## The problem
@@ -318,6 +320,10 @@ if __name__ == "__main__":
 | Two machines vanish and return in turn | The same MAC twice, often cloned virtual machines | [ARP](/networking/tools/arp/) on a third machine, look for one address with two IPs |
 | Small packets pass, large ones vanish | MTU differs somewhere | `ping -M do -s 1472`, then smaller |
 | Every machine is a little slow, all lights flicker | Too many broadcasts, or a loop | `tcpdump -n -e broadcast`, and [switching](/networking/link/switching/) |
+
+## The paper behind this
+
+{% include paper.html id="metcalfe-1976" %}
 
 ## Check yourself
 

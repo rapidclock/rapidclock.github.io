@@ -9,6 +9,8 @@ prereqs:
   - /networking/ip/the-ip-packet/
 next:
   - /networking/machines/container-networks/
+papers:
+  - donenfeld-2017
 ---
 
 ## The problem
@@ -493,6 +495,10 @@ Work from the inside to the outside, or the other way round, but never both at o
 | Small works, large hangs | `ping -M do -s 1392`, then more | Set the MTU lower, or MSS clamping |
 
 The fifth is forgotten most often. The database gets a question from 10.9.0.2. Does *its* default router know that this address is behind the VPN server?
+
+## The paper behind this
+
+{% include paper.html id="donenfeld-2017" %}
 
 ## Check yourself
 

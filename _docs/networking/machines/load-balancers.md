@@ -9,6 +9,8 @@ prereqs:
   - /networking/ip/nat/
 next:
   - /networking/design/topologies/
+papers:
+  - eisenbud-2016
 ---
 
 ## The problem
@@ -431,6 +433,10 @@ if __name__ == "__main__":
 | Users are logged out all the time | Their session lies on another server | Shared sessions |
 
 "Every third" is a wonderful clue. If something fails in a steady pattern, count the machines behind the address.
+
+## The paper behind this
+
+{% include paper.html id="eisenbud-2016" %}
 
 ## Check yourself
 

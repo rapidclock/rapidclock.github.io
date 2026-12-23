@@ -10,6 +10,8 @@ prereqs:
 next:
   - /networking/design/attacks-and-defences/
   - /networking/diagnosis/map-a-network/
+papers:
+  - al-fares-2008
 ---
 
 ## The problem
@@ -560,6 +562,10 @@ Two special cases of redundancy:
 
 - **Both routers think they are in charge.** Each of them no longer hears the other, because the connection *between* them is broken. Both carry .1, and the hardware address in `ip neigh` changes back and forth. This is called **split brain**.
 - **The answer takes another way.** Out through router 1 and back through router 2. For routers this is fine. A firewall that has never seen the question throws the answer away. This is called **asymmetric routing**.
+
+## The paper behind this
+
+{% include paper.html id="al-fares-2008" %}
 
 ## Check yourself
 

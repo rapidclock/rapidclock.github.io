@@ -8,6 +8,8 @@ prereqs:
 next:
   - /networking/link/vlans-and-bonding/
   - /networking/link/arp/
+papers:
+  - perlman-1985
 ---
 
 ## The problem
@@ -400,6 +402,10 @@ if __name__ == "__main__":
 | Short outages whenever someone plugs in a laptop | STP makes a new port wait 30 seconds | Mark ports for desks as edge ports (often called portfast) |
 | An address jumps between two ports in the log ("MAC flapping") | A loop, or the same address twice | Find out what is behind both ports |
 | Traffic takes a strange detour through an old switch | It was elected root | Set the priority on purpose |
+
+## The paper behind this
+
+{% include paper.html id="perlman-1985" %}
 
 ## Check yourself
 

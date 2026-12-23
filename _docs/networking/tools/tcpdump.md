@@ -11,6 +11,8 @@ prereqs:
 next:
   - /networking/tools/wireshark/
   - /networking/diagnosis/cannot-connect/
+papers:
+  - mccanne-1993
 ---
 
 ## What it is for
@@ -281,6 +283,10 @@ On a Mac, the cards have other names (`en0`), and there is one special thing: Ap
 <summary>Open two windows on your own computer. In one, run <code>sudo tcpdump -n -i any port 53</code>. In the other, open a page that you have never visited. How many names are looked up for one page?</summary>
 <p>Often between ten and fifty: images, fonts, advertising, statistics. If you see none, your browser uses encrypted DNS, or the answer was stored.</p>
 </details>
+
+## The paper behind this
+
+{% include paper.html id="mccanne-1993" %}
 
 ## Check yourself
 

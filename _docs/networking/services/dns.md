@@ -8,6 +8,8 @@ prereqs:
 next:
   - /networking/services/dns-in-practice/
   - /networking/tools/dig/
+papers:
+  - mockapetris-1988
 ---
 
 ## The problem
@@ -463,6 +465,10 @@ if __name__ == "__main__":
 | Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative` |
 | `dig` is right, and the program is wrong | Hosts file, the system's cache, or the program's own | `getent hosts NAME`, and see [the next page](/networking/services/dns-in-practice/) |
 | Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them |
+
+## The paper behind this
+
+{% include paper.html id="mockapetris-1988" %}
 
 ## Check yourself
 
