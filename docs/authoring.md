@@ -380,7 +380,8 @@ that they could explain it to someone else afterwards, and know when to use it.
 - **Be concrete.** Real numbers, real systems, real error messages. "Postgres
   uses B-trees for its indexes" teaches more than "databases often use trees".
 - **Say why, not only what.** Every cost in a table gets a reason. Every
-  mistake in "What people get wrong" says what is true instead.
+  mistake in "Mistakes that bite" or "What people get wrong" says what goes
+  wrong, and what is true or what to do instead.
 - **Plain words, short sentences, active voice.** Define a term the first time
   it appears. Avoid filler ("It's important to note that", "In today's world",
   "robust", "seamless", "leverage"). Avoid chains of arrows or em-dashes; write
