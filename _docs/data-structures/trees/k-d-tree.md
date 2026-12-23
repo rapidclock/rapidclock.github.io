@@ -1391,10 +1391,8 @@ fn main() {
     for (i, &a) in players.iter().enumerate() {
         everyone += players[..i].iter().filter(|&&b| in_reach(a, b)).count();
     }
-    println!(
-        "{close} pairs in reach. Checked against all pairs: {}",
-        close == everyone
-    );
+    assert_eq!(close, everyone);
+    println!("{close} pairs in reach, the same as when all pairs are measured");
     println!("measured {measured} pairs of {}", 2000 * 1999 / 2);
 }
 ```
