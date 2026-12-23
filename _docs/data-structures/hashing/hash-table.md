@@ -1556,6 +1556,19 @@ With 10,000 customers and a million orders, scanning the customers for each orde
 | "Is it in there?" for far too many keys | [Bloom filter](/data-structures/hashing/bloom-filter/) | About 10 bits per key, and it is sometimes wrong. |
 | Throw out what has not been used | [LRU cache](/data-structures/hashing/lru-cache/) | A hash table and a list together. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "every name only once" | *Have I seen this one before?* |
+| "how often does each one occur?" | One counter for each key. |
+| "all orders of the same customer" | Collect by key. |
+| "for each one, find the one that fits" | You can work out what the partner must look like. So look it up. |
+
+**Change one sentence.** "Is 17 in the list?" A hash table. "Which number in the list is *closest* to 17?" A hash table knows only *equal* and *not equal*. For "closest", you need order: a sorted array, or a [balanced tree](/data-structures/trees/red-black-tree/).
+
+**The question that decides.** Can I say *exactly* what I am looking for, letter by letter? Then a hash table finds it with one look.
+
 ## Check yourself
 
 <details class="check">

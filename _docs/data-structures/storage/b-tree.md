@@ -1967,6 +1967,18 @@ SQLite agrees: with the index on (city, age), it reports `SEARCH` for a query on
 | Data that never changes | A sorted file with one level of signposts | No free space, no splitting. |
 | Places on a map | [k-d tree](/data-structures/trees/k-d-tree/) or its relatives | A B-tree has only one order. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "50 million rows", and "from … to …" | An index on a disk. |
+| "sorted by date, page 3" | Begin somewhere, and read on in order. |
+| "it does not fit into memory", and mostly reading | Few reads, with a lot in each of them. |
+
+**Change one sentence.** "The shop has 40,000 articles, and every click reads some of them." A B-tree. "Store every click of every visitor." That is mostly writing, and a case for an [LSM tree](/data-structures/storage/lsm-tree/).
+
+**The question that decides.** How many times does it have to go to the disk for one answer? In memory, you count steps. Here, you count reads.
+
 ## Check yourself
 
 <details class="check">

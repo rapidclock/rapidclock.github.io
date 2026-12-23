@@ -1266,6 +1266,18 @@ For rows that do not exist, 20,000 slow reads have become 151. A false alarm cos
 | *How many different* items were there? | HyperLogLog | 12 KB for any number of items, within about one percent. |
 | *How often* was this item seen? | Count-min sketch | The same idea with counters in place of bits. It may count too high, but never too low. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "is it in there?", and "not enough memory for all of them" | Give up a little certainty for a lot of room. |
+| "asking takes long, and the answer is nearly always no" | Something small in front catches most of the questions. |
+| "now and then, a mistake does no harm" | That is the permission you need. |
+
+**Change one sentence.** "Never show a customer the same advertisement twice." If the filter is wrong, somebody misses an advertisement, and nobody minds. "Never send a customer the same *bill* twice." If the filter is wrong, a bill is never sent at all. Here you need an exact set.
+
+**The question that decides.** What happens when it says "yes" by mistake? If you do not know, do not use one.
+
 ## Check yourself
 
 <details class="check">

@@ -1474,6 +1474,18 @@ The desk is 52 metres from the hub, and the door 70. They meet in the hall, at 4
 | A very large number of questions, a fixed tree | Walk round the tree, and ask for the smallest depth in a range, with a [segment tree](/data-structures/trees/segment-tree/) or a table | Down to `O(1)` per question. |
 | Paths as text | Compare from the left | The way up is in the name. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the closest one that both have in common" | A boss, an ancestor, a folder, a category. |
+| "how far apart are they?", in a tree | Up to the meeting point, and down again. |
+| "who is responsible for both?" | The same question, in a company. |
+
+**Change one sentence.** "Who is the closest common boss of these two?", asked once. Write down everybody above the first one, and walk up from the second. "The same question, a million times." Now the jumps pay off. "Some people have two bosses." Then it is no tree, and none of this works.
+
+**The question that decides.** Is there exactly *one* way up from every node?
+
 ## Check yourself
 
 <details class="check">

@@ -1205,6 +1205,19 @@ There is one trap: `spot` must not be inside the block you are moving. Pasting a
 | Order is by some value, not by arrival or use | [Balanced tree](/data-structures/trees/red-black-tree/) or a [skip list](/data-structures/lists/skip-lists/) | They keep the order for you. |
 | Order matters and removals are rare | Array with a "deleted" mark | Skip the marked ones, and rebuild when half are marked. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "whoever is used moves to the front" | Somebody jumps out of the middle, all the time. |
+| "can leave at any moment", and has a ticket | The ticket can be the node itself. |
+| "the one that has been quiet for the longest" | An order by last use, and not by arrival. |
+| "cut this part out and put it in there" | Four arrows, however long the part is. |
+
+**Change one sentence.** "Close the connection that was *opened* first." Nobody ever leaves the middle, so a [queue](/data-structures/lists/linked-list/circular-ring-buffer/) is enough. "Close the connection that has been *quiet* for the longest." Every message moves one from the middle to the end, and that is this list.
+
+**The question that decides.** When something leaves, am I holding it already? If not, you need a [hash table](/data-structures/hashing/hash-table/) next to the list that tells you where it is.
+
 ## Check yourself
 
 <details class="check">

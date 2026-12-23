@@ -1167,6 +1167,20 @@ This is how backup programs such as `restic` and `borg` store a hundred versions
 | Whole files compared | An ordinary hash, such as SHA-256 | Nothing has to be carried on. |
 | Similar, but not equal | [Edit distance](/algorithms/string-based/distance-metrics/) | Counts the differences. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "something occurs twice", and nobody says what | You only know how long it is. |
+| "10,000 codes with 12 letters each" | One number for each window, and one look in a hash table. |
+| "only a small part of the file has changed" | Cut where the content says so, and compare the pieces. |
+
+**Change one sentence.** "Does *this* sentence occur in the book?" Your library. "Is there *any* passage of 50 letters that occurs in both books?" Nobody can tell you what to look for, and that is Rabin-Karp.
+
+**The question that decides.** Do I know *what* I am looking for, or only *how long* it is?
+
+**You have met this before.** "Is it a turned copy?" was an exercise on [KMP](/algorithms/string-based/kmp/) as well. For a single word, both are right, and your library is shorter than either of them.
+
 ## Check yourself
 
 <details class="check">

@@ -1172,6 +1172,18 @@ This is how to draw at random with weights that change: servers with different c
 | Keys unknown in advance | [Balanced tree](/data-structures/trees/avl-tree/) with sizes | It grows with the keys. |
 | A few hundred values | A plain loop | Simple, and fast enough. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "so far", "up to today", and numbers are corrected | Totals from the beginning, with changes. |
+| "how many have fewer points than I do?" | Count by value, and not by name. |
+| "for each one, how many of the later ones are smaller?" | Go through them backwards, and count as you go. |
+
+**Change one sentence.** "What was the balance on day 200?" If no day is ever corrected, [prefix sums](/algorithms/lists/prefix-sums/) are enough. "Day 17 was wrong, please correct it." Now every total after it changes, and that is a Fenwick tree.
+
+**The question that decides.** Do I get the middle by *subtracting*? The total from 5 to 9 is the total up to 9, minus the total up to 4. With "largest", this does not work.
+
 ## Check yourself
 
 <details class="check">

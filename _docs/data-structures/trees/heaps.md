@@ -1841,6 +1841,21 @@ A quick test: write down what your loop does. If it is "add one" and "take the b
 | The `k`-th smallest, once, with everything in memory | Quickselect | `O(n)` on average, with no structure to build. |
 | First come, first served | [Ring buffer](/data-structures/lists/linked-list/circular-ring-buffer/) | If arrival order is the priority, a queue already has it. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "always the cheapest one that is waiting" | Take the best, add new ones, take the best again. |
+| "the ten best of a million" | Keep ten, and throw out the worst of them. |
+| "several sorted lists become one" | The best of all the first ones, again and again. |
+| "the middle value so far" | Two heaps, one for each half. |
+
+**Change one sentence.** "Print the five cheapest offers." They are all there, and you ask once. Sort them, or use [quickselect](/algorithms/searching/quicksort/). "Take the cheapest offer, *again and again*, while new ones come in." That is a heap.
+
+**The question that decides.** Do I only ever look at *one end*? As soon as you ask for anything else, a heap knows nothing.
+
+**You have met this before.** The middle of a stream returns in the exercises of [Fenwick Tree](/data-structures/trees/fenwick-tree/). Ask yourself there which of the two ways also works when values are *taken out* again.
+
 ## Check yourself
 
 <details class="check">

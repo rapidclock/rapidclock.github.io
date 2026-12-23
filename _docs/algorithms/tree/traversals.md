@@ -1390,6 +1390,19 @@ func main() {
 | The nearest one that fulfils a condition | Level by level, and stop at the first one | The others would go deep first. |
 | Relations with circles | [Graph traversal](/algorithms/graph/traversals-bfs-dfs/) | It remembers who has been visited. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "how large is the folder, with everything in it?" | The children first, then the node. |
+| "print it, with everything inside moved to the right" | The node first, then the children. |
+| "in order", from a search tree | Left, node, right. |
+| "floor by floor", "all on the third level" | A queue, and not a stack. |
+
+**Change one sentence.** "*Delete* the folder with everything in it." The children first, because a folder must be empty before it can go. "*Copy* the folder with everything in it." The node first, because the children need a place to go to.
+
+**The question that decides.** Does the node need something from its children, or do the children need something from the node?
+
 ## Check yourself
 
 <details class="check">

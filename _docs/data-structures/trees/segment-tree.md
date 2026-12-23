@@ -1340,6 +1340,18 @@ Books call this *lazy propagation*, usually in a form that hands the notes down 
 | A window that only moves forward | [Sliding window](/algorithms/lists/sliding-window/) | `O(1)` per step. |
 | Positions come and go | [Balanced tree](/data-structures/trees/avl-tree/) with extra facts in the nodes | It can grow in the middle. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the highest one between a and b", and values change | A question about a stretch, mixed with changes. |
+| "raise all from a to b" | One change for a whole stretch. |
+| "from here on, the first one that is at least 5" | Whole blocks can be skipped. |
+
+**Change one sentence.** "The *total* from a to b, and values change." The smaller [Fenwick tree](/data-structures/trees/fenwick-tree/) can do that. "The *largest* from a to b, and values change." You cannot subtract a largest value, so you need this one.
+
+**The question that decides.** If I know the answer for two neighbouring stretches, do I know it for both together? For the largest value, yes. For the value that occurs most often, no.
+
 ## Check yourself
 
 <details class="check">

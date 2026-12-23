@@ -1517,6 +1517,18 @@ With scans going on, plain LRU loses 12 points and the version with two parts lo
 | The very best hit rate | A library with a modern rule: Caffeine in Java, Ristretto in Go | They combine recency with counts of how often. |
 | Values only go stale, with no limit on room | A map with expiry times | No order needed. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "we ask for the same things again and again" | Keep the answers. |
+| "only 500 of them fit" | Somebody has to go. |
+| "what nobody has needed for the longest time" | That is the rule itself. |
+
+**Change one sentence.** "When it is full, throw out the one that was *loaded* first." That is a [queue](/data-structures/lists/linked-list/circular-ring-buffer/). "Throw out the one whose last *use* is the longest ago." That is this cache. "No answer may be older than five minutes." That has nothing to do with room. It needs a hash table with a time for each entry.
+
+**The question that decides.** Is something that I have just used more likely to come back than something else? If not, this rule is no better than throwing out by chance.
+
 ## Check yourself
 
 <details class="check">

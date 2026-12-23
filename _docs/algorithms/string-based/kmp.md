@@ -1098,6 +1098,18 @@ The last line shows the same with pieces of a genome. Machines that read genes d
 | Many words of the same length | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One hash per position. |
 | Many searches in the same text | A search index | Prepares the text and not the word. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "it arrives piece by piece", "you cannot go back" | All that you may keep is how far you have got. |
+| "after how many days does it start again?" | The rhythm, from the longest border. |
+| "the end of one piece is the beginning of the next" | A border across two words. |
+
+**Change one sentence.** "Where does this word stand in the document?" Your library. "The word goes by in a stream, and what has gone by is gone." That is KMP.
+
+**The question that decides.** Is it about a *beginning* that stands at an *end* as well? That is a border.
+
 ## Check yourself
 
 <details class="check">

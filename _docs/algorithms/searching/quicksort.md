@@ -1203,6 +1203,20 @@ You will need this small pattern more often than quicksort itself: move finished
 | Whole numbers, millions of them | [Radix sort](/algorithms/searching/radix-sort/) | Does not compare at all. |
 | Approximate percentiles over days | A sketch, such as *t-digest* | A few kilobytes in place of all values. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the middle value", "the hundredth largest", once | Quickselect. All the others may stay in disorder. |
+| "first all of these, then all of those" | You need groups, and no order. |
+| "without a second list" | It swaps in place. |
+
+**Change one sentence.** "What is the middle of these million values?" Quickselect. "What is the middle, *after each new value*?" Starting again each time is far too slow. That is a case for two [heaps](/data-structures/trees/heaps/).
+
+**The question that decides.** Do I really need *everything* in order? Very often, you only need one place or two groups.
+
+**You have met this before.** On [Dynamic Array](/data-structures/foundations/dynamic-array/), you have removed many items in one pass, with one place to read and one to write. That also divides a list into two groups. But one of the two ways keeps the order inside a group, and the other one does not. Which one?
+
 ## Check yourself
 
 <details class="check">

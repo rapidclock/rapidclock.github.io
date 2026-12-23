@@ -1084,6 +1084,19 @@ It also works if the window [breathes](/algorithms/lists/sliding-window/#step-3-
 | Many different stretches | [Segment tree](/data-structures/trees/segment-tree/) | Answers each one in `O(log n)`. |
 | Largest in a window, with deletions anywhere | [Heap](/data-structures/trees/heaps/) with lazy deletion | More flexible. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the next one that is larger", for each item | Somebody waits, until the answer comes by. |
+| "how long until it gets warmer?", for each day | The same, with days. |
+| "how far does it reach before something lower comes?" | The next smaller one, on both sides. |
+| "the highest of the last 30, at any time" | A window from which weak ones are thrown out early. |
+
+**Change one sentence.** "For each day, *when* is the next warmer one?" This stack. "For each day, *how many* later ones are warmer?" The stack throws out exactly those that you would have to count. Take a [Fenwick tree](/data-structures/trees/fenwick-tree/), or count while [merging](/algorithms/searching/merge-sort/).
+
+**The question that decides.** Can a new item make some older ones worthless for ever? Those are the ones you may throw out.
+
 ## Check yourself
 
 <details class="check">

@@ -1599,6 +1599,18 @@ So there are three ways, and this is the order in which to try them:
 | Places in an ordinary database | Geohash, S2 or H3 | Turns a place into a single sortable key for a [B-tree](/data-structures/storage/b-tree/). |
 | One coordinate | Sorted list or [search tree](/data-structures/trees/binary-search-tree/) | There, an order is enough. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the nearest", "within 2 km", "in this part of the map" | Two or more numbers for each thing. |
+| "the most similar colour", "a customer like this one" | A few numbers are a place, too. |
+| "thousands of questions, and the places stay" | It pays to prepare. |
+
+**Change one sentence.** "Where is the nearest free taxi?", asked a few times per second. They move all the time, so measure all of them. "Where is the nearest post office?", asked a thousand times per second. Post offices do not move, and that is a k-d tree.
+
+**The question that decides.** Are there at least two numbers, and does neither of them help alone? With one number, sorting is enough.
+
 ## Check yourself
 
 <details class="check">

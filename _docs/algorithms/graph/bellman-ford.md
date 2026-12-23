@@ -1262,6 +1262,19 @@ Note the small `1e-9`. With decimal numbers, tiny errors of rounding would other
 | All pairs, up to a few hundred places | Floyd-Warshall | Five lines. |
 | All pairs, large and sparse | Johnson | One Bellman-Ford, then Dijkstra from each place. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "a refund", "the battery is charged on the way" | Costs below zero. |
+| "with at most three stops" | One round for each step. |
+| "exchange it, exchange it again, and have more than before" | A circle with a gain. |
+| "at the latest 5 minutes after", "at least 10 before" | Every rule is an edge. |
+
+**Change one sentence.** "Every road costs between 0 and 5 euros." [Dijkstra](/algorithms/graph/dijkstra/). "One road pays you 2 euros." This page. "You may use that road as often as you like." Look for a circle first. If there is one that gains, there is no cheapest way at all.
+
+**The question that decides.** Is there a step that makes the total *smaller*? And if yes: could I go round in a circle and gain each time?
+
 ## Check yourself
 
 <details class="check">

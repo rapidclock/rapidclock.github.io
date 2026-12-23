@@ -964,6 +964,19 @@ If both walls are equally high, you may move either one. Can you say why?
 | A stretch of neighbours | [Sliding window](/algorithms/lists/sliding-window/) | The fingers mark a stretch, and not a pair. |
 | Several sorted lists | [Heap](/data-structures/trees/heaps/) | Finds the smallest front among many. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted", and "two of them together make 100" | One finger at each end. |
+| "what is in both lists?", and both are sorted | One finger in each list. |
+| "without a second list" | One finger reads, and one writes. |
+| "the same from both sides" | From the outside to the middle. |
+
+**Change one sentence.** "Find two numbers in a *sorted* list that add up to 100." Two fingers. "Find them in a list that is *not* sorted, and print their places." Sorting would mix up the places, so take a [hash table](/data-structures/hashing/hash-table/).
+
+**The question that decides.** After each look, can I cross out one value for good, and say why? If you cannot say why, the two fingers may walk past the answer.
+
 ## Check yourself
 
 <details class="check">

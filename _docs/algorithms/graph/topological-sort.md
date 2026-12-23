@@ -1329,6 +1329,18 @@ If somebody changes `A1`, a real spreadsheet does not calculate everything again
 | Circles are allowed | [Strongly connected components](/algorithms/graph/strongly-connected-components/) | Finds the groups, already in order. |
 | Undirected connections | [Union-find](/data-structures/misc/union-find/) or BFS | Without arrows, there is no "before". |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "only after", "needs", "requires" | An arrow from the one to the other. |
+| "what can be done at the same time?" | Everybody for whom nothing is missing. |
+| "they are waiting for each other" | A circle, and no order at all. |
+
+**Change one sentence.** "Every task has a *date*." Then [sort](/algorithms/searching/merge-sort/) by date. "Every task has a *list of others* that must be finished first." There is no number to sort by, and that is a topological order.
+
+**The question that decides.** Is there a number for each thing? If you only know about *pairs* who comes first, this is it.
+
 ## Check yourself
 
 <details class="check">

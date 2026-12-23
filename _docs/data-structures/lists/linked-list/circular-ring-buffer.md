@@ -1131,6 +1131,21 @@ The Go version never needs more than 3 slots, so it uses a fixed ring. **When th
 | Items cancelled while waiting | [Doubly linked list](/data-structures/lists/linked-list/doubly/) and a hash map | Leave from the middle in `O(1)`. |
 | The queue must survive a crash, or cross machines | A log on disk, or a message broker | Memory is lost when the power goes. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "first come, first served" | The oldest one goes next. |
+| "the last 50 readings" | When a new one comes, the oldest one goes. |
+| "one part is quicker than the other" | The work has to wait somewhere in between. |
+| "at most five within a minute" | Only the recent ones count. The old ones leave at the other end. |
+
+**Change one sentence.** "Print the orders as they arrive." A queue. "Print them as they arrive, but express orders first." Now it depends on something other than time, and that is a [heap](/data-structures/trees/heaps/).
+
+**The question that decides.** Who leaves next? If it is always the one who has been inside for the longest, it is a queue.
+
+**You have met this before.** The limit on requests returns on [Sliding Window](/algorithms/lists/sliding-window/). It is the same program, seen from another side: the queue *is* the window.
+
 ## Check yourself
 
 <details class="check">

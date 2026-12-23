@@ -1606,6 +1606,20 @@ This only works in one direction. Many arrows can point *at* a node, but each no
 | Remove an item from the middle, given only the item | [Doubly linked list](/data-structures/lists/linked-list/doubly/) | Each node knows the one before it. |
 | Keep items sorted and find them fast | [Skip list](/data-structures/lists/skip-lists/) or a [balanced tree](/data-structures/trees/red-black-tree/) | `O(log n)` where a sorted list needs a walk. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "each one only knows the next one" | A treasure hunt, or a row of redirects. The chain is there already, and you follow it. |
+| "several versions with the same past" | Several lists that share their ending. |
+| "without a second list", and you are given nodes | You may only turn arrows round. |
+
+**Change one sentence.** "Each runner knows who runs after them." That is this list. "Runners give up in the middle of the race, and the two around them must find each other." Now each one has to know the one *before* as well: a [doubly linked list](/data-structures/lists/linked-list/doubly/).
+
+**The question that decides.** Do I always *hold* the node next to the change already? If you have to look for it first, the search costs far more than the arrow saves, and an array is better.
+
+**You have met this before.** Merging two sorted lists comes back on [Merge Sort](/algorithms/searching/merge-sort/). There it uses places in an array, and here it uses arrows. The step in the middle is the same.
+
 ## Check yourself
 
 <details class="check">

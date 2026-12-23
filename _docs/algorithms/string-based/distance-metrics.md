@@ -1213,6 +1213,18 @@ Git uses a cleverer order (by Eugene Myers, 1986), which only looks at cells nea
 | The same meaning | Embeddings | Compares meaning and not letters. |
 | Is this long passage in both? | [Rabin-Karp](/algorithms/string-based/rabin-karp/) | One pass per length. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "with typing errors", "did you mean …?" | How many small changes lie in between? |
+| "what has changed between the two versions?" | The way through the table is the list of changes. |
+| "what do both have in common, in the same order?" | The same table, counted the other way round. |
+
+**Change one sentence.** "In how many digits do these two card numbers differ?" Same length, place by place: count. "One of them may have a digit *missing*." Then everything behind it is shifted, and that is the edit distance.
+
+**The question that decides.** If one letter is missing at the front, should the rest still count as equal? If yes, you need the table.
+
 ## Check yourself
 
 <details class="check">

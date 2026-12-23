@@ -1153,6 +1153,19 @@ That is not only a toy. Give the walls a *price* in place of a random order, alw
 | Connections disappear, and all is known in advance | Go through it backwards, with union-find | Disappearing becomes appearing. |
 | Groups never change | A number for each thing | One lookup. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "belong together", "are the same person" | Groups that grow together. |
+| "connect A with B", one after the other | Connections only get more. |
+| "from when on is everybody connected?" | Count the groups until one is left. |
+| "is this one superfluous?" | Both ends are in the same group already. |
+
+**Change one sentence.** "Can I get from A to B?", while streets are being *built*. Union-find. "*How* do I get from A to B?" It does not know. That is a [search](/algorithms/graph/traversals-bfs-dfs/). "Can I get from A to B?", while streets are being *closed*. It cannot do that either, unless you know all closings in advance and go through them backwards.
+
+**The question that decides.** Once two are together, do they stay together for ever?
+
 ## Check yourself
 
 <details class="check">

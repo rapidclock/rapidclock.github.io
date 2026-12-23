@@ -1051,6 +1051,18 @@ With one prize, the chances are 5, 3, 1 and 1 in 10, exactly like the tickets. A
 | How many different ones are there? | [HyperLogLog](/data-structures/hashing/bloom-filter/) | Counts, and does not choose. |
 | Parts of a list in order | Every `k`-th item | If nothing repeats at this distance. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "nobody knows how many there will be", and "a fair choice" | Choose while they come. |
+| "a thousand random lines of the log" | One pass, and no second one. |
+| "it does not fit into memory", and you need a sample | You keep only the sample. |
+
+**Change one sentence.** "Draw three winners from this list of 500 names." You know the number, so draw three different places. "Draw three lines from a file that you can read only once." You do not know the number until it is too late, and that is a reservoir.
+
+**The question that decides.** Do I know how many there are *before* I have to choose? Then you do not need it.
+
 ## Check yourself
 
 <details class="check">

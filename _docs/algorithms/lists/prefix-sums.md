@@ -868,6 +868,18 @@ In image processing, this is called an *integral image*. Blurring a photo means:
 | All stretches of one fixed width | [Sliding window](/algorithms/lists/sliding-window/) | No extra memory. |
 | The stretch with the largest sum | One pass, with "go on or begin anew" | See [Decisions Along a Line](/algorithms/dynamic-programming/along-a-line/). |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "from day a to day b", asked again and again | Prepare once, and subtract each time. |
+| "3 euros more for all seats from 20 to 45", many times, then one look | The other way round: a difference array. |
+| "as many of these as of those" | Count +1 and −1, and look for the same total twice. |
+
+**Change one sentence.** "Which seven days in a row had the most rain?" The width is fixed and you ask once, so a [window](/algorithms/lists/sliding-window/) will do. "How much rain fell from day a to day b?", for a thousand pairs of days. That is prefix sums. "And yesterday's value was wrong." Now it is a [Fenwick tree](/data-structures/trees/fenwick-tree/).
+
+**The question that decides.** Do the *questions* change, while the *data* stays?
+
 ## Check yourself
 
 <details class="check">

@@ -1506,6 +1506,18 @@ The last line is the bad case: 500 words `a`, `aa`, `aaa` and so on, in a thousa
 | Many different searches in the same text | An index of the text | The text is prepared, and not the words. |
 | Which words begin like this? | [Trie](/data-structures/trees/trie/) | No text, no ways back. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "any of these 5,000 names", in running text | Many words, and one pass. |
+| "while it is being written" | A stream that you cannot read twice. |
+| "how often does each of them occur?" | Count at the ends, and hand the counts on. |
+
+**Change one sentence.** "Is one of these words in the text, as a *whole word*?" Split the text at the spaces, and use a [hash set](/data-structures/hashing/hash-table/). "Also *inside* other words, and with spaces in between." That is Aho-Corasick.
+
+**The question that decides.** Would I otherwise read the same text once *for each word*? With five words, do exactly that. With five thousand, do not.
+
 ## Check yourself
 
 <details class="check">

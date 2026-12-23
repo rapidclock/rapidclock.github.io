@@ -997,6 +997,18 @@ You can use the same trick with any stable sort, and without counting anything: 
 | Ranks while values change | [Fenwick tree](/data-structures/trees/fenwick-tree/) | Counting anew each time is wasteful. |
 | Many words with common beginnings | [Trie](/data-structures/trees/trie/) | Reads every beginning only once. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "by age", "by grade", "points from 0 to 100" | Few different values, however many items. |
+| "how many have each value?" | Count, and do not compare. |
+| "a hundred million numbers with nine digits" | Each digit is one pass. |
+
+**Change one sentence.** "Sort a million people by *age*." There are about 120 boxes, so count. "Sort them by *income*, to the cent." There would be millions of boxes for a million people, most of them empty. Call `sort`.
+
+**The question that decides.** Could I prepare a box for *every possible* value? Then nobody has to be compared.
+
 ## Check yourself
 
 <details class="check">

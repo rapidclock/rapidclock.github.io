@@ -1118,6 +1118,18 @@ Dan and Eve cover all five. With 5 people there are 32 teams, and with 20 there 
 | Members are not numbers, and a rare mistake is fine | [Bloom filter](/data-structures/hashing/bloom-filter/) | Hashes the member to a few bits. |
 | You need the nearest member, or a range | [Balanced tree](/data-structures/trees/red-black-tree/) | Though for small ranges a bitset can do it, a word at a time. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "free or taken, for each of a million seats" | One yes or no for each small number. |
+| "all who have A and B, but not C" | Whole sets are combined, 64 members at once. |
+| "every selection of 15 things" | Each selection is a number, from 0 to 32,767. |
+
+**Change one sentence.** "Which seats are taken?" A bitset. "*Who* sits on each seat?" Now it is more than yes or no, and you need an array of names.
+
+**The question that decides.** Is it only yes or no, and do the things have numbers without large gaps?
+
 ## Check yourself
 
 <details class="check">

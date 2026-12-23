@@ -1621,6 +1621,18 @@ Plain search trees are rare in practice, because of Step 7. Their descendants ar
 | Data that never changes | Sorted array and [binary search](/algorithms/searching/binary-search/) | Smaller, and faster to search. |
 | Only ever the smallest | [Heap](/data-structures/trees/heaps/) | Less order to maintain, and no pointers. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the next larger one", "the last one before" | Neighbours in an order. |
+| "everything between two dates" | A piece of the order. |
+| One of these, and "new ones keep coming" | You cannot simply sort once. |
+
+**Change one sentence.** "Print all names in order, at the end of the day." Collect them and sort. "Show all names in order, *at any moment* of the day." Now the order has to be there all the time, and that is a search tree.
+
+**The question that decides.** If I stand at any value, do I know whether to go left or right? If "smaller" and "larger" say nothing about where to look, the tree does not help.
+
 ## Check yourself
 
 <details class="check">

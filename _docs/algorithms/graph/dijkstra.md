@@ -1325,6 +1325,18 @@ At time 0, the way over the market is better. Six minutes later, the bus to the 
 | From each to each, few places | Floyd-Warshall, on the page about [Bellman-Ford](/algorithms/graph/bellman-ford/) | Three loops. |
 | Everybody connected, as cheaply as possible | [Minimum spanning tree](/algorithms/graph/minimum-spanning-tree/) | A different question. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the cheapest way", "the quickest way" | The steps cost different amounts. |
+| "how early can I be there?" | Times add up like lengths. |
+| "the way whose worst part is as good as possible" | Take the larger one, instead of the sum. |
+
+**Change one sentence.** "The shortest way from A to every village." Dijkstra. "The shortest *cable* that connects all villages." Nobody travels here, and that is a [spanning tree](/algorithms/graph/minimum-spanning-tree/). "On one of the roads, you *get* money." Then going on can make a way better, and that is [Bellman-Ford](/algorithms/graph/bellman-ford/).
+
+**The question that decides.** Can a way ever become better by going on? If never, the nearest one is final, and Dijkstra is right.
+
 ## Check yourself
 
 <details class="check">

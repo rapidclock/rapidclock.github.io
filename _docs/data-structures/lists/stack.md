@@ -1105,6 +1105,18 @@ The loop visits the folders in a different order, which does not matter for a su
 | Depth is small and known | Plain recursion | The language keeps the stack for you. |
 | The next larger item to the right of each one | [Monotonic Stack](/algorithms/lists/monotonic-stack/) | A stack with one extra rule. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "the most recent one that is still open" | Brackets, folders, function calls. |
+| "inside it, there can be the same thing again" | Something begins before the last one has ended. |
+| "take back the last step", "go back" | The newest one goes first. |
+
+**Change one sentence.** "Does every `(` have a `)`?" With one kind of bracket, a *counter* is enough. "Are `(` and `[` closed in the right order?" Now you must know *which* one is open, and that needs a stack.
+
+**The question that decides.** What began last, does it end first? If yes, it is a stack. If what began *first* ends first, it is a [queue](/data-structures/lists/linked-list/circular-ring-buffer/).
+
 ## Check yourself
 
 <details class="check">

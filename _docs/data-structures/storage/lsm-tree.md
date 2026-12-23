@@ -2012,6 +2012,18 @@ Databases for measurements and logs all work this way. The lesson goes beyond LS
 | Only appending, and reading from the start | A plain log file | There is nothing to search for. |
 | Written once, read often | One sorted file with an index | It is an LSM tree with one run. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "every second, from every device" | A stream of writes that never ends. |
+| "we write all the time, and look at it now and then" | Writing must be cheap, and reading may cost more. |
+| "after 30 days, it can go" | Whole files can be thrown away. |
+
+**Change one sentence.** "Keep the *current* temperature of 10,000 rooms." That is one value for each room, and a [hash table](/data-structures/hashing/hash-table/) in memory will do. "Keep *every* temperature of 10,000 rooms, for a year." Now it is a stream, and that is an LSM tree.
+
+**The question that decides.** Are there many more writes than reads? With about the same number of both, a [B-tree](/data-structures/storage/b-tree/) is the quieter choice.
+
 ## Check yourself
 
 <details class="check">

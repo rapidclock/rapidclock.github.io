@@ -1195,6 +1195,18 @@ If you want to know *which* ones are running, this is not enough. That is what a
 | As many as possible without overlaps | [Greedy](/algorithms/greedy/from-zero/), sorted by end | A different order. |
 | The most *valuable* selection | [Dynamic programming](/algorithms/dynamic-programming/along-a-line/) | Greedy fails with values. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "from … to …", for each thing | Two numbers that belong together. |
+| "at the same time", "how many do we need at the peak?" | Count +1 at each start, and −1 at each end. |
+| "is there a gap?", "does it overlap?" | Sort by start, and look at the neighbour. |
+
+**Change one sentence.** "How many rooms do all these courses need?" That is the busiest moment. "There is only one room. How many courses fit?" That is a [greedy rule](/algorithms/greedy/intervals-and-reach/), sorted by the *end*. "Which ones bring the most money?" That is [dynamic programming](/algorithms/dynamic-programming/along-a-line/).
+
+**The question that decides.** Does anything change *between* two of these moments? No. So only the starts and the ends count, and there are only twice as many as things.
+
 ## Check yourself
 
 <details class="check">

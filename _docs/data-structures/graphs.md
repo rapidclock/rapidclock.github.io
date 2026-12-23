@@ -1829,6 +1829,18 @@ The same program counts islands on a map, fills an area with colour in a paint p
 | Connections stored permanently | A table with two columns in a database, with an [index](/data-structures/storage/b-tree/) on each | It is an edge list that can be searched. |
 | Groups of more than two | A graph with two kinds of nodes: people and groups | An edge always joins exactly two. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "knows", "leads to", "borders on", "needs" | A verb between two things is an edge. |
+| "from … to …", in each row of a table | Every row is an edge. |
+| "can be turned into" | The nodes are situations, and the edges are moves. |
+
+**Change one sentence.** "Every folder lies in one other folder." A [tree](/data-structures/trees/binary-tree/). "Every page can link to every other page." A graph, and from now on you have to remember where you have been.
+
+**The question that decides.** Can I finish this sentence? "A node is a …, and there is an edge if …" As soon as you can, every method for graphs is open to you.
+
 ## Check yourself
 
 <details class="check">

@@ -2291,6 +2291,18 @@ This is written with the library, as you would do it. In Python and Go, a sorted
 | Order does not matter | [Hash table](/data-structures/hashing/hash-table/) | `O(1)`. |
 | Few changes | Sorted array and [binary search](/algorithms/searching/binary-search/) | Small, simple and fast. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted at any time" | An order that lives with the changes. |
+| "from here on", "up to there" | Begin in the middle, and go on in order. |
+| "it must never take long, not even once" | A firm limit for each single step. |
+
+**Change one sentence.** "Which timer fires next?" You only ever need the first one, so a [heap](/data-structures/trees/heaps/) is enough. "Which timers fire between 5 and 6 o'clock?" That is a piece of the order, and needs a tree.
+
+**The question that decides.** Do I have to *write* one? Hardly ever. You will recognise it in the documentation of your library, where it is called an ordered map or a sorted set.
+
 ## Check yourself
 
 <details class="check">

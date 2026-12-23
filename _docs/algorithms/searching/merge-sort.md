@@ -1318,6 +1318,21 @@ In everyday work, call `sort`. You need merging itself more often than you would
 | The smallest `k` | [Heap](/data-structures/trees/heaps/), or [quickselect](/algorithms/searching/quicksort/) | Sorts only what you need. |
 | Always sorted, with many changes | [Balanced tree](/data-structures/trees/red-black-tree/) | Sorting again each time is wasteful. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "by country, and within a country by name" | Equal ones must keep their order. |
+| "two sorted lists", "a sorted file for each day" | Do not sort again. Merge. |
+| "how many pairs are in the wrong order?" | Merging counts them in passing. |
+| "40 GB of data, and 8 GB of memory" | Sort pieces, and merge the pieces. |
+
+**Change one sentence.** "Sort these million entries." Call `sort`. "A million entries are sorted already, and every hour a thousand new ones come." Sorting everything again would forget what you know. Sort the thousand, and merge.
+
+**The question that decides.** Is a part of it sorted already? Then merging is one pass.
+
+**You have met this before.** On [Singly Linked List](/data-structures/lists/linked-list/singly/), you have merged two lists with arrows. And with more than two sources, a [heap](/data-structures/trees/heaps/) finds the smallest first one.
+
 ## Check yourself
 
 <details class="check">

@@ -1259,6 +1259,18 @@ Two wells and three pipes. This trick with the additional place helps with many 
 | All roads have the same length | Any spanning tree, e.g. from breadth-first search | They all have the same total. |
 | One tour that visits everybody | The travelling salesman | Much harder. The tree gives a first approximation. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "connect all of them, as cheaply as possible" | Only the total counts. |
+| "divide them into three groups, far apart from each other" | Build the tree, and stop early. |
+| "the largest single step should be small" | The way in the tree does that for each pair. |
+
+**Change one sentence.** "The cables *together* should be as short as possible." This tree. "*Each* house should have a short way to the centre." That is [Dijkstra](/algorithms/graph/dijkstra/), and it needs more cable.
+
+**The question that decides.** Who pays, the one who *builds* or the one who *travels*? If it is the builder, it is this tree.
+
 ## Check yourself
 
 <details class="check">

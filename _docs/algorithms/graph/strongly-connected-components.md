@@ -1556,6 +1556,18 @@ This is called **2-SAT**. With *two* wishes for each guest, it is easy, as you s
 | Few places, and *who reaches whom?* | A [bitset](/data-structures/hashing/bitset/) for each place | Tells you everything, not only the groups. |
 | Which *road* must not be closed? | Bridges, with the same numbers as in Tarjan's method | A related question, without directions. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "from each to each other", with one-way streets | There *and* back. |
+| "they depend on each other" | Everybody in a circle becomes one node. |
+| "either this or that", many times | A graph of conclusions. |
+
+**Change one sentence.** "Who can visit whom?", with ordinary streets. There and back are the same, so a [simple search](/algorithms/graph/traversals-bfs-dfs/) finds the groups. "The same, with *one-way* streets." Getting there says nothing about getting back, and that is this page.
+
+**The question that decides.** If I get from A to B, do I certainly get back? If yes, you do not need it.
+
 ## Check yourself
 
 <details class="check">

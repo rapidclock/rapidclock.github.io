@@ -1649,6 +1649,18 @@ func main() {
 | Memory is the limit | Radix tree | Fewer than `2n` nodes for `n` words. |
 | Words that contain or end with something | Inverted index, or a trie of reversed words for endings | A trie only sees beginnings. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "while you are typing" | After each letter, everything that begins like this. |
+| "all numbers with the area code 030" | The beginning decides. |
+| "the longest entry that fits" | Walk as far as you can, and remember the last end. |
+
+**Change one sentence.** "Is `carpet` in the dictionary?" A [hash table](/data-structures/hashing/hash-table/). "Is there a word that *begins* with `carp`?" A trie. "Is there a word that *contains* `arpe`?" Neither of them. For a few thousand words, go through all of them. For more, you need an index of all the pieces.
+
+**The question that decides.** Do I ask about *beginnings*? For everything else, a trie is only a large hash table.
+
 ## Check yourself
 
 <details class="check">

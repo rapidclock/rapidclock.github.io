@@ -1419,6 +1419,19 @@ The layout tells you something about speed. Neighbours in a row are neighbours i
 | Remove from the middle, holding a reference to the item | [Doubly linked list](/data-structures/lists/linked-list/doubly/) | Constant time, whatever the length. |
 | A fixed number of items, known in advance | A plain array | `[T; N]` in Rust and `[N]T` in Go need no block of their own. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "in the order in which they came" | The order is the order of adding. A list keeps it without any work. |
+| "the 17th one", "every third one" | You know the *place*. You do not have to look for anything. |
+| "read it once, then go through it" | Built once, walked through many times. |
+| "a picture", "a board", "rows and columns" | A grid is an array, too. |
+
+**Change one sentence.** "Show all messages in the order in which they came." That is an array. "The newest one *first*." That is still an array, and you read it backwards. "Only the last hundred, and forget the others." Now it is a [ring buffer](/data-structures/lists/linked-list/circular-ring-buffer/).
+
+**The question that decides.** Can I say *which place* I want? If you can only say *what* you want, look at the [hash table](/data-structures/hashing/hash-table/).
+
 ## Check yourself
 
 <details class="check">

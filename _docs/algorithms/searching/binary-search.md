@@ -1011,6 +1011,19 @@ Twenty-two short reads, in a file of nearly five megabytes. If it were a thousan
 | No end is known | Double: look at 1, 2, 4, 8, and then search between the last two | Finds the area first. |
 | The highest point of a curve that goes up and then down | Search for the place where it starts to fall | "Is the next one smaller?" is a yes/no question with one border. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted", "in order of time", "with rising numbers" | Half of the work has been done for you. |
+| "how small can it be, so that it still works?" | Guess an answer, and check it. Every check rules out half. |
+| "since when has it been broken?" | There is one border between good and bad. |
+| "every try takes an hour" | Ten tries are enough for a thousand candidates. |
+
+**Change one sentence.** "We carry 20 kg a day. How many days does it take?" You simply work it out. "It has to be done in 5 days. How much must we carry a day?" You cannot work that out directly. But for each guess, you can check it, and if 20 kg is enough, 21 kg is as well.
+
+**The question that decides.** If it works for 10, does it certainly work for 11 as well? Then there is one border, and you can halve.
+
 ## Check yourself
 
 <details class="check">

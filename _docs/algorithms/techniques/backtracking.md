@@ -1461,6 +1461,18 @@ It also helps to begin with the large amounts. They decide more.
 | The *shortest* solution | [Breadth-first search](/algorithms/graph/traversals-bfs-dfs/) | Finds the closest one first. |
 | Large plans with many rules | A solver | Far better pruning than you can write yourself. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "*all* ways to …", "every possible order" | You have to list them, so you have to walk all of them. |
+| "fill in the rest, so that all rules are kept" | One decision after the other, with rules. |
+| "is there any at all?", with at most 20 things | Try it out, and turn back early. |
+
+**Change one sentence.** "*Print* all ways to pay 10 euros." Backtracking. "*How many* ways are there to pay 10 euros?" Nobody wants to see them, so you do not have to walk them one by one. The same rest comes up again and again, and that is [dynamic programming](/algorithms/dynamic-programming/counting-chance-games/).
+
+**The question that decides.** Can I see early that a beginning leads nowhere? The earlier, the better. If you only see it at the very end, you have to try everything.
+
 ## Check yourself
 
 <details class="check">

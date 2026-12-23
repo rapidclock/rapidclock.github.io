@@ -1962,6 +1962,18 @@ Most general libraries chose [red-black trees](/data-structures/trees/red-black-
 | Many threads at once | [Skip list](/data-structures/lists/skip-lists/) | No rotations, so changes stay in one place. |
 | Balance without the bookkeeping | [Skip list](/data-structures/lists/skip-lists/) | Uses chance in place of rules. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "how many are before me?", and it keeps changing | Each node knows how many are below it. |
+| "insert something at line 25,000" | A place takes the role of the key. |
+| "does it overlap with anything?", and bookings come and go | Each node knows the latest end below it. |
+
+**Change one sentence.** "What is the next booking *after* 3 o'clock?" The ordered map from your library can do that. "Which bookings are *running* at 3 o'clock?" No library map knows that. You need a tree of your own, with one more number in each node.
+
+**The question that decides.** Would one extra number in each node answer my question, and can a parent work it out from its two children? Then this tree can keep it up to date.
+
 ## Check yourself
 
 <details class="check">

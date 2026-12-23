@@ -1292,6 +1292,18 @@ Two changed files among 65,536 were found by comparing 63 seals. This is called 
 | More than two children | A node with a *list* of children | "Ask your children" works the same, with a loop. |
 | Shared parts, or cycles | [Graph](/data-structures/graphs/) | Then you must remember where you have been. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "it consists of smaller ones of the same kind" | A formula, a tournament, a folder. |
+| "this part, and everything in it" | A node with all that hangs below it. |
+| "depending on the answer, ask the next question" | Every question has two ways out. |
+
+**Change one sentence.** "Every employee has one boss." A tree. "Some employees have two." Now there are two ways up, and it is a [graph](/data-structures/graphs/).
+
+**The question that decides.** If both halves tell me their answer, can I work out the answer for the whole? Then the program is three lines long: ask the left, ask the right, combine.
+
 ## Check yourself
 
 <details class="check">

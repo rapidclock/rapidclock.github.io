@@ -1014,6 +1014,20 @@ tulips: nothing
 | The largest value in the window | [Monotonic deque](/algorithms/lists/monotonic-stack/) | Remembers who comes next. |
 | The middle value in the window | Two [heaps](/data-structures/trees/heaps/) | For small and large values. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "in a row", "one after the other", "without a break" | Neighbours only. |
+| "within ten minutes", "in the last seven days" | A width that is measured in time. |
+| "the longest piece with at most …" | A window that grows and shrinks. |
+
+**Change one sentence.** "You have 100 euros. How many books can you buy?" Take the cheapest first, wherever they stand. "How many books can you buy that stand *next to each other*?" Now it is one piece of the shelf, and that is a window.
+
+**The question that decides.** If a piece is too much already, is every longer piece too much as well? With negative numbers, it is not, and then [prefix sums](/algorithms/lists/prefix-sums/) help.
+
+**You have met this before.** On [Queue and Ring Buffer](/data-structures/lists/linked-list/circular-ring-buffer/), you have limited requests with a queue. The queue held exactly what the window holds here.
+
 ## Check yourself
 
 <details class="check">

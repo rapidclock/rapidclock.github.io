@@ -1404,6 +1404,21 @@ You can use this for every puzzle, and for much that is no puzzle at all. Ask th
 | Only connections are added | [Union-find](/data-structures/misc/union-find/) | Each question is nearly `O(1)`. |
 | An order of tasks | [Topological sorting](/algorithms/graph/topological-sort/) | DFS with one more line. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "with as few steps as possible" | Breadth first, if every step counts the same. |
+| "what is cut off?", "who hears about it?" | Everything that can be reached. Either of the two will do. |
+| "how many separate areas are there?" | Start again until nobody is left. |
+| "which moves lead to the goal?" | A node is a situation, and not a place. |
+
+**Change one sentence.** "From here to the airport with as few *changes* as possible." Breadth first. "From here to the airport as *quickly* as possible." The steps take different times now, and that is [Dijkstra](/algorithms/graph/dijkstra/).
+
+**The question that decides.** Does every step cost the same? Then the first visit is the shortest one.
+
+**You have met this before.** On [Union-Find](/data-structures/misc/union-find/), you have counted islands while new land kept appearing. Here, the whole map is there from the start, and a plain walk is enough. And the two colours were on [Graphs](/data-structures/graphs/) already, with two tables.
+
 ## Check yourself
 
 <details class="check">

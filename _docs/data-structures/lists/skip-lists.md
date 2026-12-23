@@ -1699,6 +1699,19 @@ Why so often where there are many threads? An insertion changes a few arrows tha
 | Up to about 100,000 items | Sorted array | Shifting is quicker than chasing arrows. |
 | Data on disk | [B-tree](/data-structures/storage/b-tree/) or [LSM tree](/data-structures/storage/lsm-tree/) | Read a block at a time, not a node at a time. |
 
+## How to recognise it
+
+| You read | What it means |
+| --- | --- |
+| "sorted at any time", and it keeps changing | Order *and* changes. |
+| "the next one after half past five" | Neighbours, and not equal ones. |
+| "place 4,000 of the ranking" | Each arrow knows how many it jumps over. |
+| "many threads write at the same time" | A change touches only a few arrows. |
+
+**Change one sentence.** "What did it cost on 3 May?" If the list of prices is loaded once and never changes, a sorted array and [binary search](/algorithms/searching/binary-search/) will do. "New prices are entered all day long." That is a skip list, or a [balanced tree](/data-structures/trees/red-black-tree/).
+
+**The question that decides.** Do I need the order *while* it changes? With only one of the two, something simpler is enough: a [hash table](/data-structures/hashing/hash-table/) for changes, a sorted array for order.
+
 ## Check yourself
 
 <details class="check">
