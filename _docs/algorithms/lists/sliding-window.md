@@ -1,156 +1,836 @@
 ---
 title: Sliding Window
-description: Answer questions about contiguous stretches of a list or string by moving a window along it, updating a running summary instead of recomputing each stretch from scratch.
+description: The best three days in a row, the shortest passage with all search words, at most so many requests per minute. Two neighbouring windows have nearly everything in common, so carry the result along and never compute it again.
 level: Beginner
-time: 15 min
+time: 35 min
 prereqs:
   - /algorithms/lists/two-pointers/
 next:
-  - /algorithms/string-based/rabin-karp/
-  - /data-structures/trees/fenwick-tree/
-  - /data-structures/lists/linked-list/circular-ring-buffer/
+  - /algorithms/lists/prefix-sums/
+  - /algorithms/lists/monotonic-stack/
 ---
 
 ## The problem
 
-Many questions are about **contiguous** stretches of a sequence, runs of neighbors with nothing skipped:
+A shop has written down its sales for each day of the last ten years. Which 30 days in a row were the best?
 
-- Which 7 consecutive days had the highest total sales?
-- What's the shortest stretch of a sensor log whose readings add up to at least some threshold?
-- What's the longest part of this string with no repeated character?
-- Has this client made more than 100 requests in the last 60 seconds?
+There are about 3,600 stretches of 30 days. Adding up each of them takes 30 steps, 108,000 all together. That is nothing for a computer. But now take the number of requests to a website, second by second, for a year, and ask for the busiest hour. That is 31 million stretches with 3,600 values each: more than 100 billion additions.
 
-The direct approach considers every stretch. There are about `n²/2` of them, and adding one up costs up to `n` more, so that's `O(n²)` or `O(n³)` work. A sliding window gets all of these down to one pass, `O(n)`, by noticing that neighboring stretches share almost everything.
+But two neighbouring stretches are nearly the same. From the one that begins on Monday to the one that begins on Tuesday, **one value leaves, and one is added**. All others are in both. Why add them up again?
 
 ## Building the idea
 
-### Step 1: A window is two indexes
+### Step 1: Slide, and do not start again
 
-A contiguous stretch is fully described by where it starts and where it ends: `left` and `right`. Everything between them, inclusive, is "in the window". Its length is `right − left + 1`.
+Here is a list, and we look for the three neighbours with the largest sum:
 
-### Step 2: Neighboring windows share almost everything
+```text
+    4  2  1  7  8  1  2  8  1  0
+    └─────┘              4 + 2 + 1 = 7
+       └─────┘           7 − 4 + 7 = 10
+          └─────┘        10 − 2 + 8 = 16
+```
 
-Take `[4, 2, 1, 7, 8, 1, 2, 8, 1, 0]` and windows of 3. The first window is `4 + 2 + 1 = 7`. The next is `2 + 1 + 7`. Instead of adding three numbers again, notice that only two things changed: `4` left and `7` arrived. So the new sum is `7 − 4 + 7 = 10`.
+Take away what falls out on the left, and add what comes in on the right. That is two operations per step, whether the window is 3 wide or 3,600.
 
-Every slide costs one subtraction and one addition, whatever the window size. For windows of 1,000 days over 10 years of data, that's 2 operations per step instead of 1,000.
+### Step 2: What do you have to remember?
 
-### Step 3: Keep a summary you can update from both ends
+For a sum, one number is enough. For other questions, you need something else that can be **carried along**: something to which you can *add* an item, and from which you can *take away* one.
 
-The trick works whenever you can keep a **summary** of the window that supports two cheap updates: *add the item entering on the right* and *remove the item leaving on the left*.
+- How many different words are in it? A [hash table](/data-structures/hashing/hash-table/) with a count for each word.
+- How many of them are errors? A counter.
+- The average? The sum, divided at the end.
+- The **largest** value? That is harder. If the largest one leaves, who is next? A single number does not know. This is solved on the page about the [monotonic stack](/algorithms/lists/monotonic-stack/).
 
-- A sum: add, subtract.
-- How many times each character appears: increment, decrement.
-- Where each character was last seen: overwrite.
+### Step 3: A window that breathes
 
-A maximum is harder. When the current maximum leaves, you can't recover the next-largest from a single number. That case needs a smarter summary (Step 6).
+Now a different question. How many days in a row does it take, at the least, to sell 7 pieces?
 
-### Step 4: Let the window stretch and shrink
+```text
+    2  3  1  2  4  3
+```
 
-Fixed-size windows just slide. The more powerful version lets the size change: the right edge moves forward one item at a time, and the left edge moves forward whenever the window breaks a rule or has more than it needs.
+Here, the width is not given. It is what we are looking for. So let the window change its size:
 
-For "shortest stretch with sum at least `target`" over positive numbers:
+1. The right side takes in one more value.
+2. As long as the sum is **enough**: write down the width, and let the left side move up by one. Perhaps it still is enough?
+3. If it is not enough any more, go on with 1.
 
-<div class="steps" markdown="1">
+```text
+    2  3  1  2             = 8, enough, width 4. Left side moves up:
+       3  1  2             = 6, not enough
+       3  1  2  4          = 10, enough, width 4
+          1  2  4          = 7, enough, width 3
+             2  4          = 6, not enough
+             2  4  3       = 9, enough, width 3
+                4  3       = 7, enough, width 2      ← the shortest
+```
 
-1. Move `right` forward and add the new number.
-2. While the sum is at least `target`: record the length if it's the shortest so far, then drop `a[left]` and move `left` forward.
-3. Repeat until `right` reaches the end.
+### Step 4: Why may the left side forget?
 
-</div>
+When a value leaves on the left, we never look at it again. Is that allowed? The window that begins there was just enough. Every other window that begins there and is enough reaches further to the right, so it is **longer**. It cannot be the best one. So this beginning is finished.
 
-It's safe to drop `a[left]` permanently because any window that starts at `left` and ends further right would be *longer* than the one just recorded, so it can't be the answer.
+### Step 5: Two loops, and still only one pass
 
-### Step 5: Why the nested loop is still O(n)
+There is a loop inside the loop, and that looks like `n²`. But count the values and not the loops. Each one comes in **once**, on the right. And each one leaves **at most once**, on the left. That is at most `2n` steps, no matter how they are distributed.
 
-There's a `while` inside a `for`, which looks quadratic. But `left` only ever moves forward, and it can't pass the end. Across the whole run, every item enters the window once (when `right` reaches it) and leaves at most once (when `left` passes it). That's at most `2n` moves in total.
+### Step 6: When does it work?
 
-### Step 6: The rule that makes variable windows safe
+The window must know what to do. That is only the case if it always goes in one direction: **taking in more makes the sum larger, and taking away makes it smaller.** With values that are never negative, that is so.
 
-Variable windows rely on **monotonicity**: growing the window can only push the summary one way, and shrinking it can only push it the other. With positive numbers, a longer window always has a larger sum. With "no repeated characters", a window that has a repeat still has it when you add more characters.
+If there are negative values, it breaks. A sum that is not enough might become enough if you *leave out* a −5 on the left. The window would never notice. It gives a wrong answer, without any warning. For such questions, there are [prefix sums](/algorithms/lists/prefix-sums/).
 
-When that property fails, the window gives wrong answers without any error. The classic case is sums with negative numbers, where dropping an item from the left can *raise* the sum. For those problems, see the alternatives at the end of this page.
+## What people get wrong
+
+- **"A loop in a loop is always `n²`."** Not if the inner one never goes back.
+- **"It works with every list of numbers."** For a fixed width, yes. If the window breathes, only if more really is more.
+- **"Look for the best when the window has its final size."** For the *shortest*, write it down before shrinking, while it is still enough. For the *longest*, write it down after shrinking, when it is allowed again.
+- **"When a letter occurs twice, begin again from here."** You throw away a good part of the window. Move the left side just far enough.
+- **"The window has to be copied."** Two positions are enough.
 
 ## Try it yourself
 
 {% include viz.html type="sliding-window" %}
 
-The box is the window; the teal bar above the cells marks the best window found so far. Worth trying:
-
-1. **Largest sum of k in a row** with the defaults. Each slide shows the one number that leaves and the one that enters.
-2. **Shortest run with sum ≥ target**. Watch the window grow until it's big enough, then shrink until it isn't.
-3. **Longest substring, no repeats** with `abcabcdbb`. When a letter repeats, the left edge jumps straight past the earlier copy.
-4. Type `abba` into the substring mode. The second `a` was last seen *before* the window, so the left edge must not move back.
+1. Run **Largest sum of k in a row**. Watch which value leaves and which one comes.
+2. Choose **Shortest run with sum ≥ target**, and compare each step with Step 3.
+3. Choose **Longest substring, no repeats**. When does the left side jump?
+4. Type `abba` there. The second `a` occurred before, but not in the window any more.
 
 ## Operations and their cost
 
-`n` is the length of the input and `k` the window size, where there is one.
+The list has `n` items, and the window is `k` wide.
 
-| Task | Recompute each window | Sliding window | Extra space |
-| --- | --- | --- | --- |
-| Best sum of `k` in a row | `O(n · k)` | `O(n)` | `O(1)` |
-| Shortest run with sum ≥ target (positives) | `O(n²)` with prefix sums | `O(n)` | `O(1)` |
-| Longest substring without repeats | `O(n²)` or worse | `O(n)` | `O(alphabet)` |
-| Maximum of every window of size `k` | `O(n · k)` | `O(n)` with a monotonic deque | `O(k)` |
+| | Time | Memory |
+| --- | --- | --- |
+| Each window from scratch | `O(n · k)` | None |
+| Fixed width, sliding | `O(n)` | What you carry along |
+| A window that breathes | `O(n)`: at most `2n` steps | What you carry along |
+| Largest value in the window | `O(n)` with a deque | Up to `k` |
 
-## Implementation
+## Build it by hand
 
-One function for each kind of window: fixed, shrinking on a sum, and jumping on a repeat.
+### Build 1: A fixed width
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-def max_window_sum(a, k):
-    """Largest sum of k consecutive values."""
-    if not 1 <= k <= len(a):
-        raise ValueError("k must be between 1 and len(a)")
-    s = best = sum(a[:k])
-    for right in range(k, len(a)):
-        s += a[right] - a[right - k]  # one in, one out
-        best = max(best, s)
+def largest_sum(values: list[int], width: int) -> int:
+    """The largest sum of this many neighbours."""
+    total = best = sum(values[:width])
+    for out, new in zip(values, values[width:]):
+        total += new - out
+        best = max(best, total)
+    return best
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The largest sum of this many neighbours.
+fn largest_sum(values: &[i64], width: usize) -> i64 {
+    let mut total: i64 = values[..width].iter().sum();
+    let mut best = total;
+    for (out, new) in values.iter().zip(&values[width..]) {
+        total += new - out;
+        best = best.max(total);
+    }
+    best
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// largestSum is the largest sum of this many neighbours.
+func largestSum(values []int, width int) int {
+	total := 0
+	for _, value := range values[:width] {
+		total += value
+	}
+	best := total
+	for right := width; right < len(values); right++ {
+		total += values[right] - values[right-width]
+		best = max(best, total)
+	}
+	return best
+}
+```
+
+</div>
+</div>
+
+### Build 2: As short as possible
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def shortest_run(values: list[int], target: int) -> int | None:
+    """How few neighbours add up to at least target? For values from 0 on."""
+    best, total, left = None, 0, 0
+    for right, value in enumerate(values):
+        total += value
+        while total >= target:  # good enough: how far can the left side follow?
+            width = right - left + 1
+            best = width if best is None else min(best, width)
+            total -= values[left]
+            left += 1
+    return best
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// How few neighbours add up to at least target? For values from 0 on.
+fn shortest_run(values: &[i64], target: i64) -> Option<usize> {
+    let (mut best, mut total, mut left) = (None, 0, 0);
+    for (right, value) in values.iter().enumerate() {
+        total += value;
+        while total >= target {
+            // good enough: how far can the left side follow?
+            let width = right - left + 1;
+            best = Some(best.map_or(width, |b: usize| b.min(width)));
+            total -= values[left];
+            left += 1;
+        }
+    }
+    best
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// shortestRun: how few neighbours add up to at least target? For values from 0 on.
+// It is 0 if there are none.
+func shortestRun(values []int, target int) (best int) {
+	total, left := 0, 0
+	for right, value := range values {
+		total += value
+		for total >= target { // good enough: how far can the left side follow?
+			if width := right - left + 1; best == 0 || width < best {
+				best = width
+			}
+			total -= values[left]
+			left++
+		}
+	}
+	return best
+}
+```
+
+</div>
+</div>
+
+The inner loop runs while the window is **good**. The width is written down inside of it.
+
+### Build 3: As long as possible
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def longest_unique(text: str) -> str:
+    """The longest piece in which no letter occurs twice."""
+    best, left, inside = "", 0, set()
+    for right, letter in enumerate(text):
+        while letter in inside:  # not allowed: let the left side follow until it is
+            inside.remove(text[left])
+            left += 1
+        inside.add(letter)
+        if right - left + 1 > len(best):
+            best = text[left : right + 1]
+    return best
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+/// The longest piece in which no letter occurs twice.
+fn longest_unique(text: &str) -> &str {
+    let letters = text.as_bytes();
+    let (mut best, mut left, mut inside) = ("", 0, HashSet::new());
+    for (right, letter) in letters.iter().enumerate() {
+        while inside.contains(letter) {
+            inside.remove(&letters[left]); // not allowed: let the left side follow until it is
+            left += 1;
+        }
+        inside.insert(letter);
+        if right - left + 1 > best.len() {
+            best = &text[left..=right];
+        }
+    }
+    best
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+// longestUnique is the longest piece in which no letter occurs twice.
+func longestUnique(text string) (best string) {
+	left, inside := 0, map[byte]bool{}
+	for right := range len(text) {
+		for inside[text[right]] { // not allowed: let the left side follow until it is
+			delete(inside, text[left])
+			left++
+		}
+		inside[text[right]] = true
+		if right-left+1 > len(best) {
+			best = text[left : right+1]
+		}
+	}
+	return best
+}
+```
+
+</div>
+</div>
+
+The inner loop runs while the window is **not allowed**. The width is written down after it. Compare this with Build 2. These two are the patterns for nearly all questions of this kind.
+
+### Check it
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+print("three days:", largest_sum([4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3))
+print("at least 7:", shortest_run([2, 3, 1, 2, 4, 3], 7), "neighbours")
+print("no repeats:", longest_unique("abcabcdbb"))
+
+x = 1
+for _ in range(300):  # compare with trying every window
+    values = [(x := x * 48271 % 2147483647) // 1024 % 10 for _ in range(12)]
+    runs = [(sum(values[i:j]), j - i) for j in range(13) for i in range(j)]
+    assert largest_sum(values, 4) == max(total for total, width in runs if width == 4)
+    good = [width for total, width in runs if total >= 20]
+    assert shortest_run(values, 20) == min(good, default=None)
+print("right for 300 random lists")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+println!(
+    "three days: {}",
+    largest_sum(&[4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3)
+);
+let width = shortest_run(&[2, 3, 1, 2, 4, 3], 7).unwrap();
+println!("at least 7: {width} neighbours");
+println!("no repeats: {}", longest_unique("abcabcdbb"));
+
+let mut x = 1;
+for _ in 0..300 {
+    let mut next = || {
+        x = x * 48271 % 2147483647;
+        x / 1024 % 10
+    };
+    let values: Vec<i64> = (0..12).map(|_| next()).collect(); // compare with every window
+    let sums = |width| values.windows(width).map(|w| w.iter().sum::<i64>());
+    assert_eq!(Some(largest_sum(&values, 4)), sums(4).max());
+    let good = (1..=12).find(|&width| sums(width).any(|total| total >= 20));
+    assert_eq!(shortest_run(&values, 20), good);
+}
+println!("right for 300 random lists");
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
+fmt.Println("at least 7:", shortestRun([]int{2, 3, 1, 2, 4, 3}, 7), "neighbours")
+fmt.Println("no repeats:", longestUnique("abcabcdbb"))
+
+x := 1
+for range 300 { // compare with trying every window
+	values := make([]int, 12)
+	for i := range values {
+		x = x * 48271 % 2147483647
+		values[i] = x / 1024 % 10
+	}
+	most, shortest := 0, 0
+	for left := range values {
+		total := 0
+		for right := left; right < len(values); right++ {
+			total += values[right]
+			width := right - left + 1
+			if width == 4 {
+				most = max(most, total)
+			}
+			if total >= 20 && (shortest == 0 || width < shortest) {
+				shortest = width
+			}
+		}
+	}
+	if largestSum(values, 4) != most || shortestRun(values, 20) != shortest {
+		panic("wrong")
+	}
+}
+fmt.Println("right for 300 random lists")
+```
+
+</div>
+</div>
+
+```text
+three days: 16
+at least 7: 2 neighbours
+no repeats: abcd
+right for 300 random lists
+```
+
+**Break it on purpose.**
+
+**Break 1: use negative numbers.** With the list `[5, -10, 12]` and the target 10, `shortest_run` gives "none". But the 12 alone is enough! The window has a sum of 7 in the end, since the −10 is still in it. It does not occur to it that leaving out something could help.
+
+**Break 2: shrink only once.** Use `if` in place of the inner `while`, in both functions.
+
+```text
+at least 7: 4 neighbours
+no repeats: abcd
+```
+
+After a large value comes in, the left side may have to follow by several places. Now the shortest run is too long. The second result is still right, but only by luck: try it with `abcb`.
+
+**Break 3: take out the wrong thing.** In `longest_unique`, remove `letter` and not `text[left]`. Then the set says that the letter is gone, but it is still in the window. The set and the window no longer agree, and from then on, nothing is right. What you carry along must always describe **exactly what is in the window**.
+
+## Implementation
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+def largest_sum(values: list[int], width: int) -> int:
+    """The largest sum of this many neighbours."""
+    total = best = sum(values[:width])
+    for out, new in zip(values, values[width:]):
+        total += new - out
+        best = max(best, total)
     return best
 
 
-def shortest_at_least(a, target):
-    """Length of the shortest run with sum >= target. Values must be > 0."""
-    left = s = 0
-    best = None
-    for right, x in enumerate(a):
-        s += x                          # grow
-        while s >= target:
-            length = right - left + 1
-            if best is None or length < best:
-                best = length
-            s -= a[left]                # shrink
+def shortest_run(values: list[int], target: int) -> int | None:
+    """How few neighbours add up to at least target? For values from 0 on."""
+    best, total, left = None, 0, 0
+    for right, value in enumerate(values):
+        total += value
+        while total >= target:  # good enough: how far can the left side follow?
+            width = right - left + 1
+            best = width if best is None else min(best, width)
+            total -= values[left]
             left += 1
     return best
 
 
-def longest_unique(text):
-    """Longest substring with no repeated character."""
-    last = {}            # character -> index where it was last seen
-    left = 0
-    best = (0, 0)
-    for right, ch in enumerate(text):
-        if last.get(ch, -1) >= left:   # repeat inside the window
-            left = last[ch] + 1
-        last[ch] = right
-        if right - left + 1 > best[1] - best[0]:
-            best = (left, right + 1)
-    return text[best[0]:best[1]]
-
-
-def main():
-    sales = [4, 2, 1, 7, 8, 1, 2, 8, 1, 0]
-    print(max_window_sum(sales, 3))
-    print(shortest_at_least([2, 3, 1, 2, 4, 3], 7))
-    print(shortest_at_least([1, 1, 1], 10))
-    print(longest_unique("abcabcdbb"))
-    print(longest_unique("abba"))
+def longest_unique(text: str) -> str:
+    """The longest piece in which no letter occurs twice."""
+    best, left, inside = "", 0, set()
+    for right, letter in enumerate(text):
+        while letter in inside:  # not allowed: let the left side follow until it is
+            inside.remove(text[left])
+            left += 1
+        inside.add(letter)
+        if right - left + 1 > len(best):
+            best = text[left : right + 1]
+    return best
 
 
 if __name__ == "__main__":
-    main()
+    print("three days:", largest_sum([4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3))
+    print("at least 7:", shortest_run([2, 3, 1, 2, 4, 3], 7), "neighbours")
+    print("no repeats:", longest_unique("abcabcdbb"))
+
+    x = 1
+    for _ in range(300):  # compare with trying every window
+        values = [(x := x * 48271 % 2147483647) // 1024 % 10 for _ in range(12)]
+        runs = [(sum(values[i:j]), j - i) for j in range(13) for i in range(j)]
+        assert largest_sum(values, 4) == max(total for total, width in runs if width == 4)
+        good = [width for total, width in runs if total >= 20]
+        assert shortest_run(values, 20) == min(good, default=None)
+    print("right for 300 random lists")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::HashSet;
+
+/// The largest sum of this many neighbours.
+fn largest_sum(values: &[i64], width: usize) -> i64 {
+    let mut total: i64 = values[..width].iter().sum();
+    let mut best = total;
+    for (out, new) in values.iter().zip(&values[width..]) {
+        total += new - out;
+        best = best.max(total);
+    }
+    best
+}
+
+/// How few neighbours add up to at least target? For values from 0 on.
+fn shortest_run(values: &[i64], target: i64) -> Option<usize> {
+    let (mut best, mut total, mut left) = (None, 0, 0);
+    for (right, value) in values.iter().enumerate() {
+        total += value;
+        while total >= target {
+            // good enough: how far can the left side follow?
+            let width = right - left + 1;
+            best = Some(best.map_or(width, |b: usize| b.min(width)));
+            total -= values[left];
+            left += 1;
+        }
+    }
+    best
+}
+
+/// The longest piece in which no letter occurs twice.
+fn longest_unique(text: &str) -> &str {
+    let letters = text.as_bytes();
+    let (mut best, mut left, mut inside) = ("", 0, HashSet::new());
+    for (right, letter) in letters.iter().enumerate() {
+        while inside.contains(letter) {
+            inside.remove(&letters[left]); // not allowed: let the left side follow until it is
+            left += 1;
+        }
+        inside.insert(letter);
+        if right - left + 1 > best.len() {
+            best = &text[left..=right];
+        }
+    }
+    best
+}
+
+fn main() {
+    println!(
+        "three days: {}",
+        largest_sum(&[4, 2, 1, 7, 8, 1, 2, 8, 1, 0], 3)
+    );
+    let width = shortest_run(&[2, 3, 1, 2, 4, 3], 7).unwrap();
+    println!("at least 7: {width} neighbours");
+    println!("no repeats: {}", longest_unique("abcabcdbb"));
+
+    let mut x = 1;
+    for _ in 0..300 {
+        let mut next = || {
+            x = x * 48271 % 2147483647;
+            x / 1024 % 10
+        };
+        let values: Vec<i64> = (0..12).map(|_| next()).collect(); // compare with every window
+        let sums = |width| values.windows(width).map(|w| w.iter().sum::<i64>());
+        assert_eq!(Some(largest_sum(&values, 4)), sums(4).max());
+        let good = (1..=12).find(|&width| sums(width).any(|total| total >= 20));
+        assert_eq!(shortest_run(&values, 20), good);
+    }
+    println!("right for 300 random lists");
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+// largestSum is the largest sum of this many neighbours.
+func largestSum(values []int, width int) int {
+	total := 0
+	for _, value := range values[:width] {
+		total += value
+	}
+	best := total
+	for right := width; right < len(values); right++ {
+		total += values[right] - values[right-width]
+		best = max(best, total)
+	}
+	return best
+}
+
+
+// shortestRun: how few neighbours add up to at least target? For values from 0 on.
+// It is 0 if there are none.
+func shortestRun(values []int, target int) (best int) {
+	total, left := 0, 0
+	for right, value := range values {
+		total += value
+		for total >= target { // good enough: how far can the left side follow?
+			if width := right - left + 1; best == 0 || width < best {
+				best = width
+			}
+			total -= values[left]
+			left++
+		}
+	}
+	return best
+}
+
+
+// longestUnique is the longest piece in which no letter occurs twice.
+func longestUnique(text string) (best string) {
+	left, inside := 0, map[byte]bool{}
+	for right := range len(text) {
+		for inside[text[right]] { // not allowed: let the left side follow until it is
+			delete(inside, text[left])
+			left++
+		}
+		inside[text[right]] = true
+		if right-left+1 > len(best) {
+			best = text[left : right+1]
+		}
+	}
+	return best
+}
+
+
+func main() {
+	fmt.Println("three days:", largestSum([]int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}, 3))
+	fmt.Println("at least 7:", shortestRun([]int{2, 3, 1, 2, 4, 3}, 7), "neighbours")
+	fmt.Println("no repeats:", longestUnique("abcabcdbb"))
+
+	x := 1
+	for range 300 { // compare with trying every window
+		values := make([]int, 12)
+		for i := range values {
+			x = x * 48271 % 2147483647
+			values[i] = x / 1024 % 10
+		}
+		most, shortest := 0, 0
+		for left := range values {
+			total := 0
+			for right := left; right < len(values); right++ {
+				total += values[right]
+				width := right - left + 1
+				if width == 4 {
+					most = max(most, total)
+				}
+				if total >= 20 && (shortest == 0 || width < shortest) {
+					shortest = width
+				}
+			}
+		}
+		if largestSum(values, 4) != most || shortestRun(values, 20) != shortest {
+			panic("wrong")
+		}
+	}
+	fmt.Println("right for 300 random lists")
+}
+```
+
+</div>
+</div>
+
+## In your standard library
+
+For a fixed width, there is something in two of the three:
+
+- **Rust**: `values.windows(3)` gives all windows as slices. That is convenient, but each sum is computed anew.
+- **Python**: `itertools.pairwise` for a width of 2. For more, use `zip(a, a[k:])` as above, or a `deque(maxlen=k)`, which throws out the oldest item by itself.
+- **Go**: nothing. `slices.Chunk` gives pieces next to each other, and not sliding windows.
+
+## Put it to work
+
+### At most three requests in ten seconds
+
+*A server allows each user three requests in any stretch of ten seconds. Shall this one be let through?*
+
+A simple counter that starts again every ten seconds is not enough. Someone could send three requests in second 9, and three more in second 10. That would be six within two seconds.
+
+So let the window end **now**, and go back ten seconds. Remember the times of the last requests in a queue. What is older than ten seconds falls out at the front.
+
+{% raw %}
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import defaultdict, deque
+
+
+class Limiter:
+    """At most so many requests per user, in any stretch of this many seconds."""
+
+    def __init__(self, most: int, seconds: int) -> None:
+        self.most, self.seconds = most, seconds
+        self.recent: dict[str, deque[int]] = defaultdict(deque)
+
+    def allow(self, user: str, now: int) -> bool:
+        times = self.recent[user]
+        while times and times[0] <= now - self.seconds:
+            times.popleft()  # out of the window for good
+        if len(times) == self.most:
+            return False
+        times.append(now)
+        return True
+
+
+if __name__ == "__main__":
+    limiter = Limiter(most=3, seconds=10)
+    for now, user in [(0, "ana"), (8, "ana"), (9, "ana"), (9, "ben"), (11, "ana"), (12, "ana"), (18, "ana")]:
+        print(f"second {now}, {user}: {'yes' if limiter.allow(user, now) else 'no, wait'}")
+```
+
+</div>
+<div class="tab-panel" data-lang="rust" markdown="1">
+
+```rust
+use std::collections::{HashMap, VecDeque};
+
+/// At most so many requests per user, in any stretch of this many seconds.
+struct Limiter {
+    most: usize,
+    seconds: i64,
+    recent: HashMap<String, VecDeque<i64>>,
+}
+
+impl Limiter {
+    fn allow(&mut self, user: &str, now: i64) -> bool {
+        let times = self.recent.entry(user.to_string()).or_default();
+        while times
+            .front()
+            .is_some_and(|&time| time <= now - self.seconds)
+        {
+            times.pop_front(); // out of the window for good
+        }
+        let allowed = times.len() < self.most;
+        if allowed {
+            times.push_back(now);
+        }
+        allowed
+    }
+}
+
+fn main() {
+    let mut limiter = Limiter {
+        most: 3,
+        seconds: 10,
+        recent: HashMap::new(),
+    };
+    let requests = [
+        (0, "ana"),
+        (8, "ana"),
+        (9, "ana"),
+        (9, "ben"),
+        (11, "ana"),
+        (12, "ana"),
+        (18, "ana"),
+    ];
+    for (now, user) in requests {
+        let answer = if limiter.allow(user, now) {
+            "yes"
+        } else {
+            "no, wait"
+        };
+        println!("second {now}, {user}: {answer}");
+    }
+}
+```
+
+</div>
+<div class="tab-panel" data-lang="go" markdown="1">
+
+```go
+package main
+
+import "fmt"
+
+// Limiter: at most so many requests per user, in any stretch of this many seconds.
+type Limiter struct {
+	most, seconds int
+	recent        map[string][]int
+}
+
+func (l *Limiter) allow(user string, now int) bool {
+	times := l.recent[user]
+	for len(times) > 0 && times[0] <= now-l.seconds {
+		times = times[1:] // out of the window for good
+	}
+	allowed := len(times) < l.most
+	if allowed {
+		times = append(times, now)
+	}
+	l.recent[user] = times
+	return allowed
+}
+
+func main() {
+	limiter := &Limiter{most: 3, seconds: 10, recent: map[string][]int{}}
+	requests := []struct {
+		now  int
+		user string
+	}{{0, "ana"}, {8, "ana"}, {9, "ana"}, {9, "ben"}, {11, "ana"}, {12, "ana"}, {18, "ana"}}
+	for _, r := range requests {
+		answer := map[bool]string{true: "yes", false: "no, wait"}[limiter.allow(r.user, r.now)]
+		fmt.Printf("second %d, %s: %s\n", r.now, r.user, answer)
+	}
+}
+```
+
+</div>
+</div>
+{% endraw %}
+
+```text
+second 0, ana: yes
+second 8, ana: yes
+second 9, ana: yes
+second 9, ben: yes
+second 11, ana: yes
+second 12, ana: no, wait
+second 18, ana: yes
+```
+
+In second 12, there are three in the window: 8, 9 and 11. In second 18, the one from second 8 has just fallen out.
+
+This is a window over **time**, and not over places. The same code answers "how many errors in the last five minutes?" in a monitoring system. With millions of users, one queue for each is too much. Then people count roughly, with two counters.
+
+### The passage with all search words
+
+*A search engine shows a piece of text below each result. Find the shortest passage in which all search words occur.*
+
+This is a breathing window. It is "good" when every word is in it at least once. To notice that without going through all of them each time, count how many are still **missing**.
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+from collections import Counter
+
+TEXT = """the garden is closed in winter . in spring the first roses open and the
+old garden smells of roses and rain . winter comes back once and the roses wait"""
+
+
+def shortest_passage(words: list[str], wanted: set[str]) -> list[str]:
+    """The shortest stretch of words in which all wanted ones occur."""
+    best, left, inside, missing = None, 0, Counter(), len(wanted)
+    for right, word in enumerate(words):
+        if word in wanted:
+            inside[word] += 1
+            missing -= inside[word] == 1
+        while missing == 0:  # all are there: make it as short as possible
+            if best is None or right - left < best[1] - best[0]:
+                best = (left, right)
+            if words[left] in wanted:
+                inside[words[left]] -= 1
+                missing += inside[words[left]] == 0
+            left += 1
+    return words[best[0] : best[1] + 1] if best else []
+
+
+if __name__ == "__main__":
+    for query in ("roses garden", "roses winter", "garden winter spring", "tulips"):
+        passage = shortest_passage(TEXT.split(), set(query.split()))
+        print(f"{query}: {' '.join(passage) or 'nothing'}")
 ```
 
 </div>
@@ -159,62 +839,53 @@ if __name__ == "__main__":
 ```rust
 use std::collections::HashMap;
 
-/// Largest sum of k consecutive values.
-fn max_window_sum(a: &[i64], k: usize) -> Option<i64> {
-    if k == 0 || k > a.len() {
-        return None;
-    }
-    let mut s: i64 = a[..k].iter().sum();
-    let mut best = s;
-    for right in k..a.len() {
-        s += a[right] - a[right - k]; // one in, one out
-        best = best.max(s);
-    }
-    Some(best)
-}
+const TEXT: &str = "the garden is closed in winter . in spring the first roses open and the
+old garden smells of roses and rain . winter comes back once and the roses wait";
 
-/// Length of the shortest run with sum >= target. Values must be > 0.
-fn shortest_at_least(a: &[u64], target: u64) -> Option<usize> {
-    let (mut left, mut s) = (0, 0);
-    let mut best: Option<usize> = None;
-    for right in 0..a.len() {
-        s += a[right]; // grow
-        while s >= target {
-            let len = right - left + 1;
-            best = Some(best.map_or(len, |b| b.min(len)));
-            s -= a[left]; // shrink
+/// The shortest stretch of words in which all wanted ones occur.
+fn shortest_passage<'a>(words: &'a [&'a str], wanted: &[&str]) -> &'a [&'a str] {
+    let mut inside: HashMap<&str, usize> = wanted.iter().map(|word| (*word, 0)).collect();
+    let (mut missing, mut left) = (inside.len(), 0);
+    let mut best: &[&str] = &[];
+    for (right, word) in words.iter().enumerate() {
+        if let Some(count) = inside.get_mut(word) {
+            missing -= usize::from(*count == 0);
+            *count += 1;
+        }
+        while missing == 0 {
+            // all are there: make it as short as possible
+            if best.is_empty() || right - left + 1 < best.len() {
+                best = &words[left..=right];
+            }
+            if let Some(count) = inside.get_mut(words[left]) {
+                *count -= 1;
+                missing += usize::from(*count == 0);
+            }
             left += 1;
         }
     }
     best
 }
 
-/// Longest substring with no repeated character.
-fn longest_unique(text: &str) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut last: HashMap<char, usize> = HashMap::new();
-    let (mut left, mut best) = (0, (0, 0));
-    for (right, &ch) in chars.iter().enumerate() {
-        if let Some(&seen) = last.get(&ch) {
-            if seen >= left {
-                left = seen + 1; // repeat inside the window
-            }
-        }
-        last.insert(ch, right);
-        if right + 1 - left > best.1 - best.0 {
-            best = (left, right + 1);
-        }
-    }
-    chars[best.0..best.1].iter().collect()
-}
-
 fn main() {
-    let sales = [4, 2, 1, 7, 8, 1, 2, 8, 1, 0];
-    println!("{:?}", max_window_sum(&sales, 3));
-    println!("{:?}", shortest_at_least(&[2, 3, 1, 2, 4, 3], 7));
-    println!("{:?}", shortest_at_least(&[1, 1, 1], 10));
-    println!("{}", longest_unique("abcabcdbb"));
-    println!("{}", longest_unique("abba"));
+    let words: Vec<&str> = TEXT.split_whitespace().collect();
+    for query in [
+        "roses garden",
+        "roses winter",
+        "garden winter spring",
+        "tulips",
+    ] {
+        let wanted: Vec<&str> = query.split(' ').collect();
+        let passage = shortest_passage(&words, &wanted).join(" ");
+        println!(
+            "{query}: {}",
+            if passage.is_empty() {
+                "nothing"
+            } else {
+                &passage
+            }
+        );
+    }
 }
 ```
 
@@ -225,164 +896,154 @@ fn main() {
 package main
 
 import (
-	"errors"
+	"cmp"
 	"fmt"
+	"strings"
 )
 
-// MaxWindowSum returns the largest sum of k consecutive values.
-func MaxWindowSum(a []int, k int) (int, error) {
-	if k < 1 || k > len(a) {
-		return 0, errors.New("k must be between 1 and len(a)")
-	}
-	s := 0
-	for _, x := range a[:k] {
-		s += x
-	}
-	best := s
-	for right := k; right < len(a); right++ {
-		s += a[right] - a[right-k] // one in, one out
-		best = max(best, s)
-	}
-	return best, nil
-}
+const text = `the garden is closed in winter . in spring the first roses open and the
+old garden smells of roses and rain . winter comes back once and the roses wait`
 
-// ShortestAtLeast returns the length of the shortest run with sum >= target,
-// or 0 if there is none. Values must be > 0.
-func ShortestAtLeast(a []int, target int) int {
-	left, s, best := 0, 0, 0
-	for right, x := range a {
-		s += x // grow
-		for s >= target {
-			if n := right - left + 1; best == 0 || n < best {
-				best = n
+// shortestPassage is the shortest stretch of words in which all wanted ones occur.
+func shortestPassage(words, wanted []string) (best []string) {
+	inside := map[string]int{}
+	for _, word := range wanted {
+		inside[word] = 0
+	}
+	left, missing := 0, len(inside)
+	for right, word := range words {
+		if count, ok := inside[word]; ok {
+			inside[word]++
+			if count == 0 {
+				missing--
 			}
-			s -= a[left] // shrink
+		}
+		for missing == 0 { // all are there: make it as short as possible
+			if best == nil || right-left+1 < len(best) {
+				best = words[left : right+1]
+			}
+			if count, ok := inside[words[left]]; ok {
+				inside[words[left]]--
+				if count == 1 {
+					missing++
+				}
+			}
 			left++
 		}
 	}
 	return best
 }
 
-// LongestUnique returns the longest substring with no repeated character.
-func LongestUnique(text string) string {
-	runes := []rune(text)
-	last := map[rune]int{}
-	left, bestL, bestR := 0, 0, 0
-	for right, ch := range runes {
-		if seen, ok := last[ch]; ok && seen >= left {
-			left = seen + 1 // repeat inside the window
-		}
-		last[ch] = right
-		if right+1-left > bestR-bestL {
-			bestL, bestR = left, right+1
-		}
-	}
-	return string(runes[bestL:bestR])
-}
-
 func main() {
-	sales := []int{4, 2, 1, 7, 8, 1, 2, 8, 1, 0}
-	fmt.Println(MaxWindowSum(sales, 3))
-	fmt.Println(ShortestAtLeast([]int{2, 3, 1, 2, 4, 3}, 7))
-	fmt.Println(ShortestAtLeast([]int{1, 1, 1}, 10))
-	fmt.Println(LongestUnique("abcabcdbb"))
-	fmt.Println(LongestUnique("abba"))
+	for _, query := range []string{"roses garden", "roses winter", "garden winter spring", "tulips"} {
+		passage := shortestPassage(strings.Fields(text), strings.Fields(query))
+		fmt.Printf("%s: %s\n", query, cmp.Or(strings.Join(passage, " "), "nothing"))
+	}
 }
 ```
 
 </div>
 </div>
-
-The Python version prints:
 
 ```text
-16
-2
-None
-abcd
-ab
+roses garden: garden smells of roses
+roses winter: roses and rain . winter
+garden winter spring: garden is closed in winter . in spring
+tulips: nothing
 ```
 
-For the **maximum** of every window, keep a deque of indexes whose values are decreasing from front to back. When a new value arrives, pop smaller values off the back (they can never be a maximum again while the new one is in the window), push the new index, and pop the front if it has slid out. The front is always the current maximum, and each index is pushed and popped once, so it's `O(n)` overall.
-
-### Mistakes that bite
-
-- **Using a shrinking window on negative numbers.** With negatives, dropping an item can raise the sum, so "shrink while the sum is big enough" stops too early. The code runs and gives wrong answers.
-- **Off-by-one on the length.** A window from `left` to `right` inclusive has `right − left + 1` items. Mixing inclusive and exclusive ends is the most common bug here.
-- **Stale "last seen" entries.** In the repeat problem, a character last seen *before* `left` is not in the window. Without the `>= left` check, `left` jumps backwards (try `"abba"`).
-- **Recomputing the summary inside the loop.** Calling `sum(window)` on every step quietly turns `O(n)` back into `O(n · k)`.
-- **Not handling "no answer".** The shortest-run search can find nothing. Return an explicit empty value instead of `infinity` or `0` leaking into later arithmetic.
+`missing` only changes when a count goes from 0 to 1, or from 1 to 0. If a word is in the window twice, one of them may leave.
 
 ## Where it is used
 
-- **Networking.** TCP's flow control lets a sender have a window of unacknowledged bytes in flight. As acknowledgements arrive, the window's left edge advances and more data can be sent.
-- **Rate limiting.** API gateways count requests in the last `N` seconds per client. The sliding-window log and sliding-window counter algorithms used by services such as Cloudflare and many Redis-based limiters are direct applications.
-- **Compression.** LZ77, the basis of DEFLATE (gzip, zip and PNG), searches a sliding window of recently seen bytes, 32 KB in DEFLATE, for repeats it can replace with a back-reference.
-- **Monitoring and finance.** Moving averages, rolling sums and "requests per second over the last 5 minutes" are fixed windows updated as each data point arrives. Prometheus range queries and pandas' `rolling()` are built for exactly this.
-- **Stream processing.** Apache Flink and Kafka Streams offer sliding and hopping windows over event streams as first-class operators.
-- **String matching.** [Rabin-Karp][rabin-karp] and rsync use a rolling hash, a window summary updated in `O(1)` per byte, to compare a pattern against every position in a file.
+- **Networks.** TCP sends only so much data as the other side can take: a window over the bytes.
+- **Limits** for requests, and warnings about too many errors.
+- **Weather and stock prices**: averages over the last 30 days.
+- **Compression.** `gzip` looks for repetitions in the last 32 kilobytes.
+- **Sound and pictures.** Filters combine each value with its neighbours.
+- **Biology.** Stretches of a genome with especially many `G` and `C`.
 
-## When to reach for it
+## When to use it
 
 <div class="verdict">
 <div class="verdict-yes" markdown="1">
+
 ### Good fit
 
-- The question is about contiguous runs: "k in a row", "a stretch of", "substring", "the last N seconds".
-- You can keep a summary of the window and update it cheaply when one item enters and one leaves.
-- For variable windows: growing the window only ever moves the condition one way.
+- Neighbours in a list, a text or in time.
+- "The best stretch of length `k`", "the shortest that …", "the longest without …".
+- What you carry along can be changed on both sides.
+- Data that keeps arriving.
 
 </div>
 <div class="verdict-no" markdown="1">
+
 ### Poor fit
 
-- The items don't have to be next to each other (a subsequence, a subset). That's usually dynamic programming.
-- Sums or conditions over data with negative numbers, where shrinking isn't predictable.
-- Many unrelated range questions on the same data. Precompute prefix sums once instead.
+- The items do not have to be neighbours. That is a different question, often for [dynamic programming](/algorithms/techniques/dynamic-programming/).
+- A breathing window with negative numbers.
+- Many different stretches, asked one after the other. [Prefix sums](/algorithms/lists/prefix-sums/).
 
 </div>
 </div>
 
 ## Drawbacks
 
-- **Contiguous only.** It says nothing about items that are far apart.
-- **Needs a removable summary.** Sums and counts are easy; maximum, minimum and median need extra structures (a deque, two heaps) that add code and memory.
-- **Silent failure when monotonicity breaks.** There's no error, just a wrong answer, which makes it risky to adapt a known solution to a slightly different problem.
-- **Fiddly boundaries.** Inclusive versus exclusive ends, empty windows and "no answer" cases cause most bugs.
+- **It answers one question per pass.** For another width, begin again.
+- **It goes wrong without a sound** if "more" does not always mean "more".
+- **With decimal numbers, errors add up.** After a million additions and subtractions, the sum is slightly off. From time to time, compute it anew.
 
 ## What to use instead
 
-| If you need | Consider | Why |
+| Situation | Better choice | Why |
 | --- | --- | --- |
-| Sums of many arbitrary ranges of fixed data | Prefix sums | One `O(n)` pass, then any range sum is a single subtraction. |
-| A run summing to exactly `k`, with negative numbers | Prefix sums plus a hash map of earlier prefix sums | Doesn't rely on shrinking being predictable. |
-| Range sums while values change | [Fenwick tree][fenwick] or [segment tree][segment-tree] | `O(log n)` updates and queries. |
-| One pair of items, not a run | [Two pointers][two-pointers] | Same moving-index idea, applied to pairs. |
-| Best non-contiguous selection | Dynamic programming | Windows can't skip items. |
+| Sums of any stretches | [Prefix sums](/algorithms/lists/prefix-sums/) | One subtraction each. |
+| Stretches with a given sum, negative values | Prefix sums and a hash table | Does not need "more is more". |
+| The largest value in the window | [Monotonic deque](/algorithms/lists/monotonic-stack/) | Remembers who comes next. |
+| The middle value in the window | Two [heaps](/data-structures/trees/heaps/) | For small and large values. |
 
 ## Check yourself
 
 <details class="check">
-<summary>Windows of size 3 over <code>[1, 2, 3, 4, 5]</code>. What are the sums, and how is each computed from the last?</summary>
-<p>6, then 6 − 1 + 4 = 9, then 9 − 2 + 5 = 12.</p>
+<summary>The sum of a window of width 5 is 40. The value 9 leaves, and 2 comes. What is the sum now?</summary>
+<p>33.</p>
 </details>
 
 <details class="check">
-<summary>Why does the shortest-run search fail on <code>[1, −1, 5]</code> with target 5?</summary>
-<p>At <code>right = 2</code> the sum is 5, so it records length 3 and drops the 1, leaving 4, which is below 5, so it stops shrinking. But dropping the −1 next would have raised the sum back to 5 and found the length-1 answer <code>[5]</code>. Shrinking isn't predictable with negatives.</p>
+<summary>How often does the inner loop run at most, all together, in a list of a million values?</summary>
+<p>A million times. Each run removes one value for good.</p>
 </details>
 
 <details class="check">
-<summary>The variable window has a <code>while</code> loop inside a <code>for</code> loop. Why isn't it <code>O(n²)</code>?</summary>
-<p>Each iteration of the inner loop moves <code>left</code> forward by one, and <code>left</code> never moves back or past the end. So the inner loop runs at most <code>n</code> times in total, across the whole run.</p>
+<summary>You look for the longest stretch with at most 3 errors. When does the window shrink?</summary>
+<p>When there are 4 errors in it. It moves up until one of them has fallen out. Afterwards, write down the length.</p>
 </details>
 
 <details class="check">
-<summary>What goes wrong on <code>"abba"</code> if you drop the <code>last[ch] >= left</code> check?</summary>
-<p>At the final <code>a</code>, its last position is 0, so <code>left</code> would jump back from 2 to 1, and the window <code>"bba"</code> (with a repeated <code>b</code>) would be reported as length 3. The correct answer is 2.</p>
+<summary>Why is a counter per minute not the same as a window of 60 seconds?</summary>
+<p>At the change of the minute, the counter forgets everything. In the seconds around it, twice as much can get through.</p>
 </details>
 
-[rabin-karp]: <{{ '/algorithms/string-based/rabin-karp/' | relative_url }}>
-[fenwick]: <{{ '/data-structures/trees/fenwick-tree/' | relative_url }}>
-[segment-tree]: <{{ '/data-structures/trees/segment-tree/' | relative_url }}>
-[two-pointers]: <{{ '/algorithms/lists/two-pointers/' | relative_url }}>
+<details class="check">
+<summary>All values are positive. Is there a stretch with a sum of exactly 100? Does the window work?</summary>
+<p>Yes. If it is too much, shrink. If it is too little, grow. With positive values, you cannot jump over the right one.</p>
+</details>
+
+## Practice
+
+1. **The best average** of `k` neighbours.
+2. **At most two kinds of fruit.** The longest stretch with at most two different kinds.
+3. **Does it contain a mixed-up version?** Does a text contain the letters of `abc` side by side in any order?
+4. **Turn zeros into ones.** You may turn at most `k` zeros. How long can a stretch of ones become?
+5. **How many stretches** have a product below 100? All values are positive.
+6. **Two equal ones nearby.** Are there two equal values at most `k` places apart?
+
+<details class="check">
+<summary>Hints</summary>
+<p><strong>1.</strong> The largest sum, divided by <code>k</code> at the end.</p>
+<p><strong>2.</strong> A counter for each kind. Remove a kind from the table when its count is 0. Shrink while there are more than two.</p>
+<p><strong>3.</strong> A fixed width of 3. Compare the counts of the letters.</p>
+<p><strong>4.</strong> The longest stretch with at most <code>k</code> zeros.</p>
+<p><strong>5.</strong> For each right side, all beginnings from <code>left</code> on are good. So add the width each time.</p>
+<p><strong>6.</strong> A set with the last <code>k</code> values.</p>
+</details>
