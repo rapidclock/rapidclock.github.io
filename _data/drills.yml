@@ -2762,3 +2762,78 @@ ds-dur-which:
         page may take.
   done: |-
     An engine is worth it when four things come together: several steps, in several places, over a longer time, and it would be bad to begin from the start.
+
+# "The Field in 2026": reading a description of a system that you have never seen.
+
+ds-field-done:
+  kind: pick
+  text: |-
+    These four sentences come from descriptions of four databases. Each company is proud of its sentence.
+  ask: Which one tells you that a confirmed order can be lost?
+  lines:
+    - text: "All data is kept in three separate buildings."
+      reply: >-
+        This says *where* the copies are in the end. It doesn't say whether they are there when you hear "done". So it is a
+        good reason to ask, but not an answer.
+    - text: "Copies are updated asynchronously, so writing is as fast as on a single machine."
+      right: true
+      reply: >-
+        Yes. "As fast as on a single machine", because it asks only a single machine. It says "done", and sends the copies
+        afterwards. If this machine dies in between, the order is gone, and the customer has a receipt.
+    - text: "If the leader fails, a new one takes over in less than ten seconds."
+      reply: >-
+        This is about the time *without* a leader. What the new one knows is another question, and the sentence avoids it.
+    - text: "A write is confirmed as soon as a majority of the copies has it."
+      reply: >-
+        This is the sentence that you want to read. The next leader needs a majority as well, and two majorities share a
+        member. So somebody there knows the order.
+  done: |-
+    Look for the word "asynchronous", and for sentences that say how fast something is. Then ask: how many machines have it when I hear "done"?
+
+ds-field-again:
+  kind: pick
+  text: |-
+    The same four companies on another page of their documentation.
+  ask: After which sentence do you have to write a loop into your program?
+  lines:
+    - text: "Conflicts are detected at commit time, without any locks."
+      right: true
+      reply: >-
+        Yes. Nobody waits here. If two transactions want the same row, one of them hears "no" at the very end, and has to do
+        everything again. The database can't do that for you, because it doesn't know what your program did in between.
+    - text: "A transaction waits until the row is free."
+      reply: >-
+        Then you don't need a loop, but patience, and a limit for it. (And if two of them wait for each other, one is thrown
+        out. For this case, a loop is a good idea here, too.)
+    - text: "Reads never block writes."
+      reply: >-
+        This is good news and asks nothing of you. A reader simply sees the table as it was a moment ago.
+    - text: "Every row has exactly one owner."
+      reply: >-
+        This tells you who decides, and nothing about what happens to the one who loses. Read on.
+  done: |-
+    A short word such as "optimistic", "lock-free" or "at commit time" means work for you: a loop that begins again, with pauses, and with a limit.
+
+ds-field-parts:
+  kind: pick
+  text: |-
+    In Aurora DSQL, a query processor runs your SQL and keeps everything that you write to itself, until you say `COMMIT`. In the middle of your transaction, this query processor breaks down.
+  ask: What is lost?
+  lines:
+    - text: The table is damaged. Half of the changes are in it.
+      reply: >-
+        Nothing has left the query processor yet. Nobody else has heard about your changes, so there is no half.
+    - text: Your transaction. You have to begin it again, and everything else is as before.
+      right: true
+      reply: >-
+        Yes. It hadn't been confirmed, so nobody was promised anything. This is why there may be thousands of them, and why
+        nobody has to repair one.
+    - text: Everything that other people had written through this query processor before.
+      reply: >-
+        These transactions were committed, so they are in the journal, and the journal is somewhere else.
+    - text: Nothing. Another query processor goes on where this one has stopped.
+      reply: >-
+        It can't. What you had written was only in the memory of the first one. But that isn't bad, because you know it: your
+        connection is broken, and you have heard no "done".
+  done: |-
+    Ask it of every box in a picture: if this one burns, what is gone, and from what is it made again? The box for which there is no answer is the one that has to be copied.
