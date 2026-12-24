@@ -77,7 +77,21 @@ The first two and the ring all move only what they must. So how do you choose? A
 | Caches, or proxies. Every client must find the right server alone, and all it has is a list of names | rendezvous for a few dozen servers, a ring for more |
 | Shards with the numbers 0 to N - 1, and new ones only ever come at the end | jump consistent hash |
 
-A table of slots can say "this slot is busy, put it on the big machine". A ring can't, because the hash decides. For that, the ring needs no table that everybody must have.
+A table of slots can say "this slot is busy, put it on the big machine". A ring can't, because the hash decides. In return, the ring needs no table that everybody must have.
+
+The third row needs a function that this page doesn't build, so here it is, complete. The idea is nicer than the code. Imagine that the shards were added one after the other. Whenever the new one is number `n`, each key moves over with a chance of 1 in `n`. That is exactly the share that the new shard should have. Each key throws its own dice, which always fall the same way for the same key. So you can replay the history of a key, and the function *jumps* from one move to the next.
+
+```python
+def jump(key: int, shards: int) -> int:
+    home, following = -1, 0
+    while following < shards:
+        home = following
+        key = (key * 2862933555777941757 + 1) % 2**64  # throw the dice
+        following = int((home + 1) * 2**31 / ((key >> 33) + 1))  # the next move
+    return home
+```
+
+With 20,000 keys, four shards get 4,974 to 5,056 each. With a fifth one, 20% of the keys move, all of them to the new shard. But if shard 2 dies, this function can't help you. It knows no names, only "0 to N - 1".
 
 And one thing none of them can do. If a single key is very popular, its server is busy, however the keys are placed. A variant called **bounded loads** helps a little: each server may only take a little more than the average, and what is above that goes to the next server on the ring. In exercise 3 you build it.
 
@@ -225,7 +239,7 @@ When a server is added, a key moves only if the new server's score beats its cur
 - Removing a server and adding it back must restore exactly the original assignment.
 - Every moved key must end up on `E` when `E` joins, and must have come from `D` when `D` dies.
 - With 200 virtual nodes, each server's share should be within a few points of 25%, and about 20% of keys should move to a fifth server.
-- Break it on purpose: drop the `% len(self.points)`. Keys that hash past the last point raise `IndexError`. This happens only now and then, for one key in many thousands. Such mistakes survive the tests and wait for the night.
+- Break it on purpose: drop the `% len(self.points)`. With one point for each server, the program stops at once with an `IndexError`, because 578 of the 20,000 keys lie behind the last point. Now use only the ring with 200 points for each server. There, only 2 of 20,000 keys lie behind the last one. Such a mistake survives the tests, and waits for the night.
 
 ### Take it further
 
@@ -235,6 +249,13 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Big and small.** Give `A` and `B` 100 points each, `C` 200 and `D` 400. Do the shares follow? (Yes, to within a few percent)
 3. **Bounded loads.** Let 30% of all requests ask for the same key. Then give each server a limit: at most 1.25 times the average so far. If a server is full, walk on to the next one. What happens to the busiest server, and what happens to the other keys? (From about half of all requests down to 31%. But thousands of keys are now in more than one place)
 4. **How many points?** Measure the largest share for 1, 5, 20, 100 and 500 points per server. Do it with ten rings and take the average. Why ten? (From half of all keys down to about 26%)
+
+<details class="check" markdown="1">
+<summary>Hint for exercise 3</summary>
+
+The limit moves with the requests. After `n` of them, the average is `n / 4`, and a server is full at 1.25 times that. At the very first request, this limit is 0.31, and a server with one request would already be above it. So everybody would be full, and nobody could begin. Add 1 to the limit, and it works from the start.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solution 1: three homes for each key</summary>
@@ -296,7 +317,8 @@ When a server is lost, each of its keys keeps two homes and gets one new one. Th
 if __name__ == "__main__":
     points = {"A": 100, "B": 100, "C": 200, "D": 400}
     ring = Ring(0)
-    for server, ring.vnodes in points.items():
+    for server, count in points.items():
+        ring.vnodes = count
         ring.add(server)
     shares = Counter(ring.lookup(f"user:{i}") for i in range(20_000))
     for server, n in points.items():
@@ -513,6 +535,7 @@ def database_load(find) -> list[int]:
     """Reads that reach the database, in each second. D dies after 30."""
     rng, load = random.Random(1), []
     caches: dict[str, set[int]] = {server: set() for server in "ABCD"}
+    # article 0 counts 1, article 1 counts 1/2, and so on. `choices` wants the sums
     popular = list(itertools.accumulate(1 / (rank + 1) for rank in range(100_000)))
     for second in range(60):
         alive = "ABCD" if second < 30 else "ABC"
@@ -566,6 +589,12 @@ What you do have to think about is the **list of servers**. Three rules.
 1. **All clients need the same list.** If one program has four names and another has three, they look for the same key in different places. One of them updates an entry, and the other goes on reading an old one.
 2. **Slow is not dead.** If a client drops a server after a single late answer, its keys move away, and a minute later they move back. Wait for several failures in a row before you change the list.
 3. **A server that comes back has old values.** While it was away, others took its keys, and those were changed there. The day it returns, it serves what it knew an hour ago. So empty it before it goes back on the list.
+
+### Practice: a ring, or something else?
+
+{% include drill.html id="ds-ring-which" %}
+
+{% include drill.html id="ds-ring-back" %}
 
 ## Where it shows up
 

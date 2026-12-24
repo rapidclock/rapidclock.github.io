@@ -91,10 +91,11 @@ When the watermark passes the end of a window, the window is closed and its resu
 
 **What about those that come later still?** Decide it beforehand: throw them away and count how many, or give out a correction.
 
-Two traps wait here, and both have cost people their nights.
+Three traps wait here, and all of them have cost people their nights.
 
 - **One event from the future closes everything.** A device with a wrong clock sends an event from next week. The newest event time jumps to next week, the watermark follows, all windows close, and every honest event after that is "too late".
 - **Silence stops the clock.** The watermark moves only when events come in. If no event comes, no window closes. So the alarm "no orders in the last minute!" never goes off, because it waits for an order that tells it that the minute is over. Therefore let the watermark follow the real clock when nothing has come for a while.
+- **One source is silent, and the others go on.** Three antennas send, and one of them has no connection for half an hour. The other two push the newest event time on, the window closes, and a third of the events is missing. Nobody notices, because events do come in. So keep a newest time *for each source*, and let the watermark follow the *smallest* of them. And if a source stays away for too long, go on without it, but say so in the result. Exercise 5 shows the difference.
 
 ### Step 8: State that survives crashes
 
@@ -285,8 +286,9 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **A mapper that dies.** Count the pages of 5,000 lines in four parts, on several cores of your computer, with `concurrent.futures.ProcessPoolExecutor`. Let one of the parts fail the first time, and run only this one again. (Five runs for four parts, `/cart` 2,000, `/home` 3,000)
 2. **A correction.** Do not throw late events away. Remember the results of closed windows for a while, and give out a correction when a late event comes. (Window 0-9 first has 3 events, then 4)
-3. **Other windows.** First, windows that overlap: ten seconds long, and a new one begins every five. Second, *sessions*: a visit to a site ends when nothing happens for a while. Try the clicks 1, 4, 30, 33, 12, 20, 60 in this order. How many visits are there after four clicks, and how many after six? (Two, then one)
+3. **Other windows.** First, windows that overlap: ten seconds long, and a new one begins every five. Second, *sessions*: a visit to a site ends when nothing happens for 11 minutes. Try clicks in the minutes 1, 4, 30, 33, 12, 20, 60, coming in in this order. How many visits are there after four clicks, and how many after six? (Two, then one)
 4. **Crash and go on.** Save the state and the position in the input together, after every third event. Let the program die at every possible place, load the last save, and go on. Are the counts right? Is anything printed twice? (The counts are always right. In some cases a result is printed twice)
+5. **One of three is silent.** Three antennas each pass on an alarm every two minutes. From minute 150 to minute 205, antenna C has no connection. Then it delivers all at once. Count per hour, with a delay of 5 minutes, first with `Windows`, and then with a watermark that follows the antenna that is furthest behind. (Of the 90 alarms in the third hour, 75 are counted, and then all 90)
 
 <details class="check" markdown="1">
 <summary>Hint for exercise 1: what is new here</summary>
@@ -360,7 +362,7 @@ class Correcting(Windows):
             before = dict(self.counts)
             super().event(t)
             for s in before.keys() - self.counts.keys():
-                self.closed[s] = before[s] + (s == start)
+                self.closed[s] = before[s]
         for s in [s for s in self.closed if s + self.keep <= self.watermark]:
             del self.closed[s]  # we can't remember everything for ever
 
@@ -483,6 +485,80 @@ if __name__ == "__main__":
 ```
 
 The counts are always right, because state and position are saved together. But if a window closed after the last save, its result is given out a second time. So "exactly once" is true for the state inside, and outside you still need a name for each result, so that the second one does no harm.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: one of three is silent</summary>
+
+```python
+# Goes below the program from "In code".
+class ManySources(Windows):
+    """The watermark follows the source that is furthest behind."""
+
+    def __init__(self, size: int, delay: int, sources: str) -> None:
+        super().__init__(size, delay)
+        self.newest = dict.fromkeys(sources, 0)
+        self.late = 0
+
+    def event_from(self, source: str, t: int) -> None:
+        self.newest[source] = max(self.newest[source], t)
+        start = t - t % self.size
+        if start + self.size <= self.watermark:
+            self.late += 1
+        else:
+            self.counts[start] += 1
+        self.watermark = max(self.watermark, self.behind() - self.delay)
+        self.close()
+
+    def behind(self) -> int:
+        return min(self.newest.values())
+
+
+class OneForAll(ManySources):
+    def behind(self) -> int:
+        return max(self.newest.values())  # what `Windows` does
+
+
+def night() -> list[tuple[int, int, str]]:
+    """(minute of arrival, minute of the alarm, antenna)"""
+    alarms = []
+    for t in range(0, 360, 2):
+        for antenna in "ABC":
+            silent = antenna == "C" and 150 <= t < 205
+            alarms.append((205 if silent else t, t, antenna))
+    return sorted(alarms)
+
+
+if __name__ == "__main__":
+    for kind in (OneForAll, ManySources):
+        print(kind.__name__)
+        windows = kind(size=60, delay=5, sources="ABC")
+        for arrived, t, antenna in night():
+            windows.event_from(antenna, t)
+        print("  too late:", windows.late)
+```
+
+```text
+OneForAll
+  watermark 61: 0-59 has 90 events
+  watermark 121: 60-119 has 90 events
+  watermark 181: 120-179 has 75 events
+  watermark 241: 180-239 has 90 events
+  watermark 301: 240-299 has 90 events
+  too late: 15
+ManySources
+  watermark 61: 0-59 has 90 events
+  watermark 121: 60-119 has 90 events
+  watermark 181: 120-179 has 90 events
+  watermark 241: 180-239 has 90 events
+  watermark 301: 240-299 has 90 events
+  too late: 0
+```
+
+In each hour, 90 alarms are sent. With one watermark for all, 15 of them are missing in the third hour, and the report looks perfectly normal. With the smallest of three, the hour stays open until C has delivered, and all 90 are there.
+
+Now the price. While C is silent, no window closes at all, not even for A and B. If C never comes back, neither does your report. So a real system adds a limit: whoever has been silent for longer than, say, an hour is left out, and the report says "without antenna C". (Flink calls such a source *idle*.) That is better than both: neither a wrong number that nobody notices, nor no number at all.
 
 </details>
 
@@ -627,7 +703,7 @@ the same with one event from the future
 
 Before you think about watermarks at all, ask one question: **may the result still be corrected later?**
 
-- *Yes.* A chart of orders per minute may change by one a few minutes later, and nobody minds. Then you need no watermark. Keep a table with one row per minute, and let every event update its row, however late it comes: `INSERT ... ON CONFLICT (minute) DO UPDATE SET orders = orders + 1`.
+- *Yes.* A chart of orders per minute may change by one a few minutes later, and nobody minds. Then you need no watermark. Keep a table `per_minute` with one row for each minute, and let every event update its row, however late it comes: `INSERT INTO per_minute VALUES (:minute, 1) ON CONFLICT (minute) DO UPDATE SET orders = per_minute.orders + 1`. This line *adds*, so the same event must not come through twice. Save the place up to which you have read in the same transaction, as on the page about [the log](/distributed-systems/scaling/the-log/).
 - *No.* The result starts something: an invoice, a payment, an alarm. That happens once, so somebody must decide that the minute is over.
 
 Here is a case of the second kind. A shop gets about twenty orders a minute from phones. If there are fewer than eight in a minute, something is broken, and somebody gets a call. But phones are slow: half of the orders need more than twelve seconds to arrive, some need minutes. How long should the alarm wait before it judges a minute? Do not guess. Take a day of orders, try several delays, and count two things: how often it calls for nothing, and how quickly it notices when the shop is really down.
@@ -701,6 +777,12 @@ Go down the middle columns. Waiting costs time and saves false alarms. From 0 to
 Now look at the last column. Without the clock, the alarm goes off after about ten minutes, whatever the delay. That is when the shop was up again. During the outage no order came in, so nothing moved the watermark, and the alarm slept through exactly what it was made for.
 
 **And do you need a stream engine?** For one database and a few hundred events a second, a small program that reads a [table of events](/distributed-systems/scaling/the-log/) and keeps its counts in another table will do. For yesterday's report, a query at two in the morning will do, late enough that nearly everything has arrived. An engine such as Flink is worth it when the events come from many partitions, when the state no longer fits on one machine, or when several streams must be joined.
+
+### Practice: when is it over?
+
+{% include drill.html id="ds-stream-wait" %}
+
+{% include drill.html id="ds-stream-silent" %}
 
 ## Where it shows up
 

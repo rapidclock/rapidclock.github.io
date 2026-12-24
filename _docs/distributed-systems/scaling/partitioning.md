@@ -70,6 +70,8 @@ Two standard fixes:
 - **Fixed slots.** Create many more partitions than machines, say 1,024 or 16,384, with `slot = hash(key) % 16384`. That mapping never changes. Machines own sets of slots. To add a machine, hand it some slots from each existing machine. Only those slots move.
 - **Consistent hashing.** Covered on the [next page](/distributed-systems/scaling/consistent-hashing/).
 
+What if `% 12` is already in use, with 12 machines full of data? Then choose a number of slots that 12 divides, and give slot `s` to machine `s % 12`. The remainder of a remainder is the same as before, so on the day of the change *nothing* moves. We tried it with 6,000 keys. With 1,200 slots, all of them stay. With 1,024 slots, 4,001 of them would have to travel. From then on, you move slot by slot, whenever you like.
+
 How many slots? At least ten for each machine that you will ever have, so that the shares come out about even. In Redis a slot is only a line in a table, and thousands cost nothing. In other systems every partition has its own files and its own group of replicas. There, a few dozen on each machine are better than thousands.
 
 ### Step 6: Choose the key from the questions
@@ -109,7 +111,7 @@ The chat is cut by room now. The moderator knows only a user. An **index** is a 
 - **Each machine has an index of its own rows.** Writing stays cheap: row and index entry are on the same machine. But every question goes to all machines.
 - **One index for all, cut by the other column.** It is a table of its own, *user and time → room and message*. A question goes to one machine. But now every message is two writes on two machines, and if the second one fails, the index is wrong. (Making both happen is the subject of [sagas and the outbox](/distributed-systems/transactions/sagas/).)
 
-Rare question: the first way. Frequent question: the second.
+Rare question: the first way. Frequent question: the second. And what is rare? Don't guess, multiply. *Questions a minute times machines asked* is the number of calls. The moderator asks ten times a day, and twenty machines answer. That makes 200 calls a day, which is nothing, compared with a second write for each of millions of messages. If the same question came a thousand times a second, it would be 20,000 calls a second, and the second table is the cheaper way.
 
 ### Step 8: Hot keys
 
@@ -131,7 +133,7 @@ A request arrives for key K. Three common ways to find its partition:
 - **Proxy.** A routing tier holds the map and forwards.
 - **Any node.** Ask any node. It forwards if the key is not its own.
 
-There must be one place that says what the map is. It is kept in a [consensus-backed store](/distributed-systems/consensus/locks-and-leases/) or spread by [gossip](/distributed-systems/scaling/gossip/). But the copies of the map, in every client, are sometimes old. So the map has a number that goes up with each change, and *the machine has the last word*. If a client with an old map turns up at the wrong machine, that machine must refuse: "not mine any more, ask machine 5". It must never simply take the write. The row would lie where nobody will ever look for it.
+There must be one place that *decides* what the map is, such as a [store that is backed by consensus](/distributed-systems/consensus/locks-and-leases/). From there it may be *spread* in any way you like, also by [gossip](/distributed-systems/scaling/gossip/). So the copies of the map, in every client, are sometimes old. So the map has a number that goes up with each change, and *the machine has the last word*. If a client with an old map turns up at the wrong machine, that machine must refuse: "not mine any more, ask machine 5". It must never simply take the write. The row would lie where nobody will ever look for it.
 
 ### Step 10: Moving a slot while it is in use
 
@@ -293,6 +295,7 @@ Now the two things to count.
 ```python
 def machines(answers: list[list[tuple]], key) -> float:
     """On how many machines do the rows of one answer lie, on average?"""
+    # key(*row) is key(row[0], row[1], ...)
     counts = [len({key(*row) for row in rows}) for rows in answers if rows]
     return sum(counts) / len(counts)
 
@@ -327,10 +330,10 @@ These twenty lines are worth more than they look. You can do the same with your 
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **A store that splits itself.** Build a range-partitioned store. When a partition holds more than 100 keys, cut it at its middle key. Feed it the 1,440 timestamps in order, and then the same ones mixed. Where do the splits happen, and is the hot spot gone? (In order: all 27 splits in the last partition. Mixed: 5 of 20)
+1. **A store that splits itself.** Build a range-partitioned store. When a partition holds more than 100 keys, cut it at its middle key. Feed it the 1,440 timestamps in order, and then the same ones mixed. Where do the splits happen, and is the hot spot gone? (In order: all 27 splits in the last partition. Mixed: only about 5 of 20, depending on how you mix)
 2. **One hot key.** Let 30% of 100,000 writes go to one key. Then give this key one of 100 suffixes, chosen at random. Count the writes per machine in both cases, and check that reading still finds everything. (One of four machines had nearly half of all writes. Afterwards, each has about a quarter)
 3. **An old map.** Build the map from slot to node with a number. The client has an old copy, and nodes answer "not mine" together with the current map. Move three slots to a fifth node and write 200 keys. How many calls does it take? And what is the number good for? (201 calls)
-4. **Choose the key yourself.** A parcel service. Each parcel is scanned at six depots within three days. One of the 200 depots is a giant and does 30% of all scans. 100,000 times a minute somebody asks "where is my parcel?". Once a minute, each depot asks "what has arrived here today?". Write down the candidates and count, as in Build 6. (One candidate wins clearly for the first question. For the second one, look at the busiest machine before you decide)
+4. **Choose the key yourself.** A parcel service. Each parcel is scanned at six depots within three days. One of the 200 depots is a giant and does 30% of all scans. 100,000 times a minute somebody asks "where is my parcel?". Once a minute, each of the 200 depots asks "what has arrived here today?". Write down the candidates and count, as in Build 6. (One candidate wins clearly for the first question. For the second one, look at the busiest machine before you decide)
 
 <details class="check" markdown="1">
 <summary>Solution 1: a store that splits itself</summary>
@@ -513,7 +516,9 @@ depot              4.6                 1.0      33%
 depot+day          5.2                 1.0      35%
 ```
 
-Cut by parcel. The question that is asked 100,000 times a minute then touches one machine, and the writes are even. For the 200 depots, keep a second table, cut by depot and day. Look at the last column, though. The big depot 0 gets a third of all scans, and with *depot* in the key, one machine has to take them all. So this second table needs a finer key for the giant, such as depot, day and hall.
+Cut by parcel. The question that is asked 100,000 times a minute then touches one machine, and the writes are even. That leaves the depots. Multiply, as in Step 7. If each of them asks all 20 machines once a minute, that is 200 x 20 = 4,000 calls a minute, next to 100,000 for the parcels. So the cheap way will do: every machine keeps an index of its own rows, by depot and time, and nothing is written twice.
+
+When would you choose a second table, cut by depot and day? If the depots looked every second. Then it would be 240,000 calls a minute. But look at the last column first. The big depot 0 gets a third of all scans, and with *depot* in the key, one machine has to take them all. So this second table needs a finer key for the giant, such as depot, day and hall.
 
 </details>
 
@@ -599,6 +604,7 @@ CHAT_KEYS = {
 
 def machines(answers: list[list[tuple]], key) -> float:
     """On how many machines do the rows of one answer lie, on average?"""
+    # key(*row) is key(row[0], row[1], ...)
     counts = [len({key(*row) for row in rows}) for rows in answers if rows]
     return sum(counts) / len(counts)
 
@@ -708,6 +714,8 @@ class Machine:
     def take(self, rows: list[tuple]) -> None:
         with self.db:
             self.db.executemany(UPSERT, rows)
+        # My own next change must get a higher number than all copied ones.
+        # Otherwise the *next* move of this slot would not find it.
         self.changes = max([self.changes, *(row[3] for row in rows)])
 
 
@@ -740,7 +748,7 @@ def trial(move) -> None:
     truth, client, refused = {}, "m1", 0  # `client` is the client's own old map
 
     def customers(count: int) -> None:
-        nonlocal client, refused
+        nonlocal client, refused  # these two belong to `trial`
         for _ in range(count):
             order = len(truth)
             if truth and rng.random() < 0.5:
@@ -778,10 +786,11 @@ careful: 2619 orders, 0 missing, 0 outdated, 'try again' 10 times
 
 The careless version is what most people write first, and it does not give any error. The orders are simply not there, and you find out when customers call.
 
-Three things to take with you.
+Four things to take with you.
 
 - **A row may be copied twice.** `UPSERT` writes a new row or replaces the old one, so a second copy does no harm.
 - **Deleted rows leave no trace.** A query for changed rows can't find a row that is gone. While a move is running, mark rows as deleted and remove them later.
+- **In PostgreSQL, a number can appear late.** Here, the numbers become visible in their order. In a database where many transactions run at the same time, change 41 may be committed *after* change 42. If the copy is at 42 by then, 41 is lost, without any error. The page about [the log](/distributed-systems/scaling/the-log/) has the whole story, and the SQL. One more step makes the move safe in any case. After the stop, wait until all transactions that began before it have ended. Then compare number and change of *every* row of the slot on both sides, and copy what differs. That also finds the deleted ones.
 - **You will need this more often than partitioning.** An old database is replaced by a new one. One table moves into a service of its own. It is always the same problem, and always the same four steps: copy, catch up, stop for a moment, change over. The page about [changing a running system](/distributed-systems/operations/changing-a-running-system/) comes back to it.
 
 ## Where it shows up

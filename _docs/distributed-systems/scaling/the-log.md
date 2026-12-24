@@ -35,7 +35,7 @@ offset:   0        1        2        3        4
 record:  order A  order B  paid A   order C  paid B   ->  new records go here
 ```
 
-You have met this structure three times already: the log a [leader ships to followers](/distributed-systems/replication/leader-follower/), the [replicated log of consensus](/distributed-systems/consensus/replicated-log/), and the write-ahead log inside a database. Here it becomes a product in its own right.
+You have met this structure before: the log a [leader ships to followers](/distributed-systems/replication/leader-follower/), and the [replicated log of consensus](/distributed-systems/consensus/replicated-log/). Every database has one inside, too. It writes each change into a file before it touches its tables, so that it can finish or undo the work after a crash. Here it becomes a product in its own right.
 
 ### Step 2: Readers keep their own place
 
@@ -108,7 +108,7 @@ A log grows for ever. With **log compaction** it keeps only the latest record fo
 - **"A log is a queue."** A queue hands each message to one worker and forgets it. A log keeps everything and lets any number of readers move through it at their own pace. Reading does not consume.
 - **"First save it, then write it to Kafka."** Those are two writes, and one day only the first of them happens. Write to one place, and let the log get its records from there.
 - **"Kafka keeps my events in order."** Within one partition. Across partitions there is no order at all, so the key you produce with decides which events can be relied on to arrive in sequence.
-- **"We can add partitions when we need them."** Then `hash(key) % partitions` changes, and the new events of a customer land in another partition than the old ones. The order is lost at this point. So take enough from the beginning: as many as you will ever want workers, times two. But not thousands, because each partition costs files, memory and an election when a broker dies.
+- **"We can add partitions when we need them."** Then `hash(key) % partitions` changes, and the new events of a customer land in another partition than the old ones. The order is lost at this point. So take enough from the beginning: as many as you will ever want workers, times two. But not thousands, because each partition costs files, memory and an election when a broker dies. (A *broker* is one of the servers on which Kafka keeps the partitions.)
 - **"Exactly-once delivery."** No such thing exists across a network. What exists is at-least-once delivery plus processing that is idempotent, or whose effects commit atomically with the offset. Outside the log's own transactions, that part is your code.
 - **"Committing the offset means the work is done."** It means "do not show me these again". Commit before the work is safely finished and a crash silently skips records.
 - **"The log is a pipe, and the database is the truth."** It can be the other way round. If every change goes through the log first, the log is the record, and each database, index and cache is a view that can be rebuilt by replaying it.
@@ -252,15 +252,15 @@ The right answer is Alice 17, Bob 7, Carol 1. Only the third line has it.
 - All records with the same key must be in one partition.
 - Run `consume` a third time on any consumer. Nothing new should be processed, because the position was saved on the second run.
 - Let the crash happen at every possible place, one after the other. The careful consumer must always end with 17, 7 and 1.
-- Break it on purpose: let `Careful` note the offset *before* it changes the balance, and let it die between the two lines. The record is lost, although the bookmark was right. The two belong into one transaction.
+- Break it on purpose: let `Careful` note the offset *before* it changes the balance, and raise an error between the two lines, once. The record is lost, although the bookmark was right. The two belong into one transaction.
 
 ### Take it further
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Store less.** In place of a set of every offset, keep one number per partition: the highest offset applied. Why is that enough? Let the consumer die at every possible place. (Always 17, 5 and 1 with four records)
+1. **Store less.** In place of a set of every offset, keep one number per partition: the highest offset applied. Why is that enough? Let the consumer die at every possible place. (Always 17, 7 and 1)
 2. **A group.** Several consumers share the partitions, each partition assigned to exactly one. The bookmarks belong to the group. Let a third member join two others. Where does it begin? Then let a member die after its work and before it has saved its place. (The newcomer goes on where the group stopped. Five records are handled twice, and all balances are right)
-3. **Another view.** Add a second group that starts from offset 0 and counts the payments of each account. Nothing about the first group changes. (Alice 2, Bob 1, Carol 1)
+3. **Another view.** Add a second group that starts from offset 0 and counts the payments of each account. Nothing about the first group changes. (Alice 2, Bob 2, Carol 1)
 4. **Cleaning up.** Keep only the last three records. Then, in a fresh copy, keep only the latest record for each key. Which balances can a new consumer still build? What would you have to write into a record so that it can? (Neither is right as long as the records are changes)
 5. **The number that came too late.** Orders are written by transactions that overlap. Each gets its number at the start, and can be seen only after its commit. A reader always reads everything above its bookmark. How many of 20 events does it miss? Find a rule by which it misses none. (About five. Afterwards 0)
 
@@ -282,7 +282,7 @@ class Short(Naive):
 
 if __name__ == "__main__":
     log = Log(partitions=2)
-    for key, amount in [("alice", 10), ("bob", 5), ("alice", 7), ("carol", 1)]:
+    for key, amount in [("alice", 10), ("bob", 5), ("alice", 7), ("carol", 1), ("bob", 2)]:
         log.produce(key, amount)
     places = [(p, o) for p in range(2) for o in range(len(log.partitions[p]))]
     for place in places:  # let it die everywhere
@@ -293,10 +293,11 @@ if __name__ == "__main__":
 ```
 
 ```text
-(0, 0) {'alice': 17, 'bob': 5, 'carol': 1} {0: 0, 1: 2}
-(1, 0) {'alice': 17, 'bob': 5, 'carol': 1} {0: 0, 1: 2}
-(1, 1) {'alice': 17, 'bob': 5, 'carol': 1} {0: 0, 1: 2}
-(1, 2) {'alice': 17, 'bob': 5, 'carol': 1} {0: 0, 1: 2}
+(0, 0) {'alice': 17, 'bob': 7, 'carol': 1} {0: 1, 1: 2}
+(0, 1) {'alice': 17, 'bob': 7, 'carol': 1} {0: 1, 1: 2}
+(1, 0) {'alice': 17, 'bob': 7, 'carol': 1} {0: 1, 1: 2}
+(1, 1) {'alice': 17, 'bob': 7, 'carol': 1} {0: 1, 1: 2}
+(1, 2) {'alice': 17, 'bob': 7, 'carol': 1} {0: 1, 1: 2}
 ```
 
 This works because one reader takes the records of a partition in order. If two threads shared a partition, number 5 could be done before number 4, and "highest is 5" would swallow number 4.
@@ -381,7 +382,7 @@ The newcomer goes on exactly where the group had stopped, because the bookmark b
 # Goes below the program from "In code".
 if __name__ == "__main__":
     log = Log(partitions=2)
-    for key, amount in [("alice", 10), ("bob", 5), ("alice", 7), ("carol", 1)]:
+    for key, amount in [("alice", 10), ("bob", 5), ("alice", 7), ("carol", 1), ("bob", 2)]:
         log.produce(key, amount)
     balances, first_group = Naive(), {}
     consume(log, first_group, balances.apply)
@@ -398,8 +399,8 @@ if __name__ == "__main__":
 ```
 
 ```text
-balances: {'bob': 5, 'alice': 17, 'carol': 1}
-payments: {'bob': 1, 'alice': 2, 'carol': 1}
+balances: {'bob': 7, 'alice': 17, 'carol': 1}
+payments: {'bob': 2, 'alice': 2, 'carol': 1}
 ```
 
 </details>
@@ -487,7 +488,41 @@ read all that I can see: 5132 of 20000 missed
 read up to the oldest one running: 0 of 20000 missed
 ```
 
-A quarter of all events are missed, and there is no error message. In a test with one user at a time, you would never notice. The careful reader stops in front of the oldest transaction that is still running. PostgreSQL can tell you which one that is. Tools for change data capture do not have this problem at all, because they read the database's own log, and that is in the order of the commits.
+A quarter of all events are missed, and there is no error message. In a test with one user at a time, you would never notice. The careful reader stops in front of the oldest transaction that is still running.
+
+How do you do that in PostgreSQL? There are two good ways.
+
+**One reader: a mark in place of a bookmark.** Give the table a column `sent`. Then no number has to be compared, and an event that appears late is simply one that is not marked yet.
+
+```sql
+UPDATE events SET sent = true
+WHERE number IN (SELECT number FROM events WHERE NOT sent ORDER BY number LIMIT 100)
+RETURNING number, data;
+```
+
+**Several readers: a bookmark with two parts.** The row also stores which transaction wrote it. A reader stops in front of the oldest one that is still running, and its bookmark is the pair of transaction and number.
+
+```sql
+ALTER TABLE events ADD COLUMN tx xid8 NOT NULL DEFAULT pg_current_xact_id();
+
+SELECT tx, number, data FROM events
+WHERE (tx, number) > (:last_tx, :last_number)              -- the bookmark
+  AND tx < pg_snapshot_xmin(pg_current_snapshot())         -- older than all that still run
+ORDER BY tx, number;
+```
+
+Why the pair? It is tempting to add only the second condition, and to keep the plain number as bookmark. But a transaction can begin early and take its number late. Then its event has an *old* transaction and a *high* number, and the bookmark jumps over the lower number of a younger one. We let eight programs write 3,978 events into a real PostgreSQL 16 at the same time, and four readers read along:
+
+```text
+the number alone                             1,753 events missed
+the number, and stop at the oldest running   1,610 events missed
+the pair, and stop at the oldest running         0 events missed
+a mark in place of a bookmark                    0 events missed
+```
+
+The price of the pair: one transaction that stays open for an hour stops all readers for an hour.
+
+Tools for change data capture do not have this problem at all, because they read the database's own log, and that is in the order of the commits.
 
 </details>
 
@@ -685,9 +720,15 @@ The sums are right, although the reader died in the middle. The crash took back 
 
 The first two mails went out twice. No transaction reaches into the mail service. The best you can do is to pass the number of the event on as a [key](/distributed-systems/foundations/retries-and-idempotency/), so that the other side recognises the second one.
 
-**One trap, before you copy this.** In SQLite, one writer waits for the other. In PostgreSQL or MySQL, two transactions run at the same time. Order 7 gets its number, then order 8 gets its number, and *8 is committed first*. A reader looks, finds 8, and moves its bookmark to 8. A moment later 7 appears, and nobody will ever read it. In exercise 5 you see how often that happens, and what to do.
+**One trap, before you copy this.** In SQLite, one writer waits for the other. In PostgreSQL or MySQL, two transactions run at the same time. Order 7 gets its number, then order 8 gets its number, and *8 is committed first*. A reader looks, finds 8, and moves its bookmark to 8. A moment later 7 appears, and nobody will ever read it. With many writers that happens all the time. If you have only one reader, use a column `sent` in place of the bookmark, and the trap is gone. For several readers, the solution of exercise 5 has the SQL.
 
 **And when do you need Kafka?** When several services with databases of their own want the events. When reading them would slow down your database. When there are tens of thousands a second. Then a small process passes the rows of the table on to Kafka, and your program stays as it is.
+
+### Practice: a table, a queue, or Kafka?
+
+{% include drill.html id="ds-log-kafka" %}
+
+{% include drill.html id="ds-log-key" %}
 
 ## Where it shows up
 

@@ -1782,6 +1782,206 @@ ds-queue-order:
   done: |-
     A job that says *where to look* is better than one that carries what was true a minute ago.
 
+# "The Log": a table, a queue, or Kafka? And who may read what?
+
+ds-log-kafka:
+  kind: pick
+  text: |-
+    Four teams ask for Kafka. For one of them, it is the right tool.
+  ask: Which one?
+  lines:
+    - text: A shop with one database and 3 orders a minute. After each order, a mail has to go out.
+      reply: >-
+        One thing has to be done by one worker, and it is gone afterwards. A table of jobs in the database that they already
+        have is enough, for years.
+    - text: A shop with one database. For each order, a table in the same database keeps the sum of the day.
+      reply: >-
+        Both sides live in one database. One transaction does both at once, and there is nothing to send.
+    - text: A bus company. 4,000 position reports a second. The map, the timetable and the statistics read all of them, each at its own speed, and next year a fourth team wants the last month once more.
+      right: true
+      reply: >-
+        Yes. Many events, several readers that know nothing of each other, and one that comes later and reads the old ones.
+        That is exactly what a log keeps apart.
+    - text: A web page asks another service for the weather and shows it.
+      reply: >-
+        A question that needs an answer on this very page. That is a direct call.
+  done: |-
+    Two questions decide it. Do *several* parties want all of it, some of them again and later? And is it more than a table in your database can carry?
+
+ds-log-key:
+  kind: pick
+  text: |-
+    A bank writes every booking into a log with 24 partitions. The reader keeps the balance of each account, and must see the bookings of an account in the order in which they happened. The biggest customer makes 3% of all bookings.
+  ask: Which key do the bookings get?
+  lines:
+    - text: The number of the booking. It is different each time, so all partitions are equally full.
+      reply: >-
+        Nice and even, but two bookings of one account land in different partitions. Nobody promises an order between
+        partitions.
+    - text: The account.
+      right: true
+      reply: >-
+        Yes. All bookings of an account are in one partition, in their order. One of 24 partitions carries about 4%, so even
+        the biggest customer still fits into one.
+    - text: The day.
+      reply: >-
+        The order is right. But everything of today goes into *one* partition, and the other 23 have a day off.
+    - text: None. One partition for everything, then the order is always right.
+      reply: >-
+        True, and with few bookings that is a good answer. But then only one reader can work at a time, and it cannot be
+        helped by a second one.
+  done: |-
+    The key is the thing whose events must stay in order, and nothing bigger. Then look whether a single one of these things is too much for one partition.
+
+# "Consistent Hashing", "Gossip and Failure Detection", "MapReduce to Stream Processing".
+
+ds-ring-which:
+  kind: pick
+  text: |-
+    A database with 40 machines cuts its data by customer. One customer alone brings a fifth of all requests, and the boss wants to put exactly this customer on a bigger machine. How should the database remember which customer lives where?
+  ask: Which way fits?
+  lines:
+    - text: "`hash(customer) % 40`"
+      reply: >-
+        The hash decides, and nobody else. And with the 41st machine, nearly everything moves.
+    - text: A ring with 200 points for each machine.
+      reply: >-
+        New machines are cheap now. But where a customer lies is still decided by the hash. You can't tell the ring "this
+        one goes over there".
+    - text: Rendezvous hashing.
+      reply: >-
+        The same as with the ring. It is made for the case where everybody must find the place alone, with nothing but a list
+        of names.
+    - text: Fixed slots, and a table that says which slot is on which machine.
+      right: true
+      reply: >-
+        Yes. Change one line in the table, move this one slot, and the giant has a machine of its own. Somebody has to keep
+        the table, but a database with 40 machines has somebody for that anyway.
+  done: |-
+    Do you want to *decide* where something lies? Then you need a table. Is it enough that everybody *finds* it? Then a hash will do.
+
+ds-ring-back:
+  kind: pick
+  text: |-
+    Ten cache servers, and every client finds the right one with a ring. Server 4 loses its network for an hour. Its keys go to the nine others. Then the network is back, and so is server 4. A few minutes later, customers see prices that were changed an hour ago.
+  ask: What was forgotten?
+  lines:
+    - text: More points for each server.
+      reply: >-
+        They only decide how evenly the keys are spread. That was not the trouble.
+    - text: To empty server 4 before it goes back on the list.
+      right: true
+      reply: >-
+        Yes. It still had all entries from an hour ago. The deletes of this hour went to the nine others, because the keys
+        lived there at that time.
+    - text: To wait longer before server 4 is taken off the list.
+      reply: >-
+        A good rule against short breaks. But after an hour, it had to go.
+    - text: To copy the entries of server 4 to the nine others before they take over.
+      reply: >-
+        It could not be reached, so nobody could copy anything. And it is a cache: the nine fetched what was missing from the
+        database.
+  done: |-
+    Whoever was away has missed all deletes. That goes for a cache server, for a copy of a database, and for a list in the memory of your program.
+
+ds-alive-check:
+  kind: pick
+  text: |-
+    A web server shows products. For the reviews, it asks another service. The load balancer calls `/health` every five seconds. After three failures in a row, it sends no more requests to this server.
+  ask: What should `/health` look at?
+  lines:
+    - text: "Everything that a request needs: the database, the reviews, the free space on the disk."
+      reply: >-
+        If the reviews are slow for a minute, *all* web servers are taken away at once, although each of them could still show
+        every product.
+    - text: Nothing. It always answers "ok".
+      reply: >-
+        Then it only says that the program is running. A server that has not loaded its files yet would get requests as well.
+    - text: "Only what belongs to this server: are its files loaded, and is its own line of waiting requests short enough?"
+      right: true
+      reply: >-
+        Yes. If the answer is no, another server can do it better, and that is the only question that the load balancer can do
+        something about.
+    - text: The database, because without it nothing works.
+      reply: >-
+        If the database is gone, it is gone for all servers. Sending the requests elsewhere helps nobody, and now even a
+        friendly "please come back in a minute" can't be shown any more.
+  done: |-
+    A check answers one question: *would another server do better?* What all servers share does not belong in it. For that, there are alarms.
+
+ds-alive-who:
+  kind: pick
+  text: |-
+    You have 60 workers in one data center, and a database. A page for your colleagues shall show which workers are alive. Being ten or twenty seconds behind is fine.
+  ask: What do you build?
+  lines:
+    - text: Each worker asks each other one every five seconds.
+      reply: >-
+        60 times 59 questions, that is about 700 a second, and then 60 different opinions. Which one goes on the page?
+    - text: Gossip, with SWIM.
+      reply: >-
+        It would work. But it is made for thousands of machines, or for places where no single one can be reached by all. Here
+        there is a database that all of them reach anyway.
+    - text: Every five seconds, each worker writes its name and "I am here" into a table. Whoever was silent for 15 seconds counts as dead.
+      right: true
+      reply: >-
+        Yes. That is twelve small writes a second and one query for the page.
+    - text: Each worker writes "I am leaving" into a table when it stops.
+      reply: >-
+        Those that crash don't write anything. And they are the ones that you want to know about.
+  done: |-
+    One list in one place, as long as all can reach it. A few thousand reports a second are no trouble for one server.
+
+ds-stream-wait:
+  kind: pick
+  text: |-
+    An electricity company gets the counts of 10,000 meters by radio. Most arrive within a minute, some an hour later. From the same stream, four things are made.
+  ask: For which one does somebody have to decide when "it is over"?
+  lines:
+    - text: A chart on the website, "use of the town, hour by hour".
+      reply: >-
+        A late count simply lifts its hour a little. One row for each hour, and every count updates its row, however late it
+        comes.
+    - text: The bill that every customer gets on the first of the month.
+      right: true
+      reply: >-
+        Yes. It goes out once. So wait until nearly all counts of the month are there, and agree beforehand on what happens to
+        those that come later still, for example a line on the next bill.
+    - text: The total of last year, for the archive.
+      reply: >-
+        By the time somebody works it out, everything has long arrived. A query at night will do.
+    - text: A list of the meters from which nothing has come for a day.
+      reply: >-
+        This needs a clock on the wall, not a window. Remember the last sign of life for each meter, and look who has been
+        silent for too long.
+  done: |-
+    Ask "may this still be corrected later?" first. Only if the answer is no do you need a watermark.
+
+ds-stream-silent:
+  kind: pick
+  text: |-
+    Three antennas pass on the alarms of machines. For each hour, a program counts them. It closes the hour five minutes after the newest alarm says that the hour is over. One night, antenna C had no connection from 1:55 to 3:25. The report for 2 to 3 o'clock was sent at 3:05 and shows a third fewer alarms than usual.
+  ask: What was wrong with the watermark?
+  lines:
+    - text: The delay was too short. One hour in place of five minutes, and nothing is lost.
+      reply: >-
+        It would have been enough this night. And every report of every other night comes an hour late.
+    - text: "It took the time of the newest alarm of all antennas, and A and B were already past three. It has to look at the antenna that is furthest behind."
+      right: true
+      reply: >-
+        Yes. One newest time for each antenna, and the *smallest* one counts. Then the hour stays open while C is silent. And
+        since C may stay silent for days, set a limit, and write "without antenna C" on the report.
+    - text: It should have used the time at which the alarms came in.
+      reply: >-
+        Then everything that C sends at 3:25 would be counted for the hour from 3 to 4. The report for 2 to 3 o'clock would
+        still be wrong, and the next one as well.
+    - text: Nothing. If alarms don't arrive, they can't be counted.
+      reply: >-
+        They did arrive, twenty minutes later. And even if not, the report could have *said* that a third of the country was
+        missing.
+  done: |-
+    A watermark is a promise, "nothing older will come". A stream made of several sources can promise only what *all* of them can promise.
+
 # "Transactions and Isolation Levels": which repair?
 
 ds-iso-likes:

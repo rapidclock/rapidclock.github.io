@@ -20,7 +20,9 @@ A cluster has a thousand nodes. Each needs a rough idea of which others are aliv
 
 For ten servers, or for fifty, this is easy. *Keep one list in one place*, and let every server report there every few seconds. That is the right answer for most teams, and the section "At work" shows how to do it well.
 
-But a thousand nodes, spread over several data centers? Now the one place gets every report and every question, and when it can't be reached, nobody knows anything. Having every node ping every other node costs a million messages per second. You want something with no center, with a small fixed cost per node, that still works when a tenth of the messages are lost.
+It goes further than most people think. A thousand servers that report every five seconds are 200 small writes a second, and one ordinary database does that on the side. If the list must never be away, three machines keep it together, with [consensus](/distributed-systems/consensus/locks-and-leases/). Kubernetes does it like that. Each server renews a line in one common store every ten seconds, and the system is made for [up to 5,000 servers](https://kubernetes.io/docs/setup/best-practices/cluster-large/).
+
+But ten thousand nodes? Or a thousand, spread over several data centers that can lose each other? Now the one place gets every report and every question, and for all who can't reach it, nobody is alive. Having every node ask every other one is no way out: with a thousand of them, that is a million messages per second. You want something with no center, with a small fixed cost per node, that still works when a tenth of the messages are lost.
 
 ## Building the idea
 
@@ -52,7 +54,7 @@ Usually a table with one row per node: its address, its status and a **version n
 - Only the node itself may raise the number of its row. Nobody else knows its new address, so nobody else can invent a newer row.
 - The others can say one thing about it: "I can't reach it." They mark the row as *suspect* or *dead*, and leave the number as it is. **At the same number, dead beats suspect, and suspect beats alive.**
 
-Let us play it through. Node 7 has the row *number 4, alive*. Somebody can't reach it and spreads *number 4, suspect*. That beats "number 4, alive", so everybody hears about the suspicion. Node 7 hears it too. If it is alive, it raises its number and spreads *number 5, alive*. That beats everything with a 4 in it. And if node 7 says nothing, it was really dead.
+Let us play it through. Node 7 has the row *number 4, alive*. Somebody can't reach it and spreads *number 4, suspect*. That beats "number 4, alive", so everybody hears about the suspicion. Node 7 hears it too. If it is alive, it raises its number and spreads *number 5, alive*. That beats everything with a 4 in it. And if node 7 says nothing for a while, the others *treat* it as dead. That is still a guess (Step 1). Perhaps it is only cut off from everybody.
 
 This merge does not care about order or repeats. You can hear the same news three times, or the old news after the new one, and end up with the same table. It is a small [CRDT](/distributed-systems/replication/crdts/).
 
@@ -68,6 +70,8 @@ SWIM is the best known design that does both jobs.
 4. If the suspect does not speak up within a timeout, it is declared **dead**.
 
 A suspected node that is in fact alive hears the rumour about itself and refutes it with a higher number, as in Step 4. SWIM calls it the **incarnation number**. Membership updates travel attached to the pings, a trick known as piggybacking, so there is no separate gossip traffic.
+
+How long does it take until *everybody* knows that a node is dead? Add up three times. Somebody has to ping the dead node by chance: about one round, whatever the size. The suspect gets some time to speak up: say three rounds. And the news has to spread: 10 to 20 rounds for a thousand nodes, as in Step 2. With one round per second, that is about 20 seconds. The first two parts don't grow with the cluster, and the third one hardly does.
 
 ### Step 6: Know what gossip cannot do
 
@@ -203,7 +207,7 @@ for _ in range(3):
     print("  after 2 more rounds:", count(tables, 7, tables[7][7]))
 ```
 
-Only node 7 itself has changed something, in its own table. A few rounds later all hundred nodes know the new address.
+Only node 7 itself has changed something, in its own table. A few rounds later all hundred nodes know the new address. (The loop takes one node after the other, so within one round, news can already travel on through several of them. Build 2 did not allow that. It makes this program a little faster than real gossip, and changes nothing else.)
 
 ### Build 6: A false alarm
 
@@ -236,8 +240,15 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **The S-curve.** For 1,000 nodes, print the number of informed nodes after each round as a bar. Where does it take longest? (17 rounds with seed 0, and five of them are for the last 12%)
 2. **Ask as well as tell.** Let *every* node contact a random peer in each round, and let the news travel in both directions. How many rounds does it take now, and which part gets shorter? (About 9 in place of 18)
-3. **SWIM.** Build the failure detector. In each round, every node pings one random peer. If there is no answer, it asks three others to try. If they fail too, the peer is a suspect, and after three rounds without a sign of life it is dead. How long does it take to find a dead node among 10, 50 and 200? Then cut the link between two healthy nodes. How often is somebody declared dead by mistake, without and with helpers? (About 4 rounds, whatever the size. With helpers never)
+3. **SWIM.** Build the failure detector. In each round, every node pings one random peer. If there is no answer, it asks three others to try. If they fail too, the peer is a suspect, and after three rounds without a sign of life it is dead. To keep it short, let one dictionary `suspect` that everybody can see stand in for the gossip about suspicions. How long does it take to find a dead node among 10, 50 and 200? Then cut the link between two healthy nodes. How often is somebody declared dead by mistake, without and with helpers? (About 4 rounds, whatever the size. With helpers never)
 4. **Less to send.** In Build 5, whole tables travel all the time. Send only the numbers first, and then only the rows that are newer. How many rows travel until everybody knows about one change? (99)
+
+<details class="check" markdown="1">
+<summary>Hint for exercise 3</summary>
+
+Begin with one function: `answers(a, b, now)`. It says whether `b` answers when `a` pings it. It is False if `b` is dead by then, or if the link between the two is cut. An indirect ping is then two questions: does the helper answer me, and does the peer answer the helper? Every success removes the peer from `suspect`. Every failure notes the round in which the suspicion began, unless there is one already.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solution 1: the S-curve</summary>
@@ -315,7 +326,7 @@ At the end, only a few have not heard it yet. If they have to wait for a call, t
 <details class="check" markdown="1">
 <summary>Solution 3: SWIM with helpers</summary>
 
-One shared table `suspect` stands in for the gossip of suspicions. Three rounds without a sign of life, and a suspect counts as dead.
+One shared dictionary `suspect` stands in for the gossip about suspicions. Three rounds without a sign of life, and a suspect counts as dead.
 
 ```python
 # Goes below the program from "In code".
@@ -370,7 +381,7 @@ one broken link, 0 helpers: a healthy node declared dead in 10 of 30 runs
 one broken link, 3 helpers: a healthy node declared dead in 0 of 30 runs
 ```
 
-The time does not depend on the size of the cluster. The more nodes there are, the more of them ping at random, so somebody always hits on the dead one soon. And the helpers do exactly what Step 5 promises: a problem on one link is not a dead node.
+Three of these rounds are the waiting time of the suspect. The time does not depend on the size of the cluster. The more nodes there are, the more of them ping at random, so somebody always hits on the dead one soon. And the helpers do exactly what Step 5 promises: a problem on one link is not a dead node.
 
 </details>
 
@@ -547,7 +558,7 @@ A thousand times more nodes costs only a few times more rounds. Losing 30% of me
 
 ## At work: who is alive?
 
-You will probably not write a gossip protocol. But every team that runs more than one server has to answer the question behind it: *which of my servers are alive?* Most let one place decide, such as a load balancer or Kubernetes, which asks every server every few seconds. Two things about this are worth knowing, and both are often done wrong.
+You will probably not write a gossip protocol. But every team that runs more than one server has to answer the question behind it: *which of my servers are alive?* Most let one place decide, such as a load balancer or Kubernetes, which asks every server every few seconds. Two things about this are worth knowing, and both are often done wrong. (If your servers can't be asked, for example because they are workers that only fetch jobs, turn it round and let them report. That comes below.)
 
 **How often may a server stay silent?** A check can fail by bad luck. The server was busy for a moment, or a packet got lost. Say that this happens to one check in a hundred. That sounds rare. Now take fifty servers and one check every five seconds, for a whole day.
 
@@ -609,7 +620,71 @@ If the database is slow, that says nothing about *this* server, and taking it aw
 
 And one last precaution. If a monitor sees half of its servers die in the same minute, the most likely explanation is that something is wrong with the monitor, or with the network around it. Good load balancers have a rule for this. When too few servers look healthy, they stop believing the checks and send requests to all of them again.
 
-When do you need gossip, then? When there are thousands of nodes, or when there is no single place that all of them can reach. If you run Cassandra or Consul, it is already in there, and now you know what you are looking at when a node is *suspect*.
+### The simple list: every server reports
+
+A load balancer *asks* its servers. Workers that nobody calls have to *report*. All it takes is a table with a name and a time, and three decisions: how often to report, after how much silence a server counts as dead, and what happens when the list itself is away.
+
+```python
+# This one stands alone.
+import sqlite3
+
+EVERY, DEAD_AFTER = 5, 15  # seconds
+REPORT = """INSERT INTO servers VALUES (:name, :now)
+            ON CONFLICT (name) DO UPDATE SET seen = :now"""
+
+
+def alive(db: sqlite3.Connection, now: int) -> set[str]:
+    question = "SELECT name FROM servers WHERE seen > ?"
+    return {name for (name,) in db.execute(question, [now - DEAD_AFTER])}
+
+
+def believe(answer: set[str], last: set[str]) -> set[str]:
+    """Half of them gone at once? Then it is the list, and not the servers."""
+    return last if len(answer) < len(last) / 2 else answer
+
+
+if __name__ == "__main__":
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE servers (name PRIMARY KEY, seen)")
+    plain = careful = set()
+    for now in range(300):
+        list_is_away = 200 <= now < 230
+        for n in range(30):
+            crashed = n == 7 and now >= 60
+            busy = n == 9 and 100 <= now < 112
+            if now % EVERY == n % EVERY and not (crashed or busy or list_is_away):
+                db.execute(REPORT, {"name": f"w{n}", "now": now})
+        if list_is_away:
+            continue  # nobody can ask, so everybody goes on with what they know
+        answer = alive(db, now)
+        if now > 10 and answer != plain:
+            print(f"second {now}: the list has {len(answer)}", end="")
+            print(f", we believe {len(believe(answer, careful))}")
+        plain, careful = answer, believe(answer, careful)
+```
+
+```text
+second 72: the list has 29, we believe 29
+second 230: the list has 6, we believe 29
+second 231: the list has 12, we believe 29
+second 232: the list has 17, we believe 17
+second 233: the list has 23, we believe 23
+second 234: the list has 29, we believe 29
+```
+
+Three things happen in these five minutes. Worker 7 crashes in second 60, and 12 seconds later it is off the list. Worker 9 is busy for 12 seconds and stays on it, because three missed reports in a row are allowed.
+
+And from second 200 to 230, the *list* is away. When it comes back, all the old reports are older than 15 seconds. In that second, only 6 of 29 healthy workers seem to be alive. A program that starts new workers for all the dead ones would now start 23 at once, for nothing. `believe` stops that with the same precaution as above: if half of them die in the same moment, doubt the list first. Five seconds later all have reported again. (If half of them really are gone, this rule holds on to the old answer for ever. So let it call a person as well.)
+
+In a real program the time comes from the database, `now()` in PostgreSQL, and not from the servers, because [their clocks differ](/distributed-systems/time/physical-clocks/). And let each server send its report from the place that does the work, for example after each job. A second thread that reports every five seconds, whatever happens, says "I am here" for ever, also when the work has been stuck since Tuesday.
+
+When do you need gossip, then? When there are many thousands of nodes, or when there is no single place that all of them can reach. If you run Cassandra or Consul, it is already in there, and now you know what you are looking at when a node is *suspect*.
+
+### Practice: who is alive?
+
+{% include drill.html id="ds-alive-check" %}
+
+{% include drill.html id="ds-alive-who" %}
 
 ## Where it shows up
 

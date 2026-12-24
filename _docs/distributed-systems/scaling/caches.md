@@ -101,7 +101,7 @@ How long should it be? No engineer can answer that alone. The question is: *what
 | Text and pictures of a product | an hour | nobody is harmed |
 | The price on the product page | a minute | the right one is shown before people pay |
 | "3 left in stock" | some seconds | it is a hint for people |
-| "May this person still come in?" | as long as you want to explain, after somebody was fired | |
+| "May this person still come in?" | some seconds | for this long, somebody who was fired this morning can still get in |
 | Price and stock at the moment of the sale | not at all | something is decided here |
 
 The last line contains the rule that saves you most of the trouble: **show from the cache, decide with the database.**
@@ -409,6 +409,8 @@ def shop(filled: int, one_asks=False, limit=float("inf"), minutes=5):
     return [round(n / 600) for n in served], len(queue)
 ```
 
+`POPULAR` says how popular the pages are: the first one counts 1, the second 1/2, the third 1/3, and so on. `accumulate` adds them up step by step, because `rng.choices` wants these sums.
+
 Time goes in ticks of a tenth of a second. In each tick, 100 visitors come. Whoever finds a good page is served. The others put a question into the queue of the database, or join somebody who has asked already. Then the database answers ten questions, and each answer is good for 48 to 72 seconds. A visitor who has waited for more than three seconds is gone. The question stays in the queue all the same, because nobody tells the database.
 
 ### Build 7: Run it
@@ -423,7 +425,7 @@ print()
 print("orders that leave a wrong price in the cache")
 visitor = [look, read, store]
 print("  write, then update:     ", wrong_orders([write, update], [write, update], cached=10))
-print("  delete, then write:     ", wrong_orders([delete, write], visitor, cached=10))
+print("  delete, then write:     ", wrong_orders([delete, write], visitor, cached=None))
 print("  write, then delete:     ", wrong_orders([write, delete], visitor, cached=None))
 visitor = [look, read, store_with_ticket]
 print("  the same, with tickets: ", wrong_orders([write, delete], visitor, cached=None))
@@ -445,7 +447,7 @@ for name, setting in [
 ### Check it
 
 - With favourites, room for 100 of 10,000 pages must give about 39%. If all pages are wanted alike, it must be 1%, which is just the share of the pages that fit in.
-- The four lines about orders are exact, not measured. There are only 6 or 10 orders, and the program tries them all.
+- The four lines about orders are exact, not measured. There are only 6 or 10 orders, and the program tries them all. With `cached=None` the entry has just expired, which is the dangerous moment. With `cached=10`, *delete, then write* goes wrong in 2 of 10 orders, and *write, then delete* in none.
 - A normal day must have 100% in every minute, also with `minutes=60`. The shop as such is healthy.
 - Break it on purpose: in `delete`, count only if there is something to delete (`if w.cache is not None: w.deletes += 1`, before the entry is removed). The last line says "1 of 10" again, because in the bad order there *is* nothing to delete.
 - Break it again: remove the line with `move_to_end` from `get`. Now the oldest entry has to go, and it doesn't matter whether anybody uses it. With room for 100, the hit rate falls from 39% to 34%.
@@ -456,7 +458,7 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **A robot comes by.** After each visitor, a robot asks for the next page of the shop, one after the other, all 10,000 of them. What does that do to the hit rate of the people? Then find a rule that keeps the robot's pages out. (With room for 100: from 39% down to 30%, and with a simple rule up to 49%)
 2. **All at once.** Fill in all 2,000 pages at the same moment, and let them be good for exactly 60 seconds. How many questions reach the database in the busiest second? Now add chance to the expiry time. (419, and with plus or minus 20% only 83)
-3. **There is no such page.** One visitor in five follows an old link to a page that is gone. Count the questions to the database, once if only real pages are stored, and once if "there is no such page" is stored as well. (234 a second against 37)
+3. **There is no such page.** One visitor in five follows an old link to one of 300 pages that are gone. Count the questions to the database, once if only real pages are stored, and once if "there is no such page" is stored as well. (234 a second against 37)
 4. **Nobody waits.** Give out an expired page for some more seconds, while one request fetches the new one. How many of 100 visitors still wait? How old can a page get? (From 3 of 100 down to 1 of 1,000 with 30 seconds. At most 90 seconds, plus the time it takes to fetch it)
 5. **Two caches, one behind the other.** 10,000 visitors a second come to 20 servers, which share one cache server. Give each server a memory of its own, in which a page is good for one second. How often is the cache server asked for the favourite page, before and after? (About 1,200 times a second, and then 20 times)
 
@@ -554,7 +556,7 @@ if __name__ == "__main__":
 30 to 90 s:  44 in the busiest second
 ```
 
-The work of a whole minute is about the same in every line. Without chance in it, a third of all pages are asked for in one second. With a spread of 20%, the database stays below its 100, and nobody notices anything. This is one of the cheapest repairs there is: one line.
+The work of a whole minute is about the same in every line. Without chance in it, every fifth page is asked for in one and the same second. With a spread of 20%, the database stays below its 100, and nobody notices anything. This is one of the cheapest repairs there is: one line.
 
 </details>
 
@@ -840,7 +842,7 @@ if __name__ == "__main__":
     print("orders that leave a wrong price in the cache")
     visitor = [look, read, store]
     print("  write, then update:     ", wrong_orders([write, update], [write, update], cached=10))
-    print("  delete, then write:     ", wrong_orders([delete, write], visitor, cached=10))
+    print("  delete, then write:     ", wrong_orders([delete, write], visitor, cached=None))
     print("  write, then delete:     ", wrong_orders([write, delete], visitor, cached=None))
     visitor = [look, read, store_with_ticket]
     print("  the same, with tickets: ", wrong_orders([write, delete], visitor, cached=None))
@@ -873,7 +875,7 @@ room for   with favourites   all alike
 
 orders that leave a wrong price in the cache
   write, then update:      2 of 6
-  delete, then write:      2 of 10
+  delete, then write:      6 of 10
   write, then delete:      1 of 10
   the same, with tickets:  0 of 10
 
@@ -889,9 +891,9 @@ empty, both                 98% 100% 100% 100% 100%               0
 
 ## At work: one asks, the others wait
 
-Python has a cache built in: put `@functools.lru_cache` above a function, and it remembers its answers. It is perfect for a pure calculation. For questions to a database it has three gaps. Its entries never expire. Every process of your server has its own. And when 50 threads ask for the same thing at the same moment, all 50 go to the database, because nothing is stored yet.
+Python has a cache built in: put `@functools.lru_cache` above a function, and it remembers its answers. It is perfect for a pure calculation. For questions to a database it has three gaps. Its entries never expire. Every process of your server has a cache of its own. And when 50 threads ask for the same thing at the same moment, all 50 go to the database, because nothing is stored yet.
 
-Here is a class that closes the first and the last of them. It is short enough to be copied, and worth being understood line by line.
+Here is a class that closes the first and the last of them. It is short enough to be copied, and worth being understood line by line. The second gap stays: `delete` clears the memory of *this one process*. If your server runs several, and most do, use this class only for things that may be old for a while, and the cache server below for the rest.
 
 ```python
 # This one stands alone.
@@ -914,8 +916,8 @@ def ask_the_database(product: str) -> str:
 class SharedCache:
     """For many threads. One asks, the others wait. What was asked before a delete is not stored."""
 
-    def __init__(self, load, keep: float) -> None:
-        self.load, self.keep = load, keep
+    def __init__(self, load, keep: float, room: int = 10_000) -> None:
+        self.load, self.keep, self.room = load, keep, room
         self.lock = threading.Lock()
         self.entries: dict = {}  # key -> (value, good until)
         self.under_way: dict = {}  # key -> the answer that will come. This note is the ticket
@@ -946,7 +948,10 @@ class SharedCache:
             if self.under_way.get(key) is answer:  # is my note still there?
                 del self.under_way[key]
                 if entry:
-                    self.entries[key] = entry
+                    self.entries.pop(key, None)
+                    self.entries[key] = entry  # now it is the last one in the dict
+                    if len(self.entries) > self.room:
+                        del self.entries[next(iter(self.entries))]  # the first one, the oldest
 
     def delete(self, key) -> None:
         with self.lock:
@@ -988,18 +993,60 @@ Read `get` once more, and look at what is done under the lock and what is not. L
 
 The note does two jobs. It tells the others that somebody is asking already. And it is the ticket. `delete` takes the note away. When the slow visitor comes back with the old price, their note is gone, so nothing is stored. In the last two lines, the price stays at 12.
 
+Don't leave out the limit `room`. Entries that have expired are not removed by themselves, they only no longer count. Without a limit, a cache with a key for each customer grows until the server has no memory left.
+
+### The same on a cache server
+
+If your program runs on 20 servers, one such memory is not enough: a `delete` on one of them leaves 19 old copies. On a cache server, there is only one copy. This is the same class once more, for Valkey or Redis. (`pip install redis`. The library works for both.)
+
+```python
+import time
+import uuid
+
+import redis
+
+cache = redis.Redis(host="cache.internal", socket_timeout=0.5, decode_responses=True)
+STORE = cache.register_script("""
+    if redis.call('GET', KEYS[2]) == ARGV[1] then  -- is my note still there?
+        redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+        redis.call('DEL', KEYS[2])
+    end""")
+
+
+def get(key: str, load, keep: int = 60) -> str:
+    note, my_name = f"{key}:asking", uuid.uuid4().hex
+    for _ in range(60):
+        value = cache.get(key)
+        if value is not None:
+            return value
+        if cache.set(note, my_name, nx=True, px=3000):  # only if there is no note yet
+            value = load(key)  # ask the database
+            STORE(keys=[key, note], args=[my_name, value, keep])
+            return value
+        time.sleep(0.05)  # somebody is asking already. Look again
+    raise TimeoutError(key)
+
+
+def delete(key: str) -> None:  # after the database has the new value
+    cache.delete(key, f"{key}:asking")
+```
+
+Read it next to the class above. `cache.get` and the expiry time `EX` replace the dictionary, and the cache server does the cleaning up. The note is now a second entry, `price:tea:asking`. `nx=True` means "only if there is none yet", so exactly one of all servers gets it. And `delete` takes away both, the price and the note. So the note is the ticket here, too: whoever comes back with an old price finds no note with their name, and stores nothing. The small script in `STORE` is needed because "look at the note, then store" must be *one* step.
+
+We ran it with four processes of 25 threads each, all of which want `price:tea` at the same moment: 100 answers, 1 question to the database.
+
+Two numbers in it are decisions. If the one who asks dies, the note must go away by itself, here after `px=3000` milliseconds. It is a [lease](/distributed-systems/consensus/locks-and-leases/). So `load` must be done in 3 seconds. And `socket_timeout` says how long you wait for the cache itself. What do you do if it doesn't answer at all? Look at Step 8 before you write "then we ask the database".
+
 ### The same idea in the tools
 
-If your program runs on 20 servers, this class stops the 50 threads of one server, and up to 20 questions still reach the database. That is usually good enough. If it is not, the cache server has to keep the note for all of them:
+Other tools have the same two ideas under other names:
 
 | Where | One asks, the others wait | An old answer is not stored |
 | --- | --- | --- |
-| Memcached | `mg tea v c N30`: the first one gets `W` ("you have won"), the others get `Z` | `v c` also returns a number. Hand it in when you store: `ms tea 14 C<number> T60` |
-| Valkey, Redis | `SET tea:asking <my name> NX PX 3000`: who gets `OK` asks, the others look again after some ms | keep a counter for each key, and compare it in a small script when you store |
+| Memcached | `mg tea v c N30`: the first one gets `W` ("you have won"), the others get `Z` | `v c` also returns a number. Hand it in when you store: `ms tea 14 C<number> T60` (14 is the length of the new entry, in bytes) |
+| Valkey, Redis | `SET tea:asking <my name> NX PX 3000`: who gets `OK` asks, the others look again after some ms | store only if the note still has your name, as above |
 | nginx | `proxy_cache_lock on;` | only the expiry time |
 | nginx, CDNs | give out the old one meanwhile: `proxy_cache_use_stale updating;`, or the header below | only the expiry time |
-
-Note the 3,000 ms in the second line. If the one who asks dies, the note must go away by itself. It is a [lease](/distributed-systems/consensus/locks-and-leases/).
 
 For browsers and CDNs, your server says it with the answer, in the header `Cache-Control`. The page on [HTTP](/networking/services/http/) shows how to look at it.
 

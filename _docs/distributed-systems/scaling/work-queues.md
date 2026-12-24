@@ -211,7 +211,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 
-@dataclass(eq=False)
+@dataclass(eq=False)  # two jobs that look alike are still two jobs
 class Job:
     name: str
     takes: int  # ticks of work
@@ -360,10 +360,10 @@ for name, limit in (("no limit", float("inf")), ("3 tries", 3)):
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Done twice, felt once.** Lend for only 5 ticks, and let the worker look first whether a job has been done already. How many mails go out now? Then think about a crash: sending a mail and noting "sent" are two steps. Try both orders, with a crash after each step. (200 mails instead of 994. One order may send two, the other one none. Only as a single step, it is always one)
-2. **Still at it.** Every twentieth job is now a video that needs 60 ticks. Add `extend` to the queue, and let the worker call it in every tick. Compare it with a loan of 8 and one of 65 ticks. (With 8 ticks, only 16 of 200 jobs get finished. With 65 all of them, but after a crash nothing happens for 60 ticks. With `extend`, all of them, and 7 ticks)
+1. **Done twice, felt once.** Lend for only 5 ticks, and let the worker look whether a job has been done already. Try two moments: when it takes the job, and in the very tick in which the mail goes out. How many mails go out now? Then think about a crash: sending a mail and noting "sent" are two steps. Try both orders, with a crash after each step. (236 and 200 mails instead of 994. One order may send two, the other one none. Only as a single step, it is always one)
+2. **Still at it.** 200 jobs come, one every third tick. Every twentieth is now a video that needs 60 ticks. Add `extend` to the queue, and let the worker call it in every tick. Compare it with a loan of 8 and one of 65 ticks. (With 8 ticks, only 16 of 200 jobs get finished. With 65 all of them, but after a crash nothing happens for 60 ticks. With `extend`, all of them, and 7 ticks)
 3. **The mail server is down** from tick 100 to tick 300, and five tries are allowed. How many healthy jobs are set aside if the next try comes at once? Which pauses save them all? (28 of 200. 20, 40, 80 and 160 ticks save them all)
-4. **One customer fills the line.** At tick 0, one customer puts in 1,000 jobs. All others come with a single job now and then. How long do they wait? Let the customers take turns. (About 1,050 ticks, and then 5)
+4. **One customer fills the line.** At tick 0, one customer puts in 1,000 jobs. All others come with a single job now and then. How long does it take until such a job is finished? Let the customers take turns. (About 1,050 ticks, and then 5)
 5. **In order, for each customer.** Don't lend out a job while an older one of the same customer is unfinished. How many jobs were overtaken before, with 20 customers? What does it cost if there is only one customer? (8 of 400, and then none. With a single customer, it takes 2,113 ticks instead of 800)
 6. **How many workers?** In each tick, a job comes with a chance of one half. It needs 4 ticks on average, and 2 for taking and confirming. How many workers do you need by this sum? Try one fewer and some more, and look at the oldest job. (Three. With two, the line never ends. With three, the oldest job waits up to 153 ticks, with four 7)
 
@@ -381,8 +381,18 @@ Each exercise has its result in brackets. The solutions are below.
 
 ```python
 # Goes below the program from "In code".
-class CarefulWorker(Worker):
-    """Looks first whether this job has been done already."""
+class EarlyLook(Worker):
+    """Looks when it takes a job whether it has been done already."""
+
+    def tick(self, now: int) -> None:
+        was_free = self.has is None
+        super().tick(now)
+        if was_free and self.has and self.has[0].name in self.done:
+            self.left = 0  # nothing to do, just confirm
+
+
+class LateLook(Worker):
+    """Looks in the tick in which the mail goes out."""
 
     def tick(self, now: int) -> None:
         if self.has and self.left == 1 and self.has[0].name in self.done:
@@ -404,14 +414,15 @@ def two_tries(steps: list[str], dies_after: int) -> int:
 
 
 if __name__ == "__main__":
-    queue, done = Queue(5), Counter()
-    crew, rng = [CarefulWorker(queue, done) for _ in range(4)], random.Random(1)
-    for now in range(2000):
-        if now % 2 == 0 and now < 400:
-            queue.put(Job(f"job {now // 2}", rng.randint(2, 6)))
-        for worker in crew:
-            worker.tick(now)
-    print("lent for only 5 ticks:", done.total(), "mails for 200 jobs")
+    for kind in (Worker, EarlyLook, LateLook):
+        queue, done = Queue(5), Counter()
+        crew, rng = [kind(queue, done) for _ in range(4)], random.Random(1)
+        for now in range(2000):
+            if now % 2 == 0 and now < 400:
+                queue.put(Job(f"job {now // 2}", rng.randint(2, 6)))
+            for worker in crew:
+                worker.tick(now)
+        print(f"{kind.__name__:9} {done.total()} mails for 200 jobs")
     print()
     for steps in (["send", "note"], ["note", "send"], ["send and note"]):
         mails = [two_tries(steps, n) for n in range(len(steps) + 1)]
@@ -419,14 +430,18 @@ if __name__ == "__main__":
 ```
 
 ```text
-lent for only 5 ticks: 200 mails for 200 jobs
+Worker    994 mails for 200 jobs
+EarlyLook 236 mails for 200 jobs
+LateLook  200 mails for 200 jobs
 
 send, then note    dies after 0, 1, ... steps: [1, 2, 1]
 note, then send    dies after 0, 1, ... steps: [1, 0, 1]
 send and note      dies after 0, 1, ... steps: [1, 1]
 ```
 
-Looking first brings 994 mails down to 200. But the second part shows what is left. Sending and noting are two steps, and a crash fits in between. *Send, then note* may send two mails. *Note, then send* may send none. Only if both are *one* step, it is always exactly one.
+Looking early is not enough. Two workers can have the same job in their hands at the same time, and when the second one took it, the first was not ready yet. That is the gap from [threads](/distributed-systems/concurrency/threads-and-races/) once more: look, then wait, then act. So look in the same step in which you act.
+
+Then exactly 200 mails go out. But the second part shows what is left. Sending and noting are two steps, and a crash fits in between. *Send, then note* may send two mails. *Note, then send* may send none. Only if both are *one* step, it is always exactly one.
 
 When are both one step? When the result and the note live in the same database, in one transaction: points, invoices, the state of an order. A mail is not in your database. There you choose, and for most mails "perhaps two" is better than "perhaps none". For a payment, you hand the note over to the other side: the number of the job goes along as the key, and the payment company looks.
 
@@ -486,14 +501,14 @@ if __name__ == "__main__":
     ]:
         finished, results = videos(kind, loan)
         pause = pause_after_a_crash(kind, loan)
-        print(f"{name:26} {finished:>3} finished, {results} results, ", end="")
-        print(f"after a crash {pause:>2} ticks idle")
+        print(f"{name:25} {finished:>3} finished, {results} mails, ", end="")
+        print(f"{pause:>2} ticks idle after a crash")
 ```
 
 ```text
-lent for 8 ticks            16 finished, 204 results, after a crash  3 ticks idle
-lent for 65 ticks          200 finished, 200 results, after a crash 60 ticks idle
-lent for 8, 'still at it'  200 finished, 200 results, after a crash  7 ticks idle
+lent for 8 ticks           16 finished, 204 mails,  3 ticks idle after a crash
+lent for 65 ticks         200 finished, 200 mails, 60 ticks idle after a crash
+lent for 8, 'still at it' 200 finished, 200 mails,  7 ticks idle after a crash
 ```
 
 A long loan is safe and slow: after a crash, the video lies around for 60 ticks. A short one is a disaster for the videos. With "still at it", both are good. The loan now has nothing to do with how long a job takes. It only says how long a worker may be silent before we give up on it.
@@ -734,8 +749,9 @@ the queue
 
 a worker, for ever
     take a job. None there?   wait a moment
-    has this job been done already?   confirm, and take the next one
-    do it, and note its number together with the result
+    do it
+    in one step: has its number been noted already?   forget the result
+                 otherwise   note the number together with the result
     confirm
 ```
 
@@ -748,7 +764,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 
-@dataclass(eq=False)
+@dataclass(eq=False)  # two jobs that look alike are still two jobs
 class Job:
     name: str
     takes: int  # ticks of work
@@ -888,7 +904,7 @@ the same, but the first 20 jobs are broken
 
 ## At work: a table of jobs
 
-You need no new system for a work queue. A table in the database that you already have is enough. This is the whole of it, with real processes, and one of them gets killed in the middle of a job.
+You need no new system for a work queue. A table in the database that you already have is enough. This is the whole of it, with real processes. One of them gets killed in the middle of a job. And one customer has a name that the PDF program can't print.
 
 ```python
 # This one stands alone.
@@ -902,8 +918,9 @@ PRAGMA journal_mode = WAL;
 CREATE TABLE orders (id INTEGER PRIMARY KEY, customer TEXT);
 CREATE TABLE invoices (order_id INTEGER PRIMARY KEY, made_by TEXT);
 CREATE TABLE jobs (
-    id INTEGER PRIMARY KEY, kind TEXT, order_id INTEGER,
-    state TEXT DEFAULT 'waiting', tries INTEGER DEFAULT 0, not_before REAL DEFAULT 0);
+    id INTEGER PRIMARY KEY, kind TEXT, order_id INTEGER, created REAL,
+    state TEXT DEFAULT 'waiting', tries INTEGER DEFAULT 0,
+    not_before REAL DEFAULT 0, trouble TEXT);
 """
 TAKE = """
 UPDATE jobs SET tries = tries + 1, not_before = :now + :loan
@@ -912,14 +929,24 @@ WHERE id = (SELECT id FROM jobs WHERE state = 'waiting' AND not_before <= :now
 RETURNING id, order_id, tries
 """
 CONFIRM = "UPDATE jobs SET state = 'done' WHERE id = ? AND tries = ?"
+TRY_LATER = "UPDATE jobs SET not_before = ?, trouble = ? WHERE id = ? AND tries = ?"
 SET_ASIDE = "UPDATE jobs SET state = 'set aside' WHERE id = ?"
 
 
 def place_order(db: sqlite3.Connection, customer: str) -> int:
     with db:  # both lines or neither: no order without its job
         order = db.execute("INSERT INTO orders (customer) VALUES (?)", [customer]).lastrowid
-        db.execute("INSERT INTO jobs (kind, order_id) VALUES ('invoice', ?)", [order])
+        db.execute("INSERT INTO jobs (kind, order_id, created) VALUES ('invoice', ?, ?)",
+                   [order, time.time()])
     return order
+
+
+def make_invoice(db: sqlite3.Connection, order: int, worker: str) -> None:
+    customer = db.execute("SELECT customer FROM orders WHERE id = ?", [order]).fetchone()[0]
+    if not customer.isascii():
+        raise ValueError("a letter that the PDF program doesn't know")
+    time.sleep(0.05)
+    db.execute("INSERT OR IGNORE INTO invoices VALUES (?, ?)", [order, worker])
 
 
 def work(path: str, name: str, third_job) -> None:
@@ -928,18 +955,21 @@ def work(path: str, name: str, third_job) -> None:
     while db.execute("SELECT 1 FROM jobs WHERE state = 'waiting'").fetchone():
         job = db.execute(TAKE, {"now": time.time(), "loan": 1.0}).fetchall()
         if not job:
-            time.sleep(0.05)  # all that is left is in somebody's hands
+            time.sleep(0.05)  # all that is left is hidden
             continue
         number, order, tries = job[0]
         if tries > 3:
-            db.execute(SET_ASIDE, [number])
+            db.execute(SET_ASIDE, [number])  # and tell a person
             continue
         if name == "A" and finished == 2:
             third_job.set()  # now, says A, and gets killed in the middle of its third job
-        time.sleep(0.05)  # making the invoice
-        db.execute("INSERT OR IGNORE INTO invoices VALUES (?, ?)", [order, name])
-        db.execute(CONFIRM, [number, tries])
-        finished += 1
+        try:
+            make_invoice(db, order, name)
+            db.execute(CONFIRM, [number, tries])
+            finished += 1
+        except Exception as error:  # this job has failed, but the worker lives on
+            pause = 0.1 * 2**tries
+            db.execute(TRY_LATER, [time.time() + pause, str(error), number, tries])
 
 
 if __name__ == "__main__":
@@ -948,7 +978,7 @@ if __name__ == "__main__":
         db = sqlite3.connect(path, timeout=10)
         db.executescript(TABLES)
         for n in range(20):
-            place_order(db, f"customer {n}")
+            place_order(db, "Łukasz" if n == 5 else f"customer {n}")
         third_job = multiprocessing.Event()
         crew = {}
         for name in "ABC":
@@ -958,30 +988,42 @@ if __name__ == "__main__":
         crew["A"].kill()
         for process in crew.values():
             process.join()
-        one = lambda question: db.execute(question).fetchone()[0]
-        print("orders:                 ", one("SELECT count(*) FROM orders"))
-        print("invoices:               ", one("SELECT count(*) FROM invoices"))
+
+        def one(question: str):
+            return db.execute(question).fetchone()[0]
+
+        print("orders:                  ", one("SELECT count(*) FROM orders"))
+        print("invoices:                ", one("SELECT count(*) FROM invoices"))
         print("made by A before it died:", one("SELECT count(*) FROM invoices WHERE made_by = 'A'"))
         print("jobs that needed 2 tries:", one("SELECT count(*) FROM jobs WHERE tries = 2"))
         print("jobs still waiting:      ", one("SELECT count(*) FROM jobs WHERE state = 'waiting'"))
+        for order, trouble in db.execute(
+            "SELECT order_id, trouble FROM jobs WHERE state = 'set aside'"
+        ):
+            print(f"set aside: order {order}, {trouble}")
         db.close()
 ```
 
 ```text
-orders:                  20
-invoices:                20
+orders:                   20
+invoices:                 19
 made by A before it died: 2
 jobs that needed 2 tries: 1
 jobs still waiting:       0
+set aside: order 6, a letter that the PDF program doesn't know
 ```
 
-Three places are worth a second look.
+Five places are worth a second look.
 
 - **`place_order`** writes the order and the job in one transaction. This is the end of the question in Step 8.
 - **`TAKE`** finds a free job, counts the try and hides the job, all in *one* statement. If it were a `SELECT` followed by an `UPDATE`, two workers could find the same job. You know this gap from [threads](/distributed-systems/concurrency/threads-and-races/).
 - **`INSERT OR IGNORE`** makes the work repeatable. The table allows one invoice for each order. Whoever comes second changes nothing.
+- **`except Exception`** keeps the worker alive when a job fails. Leave it out, and Łukasz stops the whole shop, because each worker that picks up his job dies of it. With 200 orders, all three workers were dead after two seconds, and 139 jobs were still waiting. With it, the job waits 0.2 seconds, then 0.4, then 0.8, and then it is set aside. In your program, take seconds or minutes. The column `trouble` tells the person who looks at it what went wrong.
+- **`tries > 3`** stands *before* the work, not in the `except`. Some jobs don't raise an error, they kill the process, for example because they need too much memory. Then no `except` runs any more. But the try has already been counted.
 
 A was killed with a job in its hands. Nobody told the queue. One second later, the loan was over, and B or C took the job.
+
+The column `created` is there for the number that you should watch, the age of the oldest job. With it, that is one line: `SELECT min(created) FROM jobs WHERE state = 'waiting'`, and the clock minus that time is how late you are.
 
 ### The same in PostgreSQL
 
@@ -1005,12 +1047,14 @@ RETURNING id, order_id, tries;
 | On this page | Amazon SQS | RabbitMQ | Celery (Python) |
 | --- | --- | --- | --- |
 | borrow | `ReceiveMessage` | a delivery | the worker gets a task |
-| the loan | visibility timeout, 30 s if you say nothing | until the connection breaks | depends on the queue behind it |
+| the loan | visibility timeout, 30 s if you say nothing | until the connection breaks, but [30 minutes at most](https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/configurable-values.html) if you say nothing | depends on the queue behind it |
 | confirm | `DeleteMessage`, with the receipt handle | `basic.ack` | `task_acks_late = True`, see below |
-| still at it | `ChangeMessageVisibility` | not needed | |
+| still at it | `ChangeMessageVisibility` | doesn't exist. For longer jobs, raise `consumer_timeout` | doesn't exist |
 | set aside | a redrive policy | a delivery limit and a dead-letter exchange | `max_retries`, then your own code |
 
 Look closely at the last column. Celery, the best-known tool for Python, [confirms a job just *before* it begins](https://docs.celeryq.dev/en/stable/glossary.html), unless you set `task_acks_late`. With the normal settings, a crash loses the job. That is Step 2, in a tool that thousands of teams use. It is not a mistake of its authors. They can't know whether your jobs may be done twice. You do.
+
+And there is a second switch. If the *process* of a job gets killed, for example because the machine has no memory left, Celery [confirms the job even with `task_acks_late`](https://docs.celeryq.dev/en/stable/userguide/tasks.html), so that a job that eats all the memory doesn't come back for ever. If you want such jobs back, set `task_reject_on_worker_lost` as well, and count the tries.
 
 ### Practice: a line, or something else?
 
