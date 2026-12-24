@@ -195,7 +195,7 @@ web$ grep ssl_certificate /run/netlab/nginx.conf
 It ran out on 1 April, and the second command shows which file it is. **Repair it:** get a new one. In the lab, you are the CA yourself. Beside the certificate lies the request (`site.csr`: "please sign this name and this public key"), and the CA signs it once more, for 90 days:
 
 ```text
-web$ cd /run/netlab/tls; openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -days 90 -extfile san -out old.crt
+web$ cd /run/netlab/tls; openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -days 90 -extfile san -out old.crt     # san: the names it is for
 Certificate request self-signature ok
 subject=CN = www.harbor.example
 web$ openssl x509 -noout -dates -in /run/netlab/tls/old.crt
@@ -438,7 +438,7 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Put a man in the middle: a server that makes one key exchange with the browser and another with the real server, and passes on the certificate. At which line does it fail? (At the check of `proof` in `connect`: "it does not own the key of this certificate". The real server has signed the two halves that *it* has seen, and one of them is not the browser's.)
 2. Real certificates may contain `*.harbor.example`. Which names match? (One part only: `a.harbor.example` does, `a.b.harbor.example` and `harbor.example` do not. That is why most certificates list `harbor.example` as well.)
-3. A key is stolen today, and the certificate is valid for another 80 days. What can the CA do? (It can **revoke** the certificate and publish that in a list. But many programs never look at such lists. So what really limits the harm is the date. Calculate for how long a thief can use a stolen key on average, if it is never revoked: with certificates of 398 days it is 214 days, with 90 days it is 60, with 47 days it is 32, and with 6 days it is 5.)
+3. A key is stolen today, and the certificate is valid for another 80 days. What can the CA do? (It can **revoke** the certificate and publish that in a list. But many programs never look at such lists. So what really limits the harm is the date. Calculate for how long a thief can use a stolen key on average, if it is never revoked. A certificate is usually replaced some time before its end, so its key is in use for a shorter time than it is valid: take 30 days before the end for the two long ones, 15 for 47 days, and 3 for 6 days. With certificates of 398 days it is 214 days, with 90 days it is 60, with 47 days it is 32, and with 6 days it is 5.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>

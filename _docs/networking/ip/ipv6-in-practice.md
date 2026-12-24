@@ -120,7 +120,7 @@ phone$ ip -6 addr show dev eth0
        valid_lft forever preferred_lft forever
 ```
 
-What did the router say? With `-v`, tcpdump prints a message in full. The filter `ip6[40] == 134` picks the ICMPv6 messages of type 134, which are the router advertisements. Switch the phone's card off and on again to get one:
+What did the router say? With `-v`, tcpdump prints a message in full. The filter `ip6[40] == 134` picks the ICMPv6 messages of type 134, which are the router advertisements. (The IPv6 header is always 40 bytes long, so byte 40 is the first one behind it, and an ICMPv6 message begins with its type.) Switch the phone's card off and on again to get one:
 
 ```text
 gw$ tcpdump -t -v -n -i eth0 -c 1 'icmp6 and ip6[40] == 134'

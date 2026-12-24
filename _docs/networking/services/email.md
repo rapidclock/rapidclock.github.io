@@ -24,7 +24,7 @@ With a web page, you would know at once whether it works. Here, somebody took th
 
 Email is older than the web, and it works like the post. Bob does not deliver the letter himself.
 
-1. Bob's program hands the message to **his own** mail server. For this he has to log in (port 587 or 465).
+1. Bob's program hands the message to **his own** mail server. For this he has to log in (port 587 or 465). (The lab's server trusts the office network. So below, `curl` hands Bob's message over on port 25, without a password. Fetching mail with IMAP is left out in the lab.)
 2. Bob's server finds Ann's server and hands the message over (port 25).
 3. Ann's server puts it into Ann's **mailbox**.
 4. Ann's program fetches it from there, with **IMAP** (port 993) or in the browser.
@@ -157,7 +157,7 @@ Please send me 1000 euros.
 Three things to see here:
 
 - **Ann's program shows `From: boss@harbor.example`.** You have typed that, and nobody has checked it. The envelope said Bob. It survives in the line `Return-Path`, which most programs hide.
-- `Received-SPF: pass` was added by the server. It has looked at the *envelope*: office.example allows this address. Correct, and no help to Ann at all. This is exactly the gap that DMARC closes.
+- `Received-SPF: pass` was added by the server. It has looked at the *envelope*: office.example allows this address. Correct, and no help to Ann at all. This is exactly the gap that DMARC closes. (The lab's server does not check DMARC. You will build that check yourself in the first exercise [further down](#take-it-further).)
 - The `Received` line was added by the server, too. Every server on the way puts one in front, so they are read **from the bottom to the top**. Only those that your own servers have written can be trusted. If a mail took three hours, the times in these lines show you where it was waiting.
 
 Now a message for a domain that this server is not responsible for:

@@ -167,7 +167,7 @@ laptop$ tracepath -n 192.0.2.80
      Resume: pmtu 1400 hops 4 back 4
 ```
 
-The third line of hop numbers is the place: the packet for hop 3 came back from 203.0.113.1 with `pmtu 1400`. The narrow cable begins behind that router.
+Look at the first line that begins with `3:`. The packet for hop 3 came back from 203.0.113.1 with `pmtu 1400`. The narrow cable begins behind that router.
 
 ### Cut into pieces
 
@@ -291,7 +291,7 @@ The small page arrives in a tenth of a second. Of the large file, not one byte a
 gw$ nft insert rule inet filter forward tcp flags syn tcp option maxseg size set 1360
 ```
 
-"In every packet that opens a connection and passes through this router, set the largest segment size to 1,360." Watch a connection being opened, on the laptop:
+"In every packet that opens a connection and passes through this router, set the largest segment size to 1,360." (`inet filter` is the name of the table, and `forward` is its list for packets that only pass through. `insert` puts the new rule at the top, before the lines that let a packet pass. The [firewalls](/networking/machines/firewalls/) page explains such lines in full.) Watch a connection being opened, on the laptop:
 
 ```text
 laptop$ tcpdump -t -n -i eth0 'tcp[tcpflags] & tcp-syn != 0'

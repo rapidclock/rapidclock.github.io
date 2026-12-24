@@ -1475,7 +1475,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair proxy cloud"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair proxy cloud firms"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1841,6 +1841,7 @@ extra() {
       # One switch that is cut into two networks, and a router on a trunk.
       # pc1 and pc3 are staff (VLAN 10), pc2 is a guest (VLAN 20).
       machine swv pc1 pc2 pc3 rtr
+      for n in 1 2 3; do : > /etc/netns/pc$n/resolv.conf; done   # a DHCP client writes here
       ip -n swv link add br0 type bridge vlan_filtering 1 stp_state 0 mcast_snooping 0
       ip -n swv link set br0 up
       on swv bridge vlan del dev br0 vid 1 self
@@ -1870,6 +1871,38 @@ extra() {
       on rtr sysctl -qw net.ipv4.ip_forward=1
       say "A switch swv with pc1 (10.0.10.11) and pc3 (10.0.10.13) in VLAN 10, pc2 (10.0.20.12)"
       say "in VLAN 20, and the router rtr on a trunk. Try: run swv bridge vlan show" ;;
+    firms)
+      # Two companies that have chosen the same addresses, 10.0.0.0/16, and
+      # a line between their routers. Each has a file server at 10.0.0.10.
+      machine files-a gw-a gw-b
+      switch swb-b
+      cable files-a eth0 - gw-a lan -
+      cable gw-a line - gw-b line -
+      cable gw-b lan - swb-b gw-b -
+      ip -n swb-b link set gw-b master br0 up
+      host desk-b  swb-b 10.0.0.77/16 02:00:00:00:b0:77
+      host files-b swb-b 10.0.0.10/16 02:00:00:00:b0:10
+      ip -n files-a link set eth0 up
+      ip -n files-a address add 10.0.0.10/16 dev eth0
+      for s in a b; do
+        ip -n gw-$s link set lan up
+        ip -n gw-$s address add 10.0.0.1/16 dev lan
+        ip -n gw-$s link set line up
+        on gw-$s sysctl -qw net.ipv4.ip_forward=1
+        mkdir -p $RUN/firms/$s
+      done
+      ip -n gw-a address add 172.31.0.1/30 dev line
+      ip -n gw-b address add 172.31.0.2/30 dev line
+      for h in files-a files-b desk-b; do ip -n $h route add default via 10.0.0.1; done
+      echo "price list of firm A" > $RUN/firms/a/index.html
+      echo "price list of firm B" > $RUN/firms/b/index.html
+      for s in a b; do
+        on files-$s python3 -m http.server 80 -d $RUN/firms/$s > /dev/null 2>&1 &
+      done
+      say "Firm A: files-a (10.0.0.10) behind gw-a (10.0.0.1)."
+      say "Firm B: desk-b (10.0.0.77) and files-b (10.0.0.10) behind gw-b (10.0.0.1)."
+      say "A line joins the two routers: 172.31.0.1 is gw-a, 172.31.0.2 is gw-b."
+      say "Try: run desk-b curl http://10.0.0.10/" ;;
     bond)
       # Two machines, two cables between them, and both ends treat the two
       # as one (LACP).

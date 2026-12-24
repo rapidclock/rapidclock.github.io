@@ -752,7 +752,7 @@ if __name__ == "__main__":
 | `access denied by server while mounting` | Your address is not in the server's list | On the server: `/etc/exports`, then `sudo exportfs -ra`. Are you behind a NAT? Then the server sees another address |
 | `Permission denied` as root | Root squash | Work as a normal user |
 | Files belong to `nobody` or to a strange number | User numbers do not agree | `id` on both machines. Give people the same number everywhere |
-| Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address, or `/etc/hosts` on the server |
+| Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address (`dig -x ADDRESS`, see [DNS](/networking/services/dns/)), or `/etc/hosts` on the server |
 | `NT_STATUS_LOGON_FAILURE` | Name or password | Try it with `smbclient`. On the server, `smbpasswd ann` sets a new one |
 | `NT_STATUS_ACCESS_DENIED` | One of the two locks | The share in `smb.conf`, then the rights of the folder. `testparm` checks the settings for typing mistakes |
 | SMB from home: timed out | Providers block port 445 | Use a VPN |

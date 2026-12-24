@@ -333,6 +333,7 @@ tunnel
 pair
 proxy
 cloud
+firms
 ```
 
 | Extra | What it adds | Used on | It needs |
@@ -353,6 +354,7 @@ cloud
 | `pair` | Two routers that share one address, between a computer and a server | [Shapes of networks](/networking/design/topologies/) | `sudo apt install keepalived` |
 | `proxy` | A computer for visitors in the office that can only get out through a proxy on files | [Proxies](/networking/services/proxies/) | `sudo apt install squid-openssl` |
 | `cloud` | A small rented cloud: three machines that ask one another, two subnets, two gateways, and all the rules in one file | [Cloud networks](/networking/machines/cloud-networks/) | Nothing |
+| `firms` | Two companies with the same addresses, and a line between their routers | [NAT](/networking/ip/nat/#two-networks-with-the-same-addresses) | Nothing |
 
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. Most extra networks have no cable to the office, `quic`, `ftp`, `share`, `mail` and `balancer` only add servers, `proxy` adds one computer and one server, and `cloud` is plugged in on the provider's side. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 

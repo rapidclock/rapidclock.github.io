@@ -179,7 +179,9 @@ conntrack v1.4.8 (conntrack-tools): 1 flow entries have been shown.
 udp      17 29 src=192.168.10.20 dst=192.0.2.80 sport=49766 dport=7777 [UNREPLIED] src=192.0.2.80 dst=203.0.113.2 sport=7777 dport=49766 mark=0 use=1
 ```
 
-`[UNREPLIED]` means: a packet went out, and nothing has come back for it. **It is the most useful word in this output.** When a connection fails, read the notes of a router in the middle. `[UNREPLIED]` says that the question passed this router and the answer did not. So the fault is further out, or on the way back. No note at all says that the question never came this far.
+`[UNREPLIED]` means: a packet went out, and nothing has come back for it. **It is the most useful word in this output.** When a connection fails, read the notes of a router in the middle. `[UNREPLIED]` says that the question passed this router and the answer did not. So the fault is further out, or on the way back.
+
+No note at all leaves *two* possibilities: the question never came this far, or **this router has thrown it away itself**. Linux writes a note only when it lets a packet go. Two commands tell the two apart. `tcpdump` on the card where the question should come in shows whether it arrived, and `sudo dmesg | grep gw-drop | tail` whether the lab's firewall refused it. You will meet this case [below](#open-a-door).
 
 Web did send something back here: the letter "port unreachable" from the [ICMP page](/networking/ip/icmp/). An error letter is passed on to the laptop, but it does not count as the answer.
 
@@ -487,6 +489,114 @@ net.ipv4.tcp_keepalive_probes = 9
 ```
 
 The first keepalive would go out after 7,200 seconds of silence, two hours, and only for programs that ask for keepalives at all. So set a shorter time where the connection is made. For SSH that is `ssh -o ServerAliveInterval=60`. Database drivers and message queues have a setting of their own. For every program that asks for keepalives, it is `sysctl -w net.ipv4.tcp_keepalive_time=60`.
+
+### Two networks with the same addresses
+
+Two companies join, or a customer's network is connected to yours. On the first day somebody finds out that both have chosen 10.0.0.0/16, as so many do. The lab has these two:
+
+```text
+$ sudo ./netlab.sh extra firms
+Firm A: files-a (10.0.0.10) behind gw-a (10.0.0.1).
+Firm B: desk-b (10.0.0.77) and files-b (10.0.0.10) behind gw-b (10.0.0.1).
+A line joins the two routers: 172.31.0.1 is gw-a, 172.31.0.2 is gw-b.
+Try: run desk-b curl http://10.0.0.10/
+```
+
+```text
+          firm A: 10.0.0.0/16                 firm B: 10.0.0.0/16
+ files-a -------- gw-a ---- 172.31.0.x ---- gw-b ----+---- desk-b
+ 10.0.0.10    10.0.0.1  .1              .2  10.0.0.1 |     10.0.0.77
+                                                     +---- files-b
+                                                           10.0.0.10
+```
+
+desk-b wants firm A's price list. It lies on the web server at 10.0.0.10:
+
+```text
+desk-b$ curl -sS -m 3 http://10.0.0.10/
+price list of firm B
+desk-b$ ip route get 10.0.0.10
+10.0.0.10 dev eth0 src 10.0.0.77 uid 0
+    cache
+```
+
+It gets a price list, and the wrong one. The question never left the building. For desk-b, 10.0.0.10 is a machine on its own cable, so it does not even ask the router.
+
+**More routes do not help.** Suppose that you force this one address over the line:
+
+```text
+desk-b$ ip route add 10.0.0.10/32 via 10.0.0.1
+gw-b$ ip route add 10.0.0.10/32 via 172.31.0.1
+desk-b$ curl -sS -m 3 http://10.0.0.10/
+curl: (28) Connection timed out after 3002 milliseconds
+```
+
+Now nobody in firm B who does this reaches their own file server any more. And it does not even work. This is what files-a sees:
+
+```text
+files-a$ tcpdump -t -n -i eth0
+IP 10.0.0.77.57860 > 10.0.0.10.80: Flags [S], seq 466462309, win 64240, options [mss 1460,sackOK,TS val 3629100467 ecr 0,nop,wscale 7], length 0
+ARP, Request who-has 10.0.0.77 tell 10.0.0.10, length 28
+ARP, Request who-has 10.0.0.77 tell 10.0.0.10, length 28
+```
+
+The question has arrived. files-a wants to answer 10.0.0.77, and for files-a this is a neighbour, too. So it shouts for it on its own cable, where nobody has that address. **Both sides have the same problem: each takes the other for a neighbour.** Take the two routes out again:
+
+```text
+gw-b$ ip route del 10.0.0.10/32
+desk-b$ ip route del 10.0.0.10/32
+```
+
+**The repair for this week.** Neither side may ever see an address of the other. So each address gets a new name on the way, and that is what NAT does. It takes two halves. First, firm A opens a door on its side of the line, as in "Open a door":
+
+```text
+gw-a$ nft add table ip nat
+gw-a$ nft add chain ip nat pre '{ type nat hook prerouting priority dstnat; }'
+gw-a$ nft add rule ip nat pre iifname line tcp dport 80 dnat to 10.0.0.10
+desk-b$ curl -sS -m 3 http://172.31.0.1/
+curl: (28) Connection timed out after 3003 milliseconds
+```
+
+That is only half. desk-b can name the server now, as 172.31.0.1. But files-a still sees a visitor called 10.0.0.77, and shouts for it on its own cable. So firm B hides its senders, as every office does towards the internet:
+
+```text
+gw-b$ nft add table ip nat
+gw-b$ nft add chain ip nat post '{ type nat hook postrouting priority srcnat; }'
+gw-b$ nft add rule ip nat post oifname line masquerade
+desk-b$ curl -sS -m 3 http://172.31.0.1/
+price list of firm A
+desk-b$ curl -sS -m 3 http://10.0.0.10/
+price list of firm B
+```
+
+Both price lists, each under an address of its own. The notes of the two routers show the two halves:
+
+```text
+gw-b$ conntrack -L -p tcp --dport 80
+tcp      6 119 TIME_WAIT src=10.0.0.77 dst=172.31.0.1 sport=36716 dport=80 src=172.31.0.1 dst=172.31.0.2 sport=80 dport=36716 [ASSURED] mark=0 use=1
+gw-a$ conntrack -L -p tcp --dport 80
+tcp      6 119 TIME_WAIT src=172.31.0.2 dst=172.31.0.1 sport=36716 dport=80 src=10.0.0.10 dst=172.31.0.2 sport=80 dport=36716 [ASSURED] mark=0 use=1
+```
+
+(gw-a's list also has the two failed tries, with `[UNREPLIED]`. They are left out here.) gw-b has changed the sender, and gw-a has changed the destination. On the line between them, no packet carries a 10.0 address at all.
+
+**All machines at once.** One door for each server is tedious if there are fifty of them. nftables can also translate a whole range, one address to one address. Firm A is given a second name for the use of firm B, 10.101.0.0/16, which neither of them has:
+
+```text
+gw-a$ nft flush chain ip nat pre
+gw-a$ nft 'add rule ip nat pre iifname "line" dnat ip prefix to ip daddr map { 10.101.0.0/16 : 10.0.0.0/16 }'
+gw-b$ ip route add 10.101.0.0/16 via 172.31.0.1
+desk-b$ curl -sS -m 3 http://10.101.0.10/
+price list of firm A
+```
+
+The first half of the address is exchanged, and the second half stays: 10.101.0.10 is 10.0.0.10 over there, 10.101.7.33 would be 10.0.7.33. If machines of firm A must also start connections to firm B, gw-b needs the same rule with another spare range.
+
+**What this costs.** Every address now has two names, and people must know which of them to use where. A name in DNS gives the inside address, so firm B needs answers of its own for firm A's names. Logs on files-a show 172.31.0.2 for everybody in firm B. Programs that write addresses into their data break, as in Step 6. So this is a bridge for some weeks or months. The cure is that one of the two moves to other addresses, network by network. The smaller one is the cheaper one to move, and [DHCP](/networking/services/dhcp/) does most of the work.
+
+And if you plan a network today: do not take 10.0.0.0/16 or 192.168.1.0/24, which everybody takes. A block from the middle, such as 10.83.0.0/16, costs nothing and saves you all this.
+
+`sudo ./netlab.sh fix` takes the two firms away again.
 
 ## Build it by hand
 
@@ -844,6 +954,7 @@ if __name__ == "__main__":
 | A forwarded port gives "refused" from outside | No rule translated the packet: wrong card, port or protocol in the rule | `nft list table ip nat` |
 | A forwarded port gives silence from outside | It is translated and then dropped by the firewall. Or the server's default route is not this router. Or the provider has a NAT of its own | The firewall's log names the inside address. Compare the router's outside address with what a website shows |
 | It works from outside, not from inside | No hairpin NAT | A capture on the client: the answer comes from the server's inside address. Use the inside address, a DNS name that gives it, or add the hairpin rule |
+| Two joined networks: you reach a machine of your own instead of the other side's, or nobody | Both use the same addresses | `ip route get ADDRESS` says "on my own cable". [Two translations](#two-networks-with-the-same-addresses) for now, and other addresses for one side later |
 | New connections fail at busy times | The table is full | `sysctl net.netfilter.nf_conntrack_count` and `..._max`. The kernel's log says `table full, dropping packet` |
 | Calls connect, but there is no sound | Addresses inside the data | Look for private addresses with [tcpdump](/networking/tools/tcpdump/) |
 

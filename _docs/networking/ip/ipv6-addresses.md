@@ -463,7 +463,7 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Write `same_network(a, b)` for /64. It takes one line. (`2001:db8:10::20` and `2001:db8:10::ff:fe00:1040`: `True`. `2001:db8:10::20` and `2001:db8:20::5`: `False`. Two fe80 addresses also give `True`, and yet they can be on two different cables. For fe80, the card decides.)
 2. Write a plan for a company with a /48, three sites and up to 50 VLANs per site, so that a person can read site and VLAN from an address. (One answer: the fourth group gets one digit for the site and three for the VLAN. Site 2, VLAN 20 is `2001:db8:abcd:2020::/64`. That makes 150 networks, and each site is one /52, `2001:db8:abcd:2000::/52` for site 2, so the routers between the sites need one route for each site.)
-3. How often do two random 64-bit machine parts clash in a network with 1,000 devices? Look up the birthday problem. (About 2.7 times in a hundred million million tries, `2.7e-14`. With a million devices it is `2.7e-08`. One chance in two needs about five thousand million devices on one cable.)
+3. How often do two random 64-bit machine parts clash in a network with 1,000 devices? Look up the birthday problem. Count the pairs and divide by `2**64`: a Python float is too coarse for the exact product, and you would get 0.0. (About 2.7 times in a hundred million million tries, `2.7e-14`. With a million devices it is `2.7e-08`. One chance in two needs about five thousand million devices on one cable.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>

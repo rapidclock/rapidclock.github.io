@@ -63,7 +63,7 @@ Its best-known user is **HTTP/3**, which is simply HTTP over QUIC.
 ### Step 6: What it means for you as a network engineer
 
 - It is **UDP port 443**. A firewall that allows only TCP 443 blocks it. Then browsers quietly go back to TCP, and it works, only a little slower at first.
-- You cannot see into it. In a capture you find no sequence numbers and no retransmissions, only encrypted UDP packets. The usual ways of finding losses do not work here. You need the keys or the logs of the program.
+- You cannot see into it. In a capture you find no sequence numbers and no retransmissions, only encrypted UDP packets. The usual ways of finding losses do not work here. You need the keys or the logs of the program. What still works without either: record at both ends at the same time, and count the packets.
 - NAT tables forget UDP after a short time, sometimes after 30 seconds. QUIC has to send keepalives more often.
 - It costs more processor time than TCP, because the kernel and the network card have had 40 years to become good at TCP.
 
@@ -468,7 +468,7 @@ for name, trips in (("TCP + TLS 1.2", (TCP, TLS12, ASK)), ("TCP + TLS 1.3", (TCP
     print(f"  {name:20}{first_byte(80, *trips):5} ms")
 
 sent = packets(files=4, parts=10)
-print("\nfour files on one connection, packet 21 is lost (part 6 of file 1)")
+print("\nfour files on one connection, packet 21 is lost (part 5 of file 1)")
 print("  TCP: ", done_over_tcp(sent, {21}, 80))
 print("  QUIC:", done_over_quic(sent, {21}, 80))
 
@@ -490,7 +490,7 @@ until the first byte of the answer, 80 ms there and back
   QUIC                  160 ms
   QUIC, seen before      80 ms
 
-four files on one connection, packet 21 is lost (part 6 of file 1)
+four files on one connection, packet 21 is lost (part 5 of file 1)
   TCP:  {0: 101, 1: 101, 2: 101, 3: 101}
   QUIC: {0: 36, 1: 101, 2: 38, 3: 39}
 
@@ -646,7 +646,7 @@ if __name__ == "__main__":
         print(f"  {name:20}{first_byte(80, *trips):5} ms")
 
     sent = packets(files=4, parts=10)
-    print("\nfour files on one connection, packet 21 is lost (part 6 of file 1)")
+    print("\nfour files on one connection, packet 21 is lost (part 5 of file 1)")
     print("  TCP: ", done_over_tcp(sent, {21}, 80))
     print("  QUIC:", done_over_quic(sent, {21}, 80))
 

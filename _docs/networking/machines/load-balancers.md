@@ -181,7 +181,7 @@ web$ tail -n 1 /run/netlab/lb/error.log
     request: "GET /?1 HTTP/1.1", upstream: "http://10.0.0.2:8000/?1"
 ```
 
-So a balancer needs somebody who watches it. The page about [monitoring](/networking/services/monitoring/) shows how. Start the shop again: `sudo ./netlab.sh start shop-b`.
+(Here and below, the lines of the logs are shortened. A real one begins with the date and has the numbers of the process and the connection in it.) So a balancer needs somebody who watches it. The page about [monitoring](/networking/services/monitoring/) shows how. Start the shop again: `sudo ./netlab.sh start shop-b`.
 
 ### Every third request fails: find it, repair it, prove it
 
@@ -377,7 +377,7 @@ web$ grep DOWN /run/netlab/lb/haproxy.log | tail -n 1
 
 Ten visitors have seen a 503, every third one, for almost six seconds. Then the third check failed, b was *DOWN*, and nobody has seen an error since. (HAProxy says 503 where nginx says 502. The number depends on the program, so always look for its log. `SC` in the middle of the line means that the *s*erver refused the *c*onnection.)
 
-**Close the gap** with a second try on another server:
+**Close the gap** with a second try on another server. The part of `haproxy.cfg` that holds for everything has a line `retries 0`: if a connection fails, give up at once. `retries 1` allows a second try, and `option redispatch` lets it go to *another* server:
 
 ```text
 web$ sed -i 's/retries 0/retries 1\n  option redispatch/' /run/netlab/lb/haproxy.cfg
@@ -622,7 +622,18 @@ shop-a: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 shop-b: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 ```
 
-The way must lead through *web*, and not just anywhere. If the answer took another road, it would come to the visitor from 10.0.0.2, a stranger, and would be thrown away. If you cannot change the shops' routes, let web put its own address on the questions as well (`masquerade`). Then the answers come back by themselves, and the shops no longer see who is asking.
+The way must lead through *web*, and not just anywhere. If the answer took another road, it would come to the visitor from 10.0.0.2, a stranger, and would be thrown away. If you cannot change the shops' routes, let web put its own address on the questions as well. This is the repair that you will meet most often. Here it is, with shop-b's default route missing again:
+
+```text
+web$ nft 'add chain ip lb post { type nat hook postrouting priority srcnat; }'
+web$ nft 'add rule ip lb post ip daddr 10.0.0.0/24 tcp dport 8000 masquerade'
+laptop$ for i in 1 2 3; do curl -sS -m 2 http://192.0.2.80:8081/; done
+shop-a: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+shop-c: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+```
+
+All three answer, because web is their neighbour. And you see the price: the shops no longer know who is asking. (Take it away again with `nft delete chain ip lb post`, and give shop-b its route.)
 
 ### And nobody checks
 
@@ -1068,7 +1079,7 @@ if __name__ == "__main__":
 | Every third request fails | One of three is broken, and the check does not notice | Ask each server directly. Take the sick one out (`down`, `drain`) *before* you repair it. Then let the check ask for more |
 | Every third is silent, but each server answers the balancer | Layer 4: a server's way back does not lead through the balancer | `ip route get USER` on the server. Set the default route to the balancer, or let the balancer masquerade |
 | Now and then a 502, under load | The server closes an idle connection just as the balancer uses it | The server's keepalive time must be *longer* than the balancer's |
-| All requests go to one server | Sticky, or one large long-lived connection | `awk '{print $NF}'` and `sort`, `uniq -c` over the log show the shares. Layer 7, or shorter connections |
+| All requests go to one server | Sticky, or one large long-lived connection | `awk '{print $(NF-3)}' /run/netlab/lb/access.log`, then `sort` and `uniq -c`, show the shares. (`NF-3` is the fourth field from the end. In your log it may be another one.) Layer 7, or shorter connections |
 | Users are logged out all the time | Their session lies on another server | Keep sessions in a shared place. Until then: sticky (`ip_hash` in nginx, `balance source` in HAProxy) |
 | All visitors have the same address | The program looks at the connection, and not at the header | Read `X-Forwarded-For`, counted from the right, and only from your own balancer. In nginx on the servers: `set_real_ip_from` and `real_ip_header` |
 

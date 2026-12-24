@@ -46,6 +46,8 @@ This matters more than you may think. A web page of 100 KB needs about 70 packet
 
 A loss means that the queue was full, so it was too much. The sender **halves** its window. From there it goes up slowly, by one packet per round trip, until the next loss. The curve looks like the teeth of a saw.
 
+And if no answer comes back at all, not even one that says "something is missing"? Then the [timer](/networking/transport/tcp-reliability/) ends the wait, and the sender assumes the worst. It begins again with a window of 1.
+
 Why grow slowly and fall fast? Because of the others. Two senders share a cable. One has 50 packets on the way and the other 2. Both grow by one per round: the difference stays. Then something is lost, and both halve: the difference is halved too. After some such rounds, both have the same. **Without ever speaking to each other, they share fairly.** This was Van Jacobson's idea in 1988, and it saved the internet.
 
 ### Step 4: Faster on long lines
@@ -190,7 +192,7 @@ ESTAB 0      353312 [::ffff:192.0.2.80]:5201 [::ffff:203.0.113.2]:57122
 	 bbr wscale:7,7 rto:251 rtt:50.104/3.146 ato:40 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:28 ssthresh:16 bytes_sent:2856904 bytes_acked:2833736 bytes_received:37 segs_out:1974 segs_in:981 data_segs_out:1973 data_segs_in:1 bbr:(bw:3881072bps,mrtt:24.526,pacing_gain:1,cwnd_gain:2) send 6473575bps lastsnd:1 lastrcv:5963 lastack:1 pacing_rate 3842264bps delivery_rate 3800384bps delivered:1958 busy:5954ms unacked:16 rcv_space:14480 rcv_ssthresh:64088 notsent:330144 minrtt:24.526 snd_wnd:219776
 ```
 
-The same speed, to the last digit. One made everybody else wait for three quarters of a second, and with the other it is 28 ms more than on an empty line. BBR has 28 packets on their way instead of 151. It has measured `bw:3881072bps` and `mrtt:24.526`, the two numbers of Step 6, and knows from them what fits.
+The same speed, to the last digit. One made everybody else wait for three quarters of a second, and with the other it is 28 ms more than on an empty line. BBR has 16 packets on their way (`unacked:16`) and would allow itself 28 (`cwnd:28`), where CUBIC had 151. It has measured `bw:3881072bps` and `mrtt:24.526`, the two numbers of Step 6, and knows from them what fits.
 
 On a server of your own, `sysctl net.ipv4.tcp_congestion_control=bbr` chooses it for all new connections.
 
@@ -230,7 +232,7 @@ qdisc cake 80bf: root refcnt 5 bandwidth 4Mbit diffserv3 triple-isolate nonat no
 
 The download is as fast as before, and the ping does not notice it any more, apart from a moment at the start. The price is in the last line: `dropped 19`. `cake` has thrown away 19 packets of the *download*, early and on purpose. This tells CUBIC in time that it is enough.
 
-**Cure 2: a queue of your own, in front of the bad one.** At home, the narrow place is usually in the modem or at the provider, where you can change nothing. So let the slow line be as bad as at the beginning (`sudo ./netlab.sh fix`, then `break slow-line`), and make sure that its queue never fills. The office router lets only 3.6 Mbit/s through, 90 % of the line:
+**Cure 2: a queue of your own, in front of the bad one.** At home, the narrow place is usually in the modem or at the provider, where you can change nothing. So let the slow line be as bad as at the beginning (`sudo ./netlab.sh fix`, then `break slow-line`, and start `iperf3 -s` on web again, because `fix` has ended it), and make sure that its queue never fills. The office router lets only 3.6 Mbit/s through, 90 % of the line:
 
 ```text
 gw$ tc qdisc replace dev eth0 root cake bandwidth 3600kbit
@@ -259,7 +261,7 @@ laptop$ iperf3 -c 192.0.2.80 -R -t 8 | tail -n 4
 
 A tenth of the speed is the price, and the waiting is gone. The queue forms in *your* router now, where you decide who goes first. The [tc](/networking/tools/tc/) page has more about `cake`. (On this router, `eth0` is the cable to the office network. What arrives from the internet leaves there. The brake also slows down what the office copies from its own file server, so on a real router one uses the port to the provider for uploads, and a detour called `ifb` for downloads.)
 
-Undo it with `sudo ./netlab.sh fix`.
+Undo it with `sudo ./netlab.sh fix`, and start `iperf3 -s` on web once more.
 
 ### A long line that loses one packet in a hundred
 
@@ -270,6 +272,8 @@ gw$ tc qdisc replace dev eth0 root netem delay 80ms loss 1% limit 10000
 laptop$ ping -c 3 192.0.2.80 | tail -n 1
 rtt min/avg/max/mdev = 104.747/145.465/226.491/57.294 ms
 ```
+
+(The round trip is 105 ms now. The first ping took twice as long, because the router first had to ask for the laptop's hardware address, over the same slow cable.)
 
 Then measure one connection, eight at the same time, and one with BBR:
 
@@ -294,7 +298,7 @@ laptop$ iperf3 -c 192.0.2.80 -R -t 15 | tail -n 4
 [  5]   0.00-15.00  sec  79.6 MBytes  44.5 Mbits/sec                  receiver
 ```
 
-**1 % of loss has taken 94 % of the speed: 2.8 Mbit/s instead of 44.5.** CUBIC takes each lost packet for a full queue, brakes, and needs many of these long round trips to get going again. Eight connections reach 20 Mbit/s together, because a loss brakes only one of them. BBR reaches 43.6, because it looks at what arrives and not at what gets lost.
+**1 % of loss has taken 94 % of the speed: 2.8 Mbit/s instead of 44.5.** (Your number may lie anywhere between 2 and 10. In 15 seconds, much depends on *which* packets are lost.) CUBIC takes each lost packet for a full queue, brakes, and needs many of these long round trips to get going again. Eight connections reach 20 Mbit/s together, because a loss brakes only one of them. BBR reaches 43.6, because it looks at what arrives and not at what gets lost.
 
 This is how you recognise the case: one connection is slow, several together are much faster, and `ss -ti` on the sender shows a small `cwnd` and a growing `retrans:`. The real repair is to find the place that loses packets. If you cannot (it belongs to somebody else), BBR on the sender or several connections help.
 

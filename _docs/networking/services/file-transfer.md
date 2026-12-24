@@ -153,9 +153,10 @@ total size is 1,600,005  speedup is 11,428.61 (DRY RUN)
 
 ### "It copies everything, every night"
 
-This is the most common complaint about rsync. Here it is, with `-r`, which many people use because it means "with all folders" to them. The folder has just been copied, and nothing has changed since:
+This is the most common complaint about rsync. Here it is, with `-r`, which many people use because it means "with all folders" to them. Begin with an empty target, as on the first night. Then copy the folder twice, and change nothing in between:
 
 ```text
+files$ rm -r /tmp/backup
 laptop$ rsync -r /tmp/photos/ root@192.168.20.5:/tmp/backup/
 laptop$ rsync -ri /tmp/photos/ root@192.168.20.5:/tmp/backup/
 <f..T...... f1
@@ -192,15 +193,15 @@ total 8288
 -rw-r--r-- 1 root root 8486912 Jan  1  1970 party.mp4
 ```
 
-Eight of the forty megabytes are there. (The date of 1970 is a mark: this file isn't finished.) `timeout` answers with exit code 124, "I had to stop it". That is what you want at six in the morning, but a script must not mistake it for "done". Now the next evening:
+(If the photos are still there, they are in this list too.) Eight of the forty megabytes are there. (The date of 1970 is a mark: this file isn't finished.) `timeout` answers with exit code 124, "I had to stop it". That is what you want at six in the morning, but a script must not mistake it for "done". Now the next evening:
 
 ```text
-laptop$ timeout 30 rsync -a --partial --bwlimit=2500 --stats /tmp/films/ root@192.168.20.5:/tmp/backup/ | grep data; echo "exit code $?"
+laptop$ timeout 30 rsync -a --partial --bwlimit=2500 --stats /tmp/films/ root@192.168.20.5:/tmp/backup/ | grep data
 Literal data: 31,514,432 bytes
 Matched data: 8,485,568 bytes
 ```
 
-The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@…:/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
+(Behind a `|`, `$?` would be the exit code of `grep` and not of `timeout`. In a script, write the output into a file and ask for `$?` directly after the command.) The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@…:/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
 
 ### FTP and its second connection
 
@@ -623,7 +624,7 @@ if __name__ == "__main__":
 | `protocol version mismatch -- is your shell clean?` | The login prints a greeting | `ssh host true` must print nothing. Remove the greeting from the far side's `.bashrc` |
 | `Permission denied` on the far side | You may log in, and not write there | `ssh host ls -ld /the/folder` |
 | Large files stop halfway | MTU, or a line that breaks | `rsync --partial` goes on where it stopped. Then find the cause |
-| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP |
+| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP: on Linux the helper `nf_conntrack_tftp`, on a router you buy a setting called *ALG* or *helper* |
 
 ## Check yourself
 

@@ -187,7 +187,7 @@ laptop$ dig +noall +answer web.harbor.example
 web.harbor.example.	281	IN	A	192.0.2.88
 ```
 
-Still wrong, because the router has asked the resolver, and the resolver has a note of its own. So clear from the source to the user, and not the other way round:
+Still wrong, because the router has asked the resolver, and the resolver has a note of its own. So clear from the source to the user, and not the other way round. (`reload` is enough for the router's dnsmasq, which forgets its notes then. The resolver, `named`, keeps them during a reload, so it needs a `restart`. On a real one, `rndc flush` does it without a pause.)
 
 ```text
 $ sudo ./netlab.sh restart named
@@ -220,18 +220,10 @@ Now move `api` to a new server. Web gets a second address, which plays that serv
 ```text
 web$ ip address add 192.0.2.81/24 dev eth0
 dns$ sed -i 's/^api .*/api     60 IN A 192.0.2.81/; s/2026120101/2026120102/' /run/netlab/named/harbor.zone
-10:56:08  api.harbor.example.	60	IN	A	192.0.2.80
-10:56:18  api.harbor.example.	49	IN	A	192.0.2.80
-10:56:29  api.harbor.example.	39	IN	A	192.0.2.80
-10:56:39  api.harbor.example.	28	IN	A	192.0.2.80
-10:56:50  api.harbor.example.	18	IN	A	192.0.2.80
-10:57:00  api.harbor.example.	7	IN	A	192.0.2.80
-10:57:11  api.harbor.example.	60	IN	A	192.0.2.81
-10:57:21  api.harbor.example.	49	IN	A	192.0.2.81
 $ sudo ./netlab.sh reload named
 ```
 
-In a second window, the laptop has asked every ten seconds since a moment before:
+Before you do that, start this in a second window. It asks every ten seconds:
 
 ```text
 laptop$ while true; do echo "$(date +%T)  $(dig +noall +answer api.harbor.example)"; sleep 10; done
@@ -690,9 +682,12 @@ To send your own questions, you need only these lines more:
 ```python
 import socket
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.settimeout(2)                      # UDP confirms nothing: do not wait for ever
 s.sendto(question(7, "example.com", "A"), ("1.1.1.1", 53))
 print(read(s.recv(1232)))
 ```
+
+(In the lab, ask `("192.168.10.1", 53)` for `web.harbor.example`. 1.1.1.1 does not exist there, and the program ends with `TimeoutError` after two seconds.)
 
 ## When it breaks
 

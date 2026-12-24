@@ -633,7 +633,7 @@ if __name__ == "__main__":
 | `169.254.x.x` | DHCP did not answer | [DHCP](/networking/services/dhcp/) |
 | "Network is unreachable", at once | No route covers it, often no default route | `ip route` |
 | A whole range of addresses is never reached, always the same one, and the rest of that network works | Two blocks overlap. The longer prefix wins, so the shared range goes to the other network | List all blocks with their first and last address. On the router, `ip route get` for one address that works and one that does not: they leave by different cards. One of the two networks has to move |
-| Two offices cannot be joined by a VPN | Both use 192.168.1.0/24 | Compare the plans. One side has to change |
+| Two offices cannot be joined by a VPN, or you reach your own machine instead of theirs | Both use 192.168.1.0/24 | Compare the plans. One side has to change. Until then, [two translations](/networking/ip/nat/#two-networks-with-the-same-addresses) help |
 
 ## Check yourself
 

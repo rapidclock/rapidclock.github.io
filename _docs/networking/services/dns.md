@@ -252,7 +252,7 @@ laptop$ dig nic.example SOA
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
 ```
 
-That works. **Is it harbor's own server?** Ask it directly:
+That works. (`ANSWER: 0` is no fault here: this name has no such record. What counts is `NOERROR`. The resolver has asked root and registry and got a proper reply, and it is not `SERVFAIL`.) **Is it harbor's own server?** Ask it directly:
 
 ```text
 laptop$ dig @192.0.2.103 web.harbor.example
@@ -276,7 +276,7 @@ couldn't get address for 'ns1.harbor.example': failure
 dig: couldn't get address for 'ns1.harbor.example': no more
 ```
 
-Root, registry, and then the end. The registry says that ns1.harbor.example is responsible, and nobody can be reached there. Which address does it give for ns1?
+Root, registry, and then the end. (The last two lines come from `dig` itself. With `+trace` it wants to ask ns1 directly, and looks up its address in the usual way, over your resolver. That fails for the same reason as everything else.) The registry says that ns1.harbor.example is responsible, and nobody can be reached there. Which address does it give for ns1?
 
 ```text
 laptop$ dig @192.0.2.102 web.harbor.example

@@ -91,7 +91,7 @@ In [the lab](/networking/foundations/the-lab/), the phone is switched off at fir
 
 ```text
 phone$ ip link set eth0 up
-phone$ tcpdump -n -i eth0 -w /tmp/d.pcap 'udp port 67 or udp port 68' &
+phone$ tcpdump -U -n -i eth0 -w /tmp/d.pcap 'udp port 67 or udp port 68' &
 phone$ dhclient -4 -v -lf /tmp/guest1 eth0
 DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xd16fae67)
 DHCPOFFER of 192.168.10.110 from 192.168.10.1
@@ -100,9 +100,10 @@ DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0xd16fae67)
 bound to 192.168.10.110 -- renewal in 1392 seconds.
 ```
 
-(The introduction that `dhclient` prints is left out here and below. The offer takes about three seconds. The server first checks with a ping whether somebody is already using the address.) There they are, the four messages of Step 2. On the wire:
+(The introduction that `dhclient` prints is left out here and below. The offer takes about three seconds. The server first checks with a ping whether somebody is already using the address.) There they are, the four messages of Step 2. End the recording and read it (`-U` has written every packet to the file at once):
 
 ```text
+phone$ kill %1
 phone$ tcpdump -t -n -r /tmp/d.pcap
 IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
 IP 192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 309
@@ -179,7 +180,7 @@ DHCPACK(eth0) 192.168.10.110 02:00:00:00:10:40 netlab
 
 In the list, the first number is the time at which the lease ends, in seconds since 1970 (`date -d @1798112645` makes it readable). Then come the hardware address, the address and the name. **The diary is the first place to look for every DHCP fault**: it shows whether a question arrived at all, and what the server thought of it.
 
-When the phone comes back later, it does not start from the beginning. It asks for its old address, and two messages are enough:
+When the phone comes back later, it does not start from the beginning. It asks for its old address, and two messages are enough. (`dhclient -x` ends the client that is still running, without giving the address back. `dhclient -r` would give it back.)
 
 ```text
 phone$ dhclient -x
@@ -223,7 +224,7 @@ phone$ ping -c 1 192.0.2.80 | tail -n 2
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 
-Nothing happens. The phone has its lease, and everything works. Now a guest arrives:
+Nothing happens. The phone has its lease, and everything works. Now a guest arrives. (`-1` means: try once, and give up if nobody answers. `timeout 25` ends it in any case.)
 
 ```text
 phone$ dhclient -x; ip address flush dev eth0
@@ -275,9 +276,10 @@ If port 67 had been open, the next question would have been whether the shouting
 
 ### The pool is empty
 
-Make the pool so small that it has only one address. Then two guests arrive. The second one is the same phone with another hardware address, which is exactly how the server sees it:
+Take the reservation out again, and make the pool so small that it has only one address. Then two guests arrive. The second one is the same phone with another hardware address, which is exactly how the server sees it:
 
 ```text
+gw$ sed -i '/^dhcp-host/d' /run/netlab/dnsmasq.conf
 gw$ sed -i 's/192.168.10.150/192.168.10.100/' /run/netlab/dnsmasq.conf
 $ sudo ./netlab.sh restart dnsmasq
 phone$ dhclient -4 -v -lf /tmp/guest3 eth0
@@ -315,7 +317,16 @@ DHCPOFFER of 192.168.10.111 from 192.168.10.1
 DHCPREQUEST for 192.168.10.111 on eth0 to 255.255.255.255 port 67 (xid=0x3b170370)
 DHCPACK of 192.168.10.111 from 192.168.10.1 (xid=0x7003173b)
 bound to 192.168.10.111 -- renewal in 1529 seconds.
+phone$ dhclient -x; ip address flush dev eth0; ip link set eth0 address 02:00:00:00:10:40
 ```
+
+The last line gives the phone its own card back.
+
+### The server has lost its list
+
+A server is installed again, or its disk is replaced. The settings are back, and the list of leases is empty. What happens? Nothing at first: every device keeps what it has. But the server does not know that any more. It believes that the whole pool is free, and may give a guest an address that somebody has been using since the morning. Then two machines answer for one address, and both lose half of their connections, as on the [ARP](/networking/link/arp/) page.
+
+Two things protect you. The server sends a ping to an address before it offers it, which is why the offer took three seconds above. (Do not switch that off, and remember that a device which does not answer pings is not found this way.) And the list belongs in the backup, just as the settings do. On a server of your own it is `/var/lib/misc/dnsmasq.leases`, or `/var/lib/dhcp/dhcpd.leases` for ISC's server. If the list is lost, restart the devices or let them ask again. Each of them asks for its old address, and that fills the list.
 
 ### A foreign server in your network
 
@@ -329,9 +340,10 @@ desk$ dnsmasq --keep-in-foreground --conf-file=/dev/null \
     --dhcp-leasefile=/tmp/home-router --pid-file=/tmp/home-router.pid
 ```
 
-**How it is noticed.** Some people have no internet since this morning, and others have. A phone that is switched on now:
+**How it is noticed.** Some people have no internet since this morning, and others have. A phone that is switched on now, with a recording beside it:
 
 ```text
+phone$ tcpdump -U -n -i eth0 -w /tmp/r1.pcap 'udp port 67 or udp port 68' &
 phone$ dhclient -4 -v -lf /tmp/guest5 eth0
 DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x2f6c7e01)
 DHCPOFFER of 192.168.1.110 from 192.168.1.1
@@ -349,6 +361,7 @@ phone$ ping -c 1 -W 2 192.0.2.80 | tail -n 2
 Everything looks healthy: an address, a router, a lease. But your office is 192.168.**10**, and not 192.168.**1**. That is the whole trick of this fault: you have to know what the *right* answer would be. The recording shows how it came about (`-e` adds the hardware addresses):
 
 ```text
+phone$ kill %1
 phone$ tcpdump -t -e -n -r /tmp/r1.pcap
 02:00:00:00:10:40 > ff:ff:ff:ff:ff:ff, ethertype IPv4 (0x0800), length 342: 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
 02:00:00:00:10:30 > 02:00:00:00:10:40, ethertype IPv4 (0x0800), length 342: 192.168.1.1.67 > 192.168.1.110.68: BOOTP/DHCP, Reply, length 300
@@ -415,6 +428,83 @@ table bridge snooping {
 The phone is right, and the counter says that two answers have been thrown away. The desk itself can work as before: only this one kind of packet is forbidden to it.
 
 **The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens (802.1X). Then end the lab's box with Ctrl+C, and clean up with `sudo ./netlab.sh fix`.
+
+### One server for two networks
+
+Step 6 in the lab. The extra `vlans` has a switch with two VLANs and a router between them, and all addresses are typed in. Give this small company DHCP. pc1, in VLAN 10, becomes the server. Its settings have one pool for each VLAN:
+
+```text
+$ sudo ./netlab.sh extra vlans
+pc1$ dnsmasq --conf-file=/dev/null --port=0 --interface=eth0 --bind-interfaces \
+    --no-ping --dhcp-leasefile=/tmp/pc1.leases --pid-file=/tmp/pc1.pid \
+    --log-dhcp --log-facility=/tmp/pc1.log \
+    --dhcp-range=10.0.10.100,10.0.10.150,255.255.255.0,1h \
+    --dhcp-range=10.0.20.100,10.0.20.150,255.255.255.0,1h
+```
+
+pc3 is in the same VLAN as the server. It forgets its typed-in address and asks:
+
+```text
+pc3$ ip address flush dev eth0
+pc3$ timeout 25 dhclient -4 -v -1 -lf /tmp/pc3 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x9aa3755)
+DHCPOFFER of 10.0.10.112 from 10.0.10.11
+DHCPREQUEST for 10.0.10.112 on eth0 to 255.255.255.255 port 67 (xid=0x5537aa09)
+DHCPACK of 10.0.10.112 from 10.0.10.11 (xid=0x9aa3755)
+bound to 10.0.10.112 -- renewal in 1531 seconds.
+```
+
+pc2 is in VLAN 20:
+
+```text
+pc2$ ip address flush dev eth0
+pc2$ timeout 12 dhclient -4 -v -1 -lf /tmp/pc2 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x67dc8f71)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 7 (xid=0x67dc8f71)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 21 (xid=0x67dc8f71)
+```
+
+**Find it.** How far do the questions get? Let pc2 ask once more, and record on the router's card for VLAN 20 and on the server, both at the same time:
+
+```text
+rtr$ tcpdump -t -n -i eth0.20 udp port 67 or udp port 68
+IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:00:12, length 300
+IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:00:12, length 300
+IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:00:12, length 300
+pc1$ tcpdump -t -n -i eth0 udp port 67 or udp port 68
+```
+
+The router hears the shouting, and the server hears nothing. A router does not pass on a shout. **Repair it:** the router runs a relay. dnsmasq can be one. The two addresses are the router's own one in VLAN 20, and the server's:
+
+```text
+rtr$ dnsmasq --conf-file=/dev/null --port=0 --pid-file=/tmp/relay.pid \
+    --log-facility=/tmp/relay.log --dhcp-relay=10.0.20.1,10.0.10.11
+pc2$ timeout 25 dhclient -4 -v -1 -lf /tmp/pc2 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xa808344b)
+DHCPOFFER of 10.0.20.111 from 10.0.20.1
+DHCPREQUEST for 10.0.20.111 on eth0 to 255.255.255.255 port 67 (xid=0x4b3408a8)
+DHCPACK of 10.0.20.111 from 10.0.20.1 (xid=0xa808344b)
+bound to 10.0.20.111 -- renewal in 1488 seconds.
+pc2$ ip -4 -br address show dev eth0; ip route
+eth0@if26        UP             10.0.20.111/24
+default via 10.0.20.1 dev eth0
+10.0.20.0/24 dev eth0 proto kernel scope link src 10.0.20.111
+```
+
+An address from the *second* pool, and the right router. How did the server know? This is what the relay sent it:
+
+```text
+rtr$ tcpdump -t -v -n -i eth0.10 -c 1 udp port 67
+IP (tos 0xc0, ttl 64, id 55141, offset 0, flags [none], proto UDP (17), length 328)
+    10.0.20.1.67 > 10.0.10.11.67: BOOTP/DHCP, Request from 02:00:00:00:00:12, length 300, hops 1, xid 0xa808344b, Flags [none]
+      Gateway-IP 10.0.20.1
+      Client-Ethernet-Address 02:00:00:00:00:12
+...
+```
+
+The shout has become an ordinary packet from 10.0.20.1 to 10.0.10.11, which every router can pass on. And `Gateway-IP 10.0.20.1` was filled in by the relay. The server looks for the pool that this address belongs to, and sends its answer back to it. **So a new VLAN needs two things: a relay on its router, and a pool on the server.** If the relay is there and the pool is missing, the questions arrive, and the server's diary says `no address range available for DHCP request via 10.0.20.1`.
+
+`sudo ./netlab.sh fix` ends both programs and removes the extra network.
 
 ### On your own machine
 

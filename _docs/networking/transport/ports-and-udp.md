@@ -48,7 +48,7 @@ A server program tells the kernel "I want everything for port 53". This is calle
 
 For each packet that comes in, the kernel looks for the entry that fits best. An entry that also names the other side beats one that names only the port. So a hundred programs can each have their own conversation with the same server.
 
-If nobody fits, the kernel answers with an ICMP message, *port unreachable*.
+If nobody fits, the kernel says no. For UDP it sends an ICMP message, *port unreachable*. For TCP it sends a TCP packet with the flag R (reset), and the program on the other side reports *connection refused*.
 
 A server also chooses **on which address** it listens. This is a common trap:
 
@@ -87,7 +87,7 @@ And since there is no opening ceremony, anybody can write a false sender on a UD
 - **"A closed port is dangerous."** A port is not a hole. If no program listens, there is nothing to attack.
 - **"The client uses port 443 too."** Only the server's side is 443. The client's port is random.
 - **"UDP is faster than TCP."** Its first packet is. For a large file, someone still has to deal with losses and with the speed, and then the difference is gone.
-- **"Netstat shows UDP as connected."** UDP has no connections. At most, a socket remembers whom it talks to.
+- **"`ss` shows a UDP socket as `ESTAB`, so UDP has connections."** It has none. The socket only remembers whom it talks to, and nobody has told the other side.
 
 ## Try it yourself
 
@@ -137,7 +137,7 @@ web$ curl -sI http://127.0.0.1/ | head -n 1
 HTTP/1.1 200 OK
 ```
 
-nginx is running, and on the machine itself everything works. This is why the person who set it up says "it works for me". But the address is 127.0.0.1, so only the machine itself can reach it. Where is that written?
+nginx is running, and on the machine itself everything works. This is why the person who set it up says "it works for me". But the address is 127.0.0.1, so only the machine itself can reach it. Where is that written? `ps aux | grep nginx` shows the settings file that a running nginx was started with (`-c`). Without a `-c` it is the usual place, `/etc/nginx/`, and `sudo nginx -T` prints all of its files at once. In the lab it is this one:
 
 ```text
 web$ grep -n listen /run/netlab/nginx.conf
@@ -228,7 +228,7 @@ IP 192.168.10.20.39136 > 192.0.2.80.7777: UDP, length 3
 laptop$ echo hi | nc -u -w 1 192.0.2.80 7777
 ```
 
-And once more with a firewall on web that throws such packets away:
+And once more with a firewall on web that throws such packets away. (You will learn to read this line on the page about [firewalls](/networking/machines/firewalls/). For now, copy it.)
 
 ```text
 web$ nft add table inet guard; nft add chain inet guard in "{ type filter hook input priority 0; }"; nft add rule inet guard in udp dport 7777 drop
@@ -243,7 +243,7 @@ Take the firewall rule out again with `nft delete table inet guard` on web.
 
 ### A program that is too slow
 
-What does it look like when the box of Step 6 is full? Take a shell on web (`sudo ./netlab.sh shell web`), start `nc -u -l 7777`, and press **Ctrl+Z**. That freezes the program. Its door is still open, but it does not fetch anything. Now the laptop sends a thousand small packets:
+What does it look like when the box of Step 6 is full? Take a shell on web (`sudo ./netlab.sh shell web`), start `nc -u -l 7777`, and press **Ctrl+Z**. That freezes the program. Its door is still open, but it does not fetch anything. Now the laptop sends a thousand small packets. (`/dev/udp/ADDRESS/PORT` is not a file. It is a trick of `bash`: what you write there leaves as UDP. Other shells do not know it.)
 
 ```text
 laptop$ for i in {1..1000}; do echo "reading $i"; done > /dev/udp/192.0.2.80/7777
@@ -417,6 +417,8 @@ a program that is too slow
   to 192.0.2.53:53     dns: its box is full, dropped
 header: 9c 40 00 35 00 0d 92 9a
 ```
+
+In the part about the slow program, only two of four packets fit into a box for three. The first question of the laptop, further up, is still lying in there. Nobody has fetched it.
 
 - `metrics` listens on 127.0.0.1 only. A packet to the outside address does not find it, although the port is right.
 - An answer from a stranger to a busy port is not accepted, because the socket knows whom it is talking to. A DNS program that skips this check can be fed lies.

@@ -118,18 +118,18 @@ Try: run office vtysh -c 'show ip bgp summary'
 ```
 
 ```text
-   office (AS 65001): 203.0.113.0/24, clerk is 203.0.113.10
-      /             \
-    buys           buys
-    /                 \
- north (65010) == peer == south (65020)
-    \                 /
-    buys           buys
-      \             /
-   harbor (AS 65030): 192.0.2.0/24, shop is .80 and .200
+     office (AS 65001): 203.0.113.0/24, clerk is 203.0.113.10
+      .2 /                     \ .2
+   10.0.1.x  buys       buys  10.0.2.x
+      .1 /                     \ .1
+ north (65010) .1 = 10.0.5.x = .2 south (65020)
+      .1 \        peers        / .1
+   10.0.3.x  buys       buys  10.0.4.x
+      .2 \                     / .2
+     harbor (AS 65030): 192.0.2.0/24, shop is .80 and .200
 ```
 
-office and harbor each buy from both providers. north and south exchange traffic for free. Give them ten seconds, then ask office about its neighbours:
+office and harbor each buy from both providers. north and south exchange traffic for free. Each cable has a small network of its own: the one between office and north is 10.0.1.0, with north at .1 and office at .2. Give them ten seconds, then ask office about its neighbours:
 
 ```text
 office$ vtysh -c "show ip bgp summary"
@@ -264,6 +264,8 @@ harbor$ vtysh -c "conf t" -c "route-map LONGER permit 10" -c "set as-path prepen
     -c "router bgp 65030" -c "neighbor 10.0.3.1 route-map LONGER out"
 harbor$ vtysh -c "clear ip bgp 10.0.3.1 out"
 ```
+
+A **route-map** is a list of steps for announcements, and it is attached to a neighbour, here for the way `out`. Each step has a number, and `permit` or `deny`. `route-map LONGER permit 10` is step 10, and it lets pass whatever arrives there, because it names no condition. The `set` line behind it changes the announcement on its way through. An announcement that fits no step at all is refused. So a route-map that shall only change something needs a `permit` for everything else.
 
 What is typed after `conf t` works at once for new announcements. `clear ip bgp ... out` sends the old ones again, by the new rule. Now ask north, and then office:
 
@@ -607,7 +609,7 @@ clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
 
 #### 3. Filters, and how far one reaches
 
-office does not want to wait for others. It refuses everything that is smaller than a /24:
+office does not want to wait for others. It refuses everything that is smaller than a /24. A **prefix-list** is a list of blocks, and it has one line here: `permit 0.0.0.0/0 le 24`, "any block may come in whose length is at most 24". There is no line that forbids anything, and none is needed: **what fits no line is refused.** (So a list that only says `deny` refuses everything. Its last line has to be a `permit` for the rest.)
 
 ```text
 office$ vtysh -c "conf t" -c "ip prefix-list CLEAN seq 5 permit 0.0.0.0/0 le 24" \
@@ -739,7 +741,7 @@ clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
 3 packets transmitted, 0 received, 100% packet loss, time 2056ms
 ```
 
-There is a new letter in front of each line: `V` is valid, `I` is invalid, and `N` means that the list says nothing about this block. south's path is marked `I`, and office uses it all the same (`I*>`). **The mark alone changes nothing.** A rule has to act on it:
+There is a new letter in front of each line: `V` is valid, `I` is invalid, and `N` means that the list says nothing about this block. south's path is marked `I`, and office uses it all the same (`I*>`). **The mark alone changes nothing.** A rule has to act on it. This route-map has two steps. Step 10 refuses what is marked as invalid. Step 20 names no condition and lets the rest pass. Without step 20, the rest would be refused too, and office would lose every route:
 
 ```text
 office$ vtysh -c "conf t" -c "route-map CHECKED deny 10" -c "match rpki invalid" \

@@ -353,7 +353,7 @@ wan  UP             172.16.2.3/24 172.16.2.1/24
 
 There it is. Outside, `router2` has taken over. But inside, `router1` is still alive, still calls out "I am here", and still carries .1. It attracts all packets and has nowhere to put them. Each side has made its own decision, and both were right, taken by themselves.
 
-**Repair it**: the two sides have to move together. For this, there is a *sync group*. It goes to the top of both files, and then both routers read their settings again:
+**Repair it**: the two sides have to move together. For this, there is a *sync group*. The same lines go to the top of *both* files, and then both routers read their settings again:
 
 ```text
 router1$ head -n 7 /run/netlab/pair/router1.conf

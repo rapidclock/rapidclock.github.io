@@ -15,7 +15,7 @@ next:
 
 A server receives 50,000 measurements per second over UDP. The switch says: all delivered. The program says: only 47,000 arrived. There are 3,000 packets missing every second, and there is no longer any network between the two. **They were lost inside the machine.**
 
-`tcpdump` even shows all of them. So where did they go? Many people stop at this point, because a computer seems to be a box from here on. But it has rooms, and at the door of each room somebody is counting.
+`tcpdump` even shows all of them. So where did they go? Many people stop at this point, because a computer seems to be a box from here on. But it has rooms, and at the door of each room somebody is counting. So the question for this whole page is: **how far did it get?**
 
 ## Building the idea
 
@@ -221,7 +221,7 @@ UdpInDatagrams                  1000               0.0
 
 All 1,000. So before you reach for a bigger buffer, look at `Recv-Q` several times in a row. If it goes up and down, it is a burst. If it stays at the top, the program is too slow.
 
-(For a program that you cannot change, the size of the buffer is often in its settings. The kernel's upper limit is `sysctl net.core.rmem_max`. If a program asks for more, it gets this much and no error message.)
+(For a program that you cannot change, the size of the buffer is often in its settings. The kernel's upper limit is `sudo sysctl net.core.rmem_max`, typed on your computer itself. The machines of the lab share its kernel and do not show this setting. If a program asks for more, it gets this much and no error message.)
 
 ### Some customers wait for a second: find it, repair it, prove it
 
@@ -267,7 +267,7 @@ connected after 1.05 s, done after 3.48 s
 connected after 1.06 s, done after 4.00 s
 ```
 
-**Find it.** The numbers have a pattern that you should remember. Four customers are connected at once, and four after *one second and a bit*. Nothing on this network takes a second. But a client whose first SYN gets no answer sends the next one after one second, then after three, then after seven. If many of your connection times are close to 1, 3 or 7 seconds, somebody is throwing away SYN packets. Here it is the queue:
+**Find it.** The numbers have a pattern that you should remember. Four customers are connected at once, and four after *one second and a bit*. Nothing on this network takes a second. But a client whose first SYN gets no answer waits one second and sends the next one. A new Linux (6.5 and later) tries four times at a pace of one second, and only then waits longer. Older ones and most other systems double the pause each time: they try after one second, after three, after seven. **If many of your connection times are close to a whole number of seconds, somebody is throwing away SYN packets.** Here it is the queue:
 
 ```text
 files$ ss -ltn 'sport = :9000'
@@ -278,7 +278,7 @@ TcpExtListenOverflows           9                  0.0
 TcpExtListenDrops               9                  0.0
 ```
 
-(Look at `ss` while the customers are waiting.) For a listening socket, `Recv-Q` shows how many connections are waiting to be picked up, and `Send-Q` how many may. Two of two, so the queue is full, and nine packets of new customers were thrown away.
+(Look at `ss` while the customers are waiting.) For a listening socket, `Recv-Q` shows how many connections are waiting to be picked up, and `Send-Q` how many may. Two of two, so the queue is full, and nine packets of new customers were thrown away. (Linux lets in one more than the number says. So four are inside: one is being served, and three wait.)
 
 **Repair it.** First try: 100 places instead of 2.
 
@@ -322,7 +322,7 @@ LISTEN 0      100          0.0.0.0:9000      0.0.0.0:*
 
 ### Which door was it?
 
-Five machines, five complaints, and each time the same words: "Nothing arrives." Somebody has set the counters to zero with `nstat -n`, tried it (with 20 packets, or 8 connections), and then asked with `nstat`. (Lines about bytes are left out.) For each of them, say at which door the packets got lost, what you look at next, and how you would repair it. Decide before you open the solutions.
+Five machines, five complaints, and each time the same words: "Nothing arrives." Somebody has set the counters to zero with `nstat -n`, tried it (with 20 packets, or 8 connections), and then asked with `nstat`. (Lines about bytes are left out.) `IpInReceives` counts at the entrance, before the firewall and the routing decision. `IpInDelivers` counts what was handed up to TCP, UDP or ICMP on this machine. For each of them, say at which door the packets got lost, what you look at next, and how you would repair it. Decide before you open the solutions.
 
 ```text
 A, UDP to port 9001 of a server
@@ -735,10 +735,10 @@ The most useful question is: "How far did it get?" Each door has its own counter
 
 | Where | Counter | If it goes up |
 | --- | --- | --- |
-| Card, ring | `ethtool -S eth0`, words like `missed`, `no_buffer` | Larger ring (`ethtool -G`), more queues |
+| Card, ring | `ethtool -S eth0`, words like `missed`, `no_buffer` | Larger ring (`ethtool -G`), more queues. (Only on a real card. The lab's have no ring.) |
 | Card, broken frames | `ip -s -s link` (twice `-s`), `crc` | Cable or optics |
 | Kernel too slow | `/proc/net/softnet_stat`, one line for each processor, second column, hexadecimal | If only one line grows, one processor does everything: spread the work (more queues, RSS) |
-| Firewall | `nft list ruleset`, with a `counter` in the rule | Read your rules |
+| Firewall of this machine | `nstat -az IpInReceives IpInDelivers`: the first goes up, the second does not. Then `nft list ruleset`, with a `counter` in the rule | Read your rules |
 | No route, no forwarding | `nstat -az IpInAddrErrors IpForwDatagrams` | `ip route get`, `sysctl net.ipv4.ip_forward` |
 | Nobody listens | `nstat -az UdpNoPorts TcpOutRsts` | `ss -ltnup` |
 | Socket buffer | `nstat -az UdpRcvbufErrors`, `ss -uamn` | Make the program faster, then the buffer larger |

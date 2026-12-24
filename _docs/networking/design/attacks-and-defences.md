@@ -258,7 +258,7 @@ web$ tcpdump -n -i eth0 'tcp[13] == 2'
 23:46:26.185605 IP 203.0.113.2.49603 > 192.0.2.80.139: Flags [S], seq 137874254, win 1024
 ```
 
-No person does this: one sender, one source port, always the same sequence number, and a different door every time.
+(Byte 13 of a TCP header holds the flags, and the value 2 means SYN and nothing else. So the filter shows only the first packets of new connections.) No person does this: one sender, one source port, always the same sequence number, and a different door every time.
 
 **The defender's work: notice it.** [nftables](/networking/machines/firewalls/) can keep a small meter for each caller, and write down everybody who knocks more than 20 times a second. Save this as `watch.nft`, and load it on the web server with `run web nft -f watch.nft`:
 
@@ -399,7 +399,7 @@ One cookie went out, it came back, and the page arrived. Customers do not notice
 desk$ nft add table ip deaf
 desk$ nft add chain ip deaf in '{ type filter hook input priority 0; }'
 desk$ nft add rule ip deaf in ip saddr 192.0.2.80 counter drop
-desk$ curl -m 100 http://192.0.2.80/ &
+desk$ curl -m 20 http://192.0.2.80/ &
 web$ ss -tno state syn-recv                   # after 4 seconds
 Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 0      0         192.0.2.80:80    203.0.113.2:56128 timer:(on,1.299ms,4)
@@ -407,7 +407,7 @@ web$ ss -tno state syn-recv                   # after 70 seconds
 Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 ```
 
-The server repeats its answer again and again, and gives up after about a minute. So **SYN-RECV alone does not prove an attack.** It says only: "my answers do not arrive, or nobody wants them." Look at the addresses. A flood has hundreds of different ones, and each of them only once. If it is the same few again and again, or all from *one* network, then these are customers, and their way back is broken. (Tidy up: `run desk nft delete table ip deaf`.)
+(`-m 20` lets curl give up after 20 seconds. If it tried for longer, it would knock again.) The server repeats its answer again and again, and gives up after about a minute. So **SYN-RECV alone does not prove an attack.** It says only: "my answers do not arrive, or nobody wants them." Look at the addresses. A flood has hundreds of different ones, and each of them only once. If it is the same few again and again, or all from *one* network, then these are customers, and their way back is broken. (Tidy up: `run desk nft delete table ip deaf`.)
 
 ### The faked sender
 
@@ -955,11 +955,20 @@ if __name__ == "__main__":
 | What you see | Command | Possible meaning, and what to do |
 | --- | --- | --- |
 | Many connections in SYN-RECV | <code>ss -Htn state syn-recv &#124; wc -l</code> | SYN flood (all addresses different): cookies on. Or your answers do not get back (the same few): repair the way back |
-| Few addresses with very many connections | <code>ss -Htn &#124; awk '{print $4}'</code>, then count | One bad client. Limit it, or block it for an hour. First ask who else sits behind this address |
+| Few addresses with very many connections | The command [below this table](#who-has-how-many) | One bad client. Limit it, or block it for an hour. First ask who else sits behind this address |
 | Two addresses with one hardware address | `ip neigh`, on a Mac `arp -an` | ARP spoofing, or a router with several addresses. `bridge fdb show` on the switch says behind which port it is |
 | The line is full, and it is UDP from port 53, 123 or 11211 | `tcpdump -n -c 1000 udp` | Amplification. Call your provider |
 | New computers get a strange router | `tcpdump -n -e port 67 or port 68` | A second DHCP server. Mostly somebody's own Wi-Fi router |
 | Certificate warnings for *all* sites | `openssl s_client`, look at the issuer | Somebody in between: a company proxy, a hotel, or worse |
+
+<span id="who-has-how-many"></span>**Who has how many?** One line counts the open connections for each visitor, the largest number first:
+
+```text
+web$ ss -Htn state established | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -rn | head
+      4 203.0.113.2
+```
+
+From left to right: list the established connections without a headline, keep the fourth column (the visitor), cut off the port, sort, count equal lines, and sort by the count. Here it is one address with four connections, and behind it is not one person but a whole office with its NAT. (Leave out `state established`, and `ss` prints one column more at the front. Then the fourth one is your *own* address.)
 
 When a flood is real: **write down** what you see, with times. Then stop it **as close to the source as possible**: provider, router, server, in this order. When it is a break-in, go through [the first five minutes](#the-first-five-minutes).
 

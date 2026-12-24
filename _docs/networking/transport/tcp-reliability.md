@@ -148,7 +148,7 @@ TcpExtTCPLossProbes             0                  0.0
 
 One packet repeated (`TcpRetransSegs`), by the fast way (`FastRetrans`), with the help of the list (`SackRecovery`). The timer (`Timeouts`) was not needed. On a real server you ask the same question with `nstat -z`: are packets repeated at all, and does the fast way repair them or the slow timer?
 
-Take the rule away again. Each rule has a number, its handle:
+Take the rule away again. Each rule has a number, its handle. (Yours can be another one. A number is never used twice, so look it up each time.)
 
 ```text
 gw$ nft -a list chain inet filter forward
@@ -158,14 +158,16 @@ gw$ nft delete rule inet filter forward handle 8
 
 ### When only the timer is left
 
-Now let *nothing* through for a while. A program on web waits a few seconds and then sends the word `hello`. Just before that, the way there is cut, and 14 seconds later it is repaired:
+Now let *nothing* through for a while. A program on web waits a few seconds and then sends the word `hello`. Just before that, the way there is cut, and 14 seconds later it is repaired. This needs four windows, and the cut has to come within six seconds after the `nc`. So type all lines first, and then press Enter in this order:
 
 ```text
 web$ socat TCP-LISTEN:9100,reuseaddr SYSTEM:'sleep 6; echo hello; sleep 40'
 laptop$ nc -d 192.0.2.80 9100 | while read word; do echo "$word $(date +%T)"; done
 gw$ nft insert rule inet filter forward tcp sport 9100 drop; date +%T
 10:02:38
-gw$ nft delete rule inet filter forward handle 8; date +%T
+gw$ nft -a list chain inet filter forward | grep 9100
+		tcp sport 9100 drop # handle 11
+gw$ nft delete rule inet filter forward handle 11; date +%T
 10:02:52
 ```
 
@@ -193,7 +195,7 @@ ESTAB 0      6      [::ffff:192.0.2.80]:9100 [::ffff:203.0.113.2]:36638 timer:(o
 	 ts sack cubic wscale:7,7 rto:3600 backoff:4 rtt:24.598/12.299 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:1 ssthresh:7 bytes_sent:36 bytes_retrans:30 segs_out:6 segs_in:2 data_segs_out:6 send 470933bps lastsnd:3281 lastrcv:13130 lastack:13130 pacing_rate 9418648bps delivered:1 app_limited busy:6993ms unacked:1 retrans:1/5 lost:1 rcv_space:14480 rcv_ssthresh:64088 minrtt:24.598 snd_wnd:64256
 ```
 
-`rto:3600 backoff:4`: the timer stands at 3600 ms, because it has doubled four times, starting at 225. `retrans:1/5` means: one packet is being repeated now, and there were five repetitions in all.
+`timer:(on,320ms,4)`: a timer is running, it has 320 ms left, and it has doubled 4 times. `rto:3600 backoff:4` says the same with its full length: the timer stands at 3600 ms, because it has doubled four times, starting at 225. `retrans:1/5` means: one packet is being repeated now, and there were five repetitions in all.
 
 So that is the answer. The network was fine again, and the program still hung, because web's timer had not run out yet. If a connection "still does not work" right after your repair, open a new one before you doubt the repair.
 
@@ -232,12 +234,14 @@ ESTAB 0      0      192.168.10.20:53884   192.0.2.80:80
 
 Go through the list of suspects:
 
-1. **Is something lost?** There is no `retrans:` in the line, so no. The network is not the cause.
+1. **Is something lost?** There is no `retrans:` in the line, so no. The network is not the cause. (You may see `retrans:0/1` here on a healthy line. One or two are normal: a probe that was sent a little too early. `dsack_dups:1` beside it means that the other side already had the packet. It is a loss only if the second number *grows* while you watch.)
 2. **Does the server have nothing to send?** `Send-Q` is 414,128, and all of it is waiting. So the server is not the cause.
 3. **What holds it back?** `rwnd_limited:3543ms(93.1%)`: for 93 % of the time, web was waiting for the *receive window* of the laptop. `snd_wnd:47348` is its size.
 4. **Is the laptop's program too slow?** `Recv-Q` on the laptop is 0. The program takes everything at once. So it is not the program. The window itself is too small.
 
-Now use the formula of Step 2. 47,348 bytes per 126 ms are 376,000 bytes per second, so 4 million bytes take almost 11 seconds. That is what the user sees. **The line could carry more, but nobody lets it.** The largest receive buffer is the third number of `tcp_rmem`. Repair it, and prove it:
+Now use the formula of Step 2. 47,348 bytes per 126 ms are 376,000 bytes per second, so 4 million bytes take almost 11 seconds. That is what the user sees. **The line could carry more, but nobody lets it.** The largest receive buffer is the third number of `tcp_rmem`.
+
+How large should it be? As much as the line holds, speed times round trip, and then **twice as much**. The kernel does not turn the whole buffer into a window, because its own bookkeeping needs room too: here 65,536 bytes of buffer have become a window of 47,348. This line carries 50 Mbit/s, and the round trip is 126 ms: 6,250,000 bytes per second × 0.126 s = 790,000 bytes on the way, so at least 1.6 million. The usual setting has 6 million, which is enough. Repair it, and prove it:
 
 ```text
 laptop$ sysctl -w net.ipv4.tcp_rmem='4096 131072 6291456'
@@ -246,9 +250,12 @@ laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_t
 4000000 bytes in 1.539172 s
 ```
 
-Why did nobody in the office ever complain? With the small buffer, but near the server:
+Why did nobody in the office ever complain? Take the small buffer again, but near the server. (`qdisc del` takes away the 100 ms that you added on gw.)
 
 ```text
+laptop$ sysctl -w net.ipv4.tcp_rmem='4096 65536 65536'
+net.ipv4.tcp_rmem = 4096 65536 65536
+gw$ tc qdisc del dev eth0 root
 laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
 4000000 bytes in 2.223890 s
 ```
@@ -446,7 +453,7 @@ the very last one lost               463 ms      41
 Try each one before you open the solutions. All of them send 40 packets with a window of 10 and SACK, and without a loss that takes 213 ms and 40 packets. The other results to expect are in brackets.
 
 1. Lose ACKs as well. What changes if one is lost, and what if all ten ACKs of the first round are? (With the third one lost, almost nothing: 214 ms, and no packet more. The next ACK says the same and more. With all ten lost it is 413 ms and 41 packets. There is only silence, so the timer has to help.)
-2. Give the receiver a buffer of 5 packets, and a program that reads one packet every 10 ms. Send the free room with every ACK. (496 ms. The program needs 400 ms for 40 packets, and nothing can be faster than that. Let it read every millisecond, and it takes 366 ms. Now the limit is the window: 5 packets for each round trip of about 50 ms.)
+2. Give the receiver a buffer of 5 packets, and a program that reads one packet every 10 ms. Send the free room with every ACK, and also when the program has read something, or else the sender waits for a room that has long been free. (496 ms. The program needs 400 ms for 40 packets, and nothing can be faster than that. Let it read every millisecond, and it takes 366 ms. Now the limit is the window: 5 packets for each round trip of about 50 ms.)
 3. Cure the last-packet problem as Linux does: if no ACK has come after two round trips, send the last packet once more, just to provoke an answer. It is called a *tail loss probe*. (With the last packet lost, 363 ms instead of 463. With the last two lost, 413 instead of 713: the answer to the probe carries a SACK list, and the list shows the hole.)
 
 <details class="check" markdown="1">
@@ -674,7 +681,7 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver (and `tcp_wmem` on the sender). Look also for a buffer size in the settings of the program itself |
+| Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver, twice what the line holds (and `tcp_wmem` on the sender). Look also for a buffer size in the settings of the program itself |
 | *Zero window* in a capture, `Recv-Q` large | The receiving program reads too slowly | Look at that program: disk, CPU, a database that it waits for. A larger buffer only delays it |
 | Many retransmissions | Loss: Wi-Fi, a bad cable, a full line | `nstat -z TcpRetransSegs`, twice, then the error counters on each link (`ip -s link`). Repair the link. TCP itself is doing the right thing already |
 | Pauses of 200 ms and more | Losses that only the timer repairs, mostly at the end of short answers | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/), and `TcpExtTCPTimeouts` grows. Repair the loss, or keep connections open, so that fewer packets are "the last one" |

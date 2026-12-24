@@ -60,7 +60,7 @@ table ip nat {
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-Read such a list from top to bottom, like the kernel. **The first rule that fits and says `accept` or `drop` decides, and the rest is not read.** So in one sentence: whoever starts a conversation from the office may do so, and nobody from outside may start one.
+Read such a list from top to bottom, like the kernel. **The first rule that fits and says `accept` or `drop` decides, and the rest is not read.** So in one sentence: whoever starts a conversation from the office may do so, and nobody from outside may start one. (One exception: `meta l4proto ipv6-icmp accept`. IPv6 cannot work without its ICMP messages, so a ping over IPv6 comes in. And `ct state invalid drop` throws away what belongs to no conversation and does not begin one either.)
 
 ## What happens underneath
 
@@ -139,10 +139,11 @@ And: **a new rule does not end old conversations.** The line with `established` 
 
 ### Level 4: Files, and a safety rope
 
-What you type is gone after the next restart. What stays is in `/etc/nftables.conf`. A good list for a server fits on ten lines:
+What you type is gone after the next restart. What stays is in `/etc/nftables.conf`. A good list for a server is a dozen lines long:
 
 ```text
 web$ cat /etc/nftables.conf
+flush ruleset
 table inet guard {
   chain input {
     type filter hook input priority filter; policy drop;
@@ -163,17 +164,20 @@ sudo nft -c -f /etc/nftables.conf      only check
 sudo nft -f /etc/nftables.conf         load
 ```
 
-A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (Write `flush ruleset` in the first line of the file, otherwise the new rules are added to the old ones.)
+A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (`flush ruleset` in the first line empties everything first. Without it, the new rules are added to the old ones, and after the second loading each rule is there twice.)
 
 <div class="callout callout-warn" markdown="1">
-**If you are connected over SSH, tie a rope around yourself first.** Save the old rules and have them come back by themselves:
+**If you are connected over SSH, tie a rope around yourself first.** Save the old rules, with `flush ruleset` in front of them, and *look at the file*. Then set a timer that brings them back:
 
-```text
-sudo nft list ruleset > /root/old.nft
-sudo sh -c 'sleep 300; nft flush ruleset; nft -f /root/old.nft' &
+```bash
+sudo sh -c '(echo "flush ruleset"; nft list ruleset) > /root/old.nft'
+sudo cat /root/old.nft
+sudo nohup sh -c 'sleep 300; nft -f /root/old.nft' > /dev/null 2>&1 &
 ```
 
-Then load the new ones. If you can still open a **second** SSH session, stop the timer. If not, get yourself a coffee. In five minutes, everything is as it was.
+Then load the new ones. If you can still open a **second** SSH session, stop the timer with `sudo pkill -f old.nft`. If not, get yourself a coffee. In five minutes, everything is as it was.
+
+(Why `sudo sh -c '…'` around the first line? In `sudo nft list ruleset > /root/old.nft`, your own shell opens the file, and not `sudo`. It is not allowed to, and says `Permission denied`. Without the file, the timer would have nothing to bring back.)
 </div>
 
 ### Level 5: The memory
@@ -211,7 +215,7 @@ nft add rule inet filter input ip saddr 192.168.10.0/24 tcp dport 22 accept
 `iptables-translate` does this for you. On a modern system, `iptables` is only another mouth for the same firewall. You can see it here:
 
 ```text
-$ iptables --version
+$ iptables --version                    # sudo apt install iptables, if it is not there
 iptables v1.8.10 (nf_tables)
 ```
 

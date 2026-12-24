@@ -274,7 +274,7 @@ Remember the four walls. They are the four things that every VPN needs: **a rout
 
 ### The wrong key: find it, repair it, prove it
 
-The laptop is set up again, and gets a new private key. Nobody tells web.
+The laptop is set up again, and gets a new private key. Nobody tells web. (You: `wg genkey > /tmp/new.key; wg set wg0 private-key /tmp/new.key` on the laptop.)
 
 ```text
 laptop$ ping -c 1 -W 1 10.9.0.1
@@ -419,7 +419,6 @@ laptop$ ping -c 1 -W 1 -s 1392 10.20.0.1
 web$ tcpdump -t -n -i eth0 'udp port 51820 or ip[6:2] & 0x3fff != 0'
 IP 203.0.113.2.48854 > 192.0.2.80.51820: UDP, length 1452
 IP 203.0.113.2 > 192.0.2.80: ip-proto-17
-IP 192.0.2.80.51820 > 203.0.113.2.48854: UDP, length 1452
 ```
 
 The question arrives in *two* pieces. The second one, without a port number, is only `ip-proto-17`. Web's firewall throws both away. **Repair it** by sending nothing that has to be cut: 1,400 of the road, minus 60 for the packing, on *both* ends:
@@ -578,7 +577,28 @@ web$ ip link add gre1 type gre local 192.0.2.80 remote 203.0.113.2
 web$ ip link set gre1 up
 ```
 
-With the routes for it (like the four walls above), db can be reached. And on the way, this can be read by everyone:
+(Build the lab again first: `fix`, then `extra tunnel`, without starting WireGuard.) There is no peer's list here, but the other walls are the same: a route into the tunnel, somebody who passes on, and a way back. Which routes are missing until `ping 10.20.0.1` works on the laptop? Three machines need one line each. Try it before you look.
+
+<details class="solution" markdown="1">
+<summary>The three routes</summary>
+
+```text
+laptop$ ping -c 1 -W 1 10.20.0.1
+From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
+gw$ ip route add 10.20.0.0/16 dev gre1
+web$ ip route add 192.168.10.0/24 dev gre1
+core$ ip route add 192.168.10.0/24 via 10.20.0.254
+laptop$ ping -c 1 -W 2 10.20.0.1
+64 bytes from 10.20.0.1: icmp_seq=1 ttl=61 time=35.3 ms
+laptop$ curl -sS -m 5 http://10.20.0.1/
+<h1>Harbor's stock list</h1>
+```
+
+At first the provider answers, so gw has sent the packet to the internet and not into the tunnel. Then web needs the way back into the tunnel, and core has to know that the office is behind web.
+
+</details>
+
+And on the way, this can be read by everyone:
 
 ```text
 web$ tcpdump -t -n -i eth0 ip proto 47
@@ -600,7 +620,7 @@ case $((RANDOM % 6)) in
   1) $run gw nft insert rule inet filter forward udp dport 51820 drop ;;
   2) $run laptop sh -c 'wg set wg0 peer $(wg show wg0 peers) allowed-ips 10.9.0.1/32' ;;
   3) $run web sysctl -w net.ipv4.ip_forward=0 ;;
-  4) $run core ip route del 10.9.0.0/24 ;;
+  4) $run core ip route del 10.9.0.0/24; $run db ip route flush cache ;;
   5) $run web sh -c 'wg set wg0 peer $(wg show wg0 peers) allowed-ips 10.9.0.3/32' ;;
 esac > /dev/null
 ```
@@ -624,9 +644,11 @@ Start with two pings on the laptop, to 10.9.0.1 (the other end of the tunnel) an
 | --- | --- | --- |
 | On the laptop: `Required key not available` | The laptop's list for web lacks 10.20.0.0/16 | On the laptop: `wg set wg0 peer KEY allowed-ips 10.9.0.1/32,10.20.0.0/16` |
 | On web: in on `wg0`, and not out on `eth2` | Web does not pass on | On web: `sysctl -w net.ipv4.ip_forward=1` |
-| On web: in on `wg0`, out on `eth2`, and no answer. On db: it answers, and 10.20.0.253 says "unreachable" | `core` does not know the way back | On core: `ip route add 10.9.0.0/24 via 10.20.0.254` |
+| On web: in on `wg0`, out on `eth2`, and no answer. On db: it answers, and 10.20.0.253 says "unreachable" | `core` does not know the way back | On core: `ip route add 10.9.0.0/24 via 10.20.0.254` (see the note below) |
 
 **The proof** is always the same: `curl http://10.20.0.1/` on the laptop, and not only a ping.
+
+Two traps. After web has got a new key, the laptop's `latest handshake` still looks fresh for a minute or two. It tells of the past. If in doubt, compare the keys at once. And the script makes db forget something (`ip route flush cache`): core may have told it earlier, "send this to web directly, it is next to you". db remembers such a hint for five minutes, and in this time everything works although core's route is gone. So a network can look healthy for five minutes because somebody still remembers.
 
 </details>
 
@@ -1014,7 +1036,7 @@ The way back is forgotten most often. The database gets a question from 10.9.0.2
 
 <details class="check">
 <summary>The VPN is up. `ping 10.20.0.1` works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
-<p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1392</code> works and <code>-s 1472</code> does not. Lower the MTU of the tunnel card, or let the router change the MSS.</p>
+<p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1300</code> gets its answer, and <code>-s 1392</code>, which should just fit into a tunnel with an MTU of 1,420, does not. (<code>-s 1472</code> proves nothing. It never fits.) Lower the MTU of the tunnel card, or let the router change the MSS.</p>
 </details>
 
 <details class="check">

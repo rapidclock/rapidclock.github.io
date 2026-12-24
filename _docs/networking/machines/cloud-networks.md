@@ -839,7 +839,7 @@ if __name__ == "__main__":
 | A new machine has a public address and can't be reached | The table of its subnet does not lead to the internet gateway | Route table | Another subnet, or another table |
 | Private machines can't get out, the public ones can | No route to the NAT gateway, or it stands in a private subnet itself | Both route tables | NAT gateway into the public subnet |
 | Works by private address, fails by public address | A group as source | The sender in the flow log | Use the private address or an internal name |
-| Two connected networks, and some machines are not reached | The ranges overlap | Both ranges | A new range for one of them. There is no quick way |
+| Two connected networks, and some machines are not reached | The ranges overlap | Both ranges | A new range for one of them. Until then, a [translation on both sides](/networking/ip/nat/#two-networks-with-the-same-addresses) |
 | `Connection refused` | The network is fine | `ss -ltn` on the target | Start the program, let it listen on `0.0.0.0` |
 | `Cannot assign requested address` at the start | The program wants to listen on the public address | Its settings | `0.0.0.0`, or the private address |
 
