@@ -18,8 +18,8 @@
 #   sudo ./netlab.sh down              remove the network
 #
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
-# Three extra networks need more, and say so: wifi (iw, hostapd,
-# wpasupplicant), ospf and bgp (frr).
+# Four extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
+# ospf and bgp (frr), quic (python3-aioquic).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # two exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). And
@@ -502,7 +502,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp"
+EXTRAS="loop vlans bond wifi ospf bgp quic"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -624,6 +624,218 @@ bgp_cable() {
   # its provider about its own block, and about nothing else.
   printf ' neighbor %s route-map CUSTOMER in\n' "$net.2" >> "$RUN/frr/$a/bgpd.conf"
   printf ' neighbor %s prefix-list OWN out\n' "$net.1" >> "$RUN/frr/$b/bgpd.conf"
+}
+
+# The extra "quic": a small HTTP/3 server and a client for it, written with the
+# Python library aioquic, because curl and nginx of Ubuntu speak no HTTP/3.
+quic_files() {
+  mkdir -p $RUN/bin
+  cat > $RUN/quic-server.py <<'PY'
+"""The lab's HTTP/3 server. HTTP/3 is HTTP over QUIC, on UDP port 443.
+
+/clock sends a number every second. Every other path is a file, sent in pieces
+of 500 bytes, one piece every 100 ms. For comparison, port 9100 has the same
+clock over TCP, and port 9101 the four pictures, mixed on one TCP connection.
+"""
+import asyncio
+import logging
+from pathlib import Path
+
+from aioquic.asyncio import QuicConnectionProtocol, serve
+from aioquic.h3.connection import H3_ALPN, H3Connection
+from aioquic.h3.events import HeadersReceived
+from aioquic.quic.configuration import QuicConfiguration
+from aioquic.quic.events import ProtocolNegotiated
+
+RUN = Path("/run/netlab")
+PICTURES = [RUN / f"www/pic{n}.jpg" for n in (1, 2, 3, 4)]
+
+
+class Web(QuicConnectionProtocol):
+    count, client, checked, http = 0, None, True, None
+
+    def say(self, *words):
+        print(f"connection {self.number}:", *words, flush=True)
+
+    def datagram_received(self, data, addr):
+        super().datagram_received(data, addr)
+        if self.client is None:
+            Web.count += 1
+            self.number = Web.count
+            self.say("opened by", *addr[:2])
+        elif self.client != addr:
+            self.say("same client, new address:", *addr[:2])
+            self.checked = False
+        self.client = addr
+        if not self.checked and self._quic._network_paths[0].is_validated:
+            self.checked = True
+            self.say("sent a random number there, and it came back")
+
+    def quic_event_received(self, event):
+        if isinstance(event, ProtocolNegotiated):
+            self.http = H3Connection(self._quic)
+        for e in self.http.handle_event(event) if self.http else ():
+            if isinstance(e, HeadersReceived):
+                path = dict(e.headers)[b":path"].decode()
+                self.say("stream", e.stream_id, "asks for", path)
+                asyncio.ensure_future(self.answer(e.stream_id, path))
+
+    async def answer(self, stream, path):
+        file = RUN / "www" / path.lstrip("/")
+        clock = path == "/clock"
+        found = clock or file.is_file()
+        self.http.send_headers(stream, [(b":status", b"200" if found else b"404")], not found)
+        data = b"" if clock or not found else file.read_bytes()
+        for i in range(1, 1000) if clock else range(0, len(data), 500):
+            piece = b"%d" % i if clock else data[i:i + 500]
+            self.http.send_data(stream, piece, not clock and i + 500 >= len(data))
+            self.transmit()
+            await asyncio.sleep(1 if clock else 0.1)
+
+
+async def clock(_, writer):
+    for n in range(1, 1000):
+        writer.write(b"%d\n" % n)
+        await asyncio.sleep(1)
+
+
+async def mixed(_, writer):
+    files = [p.read_bytes() for p in PICTURES]
+    for i in range(0, len(files[0]), 500):
+        for n, file in enumerate(files):
+            writer.write(bytes([n]) + file[i:i + 500])
+        await asyncio.sleep(0.1)
+    writer.close()
+
+
+async def main():
+    conf = QuicConfiguration(is_client=False, alpn_protocols=H3_ALPN)
+    conf.load_cert_chain(RUN / "tls/site.crt", RUN / "tls/site.key")
+    await serve("0.0.0.0", 443, configuration=conf, create_protocol=Web)
+    await asyncio.start_server(clock, "0.0.0.0", 9100)
+    await asyncio.start_server(mixed, "0.0.0.0", 9101)
+    await asyncio.Event().wait()
+
+logging.disable()
+asyncio.run(main())
+PY
+  cat > $RUN/bin/h3get <<'PY'
+#!/usr/bin/env python3
+"""The lab's HTTP/3 client.
+
+h3get PATH...         ask for all of them at once, on one connection
+h3get --fresh PATH    the same. If this computer gets another address, go on
+                      with a fresh connection ID, as a phone does
+h3get --tcp           the four pictures, mixed on one TCP connection
+"""
+import asyncio
+import os
+import socket
+import sys
+import time
+
+from aioquic.asyncio import QuicConnectionProtocol, connect
+from aioquic.h3.connection import H3_ALPN, H3Connection
+from aioquic.h3.events import DataReceived, HeadersReceived
+from aioquic.quic.configuration import QuicConfiguration
+
+NAME, SERVER = "www.harbor.example", "192.0.2.80"
+
+
+class Answer:
+    """What has come of one file, and the longest pause between two pieces."""
+
+    def __init__(self, path):
+        self.path, self.size, self.last, self.pause = path, 0, None, 0
+        self.done = asyncio.get_running_loop().create_future()
+
+    def piece(self, data, end):
+        now = time.monotonic()
+        if self.path == "/clock" and data:
+            print("tick", data.decode(), flush=True)
+        self.pause = max(self.pause, now - (self.last or now))
+        self.last, self.size = now, self.size + len(data)
+        if end and not self.done.done():
+            pause = f", longest pause {self.pause * 1000:.0f} ms" if self.pause else ""
+            print(f"{self.path}: {self.size} bytes{pause}", flush=True)
+            self.done.set_result(None)
+
+
+class Client(QuicConnectionProtocol):
+    http = None
+
+    def ask(self, path):
+        stream = self._quic.get_next_available_stream_id()
+        self.asked[stream] = Answer(path)
+        self.http.send_headers(stream, [
+            (b":method", b"GET"), (b":scheme", b"https"),
+            (b":authority", NAME.encode()), (b":path", path.encode())], True)
+        self.transmit()
+        return self.asked[stream].done
+
+    def quic_event_received(self, event):
+        for e in self.http.handle_event(event) if self.http else ():
+            if isinstance(e, HeadersReceived) and dict(e.headers)[b":status"] != b"200":
+                print(self.asked[e.stream_id].path, "does not exist")
+            data = e.data if isinstance(e, DataReceived) else b""
+            if data or e.stream_ended:
+                self.asked[e.stream_id].piece(data, e.stream_ended)
+
+    async def stay_alive(self, fresh):
+        """A sign of life every second, because NAT tables forget UDP quickly."""
+        mine = my_address()
+        while True:
+            await asyncio.sleep(1)
+            now = my_address()
+            if fresh and now not in (mine, None):
+                print(f"my address is {now} now, so I take a fresh connection ID", flush=True)
+                self.change_connection_id()
+                mine = now
+            self._quic.send_ping(0)
+            self.transmit()
+
+
+def my_address():
+    """The address that this computer would send from. Nothing is sent."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect((SERVER, 443))
+            return s.getsockname()[0]
+        except OSError:
+            return None
+
+
+async def over_quic(paths, fresh):
+    conf = QuicConfiguration(alpn_protocols=H3_ALPN, server_name=NAME, idle_timeout=10)
+    conf.load_verify_locations("/run/netlab/tls/ca.crt")
+    if "SSLKEYLOGFILE" in os.environ:       # the same variable as in curl and in browsers
+        conf.secrets_log_file = open(os.environ["SSLKEYLOGFILE"], "a", buffering=1)
+    async with connect(SERVER, 443, configuration=conf, create_protocol=Client) as c:
+        c.http, c.asked = H3Connection(c._quic), {}
+        alive = asyncio.ensure_future(c.stay_alive(fresh))
+        await asyncio.gather(*[c.ask(p) for p in paths])
+        alive.cancel()
+
+
+async def over_tcp():
+    reader, writer = await asyncio.open_connection(SERVER, 9101)
+    answers = [Answer(f"/pic{n}.jpg") for n in (1, 2, 3, 4)]
+    for _ in range(160):
+        a = answers[(await reader.readexactly(1))[0]]
+        a.piece(await reader.readexactly(500), a.size == 19500)
+    writer.close()
+
+
+words = sys.argv[1:]
+paths = [w for w in words if not w.startswith("--")]
+try:
+    asyncio.run(over_tcp() if "--tcp" in words else over_quic(paths, "--fresh" in words))
+except ConnectionError:
+    sys.exit("h3get: no answer from " + SERVER + " on UDP port 443")
+except KeyboardInterrupt:
+    pass
+PY
+  chmod +x $RUN/bin/h3get
 }
 
 extra() {
@@ -819,6 +1031,18 @@ C
       say "each buy from north (AS 65010) and south (AS 65020). clerk (203.0.113.10) is a PC in"
       say "the office. shop is harbor's server, with the addresses 192.0.2.80 and 192.0.2.200."
       say "Try: run office vtysh -c 'show ip bgp summary'" ;;
+    quic)
+      # No network, but one more server on web, beside nginx.
+      python3 -c 'import aioquic' 2> /dev/null || die "the extra 'quic' needs: apt install python3-aioquic"
+      for n in 1 2 3 4; do head -c 20000 /dev/urandom > $RUN/www/pic$n.jpg; done
+      quic_files
+      on web setsid python3 $RUN/quic-server.py > $RUN/quic.log 2>&1 &
+      for n in $(seq 50); do
+        [ -z "$(on web ss -Huln sport = :443)" ] || break
+        sleep 0.2
+      done
+      say "web speaks HTTP/3 now, on UDP port 443. Its log is $RUN/quic.log"
+      say "Try: run laptop h3get /index.html" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
