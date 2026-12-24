@@ -7,20 +7,31 @@
 #   sudo ./netlab.sh map               draw it
 #   sudo ./netlab.sh run laptop CMD    run one command on a machine
 #   sudo ./netlab.sh shell laptop      open a shell on a machine
+#   sudo ./netlab.sh check             test everything, and say what fails
 #   sudo ./netlab.sh break             hide a random fault for you to find
 #   sudo ./netlab.sh break mtu         cause a fault by name (list: faults)
 #   sudo ./netlab.sh reveal            say what is broken
 #   sudo ./netlab.sh fix               put everything back
+#   sudo ./netlab.sh restart nginx     start, stop, reload or restart a server
+#                                      program: named, dnsmasq, nginx, sshd
+#   sudo ./netlab.sh extra NAME        add a small extra network (list: extras)
 #   sudo ./netlab.sh down              remove the network
 #
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
-# It touches nothing outside its namespaces, /run/netlab and /etc/netns.
+# It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
+# one exception: while the lab is up, the kernel may write the log lines of
+# the lab's firewalls into its log (net.netfilter.nf_log_all_netns).
 # On a Mac, run it inside any Linux virtual machine.
 set -euo pipefail
 
 RUN=/run/netlab
 HOSTS="laptop desk phone files gw isp1 isp2 web dns"
 SWITCHES="sw1 sw2 sw3"
+
+# Every machine of the lab trusts the lab's own certificate authority, as the
+# machines of a company trust the company's. curl, openssl and Python read
+# the name of the file with the trusted authorities from these two variables.
+export CURL_CA_BUNDLE=$RUN/tls/ca.crt SSL_CERT_FILE=$RUN/tls/ca.crt
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'netlab: %s\n' "$*" >&2; exit 1; }
@@ -58,18 +69,44 @@ address() {
   ip -n "$1" address add "$4" dev "$2" nodad
 }
 
-build_network() {
+# machine NAME...: new, empty computers.
+machine() {
   local h
-  for h in $HOSTS $SWITCHES; do
+  for h in "$@"; do
     ip netns add "$h"
     ip -n "$h" link set lo up
-    on "$h" sysctl -qw net.ipv6.conf.all.accept_ra=0 net.ipv6.conf.default.accept_ra=0
+    # Addresses are given by hand, so no machine listens to the routers'
+    # IPv6 advertisements. And no machine checks whether it knows a way back
+    # to a packet's sender before it passes the packet on. Ubuntu switches
+    # that check on (rp_filter=2), and then a provider's router would hide
+    # what two of the faults are there to show.
+    on "$h" sysctl -qw net.ipv6.conf.all.accept_ra=0 net.ipv6.conf.default.accept_ra=0 \
+      net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0 net.ipv4.conf.lo.rp_filter=0
+    mkdir -p "/etc/netns/$h"
+    printf '%s\n' "$h" >> $RUN/machines
   done
-  for h in $SWITCHES; do
-    # A plain learning switch: no addresses of its own, no spanning tree.
+}
+
+# switch NAME...: plain learning switches, with no addresses of their own
+# and no spanning tree.
+switch() {
+  local h
+  for h in "$@"; do
+    machine "$h"
     ip -n "$h" link add br0 type bridge stp_state 0 mcast_snooping 0
     ip -n "$h" link set br0 up
   done
+}
+
+build_network() {
+  local h
+  # shellcheck disable=SC2086
+  machine $HOSTS
+  # shellcheck disable=SC2086
+  switch $SWITCHES
+  # The phone is the one machine that takes its addresses from the network:
+  # IPv6 from the router's advertisements, IPv4 from DHCP when you ask.
+  on phone sysctl -qw net.ipv6.conf.default.accept_ra=1
 
   # The office. Desks on one network, the file server on another.
   plug laptop eth0 02:00:00:00:10:20 sw1
@@ -162,7 +199,6 @@ NFT
 start_services() {
   local h
   for h in $HOSTS; do
-    mkdir -p "/etc/netns/$h"
     printf '127.0.0.1 localhost\n::1 localhost\n' > "/etc/netns/$h/hosts"
   done
   # The office uses its router as DNS server; the router asks the real one.
@@ -171,14 +207,63 @@ start_services() {
   : > /etc/netns/phone/resolv.conf
   for h in gw isp1 isp2 web dns; do printf 'nameserver 192.0.2.53\n' > "/etc/netns/$h/resolv.conf"; done
 
-  start_dns
-  start_router_services
-  start_web
-  start_ssh
+  dns_files; router_files; web_files; ssh_files
+  for h in $SERVICES; do
+    if command -v "$(program "$h")" >/dev/null; then
+      service start "$h" >/dev/null 2>&1 || say "$h did not start"
+    else
+      say "$h is not installed: the lab runs without it"
+    fi
+  done
 }
 
-start_dns() {
-  command -v named >/dev/null || { say "named (bind9) is not installed: no DNS in the lab"; return; }
+# The four server programs of the lab. Each is started by hand, with its
+# settings in $RUN, so the copies that your system may run are not touched.
+SERVICES="named dnsmasq nginx sshd"
+
+program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
+
+# service start|stop|reload|restart NAME: what "systemctl" does on a server.
+service() {
+  local what=$1 name=$2 pid tries=0
+  case $name in
+    named)   pid=$RUN/named/pid ;;
+    dnsmasq) pid=$RUN/dnsmasq.pid ;;
+    nginx)   pid=$RUN/nginx.pid ;;
+    sshd)    pid=$RUN/ssh/pid ;;
+    *)       die "no service called '$name'. There are: $SERVICES" ;;
+  esac
+  case $what in
+    start)
+      [ ! -s "$pid" ] || ! kill -0 "$(cat "$pid")" 2>/dev/null || die "$name is running already"
+      case $name in
+        named)   unconfined dns named -c $RUN/named/named.conf ;;
+        dnsmasq) unconfined gw dnsmasq -C $RUN/dnsmasq.conf ;;
+        nginx)   on web nginx -c $RUN/nginx.conf ;;
+        sshd)    on files "$(program sshd)" -o HostKey=$RUN/ssh/host -o AuthorizedKeysFile=$RUN/ssh/authorized \
+                   -o StrictModes=no -o PermitRootLogin=yes -o PidFile=$RUN/ssh/pid -E $RUN/ssh/log ;;
+      esac ;;
+    stop)
+      [ -s "$pid" ] && kill "$(cat "$pid")" 2>/dev/null || { say "$name was not running"; return 0; }
+      while [ -e "$pid" ] && kill -0 "$(cat "$pid" 2>/dev/null)" 2>/dev/null && [ $tries -lt 15 ]; do
+        sleep 0.2; tries=$((tries + 1))
+      done ;;
+    reload)
+      # Like a careful administrator: test the new settings first. A program
+      # that is told to read broken settings keeps the old ones, silently.
+      case $name in
+        named)   named-checkconf -z $RUN/named/named.conf >/dev/null || {
+                   named-checkconf -z $RUN/named/named.conf | grep -v ': loaded serial' || true
+                   die "named keeps its old settings"; } ;;
+        nginx)   nginx -t -q -c $RUN/nginx.conf || die "nginx keeps its old settings" ;;
+        dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
+      esac
+      [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
+    restart) service stop "$name" >/dev/null; service start "$name" ;;
+  esac
+}
+
+dns_files() {
   mkdir -p $RUN/named
   # One program plays four servers, told apart by the address you ask:
   # .53 the resolver, .101 the root, .102 the "example" registry, .103 ours.
@@ -236,11 +321,9 @@ view resolver { match-destinations { any; }; recursion yes; allow-recursion { an
   zone "." { type hint; file "hints"; };
   zone "2.0.192.in-addr.arpa" { type primary; file "reverse.zone"; }; };
 C
-  unconfined dns named -c $RUN/named/named.conf >/dev/null 2>&1 || say "named did not start"
 }
 
-start_router_services() {
-  command -v dnsmasq >/dev/null || { say "dnsmasq is not installed: no DHCP in the office"; return; }
+router_files() {
   cat > $RUN/dnsmasq.conf <<C
 no-resolv
 no-hosts
@@ -261,10 +344,9 @@ pid-file=$RUN/dnsmasq.pid
 log-facility=$RUN/dnsmasq.log
 log-dhcp
 C
-  unconfined gw dnsmasq -C $RUN/dnsmasq.conf || say "dnsmasq did not start"
 }
 
-start_web() {
+web_files() {
   mkdir -p $RUN/www $RUN/tls $RUN/nginx
   say "<h1>Harbor</h1>" > $RUN/www/index.html
   head -c 20000000 /dev/zero > $RUN/www/big.bin
@@ -276,8 +358,6 @@ start_web() {
      openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 90 -extfile san -out site.crt) >/dev/null 2>&1
   fi
   web_config "listen 80; listen [::]:80; listen 443 ssl; listen [::]:443 ssl;" site.crt
-  command -v nginx >/dev/null || { say "nginx is not installed: no web server in the lab"; return; }
-  on web nginx -c $RUN/nginx.conf >/dev/null 2>&1 || say "nginx did not start"
 }
 
 # web_config LISTEN CERT: write the web server's configuration.
@@ -308,16 +388,19 @@ C
   fi
 }
 
-start_ssh() {
-  local sshd; sshd=$(command -v sshd || true)
-  [ -n "$sshd" ] || return 0
+ssh_files() {
+  command -v ssh-keygen >/dev/null || return 0
   mkdir -p /run/sshd $RUN/ssh
   [ -f $RUN/ssh/host ] || ssh-keygen -q -t ed25519 -N '' -C files -f $RUN/ssh/host
   [ -f $RUN/ssh/id ] || ssh-keygen -q -t ed25519 -N '' -C laptop -f $RUN/ssh/id
   cp $RUN/ssh/id.pub $RUN/ssh/authorized
   chmod 600 $RUN/ssh/authorized
-  on files "$sshd" -o HostKey=$RUN/ssh/host -o AuthorizedKeysFile=$RUN/ssh/authorized -o StrictModes=no \
-    -o PermitRootLogin=yes -o PidFile=$RUN/ssh/pid -E $RUN/ssh/log
+  # The laptop is the one machine with the key. All machines of the lab share
+  # your own home folder, so the lab keeps its key and its list of known
+  # servers in its own place, and tells the laptop's ssh where they are.
+  mkdir -p /etc/netns/laptop/ssh
+  printf 'Host *\n  IdentityFile %s\n  UserKnownHostsFile %s\n' $RUN/ssh/id $RUN/ssh/known_hosts \
+    > /etc/netns/laptop/ssh/ssh_config
 }
 
 # ---------------------------------------------------------------- faults
@@ -345,7 +428,7 @@ C
 
 fault() {
   case $1 in
-    mask)            ip -n laptop address flush dev eth0 scope global
+    mask)            ip -n laptop -4 address flush dev eth0
                      ip -n laptop address add 192.168.10.20/16 dev eth0
                      ip -n laptop route add default via 192.168.10.1 ;;
     gateway)         ip -n laptop route replace default via 192.168.10.254 ;;
@@ -353,10 +436,10 @@ fault() {
     duplicate-ip)    ip -n phone link set eth0 up; ip -n phone address add 192.168.10.30/24 dev eth0
                      ip -n phone route add default via 192.168.10.1 ;;
     firewall)        on gw nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 drop ;;
-    service-down)    kill "$(cat $RUN/nginx.pid)" ;;
-    localhost-only)  kill "$(cat $RUN/nginx.pid)"; sleep 0.5
+    service-down)    service stop nginx ;;
+    localhost-only)  service stop nginx
                      web_config "listen 127.0.0.1:80; listen 127.0.0.1:443 ssl;" site.crt
-                     on web nginx -c $RUN/nginx.conf >/dev/null 2>&1 ;;
+                     service start nginx >/dev/null 2>&1 ;;
     no-nat)          on gw nft flush table ip nat ;;
     return-route)    ip -n isp2 route del 203.0.113.0/29 ;;
     mtu)             ip -n isp1 link set eth1 mtu 1400; ip -n isp2 link set eth0 mtu 1400
@@ -374,10 +457,10 @@ N
     ipv6-only-broken) ip -n isp1 -6 route replace blackhole 2001:db8:80::/64 ;;
     loop)            ip -n isp2 route replace 192.0.2.80/32 via 198.51.100.1 ;;
     wrong-record)    sed -i 's/^web     IN A .*/web     IN A   192.0.2.88/' $RUN/named/harbor.zone
-                     kill "$(cat $RUN/named/pid)"; sleep 1; unconfined dns named -c $RUN/named/named.conf
-                     kill -HUP "$(cat $RUN/dnsmasq.pid)" ;;   # and forget what the office had cached
+                     service restart named    # the provider's resolver forgets what it had cached,
+                     kill -HUP "$(cat $RUN/dnsmasq.pid)" ;;   # and so does the office's router
     expired-cert)    old_certificate || die "openssl could not make the expired certificate"
-                     sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; on web nginx -c $RUN/nginx.conf -s reload ;;
+                     sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; service reload nginx ;;
     dns-drop)        kill -HUP "$(cat $RUN/dnsmasq.pid)"      # forget what the office had cached
                      on gw nft insert rule inet filter forward udp dport 53 drop
                      on gw nft -f - <<'N'
@@ -412,6 +495,70 @@ explain() {
   esac
 }
 
+# ----------------------------------------------------------------- check
+
+# known MACHINE: stop with a list if there is no such machine.
+known() {
+  [ -e "/run/netns/$1" ] || die "no machine called '$1'. There are: $(ip netns list | cut -d' ' -f1 | sort | tr '\n' ' ')"
+}
+
+# works TEXT COMMAND...: run one test and print one line.
+works() {
+  local what=$1; shift
+  if "$@" >/dev/null 2>&1; then say "  works        $what"; else say "  NOT WORKING  $what"; BAD=$((BAD + 1)); fi
+}
+
+answers()     { on "$1" ping -c 2 -i 0.2 -W 1 "$2"; }
+name_gives()  { [ "$(on "$1" dig +short +time=2 +tries=1 "$2" A | head -n 1)" = "$3" ]; }
+asked_directly() { [ "$(on laptop dig +short +time=2 +tries=1 @192.0.2.53 web.harbor.example A | head -n 1)" = 192.0.2.80 ]; }
+# A name that nobody has asked for before, so that no cache can answer it.
+# "No such name" from the real server is the proof that questions get out.
+fresh_name()  { case $(on "$1" dig +time=2 +tries=1 "check-$RANDOM$RANDOM.harbor.example" A) in *"status: NXDOMAIN"*) ;; *) return 1 ;; esac; }
+page()        { case $(on laptop curl -sS -m 5 "$@") in *Harbor*) ;; *) return 1 ;; esac; }
+nothing_lost() { case $(on laptop ping -q -c 100 -i 0.01 -W 1 192.0.2.80) in *" 0% packet loss"*) ;; *) return 1 ;; esac; }
+no_address_twice() {
+  local h twice
+  twice=$(for h in $(sort -u $RUN/machines); do ip -n "$h" -4 -o address show scope global; done | awk '{print $4}' | cut -d/ -f1 | sort | uniq -d)
+  [ -z "$twice" ]
+}
+
+# check: test what the people in the office need. It names what fails, not
+# why. After a repair by hand, it is the proof that the repair is complete.
+check() {
+  BAD=0
+  say "From the laptop:"
+  works "the office router answers (192.168.10.1)"          answers laptop 192.168.10.1
+  works "the file server answers (192.168.20.5)"            answers laptop 192.168.20.5
+  works "the file server's SSH port is open"                on laptop nc -z -w 2 192.168.20.5 22
+  works "the name web.harbor.example gives 192.0.2.80"      name_gives laptop web.harbor.example 192.0.2.80
+  works "a name that no cache knows is answered"            fresh_name laptop
+  works "the provider's name server answers the laptop directly" asked_directly
+  works "the web server answers ping, IPv4"                 answers laptop 192.0.2.80
+  works "the web server answers ping, IPv6"                 answers laptop 2001:db8:80::80
+  works "a full-size packet of 1500 bytes gets through"     on laptop ping -c 2 -i 0.2 -W 1 -M "do" -s 1472 192.0.2.80
+  works "none of 100 packets is lost"                       nothing_lost
+  works "the page arrives by HTTP"                          page -4 http://192.0.2.80/
+  works "the page arrives by HTTPS, IPv4"                   page -4 https://web.harbor.example/
+  works "the page arrives by HTTPS, IPv6"                   page -6 https://web.harbor.example/
+  works "20 MB arrive in under 8 seconds"                   on laptop curl -s -m 8 -o /dev/null http://192.0.2.80/big.bin
+  say "From other machines:"
+  works "the desk gets the page by HTTPS"                   on desk curl -sS -m 5 -o /dev/null https://web.harbor.example/
+  works "the file server reaches the web server"            answers files 192.0.2.80
+  works "the web server reaches the office's public address" answers web 203.0.113.2
+  works "no address is in use twice"                        no_address_twice
+  if [ "$BAD" != 0 ]; then
+    say "$BAD of 18 tests fail."
+    return 1
+  fi
+  if [ -e $RUN/fault ]; then
+    say "All 18 tests pass, so the fault is repaired. It was:"
+    explain "$(cat $RUN/fault)"
+    rm -f $RUN/fault
+  else
+    say "All 18 tests pass."
+  fi
+}
+
 # --------------------------------------------------------------- commands
 
 map() {
@@ -434,6 +581,10 @@ M
 up() {
   [ ! -e $RUN/up ] || die "already up (use: fix, or down)"
   mkdir -p $RUN
+  # Let the firewalls of the lab's machines write into the kernel's log.
+  if sysctl -n net.netfilter.nf_log_all_netns > $RUN/log-switch 2>/dev/null; then
+    sysctl -qw net.netfilter.nf_log_all_netns=1
+  fi
   build_network
   build_firewall
   start_services
@@ -442,16 +593,18 @@ up() {
 }
 
 down() {
-  local h p
-  for h in $HOSTS $SWITCHES; do
+  local h p all="$HOSTS $SWITCHES"
+  [ ! -s $RUN/machines ] || all=$(sort -u $RUN/machines)
+  for h in $all; do
     for p in $(ip netns pids "$h" 2>/dev/null); do kill "$p" 2>/dev/null || true; done
   done
   sleep 0.3
-  for h in $HOSTS $SWITCHES; do
+  for h in $all; do
     ip netns del "$h" 2>/dev/null || true
     rm -rf "/etc/netns/$h"
   done
   rmdir /etc/netns 2>/dev/null || true
+  [ ! -s $RUN/log-switch ] || sysctl -qw net.netfilter.nf_log_all_netns="$(cat $RUN/log-switch)" || true
   rm -rf $RUN
 }
 
@@ -462,15 +615,19 @@ case $cmd in
   down)   down; say "The lab is gone." ;;
   fix)    down; up ;;
   map)    map ;;
-  run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; exec ip netns exec "$h" "$@" ;;
-  shell)  [ $# = 1 ] || die "usage: shell MACHINE"; PS1="$1# " exec ip netns exec "$1" bash --norc ;;
+  run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; known "$h"; exec ip netns exec "$h" "$@" ;;
+  shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"; PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
+  check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
+  start|stop|reload|restart)
+          [ -e $RUN/up ] || die "build the lab first: up"
+          [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES"; service "$cmd" "$1" ;;
   faults) for f in $FAULTS; do say "$f"; done ;;
   break)  [ -e $RUN/up ] || die "build the lab first: up"
-          [ ! -e $RUN/fault ] || die "something is already broken. Find it, then: fix"
+          [ ! -e $RUN/fault ] || die "something is already broken. Repair it (check says when it works again), or: fix"
           if [ $# = 0 ]; then
             # shellcheck disable=SC2086
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

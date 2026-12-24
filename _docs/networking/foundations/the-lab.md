@@ -1,9 +1,9 @@
 ---
 title: "The Practice Network"
-description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Every command in this track can be run there, and it can break itself in 18 ways for you to find.
+description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Every command in this track can be run there, it can break itself in 18 ways for you to find, and it tells you when your repair is complete.
 kind: guide
 level: Beginner
-time: 15 min
+time: 25 min
 prereqs:
   - /networking/foundations/layers/
 next:
@@ -47,14 +47,14 @@ Learn this picture. The same machines appear on every page of the track.
   files  .5 ------ sw2 ----+  203.0.113.0/29    198.51.100.0/30
 ```
 
-Read it from left to right. `.20` is short for 192.168.10.20: the network is written once, underneath, and each machine adds the last number.
+Read it from left to right. `.20` is short for 192.168.10.20: the network is written once, underneath, and each machine adds the last number. The `/24`, `/29` and `/30` say how large each network is. [Addresses and Subnets](/networking/ip/addresses-and-subnets/) explains them. Until then, read them as part of the network's name.
 
 - **laptop** is you. Most of your commands will run there.
 - **desk** and **phone** are on the same network as the laptop. The phone is switched off until you turn it on.
 - **files** is a file server on a second office network.
 - **gw** is the office router. It is also the firewall, the DHCP server, and the machine that translates addresses.
 - **isp1** and **isp2** are the routers of two internet providers.
-- **web** and **dns** are in a data centre far away. The line between the providers has 9 ms of delay in each direction, as if it were 1,800 km long, and the office's line runs at 50 Mbit/s.
+- **web** and **dns** are in a data centre far away. The line between the providers has 9 ms of delay in each direction, as if it were 1,800 km long. The office's line runs at 50 Mbit/s and adds 2 ms in each direction. So a packet from the laptop to web and back is under way for 22 ms, and the machines add a little: expect about 24 ms.
 
 The addresses 192.0.2.x, 198.51.100.x and 203.0.113.x are set aside for examples, so nothing here can collide with a real machine.
 
@@ -76,7 +76,8 @@ Then, inside Linux (these names are for Ubuntu and Debian):
 ```bash
 sudo apt update
 sudo apt install -y iproute2 nftables openssl bind9 bind9-dnsutils dnsmasq nginx \
-  openssh-server tcpdump traceroute mtr-tiny nmap iperf3 netcat-openbsd curl ethtool conntrack tshark
+  openssh-server tcpdump traceroute mtr-tiny nmap iperf3 netcat-openbsd curl ethtool \
+  conntrack tshark iputils-ping iputils-arping iputils-tracepath isc-dhcp-client
 sudo systemctl disable --now nginx named dnsmasq 2>/dev/null
 
 curl -O https://rapidclock.github.io/assets/labs/netlab.sh
@@ -86,7 +87,7 @@ sudo ./netlab.sh up
 
 The `systemctl` line stops the copies of the web and name servers that the packages start by themselves. The practice network starts its own.
 
-Read a script before you run it with `sudo`. This one is about 450 lines, and by the end of the track you will understand all of them.
+Read a script before you run it with `sudo`. By the end of the track you will understand every line of this one.
 
 ### Step 4: Run a command on a machine
 
@@ -104,11 +105,21 @@ PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 rtt min/avg/max/mdev = 24.384/28.005/34.512/4.610 ms
 ```
 
-On the pages that follow, the prompt shows the machine and the rest is what you type. `laptop$ ip route` means `sudo ./netlab.sh run laptop ip route`. If you are going to stay for a while, open a shell there, and the prompt will look the same as on the page:
+On the pages that follow, the prompt shows the machine and the rest is what you type. `laptop$ ip route` means `sudo ./netlab.sh run laptop ip route`. If you are going to stay for a while, open a shell there, and the prompt will look the same as on the page. `exit` brings you back:
 
 ```bash
 sudo ./netlab.sh shell laptop
 ```
+
+`run` is for one plain command. If a line contains `&&`, `|`, `>` or `$(...)`, your own shell cuts it into pieces first, and the second piece runs on **your** computer and not on the laptop. For such a line, open a shell on the machine, or hand over the whole line in quotation marks:
+
+```text
+$ sudo ./netlab.sh run laptop sh -c 'hostname && ip -br addr show eth0'
+netlab
+eth0@if291       UP             192.168.10.20/24 2001:db8:10::20/64 fe80::ff:fe00:1020/64
+```
+
+All machines of the lab share your computer's name, its files and its programs. Only the network is their own. That is why `hostname` says the same everywhere, and why a file that you write on one machine is there on all of them.
 
 Now look around. What cards does the laptop have, and what does it know about the world?
 
@@ -146,13 +157,43 @@ default via 203.0.113.1 dev eth2
 
 ### Step 5: Watch a cable
 
-This is what no home network lets you do. Open two terminals. In the first, watch the cable that leaves the office:
+This is what no home network lets you do. Open two terminals. In the first, watch the cable that leaves the office. `-c 4` stops after four packets:
 
 ```bash
-sudo ./netlab.sh run gw tcpdump -n -i eth2 icmp
+sudo ./netlab.sh run gw tcpdump -n -i eth2 -c 4 icmp
 ```
 
-In the second, ping from the laptop. You see each packet pass through a machine in the middle. Do the same on `isp2` and on `web`. When you wonder where a packet stops, this is how to find out: **watch one cable after another until it is no longer there.**
+In the second, ping from the laptop: `sudo ./netlab.sh run laptop ping -c 2 192.0.2.80`. The first terminal shows each packet as it passes through a machine in the middle:
+
+```text
+gw$ tcpdump -n -i eth2 -c 4 icmp
+04:37:40.529078 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51038, seq 1, length 64
+04:37:40.551345 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51038, seq 1, length 64
+04:37:41.531848 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51038, seq 2, length 64
+04:37:41.553335 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51038, seq 2, length 64
+```
+
+The reply comes 22 ms after the request: the way to web and back. Notice the sender, too. It is 203.0.113.2 and not the laptop, because gw has put its own address on the packet. [NAT](/networking/ip/nat/) explains why.
+
+Now go further along the way. Each machine has its own names for its cards, so look at the map, or ask `ip -br addr`, before you choose one. On `isp2` the cable from the first provider is `eth0`, and `web` has only `eth0`:
+
+```text
+isp2$ tcpdump -n -i eth0 -c 4 icmp
+04:37:43.970597 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51046, seq 1, length 64
+04:37:43.980405 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51046, seq 1, length 64
+04:37:44.973735 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51046, seq 2, length 64
+04:37:44.983381 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51046, seq 2, length 64
+```
+
+```text
+web$ tcpdump -n -i eth0 -c 4 icmp
+04:37:47.463028 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51054, seq 1, length 64
+04:37:47.463550 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51054, seq 1, length 64
+04:37:48.465830 IP 203.0.113.2 > 192.0.2.80: ICMP echo request, id 51054, seq 2, length 64
+04:37:48.466068 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51054, seq 2, length 64
+```
+
+The gap between request and reply shrinks as you come closer to web: 22 ms at the office's door, 10 ms at the second provider, half a millisecond at web itself. The rest of the time was spent on the lines behind you. When you wonder where a packet stops, this is how to find out: **watch one cable after another until it is no longer there.**
 
 ### Step 6: Break it
 
@@ -170,12 +211,95 @@ Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. 
 
 `fix` takes the whole network down and builds it again. It takes a few seconds, and it repairs anything that you did yourself, so you do not have to be careful.
 
+### Step 7: Repair it yourself, and prove it
+
+`fix` is the way out when you are lost. It teaches nothing, because no real network has such a command. The real work has three parts: find the fault, repair it with your own hands, and **prove** that everything works again. The lab has a command for the proof. `check` plays the people in the office: it tries everything that they need, and says what fails. It does not say why.
+
+```text
+$ sudo ./netlab.sh break gateway
+The laptop's default gateway is 192.168.10.254, where nothing lives.
+$ sudo ./netlab.sh check
+From the laptop:
+  works        the office router answers (192.168.10.1)
+  NOT WORKING  the file server answers (192.168.20.5)
+  NOT WORKING  the file server's SSH port is open
+  works        the name web.harbor.example gives 192.0.2.80
+  works        a name that no cache knows is answered
+  NOT WORKING  the provider's name server answers the laptop directly
+  NOT WORKING  the web server answers ping, IPv4
+  works        the web server answers ping, IPv6
+  NOT WORKING  a full-size packet of 1500 bytes gets through
+  NOT WORKING  none of 100 packets is lost
+  NOT WORKING  the page arrives by HTTP
+  NOT WORKING  the page arrives by HTTPS, IPv4
+  works        the page arrives by HTTPS, IPv6
+  NOT WORKING  20 MB arrive in under 8 seconds
+From other machines:
+  works        the desk gets the page by HTTPS
+  works        the file server reaches the web server
+  works        the web server reaches the office's public address
+  works        no address is in use twice
+9 of 18 tests fail.
+```
+
+Read the list as a diagnosis would. The router next door answers, and everything behind it does not. IPv6 works and IPv4 does not. The desk has no trouble at all. So the fault is on the laptop, in IPv4, at the step from "my own network" to "everything else". That step is the routing table:
+
+```text
+laptop$ ip route
+default via 192.168.10.254 dev eth0
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20
+```
+
+The map says that the router is `.1`. Repair the line, and ask for the proof:
+
+```text
+laptop$ ip route replace default via 192.168.10.1
+$ sudo ./netlab.sh check
+  ...
+  works        the web server reaches the office's public address
+  works        no address is in use twice
+All 18 tests pass, so the fault is repaired. It was:
+The laptop's default gateway is 192.168.10.254, where nothing lives.
+```
+
+(The first 16 lines are left out here. They all say `works`.) Now you can break the next thing. As long as a fault is still there, `break` refuses, so that two faults never hide behind each other.
+
+A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 18 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
+
+### Step 8: Where the lab keeps its things
+
+Sooner or later a repair means changing a file or restarting a program. On a real server those files are spread over `/etc`. The lab keeps its own copies in one folder, `/run/netlab`, so that it never touches the settings of your computer:
+
+| What | Where |
+| --- | --- |
+| The web server's settings, pages and logs | `/run/netlab/nginx.conf`, `/run/netlab/www/`, `/run/netlab/nginx/` |
+| The certificates, their keys and the lab's own certificate authority | `/run/netlab/tls/` |
+| The names of harbor.example, and the name server's settings | `/run/netlab/named/harbor.zone`, `/run/netlab/named/named.conf` |
+| The office router's settings for DHCP and names, its log, the addresses it has lent | `/run/netlab/dnsmasq.conf`, `/run/netlab/dnsmasq.log`, `/run/netlab/leases` |
+| The laptop's SSH key, the keys that the file server accepts, its log | `/run/netlab/ssh/id`, `/run/netlab/ssh/authorized`, `/run/netlab/ssh/log` |
+| Which name server a machine asks | `/etc/netns/laptop/resolv.conf`, and the same for every other machine. On the machine itself it appears as `/etc/resolv.conf`. |
+| What the office router's firewall refuses | The kernel's log of your computer: <code>sudo dmesg &#124; grep gw-drop</code> |
+
+Four server programs run in the lab: `nginx` on web, `named` on dns, `dnsmasq` on gw and `sshd` on files. A program reads its settings when it starts. After you change a file, you have to tell it:
+
+```bash
+sudo ./netlab.sh reload nginx      # read the settings again, drop no connection
+sudo ./netlab.sh restart dnsmasq   # stop and start
+sudo ./netlab.sh stop nginx        # and: start nginx
+```
+
+`reload` tests the new settings first, and refuses if they contain a mistake. On a real server the same four words follow `systemctl`: `sudo systemctl reload nginx`.
+
+Two more things are set up for you. The laptop has a key that the file server accepts, so `ssh root@192.168.20.5` works from there, and from no other machine. And every machine of the lab trusts the lab's own certificate authority, as the computers of a company trust the company's. That is why `curl https://web.harbor.example/` works without a warning. A machine that knows only the public authorities would refuse, and [TLS](/networking/services/tls/) shows you that, too.
+
 ## Mistakes that bite
 
 - **Running a command in the wrong place.** `ip addr` without `run laptop` shows the machine around the lab. If you see addresses that are not on the map, that is why.
 - **Expecting the same milliseconds.** Your computer is not the one that recorded these pages. The recordings come from a slow emulated machine, which adds a millisecond or two and sometimes more. Expect about 24 ms to web, and compare the shape, not the last digit.
 - **Forgetting that the names need the lab.** `web.harbor.example` exists only in there. Your browser will not find it.
-- **A `break` that is still active.** If nothing works any more, run `reveal`, and then `fix`.
+- **A `break` that is still active.** If nothing works any more, run `check`, then `reveal`, and then `fix`.
+- **A line with `&&` or `|` after `run`.** Its second half runs on your own computer. Open a shell on the machine, or put the line in `sh -c '...'`.
+- **Stopping at the first test that works again.** One fault often breaks several things. The repair is complete when `check` passes.
 - **Thinking that all is lost after a restart.** The network lives in memory. After a reboot, run `up` again.
 
 ## Check yourself
@@ -188,6 +312,11 @@ Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. 
 <details class="check">
 <summary>You want to know whether a packet from the laptop reaches the second provider. Which command, and on which machine?</summary>
 <p>Run <code>tcpdump -n -i eth0 icmp</code> on isp2 (its eth0 is the cable to isp1) while you ping from the laptop. If the packets appear, everything up to there works. Remember that they will come from 203.0.113.2, because gw translates addresses.</p>
+</details>
+
+<details class="check">
+<summary>After a fault, <code>check</code> says that the laptop reaches the router and the web server, that names work, and that the page arrives by HTTP but not by HTTPS, on IPv4 and IPv6 alike, and not from the desk either. Where do you look first, and where not at all?</summary>
+<p>Not on the laptop, and not on the way: the desk has the same trouble, ping gets through, and HTTP arrives from the same server. What is left is what only HTTPS needs: port 443 and the certificate. So ask the web server (<code>curl -v https://web.harbor.example/</code> shows how far the conversation gets), and look at its settings in <code>/run/netlab/nginx.conf</code>. The fault <code>expired-cert</code> looks exactly like this.</p>
 </details>
 
 <details class="check">
