@@ -13,6 +13,7 @@ columns:
   - { id: transactions, title: Transactions }
   - { id: operations, title: Running real systems }
   - { id: frontier, title: The 2026 frontier }
+  - { id: putting-it-together, title: Putting it together }
 routes:
   - id: short
     title: "The short route"

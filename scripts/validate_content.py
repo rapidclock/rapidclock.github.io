@@ -331,6 +331,8 @@ def load_drills() -> dict[str, dict[str, object]]:
             drills[top.group(1)] = {"lines": lines}
         elif kv := re.match(r"^  ([a-z]+):\s*(\S.*)$", raw):
             drills[next(reversed(drills))][kv.group(1)] = yaml_value(kv.group(2))
+        elif group := re.match(r"^    ([a-z]+):\s*(\S.*)$", raw):
+            drills[next(reversed(drills))].setdefault("bins", {})[group.group(1)] = yaml_value(group.group(2))
         elif item := re.match(r"^    - ([a-z]+):\s*(.*)$", raw):
             lines.append({item.group(1): yaml_value(item.group(2))})
         elif kv := re.match(r"^      ([a-z]+):\s*(.*)$", raw):
@@ -499,8 +501,12 @@ def check_drills(pages, errors: list[str]) -> None:
                 if not set(line.get("after", [])) <= said:
                     errors.append(f"{where}: line '{line.get('id')}' stands before a line that it builds on (after)")
                 said.add(line.get("id"))
+        elif d.get("kind") == "sort":
+            bins = d.get("bins") or {}
+            if len(bins) < 2 or not all(line.get("bin") in bins and line.get("reply") for line in lines):
+                errors.append(f"{where}: sort needs at least two bins, and for every line a bin and a reply")
         else:
-            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order)")
+            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order, sort)")
 
 
 def bold_phrases(text: str) -> set[str]:

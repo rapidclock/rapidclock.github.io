@@ -35,6 +35,18 @@ function pagesWithVisuals() {
 // Runs in the page. Returns what went wrong with one click exercise, or "".
 function clickThrough(drill) {
   if (!drill.classList.contains("is-ready")) return "never loaded";
+  const finished = () => drill.classList.contains("is-solved") && !drill.querySelector(".drill-end").hidden;
+  if (drill.dataset.kind === "sort") {
+    for (const li of drill.querySelectorAll(".drill-lines > li")) {
+      const bins = [...li.querySelectorAll(".drill-bin")];
+      for (let i = 0; i < bins.length && !li.classList.contains("is-right"); i++) {
+        bins[i].click();
+        if (!li.querySelector(".drill-reply").textContent.trim()) return `no answer to "${li.textContent}"`;
+      }
+      if (!li.classList.contains("is-right")) return `no group is right for "${li.textContent}"`;
+    }
+    return finished() ? "" : "not solved in the end";
+  }
   const lines = () => [...drill.querySelectorAll(".drill-line")].filter((b) => !b.closest("[hidden]"));
   const all = lines().length;
   const answered = new Set();
@@ -48,7 +60,7 @@ function clickThrough(drill) {
     }
   }
   if (answered.size < all) return `${all - answered.size} lines never fit in`;
-  return drill.classList.contains("is-solved") && !drill.querySelector(".drill-end").hidden ? "" : "not solved in the end";
+  return finished() ? "" : "not solved in the end";
 }
 
 (async () => {

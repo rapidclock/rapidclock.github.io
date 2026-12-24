@@ -515,6 +515,11 @@
       url: /distributed-systems/frontier/durable-execution/
     - title: The Field in 2026
       url: /distributed-systems/frontier/state-of-the-field/
+  - title: Putting It Together
+    url: /distributed-systems/putting-it-together/
+    children:
+    - title: Choosing the Tool
+      url: /distributed-systems/putting-it-together/choosing-the-tool/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary

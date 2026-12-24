@@ -2837,3 +2837,289 @@ ds-field-parts:
         connection is broken, and you have heard no "done".
   done: |-
     Ask it of every box in a picture: if this one burns, what is gone, and from what is it made again? The box for which there is no answer is the one that has to be copied.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "Choosing the Tool"                          #
+# ---------------------------------------------------------------- #
+
+ds-ch-kind:
+  kind: sort
+  text: Eight messages from one Monday morning. No story is told yet, but each of them carries a sign.
+  ask: Which kind of trouble would you look at first?
+  bins:
+    two: Two at once
+    half: Half done
+    old: Old news
+    much: Too much
+  lines:
+    - text: "\"Two people from support had the same customer open at ten. The new phone number that I typed in is gone.\""
+      bin: two
+      hint: Nothing broke, and nobody read an old copy. Suppose the second person had opened the customer only after the first one was finished.
+      reply: Both read the customer, both changed something, and whoever saved last wrote over the other one. One at a time, and nothing gets lost.
+    - text: "\"We put a new version live yesterday at four. Since then, we have twelve people who have paid and have no ticket.\""
+      bin: half
+      hint: Look at the time. What happens to a server when a new version goes live, and where was it in its work?
+      reply: The servers were switched off in the middle of twelve sales. And it stays wrong until somebody repairs it.
+    - text: "\"I deleted my comment and reloaded the page, and there it was again. I reloaded once more, and it was gone. What's wrong with you people?\""
+      bin: old
+      hint: It went away by itself. Which kind of trouble does that?
+      reply: The second page came from a copy that hadn't heard of it yet. New, old, new is the sign of several copies.
+    - text: "\"On the last day of the month, the salary page takes 40 seconds. On all other days, it takes one.\""
+      bin: much
+      hint: What is different on this day?
+      reply: Every step is right, and each is as quick as always. There are only more of them in line than on any other day.
+    - text: "\"The newsletter went out three times today. By the way, we have three servers since Friday.\""
+      bin: two
+      hint: Nothing stopped in the middle here. Who thinks that sending the newsletter is their job?
+      reply: The job starts at eight on every server, and none of them knows about the others. One after the other, and the second would see that it has been sent.
+    - text: "\"The app said 'no answer, please try again'. So I tried again. Now I have two train tickets.\""
+      bin: half
+      hint: Why did this customer try again?
+      reply: The first try had worked, and only its answer got lost. The app couldn't know. If every question got its answer, nobody would ask twice.
+    - text: "\"The page says 'three left'. I press the button, and it says 'sold out'.\""
+      bin: old
+      hint: Was too much sold? Or was somebody only told something that wasn't true any more?
+      reply: The page shows a number from a while ago. But look what happened then. The sale itself has noticed. Nothing was sold that isn't there, so this may even be fine.
+    - text: "\"Somebody started an import of two million rows on Friday. It is still running, and since then no picture gets a thumbnail.\""
+      bin: much
+      hint: What are the workers doing that should make the thumbnails?
+      reply: The import has filled the line that all jobs share. Each job is done as quickly as ever, once its turn comes.
+  done: |-
+    You didn't need the whole story for this. **When** does it happen, and does it **go away by itself**? These two questions often show where to look first. But they are only signs. Before you repair anything, tell the story and take one thing away from it.
+
+ds-ch-race:
+  kind: sort
+  text: Five times two at once.
+  ask: Which is the lowest rung that holds?
+  bins:
+    one: One statement
+    rule: Lock the row of the rule
+    version: Version number
+    hold: Reserve first
+    lease: Lease with a number
+  lines:
+    - text: "The code FRIDAY takes 10 euros off, and may be used 500 times. The table has the row `FRIDAY, used: 0`. In the evening it says 500, and there are 517 orders with the code."
+      bin: one
+      hint: Where does the decision fall that somebody may still have it? How many rows does that take?
+      reply: "`UPDATE code SET used = used + 1 WHERE name = 'FRIDAY' AND used < 500`, and then look if a row was changed. All of them pass this one row, and there they are counted one at a time."
+    - text: Two people have the same article open for half an hour. Whoever saves last wins, and the work of the other one is gone.
+      bin: version
+      hint: No transaction and no lock may stay open for half an hour.
+      reply: Give the article a version, and save only `WHERE version = 7`. The second one is told that something has changed, and decides what to do about it.
+    - text: A team may order for 1,000 euros a month. The orders are a table with many rows. Two people looked, both saw that 600 euros were left, and each ordered for 500.
+      bin: rule
+      hint: The two orders are two different new rows, so the two people never meet. What could they both have to touch?
+      reply: The rule is about a sum over many rows. So both first lock the row of the team, and only then add up. Now the second one sees the order of the first.
+    - text: Somebody chooses a seat and looks for the credit card. When the number is typed in at last, the seat has been sold.
+      bin: hold
+      hint: Between looking and buying there are two minutes, and then a call to another company.
+      reply: The seat gets the state "held until 12:10" in a short transaction. Then the customer has time. If nobody has paid by then, the seat is free again.
+    - text: The program that drives the crane runs on two machines, so that one can take over if the other one dies. Yesterday both of them drove the crane.
+      bin: lease
+      hint: There is no row here. The harm is done at the crane. What would the crane have to know?
+      reply: Whoever drives gets a number that grows with every change of driver, and sends it along. The crane remembers the highest number it has seen, and refuses anybody with a lower one.
+  done: |-
+    Each time, the question was the same. **Where do they all have to pass?** At a row, let the row decide. If they never meet, give them something to meet at. And if it is a thing in the world, the thing itself has to look at the number.
+
+ds-ch-half:
+  kind: sort
+  text: Five times half done.
+  ask: Which is the lowest rung that holds?
+  bins:
+    tx: One transaction
+    key: Ask again, same key
+    first: Harmless half first
+    outbox: Outbox
+    saga: Saga
+  lines:
+    - text: Twenty chairs were taken off the list of warehouse A, and never came onto the list of warehouse B. Both lists are in the same database.
+      bin: tx
+      hint: Where do the two halves live?
+      reply: Both changes go into one bracket. Then there are both or none of them, and there is nothing to invent.
+    - text: "The interface of the bank didn't answer. Has the salary of Kim been paid, or not?"
+      bin: key
+      hint: You can't know it from here. How could you ask a second time without any danger?
+      reply: Send the same order again with the same key, for example `salary-kim-2026-12`. If the bank knows it, it only says so. If it doesn't, it pays now.
+    - text: Somebody uploads a bill as a PDF. The table says that there is a bill, but the file is nowhere to be found.
+      bin: first
+      hint: A row without a file is a page with an error on it. What is a file without a row?
+      reply: Store the file first and the row second. If it stops in between, a file is left over that nobody ever sees. It costs next to nothing, and is thrown away one day.
+    - text: Somebody has become a customer. Our database knows it, but the company that writes our newsletters has never heard of them.
+      bin: outbox
+      hint: One half is in our database, and the other half is a message to somebody else. Nobody can say no here.
+      reply: Write the message into a table, in the same transaction as the customer. A small program sends what it finds there, for as long as it takes to get an answer.
+    - text: The hall for the party is booked and paid. The band has said no, and the cook hasn't answered for two days.
+      bin: saga
+      hint: Three companies, and each of them can refuse. What has to happen to the hall now?
+      reply: Every step needs a way back, and somebody has to remember how far things are. If the band says no, the hall is given back.
+  done: |-
+    **What is left behind if it stops here, and who will notice?** One database: a bracket. One question without an answer: the same key. A half that harms nobody: do it first. A message to somebody else: write it down together with the change. And only if others can say no, you need the way back.
+
+ds-ch-old:
+  kind: sort
+  text: Five times old news.
+  ask: Which is the lowest rung that holds?
+  bins:
+    leave: Leave it
+    own: Show them their own change
+    check: Let the write check it
+    number: Number the messages
+    ask: Ask the one in charge
+  lines:
+    - text: For about a minute, two phones show a different number of likes under the same photo.
+      bin: leave
+      hint: Who is hurt by it?
+      reply: Nobody. This is the lowest rung, and it is forgotten most often. A number like this may come from any copy and any cache.
+    - text: A customer changes the address, sees the old one on the next page, and types it all in again.
+      bin: own
+      hint: Does everybody have to see the new address at once? Or only one person?
+      reply: Only this customer. So for some seconds after a change, their pages come from the main database. All others may read from any copy.
+    - text: The page says "two rooms left". A moment later, three people have booked.
+      bin: check
+      hint: However new the number on the page is, it is some seconds old when the button is pressed.
+      reply: "The page may stay as it is. What matters is the booking: `... SET free = free - 1 WHERE free > 0`. The third one gets a no, and that is right."
+    - text: "The warehouse first hears \"order 17 is cancelled\" and then \"order 17 is ready to pack\". It was sent the other way around."
+      bin: number
+      hint: Both messages are true. How could the warehouse know which of the two is the newer one?
+      reply: The shop counts the messages of order 17. The warehouse keeps the highest number that it has seen for this order, and drops what is lower.
+    - text: Somebody was fired at nine, and their card was blocked at once. The door of the server room asks a copy that is a few minutes behind.
+      bin: ask
+      hint: Somebody is hurt by it. And there is no write in the end that could check it.
+      reply: For this one door, a few minutes are too much. It asks where the list is kept. That costs some milliseconds for each time it opens, and the door stays shut if the line is cut. Somebody has to want that.
+  done: |-
+    **How old may it be, and who is hurt?** Most of the time nobody is. **Do they only look, or do they decide with it?** If they decide, it doesn't help to make the reading newer. Let the write check. Only what is left over after these two questions needs the newest value, and pays for it.
+
+ds-ch-much:
+  kind: sort
+  text: Six times too much.
+  ask: Which is the lowest rung that holds?
+  bins:
+    less: Do less
+    cache: Cache
+    queue: Queue
+    no: Say no early
+    limit: Limit who waits
+    split: Split the data
+  lines:
+    - text: To show a list of 50 orders, the page asks the database 51 times. Once for the list, and once more for each order.
+      bin: less
+      hint: Before you buy anything, count what happens for one page.
+      reply: One question can bring all 50 with it. The page gets quicker, and the database hears one question instead of 51. That costs an afternoon of work.
+    - text: The start page is put together anew for each of 2,000 visitors a second. It changes about once an hour.
+      bin: cache
+      hint: How many different answers are there?
+      reply: One answer for everybody. Make it once a second, and keep it. Then the work no longer depends on the number of visitors.
+    - text: Whoever signs up waits for eight seconds, until a picture is made smaller and a mail is on its way.
+      bin: queue
+      hint: Which part of this does the customer really have to wait for?
+      reply: None of it. Write down what is to be done, say "welcome", and let a worker do the rest.
+    - text: On one day of the year, ten times as many people come as you can serve. In the end, nobody gets anything, because everyone waits too long.
+      bin: no
+      hint: You can't serve all of them, whatever you do that day. What would you rather have, one happy customer in ten, or none?
+      reply: Let in as many as you can serve, and tell the others at once to come back later. That is hard, and still the kindest thing to do.
+    - text: The weather service needs 30 seconds for each answer today. Every page of ours shows a little sun in the corner, and no page comes up any more.
+      bin: limit
+      hint: What are your own workers doing in these 30 seconds?
+      reply: All of them stand there and wait for the weather. Give it 200 milliseconds, let only a few wait at the same time, and show the page without the sun.
+    - text: Three million meters send a value every quarter of an hour, and nothing may be thrown away. This year's values don't fit on one machine any more.
+      bin: split
+      hint: This isn't about speed. It has no room.
+      reply: Several machines, and each has some of the meters. The meter is the key, because almost every question is about one meter.
+  done: |-
+    **What runs out first?** Only when you know that, a rung can fit. And look at the order. Doing less costs an afternoon. Splitting the data changes every program that uses them, for ever.
+
+ds-ch-t1:
+  kind: pick
+  text: |-
+    "The payment company sometimes takes longer than five seconds. Then we give up and tell the customer that it hasn't worked. But some of them have been charged. **I'd say we wait for 30 seconds instead of five.**"
+  ask: What do you answer?
+  lines:
+    - text: Good idea, but better take 60. Then we are on the safe side.
+      reply: There is no safe side. For every limit, there is an answer that comes one second later. Which question do you still have, once the time is up?
+    - text: It happens less often then. But when it does, we know just as little as today.
+      right: true
+      reply: Yes. After 30 seconds without an answer, the card may or may not have been charged. The gap is still there. What closes it is a second question with the same key. And as long as nobody knows, the customer should read "we are still checking", not "it hasn't worked".
+    - text: We shouldn't tell the customer anything at all.
+      reply: Then the customer tries again, with a second payment. What they are told is a real mistake here, but silence doesn't repair it.
+  done: |-
+    A longer limit is the most popular repair for a missing answer. It turns something that happens daily into something that happens monthly, and is much harder to find. **Rarer is not gone.**
+
+ds-ch-t2:
+  kind: pick
+  text: |-
+    "The same seat was sold twice. That's a race, we had it in the first chapter. **I've put a lock around `sell`, and with a hundred threads, it never happens again.** Since last month, we have three servers, and they need it all the more."
+  ask: What do you answer?
+  lines:
+    - text: A lock is too slow for this. All customers would have to wait for each other.
+      reply: It may be slow, and there is a remedy for it, one lock per seat. But it doesn't even do its work. Look at the last sentence.
+    - text: The test is too short. It should run for a whole night.
+      reply: It could run for a year and find nothing. The test runs in one program, and there the lock is right.
+    - text: The lock lives in the memory of one server. Each of the three has a lock of its own.
+      right: true
+      reply: Right. Two customers on two servers take two different locks. They have to meet somewhere that all servers share, and that is the row of the seat in the database. Then the lock isn't needed any more.
+  done: |-
+    A tool only works **where all of them pass**. The memory of a program is such a place for its threads. For several servers it isn't, and with the second server, a right program becomes a wrong one.
+
+ds-ch-t3:
+  kind: pick
+  text: |-
+    "The search has been slow since noon, and many people see an error because we give up after two seconds. **I'll let the page try five times instead of two. Then almost everybody gets through.**"
+  ask: What do you answer?
+  lines:
+    - text: The search is slow because it has too much to do. Five tries give it even more.
+      right: true
+      reply: Yes. Each try that is given up has cost the search work, and nobody has got anything from it. Trying again helps against bad luck. It doesn't help against too much.
+    - text: Between the tries there should be a pause that gets longer and longer.
+      reply: That is good manners, and it moves the tries to a later moment. But if the search is still slow by then, they come on top. How many more questions does the search get in total?
+    - text: Two seconds are too short. Give it ten.
+      reply: Then each of your own servers holds five times as many open questions, and soon they stand still, too. And hardly anybody waits ten seconds for a search.
+  done: |-
+    The same tool heals one kind of trouble and feeds the other. **Trying again is made for half done. For too much, it is poison.** That is why you ask for the kind first.
+
+ds-ch-t4:
+  kind: pick
+  text: |-
+    "Everything waits for one row, the counter with the tickets that are sold today. **We spread the database over eight machines. Then it can do eight times as much.**"
+  ask: What do you answer?
+  lines:
+    - text: Eight machines are too expensive for one counter.
+      reply: True, but money isn't the reason. Even as a present, they wouldn't help. Where does the row live afterwards?
+    - text: One row lies on one machine. The other seven will have nothing to do.
+      right: true
+      reply: Right. Splitting shares out the rows, and here there is only one. Give the counter 20 rows, add to any one of them, and sum them up when somebody looks. Or ask if a number that is a few seconds old would do. Then one program can count and write once a second.
+    - text: First we should put a cache in front of it.
+      reply: A cache takes away reading. Here everybody writes.
+  done: |-
+    Before you add machines, ask **what runs out**. If it is one row, one lock or one customer who has more than all the others together, more machines stand around that one and watch.
+
+ds-ch-t5:
+  kind: pick
+  text: |-
+    "Twice this week, we have sold more than we had. That's because the page shows an old number out of the cache. **So I throw out the cache, and we always read the stock from the main database.**"
+  ask: What do you answer?
+  lines:
+    - text: That is right. A cache has no place in front of a stock.
+      reply: It feels tidy. But suppose the page always showed the newest number. Ann and Ben both see "one left", and both think for a minute. What happens then?
+    - text: The database won't stand it, if every page asks for the stock.
+      reply: Perhaps not. But the proposal has a hole even if the database is quick enough. How old is the number when somebody presses the button?
+    - text: However new the number is, it is old when somebody presses the button. The sale itself has to check it.
+      right: true
+      reply: Yes. `UPDATE ... SET left = left - 1 WHERE left > 0`, and a look at whether a row was changed. After that, the cache may stay. Now and then somebody sees "one left" and gets a no, and nobody gets a promise that can't be kept.
+  done: |-
+    The page was old news, and the sale was two at once. Somebody took the first one away, because it is the one that you can see. **Reading more freshly never closes a gap between looking and acting.** It only makes it narrower.
+
+ds-ch-t6:
+  kind: pick
+  text: |-
+    "Our queue promises *exactly once*. It costs more than the others, but it's worth it. **The worker that pays out the money needs no key and no table for it.** That would be the same thing twice."
+  ask: What do you answer?
+  lines:
+    - text: Exactly once is impossible. The company is lying.
+      reply: It isn't lying. Within its own walls, the queue can do it, by taking the reading and the writing into one bracket. But the money doesn't stay within these walls.
+    - text: The queue can only promise it for what happens inside of the queue. The payment is outside.
+      right: true
+      reply: Right. The worker pays, and the power goes before it can say "done". The queue knows nothing about the payment, and so it hands out the job again. The promise ends where the queue ends. For the payment, you need a key that the bank knows.
+    - text: It works, as long as we have only one worker.
+      reply: One worker is enough for it to go wrong. It pays, it stops, it starts again, and it finds the job still lying there.
+  done: |-
+    Ask of every promise **where it ends**. *Exactly once* in a queue, *atomic* in a database, *a lock* in a program: each holds inside, and the gap is at the door.

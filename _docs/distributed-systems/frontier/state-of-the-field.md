@@ -9,8 +9,7 @@ prereqs:
   - /distributed-systems/consensus/raft-log-replication/
   - /distributed-systems/operations/overload/
 next:
-  - /distributed-systems/frontier/object-storage/
-  - /distributed-systems/frontier/durable-execution/
+  - /distributed-systems/putting-it-together/choosing-the-tool/
 ---
 
 ## Why it matters
