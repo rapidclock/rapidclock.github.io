@@ -1608,3 +1608,128 @@ ds-queue-order:
         That is how it is now. The address in the job is a copy, and copies grow old.
   done: |-
     A job that says *where to look* is better than one that carries what was true a minute ago.
+
+# "Transactions and Isolation Levels": which repair?
+
+ds-iso-likes:
+  kind: pick
+  text: |-
+    Somebody presses "Like". The program reads the number of likes, adds one, and writes the number back. On popular posts, likes get lost.
+  ask: What is the smallest repair?
+  lines:
+    - text: "Set the isolation level to serializable, and start again when a transaction is refused."
+      reply: >-
+        That is right in the end, but look at the price. On a popular post, everybody changes the same row, so nearly
+        everybody is refused, again and again.
+    - text: "`SELECT likes … FOR UPDATE`, then the `UPDATE`."
+      reply: >-
+        It works. But it takes two trips to the database, and the row is locked while your program thinks. Your program has
+        nothing to think about here.
+    - text: "`UPDATE post SET likes = likes + 1 WHERE id = 7`"
+      right: true
+      reply: >-
+        Yes. The database reads, adds and writes in one step, and there is no gap left.
+    - text: "A `UNIQUE` constraint."
+      reply: >-
+        Unique in what? No row is added here. (It becomes useful for the next wish: "one like per person". Then every like is
+        a row of its own.)
+  done: |-
+    Can the new value be worked out from the old one? Then let the database do the sum.
+
+ds-iso-room:
+  kind: pick
+  text: |-
+    A meeting room can be booked for any time. Ann books it from 10:15 to 11:45, and in the same second Ben books it from 11:00 to 12:00. Both programs look for a booking that overlaps, find none, and add their own.
+  ask: Which repair works?
+  lines:
+    - text: "`UNIQUE (room, starts_at)`"
+      reply: >-
+        The two bookings start at different times, so both are unique. This constraint knows "equal". It does not know
+        "overlaps".
+    - text: "`SELECT … FROM booking WHERE … overlaps … FOR UPDATE`"
+      reply: >-
+        There is no such booking yet, and a row that isn't there can't be locked. Both go on.
+    - text: "First lock the row of the *room*, then look, then add the booking."
+      right: true
+      reply: >-
+        Yes. The room has a row of its own, and it is always there. Ben waits for it, looks after Ann has finished, and
+        finds her booking.
+    - text: "Look twice, once at the beginning and once right before the `INSERT`."
+      reply: >-
+        The gap gets smaller, and that makes it worse. Now it happens once a month, and nobody can find out why.
+  done: |-
+    Nothing in the bookings themselves is shared by the two. So take something that is: the room. (PostgreSQL also has a constraint that knows "overlaps". It is called `EXCLUDE`.)
+
+ds-iso-article:
+  kind: pick
+  text: |-
+    An editor opens an article in the browser, works on it for ten minutes, and presses "Save". In the meantime somebody else has saved the same article. Their work is gone.
+  ask: What do you do?
+  lines:
+    - text: "Open a transaction when the page is opened, and commit it when they save."
+      reply: >-
+        Then a transaction stays open for ten minutes, or for a whole night if they go home. It holds a connection, and it
+        holds back the cleaning of old versions.
+    - text: "Serializable."
+      reply: >-
+        It protects what happens *inside* one transaction. Opening and saving are two transactions with ten minutes between
+        them.
+    - text: "Send a version number along with the article, and save only if it is still the same."
+      right: true
+      reply: >-
+        Yes. `UPDATE … WHERE id = 7 AND version = 3`. If no row was changed, somebody was faster, and you can show both texts.
+    - text: "`SELECT … FOR UPDATE` while saving."
+      reply: >-
+        Too late. The old text was read ten minutes ago, and this lock can't undo that.
+  done: |-
+    A person in the middle means two transactions. The version number is the thread between them.
+
+ds-iso-report:
+  kind: pick
+  text: |-
+    A report adds up the balances of all accounts, branch by branch, with one `SELECT` for each branch. Now and then the total is wrong by a few hundred euros. A minute later it is right again. PostgreSQL runs with its default settings.
+  ask: What helps?
+  lines:
+    - text: "Lock all accounts while the report runs."
+      reply: >-
+        The total is right, and for as long as the report runs, nobody can pay.
+    - text: "Run the whole report in one transaction at the level \"repeatable read\"."
+      right: true
+      reply: >-
+        Yes. All the `SELECT`s now look at the same photograph. Nobody waits, and nothing is refused, because the report
+        changes nothing.
+    - text: "Put `BEGIN` and `COMMIT` around it. The rest stays as it is."
+      reply: >-
+        At "read committed", each statement still sees the newest state. The money that moves between two branches is
+        counted twice, or not at all.
+    - text: "Run it at night."
+      reply: >-
+        Then it is wrong less often. Until somebody moves the batch of transfers into the same night.
+  done: |-
+    One statement always sees one moment. As soon as there are two, you need a snapshot.
+
+ds-iso-flaw:
+  kind: flaw
+  text: |-
+    A theater sells the last seats. Ten may be sold online. This transaction runs at "read committed". It has been in use for a year, and yesterday eleven were sold.
+  ask: Which line is in the wrong place?
+  lines:
+    - text: "`BEGIN;`"
+      reply: >-
+        The bracket is where it should be.
+    - text: "`SELECT count(*) FROM ticket WHERE show = 5;` The program sees 9."
+      right: true
+      reply: >-
+        This one. It looks *before* it has the lock. Two customers both see 9. The second one waits politely for the lock, gets
+        it, and never looks again.
+    - text: "`SELECT id FROM show WHERE id = 5 FOR UPDATE;`"
+      reply: >-
+        The row is well chosen. The show is always there, and every sale needs it.
+    - text: "`INSERT INTO ticket (show, name) VALUES (5, 'Ben');`"
+      reply: >-
+        It has to come after the look, and it does.
+    - text: "`COMMIT;`"
+      reply: >-
+        It gives the lock back only after the ticket is safe. That is right.
+  done: |-
+    Lock first, then look. The other way round, you decide with what you saw before you had to wait.
