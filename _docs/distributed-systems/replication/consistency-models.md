@@ -319,7 +319,7 @@ one old read:   NOT
 
 The two versions of `continue` cut off whole branches. Brute force notices only at the end that an order was wrong from its second operation on. For 200 operations it would have to try more orders than there are atoms in the universe.
 
-`tried` is just as important, although you notice it only when something is wrong. If the history is fine, the search soon finds an order and stops. If it is *not*, the search has to go through everything, and comes to the same place on many ways: the same operations left, the same value stored. Without the memory, three clients and one old read among 60 operations keep it busy for minutes. A checker that hangs exactly when there is something to find is of no use.
+`tried` is just as important, although you notice it only when something is wrong. If the history is fine, the search soon finds an order and stops. If it is *not*, the search has to go through everything, and comes to the same place on many ways: the same operations left, the same value stored. Without the memory, three clients and one old read among 60 operations keep it busy for almost a minute, and each further operation makes it much worse. A checker that hangs exactly when there is something to find is of no use.
 
 </details>
 

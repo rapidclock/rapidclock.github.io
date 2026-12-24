@@ -91,9 +91,9 @@ An entry from an **earlier** term can sit on a majority and still be overwritten
     It takes a different command at index 2, then crashes too.
     S5  1 3
 
-(c) S1 restarts, wins term 4 and writes a first entry of its own at
-    index 3. Nobody else has that one yet. But its old term-2 entry
-    now reaches S3.
+(c) S1 restarts and wins term 4 with votes from S2, S3 and S4. It
+    writes a first entry of its own at index 3. Nobody else has that
+    one yet. But its old term-2 entry now reaches S3.
     S1  1 2 4        S2  1 2          S3  1 2    S4  1      S5  1 3
 ```
 
@@ -284,7 +284,7 @@ Each exercise has its result in brackets. The solutions are below.
 1. **Walk back faster.** On a refusal, let the follower say where the leader should try next: at the first entry of its own wrong term, or right after its last entry if its log is too short. Try it with 3 common entries and 200 new ones, once for a follower that is only short and once for one with 140 wrong entries from two old terms. (201 tries become 2 for the short one, and 201 become 4 for the other)
 2. **Who may lead?** Write `up_to_date(my_log, last_index, last_term)` and let the servers of Step 5 vote for S5 in (d). Then give S2 and S3 the term-4 entry and vote again. (First S2, S3, S4 and S5 itself, which is enough. Afterwards only S4 and S5)
 3. **Break a promise.** Play the five servers of Step 5 with the functions of this page. Once S1 counts copies of an old entry, once it does not. What did it tell its client, and what do all servers hold at the end? (Counting old entries, S1 promises something that nobody has afterwards. With the rule, it promises nothing)
-4. **A log in a file.** Rewriting a long log for every entry is too slow. Append one line per entry instead. Now the last line may be cut off anywhere. Put a checksum in front of each line, and write a function that reads all finished lines and removes the rest. (Cut the file after every possible number of bytes: you always get exactly the finished entries back, and can go on writing)
+4. **A log in a file.** Rewriting a long log for every entry is too slow. Append one line per entry instead. Now the last line may be cut off anywhere. Put a checksum in front of each line, and write a function that reads all finished lines and removes the rest. What must it do if a line in the *middle* doesn't fit? (Cut the file after every possible number of bytes: you always get exactly the finished entries back, and can go on writing. With a damaged line in the middle, it stops and cuts nothing)
 
 Now you have two halves of a server: the [election](/distributed-systems/consensus/raft-leader-election/) and the log. Joining them is a project of its own, and there are five decisions on the way that no paper makes for you. [A Complete Raft Server](/distributed-systems/consensus/raft-server/) does it step by step.
 
@@ -392,7 +392,7 @@ def five_servers(count_old_entries: bool) -> None:
     replicate(s1, s3)  # (c) S1 leads term 4 and goes on copying
     s1.append((4, "first entry of term 4"))
 
-    stored = [2, 2, 2, 1, 1]
+    stored = [3, 2, 2, 1, 1]  # how far each log agrees with the leader's
     commit = leader_commit(stored, s1, 4, 1)
     if count_old_entries:
         commit = sorted(stored, reverse=True)[2]
@@ -451,10 +451,13 @@ def add_line(path: Path, entry: Entry) -> None:
 def open_log(path: Path) -> list[Entry]:
     """Read all finished lines, and cut off what a crash left behind."""
     log, good = [], 0
-    for line in path.read_bytes().splitlines(keepends=True):
+    lines = path.read_bytes().splitlines(keepends=True)
+    for number, line in enumerate(lines, start=1):
         checksum, _, text = line.partition(b" ")
         fits = checksum == b"%08x" % zlib.crc32(text[:-1])
         if not fits or not line.endswith(b"\n"):
+            if number < len(lines):  # a crash can't do this
+                raise OSError(f"line {number} is damaged. Cut nothing!")
             break
         log.append(tuple(json.loads(text)))
         good += len(line)
@@ -479,13 +482,22 @@ if __name__ == "__main__":
             add_line(path, extra)
             right += survived and open_log(path) == finished + [extra]
         print(f"{right} of {len(whole) + 1} cuts survived")
+
+        path.write_bytes(whole.replace(b"set y", b"set z"))  # line 2 rots
+        try:
+            open_log(path)
+        except OSError as error:
+            print(error)
 ```
 
 ```text
 80 of 80 cuts survived
+line 2 is damaged. Cut nothing!
 ```
 
-The checksum is a short number computed from the text. If the line was only half written, the number does not fit. Note `os.truncate`. Without it, the next entry is glued to the broken half of the last one, and is lost with it. Databases keep their logs in the same way.
+The checksum is a short number computed from the text. If the line was only half written, the number does not fit. Note `os.truncate`. Without it, the next entry is glued to the broken half of the last one, and is lost with it.
+
+And note when it does *not* cut. Each line is safe on the disk before the next one is begun, so a crash can leave only the *last* line unfinished. If a line in the middle doesn't fit, the disk has damaged something that was safe, and good entries follow behind it. Whoever cuts there throws away entries that were confirmed to clients. The server has to stop, and get a copy from another one. Databases keep their logs in the same way, and make the same distinction.
 
 </details>
 

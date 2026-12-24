@@ -280,7 +280,25 @@ All three wake up at the same moment, vote for themselves, and find that the oth
 
 - The assertion must never fail, and `term` must never decrease on any node.
 - Break it on purpose: remove the condition `if peer.voted_for is None:` so that everybody always gives their vote. The run with five nodes still looks fine, because only one node asks at a time. The run with three nodes stops with "tick 3: two leaders in one term". The rule is needed on the day when two ask at once.
-- Put the rule back, and change `len(nodes) // 2` to count only the nodes that are awake. Then think about a cluster of five that is cut into two and three. Who leads?
+- Put the rule back. Now cut five nodes into two and three, and let each side count only the nodes that it can reach. The program does that if you hand it the two sides one after the other:
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    print("cut in two, and each side counts only itself:")
+    cut = [Node("n1", 3), Node("n2", 5), Node("n3", 4), Node("n4", 6), Node("n5", 7)]
+    for tick in range(1, 6):
+        step(cut[:2], tick)  # here len(nodes) is 2
+        step(cut[2:], tick)  # and here it is 3
+```
+
+```text
+cut in two, and each side counts only itself:
+tick  3: n1 asks in term 1, 2 of 2 votes, becomes leader
+tick  4: n3 asks in term 1, 3 of 3 votes, becomes leader
+```
+
+Two leaders, both in term 1. That is why a majority is always counted from the nodes that *exist*, and why every node has a list of them.
 
 ### Take it further
 
@@ -298,7 +316,7 @@ Now a candidate does not get its answers in one go. It has to remember how many 
 
 - The network is a list of letters: `(arrives at tick, to, from, kind, term, granted)`. When you send one, draw a random arrival, 1 to 3 ticks from now.
 - In each tick, first deliver all letters that are due, then let the clocks run.
-- There are three kinds: `ask` (please vote for me), `vote` (yes or no) and `beat` (the heartbeat).
+- There are three kinds: `ask` (please vote for me), `vote` (yes or no) and `beat` (the heartbeat). A fourth one, `late`, is the answer to a leader that is out of date.
 - For *every* letter, before anything else: is its term higher than mine? Then adopt it, forget my vote, become a follower.
 - A vote counts only if it is for my current term and I am still a candidate.
 - A candidate that gets a heartbeat of its own term has lost. It becomes a follower.
@@ -438,7 +456,7 @@ heartbeat every 10 ticks, elections in 6000 ticks: 1
 heartbeat every 25 ticks, elections in 6000 ticks: 232
 ```
 
-Look at the third line. Without "one vote per term" the mistake shows up in only some of the runs. With function calls you could not have seen it at all. It needs messages that overtake each other.
+Look at the third line. Without "one vote per term" the mistake shows up in only some of the runs.
 
 After the cut, the old leader is still a leader in its own term. It has one friend, two votes of five, and can do nothing. When the link is back, one heartbeat with a higher term is enough.
 
@@ -612,8 +630,9 @@ def send(
     attempts: int = 10,
 ) -> str:
     """Find the leader, and be patient while there is none."""
-    target, others = servers[0], servers[1:]
+    line = list(servers)  # who is asked next
     for attempt in range(attempts):
+        target = line.pop(0)
         try:
             answer, detail = ask(target, command)
         except TimeoutError:
@@ -621,12 +640,12 @@ def send(
         print(f"  {target}: {answer}" + (f" ({detail})" if detail else ""))
         if answer == "ok":
             return detail
-        if detail is None:  # nobody knows: wait, then try the next one
+        line.append(target)  # to the end of the line
+        if detail is None:  # nobody knows: wait, then ask the next one
             sleep(random.uniform(0, 0.05 * 2**attempt))
-            others.append(target)
-            detail = others[0]
-        others = [s for s in servers if s != detail]
-        target = detail
+        else:  # somebody has been named, so ask there at once
+            line.remove(detail)
+            line.insert(0, detail)
     raise ConnectionError(f"no leader after {attempts} attempts")
 
 
@@ -652,15 +671,18 @@ if __name__ == "__main__":
 ```text
   n1: no answer
   n2: not leader
+  n3: not leader
   n1: no answer
   n2: not leader (n3)
   n3: ok (key 7: set x to 1 is saved)
 key 7: set x to 1 is saved
 ```
 
+Look at the line of names. Whoever was of no use goes to its end, so every server gets its turn, even if the first two are dead for good.
+
 The drivers of these systems do this for you. But they have a limit on the number of attempts, and it is your job to know what your program does when the limit is reached.
 
-When you are the one who looks after such a cluster, the **term number** tells you most of what you want to know. In a healthy cluster it stands still for weeks.
+When you are the one who looks after such a cluster, the **term number** tells you most of what you want to know. In a healthy cluster it stands still for weeks. In etcd, `etcdctl endpoint status --cluster -w table` shows it in the column RAFT TERM. For other systems, see [Raft in Production](/distributed-systems/consensus/raft-in-production/#at-work-looking-after-a-cluster-of-three).
 
 | What you see | What it usually means |
 | --- | --- |

@@ -84,7 +84,7 @@ A production system needs more than the algorithm:
 - **Reads.** Serving a read without writing it to the log requires proof that you are still the leader.
 - **Disk faults.** A corrupted log entry must be detected and repaired from another replica.
 
-Google's team wrote about building Chubby on Paxos: "There are significant gaps between the description of the Paxos algorithm and the needs of a real-world system." Closing those gaps with a design people could follow was the motivation for [Raft](/distributed-systems/consensus/raft-leader-election/).
+Google's team wrote about building Chubby on Paxos: "There are significant gaps between the description of the Paxos algorithm and the needs of a real-world system." Closing those gaps with a design people could follow was the motivation for [Raft](/distributed-systems/consensus/raft-leader-election/). All four of them are explained and built on the page [Raft in Production](/distributed-systems/consensus/raft-in-production/).
 
 ## What people get wrong
 
@@ -214,15 +214,20 @@ class Acceptor:
 A new leader asks a majority once. For every slot it takes the vote with the highest ballot, as Paxos demands. Where it hears nothing, and later slots are in use, it puts a `no-op`, a command that does nothing.
 
 ```python
-def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str]:
+def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str] | None:
     """A new leader finds out what it has to finish, slot by slot."""
     found: dict[int, tuple[int, str]] = {}
     for acceptor in majority:
-        for slot, vote in (acceptor.prepare(ballot) or {}).items():
+        votes = acceptor.prepare(ballot)
+        if votes is None:
+            return None  # refused: take a higher number, and begin again
+        for slot, vote in votes.items():
             found[slot] = max(vote, found.get(slot, vote))  # the highest ballot counts
     last = max(found, default=0)
     return {slot: found[slot][1] if slot in found else "no-op" for slot in range(1, last + 1)}
 ```
+
+If one of them refuses, there is no majority behind this ballot, and the new leader may not go on. An answer "no" is not the same as "I have accepted nothing". Whoever mixes them up can decide a slot twice.
 
 Now the story from Step 4. The leader with ballot 1 has slot 3 lost on the way and dies while slot 4 is on a single acceptor.
 
@@ -253,7 +258,7 @@ Out of one question come four answers. Slots 1 and 2 were decided, slot 4 perhap
 Each exercise has its result in brackets. The solutions are below.
 
 1. **A snapshot.** Save the state after two entries and throw these two entries away. Let a new replica start from the snapshot plus the rest of the log. Then leave `last_seq` out of the snapshot. (x is 6 with it, and 11 without it)
-2. **The leader's side.** Give every replica a log of its own. `submit(entry)` appends to the leader's log, copies what is missing to all replicas that are up, and lets them apply what a majority holds. That position is the **commit index**. If there is no majority, it returns `False`. (One of three down: ok, commit 2. Two down: not ok, still 2. Both back: 3)
+2. **The leader's side.** Give every replica a log of its own. `submit(entry)` appends to the leader's log and calls `replicate()`. That one copies what is missing to all replicas that are up, and lets them apply what a majority holds. That position is the **commit index**. If there is no majority, both return `False`. (Submit two entries with one of three down: ok, commit 2. A third one with two down: not ok, still 2. Both are back, and you call `replicate()` once more: 3)
 3. **The same answer again.** A client wants to hear the result of its command. Bob adds 5 and hears nothing, Alice adds 10, and Bob sends his command again. What must he hear? (5, although x is 15 by now)
 4. **A client that does not wait.** Bob sends number 1, "add 7", and number 2, "add 5", at once, and 2 gets into the log first. What does our replica do? Repair it. (It drops the 7, and x is 5. It should be 12)
 
@@ -470,6 +475,7 @@ The set grows for ever, so real systems let the client say "I have all answers u
 ```text
 new leader, once:
     ask a majority: prepare(ballot), for all slots at once
+    if one of them refuses: take a higher ballot, and begin again
     for each slot up to the last one that anybody reports:
         command = the report with the highest ballot, or no-op
         send accept(ballot, slot, command) to all
@@ -533,11 +539,14 @@ class Acceptor:
         return True
 
 
-def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str]:
+def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str] | None:
     """A new leader finds out what it has to finish, slot by slot."""
     found: dict[int, tuple[int, str]] = {}
     for acceptor in majority:
-        for slot, vote in (acceptor.prepare(ballot) or {}).items():
+        votes = acceptor.prepare(ballot)
+        if votes is None:
+            return None  # refused: take a higher number, and begin again
+        for slot, vote in votes.items():
             found[slot] = max(vote, found.get(slot, vote))  # the highest ballot counts
     last = max(found, default=0)
     return {slot: found[slot][1] if slot in found else "no-op" for slot in range(1, last + 1)}
@@ -631,7 +640,7 @@ class Copy(Replica):
         """The state after that many entries, as a short text."""
         fresh = Copy(self.name)
         fresh.catch_up(log, upto)
-        text = json.dumps(fresh.state, sort_keys=True)
+        text = json.dumps(fresh.state, sort_keys=True)  # same state, same text
         return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
@@ -666,6 +675,8 @@ they part at entry 2717 ('shop', 2717, ('draw a winner', '', 0))
 
 Twelve comparisons for 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
 
+**And how do they become equal again?** Repairing the program is not enough, because the difference is already in the state. Decide which copy is right, or repair one by hand. Then make a snapshot of it, throw away the state of the others, let them begin with this snapshot, and let them apply the rest of the log.
+
 ## Where it shows up
 
 - **Chubby** and **Spanner** use Multi-Paxos.
@@ -685,7 +696,7 @@ Twelve comparisons for 4,000 entries. (A later entry can cover up a difference a
 ## Limits
 
 - **The state machine must be deterministic.** Reading the local clock, generating a random number or iterating over an unordered map inside a command makes replicas diverge. The leader must fix such values first and put the results in the log.
-- **One leader orders everything.** Throughput is limited by one machine and one round trip to a majority. Systems scale by running many independent groups, one per [partition](/distributed-systems/scaling/partitioning/) of the data.
+- **One leader orders everything.** How much the whole system can do in a second is limited by what one machine can do. Systems scale by running many independent groups, one per [partition](/distributed-systems/scaling/partitioning/) of the data.
 - **The log needs pruning.** Snapshots solve it and add their own complexity.
 - **A log is only as good as what goes into it.** If a bad command is in it, all replicas execute it faithfully.
 - **A slow leader slows everyone.** If the leader's disk or network degrades without failing outright, the whole group suffers until something replaces it.

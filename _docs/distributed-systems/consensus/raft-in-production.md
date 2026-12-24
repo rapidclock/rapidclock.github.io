@@ -51,6 +51,10 @@ Which comes first, adding or removing? That depends on the old machine.
 - **It still works, and you want to replace it.** Add the new one, then remove the old one.
 - **It is dead for good.** Remove it first. If you add first, there are four servers on the list, and a majority is three: A, B *and* the newcomer. If the newcomer does not start because somebody mistyped an address, nothing can be committed any more. Not even its removal.
 
+**And if all three have to go,** because the machines are old or the building closes? Then do it one by one, and never stand still: add D, remove A, add E, remove B, add F, remove C. Each step waits until the one before it is committed and the newcomer has caught up. Before the last old machine goes, give all clients the new addresses, or they will be looking for servers that are no longer there.
+
+Don't take the short cut of copying a disk to the new machine while the old one goes on. A copy knows an older state of affairs. It may have forgotten a vote that it gave in the meantime, and give a second one. And if both run under one name, one server has two votes. Start new servers empty, and let the leader send them what they need.
+
 A new server starts with an empty log. If it counted towards the majority right away, the cluster would be one slow member away from stalling. So it first joins as a **learner**: it receives the log and does not vote. It is promoted once it has caught up.
 
 ### Step 3: Reads that are never stale
@@ -98,6 +102,8 @@ A single Raft group has one leader, so one machine handles every write. To scale
 ### Step 6: Disks lie too
 
 The papers assume a disk either works or stops. Real disks also return corrupted data, or report a write as saved when it is not. Production systems checksum every log entry, and a server that finds a damaged entry repairs it from its peers. It must not treat the damage as "the log ends here", because that can silently discard committed data.
+
+But a crash in the middle of writing also leaves a broken entry behind, and there the log *does* end. How does the server tell the two apart? By the place. Each entry is safe on the disk before the next one is begun, so only the very last one can be half written. A broken entry with good ones behind it is damage. (The page on [replicating the log](/distributed-systems/consensus/raft-log-replication/#take-it-further) builds this in exercise 4.)
 
 ## What people get wrong
 
@@ -323,7 +329,7 @@ Server `e` runs out of patience 66 times while it is alone. It comes back with a
 ### Check it
 
 - In part 3, `B` must refuse, then say `v2`, then `v3`. `A` must refuse at the end.
-- Let `A` reach `C`: `ask(a, [c])`. `C` is in term 2, higher than `A`'s term 1, so it does not count, and `A` must still refuse.
+- Let `A` reach `C`: put `print(ask(a, [c]))` at the end of part 3. (Part 4 uses the same letters for other servers.) `C` is in term 2, higher than `A`'s term 1, so it does not count, and `A` must still refuse.
 - Break it on purpose: remove the first `if` in `read_index`. Now `B` answers the first question with `v1`, although a client was told that `v2` is safe. Every heartbeat was confirmed, and the answer is still wrong.
 - Break it again: count every reachable peer, whatever its term. `ask(a, [c])` now says `v2`. An answer is not the same thing as agreement.
 
@@ -386,7 +392,7 @@ Knowing that something is committed and having done it are two different things.
 
 ```python
 def answers_until(replies_at: float, from_sending: bool, speed: float) -> float:
-    """The real time in ms at which the old leader stops to answer."""
+    """The real time in ms at which the old leader stops answering."""
     begin = 0 if from_sending else replies_at
     return begin + 140 / speed  # it counts 140 ms on its own clock
 
@@ -780,6 +786,8 @@ class Status:  # what each server reports about itself
 
 def may_stop(name: str, cluster: list[Status], lag: int = 100) -> str:
     """May I take this machine down now?"""
+    if not any(server.leads for server in cluster):
+        return "no. Nobody leads at the moment, so wait"
     newest = max(server.index for server in cluster)
     others = [server for server in cluster if server.name != name]
     ready = [s.name for s in others if s.up and s.index >= newest - lag]
@@ -814,7 +822,19 @@ n3 is running again after its update, and still catching up
   stop n2? no. Ready without it: 1, needed: 2
 ```
 
-If you had stopped `n2` at that moment, `n1` would have been alone with a server that does not have the last 20,600 entries. Nothing is lost, but nobody can write until `n3` has copied them all. The same question, "is the one I updated really ready?", comes back in [Changing a Running System](/distributed-systems/operations/changing-a-running-system/).
+If you had stopped `n2` at that moment, `n1` would have been alone with a server that does not have the last 20,600 entries. Nothing is lost, but nobody can write until `n3` has copied them all.
+
+Where do the numbers come from? Every one of these systems tells you:
+
+| System | Command | Look at |
+| --- | --- | --- |
+| etcd | `etcdctl endpoint status --cluster -w table` | IS LEADER, RAFT TERM and RAFT INDEX of every server |
+| Consul | `consul operator raft list-peers`, and `consul info` for the term | State, Commit Index, and how far each one trails the leader |
+| Kafka (KRaft) | `kafka-metadata-quorum.sh --bootstrap-server … describe --status` | LeaderEpoch, which is the term, and MaxFollowerLag |
+
+Run it on a good day, and write down what it says. On a bad day you will want to know what is normal.
+
+The same question, "is the one I updated really ready?", comes back in [Changing a Running System](/distributed-systems/operations/changing-a-running-system/).
 
 Decide also, for every *read* in your program, whether it may be old. These systems let you choose, and the fast setting is the one that may be old. In etcd it is called `serializable`, in Consul `stale`. A page that shows a list of servers can live with that. A program that decides something cannot.
 
@@ -830,7 +850,7 @@ A whole building should be allowed to burn down, and you have two of them. How d
 | **2 + 2 + 1** | 3 of 5, goes on |
 | **1 + 1 + 1** | 2 of 3, goes on |
 
-So you need a *third* place. It may be a small one, with a single machine that votes and keeps the log, but never leads. Such a machine is often called a *witness*. It also decides what happens if both buildings stand and only the cable between them is cut. The one that still reaches the third place goes on, and the other one stops.
+So you need a *third* place. It may be a small one, with a single machine that votes and keeps the log, but not the data. Such a machine is often called a *witness*. It leads only in an emergency, for a moment, when it is the only one left that has the newest entries. It must be allowed to do that, or the group [can get stuck](/distributed-systems/consensus/after-raft/#step-3-cheaper-replicas). It also decides what happens if both buildings stand and only the cable between them is cut. The one that still reaches the third place goes on, and the other one stops.
 
 It costs time. From now on, every write waits for an answer from another building. In the same city, that is a millisecond or two. Across an ocean it is [seventy or more](/distributed-systems/transactions/distributed-sql/#step-7-count-the-journeys).
 

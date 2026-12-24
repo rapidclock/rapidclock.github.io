@@ -238,6 +238,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Every order of two writers.** `Storage.write` looks at the highest token, compares, and writes. Write it as a generator with a `yield` between the steps, and try all 70 orders in which an old and a new writer can take four steps each. Then do the comparing and writing in one step. (In steps, the old content wins in 31 of 70 orders. In one step, in none)
 3. **How long is nobody in charge?** Three nodes try to get the lease in every tick. The holder renews it every third of the lease, and dies at a random moment. Measure how long nobody leads, for leases of 5, 10, 30 and 60 ticks. (Between two thirds of the lease and the whole lease)
 4. **A door that cannot count.** Send 100 emails. After each one, note down that it has been sent. The program crashes with a chance of 2 in 100 after every step, and starts again from the list. How many people get their email twice, how many never? And if you note it down first and send then? (About 2 twice and none never. The other way round it is none twice and about 2 never)
+5. **The report from the top of the page.** A shared disk compares no numbers. Two machines each write a report of six parts. Machine 1 stands still after the third part, machine 2 gets the lease and writes all six, and then machine 1 goes on. What do readers find if both write into `report`? Then give each its own file, and let one step in the lease service say which one counts. (Half of each. Then six parts from machine 2, and machine 1 is refused)
 
 <details class="check" markdown="1">
 <summary>Solution 1: give it back, and keep it</summary>
@@ -348,7 +349,7 @@ in_steps    wrong in 31 of 70 orders
 in_one_step wrong in 0 of 70 orders
 ```
 
-In a database you get the one step from `UPDATE … WHERE token <= ?`, or from a transaction. In a server of your own, from a lock around the whole of `write`.
+In a database you get the one step from `UPDATE … WHERE token <= ?`, or from a transaction that locks the row it has looked at. In a server of your own, from a lock around the whole of `write`.
 
 </details>
 
@@ -444,6 +445,70 @@ first note: twice 0.0, never 2.0 (average)
 ```
 
 An email cannot be taken back, and the mail server does not know your tokens. So there is no order that is right. You can only choose which mistake you prefer. For a reminder, twice is better. For "your account has been closed", perhaps never, together with a list for a human to look at. If the mail provider accepts a key with each message, use the name of the work as that key, and both mistakes disappear.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: a report on a disk that compares nothing</summary>
+
+```python
+class LeaseService:
+    """Hands out tokens, and remembers which file counts."""
+
+    def __init__(self) -> None:
+        self.token, self.counts, self.file = 0, 0, "yesterday's report"
+
+    def next_holder(self) -> int:
+        self.token += 1
+        return self.token
+
+    def publish(self, token: int, file: str) -> bool:  # one step
+        if token <= self.counts:
+            return False
+        self.counts, self.file = token, file
+        return True
+
+
+def night(own_files: bool) -> None:
+    service, disk = LeaseService(), {}
+
+    def write(token: int, parts: range) -> str:
+        file = f"report-{token}" if own_files else "report"
+        for part in parts:
+            disk.setdefault(file, ["-"] * 6)[part] = str(token)
+        return file
+
+    one = service.next_holder()
+    write(one, range(3))  # and now machine 1 stands still
+    two = service.next_holder()
+    file = write(two, range(6))
+    print("  machine 2 publishes:", service.publish(two, file))
+    file = write(one, range(3, 6))  # machine 1 wakes up and goes on
+    print("  machine 1 publishes:", service.publish(one, file))
+    print("  readers find:", "".join(disk[service.file]))
+
+
+if __name__ == "__main__":
+    print("both write into one file:")
+    night(own_files=False)
+    print("each has its own file:")
+    night(own_files=True)
+```
+
+```text
+both write into one file:
+  machine 2 publishes: True
+  machine 1 publishes: False
+  readers find: 222111
+each has its own file:
+  machine 2 publishes: True
+  machine 1 publishes: False
+  readers find: 222222
+```
+
+In the first run, machine 1 is refused as well, and it does not help. The damage was done on the disk, where nobody checks. In the second run, machine 1 can write as long as it likes. Nobody will ever read its file. Throw such files away after a day, when no machine can still be working on them.
+
+This is the general way to protect something that cannot compare: do the work in a place of your own, and make it count in *one* small step, in a place that can compare. You will meet it again as a table on [object storage](/distributed-systems/frontier/object-storage/).
 
 </details>
 
@@ -578,58 +643,80 @@ client-2 shows its token before it reads:
 
 ## At work: a lease in the database you already have
 
-You do not need to install anything for a lease. If your machines share a database, that database can hold the lease, and it can compare tokens too, because the data that you want to protect is in it. Everything that matters happens in two `UPDATE` statements. Here is the monthly billing job of Step 5, with [`sqlite3`](https://docs.python.org/3/library/sqlite3.html). The SQL is the same for a big database.
+You do not need to install anything for a lease. If your machines share a database, that database can hold the lease, and it can compare tokens too, because the data that you want to protect is in it. It takes three statements: get the lease, renew it, and use it. Here is the monthly billing job of Step 5, with [`sqlite3`](https://docs.python.org/3/library/sqlite3.html).
+
+**Whose clock counts?** Only one, the clock of the database. If machine 1 wrote down "good until 02:10:20", and machine 2 compared that with its own clock, a clock that is 15 seconds fast would take the lease away from a healthy machine. So `now()` stands *inside* the statements. (SQLite lets you define functions, so here `now()` is a clock that we can turn by hand.)
 
 ```python
 import sqlite3
+from collections.abc import Iterable
+
+clock = [0]  # the clock of the DATABASE, in seconds
 
 
 def open_database() -> sqlite3.Connection:
     db = sqlite3.connect(":memory:", isolation_level=None)
+    db.create_function("now", 0, lambda: clock[0])
     db.execute("CREATE TABLE lease (job TEXT, holder TEXT, token INT, expires INT)")
     db.execute("INSERT INTO lease VALUES ('billing', '', 0, 0)")
     db.execute("CREATE TABLE charge (name TEXT UNIQUE, customer INT)")
     return db
 
 
-def acquire(db: sqlite3.Connection, me: str, now: int) -> int | None:
+def acquire(db: sqlite3.Connection, me: str) -> int | None:
     """One statement decides: only one machine can find the lease expired."""
     row = db.execute(
-        "UPDATE lease SET holder = ?, token = token + 1, expires = ?"
-        " WHERE job = 'billing' AND expires <= ? RETURNING token",
-        (me, now + 10, now),
+        "UPDATE lease SET holder = ?, token = token + 1, expires = now() + 10"
+        " WHERE job = 'billing' AND expires <= now() RETURNING token",
+        (me,),
     ).fetchone()
     return row and row[0]
 
 
-def charge(db: sqlite3.Connection, customer: int, token: int, name: str) -> str:
+def renew(db: sqlite3.Connection, token: int) -> bool:
+    """False: somebody else has a newer token, so stop working."""
+    result = db.execute(
+        "UPDATE lease SET expires = now() + 10 WHERE job = 'billing' AND token = ?",
+        (token,),
+    )
+    return result.rowcount == 1
+
+
+def charge(db: sqlite3.Connection, customer: int, token: int, name: str) -> bool:
     """Writes only if the token is still the newest one, and the name is new."""
-    db.execute("BEGIN IMMEDIATE")
+    db.execute("BEGIN IMMEDIATE")  # from here on, nobody else can write
     newest = db.execute("SELECT token FROM lease WHERE job = 'billing'").fetchone()[0]
-    if token < newest:
-        answer = "I am out of date"
-    else:
-        cursor = db.execute(
+    if token == newest:
+        db.execute(
             "INSERT INTO charge VALUES (?, ?) ON CONFLICT DO NOTHING", (name, customer)
         )
-        answer = "charged" if cursor.rowcount else "was already done"
     db.execute("COMMIT")
-    return answer
+    return token == newest
+
+
+def work(
+    db: sqlite3.Connection, me: str, token: int, customers: Iterable, with_names: bool
+) -> str:
+    for customer in customers:
+        if customer % 3 == 0 and not renew(db, token):
+            return "I have lost the lease"
+        clock[0] += 1  # one charge takes a second
+        name = f"2026-12/{customer}" if with_names else f"{me}/{customer}"
+        if not charge(db, customer, token, name):
+            return f"my token {token} is out of date"
+    return "finished"
 
 
 def night(with_names: bool) -> None:
     db = open_database()
-
-    def name(who: str, customer: int) -> str:
-        return f"2026-12/{customer}" if with_names else f"{who}/{customer}"
-
-    first = acquire(db, "machine 1", now=0)
-    for customer in range(10):
-        charge(db, customer, first, name("machine 1", customer))
-    second = acquire(db, "machine 2", now=11)  # machine 1 is paused
-    for customer in range(100):
-        charge(db, customer, second, name("machine 2", customer))
-    print("  machine 1 wakes up:", charge(db, 10, first, name("machine 1", 10)))
+    first = acquire(db, "machine 1")
+    work(db, "machine 1", first, range(10), with_names)
+    print("  machine 2 looks:   ", acquire(db, "machine 2"))
+    clock[0] += 11  # machine 1 is paused, right between two charges
+    second = acquire(db, "machine 2")
+    print("  machine 2 later:   ", second)
+    print("  machine 2 works:   ", work(db, "machine 2", second, range(100), with_names))
+    print("  machine 1 wakes up:", work(db, "machine 1", first, range(10, 100), with_names))
     rows = db.execute("SELECT customer FROM charge").fetchall()
     print(f"  {len(rows)} charges for {len(set(rows))} customers")
 
@@ -643,16 +730,40 @@ if __name__ == "__main__":
 
 ```text
 lease and token:
-  machine 1 wakes up: I am out of date
+  machine 2 looks:    None
+  machine 2 later:    2
+  machine 2 works:    finished
+  machine 1 wakes up: my token 1 is out of date
   110 charges for 100 customers
 lease, token and a name for each charge:
-  machine 1 wakes up: I am out of date
+  machine 2 looks:    None
+  machine 2 later:    2
+  machine 2 works:    finished
+  machine 1 wakes up: my token 1 is out of date
   100 charges for 100 customers
 ```
 
 In both runs the token keeps machine 1 out when it wakes up. Only the name keeps ten people from paying twice.
 
-Notice what happens inside `charge`: the token is compared and the charge is written *in one transaction*. Two separate steps would leave the old gap open. And if the charge is made by a payment service and not in your database, the name goes along as its [idempotency key](/distributed-systems/foundations/retries-and-idempotency/).
+- **`RETURNING token`** gives back the new token in the same step. If the lease is still good, no row fits, and the answer is `None`.
+- **Who renews?** The one who works, between two pieces of work. The job takes 100 seconds and the lease only 10, so without `renew`, machine 2 would lose it in the middle although it is healthy. You can also leave the renewing to a second thread. But then the lease stays alive even if the work is stuck, and nobody ever takes over.
+- **And `charge` still checks.** `renew` said yes a moment ago, and a moment is enough for a pause. The token is compared and the charge is written *in one transaction*, or the old gap is open again. If the charge is made by a payment service and not in your database, the name goes along as its [idempotency key](/distributed-systems/foundations/retries-and-idempotency/).
+
+**In PostgreSQL**, two things look different. A length of time is an `interval`. And `BEGIN IMMEDIATE` is SQLite's way of shutting everybody else out. A plain `BEGIN` shuts out nobody: machine 2 could take the lease right between your `SELECT` and your `INSERT`. So lock the row that you have looked at, with `FOR UPDATE`:
+
+```sql
+UPDATE lease SET holder = 'machine 2', token = token + 1,
+                 expires = now() + interval '10 seconds'
+ WHERE job = 'billing' AND expires <= now() RETURNING token;
+
+BEGIN;
+SELECT token FROM lease WHERE job = 'billing' FOR UPDATE;
+-- nobody can take the lease until COMMIT. Is it still my token? Then:
+INSERT INTO charge VALUES ('2026-12/17', 17) ON CONFLICT DO NOTHING;
+COMMIT;
+```
+
+The page about [isolation](/distributed-systems/transactions/isolation/) explains why this is so.
 
 What you can do depends on what you want to protect.
 
@@ -660,6 +771,7 @@ What you can do depends on what you want to protect.
 | --- | --- |
 | rows in a database | the token in the same transaction, as above. Or `WHERE version = ?`, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) |
 | a file in an object store | a conditional write: "replace it only if it is still the version I have read". See [databases on object storage](/distributed-systems/frontier/object-storage/) |
+| a plain file on a shared disk | nothing: a disk compares no numbers. So never let two machines write the same file. Each writes its own, with its token in the name, such as `report-34.csv`. Then one statement in the database says which file counts: `UPDATE report SET file = 'report-34.csv', token = 34 WHERE token < 34`. Whoever wants the report asks the database for its name (exercise 5) |
 | an object in Kubernetes | its `resourceVersion`: an update with an old one is refused |
 | the interface of another company | nothing, usually. Send a name with each piece of work |
 | an email, a printer, a door | nothing. Keep your own list of what has been done, and decide what is worse: twice, or never |

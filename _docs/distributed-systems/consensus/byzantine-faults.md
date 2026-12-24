@@ -257,7 +257,7 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **Any number of traitors.** Write the algorithm from the paper, OM(m), which copes with `m` traitors among `3m + 1` generals. Try seven generals with every pair of traitors and random lies. Then try it with one relay step too few, and with six generals. (With seven, never wrong. With OM(1), and with six generals, some of the runs go wrong)
 2. **Three generals and a referee.** Let the commander sign its orders. Use `hmac`, but keep all keys inside a referee object that signs only for the one who asks, and checks for everybody. Go through every order, every traitor and every lie. Then let the lieutenants know the commander's key. (No case goes wrong. When they know the key, some do)
-3. **Count the messages.** How many messages does OM(m) send for 4, 7, 10 and 13 generals, and how many does PBFT, where first the leader tells everybody and then everybody tells everybody, twice? (9, 156, 3,609 and 108,384 against 24, 84, 180 and 312)
+3. **Count the messages.** How many messages does OM(m) send for 4, 7, 10 and 13 generals, and how many does PBFT, where first the leader tells everybody and then everybody tells everybody, twice? (In the first of these two, the leader stays silent, because all have just heard from it.) (9, 156, 3,609 and 108,384 against 24, 84, 180 and 312)
 4. **How many votes?** For 3 to 7 nodes and one or two liars, find by trying the smallest number of votes for which two groups always share an honest node. Can the honest nodes reach that number alone? (For one liar from 4 nodes on, for two liars from 7 on)
 
 <details class="check" markdown="1">

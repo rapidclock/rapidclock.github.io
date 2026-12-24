@@ -530,6 +530,19 @@ def trial(world: World) -> str:
 
 First 400 ticks of trouble, with a client that keeps asking. Then the weather turns calm, everybody comes back, and three more commands must go through. The sum of 1, 2, 3 and so on must stand on all five servers.
 
+### Build 10: Two hundred times
+
+```python
+worlds = [World(seed) for seed in range(200)]
+results = [trial(world) for world in worlds]
+print("fine:", results.count("fine"), "of", len(results))
+print("crashes survived:", sum(world.crashes for world in worlds))
+print("elections won:   ", sum(len(world.leaders) for world in worlds))
+print("commands done:   ", sum(world.number - 1 for world in worlds))
+```
+
+Two hundred worlds, each with other accidents. This is the moment when you find out whether the 290 lines before it are right.
+
 ### Check it
 
 - All 200 runs must say "fine". The other three numbers tell you that the test was not asleep: more than 7,000 crashes and 1,300 elections in a second or two.
@@ -546,14 +559,16 @@ Each exercise has its result in brackets. The solutions are below. They all go b
 2. **Write the story by hand.** Build the five servers of the page on [replicating the log](/distributed-systems/consensus/raft-log-replication/) with this `Raft` class, and decide for each letter whether it arrives. Play it with the right server and with one that counts entries of old terms. (The wrong one tells its client "done", and the entry is deleted later. The right one says "wait")
 3. **Read without writing.** Add a second client that reads `x`. First from whoever believes to be the leader, then with ReadIndex: the leader notes its commit index, starts a numbered round of heartbeats, and answers when a majority has confirmed *this* round. Compare each answer with what the first client knew when the question was asked. (Reading locally, 393 of 1,922 answers are too old. With ReadIndex none is. Without waiting for a first own entry, some are again)
 4. **Ask before you disturb.** Add pre-vote. Then leave one server alone for 1,000 ticks and let it come back. (Without pre-vote its term is about 65 higher, and the leader loses its place in 20 of 20 runs. With it, neither happens. And the trial must still be fine)
-5. **A log without a front.** Whenever five entries have been carried out, keep the state and drop the entries. Only the four functions of Build 2 know where an entry sits, so most of the server stays as it is. You need one new kind of letter, for a follower that is too far behind. (100 of 100 runs are fine, and the longest log has 18 entries where it had 36)
+5. **A log without a front.** Whenever five entries have been carried out, keep the state and drop the entries. In the server, only the four functions of Build 2 know where an entry sits, so most of it stays as it is. You need one new kind of letter, for a follower that is too far behind. (100 of 100 runs are fine, and the longest log has 18 entries where it had 36)
 
 <details class="check" markdown="1">
-<summary>Hints for exercises 3 and 5</summary>
+<summary>Hints for exercises 2, 3 and 5</summary>
+
+**Exercise 2.** Write a class that holds the five servers, and a method that takes one server's outbox and delivers it only to the names that you give. Watch out: a letter carries up to three entries. In the story, a new entry must *not* travel together with the old ones, so cut the letter short before you deliver it.
 
 **Exercise 3.** The letters need one more field, the number of the round, and an answer must repeat the number of *its* question, not the newest one the follower knows. A read is then a ticket: term, round, commit index. The leader may answer when a majority has confirmed this round or a later one, when it has carried out everything up to that index, and when it still leads in the same term.
 
-**Exercise 5.** Remember `base`, the last place inside the snapshot, and its term. `last()` is `base + len(log)`, and all four functions subtract `base`. The snapshot must be saved together with the log. When a follower gets a snapshot, it may already have entries *behind* it, which it has confirmed. Our first version threw those away, and 9 of 100 runs lost a command. Keep them if the entry at the end of the snapshot fits.
+**Exercise 5.** Remember `base`, the last place inside the snapshot, and its term. `last()` is `base + len(log)`, and all four functions subtract `base`. The snapshot must be saved together with the log. When a follower gets a snapshot, it may already have entries *behind* it, which it has confirmed. Our first version threw those away, and 9 of 100 runs lost a command. Keep them if the entry at the end of the snapshot fits. And the test needs a change as well: `check` compares logs, and logs without a front can't be compared. Let it compare the *states* of servers that have carried out equally many entries.
 
 </details>
 
@@ -664,9 +679,12 @@ class Story:
                 self.servers[name].outbox = []
 
     def elect(self, name: str, voters: list[str]) -> None:
-        while self.servers[name].role != "leader":
+        for _ in range(9):  # not for ever, or a wrong story hangs
+            if self.servers[name].role == "leader":
+                break
             self.servers[name].stand()
             self.deliver(name, voters)
+        assert self.servers[name].role == "leader", f"{name} can't win"
         self.servers[name].outbox = []
 
     def copy(self, leader: str, to: str, entries: int = 9) -> None:
@@ -1374,6 +1392,8 @@ commands done:    1830
 
 Now for the other half of the promise. The class `Raft` does not know that it has been living in an invented world. Give it a real one: a socket for the letters, a file for the disk, and the clock of your machine for the ticks. Nothing in the class changes.
 
+(A **socket** is the place where a program hands letters to the network and takes them out. `bind` gives it an address, `sendto` sends a letter, and `recvfrom` waits for one. `SOCK_DGRAM` stands for the simplest kind, single letters without a connection.)
+
 ```python
 # Goes below the program from "In code".
 import json
@@ -1456,12 +1476,15 @@ class Client:
 
     def add(self, first: int, last: int) -> None:
         for number in range(first, last + 1):
+            waited = 0
             while (answer := self.ask(self.names[0], number)[0]) != "done":
-                if answer == "wait":
+                waited += 1
+                if answer == "wait" and waited < 40:
                     self.leader = self.names[0]
                     time.sleep(0.005)
-                else:  # try the next one
+                else:  # silent, or it has said "wait" for too long
                     self.names.append(self.names.pop(0))
+                    waited = 0
 
 
 def free_ports(names: list[str]) -> dict[str, int]:
@@ -1529,7 +1552,7 @@ Look at how thin this layer is. `serve` waits for a letter or for the next tick,
 - Keep the part with sockets, files and timers so thin that there is hardly anything in it to get wrong.
 - Then test the rules with an invented clock and an invented network, in milliseconds, with a thousand seeds.
 
-If you have ever had a test that contained `sleep(5)` and failed once a week, this is the way out.
+If you have ever had a test that contained `sleep(5)` and failed once a week, this is the way out. The page about testing cuts [a small program](/distributed-systems/operations/testing/#at-work-a-clock-that-doesnt-wait) in this way.
 
 ## Where it shows up
 

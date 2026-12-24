@@ -97,12 +97,17 @@ The most practical trend of the 2020s is to avoid implementing consensus at all.
 If you have access to one small strongly consistent store, any group of machines can agree on something by racing to [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) a value in it. The first to succeed wins, and the others see the result. Leader election becomes:
 
 ```text
-read (leader, version)
-if no leader or its lease has expired:      (on whose clock? exercise 1)
-    compare_and_swap(expected version, new leader = me)
+each of the three copies, every few seconds:
+    in ONE step, and by the clock of the store:
+        if the lease is mine:         make it longer
+        if it has run out:            take it, with the next number
+    it worked:       do the next small piece of work, and show the number
+    it didn't:       do nothing, and look again in a few seconds
 ```
 
-This is what you need for "three copies of a program, and exactly one should do the work". The store might be the database that you have already, with `UPDATE ... WHERE version = 7` as on the page about [locks and leases](/distributed-systems/consensus/locks-and-leases/). It might be etcd, a DynamoDB table with conditional writes, or an object in S3 written with an `If-Match` header. Someone else runs the Paxos underneath. This is not a shortcut around the theory. Maurice Herlihy proved in 1991 that compare-and-swap is **universal**: with it, any number of processes can solve consensus. The page on [object storage](/distributed-systems/frontier/object-storage/) shows how far this idea has gone.
+This is what you need for "three copies of a program, and exactly one should do the work". By the clock of the *store*, because the clocks of the three may differ. Exercise 1 shows what happens otherwise. A copy that loses the lease in the middle of its work must stop, and since it may not notice at once, the work itself has to refuse an old number.
+
+The store might be the database that you have already. The complete program, with a real table, is on the page about [locks and leases](/distributed-systems/consensus/locks-and-leases/#at-work-a-lease-in-the-database-you-already-have): three statements, and you can copy them. It might be etcd, a DynamoDB table with conditional writes, or an object in S3 written with an `If-Match` header. Someone else runs the Paxos underneath. This is not a shortcut around the theory. Maurice Herlihy proved in 1991 that compare-and-swap is **universal**: with it, any number of processes can solve consensus. The page on [object storage](/distributed-systems/frontier/object-storage/) shows how far this idea has gone.
 
 ### Step 6: Prove it, don't trust it
 
@@ -476,6 +481,8 @@ end states after untangling: {1}
 ```
 
 For two commands on the same key, at least *one* must know of the other. It does not matter which one, and both is fine too. This is the promise that EPaxos has to keep, and all its messages serve only that.
+
+Why not simply say "if nobody can go on, take the smallest name"? Here it would work, because all commands are on the table from the beginning. In a real cluster they arrive one by one. One server has already carried out `b` when it hears of `a`, and another one hears of `a` first. So the decision may depend only on the notes themselves, which are the same everywhere, and never on what has arrived so far.
 
 </details>
 
