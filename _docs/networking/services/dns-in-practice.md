@@ -2,7 +2,7 @@
 title: "DNS in practice"
 description: Change an address without anyone noticing, find out who is telling you the wrong thing, and read the bytes of a real DNS answer.
 level: Intermediate
-time: 25 min
+time: 60 min
 prereqs:
   - /networking/services/dns/
 next:
@@ -22,11 +22,13 @@ All of them asked for the same name. **Who still has the old answer, and how cou
 
 On the last page, the resolver kept notes. It is not the only one. Between your record and a user's eyes there may be five places that remember:
 
-1. The **browser**, usually for up to a minute.
-2. The **system**: systemd-resolved on Linux, mDNSResponder on macOS.
-3. The **router** at home or in the office, which often passes questions on and keeps notes.
-4. The **resolver** of the company or provider.
-5. The authoritative servers themselves, when the second one has not yet copied the change from the first.
+| Who remembers | How to make it forget |
+| --- | --- |
+| The **browser**, usually for up to a minute | Restart it, or in Chrome and Edge: `chrome://net-internals/#dns`, "Clear host cache" |
+| The **system**: systemd-resolved on Linux, mDNSResponder on macOS, a service on Windows | `sudo resolvectl flush-caches`; `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`; `ipconfig /flushdns` |
+| The **router** at home or in the office, which often passes questions on and keeps notes | Restart it. dnsmasq forgets on `kill -HUP` |
+| The **resolver** of the company or provider | Only its administrator can: `sudo rndc flushname web.harbor.example` (BIND), `sudo unbound-control flush web.harbor.example` (Unbound). Google and Cloudflare have a public web page for it |
+| The **authoritative servers** themselves, when the second one has not yet copied the change from the first | Raise the serial number of the zone, and reload |
 
 Each one takes over the TTL that it was given, minus the time that has already passed. That is why a chain of notebooks does not add up. No matter how many there are, an answer is never older than the original TTL.
 
@@ -47,7 +49,7 @@ The mistake is always the same: lowering the TTL an hour before. It does not hel
 
 When someone gets a wrong address, ask in this order, from the source to the user:
 
-1. The **authoritative server**: `dig @ns1.harbor.example web.harbor.example`. Is it wrong here? Then your record is wrong.
+1. The **authoritative server**: `dig @ns1.harbor.example web.harbor.example`. Is it wrong here? Then your record is wrong. You will repair one further down.
 2. **Their resolver**: `dig @192.168.10.1 web.harbor.example`. Is it wrong only here? Then it is an old note. Its TTL tells you how long it will last.
 3. **Their system**: `getent hosts web.harbor.example` on Linux, `dscacheutil -q host -a name web.harbor.example` on macOS. Is it wrong only here? The hosts file or the system's notes.
 4. The **program**. Restart it.
@@ -81,7 +83,7 @@ A name is written without dots, with the length before each part: `3www6harbor7e
 
 - **"I lowered the TTL, so I can change now."** Only after the *old* TTL has passed.
 - **"A short TTL is always better."** Every short-lived note costs questions and time. An hour is good for names that hardly change.
-- **"I have cleared my cache, and it is still wrong."** You have cleared one of five.
+- **"I have cleared my cache, and it is still wrong."** You have cleared one of five. The table in Step 1 shows how to clear the others.
 - **"A CNAME can be used everywhere."** Not at the top of the zone. `harbor.example` itself needs SOA and NS records, and a CNAME allows nothing beside it.
 - **"The name server order in the settings is a preference by quality."** The second is asked only if the first is silent. If the two know different names, you get different answers by chance.
 
@@ -98,64 +100,245 @@ Then watch what happens when the answer comes from memory, and imagine that the 
 
 ## See it for real
 
-Look at the resolver counting down. The same question twice, four seconds apart:
+### A wrong record: find it, repair it, prove it
+
+In [the lab](/networking/foundations/the-lab/), somebody makes a mistake in the zone:
 
 ```text
-laptop$ dig +noall +answer api.harbor.example
-api.harbor.example.	60	IN	A	192.0.2.80
-laptop$ dig +noall +answer api.harbor.example
-api.harbor.example.	56	IN	A	192.0.2.80
-```
-
-And the rule for "no". The last number in the zone's SOA record is the time for which a *no such name* may be remembered:
-
-```text
-laptop$ dig +noall +answer SOA harbor.example
-harbor.example.		59	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
-```
-
-Now somebody makes a mistake in the zone (`break wrong-record`). The name leads to an address where nobody lives:
-
-```text
-laptop$ dig +short web.harbor.example
-192.0.2.88
-```
-
-```text
+$ sudo ./netlab.sh break wrong-record > /dev/null
 laptop$ curl -4 -sS https://web.harbor.example/
-curl: (7) Failed to connect to web.harbor.example port 443 after 3175 ms: Couldn't connect to server
+curl: (7) Failed to connect to web.harbor.example port 443 after 3219 ms: Couldn't connect to server
+laptop$ curl -sS https://web.harbor.example/
+<h1>Harbor</h1>
 ```
 
-DNS answers quickly and without any error. The answer is just wrong. `dig` alone does not reveal it. You have to know what the right address is, or ask the authoritative server and compare.
-
-This fault has a trick to it, too. Without `-4`, the page opens. The name also has an IPv6 address, that one is right, and programs try IPv6 first. So somebody with IPv6 says "works fine for me", and somebody without it sees nothing. When people report different things about the same name, compare `A` and `AAAA`.
-
-And this is what the other DNS fault of the lab looks like (`break dns-drop`), in which the office router can no longer pass questions on to the resolver on the internet:
+Two people report different things, and both are right. With `-4`, curl takes only IPv4. Without it, it tries IPv6 first:
 
 ```text
-laptop$ dig web.harbor.example
-;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 64502
-;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
-
-;; OPT PSEUDOSECTION:
+laptop$ dig +short A web.harbor.example; dig +short AAAA web.harbor.example
+192.0.2.88
+2001:db8:80::80
 ```
 
+The name has two addresses, and only one of them is wrong. **When people report different things about the same name, compare `A` and `AAAA`.** DNS has answered quickly and without any error, by the way. `dig` cannot know that nobody lives at 192.0.2.88. You have to know what is right: harbor's web server is 192.0.2.80.
+
+**Find it.** Go from the source to the user, as in Step 3:
+
 ```text
+laptop$ dig @192.0.2.103 +noall +answer web.harbor.example
+web.harbor.example.	300	IN	A	192.0.2.88
+laptop$ dig @192.168.10.1 +noall +answer web.harbor.example
+web.harbor.example.	293	IN	A	192.0.2.88
+```
+
+The very first one, the authoritative server, is wrong. So this is not an old note. The record itself is wrong, and it is written in the **zone file**. This is all that there is to the zone of a small company:
+
+```text
+dns$ cat /run/netlab/named/harbor.zone
+$TTL 300
+@       IN SOA ns1 hostmaster 2026120101 3600 900 604800 60
+@       IN NS  ns1
+@       IN A   192.0.2.80
+@       IN MX  10 mail
+@       IN TXT "v=spf1 mx -all"
+@       IN CAA 0 issue "ca.example"
+ns1     IN A   192.0.2.103
+web     IN A   192.0.2.88
+web     IN AAAA 2001:db8:80::80
+www     IN CNAME web
+mail    IN A   192.0.2.80
+api     60 IN A 192.0.2.80
+_ssh._tcp IN SRV 10 5 22 web
+```
+
+Each line has the name, the kind and the value. `@` stands for the zone itself, harbor.example, and a name without a dot at its end gets it added. `$TTL` is valid for all lines that do not have a number of their own, as `api` has. The third value of the SOA record, 2026120101, is the **serial number**. By custom it is the date and a counter for that day.
+
+**Repair it.** Correct the address, and raise the serial number. (Other name servers of this zone compare it, and copy the zone only if it has grown. If you forget it, the first server is right and the second one stays wrong for ever.) Open the file in an editor, or let `sed` do it:
+
+```text
+dns$ sed -i 's/^web     IN A .*/web     IN A   192.0.2.80/; s/2026120101/2026120102/' /run/netlab/named/harbor.zone
+dns$ grep "SOA\|^web" /run/netlab/named/harbor.zone
+@       IN SOA ns1 hostmaster 2026120102 3600 900 604800 60
+web     IN A   192.0.2.80
+web     IN AAAA 2001:db8:80::80
+$ sudo ./netlab.sh reload named
+```
+
+At a provider with a web page for DNS, the same change is one field and "Save", and the serial number takes care of itself.
+
+**Prove it**, at all stations:
+
+```text
+laptop$ dig @192.0.2.103 +noall +answer web.harbor.example
+web.harbor.example.	300	IN	A	192.0.2.80
+laptop$ dig @192.0.2.53 +noall +answer web.harbor.example
+web.harbor.example.	287	IN	A	192.0.2.88
+laptop$ dig @192.168.10.1 +noall +answer web.harbor.example
+web.harbor.example.	287	IN	A	192.0.2.88
+laptop$ curl -4 -sS https://web.harbor.example/
+curl: (7) Failed to connect to web.harbor.example port 443 after 3160 ms: Couldn't connect to server
+```
+
+The source is right, and the user still sees the error. This is the moment when many people doubt their repair and change something else. Do not. Two notes hold the old address, for 287 more seconds. You can wait, or clear what you can reach. The router's note first:
+
+```text
+$ sudo ./netlab.sh reload dnsmasq > /dev/null
+laptop$ dig +noall +answer web.harbor.example
+web.harbor.example.	281	IN	A	192.0.2.88
+```
+
+Still wrong, because the router has asked the resolver, and the resolver has a note of its own. So clear from the source to the user, and not the other way round:
+
+```text
+$ sudo ./netlab.sh restart named
+$ sudo ./netlab.sh reload dnsmasq > /dev/null
+laptop$ dig +noall +answer web.harbor.example
+web.harbor.example.	300	IN	A	192.0.2.80
+laptop$ curl -4 -sS https://web.harbor.example/
+<h1>Harbor</h1>
+```
+
+One more trap. Make a typing mistake in the zone and reload it:
+
+```text
+dns$ sed -i 's/^web     IN A .*/web     IN A   192.0.2.800/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+dns_rdata_fromtext: harbor.zone:9: near '192.0.2.800': bad dotted quad
+zone harbor.example/IN: loading from master file harbor.zone failed: bad dotted quad
+zone harbor.example/IN: not loaded due to errors.
+netlab: named keeps its old settings
+```
+
+The lab tests the file first and refuses. A name server that is told to reload without a test keeps the old zone and says so only in its log. So always run `named-checkzone harbor.example harbor.zone` before the reload.
+
+End with `sudo ./netlab.sh fix`.
+
+### Move a name, without preparation and with it
+
+Now move `api` to a new server. Web gets a second address, which plays that server. The TTL of `api` is 60 seconds:
+
+```text
+web$ ip address add 192.0.2.81/24 dev eth0
+dns$ sed -i 's/^api .*/api     60 IN A 192.0.2.81/; s/2026120101/2026120102/' /run/netlab/named/harbor.zone
+10:56:08  api.harbor.example.	60	IN	A	192.0.2.80
+10:56:18  api.harbor.example.	49	IN	A	192.0.2.80
+10:56:29  api.harbor.example.	39	IN	A	192.0.2.80
+10:56:39  api.harbor.example.	28	IN	A	192.0.2.80
+10:56:50  api.harbor.example.	18	IN	A	192.0.2.80
+10:57:00  api.harbor.example.	7	IN	A	192.0.2.80
+10:57:11  api.harbor.example.	60	IN	A	192.0.2.81
+10:57:21  api.harbor.example.	49	IN	A	192.0.2.81
+$ sudo ./netlab.sh reload named
+```
+
+In a second window, the laptop has asked every ten seconds since a moment before:
+
+```text
+laptop$ while true; do echo "$(date +%T)  $(dig +noall +answer api.harbor.example)"; sleep 10; done
+10:56:08  api.harbor.example.	60	IN	A	192.0.2.80
+10:56:18  api.harbor.example.	49	IN	A	192.0.2.80
+10:56:29  api.harbor.example.	39	IN	A	192.0.2.80
+10:56:39  api.harbor.example.	28	IN	A	192.0.2.80
+10:56:50  api.harbor.example.	18	IN	A	192.0.2.80
+10:57:00  api.harbor.example.	7	IN	A	192.0.2.80
+10:57:11  api.harbor.example.	60	IN	A	192.0.2.81
+10:57:21  api.harbor.example.	49	IN	A	192.0.2.81
+```
+
+The record was changed at 10:56:20. Until 10:57:00, the laptop is sent to the old server, and nothing that you do at the authoritative server can change that. With a TTL of a day, it would be a day.
+
+Now the way back, but prepared. First lower the TTL to 5 seconds, and **wait until the old one is over**, 60 seconds:
+
+```text
+dns$ sed -i 's/^api .*/api     5 IN A 192.0.2.81/; s/2026120102/2026120103/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+laptop$ dig +noall +answer api.harbor.example
+api.harbor.example.	5	IN	A	192.0.2.81
+```
+
+Then change the address, and ask every two seconds:
+
+```text
+dns$ sed -i 's/^api .*/api     5 IN A 192.0.2.80/; s/2026120103/2026120104/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+laptop$ while true; do echo "$(date +%T)  $(dig +noall +answer api.harbor.example)"; sleep 2; done
+10:58:39  api.harbor.example.	5	IN	A	192.0.2.81
+10:58:42  api.harbor.example.	3	IN	A	192.0.2.81
+10:58:44  api.harbor.example.	5	IN	A	192.0.2.80
+10:58:47  api.harbor.example.	3	IN	A	192.0.2.80
+10:58:49  api.harbor.example.	1	IN	A	192.0.2.80
+...
+```
+
+This time the change was at 10:58:41, and at 10:58:44 the laptop has the new address. Three seconds instead of fifty. At the end, raise the TTL again. (In the lab, `sudo ./netlab.sh fix` does it.)
+
+### The way to the resolver is blocked: find it, repair it, prove it
+
+```text
+$ sudo ./netlab.sh break dns-drop > /dev/null
 laptop$ curl -sS https://web.harbor.example/
 curl: (6) Could not resolve host: web.harbor.example
+laptop$ dig web.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 19442
+; EDE: 23 (Network Error)
+;; Query time: 5 msec
+;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)
 ```
 
-`REFUSED` comes from the office router, which gave up on the way. A name of the office itself, `files.harbor.internal`, still works at the same time, because the router knows that one. The two faults are easy to tell apart. A wrong record gives you an address, and `curl` complains about the *connection*. A broken way to the resolver gives you no address, and `curl` complains about the *name*.
+Compare the two faults. A wrong record gives you an address, and `curl` complains about the *connection*. A broken way to the resolver gives you no address, and `curl` complains about the *name*.
 
-Two more questions that you will ask often. The way back from an address to a name, and a try to copy the whole zone:
+`REFUSED` means that the server you have asked will not or cannot help you. Always look at `SERVER` first, to see who that was: 192.168.10.1, the office router. Now `EDE: 23 (Network Error)` makes sense. This is an *extended DNS error*, in which newer servers say more. The router has tried to pass the question on, and its own network did not let it. (Other forwarders say `SERVFAIL` in this case, or nothing at all.)
+
+**Find it.** Does the router itself work, and does the resolver?
+
+```text
+laptop$ dig +short files.harbor.internal
+192.168.20.5
+laptop$ ping -c 1 192.0.2.53 | tail -n 2
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+laptop$ dig @192.0.2.53 +short web.harbor.example
+;; communications error to 192.0.2.53#53: timed out
+;; communications error to 192.0.2.53#53: timed out
+;; communications error to 192.0.2.53#53: timed out
+;; no servers could be reached
+laptop$ dig @192.0.2.53 +tcp +short web.harbor.example
+192.0.2.80
+```
+
+Read these four together. The router answers for the name that it knows itself. The resolver's machine can be reached. A question over UDP gets no answer, and **the same question over TCP does**. So the resolver is healthy, and somebody on the way throws away exactly UDP to port 53. That is what a firewall does. The first one on the way is the office router:
+
+```text
+gw$ nft -a list ruleset | grep -n "dport 53\|^table\|chain"
+1:table inet filter { # handle 1
+2:	chain forward { # handle 1
+4:		udp dport 53 drop # handle 8
+12:table ip nat { # handle 2
+13:	chain postrouting { # handle 1
+18:table inet block { # handle 3
+19:	chain out { # handle 1
+21:		udp dport 53 oifname "eth2" drop # handle 2
+```
+
+Two rules: one for what passes through the router, and one (`out`) for what the router sends itself. **Repair:** delete both. A rule is named by its handle, which `-a` shows. It may be another number for you:
+
+```text
+gw$ nft delete table inet block
+gw$ nft delete rule inet filter forward handle 8
+laptop$ dig @192.0.2.53 +short web.harbor.example
+192.0.2.80
+laptop$ curl -sS https://web.harbor.example/
+<h1>Harbor</h1>
+```
+
+**Proven.** But ask who has written this rule, and why. Many companies forbid DNS to the outside on purpose, so that everybody uses the company's resolver. Then the right repair is to let the *router's* questions through, and to leave the other rule where it is.
+
+### Two more questions that you will ask often
+
+The way back from an address to a name, and a try to copy the whole zone:
 
 ```text
 laptop$ dig +noall +answer -x 192.0.2.80
 80.2.0.192.in-addr.arpa. 3600	IN	PTR	web.harbor.example.
-```
-
-```text
 laptop$ dig @192.0.2.103 AXFR harbor.example
 ; Transfer failed.
 ```
@@ -169,6 +352,12 @@ You will build a DNS client without any library: write the question byte by byte
 ### Build 1: The question
 
 ```python
+import struct
+
+TYPES = {1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 15: "MX", 16: "TXT", 28: "AAAA"}
+RCODES = {0: "NOERROR", 2: "SERVFAIL", 3: "NXDOMAIN", 5: "REFUSED"}
+
+
 def write_name(name: str) -> bytes:
     """'web.harbor.example' becomes 3web6harbor7example0."""
     return b"".join(bytes([len(p)]) + p.encode() for p in name.split(".")) + b"\0"
@@ -244,30 +433,29 @@ def still_wrong(ttl: int, lowered_at: int | None, new_ttl: int, change_at: int, 
     return wrong
 ```
 
-### Build 5: A real answer
+### Build 5: Use it
 
 ```python
 ANSWER = bytes.fromhex(
     "1234818000010002000000000377777706686172626f72076578616d706c6500000100"
     "01c00c000500010000012c000603776562c010c030000100010000012c0004c0000250")
 
+q = question(0x1234, "www.harbor.example", "A")
+print("question:", q.hex(" "))
+print("answer:")
+for key, value in read(ANSWER).items():
+    print(f"  {key}: {value}")
 
-    q = question(0x1234, "www.harbor.example", "A")
-    print("question:", q.hex(" "))
-    print("answer:")
-    for key, value in read(ANSWER).items():
-        print(f"  {key}: {value}")
-
-    day = 86400
-    print("\nan address changes at t=0. People out of 1,000 who still go to the old one:")
-    print(f"{'':34}{'5 min':>8}{'1 hour':>8}{'12 hours':>10}")
-    for label, lowered in (("TTL is a day, nothing prepared", None), ("lowered to 300 s an hour before", -3600), ("lowered to 300 s two days before", -2 * day)):
-        start = 3 * day                                              # shift, so that all times are positive
-        counts = [still_wrong(day, None if lowered is None else start + lowered, 300, start, start + t) for t in (300, 3600, 43200)]
-        print(f"{label:34}{counts[0]:8}{counts[1]:8}{counts[2]:10}")
+day = 86400
+print("\nan address changes at t=0. People out of 1,000 who still go to the old one:")
+print(f"{'':34}{'5 min':>8}{'1 hour':>8}{'12 hours':>10}")
+for label, lowered in (("TTL is a day, nothing prepared", None), ("lowered to 300 s an hour before", -3600), ("lowered to 300 s two days before", -2 * day)):
+    start = 3 * day                                              # shift, so that all times are positive
+    counts = [still_wrong(day, None if lowered is None else start + lowered, 300, start, start + t) for t in (300, 3600, 43200)]
+    print(f"{label:34}{counts[0]:8}{counts[1]:8}{counts[2]:10}")
 ```
 
-`ANSWER` is what the lab's resolver really sent, copied from the network.
+`ANSWER` is what the lab's resolver really sent, copied from the network. Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -290,13 +478,96 @@ lowered to 300 s two days before         0       0         0
 - The flag "own zone" is False. The answer comes from a resolver, not from the owner.
 - Without preparation, half of the people still go to the wrong place after twelve hours.
 - Lowering the TTL an hour before hardly helps. Two days before, it works.
-- **Break it on purpose:** change the first byte of the pointer `c00c` in `ANSWER` to `c0ff`. The program tries to read a name beyond the end of the packet and fails. Bugs of this kind have crashed many real DNS programs, and pointers that point to themselves have hung others.
+- **Break it on purpose:** change the pointer `c00c` in `ANSWER` to `c0ff`. The program tries to read a name beyond the end of the packet and fails. Bugs of this kind have crashed many real DNS programs, and pointers that point to themselves have hung others.
 
 ### Take it further
 
-1. Follow a CNAME when the answer does not already contain the address.
-2. Ask with a random number and accept only an answer with the same one. How many false answers would an attacker have to send to guess it? Why do resolvers also use a random port?
-3. Write a tool that asks the authoritative server and three public resolvers for the same name every 30 seconds, and shows who has seen your change.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Follow a CNAME when the answer does not already contain the address. (`www` leads to `web` and 192.0.2.80. Two names that point at each other must not hang your program: stop after eight steps, as real resolvers do.)
+2. Ask with a random number and accept only an answer with the same one. How many false answers would an attacker have to send to guess it? Why do resolvers also use a random port? (There are 65,536 numbers. That is so few that in 2008 it took seconds. With one of 28,232 random ports as well, there are 1,850,212,352 combinations, and the real answer is much faster.)
+3. Write a tool that asks the authoritative server and other resolvers for the same name every 30 seconds, and shows who has seen your change. (In the lab, move `api` as above while it runs on the laptop. The authoritative server changes at once. The other two are marked "old, for 29 s more", and follow when their notes end.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code". Start it in the lab, on the laptop:
+#   python3 watch.py api.harbor.example 192.0.2.103 192.0.2.53 192.168.10.1
+import secrets
+import socket
+import sys
+import time
+
+
+def ask(server: str, name: str, kind: str = "A") -> dict:
+    """2. One question with a random number, from a random port. An answer
+    with another number, or from another machine, is ignored."""
+    number = secrets.randbelow(65536)
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect((server, 53))         # a new port, and only this sender
+        s.settimeout(2)
+        s.send(question(number, name, kind))
+        while True:
+            answer = read(s.recv(4096))
+            if answer["number"] == number:
+                return answer
+            print("  somebody has sent an answer with a wrong number")
+
+
+def address(server: str, name: str, ask=ask) -> str:
+    """1. Follow "this is only another name" until there is an address."""
+    for _ in range(8):                  # more steps than this is a circle
+        answers = ask(server, name)["answers"]
+        table = {n: (kind, value) for n, _, kind, value in answers}
+        while name in table:
+            kind, value = table[name]
+            if kind == "A":
+                return value
+            name = value                # a CNAME: go on with the other name
+        if not answers:
+            return "no address"
+    return "a circle of names"
+
+
+def watch(name: str, servers: list[str], rounds: int, pause: float) -> None:
+    """3. Ask the owner (first in the list) and all the others."""
+    for _ in range(rounds):
+        right = None
+        print(time.strftime("%H:%M:%S"))
+        for server in servers:
+            try:
+                got = ask(server, name)["answers"]
+                ttl, value = got[-1][1], got[-1][3]
+            except (TimeoutError, IndexError):
+                ttl, value = 0, "nothing"
+            right = right or value
+            note = "" if value == right else f"  old, for {ttl} s more"
+            print(f"  {server:15} {value:15}{note}")
+        time.sleep(pause)
+
+
+# Without a network: a server that gives only one record at a time.
+RECORDS = {"www.harbor.example": ("CNAME", "web.harbor.example"),
+           "web.harbor.example": ("A", "192.0.2.80"),
+           "a.example": ("CNAME", "b.example"),
+           "b.example": ("CNAME", "a.example")}
+
+
+def pretend(server: str, name: str) -> dict:
+    found = [(name, 300, *RECORDS[name])] if name in RECORDS else []
+    return {"answers": found}
+
+
+for n in ("www.harbor.example", "nosuch.example", "a.example"):
+    print(f"1. {n}: {address('', n, pretend)}")
+ports = 60999 - 32768 + 1
+print(f"2. numbers: {65536:,}. With a random port as well: {65536 * ports:,}")
+if len(sys.argv) > 2:
+    watch(sys.argv[1], sys.argv[2:], rounds=4, pause=30)
+```
+
+</details>
 
 ## In code
 
@@ -425,15 +696,16 @@ print(read(s.recv(1232)))
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Some see the old site, others the new one | Notes with the old TTL | `dig` at their resolver, second column |
-| Works in the office, not from home | Split horizon, or a private address in the public zone | Compare `dig @inside` and `dig @1.1.1.1` |
-| Works with `dig`, not in the browser | DNS over HTTPS, or the browser's notes | The browser's settings for "secure DNS" |
-| `SERVFAIL` from big resolvers, fine from small ones | Broken DNSSEC | `dig +cd` works? Then it is the signature |
-| Only names with long answers fail | TCP port 53 is blocked | `dig +tcp NAME` |
+| Some see the old site, others the new one | Notes with the old TTL | `dig` at their resolver, second column: so many seconds more. Keep the old server running until then |
+| A new record does not appear at all | The zone has a mistake, or the serial number was not raised | `named-checkzone`, the server's log, and `dig SOA` at *each* of your name servers: the same number? |
+| Works in the office, not from home | Split horizon, or a private address in the public zone | Compare `dig @inside` and `dig @1.1.1.1`. Put the record into the version of the zone where it is missing |
+| Works with `dig`, not in the browser | DNS over HTTPS, or the browser's notes | The browser's settings for "secure DNS". Switch it off for the company's machines, or offer the company's own resolver there |
+| `SERVFAIL` from big resolvers, fine from small ones | Broken DNSSEC | `dig +cd` works? Then it is the signature. Sign the zone again, or have the registrar remove the DS record until it is right |
+| Only names with long answers fail | TCP port 53 is blocked | `dig +tcp NAME`. Allow TCP as well as UDP to port 53 |
 | A program goes on using the old address for days | It looked it up once, at the start | Restart it; look for a cache setting |
-| The name with a dot at the end works, and without it does not | The search list of `/etc/resolv.conf` | Read that file |
+| The name with a dot at the end works, and without it does not | The search list of `/etc/resolv.conf` | Read that file, and correct the line `search` |
 
 ## Check yourself
 
@@ -443,7 +715,7 @@ print(read(s.recv(1232)))
 </details>
 
 <details class="check">
-<summary>`dig @ns1.harbor.example web` gives .99, the new address. `dig web` gives .80 with a TTL of 140. What do you do?</summary>
+<summary>`dig @ns1.harbor.example web.harbor.example` gives .99, the new address. `dig web.harbor.example` gives .80 with a TTL of 140. What do you do?</summary>
 <p>Wait for 140 seconds. The record is right, and the resolver's note runs out by then. If you may, you can clear the resolver's notes. There is nothing to repair.</p>
 </details>
 
