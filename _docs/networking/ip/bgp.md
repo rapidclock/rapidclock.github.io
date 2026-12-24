@@ -76,7 +76,7 @@ BGP has no way to check whether an announcement is true. If south says "192.0.2.
 
 And now the rule of routing works against you: the longest prefix wins. The false /25 is more specific than harbor's true /24. So it wins everywhere, no matter how long the path is. This is a **hijack**. In 2008, Pakistan wanted to block YouTube inside the country, announced a more specific block by mistake to the world, and YouTube was gone for two hours.
 
-The cure is a signed list: *this block may be announced by this AS, and not be cut smaller than this*. It is called **RPKI**. A network that checks it throws false origins away. Over half of all announced blocks are signed today, and most large networks check. It proves only who the origin is, and not that the path is true.
+The cure is a signed list: *this block may be announced by this AS, and not be cut smaller than this*. It is called **RPKI**. A network that checks it throws false origins away. Most blocks carry such a signature today, and most large networks check. ([The exact share is on the last page of the track](/networking/design/where-networking-stands/).) It proves only who the origin is, and not that the path is true.
 
 ## What people get wrong
 
@@ -96,18 +96,53 @@ The cure is a signed list: *this block may be announced by this AS, and not be c
 
 ## See it for real
 
-The same four networks in the lab, with FRR. office's neighbours:
+### Four organisations
+
+The lab has an extra network for this page, beside the office. It needs FRR (`sudo apt install frr`), the same routing program as on the [OSPF](/networking/ip/ospf/) page. Start it on top of [the lab](/networking/foundations/the-lab/):
+
+```text
+$ sudo ./netlab.sh extra bgp
+Four organisations: office (AS 65001, 203.0.113.0/24) and harbor (AS 65030, 192.0.2.0/24)
+each buy from north (AS 65010) and south (AS 65020). clerk (203.0.113.10) is a PC in
+the office, and shop (192.0.2.80) is harbor's server.
+Try: run office vtysh -c 'show ip bgp summary'
+```
+
+```text
+   office (AS 65001): 203.0.113.0/24, clerk is 203.0.113.10
+      /             \
+    buys           buys
+    /                 \
+ north (65010) == peer == south (65020)
+    \                 /
+    buys           buys
+      \             /
+   harbor (AS 65030): 192.0.2.0/24, shop is 192.0.2.80
+```
+
+office and harbor each buy transit from both providers. north and south exchange traffic for free. Give them ten seconds, then ask office about its neighbours:
 
 ```text
 office$ vtysh -c "show ip bgp summary"
-Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt De
-10.0.1.1        4      65010        12        12        0    0    0 00:00:21            1        2 N/
-10.0.2.1        4      65020        11        11        0    0    0 00:00:19            1        2 N/
+
+IPv4 Unicast Summary (VRF default):
+BGP router identifier 10.0.1.2, local AS number 65001 vrf-id 0
+BGP table version 2
+RIB entries 3, using 576 bytes of memory
+Peers 2, using 1448 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010        22        21        0    0    0 00:00:14            1        1 N/A
+10.0.2.1        4      65020        23        20        0    0    0 00:00:14            1        1 N/A
+
+Total number of neighbors 2
 ```
 
-A *number* in the column `State/PfxRcd` is good. It says how many blocks this neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that it is trying to connect and not succeeding.
+A *number* under `State/PfxRcd` is good: it says how many blocks that neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that it is trying to connect and failing.
 
-What office knows:
+### Two ways to harbor, and the choice
+
+office hears about harbor's block from both providers. (The status legend above the rows is left out here.)
 
 ```text
 office$ vtysh -c "show ip bgp"
@@ -115,60 +150,223 @@ office$ vtysh -c "show ip bgp"
 *  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
 *>                  10.0.1.1                               0 65010 65030 i
 *> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
 ```
 
-`*` means usable and `>` means chosen. Both paths have two numbers, so a tie-breaker had to decide:
+`*` means usable, `>` means chosen. Both paths are two numbers long, so a tie-breaker had to decide. `show` for the one block tells you which:
 
 ```text
 office$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 2
+Paths: (2 available, best #2, table default)
+  Not advertised to any peer
   65020 65030
     10.0.2.1 from 10.0.2.1 (10.0.2.1)
       Origin IGP, valid, external
-      Last update: Tue Dec 22 22:43:43 2026
+      Last update: Thu Dec 24 07:21:19 2026
   65010 65030
     10.0.1.1 from 10.0.1.1 (10.0.1.1)
       Origin IGP, valid, external, best (Router ID)
-      Last update: Tue Dec 22 22:43:43 2026
+      Last update: Thu Dec 24 07:21:18 2026
 ```
 
-`best (Router ID)`: north has the lower number, and there is no deeper reason.
+`best (Router ID)`: the two paths were equal on every count that matters, down to the router number, where north (10.0.1.1) is lower than south (10.0.2.1). No deeper reason. The kernel gets the chosen path, and a packet to shop follows it:
 
-The cable between north and harbor breaks. The way over north is still there, with one more number in it:
+```text
+office$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
+    cache
+```
+
+```text
+clerk$ traceroute -n -q 1 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
+ 1  203.0.113.1  11.323 ms
+ 2  10.0.1.1  0.700 ms
+ 3  10.0.3.2  0.398 ms
+ 4  192.0.2.80  1.485 ms
+```
+
+Announcements travel from harbor outwards; the packet travels back along the path, from left to right.
+
+### The owner's wish comes first
+
+Look at north's table, not office's:
+
+```text
+north$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+*  192.0.2.0/24     10.0.5.2                               0 65020 65030 i
+*>                  10.0.3.2                 0    200      0 65030 i
+*  203.0.113.0/24   10.0.5.2                               0 65020 65001 i
+*>                  10.0.1.2                 0    200      0 65001 i
+
+Displayed  2 routes and 4 total paths
+```
+
+north hears harbor's block two ways: straight from harbor (its customer), and through its peer south. The two paths are even the same length here. `LocPrf 200` on the chosen line is why it wins: north gives everything it hears from a customer a higher local preference, because a customer is the way that earns money. Local preference is the *first* question in the list, before the length of the path.
+
+### A cable breaks
+
+Pull the cable between north and harbor:
+
+```text
+north$ ip link set to-harbor down
+```
+
+Within a few seconds, office has a new best path. north can still reach harbor, now through south, so the path through north has grown from two numbers to three, and the direct way through south wins:
+
+```text
+office$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 3
+Paths: (2 available, best #1, table default)
+  Not advertised to any peer
+  65020 65030
+    10.0.2.1 from 10.0.2.1 (10.0.2.1)
+      Origin IGP, valid, external, best (AS Path)
+      Last update: Thu Dec 24 07:21:19 2026
+  65010 65020 65030
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 07:21:35 2026
+```
+
+No common map, no recalculation from scratch. The news travelled from neighbour to neighbour, and each chose again. clerk's traffic has moved to south:
+
+```text
+clerk$ traceroute -n -q 1 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
+ 1  203.0.113.1  0.518 ms
+ 2  10.0.2.1  0.284 ms
+ 3  10.0.4.2  0.207 ms
+ 4  192.0.2.80  0.144 ms
+```
+
+Put the cable back before you go on:
+
+```text
+north$ ip link set to-harbor up
+```
+
+### A hijack
+
+south announces half of harbor's block, a /25, as if it were its own:
+
+```text
+south$ vtysh -c "conf t" -c "router bgp 65020" -c "network 192.0.2.0/25"
+```
+
+A few seconds later, office has a new line, and the rule of routing works against it. The false /25 is more specific than the true /24, so it wins no matter how long its path is:
 
 ```text
 office$ vtysh -c "show ip bgp"
    Network          Next Hop            Metric LocPrf Weight Path
-*> 192.0.2.0/24     10.0.2.1                               0 65020 65030 i
-*                   10.0.1.1                               0 65010 65020 65030 i
-```
-
-And the hijack. south announces half of the block:
-
-```text
-office$ vtysh -c "show ip bgp"
-   Network          Next Hop            Metric LocPrf Weight Path
-*> 192.0.2.0/24     10.0.2.1                               0 65020 65030 i
-*                   10.0.1.1                               0 65010 65030 i
+*  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
+*>                  10.0.1.1                               0 65010 65030 i
 *  192.0.2.0/25     10.0.1.1                               0 65010 65020 i
 *>                  10.0.2.1                 0             0 65020 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  3 routes and 5 total paths
+```
+
+Now watch where packets go. An address in the lower half of the block, which the /25 covers, is stolen. One in the upper half is not:
+
+```text
+office$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.2.1 dev to-south src 10.0.2.2 uid 0
+    cache
+```
+
+```text
+office$ ip route get 192.0.2.200
+192.0.2.200 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
+    cache
+```
+
+harbor sees nothing wrong on its own side. It only wonders why half of its visitors have vanished.
+
+### A defence
+
+RPKI, the signed list from Step 6, is the real cure, and it needs a service that the lab does not run. But a network can also refuse the kind of block a hijack uses. In the public internet, nobody should announce anything smaller than a /24, so office tells both providers to drop anything that is:
+
+```text
+office$ vtysh -c "conf t" -c "ip prefix-list CLEAN seq 5 permit 0.0.0.0/0 le 24" -c "router bgp 65001" -c "neighbor 10.0.1.1 prefix-list CLEAN in" -c "neighbor 10.0.2.1 prefix-list CLEAN in"
+office$ vtysh -c "clear ip bgp * in"
+```
+
+`le 24` means "up to a /24, no smaller". `clear ip bgp * in` asks the neighbours to send their blocks again, so that the new filter sees them. The /25 is gone:
+
+```text
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+*  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
+*>                  10.0.1.1                               0 65010 65030 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
+```
+
+And both halves of harbor's block follow the true path again:
+
+```text
+office$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
+    cache
+office$ ip route get 192.0.2.200
+192.0.2.200 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
+```
+
+This does not check *who* owns a block, only its size. The signed list is what checks the owner. The two are used together.
+
+### Steer which way your traffic leaves
+
+office's traffic to harbor leaves through north, because of the router-number tie-break. Suppose south's line is cheaper and you would rather use it. You cannot order harbor to send to you through south, but you can change your own choice, with local preference:
+
+```text
+office$ vtysh -c "conf t" -c "route-map PREFER-SOUTH permit 10" -c "set local-preference 200" -c "router bgp 65001" -c "neighbor 10.0.2.1 route-map PREFER-SOUTH in"
+```
+
+`clear ip bgp *` restarts the sessions so that the rule is applied. Now south's path wins, not on length but on preference:
+
+```text
+office$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 9
+Paths: (2 available, best #1, table default)
+  Not advertised to any peer
+  65020 65030
+    10.0.2.1 from 10.0.2.1 (10.0.2.1)
+      Origin IGP, localpref 200, valid, external, best (Local Pref)
+      Last update: Thu Dec 24 07:22:16 2026
+  65010 65030
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 07:22:15 2026
 ```
 
 ```text
 office$ ip route get 192.0.2.80
 192.0.2.80 via 10.0.2.1 dev to-south src 10.0.2.2 uid 0
+    cache
 ```
 
-The true route is still in the table, marked as best. It is simply never asked, since the /25 fits better. harbor sees nothing wrong on its side. It only wonders why it has become so quiet.
+This is the one direction you control: the way *out*. For the way in, you can only make one of your paths look worse to the world, by prepending (the first task below), and hope.
 
-You can look at the real thing. Large networks offer *looking glass* pages that show how they see your block, and RIPE has a public service, RIPEstat, that shows the history of any address block in the world.
+You can look at the real thing. Large networks run *looking glass* pages that show how they see your block, and RIPE's RIPEstat shows the history of any address block in the world. `sudo ./netlab.sh fix` removes the extra network.
 
 ## Build it by hand
 
 You will build four networks with contracts, let announcements spread, and then break a cable, steal an address block, and stop the theft. It is about 110 lines, the longest program in this section, and it is really the internet in small.
 
+You will build an internet of organisations that announce their blocks, choose among the paths they hear, and pass them on by the rules of who pays whom. About 90 lines.
+
 ### Build 1: One network
 
 ```python
+import ipaddress
+
+
 class AS:
     """One organisation with its own number."""
 
@@ -182,28 +380,30 @@ class AS:
 
 ### Build 2: Choosing, telling, using
 
+Three methods of `AS`. They go below `__init__`, indented in the same way.
+
 ```python
-def best(self, block: str) -> tuple[int, ...] | None:
-    """Who pays whom comes first. Only then comes the length of the path."""
-    if block in self.own:
-        return ()
-    rank = {"customer": 0, "peer": 1, "provider": 2}
-    options = [(rank[self.neighbours[n]], len(path), n, path) for n, path in self.heard.get(block, {}).items()]
-    return min(options)[3] if options else None
+    def best(self, block: str) -> tuple[int, ...] | None:
+        """Who pays whom comes first. Only then comes the length of the path."""
+        if block in self.own:
+            return ()
+        rank = {"customer": 0, "peer": 1, "provider": 2}
+        options = [(rank[self.neighbours[n]], len(path), n, path) for n, path in self.heard.get(block, {}).items()]
+        return min(options)[3] if options else None
 
-def may_tell(self, block: str, to: int) -> bool:
-    """Tell everybody about my customers. Tell only my customers about the rest."""
-    path = self.best(block)
-    mine = path == () or self.neighbours[path[0]] == "customer"
-    return mine or self.neighbours[to] == "customer"
+    def may_tell(self, block: str, to: int) -> bool:
+        """Tell everybody about my customers. Tell only my customers about the rest."""
+        path = self.best(block)
+        mine = path == () or self.neighbours[path[0]] == "customer"
+        return mine or self.neighbours[to] == "customer"
 
-def route(self, address: str) -> tuple[str, tuple[int, ...]] | None:
-    fits = [b for b in set(self.heard) | self.own
-            if self.best(b) is not None and ipaddress.ip_address(address) in ipaddress.ip_network(b)]
-    if not fits:
-        return None
-    block = max(fits, key=lambda b: int(b.split("/")[1]))   # the longest prefix wins, as always
-    return block, self.best(block)
+    def route(self, address: str) -> tuple[str, tuple[int, ...]] | None:
+        fits = [b for b in set(self.heard) | self.own
+                if self.best(b) is not None and ipaddress.ip_address(address) in ipaddress.ip_network(b)]
+        if not fits:
+            return None
+        block = max(fits, key=lambda b: int(b.split("/")[1]))   # the longest prefix wins, as always
+        return block, self.best(block)
 ```
 
 Three questions, kept apart: *which path do I like best?*, *whom do I tell?*, and *which line fits this packet?* The third is the ordinary longest-prefix rule.
@@ -232,28 +432,30 @@ class Internet:
 
 ### Build 4: Until nobody has news
 
+A method of `Internet`, below the others, indented the same way.
+
 ```python
-def settle(self) -> int:
-    """Everybody tells everybody, until nobody has news."""
-    rounds, changed = 0, True
-    while changed:
-        changed, rounds = False, rounds + 1
-        for a in self.all.values():
-            for n in a.neighbours:
-                b = self.all[n]
-                for block in set(a.heard) | a.own | set(b.heard):
-                    path = a.best(block)
-                    offer = (a.number, *path) if path is not None and a.may_tell(block, n) else None
-                    if offer and (n in offer or (b.checks and not self.valid(block, offer[-1]))):
-                        offer = None                        # my own number in the path: a loop
-                    old = b.heard.setdefault(block, {}).get(a.number)
-                    if offer != old:
-                        changed = True
-                        if offer:
-                            b.heard[block][a.number] = offer
-                        else:
-                            del b.heard[block][a.number]
-    return rounds
+    def settle(self) -> int:
+        """Everybody tells everybody, until nobody has news."""
+        rounds, changed = 0, True
+        while changed:
+            changed, rounds = False, rounds + 1
+            for a in self.all.values():
+                for n in a.neighbours:
+                    b = self.all[n]
+                    for block in set(a.heard) | a.own | set(b.heard):
+                        path = a.best(block)
+                        offer = (a.number, *path) if path is not None and a.may_tell(block, n) else None
+                        if offer and (n in offer or (b.checks and not self.valid(block, offer[-1]))):
+                            offer = None                        # my own number in the path: a loop
+                        old = b.heard.setdefault(block, {}).get(a.number)
+                        if offer != old:
+                            changed = True
+                            if offer:
+                                b.heard[block][a.number] = offer
+                            else:
+                                del b.heard[block][a.number]
+        return rounds
 ```
 
 `(a.number, *path)` is the moment at which a network puts its number in front. `n in offer` is the protection against loops.
@@ -304,6 +506,8 @@ net.settle()
 print("does south know a way to harbor through office?", any(65001 in p for p in net.all[65020].heard["192.0.2.0/24"].values()))
 ```
 
+Put the six pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -321,9 +525,124 @@ does south know a way to harbor through office? False
 
 ### Take it further
 
-1. office wants its incoming traffic to come through south. Let it put its own number into the path three times when it talks to north (*prepending*). Does it work?
-2. Let south announce exactly the same /24 instead of a /25. Who falls for it now, and why not everyone?
-3. Build 50 networks with random contracts. How many rounds does `settle` need, and how many announcements pass?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. office wants its incoming traffic to come through south. Let it put its own number into the path three times when it talks to north (*prepending*). Does it work? (It does, where it can. With one copy of office's number, harbor reaches office through north. With three, that path is longer than the one through south, so harbor switches to south. But north itself still reaches its customer office directly, because a customer's local preference beats any path length. Prepending bends the incoming traffic; it cannot command it.)
+2. Let south announce exactly the same /24 instead of a /25. Who falls for it now, and why not everyone? (office does: south's path is one number long, shorter than the two numbers through north, so the false block wins. north does not: it hears the real block straight from its customer harbor, and a customer's announcement has a higher local preference than the one from its peer south. A /25 wins against everybody because it is more specific; an equal /24 wins only where the path or the preference lets it.)
+3. Build 50 networks with random contracts. How many rounds does `settle` need, and how many announcements pass? (It depends on the contracts. In three runs with different seeds: 8 to 10 rounds, a few thousand announcements in all, every block reachable, and the longest path 9 or 10 numbers. The number of rounds grows with the longest path, not with the count of networks.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+class Counting(Internet):
+    """The same internet. It counts what is said, and a network may put
+    its own number into the path several times for one neighbour."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.said = 0
+        self.times: dict[tuple[int, int], int] = {}     # (who, to whom)
+
+    def settle(self) -> int:
+        rounds, changed = 0, True
+        while changed:
+            changed, rounds = False, rounds + 1
+            for a in self.all.values():
+                for n in a.neighbours:
+                    b = self.all[n]
+                    for block in set(a.heard) | a.own | set(b.heard):
+                        path = a.best(block)
+                        offer = None
+                        if path is not None and a.may_tell(block, n):
+                            count = self.times.get((a.number, n), 1)
+                            offer = (*[a.number] * count, *path)
+                        if offer and (n in offer or (
+                                b.checks
+                                and not self.valid(block, offer[-1]))):
+                            offer = None
+                        old = b.heard.setdefault(block, {}).get(a.number)
+                        if offer != old:
+                            changed, self.said = True, self.said + 1
+                            if offer:
+                                b.heard[block][a.number] = offer
+                            else:
+                                del b.heard[block][a.number]
+        return rounds
+
+
+def four(kind=Internet) -> Internet:
+    """The four networks of build(), in any kind of internet."""
+    net = kind()
+    for number, name in ((65001, "office"), (65010, "north"),
+                         (65020, "south"), (65030, "harbor")):
+        net.add(number, name)
+    for customer in (65001, 65030):
+        for provider in (65010, 65020):
+            net.pays(customer, provider)
+    net.all[65010].neighbours[65020] = "peer"
+    net.all[65020].neighbours[65010] = "peer"
+    net.all[65030].own.add("192.0.2.0/24")
+    return net
+
+
+def many(count: int, seed: int) -> Counting:
+    """3. Three big networks that exchange for free. Every other one buys
+    from one or two networks that were there before it."""
+    rng = random.Random(seed)
+    net = Counting()
+    for i in range(count):
+        net.add(64600 + i, f"n{i}").own.add(f"10.{i}.0.0/16")
+        if i < 3:
+            for j in range(i):
+                net.all[64600 + i].neighbours[64600 + j] = "peer"
+                net.all[64600 + j].neighbours[64600 + i] = "peer"
+        else:
+            for j in rng.sample(range(i), rng.choice((1, 2))):
+                net.pays(64600 + i, 64600 + j)
+    return net
+
+
+if __name__ == "__main__":
+    print("1. office puts its number three times in front of north")
+    for times in (1, 3):
+        net = four(Counting)
+        net.all[65001].own.add("203.0.113.0/24")
+        net.times[(65001, 65010)] = times
+        net.settle()
+        print(f"   {times} time(s):")
+        for number in (65030, 65010, 65020):
+            a = net.all[number]
+            print(f"     {a.name:7} sends by", a.route("203.0.113.9")[1])
+
+    print("2. south announces harbor's block, with the same length")
+    net = four()
+    net.all[65020].own.add("192.0.2.0/24")
+    net.settle()
+    for number in (65001, 65010):
+        a = net.all[number]
+        print(f"   {a.name:7} has heard {a.heard['192.0.2.0/24']}")
+        print(f"   {'':7} and sends by {a.route('192.0.2.80')[1]}")
+
+    print("3. 50 networks")
+    for seed in (1, 2, 3):
+        net = many(50, seed)
+        rounds = net.settle()
+        missing = sum(a.best(f"10.{i}.0.0/16") is None
+                      for a in net.all.values() for i in range(50))
+        longest = max(len(a.best(f"10.{i}.0.0/16"))
+                      for a in net.all.values() for i in range(50))
+        cables = sum(len(a.neighbours) for a in net.all.values()) // 2
+        print(f"   {cables} contracts: {rounds} rounds, {net.said}"
+              f" announcements, {missing} blocks out of reach,"
+              f" longest path {longest}")
+```
+
+</details>
 
 ## In code
 
@@ -471,14 +790,15 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, or a wrong address | [netcat](/networking/tools/netcat/) to port 179 |
-| Neighbour goes up and down | Wrong password, too many announcements, or an unstable line | The router's log |
-| Neighbour is up with 0 blocks | A filter, or the other side announces nothing | What they say they send, against what you see |
-| Reachable from here and not from there | The announcement has not reached every network, or was filtered as invalid | A looking glass at another provider |
-| Traffic suddenly goes through another continent | A leak or a hijack | Compare the AS path with yesterday's |
-| Your block has disappeared everywhere | You stopped announcing it | A looking glass, then your own router |
+| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, or a wrong address | [netcat](/networking/tools/netcat/) to port 179. Repair: open 179, or correct the `neighbor` address |
+| Neighbour goes up and down | Wrong password, too many announcements, or an unstable line | The router's log. Repair: match the password, raise the prefix limit, or fix the line |
+| Neighbour is up with 0 blocks | A filter, or the other side announces nothing | `show ip bgp neighbor ADDR` for the counts, and compare what they say they send with what you see. Repair: loosen the inbound filter |
+| A more specific block you did not expect | A hijack, or a customer that leaks | `show ip bgp BLOCK` for the path and the origin. Repair: a prefix-list that drops blocks smaller than /24, and RPKI |
+| Traffic suddenly goes through another continent | A leak: somebody announced what they should not | Compare the AS path with yesterday's. Repair: an export filter, so that only customers and your own blocks go to peers and providers |
+| You get the traffic by the wrong line | The far side chose that path | You cannot order it. Prepend on the line you want less, and ask the other side to set a local preference |
+| Your block has disappeared everywhere | You stopped announcing it, or an upstream filters it | A looking glass, then your own router. Repair: announce it again, or ask the upstream |
 
 ## The paper behind this
 
