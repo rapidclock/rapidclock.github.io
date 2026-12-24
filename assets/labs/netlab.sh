@@ -20,7 +20,7 @@
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
 # Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
-# smbclient, nfs-kernel-server).
+# smbclient, nfs-kernel-server), mail (postfix).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -225,14 +225,15 @@ start_services() {
 # The four server programs of the lab. Each is started by hand, with its
 # settings in $RUN, so the copies that your system may run are not touched.
 SERVICES="named dnsmasq nginx sshd"
-# And those that an extra brings along: vsftpd on web, smbd and nfs on files.
-EXTRA_SERVICES="vsftpd smbd nfs"
+# And those that an extra brings along: vsftpd on web, smbd and nfs on files,
+# and two mail servers, mail-office on files and mail-harbor on web.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
 # service start|stop|reload|restart NAME: what "systemctl" does on a server.
 service() {
-  local what=$1 name=$2 pid tries=0
+  local what=$1 name=$2 pid tries=0 h
   case $name in
     named)   pid=$RUN/named/pid ;;
     dnsmasq) pid=$RUN/dnsmasq.pid ;;
@@ -241,9 +242,20 @@ service() {
     vsftpd)  pid=$RUN/ftp/pid ;;
     smbd)    pid=$RUN/share/samba/smbd.pid ;;
     nfs)     pid=$RUN/share/nfs.pid ;;
+    mail-*)  pid=$RUN/mail/pid
+             case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
   esac
-  [ -d "${pid%/*}" ] || die "$name is not here yet. First: $0 extra $([ "$name" = vsftpd ] && echo ftp || echo share)"
+  if [ ! -d "${pid%/*}" ]; then
+    case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;; *) name="extra share" ;; esac
+    die "it is not here yet. First: $0 $name"
+  fi
+  if [ -n "${h:-}" ]; then
+    # Postfix brings its own command for all four.
+    [ "$what" = restart ] && { service stop "$name"; what=start; }
+    MAIL_CONFIG=$RUN/mail/$h on $h postfix "$what" > $RUN/mail/said 2>&1 || die "$(cat $RUN/mail/said)"
+    return
+  fi
   case $what in
     start)
       [ ! -s "$pid" ] || ! kill -0 "$(cat "$pid")" 2>/dev/null || die "$name is running already"
@@ -323,6 +335,130 @@ xferlog_enable=YES
 log_ftp_protocol=YES
 vsftpd_log_file=$RUN/ftp/log
 C
+}
+
+# mail_server MACHINE NAME DOMAIN PERSON NUMBER: the settings of one mail server.
+mail_server() {
+  local d=$RUN/mail/$1 q=$RUN/mail/work-$1
+  mkdir -p "$d" "$q/queue" "$q/data"
+  chown postfix "$q/data"
+  cat > "$d/main.cf" <<C
+# On a server of your own: /etc/postfix/main.cf
+compatibility_level = 3.6
+queue_directory = $q/queue
+data_directory = $q/data
+maillog_file = $d/log
+maillog_file_prefixes = /run
+inet_protocols = ipv4
+myhostname = $2
+# Whose mail do I put into boxes here, and where are the boxes?
+mydestination =
+alias_maps =
+virtual_mailbox_domains = $3
+virtual_mailbox_base = $RUN/mail/boxes
+virtual_mailbox_maps = inline:{ { $4@$3 = $4/ } }
+virtual_uid_maps = static:$5
+virtual_gid_maps = static:$5
+# Encrypt if the other side can.
+smtp_tls_security_level = may
+smtpd_tls_security_level = may
+smtpd_tls_cert_file = $RUN/tls/site.crt
+smtpd_tls_key_file = $RUN/tls/site.key
+C
+  cat > "$d/master.cf" <<C
+smtp       inet  n - n - -   smtpd
+pickup     unix  n - n 60 1  pickup
+cleanup    unix  n - n - 0   cleanup
+qmgr       unix  n - n 300 1 qmgr
+tlsmgr     unix  - - n 1000? 1 tlsmgr
+rewrite    unix  - - n - -   trivial-rewrite
+bounce     unix  - - n - 0   bounce
+defer      unix  - - n - 0   bounce
+trace      unix  - - n - 0   bounce
+verify     unix  - - n - 1   verify
+flush      unix  n - n 1000? 0 flush
+proxymap   unix  - - n - -   proxymap
+smtp       unix  - - n - -   smtp
+relay      unix  - - n - -   smtp
+showq      unix  n - n - -   showq
+error      unix  - - n - -   error
+retry      unix  - - n - -   error
+discard    unix  - - n - -   discard
+virtual    unix  - n n - -   virtual
+anvil      unix  - - n - 1   anvil
+scache     unix  - - n - 1   scache
+postlog    unix-dgram n - n - 1 postlogd
+spf        unix  - n n - 0   spawn user=nobody argv=/usr/bin/python3 $RUN/mail/spf.py
+C
+}
+
+mail_files() {
+  mkdir -p $RUN/mail/boxes/ann $RUN/mail/boxes/bob
+  chown 5001:5001 $RUN/mail/boxes/ann
+  chown 5002:5002 $RUN/mail/boxes/bob
+  mail_server files mail.office.example office.example bob 5002
+  printf '# Who may send mail through me to anywhere? The office.\nmynetworks = 127.0.0.0/8 192.168.0.0/16\n' >> $RUN/mail/files/main.cf
+  mail_server web mail.harbor.example harbor.example ann 5001
+  printf '%s\n' '# Mail for strangers? Only from myself. And whose name may this address use?' \
+    'mynetworks = 127.0.0.0/8' \
+    'smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination' \
+    'smtpd_recipient_restrictions = reject_unauth_destination, reject_unlisted_recipient, check_policy_service unix:private/spf' >> $RUN/mail/web/main.cf
+  cat > $RUN/mail/spf.py <<'PY'
+# The mail server asks this program whether an address may send for a domain.
+# It gets lines like "sender=bob@office.example", and answers with an action.
+import subprocess, sys
+from ipaddress import ip_address, ip_network
+
+
+def dig(name, kind):
+    found = subprocess.run(["dig", "+short", "+time=2", name, kind], capture_output=True, text=True)
+    return [line.replace('" "', "").strip('"') for line in found.stdout.splitlines()]
+
+
+def spf(domain, ip, depth=0):
+    rules = [text for text in dig(domain, "TXT") if text.startswith("v=spf1")]
+    if len(rules) != 1 or depth > 5:
+        return "none" if not rules else "permerror"
+    for word in rules[0].split()[1:]:
+        verdict = {"-": "fail", "~": "softfail", "?": "neutral"}.get(word[0], "pass")
+        kind, _, value = word.lstrip("+-~?").partition(":")
+        if kind == "ip4":
+            known = ip_address(ip) in ip_network(value, strict=False)
+        elif kind == "a":
+            known = ip in dig(value or domain, "A")
+        elif kind == "mx":
+            known = any(ip in dig(line.split()[1], "A") for line in dig(value or domain, "MX"))
+        elif kind == "include":
+            known = spf(value, ip, depth + 1) == "pass"
+        else:
+            known = kind == "all"
+        if known:
+            return verdict
+    return "neutral"
+
+
+ask = {}
+for line in sys.stdin:
+    if line.strip():
+        key, _, value = line.rstrip("\n").partition("=")
+        ask[key] = value
+        continue
+    ip, domain = ask.get("client_address", ""), ask.get("sender", "").rpartition("@")[2]
+    verdict = spf(domain, ip) if domain else "none"
+    if verdict == "fail":
+        print(f"action=550 5.7.23 SPF: {ip} may not send mail for {domain}\n", flush=True)
+    else:
+        print(f"action=PREPEND Received-SPF: {verdict} ({domain}, from {ip})\n", flush=True)
+    ask = {}
+PY
+  # The sender's domain needs an owner in DNS, too.
+  printf 'office.example.   IN NS  ns1.harbor.example.\n' >> $RUN/named/example.zone
+  # shellcheck disable=SC2016
+  printf '%s\n' '$TTL 30' '@       IN SOA ns1.harbor.example. hostmaster 2026120101 3600 900 604800 30' \
+    '@       IN NS  ns1.harbor.example.' '@       IN MX  10 mail' '@       IN TXT "v=spf1 ip4:203.0.113.2 -all"' \
+    '_dmarc  IN TXT "v=DMARC1; p=none; rua=mailto:postmaster@office.example"' 'mail    IN A   203.0.113.2' > $RUN/named/office.zone
+  sed -i 's/zone "harbor.example" {/zone "office.example" { type primary; file "office.zone"; }; &/' $RUN/named/named.conf
+  service restart named
 }
 
 share_files() {
@@ -638,7 +774,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1200,6 +1336,16 @@ C
       say "files shares three folders now: plans over NFS (for the laptop), and public and books"
       say "over SMB. Ann's password is: sunny day"
       say "Try: run laptop smbclient -N -L //192.168.20.5" ;;
+    mail)
+      # Two mail servers. The office's takes Bob's mail and sends it on, and
+      # harbor's has Ann's mailbox.
+      command -v postfix > /dev/null || die "the extra 'mail' needs: apt install postfix"
+      mail_files
+      service start mail-office
+      service start mail-harbor
+      say "files is mail.office.example now, where Bob has his mailbox. web is mail.harbor.example,"
+      say "where Ann has hers. The boxes are in $RUN/mail/boxes, the logs are $RUN/mail/files/log"
+      say "and $RUN/mail/web/log. Try: run laptop nc 192.0.2.80 25" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -1336,8 +1482,10 @@ case $cmd in
   fix)    down; up ;;
   map)    map ;;
   run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; known "$h"
+          [ ! -d "$RUN/mail/$h" ] || export MAIL_CONFIG="$RUN/mail/$h"
           PATH="$RUN/bin:$PATH" exec ip netns exec "$h" "$@" ;;
   shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"
+          [ ! -d "$RUN/mail/$1" ] || export MAIL_CONFIG="$RUN/mail/$1"
           PATH="$RUN/bin:$PATH" PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
   check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
   extra)  [ -e $RUN/up ] || die "build the lab first: up"
