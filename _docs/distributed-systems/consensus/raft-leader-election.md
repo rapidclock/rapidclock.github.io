@@ -280,34 +280,17 @@ All three wake up at the same moment, vote for themselves, and find that the oth
 
 - The assertion must never fail, and `term` must never decrease on any node.
 - Break it on purpose: remove the condition `if peer.voted_for is None:` so that everybody always gives their vote. The run with five nodes still looks fine, because only one node asks at a time. The run with three nodes stops with "tick 3: two leaders in one term". The rule is needed on the day when two ask at once.
-- Put the rule back. Now cut five nodes into two and three, and let each side count only the nodes that it can reach. The program does that if you hand it the two sides one after the other:
-
-```python
-# Goes below the program from "In code".
-if __name__ == "__main__":
-    print("cut in two, and each side counts only itself:")
-    cut = [Node("n1", 3), Node("n2", 5), Node("n3", 4), Node("n4", 6), Node("n5", 7)]
-    for tick in range(1, 6):
-        step(cut[:2], tick)  # here len(nodes) is 2
-        step(cut[2:], tick)  # and here it is 3
-```
-
-```text
-cut in two, and each side counts only itself:
-tick  3: n1 asks in term 1, 2 of 2 votes, becomes leader
-tick  4: n3 asks in term 1, 3 of 3 votes, becomes leader
-```
-
-Two leaders, both in term 1. That is why a majority is always counted from the nodes that *exist*, and why every node has a list of them.
+- Put the rule back. `len(nodes) // 2` counts all nodes, whether they answer or not. Exercise 5 shows what happens if each side of a cut cluster counts only itself.
 
 ### Take it further
 
-Each exercise has its result in brackets. All four are variations of one program. The hints help you to get it started, and the solution is below.
+Each exercise has its result in brackets. The first four are variations of one program. The hints help you to get it started, and the solutions are below.
 
 1. **Messages.** Replace the direct loops with messages that take a random time. A candidate now collects its votes over several ticks. Run 300 seeds. Can one term have two winners? And without the vote rule? (Never. Without the rule, in many of the runs)
 2. **Chance.** Draw a new random timeout whenever `silence` goes back to 0. Compare it with equal timeouts for everybody. (With chance there is always a leader after 100 ticks. With equal ones there is none, in any of 300 runs)
 3. **A cut.** Separate the leader and one follower from the other three. Who leads on which side? What happens when the cut is repaired? (The three elect a leader in a higher term. The old one stays leader in its old term and cannot do anything. Afterwards one leader is left, and it is not the old one)
 4. **Too few heartbeats.** Let the timeouts be 15 to 30 ticks and send a heartbeat every 5, 10 or 25 ticks. Nothing fails. How many leaders are elected in 6,000 ticks? (One, one, and hundreds)
+5. **Count wrongly.** Cut five nodes into two and three, and let each side count only the nodes that it can reach. The program of this page does that if you hand it the two sides one after the other, `step(cut[:2], tick)` and `step(cut[2:], tick)`. (Two leaders, both in term 1)
 
 <details class="check" markdown="1">
 <summary>Hints: from function calls to messages</summary>
@@ -461,6 +444,29 @@ Look at the third line. Without "one vote per term" the mistake shows up in only
 After the cut, the old leader is still a leader in its own term. It has one friend, two votes of five, and can do nothing. When the link is back, one heartbeat with a higher term is enough.
 
 In the last lines nothing ever fails. The only thing that changes is how often the leader speaks, and with a heartbeat every 25 ticks the cluster is busy with nothing but elections.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: count wrongly</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    print("cut in two, and each side counts only itself:")
+    cut = [Node("n1", 3), Node("n2", 5), Node("n3", 4), Node("n4", 6), Node("n5", 7)]
+    for tick in range(1, 6):
+        step(cut[:2], tick)  # here len(nodes) is 2
+        step(cut[2:], tick)  # and here it is 3
+```
+
+```text
+cut in two, and each side counts only itself:
+tick  3: n1 asks in term 1, 2 of 2 votes, becomes leader
+tick  4: n3 asks in term 1, 3 of 3 votes, becomes leader
+```
+
+Both leaders are elected according to the rules, and both are in term 1. The only mistake is `len(nodes)`. That is why a majority is always counted from the nodes that *exist*, and why every node keeps a list of them. And it is why changing that list is [a chapter of its own](/distributed-systems/consensus/raft-in-production/#step-2-changing-the-members-safely).
 
 </details>
 
