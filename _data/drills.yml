@@ -1941,3 +1941,100 @@ ds-saga-trap:
         That is right. This is how it notices a letter that comes twice.
   done: |-
     Don't ask "what is newer than the last one?". Ask "what have I not sent yet?". For that, each letter needs a mark of its own, such as the column `sent`.
+
+# "How Distributed SQL Databases Work": count the journeys, choose the key, do you need it?
+
+ds-sql-time:
+  kind: pick
+  text: |-
+    A program in Frankfurt runs a checkout: one transaction with eight statements, one after the other. All leaders are in Virginia. A journey there and back takes 90 milliseconds. The database itself needs almost no time.
+  ask: How long does the customer wait, roughly?
+  lines:
+    - text: "90 milliseconds. A transaction is one unit."
+      reply: >-
+        For the outside world it is one unit. But your program waits for the answer to each statement before it sends the next
+        one.
+    - text: "180 milliseconds: once for the work, once for the commit."
+      reply: >-
+        That would be right for a *single* statement. Here, eight of them travel one after the other.
+    - text: "About 800 milliseconds."
+      right: true
+      reply: >-
+        Yes. Eight statements and one commit are nine journeys of 90 milliseconds: 810.
+    - text: "It depends on how many machines the cluster has."
+      reply: >-
+        Not at all. Nobody is busy here. All the time is spent in the cable.
+  done: |-
+    Count the statements that wait for each other, add one for the commit, and multiply by the distance.
+
+ds-sql-help:
+  kind: pick
+  text: |-
+    The same checkout. The customers in Frankfurt complain, and there are four proposals.
+  ask: Which one changes nothing?
+  lines:
+    - text: "Turn the eight statements into one or two."
+      reply: >-
+        This helps a lot: two or three journeys and not nine.
+    - text: "Let Frankfurt make only one call, to a small service in Virginia, and let this service run the eight statements."
+      reply: >-
+        This helps a lot as well. One journey across the ocean, and nine that take a thousandth of a second each. Take the
+        program to the data.
+    - text: "Let the rows of the European customers live in Europe, with their leaders there."
+      reply: >-
+        This helps the most: nine short journeys. The data comes to the customers. It works only if each row is mostly changed
+        from one continent.
+    - text: "Double the number of machines in Virginia."
+      right: true
+      reply: >-
+        Yes, this changes nothing. More machines can serve more customers at the same time. Each of them waits as long as
+        before.
+  done: |-
+    More machines help if the machines are busy. If the time is spent on the road, you need fewer journeys or shorter ones.
+
+ds-sql-key:
+  kind: pick
+  text: |-
+    A chat program saves all messages in one big table on 100 machines. Millions of chats are active at the same time. When somebody opens a chat, the last 50 messages are shown.
+  ask: Which key do you choose?
+  lines:
+    - text: "The time of the message."
+      reply: >-
+        Then all new messages of the world go to the end of the table, into the same range. One machine writes, and 99 watch.
+    - text: "A random number."
+      reply: >-
+        The writing is spread well. But the last 50 messages of a chat lie in 50 different places, and you need a second table
+        only to find them.
+    - text: "The chat first, and then the time."
+      right: true
+      reply: >-
+        Yes. The many chats are spread over all machines, and the messages of one chat stand next to each other in the right
+        order. Opening a chat is one short journey to one range.
+    - text: "The sender first, and then the time."
+      reply: >-
+        This is good for the question "what has this person written?". But nobody asks that. People open chats.
+  done: |-
+    First ask what is read together, and put it next to each other. Then ask whether all the writing goes to one place.
+
+ds-sql-need:
+  kind: pick
+  text: |-
+    Four teams want a distributed SQL database.
+  ask: Which one should get it?
+  lines:
+    - text: "A shop with 300 orders a minute. The boss wants to be ready for growth."
+      reply: >-
+        300 a minute are 5 a second. A single PostgreSQL on a small machine is bored by that, even a hundred times as much.
+    - text: "A news site. A million people read the same 50 articles."
+      reply: >-
+        They read, and they all read the same thing. That is a job for a [cache](/distributed-systems/scaling/caches/).
+    - text: "A payment service in America, Europe and Asia. If a whole region fails, not a single booking may be lost, and the others must go on within seconds."
+      right: true
+      reply: >-
+        Yes. Every commit must be in a second region before it counts, and somebody must take over without any quarrel about who
+        leads. This is exactly what these databases are built for, and the price is a journey per commit.
+    - text: "A report that adds up five years of sales every night."
+      reply: >-
+        That is much data and few transactions. A database for analysis, which stores columns and not rows, is the better tool.
+  done: |-
+    You need it if many people *change* things, more than one machine can write, or if a commit must survive the loss of a region. For everything else there are simpler tools.
