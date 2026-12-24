@@ -2638,3 +2638,127 @@ ds-obj-fit:
         database with transactions.
   done: |-
     A lot of data, few changes to the same thing, and nobody who waits for milliseconds: then a bucket is the right place. If only one of the three is missing, look for something else, or put a fast log in front.
+
+# "Durable Execution": what belongs into a step, a no after a restart, how a sleep works, a change on Monday, and when an engine is worth it.
+
+ds-dur-gate:
+  kind: pick
+  text: |-
+    These four lines are in a function that runs in an engine. After a crash, it starts again from its first line, perhaps on another day and on another server.
+  ask: Which line has to go through the gate, as a step?
+  lines:
+    - text: "`total = price * amount`"
+      reply: >-
+        Price and amount are the same in every life, so the total is, too. The engine may compute this as often as it likes.
+    - text: "`if total > 100:`"
+      reply: >-
+        This looks dangerous, because the function can go two ways here. But if `total` is the same, it always goes the same
+        way.
+    - text: "`price = shop.price_of(\"guitar\")`"
+      right: true
+      reply: >-
+        Yes. Tomorrow, the guitar may cost less. Then the same function would go another way after a restart, or charge
+        something else than it has written into the mail. As a step, the price is asked for once, and stays.
+    - text: "`for name in [\"reserve\", \"charge\"]:`"
+      reply: >-
+        The list is written into the program, in this order. So the loop is the same every time.
+  done: |-
+    Ask of every line: would I get the same answer tomorrow, on another server? If not, it goes through the gate.
+
+ds-dur-no:
+  kind: pick
+  text: |-
+    The courier has said no. The engine throws an exception into the function, but writes nothing into the journal, because "nothing has happened". The function gives the money back, and this is written down. Then the power fails.
+  ask: What happens after the restart?
+  lines:
+    - text: The courier is asked again. If it says no again, all is well.
+      reply: >-
+        It doesn't even come to that. The journal already has an answer at the place of the courier: the one for the money.
+    - text: The function wants the courier, but at this place, the journal says "money back". It is stuck, and the guitar stays reserved.
+      right: true
+      reply: >-
+        Yes. And it is hard to find, because the function has no mistake. A no is an answer like any other, and it belongs into
+        the journal.
+    - text: The money is given back a second time.
+      reply: >-
+        No, this step is written down. The trouble is where it is written down: one place too early.
+    - text: Nothing bad. The function knows that it is on the way back.
+      reply: It knows nothing. All that it knew was in its memory, and that is gone.
+  done: |-
+    Everything that the function gets to hear must be in the journal: a yes, a no, and also "nobody has answered".
+
+ds-dur-sleep:
+  kind: order
+  text: |-
+    The function calls `ctx.sleep` for three days. In these three days, all servers will be started again several times.
+  ask: What happens, in which order? One line doesn't belong here.
+  lines:
+    - id: write
+      text: The engine writes "wake me on Sunday at 10" into the journal.
+    - id: stop
+      text: The function ends. Its worker takes care of others.
+      after: [write]
+    - id: due
+      text: On Sunday at 10, a worker sees that this one is due.
+      after: [stop]
+    - id: again
+      text: The function starts from its first line. All earlier steps are answered by the journal.
+      after: [due]
+    - id: past
+      text: "It comes to `ctx.sleep`. The time on the journal is over, so it goes on."
+      after: [again]
+    - id: three
+      text: The engine begins to wait for three days.
+      reply: >-
+        After each restart, the three days would begin again. With a restart every night, they never end. Not "three days" has
+        to be in the journal, but the moment in which they are over.
+  mixed: [due, three, again, write, past, stop]
+  done: |-
+    Nobody waits. There is only a line with a time, and somebody who looks every now and then whether one of these times is over.
+
+ds-dur-monday:
+  kind: pick
+  text: |-
+    4,000 sign-ups are asleep. Some wait for their third day, others for a week. On Monday, you want to add a new step between "charge" and "account".
+  ask: What do you do?
+  lines:
+    - text: Deploy it at night, when nobody signs up.
+      reply: >-
+        The 4,000 are asleep, not gone. When they wake up, they start from the first line of the *new* function, and at the
+        second place, their journals say "account".
+    - text: Empty the 4,000 journals, so that everybody begins again with the new function.
+      reply: Then 4,000 people pay a second time. The journals are the only thing that knows that they have paid.
+    - text: Ask in the function whether this sign-up is old or new, and write the answer into its journal.
+      right: true
+      reply: >-
+        Yes. The old ones stay on their old way, and the new ones get the new step. When the last old one has ended, you take
+        the question out again.
+    - text: Add the new step at the end, where it can't do any harm.
+      reply: >-
+        For sign-ups that aren't at the end yet, this works. But you wanted the step *before* the account, and this must have
+        had a reason.
+  done: |-
+    A function that sleeps for weeks meets every version that you deploy in these weeks. It is the question from the page about [changing a running system](/distributed-systems/operations/changing-a-running-system/): what is the oldest thing that can still turn up?
+
+ds-dur-which:
+  kind: pick
+  text: |-
+    You may use such an engine for one of these four. For the others, it would be too much, or too slow.
+  ask: Where is it worth it?
+  lines:
+    - text: "Every picture that somebody uploads is made smaller."
+      reply: >-
+        This is one step, and it may be done twice. A [work queue](/distributed-systems/scaling/work-queues/) is enough.
+    - text: "Money goes from one account to another. Both are in the same database."
+      reply: One transaction does this, in a millisecond and without any way back. Nothing is better than that.
+    - text: "Somebody reports a broken window. An expert is asked and has four weeks to answer, then the money is paid, or somebody has to say why not."
+      right: true
+      reply: >-
+        Yes. Several steps in several places, weeks between them, people who don't answer, and two ways to the end. As a
+        function, this is fifteen lines that anybody can read.
+    - text: "The start page of a shop is put together from six services, in 200 milliseconds."
+      reply: >-
+        If this one fails, the browser asks again. Nobody needs a journal for it, and to write one would take longer than the
+        page may take.
+  done: |-
+    An engine is worth it when four things come together: several steps, in several places, over a longer time, and it would be bad to begin from the start.

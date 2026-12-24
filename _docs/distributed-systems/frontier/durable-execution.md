@@ -1,9 +1,9 @@
 ---
 title: Durable Execution
-description: Write a long-running, multi-step process as ordinary code and have it survive crashes, by journaling every step and replaying the journal on restart. How it works, what it demands of your code, and why AI agents made it mainstream.
+description: Write something that takes ten days as an ordinary function of seven lines, and let it survive every crash, restart and new version in between. How such an engine works, what it asks of your code, and when it is worth it.
 kind: concept
 level: Intermediate
-time: 20 min
+time: 95 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/transactions/sagas/
@@ -16,278 +16,964 @@ papers:
 
 ## The problem
 
-A sign-up flow: charge the card, create the account, wait three days, send a follow-up email, and if the user has not logged in, send a reminder a week later.
+Somebody signs up for your service. You charge the card, create the account and wait for three days. Then you ask by mail how they like it. If they haven't logged in after another week, you send a reminder.
 
-As one function it is ten lines. But the process running it will not live for ten days. It will be redeployed, moved or crash, and the function's local variables and its position in the code go with it.
+```python
+def sign_up(customer):
+    receipt = charge(customer)
+    create_account(customer, receipt)
+    sleep(days=3)
+    mail(customer, "How do you like it?")
+    if not wait_for_login(customer, days=7):
+        mail(customer, "Are you still there?")
+```
 
-So teams take the function apart. Each step becomes a message handler. Progress goes in a `status` column. A scheduled job looks for rows that are stuck. Retries, timeouts and the [compensations](/distributed-systems/transactions/sagas/) for failures are written by hand in each place. The ten lines are now spread across five files and a database table, and nobody can read the flow any more.
+Anybody can read that. But who runs it? It takes ten days. On Thursday you deploy a new version, and all servers are started again. On Sunday one of them breaks. After each of these, the function is gone, and with it everything that it knew: which line it was at, the number of the receipt, and that the card has been charged already.
 
-**Durable execution** lets you keep the ten lines.
+So people take it apart. There is a column `status` in a table. There is a job that looks every night for customers who have been waiting for three days, and another one for those who haven't logged in. After a year, the seven lines are spread over five files, and nobody can tell you any more what happens to a customer after the third day.
+
+On this page, you build something that gives you the seven lines back. You write the function as if servers never broke, and it runs to its end, whatever happens to the servers. This is called **durable execution**, and such a function is called a **workflow**.
 
 ## Building the idea
 
-### Step 1: The promise
+### Step 1: A cook who forgets everything
 
-You write the process as an ordinary function, called a **workflow**. The runtime guarantees that it runs to completion, exactly as written, even though the machines running it crash and restart along the way. Local variables, loops and `try`/`except` all work.
+Imagine a cook who forgets everything as soon as they sneeze. They have a recipe and a notebook. After every step, they write into the notebook what has come out of it.
 
-### Step 2: Journal every step
+The cook sneezes. They look around. There is a kitchen, a recipe and a notebook. So they begin at the first line of the recipe: "Break three eggs into a bowl." The notebook says: "1: done, blue bowl." So they don't do it, but now they know which bowl. "Weigh the flour." The notebook says: "2: done, 250 grams." Good. "Put the cake into the oven." There is no 3 in the notebook. This is new, so they do it.
 
-The workflow does not perform side effects directly. It asks the runtime to run each one as a **step** (also called an activity). The runtime:
+After a few seconds of reading, they are exactly where they were before, and they know everything that they knew. It even works if somebody else comes in and goes on.
 
-1. runs the step,
-2. writes the result to a durable **journal**, and only then
-3. returns the result to the workflow.
+Where is the memory of this kitchen? It isn't in a head. It is in two things on the table. The recipe says what comes after what, and the notebook says how it went.
 
-The journal is an append-only [log](/distributed-systems/scaling/the-log/) of everything the workflow has done.
+### Step 2: One gate and a journal
 
-### Step 3: Recover by replaying
+Now do the same with our function. The cook is a server, and the recipe is the function. The notebook is called the **journal**. And between the function and the world, there is a gate. Everything that does something out there has to go through this gate, as a *step*:
 
-After a crash, a new process starts the workflow function **from the first line**. But now, each time the function asks for a step, the runtime looks in the journal first.
-
-- The step is in the journal: return the recorded result at once. **Do not run it again.**
-- The step is not in the journal: this is new ground. Run it for real and record it.
-
-The function races through everything it did before, receiving the same results, and so arrives at the same point with the same local variables. Then it carries on. From the code's point of view the crash did not happen.
-
-```text
-first run:    charge -> journal    create account -> journal    CRASH
-second run:   charge (from journal)   create account (from journal)   send email -> journal
+```python
+receipt = ctx.step("charge", charge)
 ```
 
-This is [state machine replication](/distributed-systems/consensus/replicated-log/) applied to one function: the journal is the log, and replaying the log rebuilds the state.
+The gate has one simple rule:
 
-### Step 4: The catch is determinism
+1. If the journal already has an answer at this place, give it back, and do nothing.
+2. If not, do the step, write the answer into the journal, and then give it back.
 
-Replay only works if the function makes the **same requests in the same order** every time. The workflow code must therefore be deterministic. Inside it you may not:
+After a crash, somebody starts the function *again from its first line*, with the old journal:
 
-- read the clock or generate random numbers directly
-- make network calls or read files outside a step
-- branch on anything that is not a step result or an input
+| Step | First life | Second life |
+| --- | --- | --- |
+| charge | done, "receipt 17" | from the journal |
+| account | done, "ok" | from the journal |
+| mail | *the power fails* | done, "ok" |
 
-Use the runtime's versions of time and randomness, which are journaled like any other step.
+In its second life, the function runs through everything that it has done before, in a few milliseconds. It gets the same answers, so `receipt` is "receipt 17" again. Every loop has counted as far as before, and every `if` has gone the same way. Then the function is where it was, and goes on. It has noticed nothing.
 
-Changing the code is the related trap. If you deploy a new version that adds a step in the middle while old executions are in flight, their journals no longer match the code. Runtimes provide versioning tools for this, and it is the main operational difficulty.
+Nobody has saved the memory of the function. It is *made again* from the journal. You know this from the [replicated log](/distributed-systems/consensus/replicated-log/): the same start and the same entries lead to the same end. Playing the old entries again is called *replay*.
 
-### Step 5: Steps are still at-least-once
+### Step 3: Same answers, same way
 
-The runtime can crash after a step ran and before its result reached the journal. On recovery the step is not in the journal, so it runs again. The runtime gives you exactly-once **recording** and at-least-once **execution**. Every step that touches the outside world still needs an [idempotency key](/distributed-systems/foundations/retries-and-idempotency/). The runtime usually supplies a stable one.
+All of this hangs on one sentence: if the function gets the same answers, it must go the same way. When does it not?
 
-### Step 6: Waiting costs nothing
+- **It looks at the clock.** `if hour() < 12:` goes one way at eleven, and another way after the restart at noon.
+- **It throws a coin.** `random.choice(...)` or `uuid4()` is different in every life.
+- **It asks somebody without using the gate.** A price, a setting or a file can be another one tomorrow.
+- **It runs over a set.** Python mixes the order of the strings in a `set` anew with every start.
 
-`sleep(3 days)` in a workflow is a journal entry and a timer in the runtime's database. No process is held and no thread is blocked. When the timer fires, some worker replays the journal and continues. Waiting for an outside event, such as a person's approval, works the same way. Workflows that last a year are normal.
+In its second life, the function then asks for "trial", and at this place, the journal says "account". The engine can't know which one is right. So it compares the names, and if they don't fit, it stops. That is better than a wrong answer.
 
-### Step 7: Two families of implementation
+You don't have to learn a list of forbidden things. Ask one question for every line: **would I get the same answer tomorrow, on another server?** If not, put it into a step. Then the answer is written down once, and stays.
 
-- **Replay from an event history.** A separate service stores each execution's history and hands work to your worker processes. Temporal, its ancestor Cadence, Azure Durable Functions, Restate, Cloudflare Workflows and AWS Lambda durable functions work this way.
-- **Checkpoints in your own database.** A library records each step's result in a table next to your application data, sometimes in the same transaction as your own writes. DBOS and Inngest are examples. It is less to operate and tied to your database.
+{% include drill.html id="ds-dur-gate" %}
 
-### Step 8: Why it became mainstream in 2025 and 2026
+### Step 4: Done, but not written down
 
-The idea dates from around 2017. What made it a default was AI agents. An agent is a loop: ask a model, call a tool, look at the result, ask again, sometimes pausing for a person. It runs for minutes or hours, across dozens of calls that are slow, costly and unreliable.
+Between "do the step" and "write it down", the power can fail. The card has been charged, and the journal doesn't know. In the next life, the gate does it again.
 
-That is a long-running, multi-step process with expensive side effects and human waits. Lose the process at step 30 without a journal and you pay for the first 29 model calls again, and may repeat actions that already happened. With a journal you resume at step 30. In late 2025 the large serverless platforms added durable execution as a built-in feature, largely for this workload.
+No engine can close this gap. The bank is one place, and the journal is another one. You have met this in [Retries and Idempotency](/distributed-systems/foundations/retries-and-idempotency/), and the way out is the same. Send a key along that is the same in every life, so that the bank knows the request again.
+
+The engine has such a key for free: the name of the workflow and the *place in the journal*, for example `customer-17/0`. Don't take the name of the step. If a function asks five questions in a loop, all five steps are called "ask", and the other side would answer only the first one.
+
+So this is the honest promise: every answer is *written down* once. The step itself can be *done* more than once, and your key makes that harmless.
+
+### Step 5: No is an answer, too
+
+An order needs a guitar from the warehouse, money from the bank, and a courier. The courier says no, because the guitar is too long. Now the first two have to be taken back. You know this as a [saga](/distributed-systems/transactions/sagas/). With our gate, it is an ordinary function with `try` and `except`:
+
+```python
+way_back = []
+try:
+    ctx.step("reserve", reserve)
+    way_back.append("release")
+    ctx.step("charge", charge)
+    way_back.append("refund")
+    ctx.step("courier", courier)
+except Refused:
+    for name in reversed(way_back):
+        ctx.step(name, ...)
+```
+
+The list `way_back` is only a variable in memory. But that is fine, because after a crash it is made again, like everything else.
+
+It only works if the gate writes down the no as well, and throws it again in the next life. The function must get to hear *everything* a second time, also what it didn't like.
+
+And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down: a no.
+
+{% include drill.html id="ds-dur-no" %}
+
+### Step 6: Three days of sleep
+
+`ctx.sleep(days=3)` sounds as if somebody had to wait. But nobody does:
+
+{% include drill.html id="ds-dur-sleep" %}
+
+A function that sleeps is one line in a table, with a time. A million of them can sleep, and it costs you nothing but a little disk space.
+
+Waiting for a person works in the same way. "Kim has seven days to say yes" is a sleep that can end earlier, when a letter arrives. There is one trap in it. On day 7, nobody has answered, so the function gives the money back. Then the power fails. On day 8, Kim says yes after all. In its next life, the function looks for a letter, *finds* one, and goes the other way. So "nobody has answered" is also an answer, and it goes into the journal.
+
+### Step 7: Who starts it again?
+
+Any server that has the program and can reach the journals. It looks for a workflow that is due, takes it for a while, and starts it from its first line. This is exactly the [table of jobs](/distributed-systems/scaling/work-queues/#at-work-a-table-of-jobs) from the page about work queues. If the server dies, the time runs out, and somebody else takes the workflow.
+
+But a server that is only slow comes back. Now two of them work on the same function. Is that bad?
+
+Look at the journal. It is a table, and each place in it can be written *only once*. The faster one writes place 4. The slower one wants to write place 4 as well and gets an error. So it knows that it isn't needed any more, and stops. It is the same condition as on the [last page](/distributed-systems/frontier/object-storage/): only if nobody has written it before me. Whoever runs the function, it can go only one way.
+
+### Step 8: The function changes on Monday
+
+{% include drill.html id="ds-dur-monday" %}
+
+This is the hardest part in real life. There are three ways, and most teams use all of them:
+
+- **Let the old version finish.** Servers with the old program take the old workflows, and servers with the new program take the new ones. This is the cleanest way, if a workflow takes an hour. If it takes three months, you will soon have twenty old programs.
+- **Ask in the function.** `if ctx.changed("with address"):` writes into the journal whether this workflow is old or new. Later, when all the old ones have ended, you take the question out.
+- **Try it before.** Take a few hundred real journals and run the *new* function against them, without doing anything in the world. If it gets stuck on one of them, you know it now, and not on Monday night.
+
+### Step 9: Journals get long
+
+A workflow sends a report every morning, for ten years. These are 7,300 lines, and every morning, the function runs through all of them again. The usual way out is to end the workflow after 100 days, and to let it start a fresh one, which gets what it needs as its input. (Temporal, the best-known engine, [stops a workflow](https://docs.temporal.io/workflow-execution/limits) at 51,200 entries.)
+
+For the same reason, nothing large belongs into a journal. Put a picture into a [bucket](/distributed-systems/frontier/object-storage/), and write its name into the journal.
+
+### Step 10: Why everybody talks about it now
+
+The idea is old. But since 2025, there is a new kind of program that needs it badly: the AI agent. An agent asks a model, uses a tool, looks at the result and asks again. It does this for hours, and every question costs money.
+
+Suppose that a question costs 40 cents, and that after one question in fifty, the program dies. Then this is what you pay, on average:
+
+| Questions | With a journal | Without one |
+| --- | ---: | ---: |
+| 10 | $4 | $4 |
+| 30 | $12 | $17 |
+| 100 | $41 | $131 |
+| 300 | $122 | $8,554 |
+
+Without a journal, every crash means that all begins again. For ten questions, nobody notices. For 300, the agent hardly ever gets to the end. And money isn't even the worst part. If the agent has sent mails on its way, it sends them again.
+
+### Step 11: Do you need an engine?
+
+| What you have | What you take |
+| --- | --- |
+| all of it in one database | a transaction |
+| one thing, to be done later | a [work queue](/distributed-systems/scaling/work-queues/) |
+| the same four steps, always | a [saga in one table](/distributed-systems/transactions/sagas/#at-work-a-saga-in-one-table) |
+| many steps, days of waiting, loops, people | an engine |
+
+If you need one, there are two kinds.
+
+- **A library** that puts its journals into *your* database. There is nothing new to run, and every server that has your program can go on with every workflow. It has one more advantage. If a step only changes something in this same database, then the change and the line in the journal can be one transaction, and the gap from Step 4 is gone.
+- **A server of its own**, which keeps the journals and the clocks for all your services. They can be written in different languages. You have one more system to run, or to rent.
+
+{% include drill.html id="ds-dur-which" %}
 
 ## What people get wrong
 
-- **"The runtime saves the function's memory."** Nothing is snapshotted. The function is run again from its first line and fed the recorded results, and its local variables come out the same because the code is deterministic.
-- **"Steps run exactly once."** Their *results are recorded* exactly once. A step that finished just before a crash and was not yet journaled runs again, so anything that touches the outside world still needs an idempotency key.
-- **"Workflow code is ordinary code."** It is ordinary code under one hard rule: the same inputs must produce the same sequence of requests. One direct call to the clock or a random number, and a replay can take a different path from the journal.
-- **"Deploying a fix is just a deploy."** Executions already in flight have journals written by the old code. Insert or reorder a step and their replays no longer match. Changing workflow code needs versioning, and it is the main operational cost of the model.
-- **"This replaces a queue and a database."** It is built from them. The journal is a log in a database, and steps are dispatched through queues. What you are spared is writing that machinery again for every flow.
-- **"Long workflows are expensive because they run for days."** A workflow that is waiting is a row in a table. The cost is in the steps it runs and the history it accumulates, which is why very long loops are periodically restarted with a fresh journal.
+- **"The engine saves the memory of the function."** It saves only the answers. The memory is made again, by running the function from its first line.
+- **"Every step is done exactly once."** It is *written down* once. If the power fails before that, it is done again, and only a key makes that harmless.
+- **"My function doesn't use random numbers, so it is fine."** Look for clocks, settings, prices, and loops over a set. And look at the libraries that you call.
+- **"There was an exception, so nothing has to be written down."** The function has heard it and has gone another way because of it. So it belongs into the journal.
+- **"It is only a small new step, so I just deploy it."** The workflows that are asleep will wake up in the new function, with a journal from the old one.
+- **"Such a workflow is expensive, because it runs for months."** It hardly ever runs. It sleeps, and a line in a table costs nothing.
 
 ## Try it yourself
 
 {% include viz.html type="durable-replay" %}
 
-A workflow's code on the left with a marker on the current line, the journal in the middle, and the outside world's side effects on the right.
+You take every step, and you decide when the power fails.
 
-1. Press **Run**. Each step executes, appears in the journal and produces its side effect.
-2. Reset, then press **Crash after step 2** and **Restart**. Watch the marker run through the first two steps without any new side effects, then execute step 3.
-3. Crash at different points and count the side effects. Each happens once.
-4. Use **Crash between effect and journal**. Step 2's side effect happens twice. Turn on **idempotent steps** and try again.
-5. Turn on **Non-deterministic code**, which branches on the real clock. Restart after a crash and watch the replay fail when the code asks for a step the journal does not expect.
+1. Take the sign-up, with rule 1. Press **Next** four times, then **Pull the plug** and **Start again**. Go on to the end. What happens to the first two steps in the second life?
+2. **Reset**, and pull the plug at the worst moment that you can find. What does the customer see on their bank statement? Then do the same with rule 2.
+3. Take the sign-up that looks at the clock. Pull the plug after the account is in the journal, and start again.
+4. Take the order, with rules 1 and 2. Go on until the money is back and written down. Now pull the plug. Then do the same with all three rules.
+
+<details class="check" markdown="1">
+<summary>What you should see</summary>
+
+- **Step 1.** The function begins at its first line. "charge" and "account" get their answers from the journal, and nothing happens in the world. Only "mail" is really done.
+- **Step 2.** The worst moment is after one press of **Next**: the card is charged, and the journal is still empty. In the second life, it is charged again. With the key, the bank knows the request and only gives its old answer.
+- **Step 3.** The first life began at eleven, and the second one begins at twelve. So the function wants "trial", the journal says "account", and it is stuck.
+- **Step 4.** With two rules, the function is stuck. It wants the courier, but at this place, the journal says "refund". The guitar stays reserved forever. With the third rule, the no is in the journal. The function hears it again and goes on with "release".
+
+</details>
 
 ## Build it by hand
 
-You will build a durable execution engine in seventeen lines: a `step` function that records each result in a journal and, after a crash, replays the journal so that work already done is not done again. Then you will crash a three-step workflow in the middle and resume it.
+You will build the gate, a little world that can count, and an order with a way back. Then you let the power fail at every possible moment, once and also twice, and take away one rule after the other.
 
-### Build 1: A way to crash
-
-The test needs to kill the workflow at a chosen point. An exception stands in for the process dying.
+### Build 1: What can go wrong
 
 ```python
+from collections import Counter
+from collections.abc import Callable
+from itertools import combinations
+
+
 class Crash(Exception):
-    pass
+    """The power is gone. The journal is all that is left."""
+
+
+class Refused(Exception):
+    """A step has said no."""
+
+
+class Stuck(Exception):
+    """The function asks for something else than the journal says."""
+
+
+class Power:
+    """Fails at the chosen moments."""
+
+    def __init__(self, fails_at: tuple = ()) -> None:
+        self.fails_at = fails_at
+        self.moments = 0
+
+    def moment(self) -> None:
+        self.moments += 1
+        if self.moments in self.fails_at:
+            raise Crash
 ```
 
-### Build 2: The context
+There are three exceptions, and they mean very different things. `Crash` ends a life. `Refused` is an answer, and the function may catch it. `Stuck` means that the function and its journal don't fit together.
 
-A workflow does not perform its steps directly. It asks a **context** object to perform them, and the context is where the durability lives.
+`Power` counts the moments at which something could go wrong, and fails at those that you choose. You know this trick from the page about [testing](/distributed-systems/operations/testing/).
+
+### Build 2: The gate
 
 ```python
 class Context:
-    def __init__(self, journal: list[tuple[str, str]], crash_after: int | None) -> None:
-        self.journal = journal  # survives crashes; a database table in real life
-        self.position = 0
-        self.crash_after = crash_after
-```
+    """The only gate between the function and the world, with a journal behind it."""
 
-`journal` is the durable part: the ordered list of steps that have finished, each with its result. It is passed in from outside because it must outlive the process. In a real engine it is a database table. `position` counts how many steps the current run has passed. `crash_after` is test equipment.
+    def __init__(self, workflow: str, journal: list[tuple], power: Power) -> None:
+        self.workflow, self.journal, self.power = workflow, journal, power
+        self.place = 0
 
-### Build 3: One step, two modes
-
-```python
-    def step(self, name: str, action: Callable[[], str]) -> str:
-        if self.position < len(self.journal):  # replay: this step already ran
-            recorded_name, result = self.journal[self.position]
-            assert recorded_name == name, "workflow code is not deterministic"
+    def step(self, name: str, action: Callable[[str], str]) -> str:
+        place, self.place = self.place, self.place + 1
+        if place < len(self.journal):  # it was done in an earlier life
+            written, kind, value = self.journal[place]
+            if written != name:
+                raise Stuck(f"place {place} is {written!r}, not {name!r}")
         else:
-            result = action()  # first time: really do it
-            self.journal.append((name, result))  # and record the result
-            if self.crash_after == len(self.journal):
-                raise Crash(f"process died after '{name}'")
-        self.position += 1
-        return result
+            kind, value = "yes", None
+            try:
+                value = action(self.key(place))
+            except Refused as no:
+                kind, value = "no", str(no)
+            self.power.moment()  # it is done, but not written down
+            self.write(name, kind, value)
+            self.power.moment()
+        if kind == "no":
+            raise Refused(value)
+        return value
+
+    def key(self, place: int) -> str:
+        return f"{self.workflow}/{place}"
+
+    def write(self, name: str, kind: str, value: str | None) -> None:
+        self.journal.append((name, kind, value))
 ```
 
-Everything is in the `if`. When `position` is still inside the journal, this step ran in an earlier life of the workflow. The context does not call `action`. It returns the recorded result, and the code calling it cannot tell the difference. This is **replay**.
+`self.place` counts the steps of *this* life. If the journal is longer than that, the step was done in an earlier life. The gate compares the names and gives back what is written.
 
-When `position` is past the end of the journal, the step is new. Call the action, append its result to the journal, and carry on.
+If not, the step is really done. A no from the other side is caught here and becomes a line in the journal, like a yes. Only at the very end does it become an exception again. So the function hears it in the same way in every life.
 
-The `assert` protects the main assumption. On replay the code must ask for the same steps in the same order as the first time. If it asks for a step with a different name, the code took a different path, and the journal no longer describes what this run is doing.
+Look at the two calls of `moment`. The first one is the gap from Step 4: done, but not written down.
 
-### Build 4: A workflow written as ordinary code
+### Build 3: The world
 
 ```python
-effects: list[str] = []  # what the outside world saw
+class World:
+    """Bank, warehouse and courier. They know each request again by its key."""
 
-def do(what: str) -> str:
-    effects.append(what)
-    return f"{what}: ok"
+    def __init__(self, says_no: str = "courier") -> None:
+        self.says_no = says_no
+        self.happened: list[str] = []
+        self.answers: dict[str, str] = {}
 
-def signup(ctx: Context) -> str:
-    receipt = ctx.step("charge", lambda: do("charge card"))
-    account = ctx.step("account", lambda: do("create account"))
-    ctx.step("email", lambda: do("send welcome email"))
-    return f"done ({receipt}; {account})"
+    def do(self, what: str) -> Callable[[str], str]:
+        def action(key: str) -> str:
+            if what == self.says_no:
+                raise Refused(f"the {what} says no")
+            if key not in self.answers:
+                self.happened.append(what)
+                self.answers[key] = f"{what} is done"
+            return self.answers[key]
+
+        return action
 ```
 
-`signup` reads like a normal function: three calls, a return value, local variables flowing from one line to the next. There is no state machine and no status column in sight. `effects` stands for the outside world, so that we can count how many times each thing really happened.
+`happened` is what the bank, the warehouse and the courier would tell you if you asked them. If a key comes for the second time, nothing happens, and they give their old answer.
 
-### Build 5: Crash it
+### Build 4: An ordinary function
 
 ```python
-journal: list[tuple[str, str]] = []
-try:
-    signup(Context(journal, crash_after=2))
-except Crash as crash:
-    print("first run: ", crash)
-print("journal:   ", [name for name, _ in journal])
+def order(ctx: Context, world: World) -> str:
+    """An order over three services, as a plain function."""
+    way_back = []
+    try:
+        ctx.step("reserve", world.do("reserve"))
+        way_back.append("release")
+        ctx.step("charge", world.do("charge"))
+        way_back.append("refund")
+        ctx.step("courier", world.do("courier"))
+    except Refused as no:
+        for name in reversed(way_back):
+            ctx.step(name, world.do(name))
+        return f"cancelled, {no}"
+    return "on its way"
+
+
+def run(function: Callable, engine: type, fails_at: tuple = ()) -> tuple:
+    """Starts the function from its first line, until it ends or gets stuck."""
+    world, journal, power = World(), [], Power(fails_at)
+    while True:
+        try:
+            end = function(engine("order-17", journal, power), world)
+        except Crash:
+            continue
+        except Stuck:
+            end = "stuck"
+        return end, world, journal, power.moments
 ```
 
-The first run charges the card, creates the account and dies. The journal holds two entries. The local variables `receipt` and `account` are gone with the process.
+There is no status in `order`, and no word about crashes. It is just what should happen.
 
-### Build 6: Run it again from the top
+`run` is the server. After a crash, it starts the function from its first line, with the same journal and the same world, but with a new `Context`. More isn't needed.
+
+### Build 5: Every moment, and two rules less
 
 ```python
-print("second run:", signup(Context(journal, crash_after=None)))
-print("journal:   ", [name for name, _ in journal])
-print("side effects in the outside world:", effects)
+class NoKey(Context):
+    def key(self, place: int) -> str:
+        return f"request {self.power.moments}"  # a new one each time
+
+
+class ForgetsNo(Context):
+    def write(self, name: str, kind: str, value: str | None) -> None:
+        if kind == "yes":
+            super().write(name, kind, value)
 ```
 
-Recovery is nothing more than calling the function again with the same journal. It starts at line 1. The first two steps find their results in the journal and return at once, which rebuilds `receipt` and `account` exactly as they were. The third step is new and runs for real. Each side effect appears once.
+One engine makes a new key every time. The other one writes down only what has worked. Now let the power fail at each of the first twelve moments, and at each pair of them:
+
+```python
+end, world, journal, _ = run(order, Context, fails_at=(3, 7))
+print("answer: ", end)
+print("journal:", ", ".join(f"{name} {kind}" for name, kind, _ in journal))
+print("world:  ", ", ".join(world.happened))
+
+print("\nengine       runs   fine   twice   stuck")
+for engine in Context, NoKey, ForgetsNo:
+    n = Counter()
+    for fails_at in [(a,) for a in range(1, 13)] + [*combinations(range(1, 13), 2)]:
+        end, world, _, moments = run(order, engine, fails_at)
+        if moments < max(fails_at):
+            continue  # it was over before the power failed
+        twice = len(world.happened) > len(set(world.happened))
+        n["twice" if twice else "stuck" if end == "stuck" else "fine"] += 1
+    print(f"{engine.__name__:10}{n.total():7}{n['fine']:7}{n['twice']:8}{n['stuck']:8}")
+```
 
 ### Check it
 
-- Journal after the crash: charge, account. After the second run: charge, account, email.
-- `effects` has exactly three entries, one per step.
-- Run it a third time with the same journal. It must return the same result and add no effects.
-- Break it on purpose: make `signup` branch on `random.random()` between two different second steps. Crash and replay until the assertion fires. Then fix it the way real engines do, by putting the random choice inside a step so that its result is journaled.
+- The first order was hit by two power cuts, and still, each thing has happened once. The journal has five lines, and one of them is a no.
+- With the whole engine, all 60 runs are fine.
+- Without a fixed key, something happens twice in 38 of 60 runs.
+- Without the no in the journal, 23 of 59 runs get stuck. In each of these, a guitar stays reserved that nobody will ever buy.
+- Break it on purpose: let `order` throw a coin before it charges, with `if random.random() < 0.5: ctx.step("gift wrap", world.do("gift wrap"))`. Now some runs get stuck with the whole engine, too. Then put the coin itself into a step.
 
 ### Take it further
 
-1. The crash here happens after the journal write. Move it to between `action()` and the append. The action now runs twice across the crash. This gap cannot be closed from inside the engine, which is why steps must be idempotent. Pass each action a key built from the workflow id and step name.
-2. Add `ctx.sleep(seconds)`: journal the wake-up time and exit. A scheduler restarts the workflow when the time comes, and replay skips past the sleep. A workflow can then wait a month while using no process at all.
-3. Add `ctx.wait_for_signal(name)` so that a workflow can pause until a human approves something.
-4. Store the journal in SQLite, keyed by workflow id, and write a worker that picks up unfinished workflows on start-up.
-5. Version your workflows. Change `signup` to add a step in the middle while an old journal exists, watch replay fail, and design a way for old and new runs to coexist.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **The function that looks at the clock.** A sign-up before noon gets an account, and later only a trial. Everything takes an hour, and the first life begins at ten. Let the power fail at each of the six moments. How many end well? Then put the choice into a step. (Two are fine, three are stuck, and one is wrong without a sign. Then all eight are fine)
+2. **Five questions in a loop.** An agent asks a model five questions, and each step has the name "ask". Take the name of the step as the key, and count what the model really gets. Then take the place. (1 question, then 5)
+3. **Three days that end.** Write `sleep` for this engine. All servers are started again every night at three o'clock. When does the mail go out? What happens if you write down "three days" and not the hour? (After 72 hours and 5 starts. Without the hour, never)
+4. **Kim says yes, but too late.** Write `wait_for` with a limit of seven days. On day 7, nobody has answered, and the money goes back. The power fails, and on day 8, Kim says yes. (Stuck, if "nobody has answered" isn't in the journal. "given back", if it is)
+5. **One more step on Tuesday.** Add a step "check address" after "charge". On Monday, four customers have come as far as 0, 1, 2 and 3 steps. Which ones get stuck on Tuesday? Then write `ctx.changed`, so that old ones stay on their old way. (Two of four, then none)
+6. **The loop that mixes.** Start Python ten times and let it run over a `set` with five names. In how many different orders does it go? How do you repair a workflow that does this? (10, and with one word)
+7. **A report for ten years.** A workflow sends a report every morning and then sleeps until the next one. Each morning, it runs through its whole journal. How many lines does it read in ten years? And with a new journal every 30 days? (13,318,850 and 105,650)
+8. **What a journal is worth.** An agent asks 300 questions at 40 cents, and it dies after one question in fifty. What does it cost on average, with a journal and without one? (122 and 8,554 dollars)
+
+<details class="check" markdown="1">
+<summary>Hints: where do you begin?</summary>
+
+- **Exercise 1.** You don't need a real clock. `10 + len(world.happened)` is enough: everything that has happened took an hour. To find the wrong one, compare the journal with `world.happened`.
+- **Exercise 2.** Write a small class that takes `Context` and only changes the key.
+- **Exercise 3.** `sleep` is a step whose answer is an hour. If this hour isn't over, throw an exception `Pause`. Whoever started the function catches it, and starts the function again at the next night or at that hour, whichever comes first.
+- **Exercise 4.** Look for the letter inside a step. If none has come and there is still time, throw `Pause` from inside. Then nothing is written down.
+- **Exercise 5.** A crash at moment 4 leaves exactly two lines in the journal. `changed` has to look at the journal *before* it calls `step`.
+- **Exercise 6.** With `PYTHONHASHSEED=1` in the environment, a start always has the same order. Use the numbers 1 to 10, so that your result doesn't change.
+- **Exercise 8.** Let E be the number of questions that it takes to finish 5 of them in one go. How many does it take for 6?
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: the function that looks at the clock</summary>
+
+```python
+# Goes below the program from "In code".
+def hour(world: World) -> int:
+    return 10 + len(world.happened)  # everything takes an hour
+
+
+def sign_up(ctx: Context, world: World) -> str:
+    ctx.step("charge", world.do("charge"))
+    kind = "account" if hour(world) < 12 else "trial"
+    ctx.step(kind, world.do(kind))
+    ctx.step("mail", world.do("mail"))
+    return "done"
+
+
+def careful(ctx: Context, world: World) -> str:
+    ctx.step("charge", world.do("charge"))
+    kind = ctx.step("kind", lambda key: "account" if hour(world) < 12 else "trial")
+    ctx.step(kind, world.do(kind))
+    ctx.step("mail", world.do("mail"))
+    return "done"
+
+
+if __name__ == "__main__":
+    for function, moments in (sign_up, 6), (careful, 8):
+        ends = Counter()
+        for fails_at in range(1, moments + 1):
+            end, world, journal, _ = run(function, Context, (fails_at,))
+            written = {name for name, _, _ in journal}
+            wrong = end == "done" and not written >= set(world.happened)
+            ends["wrong" if wrong else end] += 1
+        print(f"{function.__name__}:", dict(ends))
+```
+
+```text
+sign_up: {'done': 2, 'wrong': 1, 'stuck': 3}
+careful: {'done': 8}
+```
+
+Only two of six are really fine. Three get stuck. And one is worse, because it looks good: the account was created, but its line was lost with the power. After the restart, it is noon. The function asks for a trial, *with the same key*, and gets the old answer. So the journal says "trial", and the customer has an account. A key protects you only if the same key always means the same thing.
+
+With the choice in a step, the function goes the same way in every life. Everything that is decided before the first crash stays decided.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: five questions in a loop</summary>
+
+```python
+# Goes below the program from "In code".
+class NameAsKey(Context):
+    def step(self, name: str, action: Callable[[str], str]) -> str:
+        return super().step(name, lambda key: action(f"{self.workflow}/{name}"))
+
+
+def agent(ctx: Context, world: World) -> str:
+    """Asks a model five questions, one after the other."""
+    return ", ".join(ctx.step("ask", world.do("ask")) for _ in range(5))
+
+
+if __name__ == "__main__":
+    for engine in NameAsKey, Context:
+        _, world, journal, _ = run(agent, engine)
+        asked = len(world.happened)
+        print(f"{engine.__name__}: {len(journal)} answers for {asked} questions")
+```
+
+```text
+NameAsKey: 5 answers for 1 questions
+Context: 5 answers for 5 questions
+```
+
+With the name as the key, all five questions have the same one: `order-17/ask`. The world answers the first and takes the others for repetitions. The agent gets five answers, all the same, and nobody sees an error.
+
+The place in the journal is different for each of them, and still the same in every life. It is just what a key has to be.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: three days that end</summary>
+
+```python
+# Goes below the program from "In code".
+class Pause(Exception):
+    """There is nothing to do before this hour."""
+
+
+def sleep(ctx: Context, now: int, hours: int) -> None:
+    wake = ctx.step("wake me at", lambda key: now + hours)
+    if now < wake:
+        raise Pause(wake)
+
+
+def sleep_again(ctx: Context, now: int, hours: int) -> None:
+    raise Pause(now + hours)  # three days from now, whenever "now" is
+
+
+def sign_up(sleep: Callable) -> str:
+    """Begins at ten o'clock. Every night at three, all servers are started again."""
+    now, starts, journal, world = 10, 0, [], World()
+    while now < 60 * 24:
+        starts += 1
+        ctx = Context("customer-1", journal, Power())
+        try:
+            ctx.step("charge", world.do("charge"))
+            sleep(ctx, now, hours=72)
+            ctx.step("mail", world.do("mail"))
+            return f"a mail after {now - 10} hours, {starts} starts"
+        except Pause as pause:
+            next_night = (now - 3) // 24 * 24 + 24 + 3
+            now = min(pause.args[0], next_night)
+    return f"no mail in 60 days, {starts} starts"
+
+
+if __name__ == "__main__":
+    print("without a journal:", sign_up(sleep_again))
+    print("with a journal:   ", sign_up(sleep))
+```
+
+```text
+without a journal: no mail in 60 days, 60 starts
+with a journal:    a mail after 72 hours, 5 starts
+```
+
+Without a journal, the function waits for three days *from now*, and every night, "now" is another day. It would never end. In a real system, you would find this out after a week, because the customers don't get their mail.
+
+With the journal, the first life writes down Thursday, ten o'clock. All the others only compare. The function has been started five times: at the beginning, after three nights, and at the end.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: Kim says yes, but too late</summary>
+
+```python
+# Goes below the program from "In code".
+class Pause(Exception):
+    """There is nothing to do before this day."""
+
+
+def wait_for(ctx: Context, letters: dict, name: str, days: int, careful: bool):
+    until = ctx.step(f"{name} until", lambda key: letters["today"] + days)
+
+    def look(key: str = ""):
+        if name not in letters and letters["today"] < until:
+            raise Pause(until)
+        return letters.get(name)
+
+    return ctx.step(name, look) if careful else look()
+
+
+def expense(ctx: Context, world: World, letters: dict, careful: bool) -> str:
+    """Kim has seven days to say yes. Then the money goes back."""
+    if wait_for(ctx, letters, "yes from Kim", 7, careful):
+        ctx.step("pay", world.do("pay"))
+        ctx.step("mail", world.do("mail"))
+        return "paid"
+    ctx.step("give back", world.do("give back"))
+    ctx.step("mail", world.do("mail"))
+    return "given back"
+
+
+def story(answer_on: int, careful: bool, fails_at: tuple = ()) -> str:
+    world, journal, power, letters = World(), [], Power(fails_at), {}
+    for letters["today"] in range(30):
+        if letters["today"] == answer_on:
+            letters["yes from Kim"] = "yes"
+        try:
+            return expense(Context("trip-5", journal, power), world, letters, careful)
+        except Stuck as why:
+            return f"stuck, {why}"
+        except (Pause, Crash):
+            pass  # tomorrow, somebody starts it again
+    return "never ends"
+
+
+if __name__ == "__main__":
+    print("Kim says yes on day 2: ", story(2, careful=True))
+    print("Kim says nothing:      ", story(99, careful=True))
+    print("On day 7, the money goes back. The power fails. On day 8, Kim says yes:")
+    print("  not written down:    ", story(8, careful=False, fails_at=(4,)))
+    print("  written down:        ", story(8, careful=True, fails_at=(6,)))
+```
+
+```text
+Kim says yes on day 2:  paid
+Kim says nothing:       given back
+On day 7, the money goes back. The power fails. On day 8, Kim says yes:
+  not written down:     stuck, place 1 is 'give back', not 'pay'
+  written down:         given back
+```
+
+In the careless engine, only the steps "until" and "give back" are in the journal. On day 8, the function looks for a letter and finds one. It wants to pay, but at this place, the journal says "give back".
+
+In the careful one, there is a line "yes from Kim: nobody has answered" in between. The letter comes too late for this workflow, and that is right. If you want something to happen with it, then that is a new decision, and a new workflow.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: one more step on Tuesday</summary>
+
+```python
+# Goes below the program from "In code".
+class Newer(Context):
+    def changed(self, name: str) -> bool:
+        """Did this workflow come here after the change? The answer is written down."""
+        if self.place < len(self.journal) and self.journal[self.place][0] != name:
+            return False  # it came past this line before there was a change
+        return self.step(name, lambda key: "new") == "new"
+
+
+def monday(ctx: Context, world: World) -> str:
+    for name in ("charge", "account", "mail"):
+        ctx.step(name, world.do(name))
+    return "done"
+
+
+def tuesday(ctx: Context, world: World) -> str:
+    for name in ("charge", "check address", "account", "mail"):
+        ctx.step(name, world.do(name))
+    return "done"
+
+
+def careful_tuesday(ctx: Newer, world: World) -> str:
+    ctx.step("charge", world.do("charge"))
+    if ctx.changed("with address"):
+        ctx.step("check address", world.do("check address"))
+    ctx.step("account", world.do("account"))
+    ctx.step("mail", world.do("mail"))
+    return "done"
+
+
+if __name__ == "__main__":
+    for function in tuesday, careful_tuesday:
+        for steps in range(4):
+            world, journal = World(), []
+            if steps:  # on Monday, it comes as far as this
+                try:
+                    monday(Newer("customer-1", journal, Power((2 * steps,))), world)
+                except Crash:
+                    pass
+            try:
+                end = function(Newer("customer-1", journal, Power()), world)
+            except Stuck as why:
+                end = f"stuck, {why}"
+            print(f"{function.__name__}, {steps} steps on Monday: {end}")
+```
+
+```text
+tuesday, 0 steps on Monday: done
+tuesday, 1 steps on Monday: done
+tuesday, 2 steps on Monday: stuck, place 1 is 'account', not 'check address'
+tuesday, 3 steps on Monday: stuck, place 1 is 'account', not 'check address'
+careful_tuesday, 0 steps on Monday: done
+careful_tuesday, 1 steps on Monday: done
+careful_tuesday, 2 steps on Monday: done
+careful_tuesday, 3 steps on Monday: done
+```
+
+If you only try it with a fresh sign-up, or with one that has done a single step, everything looks fine. The two others get stuck. The one with three steps was even done, and only had to write down its end.
+
+`changed` looks into the journal. If there is already something else at this place, then this workflow has been here before the change, and goes its old way. If the journal has nothing at this place, the workflow comes here for the first time. It writes down that it is a new one, and does the new step. Compare the second line of the output with the third: the customer with one step gets the check, and the one with two steps doesn't.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 6: the loop that mixes</summary>
+
+```python
+# This one stands alone.
+import os
+import subprocess
+import sys
+
+PROGRAM = "print(*{what}({'Ann', 'Bob', 'Cem', 'Dana', 'Eve'}))"
+
+
+def orders(what: str) -> int:
+    """Starts Python ten times. In how many different orders does the loop run?"""
+    seen = set()
+    for seed in range(1, 11):
+        code = PROGRAM.replace("{what}", what)
+        env = {**os.environ, "PYTHONHASHSEED": str(seed)}
+        start = [sys.executable, "-c", code]
+        seen.add(subprocess.run(start, env=env, capture_output=True).stdout)
+    return len(seen)
+
+
+if __name__ == "__main__":
+    print("a loop over the set:   ", orders("list"), "orders in 10 starts")
+    print("a loop over sorted(…): ", orders("sorted"), "order in 10 starts")
+```
+
+```text
+a loop over the set:    10 orders in 10 starts
+a loop over sorted(…):  1 order in 10 starts
+```
+
+Ten starts, ten orders. Within one start, the order stays the same, so you never see it in a small test. It only happens after a restart, and then the function asks for "mail to Dana" where the journal says "mail to Bob".
+
+`sorted` is enough. A list or a `dict` is fine, too, because they keep the order in which they were filled.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 7: a report for ten years</summary>
+
+```python
+# This one stands alone.
+def lines_read(days: int, new_journal_after: int) -> int:
+    """Two lines a day: "sleep" and "report". Each morning, the function starts again."""
+    read = lines = 0
+    for day in range(1, days + 1):
+        read += lines  # everything that is in the journal by now
+        lines += 2
+        if day % new_journal_after == 0:
+            lines = 0
+    return read
+
+
+if __name__ == "__main__":
+    print("new journal after    lines read in ten years")
+    for days in (3_650, 365, 30, 1):
+        print(f"{days:12} days{lines_read(3_650, days):27,}")
+```
+
+```text
+new journal after    lines read in ten years
+        3650 days                 13,318,850
+         365 days                  1,328,600
+          30 days                    105,650
+           1 days                          0
+```
+
+Every morning, the function reads everything that is already there. After ten years, these are 13 million lines, for 3,650 reports. It is the same sum as for the long list on the [last page](/distributed-systems/frontier/object-storage/): if you read or write everything again each time, the work grows with the square.
+
+With a new journal every month, it is 126 times less. The new workflow gets what it needs as its input, for example the number of the next report.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 8: what a journal is worth</summary>
+
+```python
+# This one stands alone.
+PRICE = 0.40  # dollars for one question to the model
+CRASH = 0.02  # after each question
+
+
+def from_the_beginning(steps: int) -> float:
+    """How many questions does it take, if every crash means that all begins again?"""
+    asked = 0.0
+    for _ in range(steps):
+        asked = (asked + 1) / (1 - CRASH)
+    return asked
+
+
+def with_a_journal(steps: int) -> float:
+    return steps / (1 - CRASH)  # only the last question is asked again
+
+
+if __name__ == "__main__":
+    print("questions   with a journal   without one")
+    for steps in (10, 30, 100, 300):
+        one, other = PRICE * with_a_journal(steps), PRICE * from_the_beginning(steps)
+        print(f"{steps:9}{one:15,.0f} ${other:12,.0f} $")
+```
+
+```text
+questions   with a journal   without one
+       10              4 $           4 $
+       30             12 $          17 $
+      100             41 $         131 $
+      300            122 $       8,554 $
+```
+
+Without a journal, you have to come through all questions in one go. To finish question 5, you must have finished question 4, and then ask once more. With a chance of 2 in 100, all of it was for nothing, and you begin again. That is the line `(asked + 1) / (1 - CRASH)`.
+
+For few questions, there is hardly a difference. But it doesn't grow in a straight line. Each time you add 35 questions, the price about doubles. So the question isn't "how often does it crash?", but "how long is the way that I have to go in one go?".
+
+</details>
 
 ## In code
-
-A complete durable execution engine in thirty lines. The journal is a list here. In a real system it is a database.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-step(name, action):
-    if the journal has an entry at my current position:
-        check that it is for `name`            else the code is not deterministic
-        result = the recorded result           replay: do not run the action
-    else:
-        result = action()                      first time: really do it
-        append (name, result) to the journal   durably
-    position = position + 1
-    return result
+step(name, action)
+    place = number of steps so far in this life
+    the journal has a line at this place?
+        its name is another one?      stop, the function is stuck
+    else
+        do the action, with the key "workflow/place"
+        write name and answer into the journal, a yes or a no
+    the answer is a no?               throw it into the function
+    give the answer back
 
-recover:
-    run the workflow function again from its first line, with the same journal
+after a crash
+    start the function from its first line, with the same journal
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from collections import Counter
 from collections.abc import Callable
+from itertools import combinations
 
 
 class Crash(Exception):
-    pass
+    """The power is gone. The journal is all that is left."""
+
+
+class Refused(Exception):
+    """A step has said no."""
+
+
+class Stuck(Exception):
+    """The function asks for something else than the journal says."""
+
+
+class Power:
+    """Fails at the chosen moments."""
+
+    def __init__(self, fails_at: tuple = ()) -> None:
+        self.fails_at = fails_at
+        self.moments = 0
+
+    def moment(self) -> None:
+        self.moments += 1
+        if self.moments in self.fails_at:
+            raise Crash
 
 
 class Context:
-    def __init__(self, journal: list[tuple[str, str]], crash_after: int | None) -> None:
-        self.journal = journal  # survives crashes; a database table in real life
-        self.position = 0
-        self.crash_after = crash_after
+    """The only gate between the function and the world, with a journal behind it."""
 
-    def step(self, name: str, action: Callable[[], str]) -> str:
-        if self.position < len(self.journal):  # replay: this step already ran
-            recorded_name, result = self.journal[self.position]
-            assert recorded_name == name, "workflow code is not deterministic"
+    def __init__(self, workflow: str, journal: list[tuple], power: Power) -> None:
+        self.workflow, self.journal, self.power = workflow, journal, power
+        self.place = 0
+
+    def step(self, name: str, action: Callable[[str], str]) -> str:
+        place, self.place = self.place, self.place + 1
+        if place < len(self.journal):  # it was done in an earlier life
+            written, kind, value = self.journal[place]
+            if written != name:
+                raise Stuck(f"place {place} is {written!r}, not {name!r}")
         else:
-            result = action()  # first time: really do it
-            self.journal.append((name, result))  # and record the result
-            if self.crash_after == len(self.journal):
-                raise Crash(f"process died after '{name}'")
-        self.position += 1
-        return result
+            kind, value = "yes", None
+            try:
+                value = action(self.key(place))
+            except Refused as no:
+                kind, value = "no", str(no)
+            self.power.moment()  # it is done, but not written down
+            self.write(name, kind, value)
+            self.power.moment()
+        if kind == "no":
+            raise Refused(value)
+        return value
+
+    def key(self, place: int) -> str:
+        return f"{self.workflow}/{place}"
+
+    def write(self, name: str, kind: str, value: str | None) -> None:
+        self.journal.append((name, kind, value))
+
+
+class World:
+    """Bank, warehouse and courier. They know each request again by its key."""
+
+    def __init__(self, says_no: str = "courier") -> None:
+        self.says_no = says_no
+        self.happened: list[str] = []
+        self.answers: dict[str, str] = {}
+
+    def do(self, what: str) -> Callable[[str], str]:
+        def action(key: str) -> str:
+            if what == self.says_no:
+                raise Refused(f"the {what} says no")
+            if key not in self.answers:
+                self.happened.append(what)
+                self.answers[key] = f"{what} is done"
+            return self.answers[key]
+
+        return action
+
+
+def order(ctx: Context, world: World) -> str:
+    """An order over three services, as a plain function."""
+    way_back = []
+    try:
+        ctx.step("reserve", world.do("reserve"))
+        way_back.append("release")
+        ctx.step("charge", world.do("charge"))
+        way_back.append("refund")
+        ctx.step("courier", world.do("courier"))
+    except Refused as no:
+        for name in reversed(way_back):
+            ctx.step(name, world.do(name))
+        return f"cancelled, {no}"
+    return "on its way"
+
+
+def run(function: Callable, engine: type, fails_at: tuple = ()) -> tuple:
+    """Starts the function from its first line, until it ends or gets stuck."""
+    world, journal, power = World(), [], Power(fails_at)
+    while True:
+        try:
+            end = function(engine("order-17", journal, power), world)
+        except Crash:
+            continue
+        except Stuck:
+            end = "stuck"
+        return end, world, journal, power.moments
+
+
+class NoKey(Context):
+    def key(self, place: int) -> str:
+        return f"request {self.power.moments}"  # a new one each time
+
+
+class ForgetsNo(Context):
+    def write(self, name: str, kind: str, value: str | None) -> None:
+        if kind == "yes":
+            super().write(name, kind, value)
 
 
 if __name__ == "__main__":
-    effects: list[str] = []  # what the outside world saw
+    end, world, journal, _ = run(order, Context, fails_at=(3, 7))
+    print("answer: ", end)
+    print("journal:", ", ".join(f"{name} {kind}" for name, kind, _ in journal))
+    print("world:  ", ", ".join(world.happened))
 
-    def do(what: str) -> str:
-        effects.append(what)
-        return f"{what}: ok"
-
-    def signup(ctx: Context) -> str:
-        receipt = ctx.step("charge", lambda: do("charge card"))
-        account = ctx.step("account", lambda: do("create account"))
-        ctx.step("email", lambda: do("send welcome email"))
-        return f"done ({receipt}; {account})"
-
-    journal: list[tuple[str, str]] = []
-    try:
-        signup(Context(journal, crash_after=2))
-    except Crash as crash:
-        print("first run: ", crash)
-    print("journal:   ", [name for name, _ in journal])
-
-    print("second run:", signup(Context(journal, crash_after=None)))
-    print("journal:   ", [name for name, _ in journal])
-    print("side effects in the outside world:", effects)
+    print("\nengine       runs   fine   twice   stuck")
+    for engine in Context, NoKey, ForgetsNo:
+        n = Counter()
+        for fails_at in [(a,) for a in range(1, 13)] + [*combinations(range(1, 13), 2)]:
+            end, world, _, moments = run(order, engine, fails_at)
+            if moments < max(fails_at):
+                continue  # it was over before the power failed
+            twice = len(world.happened) > len(set(world.happened))
+            n["twice" if twice else "stuck" if end == "stuck" else "fine"] += 1
+        print(f"{engine.__name__:10}{n.total():7}{n['fine']:7}{n['twice']:8}{n['stuck']:8}")
 ```
 
 </div>
@@ -296,67 +982,317 @@ if __name__ == "__main__":
 Output:
 
 ```text
-first run:  process died after 'account'
-journal:    ['charge', 'account']
-second run: done (charge card: ok; create account: ok)
-journal:    ['charge', 'account', 'email']
-side effects in the outside world: ['charge card', 'create account', 'send welcome email']
+answer:  cancelled, the courier says no
+journal: reserve yes, charge yes, courier no, refund yes, release yes
+world:   reserve, charge, refund, release
+
+engine       runs   fine   twice   stuck
+Context        60     60       0       0
+NoKey          60     22      38       0
+ForgetsNo      59     36       0      23
 ```
 
-The second run started `signup` again from the top. The charge and the account creation were answered from the journal, and only the email was actually performed. Each side effect happened once.
+## At work: an engine for many servers
+
+Our first engine lives in the memory of one program. This one keeps its journals in a database file, so any number of programs can work with it. It can sleep, and it can wait for a letter.
+
+```python
+"""A small engine for functions that run for days. One database file is enough."""
+import json
+import multiprocessing
+import os
+import random
+import sqlite3
+import tempfile
+import time
+from collections.abc import Callable
+
+LOAN = 1.0  # seconds, then a worker is taken for dead
+TABLES = """
+CREATE TABLE workflow (id TEXT PRIMARY KEY, function TEXT, due REAL, answer TEXT);
+CREATE TABLE journal (workflow TEXT, place INTEGER, name TEXT, kind TEXT, value TEXT,
+                      PRIMARY KEY (workflow, place));
+CREATE TABLE letter (workflow TEXT, name TEXT, value TEXT, PRIMARY KEY (workflow, name));
+CREATE TABLE world (key TEXT PRIMARY KEY, what TEXT, asked INTEGER);
+"""
+TAKE = """
+UPDATE workflow SET due = :now + :loan
+WHERE id = (SELECT id FROM workflow WHERE due <= :now ORDER BY due LIMIT 1)
+RETURNING id, function, due
+"""
+
+
+class Refused(Exception):
+    """A step has said no."""
+
+
+class Pause(Exception):
+    """There is nothing to do before this time."""
+
+
+class Context:
+    def __init__(self, db: sqlite3.Connection, workflow: str) -> None:
+        self.db, self.workflow, self.place = db, workflow, 0
+
+    def step(self, name: str, action: Callable[[str], object]) -> object:
+        place, self.place = self.place, self.place + 1
+        row = self.db.execute(
+            "SELECT name, kind, value FROM journal WHERE workflow = ? AND place = ?",
+            (self.workflow, place)).fetchone()
+        if row is None:
+            kind, value = "yes", None
+            try:
+                value = action(f"{self.workflow}/{place}")
+            except Refused as no:
+                kind, value = "no", str(no)
+            row = (name, kind, json.dumps(value))
+            self.db.execute("INSERT INTO journal VALUES (?, ?, ?, ?, ?)",
+                            (self.workflow, place, *row))
+        if row[0] != name:
+            raise RuntimeError(f"{self.workflow}: place {place} is {row[0]}, not {name}")
+        if row[1] == "no":
+            raise Refused(json.loads(row[2]))
+        return json.loads(row[2])
+
+    def sleep(self, seconds: float) -> None:
+        wake = self.step("sleep until", lambda key: time.time() + seconds)
+        if time.time() < wake:
+            raise Pause(wake)
+
+    def wait_for(self, name: str, seconds: float) -> str | None:
+        """Waits for a letter, but not forever. That none has come is an answer, too."""
+        until = self.step(f"{name} until", lambda key: time.time() + seconds)
+
+        def look(key: str) -> str | None:
+            row = self.db.execute(
+                "SELECT value FROM letter WHERE workflow = ? AND name = ?",
+                (self.workflow, name)).fetchone()
+            if row is None and time.time() < until:
+                raise Pause(until)
+            return row and row[0]
+
+        return self.step(name, look)
+
+    def call(self, what: str) -> str:
+        """Stands for the bank and all the others. They know a request by its key."""
+        def action(key: str) -> str:
+            self.db.execute("INSERT INTO world VALUES (?, ?, 1) "
+                            "ON CONFLICT DO UPDATE SET asked = asked + 1", (key, what))
+            time.sleep(0.01)  # it is done, but the answer is still on its way
+            return "done"
+
+        return self.step(what, action)
+
+
+def sign_up(ctx: Context) -> str:
+    ctx.call("charge the card")
+    ctx.call("create the account")
+    ctx.sleep(0.5)  # three days
+    ctx.call("send a mail")
+    if ctx.wait_for("login", 2.0) is None:  # a week
+        ctx.call("send a reminder")
+        return "got a reminder"
+    return "have logged in"
+
+
+FUNCTIONS = {"sign_up": sign_up}
+
+
+def connect(path: str) -> sqlite3.Connection:
+    return sqlite3.connect(path, timeout=30, isolation_level=None)
+
+
+def start(db: sqlite3.Connection, workflow: str, function: str) -> None:
+    db.execute("INSERT OR IGNORE INTO workflow VALUES (?, ?, ?, NULL)",
+               (workflow, function, time.time()))
+
+
+def send(db: sqlite3.Connection, workflow: str, name: str, value: str) -> None:
+    db.execute("INSERT OR IGNORE INTO letter VALUES (?, ?, ?)", (workflow, name, value))
+    db.execute("UPDATE workflow SET due = ? WHERE id = ? AND due IS NOT NULL",
+               (time.time(), workflow))
+
+
+def worker(path: str) -> None:
+    """Takes what is due, and starts the function from its first line."""
+    db = connect(path)
+    while True:
+        row = db.execute(TAKE, {"now": time.time(), "loan": LOAN}).fetchone()
+        if row is None:
+            time.sleep(0.02)
+            continue
+        workflow, function, mine = row
+        try:
+            answer = FUNCTIONS[function](Context(db, workflow))
+        except Pause as pause:
+            db.execute("UPDATE workflow SET due = ? WHERE id = ? AND due = ?",
+                       (pause.args[0], workflow, mine))
+        except sqlite3.IntegrityError:
+            pass  # somebody else has written this place, so leave the rest to them
+        else:
+            db.execute("UPDATE workflow SET due = NULL, answer = ? WHERE id = ?",
+                       (answer, workflow))
+
+
+if __name__ == "__main__":
+    path = os.path.join(tempfile.mkdtemp(), "engine.db")
+    db = connect(path)
+    db.executescript("PRAGMA journal_mode = WAL;" + TABLES)
+    for n in range(40):
+        start(db, f"customer-{n}", "sign_up")
+
+    workers, logins = [], list(range(0, 40, 2))
+    while db.execute("SELECT count(due) FROM workflow").fetchone()[0]:
+        while len(workers) < 4:
+            workers.append(multiprocessing.Process(target=worker, args=(path,)))
+            workers[-1].start()
+        time.sleep(0.05)
+        if logins:
+            send(db, f"customer-{logins.pop()}", "login", "hello")
+        victim = workers.pop(random.randrange(4))
+        victim.kill()  # without a goodbye, as in a power cut
+        victim.join()
+    for one in workers:
+        one.kill()
+
+    for answer, count in db.execute("SELECT answer, count(*) FROM workflow GROUP BY 1"):
+        print(f"{count} customers {answer}")
+    for what, count in db.execute("SELECT what, count(*) FROM world GROUP BY 1"):
+        print(f"{what:20}{count:3} times")
+```
+
+Output:
+
+```text
+20 customers got a reminder
+20 customers have logged in
+charge the card      40 times
+create the account   40 times
+send a mail          40 times
+send a reminder      20 times
+```
+
+There are 40 sign-ups and four worker processes. Every 50 milliseconds, one of the four is killed without a warning, and a new one is started. In our runs, that was about 75 times, in the middle of whatever they were doing. A few requests were sent a second time because of it, and the keys took care of that. In the end, everybody had an account, had paid once, and only those who hadn't logged in got a reminder.
+
+Three places in this program are worth a second look:
+
+- **`PRIMARY KEY (workflow, place)`** is the condition from Step 7. If two workers have the same workflow, only one of them can write place 4. The other one gets an `IntegrityError` and lets go.
+- **`wait_for`** looks for the letter *inside* a step. So "nobody has answered" is written down, and a letter that comes too late doesn't change the way any more.
+- **`AND due = ?`** closes a tiny gap. The worker has looked and found no letter. Before it writes "wake me on Sunday", the letter comes, and `send` writes "due now". Without this condition, the worker would overwrite that, and the letter would lie there until Sunday. This is the lost wake-up from [Waiting and Signalling](/distributed-systems/concurrency/waiting-and-signalling/). We have made the gap five milliseconds longer and sent 600 letters. One of them was only found at the end of the waiting time.
+
+For real work, some things are missing. A step that takes longer than the loan has to renew it. A workflow that kills every worker has to be set aside after a few tries. Both are on the page about [work queues](/distributed-systems/scaling/work-queues/). And somebody has to delete the journals of last year.
+
+## At work: with a library
+
+You will hardly write your own engine for real money. This is the sign-up with [DBOS](https://docs.dbos.dev/), a library for Python and some other languages. Install it with `pip install dbos`:
+
+```python
+from dbos import DBOS, SetWorkflowID
+
+DBOS(config={"name": "shop", "system_database_url": "sqlite:///shop.sqlite"})
+
+
+@DBOS.step(retries_allowed=True, max_attempts=5)
+def charge(customer: str) -> str:
+    key = f"{DBOS.workflow_id}/{DBOS.step_id}"
+    print("the bank gets a request with the key", key)
+    return "receipt 17"
+
+
+@DBOS.step()
+def mail(customer: str, text: str) -> None:
+    print("mail to", customer + ":", text)
+
+
+@DBOS.workflow()
+def sign_up(customer: str) -> str:
+    receipt = charge(customer)
+    DBOS.sleep(5)  # three days
+    mail(customer, "How do you like it?")
+    if DBOS.recv("login", timeout_seconds=5) is None:  # a week
+        mail(customer, "Are you still there?")
+        return f"{receipt}, reminded"
+    return f"{receipt}, has logged in"
+
+
+def main() -> None:
+    DBOS.launch()  # goes on with everything that isn't finished
+    with SetWorkflowID("customer-ann"):
+        run = DBOS.start_workflow(sign_up, "Ann")
+    print(run.get_result())
+    DBOS.destroy()
+
+
+main()
+```
+
+Start it, and kill it during the first five seconds. Then start it again. The bank doesn't get a second request, and the mails arrive. If you kill it *inside* `charge`, the bank gets the request again, with the same key `customer-ann/1`.
+
+For a first try, a file for SQLite is enough. For real work, the makers recommend PostgreSQL.
+
+Now change something in `sign_up`, and start the program while Ann's sign-up is still asleep. Nothing happens to it. DBOS writes the version of the program next to every workflow, and goes on only with those of its own version. That is the first way from Step 8. For the second one, there is `DBOS.patch`.
+
+The names are different in every engine, but the parts are the same:
+
+| Here | DBOS | Temporal |
+| --- | --- | --- |
+| `step` | `@DBOS.step()` | an *activity* |
+| `sleep` | `DBOS.sleep` | `workflow.sleep` |
+| `wait_for` | `DBOS.recv` | a *signal* |
+| `send` | `DBOS.send` | `handle.signal` |
+| `changed` | `DBOS.patch` | `workflow.patched` |
+
+Whichever you take, look up four things first: What is the key of a step? How often does it try again, and what happens then? What does it do when the function has changed? How long may a journal get?
 
 ## Where it shows up
 
-- **Payments, orders and sign-ups.** Any business process with several steps and partial failure, in place of hand-built sagas.
-- **Infrastructure automation.** Provisioning a database or rolling out a deployment is a long workflow with waits and rollbacks.
-- **AI agents.** Each model call and tool call is a journaled step, and a pause for human review is a durable wait.
-- **Scheduled and recurring jobs.** A workflow that loops with a durable sleep replaces a scheduler and a status table.
-- **The platforms.** Temporal, Restate, DBOS, Inngest, Azure Durable Functions, AWS Step Functions and Lambda durable functions, Cloudflare Workflows, and others.
+- **Orders, sign-ups and claims.** Everything that takes days, and has a way back.
+- **Machines that set up machines.** To create a database in the cloud takes twenty steps and ten minutes. If the program dies after step 12, nobody wants to have half a database.
+- **AI agents.** Every question and every tool is a step, and "a person has to agree" is a letter.
+- **As a server of its own:** Temporal, Restate, and [Inngest](https://github.com/inngest/inngest). In the large clouds, it is built in: Durable Functions at Microsoft, Workflows at Cloudflare, and [durable functions in AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html) since December 2025, which may sleep for up to a year.
 
 ## The paper
 
-Durable execution grew out of industry practice, and this paper is the most careful account of what it means.
+Engines of this kind were built by people who were tired of status columns, and not by researchers. Amazon had a service for it around 2012. People who had worked on it later built Durable Functions at Microsoft and Cadence at Uber, and then Temporal. This paper came afterwards, and it says most clearly what such an engine promises.
 
 {% include paper.html id="burckhardt-2021" %}
 
-The lineage is worth knowing. Amazon's Simple Workflow Service came first, around 2012. Engineers who had worked on it built Cadence at Uber and Durable Functions at Microsoft, both around 2017, and Cadence's authors then started Temporal. The roots go back to [sagas](/distributed-systems/transactions/sagas/) and to event sourcing, the practice of storing every change as an event and deriving state by replay.
-
 ## Limits
 
-- **Determinism is easy to break.** A stray call to the clock, a random id, or iteration over an unordered collection inside workflow code causes replay failures that are confusing to diagnose.
-- **Versioning in-flight executions is hard.** Changing workflow code while old executions are running needs care and tooling.
-- **Journals grow.** A workflow with a million steps has a million entries to replay. Long-running workflows periodically restart themselves with a fresh journal and carried-over state.
-- **Steps must be idempotent.** The runtime cannot make an outside call happen once. It can only tell you when it is retrying.
-- **Not for the hot path.** Each step is a durable write. That is appropriate for a process measured in seconds to months, and wrong for a request that must answer in a millisecond.
+- **It isn't fast.** Every step is a write to a database, so it takes milliseconds. For something that takes days, that is nothing. For a page that has to be there in 200 milliseconds, it is too much.
+- **Your function has to obey.** One look at the clock in the wrong place, and a workflow gets stuck weeks later. Some engines run the function in a sandbox that forbids the most common mistakes, but it can't find all of them.
+- **New versions need care,** for as long as the oldest workflow sleeps.
+- **The journal knows everything.** Every answer is written down and kept: names, addresses, perhaps a password. Decide before you begin what may be in it, and when it is deleted.
+- **It doesn't answer questions.** "How many customers are waiting for their third day?" is easy to ask of a status column, and hard to ask of 4,000 journals. Many teams let the workflow write such things into an ordinary table, as a step.
 
 ## Check yourself
 
 <details class="check">
-<summary>A workflow has completed steps A and B and crashes during C. On restart, which steps actually execute?</summary>
-<p>The function starts from the top. A and B are found in the journal, so their recorded results are returned without running them. C is not in the journal, so it runs. If C had finished its side effect before the crash but was not yet recorded, that side effect happens twice.</p>
+<summary>A workflow has done steps A and B, and crashes in the middle of C. What is done after the restart, and what isn't?</summary>
+<p>The function starts from its first line. A and B get their answers from the journal. C isn't in the journal, so it is done. If C had already happened in the world before the crash, it happens a second time, unless the other side knows its key.</p>
 </details>
 
 <details class="check">
-<summary>Workflow code contains `if datetime.now().hour < 12:` followed by different steps on each branch. What goes wrong?</summary>
-<p>The first run may take one branch and a replay, hours later, the other. The replay then asks for a step that does not match the next journal entry, and the runtime cannot continue. Time must be obtained through the runtime, so that the value is journaled and replayed.</p>
+<summary>Why does the engine start the function from its first line? Couldn't it just jump to the line where it stopped?</summary>
+<p>The line alone isn't enough. The function also needs its variables: the receipt, the counter of the loop, the list for the way back. To make them again, somebody has to do all the lines before, with the same answers.</p>
 </details>
 
 <details class="check">
-<summary>Why is `sleep(30 days)` cheap in a durable workflow and impractical in an ordinary process?</summary>
-<p>An ordinary process must stay alive for thirty days holding its state in memory, and loses everything if it restarts. A durable workflow records a timer and exits. When the timer fires, any worker rebuilds the state by replaying the journal and continues.</p>
+<summary>An agent has asked 29 questions for 40 cents each, and the program dies during the 30th. What does it cost to go on, with a journal and without one?</summary>
+<p>With a journal: 40 cents, for the 30th question. Without one: 12 dollars, because all 30 are asked again. And whatever the agent has done on its way, such as sending mails, it does again.</p>
 </details>
 
 <details class="check">
-<summary>Why do AI agents fit this model so well?</summary>
-<p>An agent run is a long sequence of slow, costly, failure-prone calls to models and tools, sometimes waiting for a person. Journaling each call means a crash resumes from the last completed call, with no repeated cost and no repeated actions, and waiting for a person holds no resources.</p>
+<summary>A colleague writes <code>key = str(uuid4())</code> in the first line of a workflow, and sends this key to the bank. What is wrong, and what is the smallest repair?</summary>
+<p>In every life, it is another key, so the bank takes every request for a new one. Put it into a step: <code>key = ctx.step("key", lambda _: str(uuid4()))</code>. Then the first one is written down and stays. Or use the key that the engine gives you.</p>
 </details>
 
 <details class="check">
-<summary>An agent workflow has made 29 model calls costing about 40 cents each and crashes during the 30th. What does recovery cost with a journal, and without one?</summary>
-<p>With a journal, the 29 results are read back from it in milliseconds and only the 30th call is made again: about 40 cents. Without one, the run starts over and repeats all 29 calls, about 12 dollars, and any of those calls that acted on the world, sending a message or creating a ticket, acts again.</p>
+<summary>A step checks whether 300 files are there, and takes twenty minutes. The loan is five minutes. What happens?</summary>
+<p>After five minutes, a second worker takes the workflow and starts the same step, and after ten minutes a third one. If it only reads, that is a waste, but no harm. One of them writes the answer first, and the others stop. Better: let the worker renew its loan while it works, or cut the step into smaller ones.</p>
 </details>
 
 <details class="check">
-<summary>Version 1 of a workflow runs steps A, B, C. Version 2 inserts a new step X between A and B. An execution that had journaled A and B under version 1 is replayed by version 2. What happens?</summary>
-<p>The replay asks for A and gets it from the journal. It then asks for X, and the next journal entry is B. The request does not match the history, so the runtime stops with a non-determinism error. The fix is the runtime's versioning mechanism: old executions keep following the old path, and only new ones take the path with X.</p>
+<summary>Version 2 of a workflow has a new step X between A and B. A journal has A, B and C from version 1, and version 2 goes on with it. What happens? What if the journal has only A?</summary>
+<p>With A, B and C, the function wants X at the second place, the journal says B, and it is stuck. With only A, everything is fine: X is simply the next new step. So a test with a single journal can look good. Try journals of every length.</p>
 </details>
