@@ -1,195 +1,205 @@
-// A service with a queue, clients that time out and retry, and a traffic
-// spike. The model and constants are the page's Python program, so the
-// numbers match: capacity 100 per tick, timeout 3 ticks, 3 attempts, a
-// bounded queue of 200 and a retry budget of 10% of new requests.
+// A service with a waiting line, clients that give up and ask again, and a
+// short rush. The model and its constants are the page's Python program, so the
+// numbers match: 100 answers a second, 3 seconds of patience, 3 attempts, a
+// line of at most 200, and a budget of one retry for ten new requests.
 import { Recorder, inputError, plot } from "./engine.js";
 
 const W = 720;
-const H = 420;
+const H = 430;
 const CAPACITY = 100;
 const TIMEOUT = 3;
 const MAX_ATTEMPTS = 3;
 const QUEUE_LIMIT = 200;
-const SPIKE = 400;
+const RUSH = 400;
 const SHOW = 60;
 
-function newState(params) {
+function newState() {
   return {
-    budgetOn: params.retries === "budget",
-    bounded: params.queue === "bounded",
-    dropExpired: params.expired === "drop",
-    tick: 0,
-    queue: [], // [arrival tick, attempt, gave up]
-    retries: [],
-    spikeLeft: 0,
-    history: [], // { demand, offered, good }
+    now: 0,
+    queue: [], // [came in second, attempt, gave up]
+    retries: [], // the attempt numbers to send in the next second
+    rush: 0, // how many seconds of it are left
+    history: [], // { fresh, offered, good, queue }
     served: 0,
     wasted: 0,
     downSince: null,
-    recoveredAt: null,
   };
 }
 
-function step(s, fresh) {
-  const spiking = s.spikeLeft > 0;
-  if (spiking) {
-    fresh = SPIKE;
-    s.spikeLeft--;
-  }
+/** One second. Settings are read each time, so a protection can be switched on during the outage. */
+function step(s, params, normal) {
+  const rushing = s.rush > 0;
+  const fresh = rushing ? RUSH : normal;
+  if (rushing) s.rush--;
   const arriving = [...Array(fresh).fill(1), ...s.retries];
   s.retries = [];
   let budget = Math.floor(fresh / 10);
-  const tick = s.tick;
-  const maybeRetry = (attempt) => {
+  const again = (attempt) => {
     if (attempt >= MAX_ATTEMPTS) return;
-    if (s.budgetOn) {
+    if (params.retries === "budget") {
       if (budget === 0) return;
       budget--;
     }
     s.retries.push(attempt + 1);
   };
-  let shed = 0;
+  let refused = 0;
   for (const attempt of arriving) {
-    if (s.bounded && s.queue.length >= QUEUE_LIMIT) {
-      shed++;
-      maybeRetry(attempt);
-    } else s.queue.push([tick, attempt, false]);
+    if (params.queue === "bounded" && s.queue.length >= QUEUE_LIMIT) {
+      refused++;
+      again(attempt);
+    } else s.queue.push([s.now, attempt, false]);
   }
   let served = 0;
   let good = 0;
-  let dropped = 0;
-  while (s.queue.length && served < CAPACITY) {
-    const [, , gaveUp] = s.queue.shift();
-    if (gaveUp && s.dropExpired) {
-      dropped++;
+  let skipped = 0;
+  let i = 0;
+  for (; i < s.queue.length && served < CAPACITY; i++) {
+    if (s.queue[i][2] && params.expired === "drop") {
+      skipped++;
       continue;
     }
     served++;
-    if (gaveUp) s.wasted++;
+    if (s.queue[i][2]) s.wasted++;
     else good++;
   }
+  s.queue.splice(0, i);
   s.served += served;
   for (const r of s.queue) {
-    if (!r[2] && tick - r[0] >= TIMEOUT - 1) {
+    if (!r[2] && s.now - r[0] >= TIMEOUT - 1) {
       r[2] = true;
-      maybeRetry(r[1]);
+      again(r[1]);
     }
   }
-  s.history.push({ demand: fresh, offered: arriving.length, good, queue: s.queue.length, spiking });
-  s.tick++;
-  return { fresh, offered: arriving.length, good, shed, dropped, spiking };
+  s.history.push({ fresh, offered: arriving.length, good, queue: s.queue.length });
+  s.now++;
+  return { fresh, offered: arriving.length, good, refused, skipped, rushing };
 }
 
-function draw(s) {
+/** The line is thrown away. Whoever was still waiting sees an error, and asks again at once. */
+function restart(s, params, normal) {
+  const waiting = s.queue.filter((r) => !r[2]);
+  const dead = s.queue.length - waiting.length;
+  s.queue = [];
+  let budget = params.retries === "budget" ? Math.floor(normal / 10) : Infinity;
+  for (const r of waiting) if (r[1] < MAX_ATTEMPTS && budget-- > 0) s.retries.push(r[1] + 1);
+  return { dead, waiting: waiting.length };
+}
+
+const gone = (s) => s.queue.reduce((n, r) => n + (r[2] ? 1 : 0), 0);
+
+function draw(s, params) {
   const scene = [];
   const last = s.history.at(-1);
-  // Clients, queue and server.
-  scene.push({ k: "node", id: "clients", shape: "rect", x: 80, y: 70, w: 110, h: 48, label: "clients", sub: last ? `${last.demand} new + ${last.offered - last.demand} retries` : "80 new per tick", state: "path" });
-  const qMax = s.bounded ? QUEUE_LIMIT : Math.max(400, ...s.history.map((h) => h.queue));
-  const q = last ? last.queue : 0;
-  const qw = 300;
-  scene.push({ k: "box", id: "queue-frame", x: 180, y: 52, w: qw, h: 36, variant: "outline", label: "" });
-  scene.push({ k: "box", id: "queue-fill", x: 180, y: 52, w: Math.max(2, (qw * Math.min(q, qMax)) / qMax), h: 36, state: q > 150 ? "warn" : q ? "compare" : "done" });
-  scene.push({ k: "text", id: "queue-label", x: 330, y: 104, text: `queue: ${q} waiting${s.bounded ? ` (limit ${QUEUE_LIMIT})` : " (no limit)"}`, size: 12, variant: "mono" });
-  scene.push({ k: "edge", id: "in", x1: 136, y1: 70, x2: 178, y2: 70, arrow: true, state: "muted" });
-  scene.push({ k: "edge", id: "out", x1: 482, y1: 70, x2: 548, y2: 70, arrow: true, state: "muted" });
-  scene.push({ k: "node", id: "server", shape: "rect", x: 620, y: 70, w: 130, h: 48, label: "server", sub: `${CAPACITY} per tick`, state: last && last.good < Math.min(last.demand, CAPACITY) * 0.5 ? "warn" : "active" });
-  // The chart: demand, offered load and goodput over the last SHOW ticks.
+  const bounded = params.queue === "bounded";
+  scene.push({ k: "node", id: "clients", shape: "rect", x: 82, y: 72, w: 116, h: 48, label: "customers", sub: last ? `${last.fresh} new + ${last.offered - last.fresh} again` : "", state: "path" });
+  // The line. The server takes from the right end, so the oldest requests are there.
+  const x = 182;
+  const w = 300;
+  const most = bounded ? QUEUE_LIMIT : Math.max(400, ...s.history.slice(-SHOW).map((h) => h.queue));
+  const dead = gone(s);
+  const alive = s.queue.length - dead;
+  const wide = (n) => (w * Math.min(n, most)) / most;
+  scene.push({ k: "box", id: "line-frame", x, y: 54, w, h: 36, variant: "outline", label: "" });
+  if (alive) scene.push({ k: "box", id: "line-alive", x: x + w - wide(dead) - wide(alive), y: 54, w: wide(alive), h: 36, state: "path" });
+  if (dead) scene.push({ k: "box", id: "line-dead", x: x + w - wide(dead), y: 54, w: wide(dead), h: 36, state: "warn" });
+  const words = !s.queue.length ? "nobody in the line" : `${s.queue.length.toLocaleString("en-US")} in the line, ${dead.toLocaleString("en-US")} of them have left`;
+  scene.push({ k: "text", id: "line-label", x: x + w / 2, y: 107, text: words + (bounded ? ` (limit ${QUEUE_LIMIT})` : ""), size: 12 });
+  scene.push({ k: "edge", id: "in", x1: 141, y1: 72, x2: 180, y2: 72, arrow: true, state: "muted" });
+  scene.push({ k: "edge", id: "out", x1: 484, y1: 72, x2: 550, y2: 72, arrow: true, state: "muted" });
+  scene.push({ k: "node", id: "server", shape: "rect", x: 622, y: 72, w: 132, h: 48, label: "server", sub: `${CAPACITY} a second`, state: last && last.good < Math.min(last.fresh, CAPACITY) * 0.5 ? "warn" : "active" });
+
   const from = Math.max(0, s.history.length - SHOW);
   const pts = s.history.slice(from);
-  const ymax = Math.max(450, ...pts.map((h) => h.offered));
-  const p = plot({ id: "chart", x: 70, y: 150, w: 600, h: 210, xDomain: [from, from + SHOW], yDomain: [0, ymax], xLabel: "tick", yLabel: "requests per tick", ticks: 4, format: (v) => String(Math.round(v)) });
+  const top = Math.max(450, ...pts.map((h) => h.offered));
+  const p = plot({ id: "chart", x: 62, y: 156, w: 630, h: 216, xDomain: [from, from + SHOW], yDomain: [0, top], xLabel: "second", yLabel: "requests a second", ticks: 4, format: (v) => String(Math.round(v)) });
   scene.push(...p.prims);
   const line = (key, state) => {
     if (pts.length < 2) return;
     scene.push({ k: "path", id: `line-${key}`, points: pts.map((h, i) => [p.sx(from + i), p.sy(h[key])]), state, width: key === "good" ? 3 : 2, smooth: false });
   };
-  line("demand", "path");
   line("offered", "warn");
+  line("fresh", "path");
   line("good", "done");
-  scene.push({ k: "text", id: "key", x: 680, y: 150, text: "blue demand · red offered · teal goodput", anchor: "end", size: 11, variant: "muted" });
   return scene;
 }
 
 function panels(s) {
   const last = s.history.at(-1);
   return [
-    { label: "Offered load", value: last ? `${last.offered} per tick` : "-" },
-    { label: "Goodput", value: last ? `${last.good} per tick` : "-", state: last && last.good === 0 ? "warn" : undefined },
-    { label: "Queue length", value: last ? last.queue : 0 },
-    { label: "Wasted work", value: s.served ? `${Math.round((100 * s.wasted) / s.served)}%` : "0%", state: s.wasted ? "warn" : undefined },
+    { label: "Requests coming in", value: last ? `${last.offered} a second` : "-" },
+    { label: "Goodput", value: last ? `${last.good} a second` : "-", state: last && last.good === 0 ? "warn" : undefined },
+    { label: "In the line", value: last ? s.queue.length : 0 },
+    { label: "Work for nobody", value: s.served ? `${Math.round((100 * s.wasted) / s.served)}%` : "0%", state: s.wasted ? "warn" : undefined },
   ];
 }
 
-function caption(s, r, fresh) {
-  const t = s.tick - 1;
-  const base = `Tick ${t}: ${r.fresh} new requests${r.spiking ? " (spike)" : ""}, ${r.offered - r.fresh} retries, ${r.good} answered in time.`;
-  const healthy = r.good >= Math.min(fresh, CAPACITY) * 0.95;
-  if (!r.spiking && r.good === 0 && s.history.length > 1) {
-    const first = s.downSince == null;
-    if (first) s.downSince = t;
-    if (!first && t - s.downSince >= 10) return `${base} Still down ${t - s.downSince} ticks later, with ${s.queue.length} requests queued. Waiting does not help: drag Incoming traffic far below normal and keep running.`;
-    return `${base} The server is working flat out on requests whose clients have already left. Every timeout adds a retry, so the load that keeps it down is now produced by the failure itself.`;
+function caption(s, r, normal) {
+  const t = s.now - 1;
+  const base = `Second ${t}: ${r.fresh} new requests${r.rushing ? " (the rush)" : ""}, ${r.offered - r.fresh} that ask again, and ${r.good} answers that somebody was waiting for.`;
+  if (!r.rushing && r.good === 0 && r.fresh > 0) {
+    if (s.downSince == null) s.downSince = t;
+    if (t - s.downSince >= 10) {
+      const shorter = s.queue.length < s.history.at(-11).queue;
+      return `${base} It has been like this for ${t - s.downSince} seconds. ${shorter ? "But the line is getting shorter, so it will end." : "Nothing is broken, and nothing gets better."}`;
+    }
+    return `${base} The server works at full speed, for people who have left. Everybody who gets no answer asks again.`;
   }
-  if (s.downSince != null && healthy && !r.spiking) {
+  if (s.downSince != null && !r.rushing && r.good >= Math.min(normal, CAPACITY) * 0.95 && r.good > 0) {
     s.downSince = null;
-    s.recoveredAt = fresh;
-    return `${base} Recovered: with incoming traffic at ${fresh} per tick the queue finally drained and answers arrive in time again.`;
+    return `${base} It is back. With ${normal} new requests a second, the line has become short enough.`;
   }
-  if (r.shed) return `${base} The bounded queue is full, so ${r.shed} arrivals get an immediate "no" instead of waiting to time out.`;
-  if (r.dropped) return `${base} ${r.dropped} queued requests had already timed out and were dropped without doing the work.`;
+  if (r.refused) return `${base} The line is full, so ${r.refused} got a quick "no".`;
+  if (r.skipped) return `${base} The server skipped ${r.skipped} requests whose clients had left.`;
   return base;
 }
 
 export default {
-  title: "Overload and retry storms",
+  title: "Five seconds of rush",
   size: [W, H],
   layout: "wide",
   legend: [
-    ["path", "demand"],
-    ["warn", "offered load (demand + retries)"],
-    ["done", "goodput"],
+    ["path", "new requests, and people who are waiting"],
+    ["warn", "all requests with the retries, and people who have left"],
+    ["done", "answers in time (goodput)"],
   ],
   fields: [
-    { name: "traffic", label: "Incoming traffic (per tick)", type: "range", min: 0, max: 120, step: 5, value: 80, keep: true },
-    { name: "retries", label: "Retries", type: "select", value: "naive", options: [{ value: "naive", label: "Naive retries" }, { value: "budget", label: "Retry budget" }] },
-    { name: "queue", label: "Queue", type: "select", value: "unbounded", options: [{ value: "unbounded", label: "Unbounded" }, { value: "bounded", label: "Bounded queue" }] },
-    { name: "expired", label: "Expired requests", type: "select", value: "serve", options: [{ value: "serve", label: "Serve everything" }, { value: "drop", label: "Drop expired" }] },
+    { name: "traffic", label: "New requests a second", type: "range", min: 0, max: 120, step: 5, value: 80, keep: true },
+    { name: "queue", label: "The line", type: "select", value: "unbounded", keep: true, options: [{ value: "unbounded", label: "no limit" }, { value: "bounded", label: "at most 200" }] },
+    { name: "expired", label: "Who has left", type: "select", value: "serve", keep: true, options: [{ value: "serve", label: "is served all the same" }, { value: "drop", label: "is skipped" }] },
+    { name: "retries", label: "No answer?", type: "select", value: "naive", keep: true, options: [{ value: "naive", label: "everybody asks again" }, { value: "budget", label: "one retry for ten new ones" }] },
   ],
   actions: [
     { id: "go", label: "Run 10 seconds", primary: true },
-    { id: "spike", label: "Spike" },
+    { id: "long", label: "Run 60 seconds" },
+    { id: "rush", label: "Rush: 5 seconds of 400", primary: true },
+    { id: "restart", label: "Restart the server" },
     { id: "reset", label: "Reset" },
   ],
 
   setup(params) {
-    const s = newState(params);
-    const rec = new Recorder(() => draw(s));
-    rec.snap(`One service that answers ${CAPACITY} requests per tick (a tick stands for a second). Clients give up after ${TIMEOUT} ticks and try up to ${MAX_ATTEMPTS} times. Press Run 10 seconds.`, { panels: panels(s) });
+    const s = newState();
+    const rec = new Recorder(() => draw(s, params));
+    rec.snap(`This server gives ${CAPACITY} answers a second. Customers wait for ${TIMEOUT} seconds, and try up to ${MAX_ATTEMPTS} times. Let it run for 10 seconds, and then send the rush.`, { panels: panels(s) });
     return { state: s, frames: rec.frames };
   },
 
   act(id, s, params) {
-    const rec = new Recorder(() => draw(s));
+    const rec = new Recorder(() => draw(s, params));
     const n = Number(params.traffic);
-    const fresh = Math.max(0, Math.min(120, Math.round(Number.isFinite(n) ? n : 80)));
-    if (s.tick > 600) throw inputError("That is a long run. Press Reset.");
-    if (id === "spike") {
-      if (s.spikeLeft) throw inputError("A spike is already under way.");
-      s.spikeLeft = 5;
-      for (let i = 0; i < 5; i++) {
-        const r = step(s, fresh);
-        rec.snap(caption(s, r, fresh), { panels: panels(s) });
-      }
+    const normal = Math.max(0, Math.min(120, Math.round(Number.isFinite(n) ? n : 80)));
+    if (s.now > 1500) throw inputError("That was a long evening. Press Reset.");
+    if (id === "restart") {
+      const { dead, waiting } = restart(s, params, normal);
+      rec.snap(`The server restarts, and the line is gone. ${dead.toLocaleString("en-US")} requests in it were from people who had left. The other ${waiting.toLocaleString("en-US")} see an error now, all at the same moment.`, { panels: panels(s) });
       return rec.frames;
     }
-    if (id === "go") {
-      for (let i = 0; i < 10; i++) {
-        const r = step(s, fresh);
-        rec.snap(caption(s, r, fresh), { panels: panels(s) });
-      }
-      return rec.frames;
+    if (id === "rush") s.rush = 5;
+    const seconds = { rush: 5, go: 10, long: 60 }[id];
+    if (!seconds) throw inputError("Unknown action.");
+    for (let i = 0; i < seconds; i++) {
+      const r = step(s, params, normal);
+      rec.snap(caption(s, r, normal), { panels: panels(s) });
     }
-    throw inputError("Unknown action.");
+    return rec.frames;
   },
 };

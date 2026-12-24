@@ -1,12 +1,13 @@
 ---
 title: Overload, Retry Storms and Metastable Failures
-description: Why a system can stay down after the fault that knocked it over is gone. Queues, retries as a feedback loop, the defences that work, and a real outage read with this track's vocabulary.
+description: A rush of five seconds, and an hour later the shop is still down, although nothing is broken. How impatient customers keep a system down, how you get out of it, and which protections you build first.
 kind: concept
 level: Intermediate
-time: 23 min
+time: 80 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
+  - /distributed-systems/operations/waiting-and-capacity/
 next:
   - /distributed-systems/operations/testing/
   - /distributed-systems/frontier/state-of-the-field/
@@ -18,237 +19,828 @@ papers:
 
 ## The problem
 
-A service handles 80 requests a second and has capacity for 100. A dependency hiccups for five seconds and traffic backs up. The dependency recovers.
+Your shop can answer 100 requests a second. On a normal evening, 80 come in. At eight o'clock, somebody famous posts a link to it. For five seconds, 400 requests a second come in. Then it is over, and there are 80 again, as on every other evening.
 
-The service does not. An hour later it is still answering nothing, at full CPU, with the original fault long gone. Restarting it does not help. Operators eventually fix it by turning most of the traffic away and letting it back in slowly.
+From [Waiting and Capacity](/distributed-systems/operations/waiting-and-capacity/), you know what to expect. The rush has left 1,500 requests in the line. In every second, 20 places are free for them. So after 75 seconds, all should be well again.
 
-Nothing is broken in the usual sense. No bug, no dead machine. The system has moved into a bad state that **sustains itself**. This is the most common shape of large outages in 2026, and it is built from parts you already know: queues, timeouts and retries.
+An hour later, not one customer has had an answer. 80 requests a second come in, and the shop could answer 100. The processor is at 100%. There is no bug, no broken machine and no attacker. You restart the server. For three seconds, everything works. Then the shop is down again.
+
+This happens to the best. For [a study from 2022](#the-papers), researchers read the public reports about large outages. They found 22 of exactly this kind, at 11 organizations. Of 15 major outages of Amazon's cloud in ten years, at least 4 were like this.
+
+What keeps such a shop down? How do you get it back? And what do you build, so that it never happens to you?
 
 ## Building the idea
 
-### Step 1: A queue hides overload, then multiplies it
+### Step 1: Too late is as good as never
 
-When requests arrive faster than they are served, they wait in a queue. Waiting time is queue length divided by service rate. A queue of 1,000 at 100 per second means ten seconds of waiting for whoever joins now.
+The server takes the oldest request first. There are 1,500 in the line, so whoever comes now has their turn in 15 seconds.
 
-A short queue smooths out bursts. An unbounded queue turns a brief overload into long latency for everyone, well after the burst has passed.
-
-### Step 2: Timeouts turn slowness into wasted work
-
-Clients give up after their timeout, say three seconds. The server does not know. It still takes each request off the queue and does the work, for a client that left long ago.
-
-Once the queue holds more than three seconds of work, **every** request the server completes is already abandoned. The server is at 100% utilisation and its useful output, its **goodput**, is zero.
-
-### Step 3: Retries turn failures into load
-
-Each client that timed out [retries](/distributed-systems/foundations/retries-and-idempotency/). With three attempts, 80 requests a second becomes up to 240. The server could handle 80 and cannot handle 240. So the queue never drains, every request times out, and every timeout produces more retries.
+Nobody waits for 15 seconds. After 3, the program at the other end gives up. It has a *timeout*. But nobody tells the server. Twelve seconds later, it takes this request out of the line, does all the work, and sends the answer to somebody who left long ago.
 
 ```text
-overload -> long queue -> timeouts -> retries -> more load -> overload
+in --> waits gone gone gone --> server
+                                at 100%
 ```
 
-That loop is the whole mechanism, and a flood of retries like this is called a **retry storm**. The original trigger is no longer part of it.
+So there are two different questions. How much does the server *do*? 100 answers a second. How much of that is of use to anybody? Nothing. The second number is called **goodput**. A server can be at 100% and have a goodput of zero.
 
-### Step 4: Metastable failure
+When does this begin? When the line gets longer than what the server can do while its customers are patient.
 
-The system has two stable states under the **same** external load:
+```text
+longest useful line
+    = answers per second x patience
+    = 100 x 3 = 300
+```
 
-- **Healthy.** 80 arrive, 80 are served, the queue is empty.
-- **Collapsed.** 80 arrive, they all time out and retry, 240 are offered, nothing useful is served.
+Whoever stands behind number 300 has already lost when they join the line. Remember this number. You will need it twice.
 
-A **trigger** (a spike, a slow dependency, a deploy) pushes it from the first to the second. A **sustaining feedback loop** keeps it there. This is a **metastable failure**. Recovery needs load pushed far below normal, to drain the queue and break the loop, and then raised carefully.
+### Step 2: Whoever gets no answer asks again
 
-### Step 5: Defences on the client
+If it ended there, all would be well after 75 seconds. But somebody who gets no answer tries once more. They press the button again, or a program does it for them. You have built in such [retries](/distributed-systems/foundations/retries-and-idempotency/) yourself. Three attempts are usual.
 
-- **Backoff and jitter.** Space retries out and randomise them.
-- **Retry budgets.** Allow retries to add at most, say, 10% to normal traffic. When everything is failing, more retries cannot help, and a budget stops them from multiplying the load.
-- **Deadlines.** Send the remaining time with the request, so that servers can skip work nobody is waiting for.
-- **Circuit breakers.** After repeated failures, stop calling for a while and fail fast.
+So each customer now sends three requests instead of one. That makes 240 a second, and the server can answer 100. The line doesn't get shorter. It *grows*, by 140 a second. So nobody gets an answer in time, and so everybody asks again.
 
-### Step 6: Defences on the server
+```text
+the line is too long --> no answer
+        ^                    |
+        |                    v
+  more requests  <--  all ask again
+```
 
-- **Bound every queue.** When it is full, reject new work immediately. A fast "no" is better than a slow timeout: it costs almost nothing and tells the client the truth.
-- **Drop expired work.** Check the deadline before starting.
-- **Shed load by priority.** Under pressure, keep checkout running and drop recommendations.
-- **Push back.** Tell callers to slow down, and have them listen.
+This is the whole mechanism, and the flood is called a **retry storm**. Look at what is missing in this circle: the rush. It was needed only to start it. From then on, the circle feeds on perfectly normal customers.
 
-The aim is that goodput stays near capacity when demand exceeds it, in place of falling to zero.
+### Step 3: Two valleys
 
-### Step 7: The tail is the common case
+At the same 80 customers a second, the shop has two states, and it can stay in both of them for ever.
 
-Even without overload, large systems are slowed by their slowest parts. The slowest few responses are called the tail, and how long they take is the **tail latency**. A page that calls 100 backends, each fast 99% of the time, hits at least one slow backend on 63% of page loads. The standard trick is a **hedged request**: if a reply is slow, send a second copy elsewhere and take whichever answers first. It is a retry sent before the failure, so it needs a budget too.
+- **Healthy.** 80 customers send 80 requests. All of them get an answer, so nobody has a reason to ask again.
+- **Down.** 80 customers send 240 requests. Nobody gets an answer in time, so everybody asks again.
 
-### Step 8: Limit how far a failure spreads
+Think of a ball in a landscape with two valleys.
 
-- **Cells.** Run many independent copies of the whole stack, each serving a slice of customers. A collapse stays inside one cell.
-- **Static stability.** Keep serving with what you already know when a dependency disappears. The data path should not need the control path to be up.
-- **Cold caches.** A cache that makes the system ten times faster is load-bearing. Restarting it cold can itself be a trigger.
+```text
+\               __              /
+ \             /  \            /
+  \    o      /    \          /
+   \_________/      \________/
+     healthy           down
+   80 requests     240 requests
+```
 
-### A real one: AWS, October 2025
+A small push, and the ball rolls back. That happens many times a day, and you never notice. But a big push takes it over the hill. Now it lies in the other valley, and stays there, although nobody is pushing any more. An outage that holds itself up in this way is called a **metastable failure**.
 
-On 19 and 20 October 2025, a failure in Amazon's Northern Virginia region disrupted a large part of the internet for most of a day. Amazon's published summary reads like an index to this track.
+It hardly matters who pushed. A rush, a slow disk, an empty cache, a new version. After an outage, people look for the push, find it, and repair it. The next time, it is another one. *The second valley is what you have to get rid of.*
 
-- **A [race condition](/distributed-systems/concurrency/threads-and-races/).** DynamoDB's DNS records were managed by automation: a planner that produced plans, and several independent workers that applied them. One worker was delayed and applied a very old plan. At the same moment another worker, having applied a newer plan, deleted old plans as part of clean-up, including the one just applied. The result was an **empty DNS record** for the regional DynamoDB endpoint.
-- **A check that went stale.** The delayed worker had checked that its plan was current before the delay, and acted on that check afterwards. It is the paused client from [locks and leases](/distributed-systems/consensus/locks-and-leases/), without a fencing token.
-- **No self-repair.** The automation was left in a state it could not recover from, and engineers had to fix the record by hand. That took about three hours.
-- **Then the metastable part.** Systems that depended on DynamoDB had fallen behind. When it returned, the service that manages EC2's physical hosts tried to re-establish its leases with all of them at once. The work arrived faster than it could be completed, the leases timed out again, and the system entered what Amazon called congestive collapse. Recovery needed throttling and restarts. Load balancer health checks then misfired on servers whose network setup was still in the backlog, removing healthy capacity. Full recovery took over half a day more.
+So when is there a second valley? Suppose that only 30 customers a second come. Then even in the worst case, with three attempts each, there are 90 requests. The server can do that. The line shrinks, and everything gets well by itself. The border is at 100 ÷ 3.
 
-The trigger was a small race in a control system. The outage was the feedback loops that followed.
+```text
+new requests a second
+
+0 ---- 33 -------------- 100 --->
+ always    two valleys:      too
+ comes     fine, until       much
+ back      somebody pushes
+```
+
+So a server that is 80% busy is not safe. It just hasn't been pushed yet. And with every additional attempt, the safe part gets smaller. With 6 attempts, it ends at 17.
+
+How high is the hill? In the program on this page, the shop goes down for ever after *one single second* with 400 requests.
+
+### Step 4: A line with a limit
+
+The first protection is the number from Step 1. Behind place 300, nobody has a chance. So don't let anybody stand there. Give the line a limit, and if it is full, say **no** at once. This is called **load shedding**.
+
+That sounds unfriendly. But whoever stands behind place 300 gets no answer anyway. With a quick no, they know it after a millisecond and not after 3 seconds, and the server wastes no work on them. The 300 in front get their answer. Without a limit, *nobody* does.
+
+The border is real. With a limit of 300, the shop in our program survives the rush. With 350, it is down for ever. In practice, stay far below, because the work and the way back take time, too. A good rule: **answers per second × half of the patience.** Here, that is 150.
+
+"But my program has no line." It has several. You haven't written them, so you don't see them, and most of them have no limit.
+
+- **Connections that no worker has taken yet.** The operating system keeps them in a list, the *backlog*.
+- **The list of tasks of a thread pool.** Python's `ThreadPoolExecutor` takes any number, without a word.
+- **Requests that wait for a free database connection.** Many libraries let them wait for 30 seconds.
+- **Your [work queue](/distributed-systems/scaling/work-queues/).**
+
+{% include drill.html id="ds-over-limit" %}
+
+### Step 5: Look at the clock before you begin
+
+The second protection: tell the server for how long you will wait. The client sends this along with each request, "I have 2.4 seconds left", and it is called a *deadline*. Before the server begins with a request, it looks. If the time is over, it throws the request away and takes the next one. If it calls somebody else for this request, it passes on what is left of the time.
+
+So the dead are out of the line at nearly no cost, and the server does work only for people who are still there.
+
+If you can't pass on a deadline, there is a trick that needs no clock at all. When the line is long, take the *newest* request first. The oldest ones have probably left. (Exercise 2 tries it. It works amazingly well.)
+
+### Step 6: A budget for retries
+
+A retry is a good thing if one request had bad luck. If *everything* fails, it is poison. How can a client know which of the two it is? It looks at itself. It may send one retry for every ten new requests, and no more. That is a **retry budget**. After a small mishap, everybody gets a second attempt. If everything fails, the budget is used up at once, and 10% more requests come in instead of 200% more.
+
+Work out the second valley once more. In the worst case, each customer now sends 1.1 requests. 100 ÷ 1.1 is 91. So up to 91 customers a second, *there is no second valley any more*. The other two protections clear up behind the storm. This one takes away its cause.
+
+Are longer and longer pauses between the attempts not enough? You know them as *backoff*. No, they are not. They spread the requests, but don't make them fewer. In the program, the peak falls from 800 to 453 requests a second, and the shop goes down for ever all the same (exercise 4). You need both: the budget, so that there are few of them, and random pauses, so that those few don't come all at once.
+
+And try again *in one place only*.
+
+{% include drill.html id="ds-over-layers" %}
+
+### Step 7: Which one is enough?
+
+The program on this page sends the same rush through five shops.
+
+| Protection | Useful answers in second 20 | Well again |
+| --- | --- | --- |
+| None | 0 | never |
+| A limit for the line (200) | 100 | always fine |
+| Skip those who have left | 100 | always fine |
+| A budget for retries | 0 | second 133 |
+| All three | 100 | always fine |
+
+"Always fine" means that at least 80 people got their answer in every single second.
+
+So the limit alone saves the evening, and so does the look at the clock. The budget alone doesn't. It stops the storm, but it leaves the dead in the line, and it takes nearly two minutes to work through them.
+
+Then why do you need it? Because in this little world, a "no" costs nothing. In real life, somebody has to take the connection, read the request and write the answer. Let us say that a "no" costs half as much as an answer. Now the limit alone fails, the look at the clock alone fails, and *even both together* fail. The server is so busy with saying no that it has no time to say yes. Only the shops with a budget come back, and the one with all three is well two seconds after the rush (exercise 5).
+
+So the three belong together. The budget keeps most requests away, the limit turns away the rest, and the clock saves work on those that are inside.
+
+### Step 8: One slow neighbor
+
+So far, your own server was too slow. More often, it is somebody whom you call.
+
+Your shop has 50 places. One in five pages asks another service for recommendations. One evening, this service doesn't fail. It *hangs*, and gives no answer for 30 seconds.
+
+After a few seconds, all 50 places are taken by requests that wait for recommendations. Now nobody can buy anything, although your shop, your database and the payment company are all fine. In exercise 6, 97 of 100 customers get a slow page or none. And these are the customers *who don't need any recommendations at all*.
+
+Little's law tells you why. 20 requests a second × 30 seconds need 600 places, and you have 50. There are three things that you can do.
+
+- **Be impatient.** With a timeout of 1 second, 20 places are taken, and the shop lives. With 5 seconds, it would need 100 places, and it is as dead as before. So a timeout isn't a matter of taste. *Places ÷ requests per second* is the longest that you can afford.
+- **Give each neighbor a limit.** At most 10 of the 50 places may wait for recommendations. Whoever comes as number 11 does without them. Then the neighbor may hang for as long as it likes. This is called a *bulkhead*, after the walls in a ship that keep a leak in one room.
+- **Stop asking.** After some failures in a row, a **circuit breaker** opens, like the one in your house. For the next seconds, it answers "no" to everybody by itself. Then it lets one request through as a test. The customers don't have to wait for the timeout, and the neighbor has time to get up again.
+
+And think *before that evening* what the page looks like without recommendations. A shop without them still sells.
+
+### Step 9: The way out
+
+It has happened. The rush is long over, and the shop is down. What do you do now? The program has tried it out. All of this happens in second 20.
+
+| You … | Well again |
+| --- | --- |
+| wait | never |
+| restart the server | never. There are three good seconds, and then it is down again |
+| let in 40 customers a second instead of 80 | never |
+| let in 20 a second, until the line is empty | after 132 seconds |
+| let in nobody, until the line is empty | after 56 seconds |
+| restart, *and* let in 20 a second until the line is empty | **after 6 seconds** |
+
+- **A restart alone doesn't help.** The line is gone. But 1,680 customers were still waiting, and they all see an error at the same moment. They knock again together, and that is the next rush.
+- **Half of the traffic is still too much.** You have to get below the second valley. Here, that is below 33.
+- **Both together** need a few seconds.
+
+So on that evening, you need a *switch* that turns away 80 or 90 of 100 customers. It is a line in the configuration of your load balancer, and you must have tried it before. Afterwards, open up step by step: 40, 60, 80, and then all of them.
+
+### Step 10: Keep the damage small
+
+- **Cells.** Don't build one big system for all customers. Build ten small ones next to each other, each with its own servers and its own database. If one goes down, nine of ten customers don't notice.
+- **Throw out what matters least.** When the line is half full, take only orders. No recommendations, no statistics, no pictures of cats.
+- **Go on with what you know.** A service hands out the settings to all others, and now it is down. Then work with the settings of this morning. The part that does the work should not need the part that *decides* how the work is done. The books call the first one the *data path*, and the second one the *control path*. A system that goes on like this is *statically stable*.
+- **Mind the cache.** If your database can carry the load only with a full cache, then an empty cache is a push over the hill. [Caches](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone) shows this, with four remedies.
+
+Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. It is a retry before the failure. So it needs a budget, too.
+
+### Which of all this do you build first?
+
+1. **A timeout for every call to somebody else.** Without it, nothing else here works.
+2. **A limit for each line, and a quick "no".**
+3. **Retries in one place, with a budget and random pauses.**
+4. **A limit for each neighbor.**
+5. **The switch** that turns customers away, tried out on a quiet day.
+6. Then deadlines that are passed on, circuit breakers, priorities and cells, when you need them.
+
+### Find the loop
+
+Retries are only one of these circles. One question finds them all, and it is worth asking about every system that you build: ***When this gets slow, who does more work because of it?***
+
+| The circle | When it is slow … | What breaks it |
+| --- | --- | --- |
+| Retries | everybody asks again | a budget |
+| An [empty cache](/distributed-systems/scaling/caches/) | the cache isn't filled, so everybody asks the database | one asks for all of them, and a limit |
+| Health checks | full servers count as dead, and the others get their customers | never take out more than a few |
+| Database connections | every request opens one more, and all of them get slower | a small pool |
+| Coming back | thousands lose their connection, and all return at the same moment | random pauses |
+
+{% include drill.html id="ds-over-loop" %}
+
+### A real one: Amazon, October 2025
+
+Shortly before midnight on October 19, 2025, a large part of the internet stopped working, and it took until the next afternoon to get everything back. [Amazon's report](https://aws.amazon.com/message/101925/) reads like the table of contents of this track.
+
+- **A race.** The address of DynamoDB, a large database service, is kept up to date by programs. One of them makes plans, and several others carry them out. One of those was held up, and carried out a very old plan. At the same moment, another one was cleaning up old plans, and deleted the one that had just been carried out. What was left was an *empty* entry. The database had no address any more. That is a [race condition](/distributed-systems/concurrency/threads-and-races/).
+- **A look that was too old.** The slow program had made sure that its plan was newer than the last one. But that was before it was held up. It is the client that fell asleep from [Locks and Leases](/distributed-systems/consensus/locks-and-leases/), without a fencing token.
+- **People had to help.** The programs could not repair the entry by themselves. After nearly three hours, the address was back.
+- **And then the second valley.** Meanwhile, the service that looks after Amazon's machines had lost its leases on many of them. Now it tried to renew all of them at once. That took so long that the first leases ran out before the last ones were done, and it had to begin again. Nothing was broken any more, and still nothing got better. Amazon calls it *congestive collapse*. The engineers did what you have seen in Step 9. They let in less work, and restarted the servers one after the other.
+- **And a loop in the health checks.** New machines were running before their network was ready. The load balancers took them for dead, then for alive, then for dead again, and took away servers that were needed.
+
+What pushed was a tiny race. What people noticed was everything that came after it.
 
 ## What people get wrong
 
-- **"The server is at 100% CPU, so it is working as hard as it can."** Utilisation measures effort. Goodput measures results. A collapsed server is at full effort producing nothing anyone is waiting for.
-- **"A bigger queue makes us more resilient."** A bigger queue is a longer wait. Once the wait exceeds the client's timeout, everything in the queue is already dead, and a larger queue only means more dead work to get through.
-- **"Retries make the system more reliable."** For an isolated failure, yes. When the cause of failure is load, each retry is more of the cause. The same mechanism that hides small faults turns a large one into a collapse.
-- **"Fix the trigger and the outage ends."** In a metastable failure the trigger is gone within minutes and the outage lasts hours. The thing to break is the feedback loop, usually by shedding load well below normal.
-- **"Autoscaling will absorb it."** New capacity arrives in minutes and arrives cold, with empty caches and no connections, into a system whose retry load is three times normal. It can help, and it can also be the next trigger.
-- **"Rejecting requests is a failure."** Rejecting some requests quickly is how the rest get served. The alternative is accepting them all and serving none.
+- **"The server is at 100%, so it does what it can."** It works hard, for nobody. Look at the goodput: how many answers reach somebody who still wants them?
+- **"A longer line makes us safer."** Behind the border, everything in the line is dead already. A longer line only means more dead work.
+- **"Retries make us more reliable."** For one lost packet, yes. If the failure comes *from the load*, each retry is more of the cause.
+- **"We have found the reason and repaired it."** You have found the push. The hill is as low as before, and the valley behind it is as deep.
+- **"New machines start by themselves when it gets full."** They take minutes, and they come up with empty caches. And you don't need a quarter more of them. To get out of the second valley, you need nearly three times as many. That can work. It can also be the next push, for the database behind them.
+- **"Every 'no' is a failure."** Every "no" that comes at once is the reason why somebody else gets a "yes".
 
 ## Try it yourself
 
 {% include viz.html type="retry-storm" %}
 
-A queue feeding a server, with clients on the left and a live chart of offered load and goodput.
+The line is drawn with the oldest requests on the right, where the server takes them. Red are those whose clients have left. In the chart, the green line is the one that counts.
 
-1. Run at normal load. Goodput equals demand and the queue is empty.
-2. Press **Spike** for five seconds, with **naive retries**. Watch the queue fill, goodput fall to zero, and stay there after the spike ends.
-3. Try to recover by waiting. Then drag **incoming traffic** down until the system recovers. Note how far below normal you had to go.
-4. Reset. Turn on **bounded queue** and **drop expired**, and repeat the spike.
-5. Add a **retry budget**. Compare the offered-load line with step 2.
+1. Press **Run 10 seconds**, then the **Rush**, and then **Run 10 seconds** twice. When does the last useful answer arrive? Where does the red line in the chart stay?
+2. Now try to get out. **Restart the server**, and let it run for 10 seconds.
+3. Set the new requests to 40 a second, and run 60 seconds twice. Then set them to 20, and do the same.
+4. **Reset**, send the rush again, and let it run for 10 seconds. Set the requests to 20, restart, run 10 seconds, and go back to 80.
+5. **Reset**, and switch on one protection at a time before the rush. Which one is slow, and why? Look at the red part of the line.
+
+<details class="check" markdown="1">
+<summary>What you should see</summary>
+
+1. In the third second of the rush. From second 13 on, everything that the server takes from the line is red. The number of requests stays at 240 a second, long after the rush: 80 new ones, and 160 that ask again.
+2. Three seconds with 100 answers each, and then nothing. The restart has made everybody who was waiting ask again at once.
+3. At 40, the line still grows. 40 customers with 3 attempts make 120 requests. At 20, there are only 60, and the line shrinks by 40 a second. It takes minutes, because 5,000 dead requests are worked through one by one.
+4. After 10 seconds, all is well, and it stays well when you go back to 80.
+5. The budget. No more storm comes in, but the red ones are still in the line and must be served. The limit never lets them in, and skipping throws them out.
+
+</details>
 
 ## Build it by hand
 
-You will build a simulation of one service with a queue, clients that time out and retry, and a traffic spike. With no protection it goes down and stays down after the spike has gone. With three small defences it rides the same spike out. Time moves in **ticks**, one loop iteration each.
+You will build the shop, its impatient customers and the rush. One step of the loop is one second.
 
-### Build 1: The service and its limits
+### Build 1: A request, and a server with a line
 
 ```python
-def simulate(protect: bool, ticks: int = 60) -> list[int]:
-    """One service. Returns the number of requests answered in time, per tick."""
-    capacity, timeout, max_attempts, queue_limit = 100, 3, 3, 200
-    queue: deque[list[int]] = deque()  # each request: [arrival tick, attempt, client gave up?]
-    retries: list[int] = []  # attempt numbers to send at the start of the next tick
-    goodput = []
+from collections import deque
+from dataclasses import dataclass
+from typing import Callable
+
+
+@dataclass(slots=True)
+class Request:
+    came: int  # in which second
+    attempt: int = 1
+    given_up: bool = False  # has its client left?
+
+
+class Server:
+    """Gives 100 answers a second, to the oldest requests first."""
+
+    def __init__(self, limit: int | None = None, looks: bool = False) -> None:
+        self.line: deque[Request] = deque()
+        self.limit = limit  # so many may stand in the line. None: no limit
+        self.looks = looks  # does it look whether somebody still waits?
+
+    def accept(self, request: Request) -> bool:
+        if self.limit is not None and len(self.line) >= self.limit:
+            return False  # a "no", at once
+        self.line.append(request)
+        return True
+
+    def work(self) -> int:
+        """One second. Returns how many answers were still of use."""
+        answers = useful = 0
+        while self.line and answers < 100:
+            request = self.line.popleft()
+            if request.given_up and self.looks:
+                continue  # nobody waits for this one, so skip it
+            answers += 1
+            useful += not request.given_up
+        return useful
 ```
 
-The server can answer 100 requests per tick. A client waits 3 ticks and then gives up. Each request is tried at most 3 times. Every request in the queue is a small list: when it arrived, which attempt it is, and whether its client has already given up on it.
+`answers` counts what the server does, and `useful` what somebody was waiting for. That is Step 1 in two variables. A server without `looks` works through the dead requests like all the others. A server with it skips them, and has time for the next one.
 
-`goodput` is the measure that matters: answers that reached a client still waiting for them. A server can be busy every tick and have a goodput of zero.
-
-### Build 2: Traffic, with a spike
+### Build 2: Customers who give up and try again
 
 ```python
-    for tick in range(ticks):
-        fresh = 400 if 10 <= tick < 15 else 80  # a five-tick spike
-        arriving = [1] * fresh + retries
-        retries = []
-        budget = fresh // 10  # protected clients add at most 10% in retries
-```
+class Clients:
+    """Each one waits for 3 seconds, and then tries again."""
 
-Normal demand is 80 new requests per tick, comfortably under capacity. For five ticks it jumps to 400. Every tick also receives the retries generated during the previous one. `budget` is set here and used in the next step.
+    def __init__(self, attempts: int = 3, budget: float | None = None) -> None:
+        self.attempts = attempts
+        self.budget = budget  # retries, as a share of the new requests
+        self.allowed = 0.0
+        self.again: list[Request] = []
 
-### Build 3: The retry decision
+    def send(self, now: int, new: int) -> list[Request]:
+        requests = [Request(now) for _ in range(new)] + self.again
+        self.again = []
+        if self.budget is not None:
+            self.allowed = self.budget * new
+        return requests
 
-```python
-        def maybe_retry(attempt: int) -> None:
-            nonlocal budget
-            if attempt >= max_attempts:
+    def failed(self, request: Request, now: int) -> None:
+        """No answer, or a "no". Try again in the next second?"""
+        if request.attempt == self.attempts:
+            return
+        if self.budget is not None:
+            if self.allowed < 1:
                 return
-            if protect:
-                if budget == 0:
-                    return
-                budget -= 1
-            retries.append(attempt + 1)
+            self.allowed -= 1
+        self.again.append(Request(now + 1, request.attempt + 1))
 ```
 
-A request that has used up its attempts is abandoned. An unprotected client always retries otherwise. A protected client has a **retry budget**: retries may add at most 10% on top of new traffic in any tick, and once the budget is spent, failures are simply reported as failures. `nonlocal budget` lets this inner function change the variable that belongs to the enclosing loop.
+`failed` is called in two cases: a client has waited for 3 seconds, or the server has said no. Either way, the request comes back in the next second as a new one, with the next number.
 
-### Build 4: Arrivals and load shedding
+With a budget, only so many of them may come back in each second. For 80 new requests and a budget of 0.1, these are 8.
+
+### Build 3: One evening
 
 ```python
-        for attempt in arriving:
-            if protect and len(queue) >= queue_limit:
-                maybe_retry(attempt)  # load shedding: say no at once
-            else:
-                queue.append([tick, attempt, 0])
+def evening(now: int) -> int:
+    """80 new requests a second, and for 5 seconds 400."""
+    return 400 if 10 <= now < 15 else 80
+
+
+def run(server: Server, clients: Clients,
+        new: Callable[[int], int] = evening, seconds: int = 200) -> list[int]:
+    useful = []
+    for now in range(seconds):
+        for request in clients.send(now, new(now)):
+            if not server.accept(request):
+                clients.failed(request, now)
+        useful.append(server.work())
+        for request in server.line:  # who has been waiting for 3 seconds?
+            if now - request.came < 2:
+                break  # all those behind this one came later
+            if not request.given_up:
+                request.given_up = True
+                clients.failed(request, now)
+    return useful
 ```
 
-The unprotected server queues everything, with no limit. The protected one has a bounded queue: once it holds 200 requests, new arrivals are refused at once. That is **load shedding**. A fast "no" costs almost nothing, and the client learns immediately instead of after a timeout.
+In each second, requests arrive, the server works, and then some clients lose their patience. The line is in the order in which people came. So the loop over it can stop at the first one who has not waited for 3 seconds.
 
-### Build 5: Serving
+### Build 4: When is it well again?
 
 ```python
-        served = good = 0
-        while queue and served < capacity:
-            _, _, gave_up = queue.popleft()
-            if gave_up and protect:
-                continue  # past its deadline: drop it without doing the work
-            served += 1  # an unprotected server does the work regardless
-            good += not gave_up
-        goodput.append(good)
+def well_again(useful: list[int], enough: int = 80) -> str:
+    """From which second on do enough people get their answer in time?"""
+    bad = [now for now, n in enumerate(useful) if n < enough]
+    if not bad:
+        return "always fine"
+    return "never" if bad[-1] == len(useful) - 1 else f"second {bad[-1] + 1}"
 ```
 
-The server takes requests from the front of the queue, oldest first, up to its capacity. Here is the heart of the failure. If a request's client has already given up, the unprotected server does the work anyway, and nobody is listening for the answer. The protected server checks first and drops such requests without spending capacity on them.
-
-`good += not gave_up` adds 1 only for answers someone was still waiting for.
-
-### Build 6: Timeouts feed the loop
+### Build 5: Five shops, the same rush
 
 ```python
-        for request in queue:  # clients that have waited `timeout` ticks give up
-            if not request[2] and tick - request[0] >= timeout - 1:
-                request[2] = 1
-                maybe_retry(request[1])
-    return goodput
+print("answers in time, in second    5   12   20  199   well again")
+for name, server, clients in (
+    ("no protection", Server(), Clients()),
+    ("a limit for the line", Server(limit=200), Clients()),
+    ("skip those who have left", Server(looks=True), Clients()),
+    ("a budget for retries", Server(), Clients(budget=0.1)),
+    ("all three", Server(200, looks=True), Clients(budget=0.1)),
+):
+    useful = run(server, clients)
+    numbers = "".join(f"{useful[now]:5}" for now in (5, 12, 20, 199))
+    print(f"{name:25}{numbers}   {well_again(useful)}")
 ```
-
-Any request that has waited too long is marked as given up, and its client may retry. This is the feedback loop. Slow answers cause timeouts, timeouts cause retries, retries make the queue longer, and a longer queue makes answers slower.
-
-### Build 7: Compare
-
-```python
-print(f"{'':27} before  spike  just after  much later")
-for protect in (False, True):
-    g = simulate(protect)
-    label = "shedding + retry budget" if protect else "naive retries"
-    print(f"{label:27} {g[5]:6} {g[12]:6} {g[20]:11} {g[59]:11}")
-```
-
-Before the spike both versions serve all 80. During it both serve the maximum of 100. Afterwards, the unprotected service answers zero requests in time and is still at zero forty ticks later, under the same 80 per tick it handled easily before. The queue is so long that every request times out before it reaches the front, so all the capacity goes to dead requests, and their retries keep the queue long. This self-sustaining state is a **metastable failure**. The protected service clears its backlog and returns to normal.
 
 ### Check it
 
-- Naive: 80, 100, 0, 0. Protected: 80, 100, 100, 80.
-- Print `len(queue)` each tick for both. The naive queue should grow and never shrink.
-- Remove the spike. Both versions must sit at 80 indefinitely. The system is stable until something pushes it.
-- Break it on purpose, one defence at a time: keep the bounded queue and deadline check but remove the retry budget, then the reverse. Find which single defence is enough here, and whether it still is when you double `max_attempts`.
+- Without protection: 80, 100, 0, 0. With all three: 80, 100, 100, 80.
+- Print `len(server.line)` at the end. Without protection, more than 30,000 requests are waiting, and nearly all of their clients have left.
+- Leave out the rush, with `run(server, clients, new=lambda now: 80)`. All five shops are always fine. You would never see the difference in a normal week.
+- Look for the border of Step 4. Set the limit to 300, and then to 350. The first shop is always fine, and the second one never gets well again.
+- Break it on purpose: let the rush last for only one second, `400 if now == 10 else 80`. The first shop is still down for ever.
+- How big may the budget be? By the rule of Step 6, 80 customers a second allow 100 ÷ 80 = 1.25 requests for each. Try 0.2, and then 0.3. (Second 393 if you let it run for 1,000 seconds, and never.)
 
 ### Take it further
 
-1. Recover the naive system by hand. After the spike, cut `fresh` to a fraction of normal for a few ticks and find how low you must go before goodput returns. Operators do exactly this during real incidents.
-2. Serve the queue newest first during overload. Old requests are the ones most likely to have timed out already, so serving the newest raises goodput. Measure it.
-3. Add a circuit breaker on the client: after a run of failures, stop sending for a while, then let a single test request through.
-4. Add exponential backoff with jitter to retries (each retry waits a random time that grows with the attempt number) and compare the peak offered load with immediate retries.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **The way out.** Rebuild the table of Step 9. From second 20 on, let in only 0, 20, 30 or 40 new requests a second until the line is empty. Then add a restart: the line is thrown away, and everybody who was still waiting sees an error. (Second 76, 152, 533 and never. The restart alone: never. With 20 a second: second 26)
+2. **The newest first.** Let the server take the newest request from the line, and leave out all protections. Count the answers in time. (16,700 in 200 seconds. Without protection there are 1,100, and with all three 16,228)
+3. **A circuit breaker.** Put a fuse in front of the server without protection. After 2 seconds in which no answer was in time, it refuses everything for 5 seconds. (It opens five times. The shop is well again in second 48)
+4. **Longer and longer pauses.** Let each client wait for a random time before it asks again: up to 1, 2, 4 or 8 seconds before the first retry, and twice as long before the second one. How high is the peak? Does the shop recover? Then add the budget. (The peak falls from 800 to 659, 525 and 453. It never recovers. With the budget, in about second 133)
+5. **A "no" has a price.** Let a refused request and a skipped one cost half as much work as an answer. Which shops of Step 7 survive now? (Only those with a budget: in second 133 with the budget alone, and in second 17 with all three)
+6. **One slow neighbor.** Play Step 8. There are 50 places and 100 requests a second of 40 ms. One in five also asks a neighbor, who takes 60 ms, and from second 10 on 30 seconds. How many of the *others* get no answer within a second? Try a timeout of 5 seconds, one of 1 second, and a limit of 10 places. (97%, 97%, 0% and 0%)
+7. **Where does the second valley begin?** After the rush, let less than 80 requests a second come. Up to which number does the shop without protection recover by itself, with 1, 2, 3 and 6 attempts? And with 3 attempts and the budget? (94, 44, 28, 11, and 86)
+
+<details class="check" markdown="1">
+<summary>Hints: where does each change belong?</summary>
+
+- **Exercise 1.** `run` takes a function `new` that says how many come in each second. Let it look at `server.line`. For the restart, override `work` in a subclass of `Server`. In second 20, it clears the line, and calls `clients.failed` for all who had not given up yet.
+- **Exercise 2.** Only `work` changes.
+- **Exercise 3.** A subclass of `Server` that stands in front of the real one. `accept` says no while the breaker is open. `work` counts how many seconds have been silent.
+- **Exercise 4.** Only `send` changes. It gets the requests that have failed in `self.again`. Don't send them now, but put each one into a list together with the second in which it is due.
+- **Exercise 5.** `accept` and `work` add to a common number, `self.spent`. The second is over when it reaches 100.
+- **Exercise 6.** This is a new program. A heap with 50 times, as on [Waiting and Capacity](/distributed-systems/operations/waiting-and-capacity/), is enough for the places.
+- **Exercise 7.** Halve the range again and again, as in binary search. `Clients` takes the number of attempts.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: the way out</summary>
+
+```python
+# Goes below the program from "In code".
+class Restarted(Server):
+    """In second 20, the line is thrown away. All who wait see an error."""
+
+    def __init__(self, clients: Clients) -> None:
+        super().__init__()
+        self.now, self.clients = 0, clients
+
+    def work(self) -> int:
+        if self.now == 20:
+            waiting = [r for r in self.line if not r.given_up]
+            self.line.clear()
+            for request in waiting:
+                self.clients.failed(request, self.now)
+        self.now += 1
+        return super().work()
+
+
+def turn_down(server: Server, to: int) -> Callable[[int], int]:
+    """From second 20 on, let in only so many, until the line is empty."""
+    over = False
+
+    def new(now: int) -> int:
+        nonlocal over
+        over = over or (now > 21 and not server.line)
+        return to if now >= 20 and not over else evening(now)
+    return new
+
+
+if __name__ == "__main__":
+    print("just wait:                  ", well_again(run(Server(), Clients())))
+    for to in (0, 20, 30, 40):
+        server = Server()
+        useful = run(server, Clients(), turn_down(server, to), 1000)
+        print(f"let in {to:2} a second:         ", well_again(useful))
+    clients = Clients()
+    useful = run(Restarted(clients), clients)
+    print("restart:                    ", well_again(useful), useful[20:26])
+    for to in (0, 20, 40):
+        clients = Clients()
+        server = Restarted(clients)
+        useful = run(server, clients, turn_down(server, to))
+        print(f"restart, let in {to:2} a second:", well_again(useful))
+```
+
+```text
+just wait:                   never
+let in  0 a second:          second 76
+let in 20 a second:          second 152
+let in 30 a second:          second 533
+let in 40 a second:          never
+restart:                     never [0, 100, 100, 100, 0, 0]
+restart, let in  0 a second: second 25
+restart, let in 20 a second: second 26
+restart, let in 40 a second: second 28
+```
+
+With 30 a second, it takes more than eight minutes. 90 requests come in and 100 are answered, so the line gets shorter by 10 a second, and there are thousands in it. With 40, it never ends. That is the border from Step 3, seen from the other side.
+
+After the restart, even 40 a second are fine. The line is empty now, so there is no storm that could go on.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: the newest first</summary>
+
+```python
+# Goes below the program from "In code".
+class NewestFirst(Server):
+    def work(self) -> int:
+        answers = useful = 0
+        while self.line and answers < 100:
+            request = self.line.pop()  # from the other end
+            answers += 1
+            useful += not request.given_up
+        return useful
+
+
+if __name__ == "__main__":
+    for name, server, clients in (
+        ("no protection", Server(), Clients()),
+        ("newest first", NewestFirst(), Clients()),
+        ("all three", Server(200, True), Clients(budget=0.1)),
+    ):
+        useful = run(server, clients)
+        print(f"{name:14} {sum(useful):6} answers in time,", well_again(useful))
+```
+
+```text
+no protection    1100 answers in time, never
+newest first    16700 answers in time, always fine
+all three       16228 answers in time, always fine
+```
+
+With one word, `pop` for `popleft`, the shop never goes down. The newest request has not waited yet, so it nearly always gets its answer in time. It even beats the three protections, because it never says no to somebody whom it could still have served.
+
+What is the price? The old ones are never served, and they stay in the line for ever. It is also unfair: whoever comes first may go home without an answer. So use it only while the line is too long, and throw away the old end from time to time. Facebook has described this in an article with the title *Fail at Scale*: on normal days, the oldest request goes first, and under overload, the newest.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: a circuit breaker</summary>
+
+```python
+# Goes below the program from "In code".
+class WithBreaker(Server):
+    """A fuse in front of the server. If nobody gets a useful answer for
+    2 seconds, it lets nothing through for the next 5."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.now = self.silent = self.closed_again = self.refused = 0
+
+    def accept(self, request: Request) -> bool:
+        if self.now < self.closed_again:
+            self.refused += 1
+            return False
+        return super().accept(request)
+
+    def work(self) -> int:
+        useful = super().work()
+        if self.now >= self.closed_again:
+            self.silent = 0 if useful else self.silent + 1
+        self.now += 1
+        if self.silent == 2:
+            self.closed_again, self.silent = self.now + 5, 0
+            print(f"    second {self.now}: opens, {len(self.line)} in the line")
+        return useful
+
+
+if __name__ == "__main__":
+    server = WithBreaker()
+    useful = run(server, Clients())
+    print("answers in time, in second 5, 12, 20, 199:",
+          [useful[now] for now in (5, 12, 20, 199)])
+    print(f"well again: {well_again(useful)},",
+          f"refused by the breaker: {server.refused}")
+```
+
+```text
+    second 15: opens, 2000 in the line
+    second 22: opens, 1620 in the line
+    second 29: opens, 1240 in the line
+    second 36: opens, 860 in the line
+    second 43: opens, 480 in the line
+answers in time, in second 5, 12, 20, 199: [80, 100, 0, 80]
+well again: second 48, refused by the breaker: 9300
+```
+
+While the breaker is open, the server works through 500 old requests without getting new ones. Then the breaker closes for two seconds, sees that nothing useful comes back, and opens again. After five times, the line is short enough.
+
+That works, but slowly, and 9,300 requests get a "no", far more than with a limit for the line. A breaker is made for a neighbor that is *down*. It saves you from waiting for it. For a server that is only too full, it is a rather coarse tool.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: longer and longer pauses</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+class Patient(Clients):
+    """Waits for a random time before each retry, up to twice as long
+    as before the one before it."""
+
+    def __init__(self, first: int, budget: float | None = None) -> None:
+        super().__init__(budget=budget)
+        self.first, self.rnd = first, random.Random(1)
+        self.later: list[tuple[int, Request]] = []
+        self.most = 0
+
+    def send(self, now: int, new: int) -> list[Request]:
+        for request in self.again:  # these have just failed
+            longest = self.first * 2 ** (request.attempt - 2)
+            self.later.append((now + self.rnd.randrange(longest), request))
+        self.again = [r for due, r in self.later if due <= now]
+        self.later = [(due, r) for due, r in self.later if due > now]
+        for request in self.again:
+            request.came = now
+        requests = super().send(now, new)
+        self.most = max(self.most, len(requests))
+        return requests
+
+
+if __name__ == "__main__":
+    for budget in (None, 0.1):
+        print("without a budget" if budget is None else "with a budget")
+        for first in (1, 2, 4, 8):
+            clients = Patient(first, budget)
+            useful = run(Server(), clients)
+            print(f"    first retry within {first} s:",
+                  f"at most {clients.most} requests a second,",
+                  f"well again: {well_again(useful)}")
+```
+
+```text
+without a budget
+    first retry within 1 s: at most 800 requests a second, well again: never
+    first retry within 2 s: at most 659 requests a second, well again: never
+    first retry within 4 s: at most 525 requests a second, well again: never
+    first retry within 8 s: at most 453 requests a second, well again: never
+with a budget
+    first retry within 1 s: at most 440 requests a second, well again: second 133
+    first retry within 2 s: at most 436 requests a second, well again: second 133
+    first retry within 4 s: at most 415 requests a second, well again: second 133
+    first retry within 8 s: at most 409 requests a second, well again: second 131
+```
+
+The peak gets lower and lower, and the shop stays down. The pauses move the requests to a later time, but every customer still sends three of them, and 240 a second are too many, however they are spread.
+
+With the budget, the shop recovers, and the pauses add little to that here. What they are good for, you have seen on [Retries and Idempotency](/distributed-systems/foundations/retries-and-idempotency/): a thousand clients that lose their connection in the same moment.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: a "no" has a price</summary>
+
+```python
+# Goes below the program from "In code".
+class NoHasAPrice(Server):
+    """A "no" costs half as much work as an answer. So does skipping."""
+
+    spent = 0.0
+
+    def accept(self, request: Request) -> bool:
+        accepted = super().accept(request)
+        self.spent += 0 if accepted else 0.5
+        return accepted
+
+    def work(self) -> int:
+        useful = 0
+        while self.line and self.spent < 100:
+            request = self.line.popleft()
+            if request.given_up and self.looks:
+                self.spent += 0.5
+                continue
+            self.spent += 1
+            useful += not request.given_up
+        self.spent = 0.0
+        return useful
+
+
+if __name__ == "__main__":
+    for name, limit, looks, budget in (
+        ("a limit for the line", 200, False, None),
+        ("skip those who have left", None, True, None),
+        ("both of them", 200, True, None),
+        ("a budget for retries", None, False, 0.1),
+        ("all three", 200, True, 0.1),
+    ):
+        useful = run(NoHasAPrice(limit, looks), Clients(budget=budget))
+        print(f"{name:25} {well_again(useful)}")
+```
+
+```text
+a limit for the line      never
+skip those who have left  never
+both of them              never
+a budget for retries      second 133
+all three                 second 17
+```
+
+In the second of the rush, 400 requests come in. If the line is full and each "no" costs half an answer, then 200 of them use up the whole second. The server says no all the time and has nothing left for a yes. Then everybody asks again, and more has to be refused.
+
+So keep the "no" cheap. Say it as early as possible, before you have read the request, asked the database who the customer is, or opened a transaction. Best of all, let the load balancer say it. And have fewer to say it to. That is what the budget is for.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 6: one slow neighbor</summary>
+
+```python
+# This one stands alone.
+import heapq
+import random
+
+
+def shop(patience: float, places_for_it: int = 50) -> tuple[float, float]:
+    """50 places, 100 requests a second, 40 ms each. One in five also asks
+    for recommendations. That takes 60 ms, and from second 10 on, 30 s."""
+    rnd = random.Random(1)
+    free_at = [0.0] * 50  # a heap: when is each of the 50 places free?
+    asking: list[float] = []  # until when do requests wait for the neighbor?
+    now, others, slow_or_lost = 0.0, 0, 0
+    while now < 70:
+        now += rnd.expovariate(100)
+        starts = max(now, free_at[0])
+        takes = 0.040
+        asks = rnd.random() < 0.2
+        if asks:
+            while asking and asking[0] <= starts:
+                heapq.heappop(asking)
+            if len(asking) < places_for_it:
+                answer = 0.060 if starts < 10 else 30.0
+                takes += min(answer, patience)
+                heapq.heappush(asking, starts + takes)
+        heapq.heapreplace(free_at, starts + takes)
+        if not asks and now > 10:  # those who don't need the neighbor at all
+            others += 1
+            slow_or_lost += starts + takes - now > 1
+    return others, slow_or_lost / others
+
+
+if __name__ == "__main__":
+    for name, patience, places in (
+        ("waits as long as it takes", 60, 50),
+        ("waits for 5 seconds at most", 5, 50),
+        ("waits for 1 second at most", 1, 50),
+        ("5 seconds, and in 10 places at most", 5, 10),
+        ("as long as it takes, in 10 places", 60, 10),
+    ):
+        others, bad = shop(patience, places)
+        print(f"{name:36} {bad:4.0%} of the others are slow or lost")
+```
+
+```text
+waits as long as it takes             97% of the others are slow or lost
+waits for 5 seconds at most           97% of the others are slow or lost
+waits for 1 second at most             0% of the others are slow or lost
+5 seconds, and in 10 places at most    0% of the others are slow or lost
+as long as it takes, in 10 places      0% of the others are slow or lost
+```
+
+With 5 seconds, it is as bad as without any timeout. 20 requests a second × 5 seconds need 100 places, and there are 50. With 1 second, they need 20, and there is room for everybody else.
+
+The last line is the strongest one. With a limit of 10 places for this neighbor, you may even have forgotten the timeout, and the shop still works. A timeout protects one request. A limit protects all the others.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 7: where does the second valley begin?</summary>
+
+```python
+# Goes below the program from "In code".
+def comes_back(level: int, attempts: int, budget: float | None) -> bool:
+    """After the rush, does the server recover at this traffic?"""
+    useful = run(Server(), Clients(attempts, budget),
+                 lambda now: 400 if 10 <= now < 15 else level, seconds=300)
+    return useful[-1] == level
+
+
+if __name__ == "__main__":
+    print("attempts   comes back up to   100 / attempts")
+    for attempts, budget in ((1, None), (2, None), (3, None), (6, None), (3, 0.1)):
+        low, high = 0, 100  # it does at `low`, and it doesn't at `high`
+        while high - low > 1:
+            middle = (low + high) // 2
+            if comes_back(middle, attempts, budget):
+                low = middle
+            else:
+                high = middle
+        most = 1 + budget if budget else attempts  # requests for each customer
+        print(f"{most:8} {low:18} {100 / most:16.0f}")
+```
+
+```text
+attempts   comes back up to   100 / attempts
+       1                 94              100
+       2                 44               50
+       3                 28               33
+       6                 11               17
+     1.1                 86               91
+```
+
+The rule *answers ÷ attempts* fits. The measured numbers are a little lower, because the program gives the shop only 300 seconds. Just below the border, the line does get shorter, but so slowly that nobody would wait for it.
+
+Now do it for a system of your own. How many answers a second can it give? How many attempts are there, counted through all layers? Divide. If your normal evening is above that number, you are living in the first valley, next to a second one.
+
+</details>
 
 ## In code
-
-A simulation in whole ticks. The server handles 100 requests per tick. Normal traffic is 80. Clients give up after 3 ticks and try up to 3 times.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-every tick:
-    arriving = new requests + retries from last tick
-    for each arriving request:
-        if protected and queue is full: reject now (client may retry, within budget)
-        else: add to queue
-    serve up to `capacity` requests from the front of the queue:
-        if its client already gave up:
-            protected:   drop it for free
-            unprotected: do the work anyway (wasted)
-        else: count it as goodput
-    every request still queued after `timeout` ticks:
-        its client gives up and may retry
+the server, for each request that comes in
+    is the line full?        say no, at once
+    otherwise                put it at the end of the line
+
+the server, when it is free
+    take the oldest request
+    has its deadline passed?     throw it away, take the next one
+    otherwise                    do the work, send the answer
+
+the client
+    after a new request:         put a tenth of a coin into the budget
+    no answer in time, or a no:
+        was that the third attempt?     give up
+        no whole coin in the budget?    give up
+        otherwise                       pay one coin, wait a random time,
+                                        ask again
 ```
 
 </div>
@@ -256,58 +848,112 @@ every tick:
 
 ```python
 from collections import deque
+from dataclasses import dataclass
+from typing import Callable
 
 
-def simulate(protect: bool, ticks: int = 60) -> list[int]:
-    """One service. Returns the number of requests answered in time, per tick."""
-    capacity, timeout, max_attempts, queue_limit = 100, 3, 3, 200
-    queue: deque[list[int]] = deque()  # each request: [arrival tick, attempt, client gave up?]
-    retries: list[int] = []  # attempt numbers to send at the start of the next tick
-    goodput = []
-    for tick in range(ticks):
-        fresh = 400 if 10 <= tick < 15 else 80  # a five-tick spike
-        arriving = [1] * fresh + retries
-        retries = []
-        budget = fresh // 10  # protected clients add at most 10% in retries
+@dataclass(slots=True)
+class Request:
+    came: int  # in which second
+    attempt: int = 1
+    given_up: bool = False  # has its client left?
 
-        def maybe_retry(attempt: int) -> None:
-            nonlocal budget
-            if attempt >= max_attempts:
+
+class Server:
+    """Gives 100 answers a second, to the oldest requests first."""
+
+    def __init__(self, limit: int | None = None, looks: bool = False) -> None:
+        self.line: deque[Request] = deque()
+        self.limit = limit  # so many may stand in the line. None: no limit
+        self.looks = looks  # does it look whether somebody still waits?
+
+    def accept(self, request: Request) -> bool:
+        if self.limit is not None and len(self.line) >= self.limit:
+            return False  # a "no", at once
+        self.line.append(request)
+        return True
+
+    def work(self) -> int:
+        """One second. Returns how many answers were still of use."""
+        answers = useful = 0
+        while self.line and answers < 100:
+            request = self.line.popleft()
+            if request.given_up and self.looks:
+                continue  # nobody waits for this one, so skip it
+            answers += 1
+            useful += not request.given_up
+        return useful
+
+
+class Clients:
+    """Each one waits for 3 seconds, and then tries again."""
+
+    def __init__(self, attempts: int = 3, budget: float | None = None) -> None:
+        self.attempts = attempts
+        self.budget = budget  # retries, as a share of the new requests
+        self.allowed = 0.0
+        self.again: list[Request] = []
+
+    def send(self, now: int, new: int) -> list[Request]:
+        requests = [Request(now) for _ in range(new)] + self.again
+        self.again = []
+        if self.budget is not None:
+            self.allowed = self.budget * new
+        return requests
+
+    def failed(self, request: Request, now: int) -> None:
+        """No answer, or a "no". Try again in the next second?"""
+        if request.attempt == self.attempts:
+            return
+        if self.budget is not None:
+            if self.allowed < 1:
                 return
-            if protect:
-                if budget == 0:
-                    return
-                budget -= 1
-            retries.append(attempt + 1)
+            self.allowed -= 1
+        self.again.append(Request(now + 1, request.attempt + 1))
 
-        for attempt in arriving:
-            if protect and len(queue) >= queue_limit:
-                maybe_retry(attempt)  # load shedding: say no at once
-            else:
-                queue.append([tick, attempt, 0])
 
-        served = good = 0
-        while queue and served < capacity:
-            _, _, gave_up = queue.popleft()
-            if gave_up and protect:
-                continue  # past its deadline: drop it without doing the work
-            served += 1  # an unprotected server does the work regardless
-            good += not gave_up
-        goodput.append(good)
+def evening(now: int) -> int:
+    """80 new requests a second, and for 5 seconds 400."""
+    return 400 if 10 <= now < 15 else 80
 
-        for request in queue:  # clients that have waited `timeout` ticks give up
-            if not request[2] and tick - request[0] >= timeout - 1:
-                request[2] = 1
-                maybe_retry(request[1])
-    return goodput
+
+def run(server: Server, clients: Clients,
+        new: Callable[[int], int] = evening, seconds: int = 200) -> list[int]:
+    useful = []
+    for now in range(seconds):
+        for request in clients.send(now, new(now)):
+            if not server.accept(request):
+                clients.failed(request, now)
+        useful.append(server.work())
+        for request in server.line:  # who has been waiting for 3 seconds?
+            if now - request.came < 2:
+                break  # all those behind this one came later
+            if not request.given_up:
+                request.given_up = True
+                clients.failed(request, now)
+    return useful
+
+
+def well_again(useful: list[int], enough: int = 80) -> str:
+    """From which second on do enough people get their answer in time?"""
+    bad = [now for now, n in enumerate(useful) if n < enough]
+    if not bad:
+        return "always fine"
+    return "never" if bad[-1] == len(useful) - 1 else f"second {bad[-1] + 1}"
 
 
 if __name__ == "__main__":
-    print(f"{'':27} before  spike  just after  much later")
-    for protect in (False, True):
-        g = simulate(protect)
-        label = "shedding + retry budget" if protect else "naive retries"
-        print(f"{label:27} {g[5]:6} {g[12]:6} {g[20]:11} {g[59]:11}")
+    print("answers in time, in second    5   12   20  199   well again")
+    for name, server, clients in (
+        ("no protection", Server(), Clients()),
+        ("a limit for the line", Server(limit=200), Clients()),
+        ("skip those who have left", Server(looks=True), Clients()),
+        ("a budget for retries", Server(), Clients(budget=0.1)),
+        ("all three", Server(200, looks=True), Clients(budget=0.1)),
+    ):
+        useful = run(server, clients)
+        numbers = "".join(f"{useful[now]:5}" for now in (5, 12, 20, 199))
+        print(f"{name:25}{numbers}   {well_again(useful)}")
 ```
 
 </div>
@@ -316,19 +962,155 @@ if __name__ == "__main__":
 Output:
 
 ```text
-                            before  spike  just after  much later
-naive retries                   80    100           0           0
-shedding + retry budget         80    100         100          80
+answers in time, in second    5   12   20  199   well again
+no protection               80  100    0    0   never
+a limit for the line        80  100  100   80   always fine
+skip those who have left    80  100  100   80   always fine
+a budget for retries        80  100    0   80   second 133
+all three                   80  100  100   80   always fine
 ```
 
-The spike ends at tick 15. With naive retries the service is still answering nothing at tick 59, under the same 80 requests per tick it handled easily before. With a bounded queue, dropped expired work and a retry budget, it serves at full capacity through the spike, clears the backlog and returns to normal.
+## At work: a real outage in fifteen seconds
+
+Until now, a second was one turn of a loop. This program uses real time. Two workers need 20 ms for each request, so the service gives 100 answers a second. 60 customers a second ask it, each one waits for 0.3 seconds and tries 3 times. Then there is a rush, for one second. Run it on your machine. You can watch a healthy service die, and not get up again.
+
+```python
+# This one stands alone.
+import asyncio
+
+TRIES, PATIENCE = 3, 0.3  # each customer waits for 0.3 s, and tries 3 times
+
+
+class Busy(Exception):
+    """A quick "no". On the web, this is the answer 503."""
+
+
+class Service:
+    """2 workers, 20 ms for each request. So 100 answers a second."""
+
+    def __init__(self, limit: int, looks: bool) -> None:
+        self.line: asyncio.Queue = asyncio.Queue(maxsize=limit)  # 0: no limit
+        self.looks = looks
+        self.workers = [asyncio.create_task(self.work()) for _ in range(2)]
+
+    async def work(self) -> None:
+        while True:
+            answer, deadline = await self.line.get()
+            if self.looks and asyncio.get_running_loop().time() > deadline:
+                continue  # nobody waits for this one any more
+            await asyncio.sleep(0.020)  # the real work
+            if not answer.done():
+                answer.set_result("here you are")
+
+    async def ask(self, deadline: float) -> str:
+        answer = asyncio.get_running_loop().create_future()
+        try:
+            self.line.put_nowait((answer, deadline))
+        except asyncio.QueueFull:
+            raise Busy from None
+        async with asyncio.timeout_at(deadline):
+            return await answer
+
+
+class Budget:
+    """Ten new requests pay for one retry. At most ten retries are saved up."""
+
+    def __init__(self) -> None:
+        self.saved = 10.0
+
+    def new_request(self) -> None:
+        self.saved = min(10.0, self.saved + 0.1)
+
+    def may_retry(self) -> bool:
+        if self.saved < 1:
+            return False
+        self.saved -= 1
+        return True
+
+
+async def customer(service: Service, budget: Budget | None) -> bool:
+    if budget:
+        budget.new_request()
+    for attempt in range(TRIES):
+        if attempt and budget and not budget.may_retry():
+            return False
+        try:
+            await service.ask(asyncio.get_running_loop().time() + PATIENCE)
+            return True
+        except (Busy, TimeoutError):
+            pass
+    return False
+
+
+async def evening(service: Service, budget: Budget | None) -> list[str]:
+    """60 customers a second, and for one second 400."""
+    clock, words = asyncio.get_running_loop().time, []
+    planned, groups = clock(), []
+    for per_second, seconds in ((60, 1), (400, 1), (60, 2), (60, 3)):
+        groups.append([])
+        for _ in range(per_second * seconds):
+            planned += 1 / per_second
+            await asyncio.sleep(max(0, planned - clock()))
+            groups[-1].append(asyncio.create_task(customer(service, budget)))
+    for group in groups:
+        happy = sum(await asyncio.gather(*group)) / len(group)
+        words.append("nobody" if happy < 0.05 else
+                     "everybody" if happy > 0.95 else "some")
+    return words
+
+
+async def main() -> None:
+    print("who gets an answer?  before     rush     after it   later")
+    for name, limit, looks, budget in (
+        ("no protection", 0, False, None),
+        ("three protections", 15, True, Budget()),
+    ):
+        words = await evening(Service(limit, looks), budget)
+        print(f"{name:20}", " ".join(f"{word:9}" for word in words).rstrip())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+who gets an answer?  before     rush     after it   later
+no protection        everybody some      nobody    nobody
+three protections    everybody some      everybody everybody
+```
+
+There are three places in it that you can take over into your own programs.
+
+- **`asyncio.Queue(maxsize=limit)`** and `put_nowait`. If the line is full, there is an error at once. 15 requests of 10 ms each are 0.15 seconds, which is half of the patience. Set the limit to 60, and leave out the other two protections. The service dies again. With threads, `queue.Queue(maxsize=…)` does the same.
+- **The deadline is in the line, next to the request.** So the worker can look at the clock before it begins.
+- **`Budget`** is a purse. Each new request puts in a tenth of a coin, and each retry takes out a whole one. It holds ten coins at most, so that a quiet hour doesn't pay for a storm.
+
+### How do you say "no" on the web?
+
+```text
+HTTP/1.1 503 Service Unavailable
+Retry-After: 5
+```
+
+**503** means "I can't at the moment". **429** means "*you* ask too often", and is for a single client that takes more than its share. `Retry-After` says how many seconds the client should wait. This is how a server pushes back: it tells the others to slow down. It only works if they listen, so look for this line in the clients that you write, and add a little random time to it.
+
+### You don't have to build everything yourself
+
+- **Timeouts.** In Python, `asyncio.timeout(1)` is enough. But be careful with `requests`, which many programs use for calls over HTTP. If you don't write `timeout=…`, it waits for ever. Go through your code and look for calls without it. That is the cheapest repair on this page.
+- **Budgets.** The libraries for [Amazon's cloud](https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html) have one built in. The purse holds 500 coins. A retry costs 14 of them, and each call that succeeds at once brings back one. In Envoy, a proxy that many companies put in front of each service, the setting is called `retry_budget`.
+- **Limits.** Envoy also has `max_pending_requests`, which is the longest line that it allows for each service. If you say nothing, it is 1,024. Is that right for *your* service? You know the rule now.
+- **Deadlines.** gRPC, a library for calls between services, passes on the rest of the time from call to call.
+
+### Practice: a night on duty
+
+{% include drill.html id="ds-over-night" %}
 
 ## Where it shows up
 
-- **Every large outage review.** Read public post-incident reports from Amazon, Google, Cloudflare and others with the trigger-and-loop model in mind, and most fit.
-- **Client libraries.** gRPC, the AWS SDKs and service meshes such as Envoy implement retry budgets, deadlines and circuit breaking so that applications don't have to.
-- **Load shedding in servers.** Mature services measure their own queue time and reject early when it grows.
-- **Cell-based architecture.** AWS and others publish detailed guidance on running many small isolated cells so that one bad one stays small.
+- **After a power cut.** The electricity company doesn't switch on all districts at the same time. During the cut, every refrigerator has become warm, so all of them start at once. The load is far higher than before, and the lights would go out again. So one district after the other gets its power back. Step 9 is older than computers.
+- **Slack, February 2022.** A cache lost its entries, the database got slow, so the cache was not filled again. The shop on the page about [caches](/distributed-systems/scaling/caches/) goes down in the same way.
+- **In every library that calls something over a network.** Look at the settings with the words *timeout*, *retries*, *max connections* and *pool*. They have been set by somebody who doesn't know your system.
+- **In your own day.** The more mail lies unanswered, the more people write a second time: "Did you get my mail?"
 
 ## The papers
 
@@ -340,40 +1122,44 @@ The spike ends at tick 15. With naive retries the service is still answering not
 
 ## Limits
 
-- **Protection has a cost.** Rejected requests are failures too. Shedding load chooses who gets an error. It does not avoid errors.
-- **Thresholds are hard to set.** A queue limit or a circuit breaker tuned for yesterday's traffic may trip on today's ordinary peak.
-- **Retries at every layer multiply.** Budgets must apply end to end. Three layers retrying three times each is twenty-seven attempts.
-- **Health checks can make it worse.** A check that removes slow servers during overload shrinks capacity exactly when it is short, as in the incident above.
-- **You find these in production.** Metastable states are hard to predict from design reviews. Load tests that push past capacity and then release, to see whether the system comes back, are the best available probe.
+- **A "no" is a lost customer.** Protection doesn't make capacity. It decides who gets an error. If you say no every evening, you need more workers, not more protection.
+- **Limits get old.** They were right for last year's server and last year's requests. Look at them again after every big change.
+- **Real servers behave worse than ours.** This one gives 100 answers a second, no matter what. A real one gets slower when it is full, because memory runs short and everything gets in the way of everything else. So the valley is deeper than on this page.
+- **You can't see the second valley from the first one.** A test that goes up to the limit and stops there will not find it. Go over the limit for a minute, go back to normal, and see whether the system comes back. [Testing](/distributed-systems/operations/testing/) has more of this.
 
 ## Check yourself
 
 <details class="check">
-<summary>A server is at 100% CPU and its clients see nothing but timeouts. Explain how both can be true.</summary>
-<p>The queue holds more work than the client timeout allows. Every request the server finishes was abandoned by its client before the work began. The server is fully busy and its useful output is zero.</p>
+<summary>A server is at 100%, and its clients see nothing but timeouts. How can both be true?</summary>
+<p>There is more work in the line than the server can do while its clients are patient. So each request that it takes has already been given up. The server does its full work, and all of it is for people who have left. Its goodput is zero.</p>
 </details>
 
 <details class="check">
-<summary>Why does a metastable failure not clear when the trigger goes away?</summary>
-<p>The trigger only moved the system into the bad state. What keeps it there is a feedback loop, such as timeouts causing retries that keep the queue full. The loop feeds on normal traffic and does not need the trigger.</p>
+<summary>The rush is over, and the shop stays down. What keeps it down?</summary>
+<p>A circle. The line is too long, so there is no answer in time, so everybody asks again, so more requests come in than the server can answer, so the line stays too long. This circle needs only the normal customers. The rush was needed to start it, and for nothing else.</p>
 </details>
 
 <details class="check">
-<summary>A page load fans out to 50 services, each of which answers within one second 99% of the time and takes longer for the other 1%. What share of page loads take at least one second?</summary>
-<p>The chance that all 50 are fast is 0.99 to the power 50, about 61%. So about 39% of page loads include at least one slow call.</p>
+<summary>A service can answer 1,000 requests a second. Its clients try twice at most. Up to what traffic does it always get well by itself? And with a budget of 10%?</summary>
+<p>Without a budget: 1,000 ÷ 2 = 500 a second. Below that, even two attempts from everybody are not too much, so the line gets shorter. With a budget of 10%: 1,000 ÷ 1.1, which is about 900 a second.</p>
 </details>
 
 <details class="check">
-<summary>When a service is overloaded, why is rejecting a request immediately better than accepting it into a long queue?</summary>
-<p>A rejection costs almost nothing and tells the client the truth at once, so the client can back off or go elsewhere. A queued request consumes memory, waits past its timeout and is then processed for nobody, which takes capacity away from requests that could still succeed.</p>
+<summary>The line of a server holds up to 500 requests, and it gives 100 answers a second. Clients wait for 3 seconds. What happens under overload, and what limit would you set?</summary>
+<p>Whoever joins a full line has their turn after 5 seconds. They have been gone for 2 seconds by then. Once the line is full, all work is wasted. The border is 300. Set about 150, so that there is time left for the work and for the way back, and say no to everybody else at once.</p>
 </details>
 
 <details class="check">
-<summary>A service's normal traffic is 1,000 requests a second and clients may retry twice. Compare the worst-case load during a total outage with and without a 10% retry budget.</summary>
-<p>Without a budget every request is tried three times: 3,000 a second, on a service that was already failing. With a budget, retries may add at most 10% of normal traffic: 1,100 a second. The budget changes the outcome from "load triples exactly when capacity is lowest" to "load barely moves".</p>
+<summary>Your page asks a slow neighbor in every second request. 200 requests a second come in, and you have 80 places. What is the longest timeout that you can afford for this neighbor?</summary>
+<p>100 requests a second ask it. Places ÷ per second = 80 ÷ 100 = 0.8 seconds, and then all places are taken, and nothing is left for the others. So take clearly less, half a second for example. And give this neighbor a limit of its own, say 40 places, so that even a wrong timeout can't take everything.</p>
 </details>
 
 <details class="check">
-<summary>A queue holds 500 requests and the server completes 100 a second. Clients time out after 3 seconds. What share of the server's work is wasted, and what bound on the queue would prevent that?</summary>
-<p>A request joining now waits 5 seconds, so its client has gone before it is served. In steady state every completed request is abandoned work: goodput is zero. The queue must hold no more than what can be served within the timeout, here under 300 requests, and in practice much less, with anything beyond that rejected at once.</p>
+<summary>Why does a restart not help, although it empties the line?</summary>
+<p>All the people who were waiting see an error at the same moment, and ask again at once. That is a new rush, and with the normal customers, it is enough to get over the hill. First turn the traffic down, then restart, and then open up slowly.</p>
+</details>
+
+<details class="check">
+<summary>A page asks 50 services at the same time. Each of them is fast in 99 of 100 cases. How many pages have to wait for at least one slow answer?</summary>
+<p>The chance that all 50 are fast is 0.99 multiplied by itself 50 times, about 61%. So 39 of 100 pages meet a slow one. What is rare for one service is normal for a page that asks many.</p>
 </details>

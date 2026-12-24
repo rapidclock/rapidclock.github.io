@@ -2139,3 +2139,116 @@ ds-wait-two:
         That makes 120%, and the line grows without end.
   done: |-
     Count what is left *after* the loss. Two machines must each stay below 40% to survive this well. With three it is 50%, and with ten, 70%. The more machines there are, the cheaper the spare one is.
+
+# "Overload": find the loop, set the limit, and get out of it at night.
+
+ds-over-loop:
+  kind: pick
+  text: |-
+    Here are four systems, and each of them gets slow one day. Ask of each one: *who does more work because it is slow?*
+  ask: Which one can stay down after the trouble is over?
+  lines:
+    - text: Each night, a program makes the invoices of the day. Tonight the disk is slow, so it isn't done at three o'clock, but at six.
+      reply: >-
+        It takes longer, and that is all. Nobody orders more invoices because the disk is slow. When the disk is fast again,
+        everything is as before.
+    - text: A load balancer asks each server every second whether it is well. Whoever answers too late gets no customers until the next good answer.
+      right: true
+      reply: >-
+        Yes. A full server answers late, and is taken out. The others get its customers, so they get full, too, and are taken
+        out. Then the first one comes back, all alone, with the customers of ten. The way out: never take out more than a
+        few. If nearly all of them look ill, then send customers to all of them.
+    - text: The workers of a work queue are 70% busy. At noon, 50,000 jobs come in at once.
+      reply: >-
+        The line is long, and it gets shorter, because 30% of the time is left for it. A job that waits makes no new jobs.
+        That is only true as long as no job is lent out for too short a time.
+    - text: In an office, 200 people work with a slow search. Each of them waits for the result before they type the next word.
+      reply: >-
+        Here slowness makes *less* work. As long as everybody waits, nobody asks again. A system like this calms down by
+        itself.
+  done: |-
+    "Who does more work because it is slow?" If the answer is a name, you have found the second valley of the system, and you know where to put a limit.
+
+ds-over-limit:
+  kind: pick
+  text: |-
+    A service has 4 workers, and each request takes 50 ms. The programs that call it wait for 2 seconds, and then give up.
+  ask: How many requests may stand in the line?
+  lines:
+    - text: 1,000, so that nobody has to be sent away.
+      reply: >-
+        Four workers do 4 ÷ 0.05 = 80 a second. Number 1,000 has its turn after more than 12 seconds. Whoever sent it has been
+        gone for 10 seconds.
+    - text: "160."
+      reply: >-
+        That is 80 a second × 2 seconds, and it is the border. Number 160 has its turn in the very moment in which its client
+        leaves. The work takes time as well, and so does the way back.
+    - text: About 80.
+      right: true
+      reply: >-
+        Yes. Whoever gets in waits for 1 second at most, and has another second for the work and the way back. Whoever doesn't
+        get in knows it at once, and can do something else.
+    - text: None at all. If no worker is free, the answer is no.
+      reply: >-
+        Then every small bunch leads to errors, although a worker would be free after a few milliseconds. A short line is a
+        good thing. It evens out what chance brings.
+  done: |-
+    *Limit = answers per second × half of the patience.* Go through your own programs, and write this number next to every place where somebody waits.
+
+ds-over-layers:
+  kind: pick
+  text: |-
+    An app on the phone tries everything 3 times. The web server behind it tries each call to the order service 3 times. The order service tries each query 3 times. One evening, the database is overloaded.
+  ask: What do you change?
+  lines:
+    - text: Nothing. Three attempts are a usual number.
+      reply: >-
+        Each of the three means well. Together, they turn one tap on a phone into 3 × 3 × 3 = 27 queries, for a database that
+        can't even do one.
+    - text: Longer pauses between the attempts, in all three places.
+      reply: >-
+        Then the 27 queries come a little later. There are still 27 of them.
+    - text: Only one of the three tries again, and it has a budget.
+      right: true
+      reply: >-
+        Yes. Usually it is the one right above the trouble, because it knows best what went wrong. The others pass the error
+        on, together with the words "don't ask again".
+    - text: Nobody tries again any more.
+      reply: >-
+        Then a single lost packet becomes an error on somebody's screen. A second attempt after a small mishap is a good
+        thing. It is the flood that does the harm.
+  done: |-
+    Attempts in several layers are *multiplied*. Draw the way from the tap to the disk once, and write the number of attempts next to each arrow.
+
+ds-over-night:
+  kind: order
+  ask: |-
+    It is twenty past eight. The shop answers nobody, and all servers are at 100%. You are on duty. What do you do, one step after the other? One thing doesn't belong here tonight.
+  first: "The phone rings. What do you do first?"
+  early: "Not yet. Something else has to happen before that, or it won't work."
+  lines:
+    - id: look
+      text: "Look at three numbers: how many requests come in, how many answers arrive in time, and how long the line is."
+    - id: down
+      text: "Turn the traffic down at the load balancer. 20 of 100 customers get in, the others read \"Please come back in a few minutes\"."
+      after: [look]
+    - id: restart
+      text: Restart the servers, so that the line is empty.
+      after: [down]
+    - id: wait
+      text: Wait until everybody who gets in has an answer in time.
+      after: [restart]
+    - id: up
+      text: Let in more of them, 40, 60, 80, and then all. Look at the numbers after each step.
+      after: [wait]
+    - id: cause
+      text: Find out what started it, and what kept it going.
+      after: [up]
+    - id: bug
+      text: Find the mistake that started all this, and repair it. Everything else has to wait.
+      reply: >-
+        What started it was a rush of five seconds, twenty minutes ago. It is over. The line and the retries keep the shop
+        down now, and you can stop those without knowing how it began. Look for the beginning tomorrow.
+  mixed: [restart, up, bug, down, cause, look, wait]
+  done: |-
+    Turn down, empty, open up slowly. If you restart first, all those who are waiting see an error at the same moment and knock again. Three seconds later, it is as bad as before. And if there is no switch for the second step, then build one tomorrow.

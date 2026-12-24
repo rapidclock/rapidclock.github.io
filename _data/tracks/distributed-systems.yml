@@ -54,7 +54,6 @@ routes:
       - /distributed-systems/time/lamport-clocks/
       - /distributed-systems/replication/leader-follower/
       - /distributed-systems/transactions/sagas/
-      - /distributed-systems/operations/overload/
       - /distributed-systems/time/vector-clocks/
       - /distributed-systems/time/hybrid-clocks/
       - /distributed-systems/replication/consistency-models/
@@ -64,23 +63,25 @@ routes:
       - /distributed-systems/replication/quorums/
       - /distributed-systems/consensus/the-problem/
       - /distributed-systems/scaling/consistent-hashing/
-      - /distributed-systems/scaling/caches/
       - /distributed-systems/scaling/the-log/
-      - /distributed-systems/scaling/work-queues/
       - /distributed-systems/operations/testing/
       - /distributed-systems/replication/crdts/
       - /distributed-systems/consensus/paxos/
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/locks-and-leases/
       - /distributed-systems/consensus/byzantine-faults/
+      - /distributed-systems/scaling/caches/
+      - /distributed-systems/scaling/work-queues/
       - /distributed-systems/scaling/batch-and-stream/
       - /distributed-systems/consensus/replicated-log/
       - /distributed-systems/consensus/raft-log-replication/
+      - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/frontier/object-storage/
       - /distributed-systems/consensus/raft-in-production/
-      - /distributed-systems/consensus/raft-server/
       - /distributed-systems/consensus/after-raft/
       - /distributed-systems/transactions/distributed-sql/
+      - /distributed-systems/operations/overload/
+      - /distributed-systems/consensus/raft-server/
       - /distributed-systems/frontier/state-of-the-field/
   - id: arc
     title: "Concurrency to consensus to today"
@@ -104,6 +105,7 @@ routes:
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/consensus/raft-in-production/
       - /distributed-systems/consensus/raft-server/
+      - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/object-storage/
@@ -136,8 +138,8 @@ routes:
       - /distributed-systems/consensus/raft-in-production/
       - /distributed-systems/consensus/raft-server/
       - /distributed-systems/consensus/locks-and-leases/
-      - /distributed-systems/consensus/after-raft/
       - /distributed-systems/consensus/byzantine-faults/
+      - /distributed-systems/consensus/after-raft/
   - id: time
     title: "Depth first: time"
     blurb: "What does \"before\" mean without a shared clock?"
@@ -170,13 +172,14 @@ routes:
       - /distributed-systems/transactions/isolation/
       - /distributed-systems/transactions/two-phase-commit/
       - /distributed-systems/transactions/sagas/
-      - /distributed-systems/frontier/durable-execution/
       - /distributed-systems/transactions/distributed-sql/
+      - /distributed-systems/frontier/durable-execution/
   - id: operations
     title: "Depth first: keeping it running"
     blurb: "Why do working systems fall over, and how do we know they are correct?"
     pages:
       - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/state-of-the-field/
