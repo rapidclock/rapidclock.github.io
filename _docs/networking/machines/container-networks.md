@@ -1,13 +1,14 @@
 ---
 title: "Container networks"
-description: Build a container's network by hand with six commands, and you will never again wonder why a port cannot be reached.
+description: Build a container's network by hand, one cable and one rule at a time, and you will never again wonder why a port cannot be reached.
 level: Advanced
-time: 30 min
+time: 65 min
 prereqs:
   - /networking/ip/nat/
   - /networking/link/switching/
-  - /networking/machines/tunnels-and-vpns/
+  - /networking/machines/firewalls/
 next:
+  - /networking/machines/tunnels-and-vpns/
   - /networking/design/topologies/
   - /networking/diagnosis/cannot-connect/
 ---
@@ -65,7 +66,7 @@ Containers come and go, and with each start they may get a different address. So
 In a cluster with a hundred computers, a container on one should reach a container on another. There are two ways:
 
 - **Routing**: each computer gets its own range, such as 10.244.1.0/24. All routers learn which range is where, for example with [BGP](/networking/ip/bgp/). No packing, full speed. But the network has to play along.
-- **Overlay**: the packets are put into [tunnels](/networking/machines/tunnels-and-vpns/) between the computers, usually **VXLAN**. The network underneath does not notice anything. It costs 50 bytes per packet, and so there are MTU problems.
+- **Overlay**: each packet is put, as it is, into another packet, which goes from one computer to the other. This is a [tunnel](/networking/machines/tunnels-and-vpns/), and here usually one called **VXLAN**. The network underneath does not notice anything. It costs 50 bytes per packet, and so there are MTU problems.
 
 **Kubernetes** demands only this: every **pod** (a group of containers that share one namespace) has its own address, and every pod can reach every other without NAT. How that is done is up to a plug-in (CNI).
 
@@ -89,139 +90,331 @@ And because pods come and go, there is the **Service**: an address that never ch
 
 ## See it for real
 
-Let us build two containers by hand, without Docker. In the lab, on the laptop, as root:
+You will now do by hand what Docker does when it starts a container. All of it happens on the lab's laptop, and nothing has to be installed. At the end you have a working network, and you have seen what each missing piece looks like from outside.
 
-```bash
-ip link add box0 type bridge                              # the switch
-ip addr add 172.17.0.1/24 dev box0; ip link set box0 up
-ip netns add a                                            # an empty world
-ip link add v-a type veth peer name eth0 netns a          # a cable into it
-ip link set v-a master box0 up
-ip -n a addr add 172.17.0.2/24 dev eth0; ip -n a link set eth0 up
-ip -n a route add default via 172.17.0.1
+**One important thing first:** open one shell with `sudo ./netlab.sh shell laptop`, and stay in it. The two containers belong to this shell and vanish with it. (When you are done, type `ip netns del a; ip netns del b`. If you have forgotten it, `sudo ip netns del a` on your own computer removes the empty name that is left.)
+
+The program that will run in the containers says who it is, and who is asking. Save it as `/tmp/hello.py`:
+
+```py
+# hello.py NAME ADDRESS PORT: a web server that says who it is, and who asks.
+# If you ask it for /film, three million letters follow.
+import socketserver
+import sys
+
+name, address, port = sys.argv[1:]
+
+
+class Hello(socketserver.StreamRequestHandler):
+    def handle(self):
+        question = self.rfile.readline()
+        while self.rfile.readline().strip():
+            pass                                      # the rest of the question
+        text = f"hello from {name}, you are {self.client_address[0]}\n"
+        self.wfile.write(b"HTTP/1.0 200 OK\r\n\r\n" + text.encode())
+        if b"/film" in question:
+            self.wfile.write(b"x" * 3_000_000)
+
+
+socketserver.TCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer((address, int(port)), Hello).serve_forever()
 ```
 
-The same again for `b` with 172.17.0.3. Then the two NAT rules:
+### An empty world and a cable
 
 ```text
-laptop$ nft list table ip box
-table ip box {
-	chain out {
-		type nat hook postrouting priority srcnat; policy accept;
-		ip saddr 172.17.0.0/24 oifname != "box0" masquerade
-	}
-
-	chain in {
-		type nat hook prerouting priority dstnat; policy accept;
-		tcp dport 8080 dnat to 172.17.0.2:80
-	}
-}
+laptop$ ip link add box0 type bridge
+laptop$ ip addr add 172.17.0.1/24 dev box0
+laptop$ ip link set box0 up
 ```
 
-This is all. What does the world look like from inside `a`?
+This is the switch, with an address of its own. Now the first container: a namespace, a cable into it, an address and a route.
+
+```text
+laptop$ ip netns add a
+laptop$ ip -n a link set lo up
+laptop$ ip link add v-a type veth peer name eth0 netns a
+laptop$ ip link set v-a master box0 up
+laptop$ ip -n a addr add 172.17.0.2/24 dev eth0
+laptop$ ip -n a link set eth0 up
+laptop$ ip -n a route add default via 172.17.0.1
+```
+
+`ip -n a` means "do it inside `a`". Do the same seven steps once more for `b`, with `v-b` and 172.17.0.3. From here on, `a$` in front of a command means that it runs inside `a`: type `ip netns exec a` before it. What does the world look like from in there?
 
 ```text
 a$ ip -br addr
 lo               UNKNOWN        127.0.0.1/8 ::1/128
-eth0@if2         UP             172.17.0.2/24 fe80::e0d8:5aff:fe64:2da7/64
-```
-
-```text
+eth0@if3         UP             172.17.0.2/24 fe80::2816:e6ff:fe48:27db/64
 a$ ip route
 default via 172.17.0.1 dev eth0
 172.17.0.0/24 dev eth0 proto kernel scope link src 172.17.0.2
-```
-
-And from the outside:
-
-```text
 laptop$ bridge link
-2: v-a: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master box0 state forwarding priority 32 cost 2
-3: v-b@v-a: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master box0 state forwarding priority 32 cost 2
+3: v-a@box0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master box0 state forwarding priority 32 cost 2
+4: v-b@box0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master box0 state forwarding priority 32 cost 2
 ```
 
-A program in `a` listens on port 80. `b` reaches it directly, and `a` reaches the internet through the NAT:
+Two cards, two routes, and nothing of the laptop's own network to be seen. Start the program in `a`, and ask from three places:
 
 ```text
+a$ python3 /tmp/hello.py a 0.0.0.0 80 &
 b$ curl -s http://172.17.0.2/
-hello from a
+hello from a, you are 172.17.0.3
+b$ curl -sS http://localhost/
+curl: (7) Failed to connect to localhost port 80 after 22 ms: Couldn't connect to server
+laptop$ curl -sS http://localhost/
+curl: (7) Failed to connect to localhost port 80 after 12 ms: Couldn't connect to server
+laptop$ curl -s http://172.17.0.2/
+hello from a, you are 172.17.0.1
 ```
 
+This is the riddle from the beginning. `localhost` is refused in `b` and on the laptop, because in *their* worlds nothing listens on port 80. With its address, `a` can be reached from both.
+
+### No way out: find it, repair it, prove it, twice
+
 ```text
-a$ curl -s http://192.0.2.80/
+a$ curl -sS -m 3 http://192.0.2.80/
+curl: (28) Connection timed out after 3003 milliseconds
+```
+
+**Find it.** Think of the way: from `a` through the cable to 172.17.0.1, which is the laptop. The laptop has to pass the packet on, and by default a computer does not do that:
+
+```text
+laptop$ sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 0
+laptop$ sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+```
+
+The first repair. Now the same question again, while a second terminal watches the laptop's real card with `tcpdump -t -n -i eth0 tcp port 80`:
+
+```text
+a$ curl -sS -m 3 http://192.0.2.80/
+curl: (28) Connection timed out after 3003 milliseconds
+laptop$ tcpdump -t -n -i eth0 tcp port 80
+IP 172.17.0.2.33410 > 192.0.2.80.80: Flags [S] ... length 0
+IP 172.17.0.2.33410 > 192.0.2.80.80: Flags [S] ... length 0
+```
+
+Still nothing, but it is a different fault now. The packets do go out. Look at the sender: 172.17.0.2. The web server gets this question and would like to answer, but nobody on the internet knows the way to your private box. So the second repair is NAT, one table with one chain and one rule:
+
+```text
+laptop$ nft add table ip box
+laptop$ nft 'add chain ip box out { type nat hook postrouting priority srcnat; }'
+laptop$ nft add rule ip box out ip saddr 172.17.0.0/24 oifname != box0 masquerade
+```
+
+"Whatever comes from the box and does not stay in the box gets my own address." **The proof:**
+
+```text
+a$ curl -sS -m 3 http://192.0.2.80/
 <h1>Harbor</h1>
 ```
 
-Now a colleague at the next desk. First port 80, then the published port 8080:
+Two different repairs for one and the same message, "timed out". The capture between them told you that the first one had worked. If you had only looked at `curl`, you might have taken the first repair back.
 
-```text
-desk$ curl -sS -m 3 http://192.168.10.20/
-curl: (7) Failed to connect to 192.168.10.20 port 80 after 16 ms: Couldn't connect to server
-```
+### Nobody can come in
+
+A colleague at the next desk would like to see the page. (`desk$` is another terminal.)
 
 ```text
 desk$ curl -sS -m 3 http://192.168.10.20:8080/
-curl: (7) Failed to connect to 192.168.10.20 port 8080 after 14 ms: Couldn't connect to server
+curl: (7) Failed to connect to 192.168.10.20 port 8080 after 15 ms: Couldn't connect to server
 ```
 
-`ss` on the laptop shows nothing on port 8080. It is not a program that listens there, but a rule:
+Of course: the laptop itself has nothing on port 8080. Publish it. This is `docker run -p 8080:80`, as a rule:
+
+```text
+laptop$ nft 'add chain ip box in { type nat hook prerouting priority dstnat; }'
+laptop$ nft add rule ip box in ip daddr 192.168.10.20 tcp dport 8080 dnat to 172.17.0.2:80
+desk$ curl -sS -m 3 http://192.168.10.20:8080/
+hello from a, you are 192.168.10.30
+```
+
+`a` sees the colleague's real address, because only the destination was rewritten. Now ask the laptop who is listening:
 
 ```text
 laptop$ ss -ltn
 State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
-```
-
-```text
 a$ ss -ltn
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      5            0.0.0.0:80        0.0.0.0:*
 ```
 
-And now the most common mistake. The program in `a` is restarted, and listens only on 127.0.0.1:
+**Nobody listens on port 8080 of the laptop.** The list is empty, and still the port is open. It is a rule, and `ss` does not show rules. (With Docker, a small helper program named `docker-proxy` often does stand there as well. It is for the next case.)
 
 ```text
-a$ python3 -m http.server -b 127.0.0.1 80 &
-desk$ curl -sS -m 3 http://192.168.10.20:8080/
-curl: (7) Failed to connect to 192.168.10.20 port 8080 after 14 ms: Couldn't connect to server
+laptop$ curl -sS -m 3 http://localhost:8080/
+curl: (7) Failed to connect to localhost port 8080 after 15 ms: Couldn't connect to server
 ```
 
-Rule and cable are the same. The packet goes through both, and is refused only inside.
+From the laptop itself, it does not work. What a computer sends to itself never passes prerouting, so your rule never sees it. If something works from outside and not from the machine itself, or the other way round, this is a good first suspect.
 
-Finally, a container `d` on *another* computer, joined by VXLAN. A ping from `b`, seen on the real card:
+### The most common mistake: find it, repair it, prove it
+
+Stop the program in `a`, and start it a little differently. Many programs have this setting from the beginning:
+
+```text
+a$ python3 /tmp/hello.py a 127.0.0.1 80 &
+desk$ curl -sS -m 3 http://192.168.10.20:8080/
+curl: (7) Failed to connect to 192.168.10.20 port 8080 after 12 ms: Couldn't connect to server
+```
+
+**Find it.** Go from the inside to the outside, and stop at the first "no":
+
+```text
+a$ curl -s http://localhost/
+hello from a, you are 127.0.0.1
+laptop$ curl -sS -m 3 http://172.17.0.2/
+curl: (7) Failed to connect to 172.17.0.2 port 80 after 10 ms: Couldn't connect to server
+a$ ss -ltn
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:80        0.0.0.0:*
+```
+
+Inside `a` it works. One step further out, on the laptop with the container's own address, it is refused already. So the published port is not to blame, and neither is any firewall. The last command says why: the program listens on 127.0.0.1, which means "only for those who live in here". **Repair it** by letting it listen on all addresses, and **prove it** from the place where it matters, the colleague's desk:
+
+```text
+a$ python3 /tmp/hello.py a 0.0.0.0 80 &
+desk$ curl -sS -m 3 http://192.168.10.20:8080/
+hello from a, you are 192.168.10.30
+```
+
+### The rule that protects nothing
+
+You do not want `desk` to see the page any more. You know [firewalls](/networking/machines/firewalls/), so you forbid port 8080 on the laptop:
+
+```text
+laptop$ nft add table inet guard
+laptop$ nft 'add chain inet guard input { type filter hook input priority filter; }'
+laptop$ nft add rule inet guard input ip saddr 192.168.10.30 tcp dport 8080 counter drop
+desk$ curl -sS -m 3 http://192.168.10.20:8080/
+hello from a, you are 192.168.10.30
+```
+
+**Find it.** The counter says that the rule has never seen a packet:
+
+```text
+laptop$ nft list chain inet guard input
+table inet guard {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		ip saddr 192.168.10.30 tcp dport 8080 counter packets 0 bytes 0 drop
+	}
+}
+```
+
+You know the reason from the [way through the kernel](/networking/machines/a-packet-in-the-kernel/). At prerouting, the destination is rewritten to 172.17.0.2. So the packet is no longer for the laptop, and takes the path through *forward*. **Repair it** there, with the *new* address and the *new* port, 80 and not 8080:
+
+```text
+laptop$ nft 'add chain inet guard forward { type filter hook forward priority filter; }'
+laptop$ nft add rule inet guard forward ip saddr 192.168.10.30 ip daddr 172.17.0.2 tcp dport 80 counter drop
+desk$ curl -sS -m 3 http://192.168.10.20:8080/
+curl: (28) Connection timed out after 3003 milliseconds
+b$ curl -sS -m 3 http://172.17.0.2/
+hello from a, you are 172.17.0.3
+```
+
+**The proof** has two halves: `desk` is shut out, and `b`, who should still get in, does. With Docker, the place for such a rule is the chain `DOCKER-USER`. And if nobody outside should ever see the port, do not publish it to everybody in the first place: `-p 127.0.0.1:8080:80`.
+
+### Two computers, one network
+
+Now a container `d` on *another* computer. On `desk`, in a shell of its own, build a switch `box0` and a container `d` in the same way, with 172.17.0.9. Both boxes use the range 172.17.0.0/24, and neither knows about the other:
+
+```text
+b$ ping -c 1 -W 1 172.17.0.9
+PING 172.17.0.9 (172.17.0.9) 56(84) bytes of data.
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+```
+
+Each computer gets a VXLAN card. Whatever goes into it is packed into UDP and sent to the other computer. Then the card is plugged into the switch like any cable:
+
+```text
+laptop$ ip link add vx42 type vxlan id 42 remote 192.168.10.30 dstport 4789 dev eth0
+laptop$ ip link set vx42 master box0 up
+desk$ ip link add vx42 type vxlan id 42 remote 192.168.10.20 dstport 4789 dev eth0
+desk$ ip link set vx42 master box0 up
+b$ ping -c 1 -W 1 172.17.0.9
+PING 172.17.0.9 (172.17.0.9) 56(84) bytes of data.
+64 bytes from 172.17.0.9: icmp_seq=1 ttl=64 time=1.47 ms
+
+--- 172.17.0.9 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 1.466/1.466/1.466/0.000 ms
+```
+
+Seen on the laptop's real card:
 
 ```text
 laptop$ tcpdump -n -t -i eth0 udp port 4789
-IP 192.168.10.20.56879 > 192.168.10.30.4789: VXLAN, flags [I] (0x08), vni 42
-IP 172.17.0.3 > 172.17.0.9: ICMP echo request, id 5856, seq 1, length 64
-IP 192.168.10.30.56879 > 192.168.10.20.4789: VXLAN, flags [I] (0x08), vni 42
-IP 172.17.0.9 > 172.17.0.3: ICMP echo reply, id 5856, seq 1, length 64
+IP 192.168.10.20.47832 > 192.168.10.30.4789: VXLAN, flags [I] (0x08), vni 42
+IP 172.17.0.3 > 172.17.0.9: ICMP echo request, id 17486, seq 1, length 64
+IP 192.168.10.30.47832 > 192.168.10.20.4789: VXLAN, flags [I] (0x08), vni 42
+IP 172.17.0.9 > 172.17.0.3: ICMP echo reply, id 17486, seq 1, length 64
 ```
 
-tcpdump shows both, the outside and the inside. The limit is 1,450 bytes, and a packet with 1,500 disappears **without any message**:
+tcpdump shows both, the outside and the inside. `vni 42` is the number of this network, the `id` from the command. If it is different on the two sides, or the UDP port is, nothing arrives.
+
+### Small yes, large no: find it, repair it, prove it
+
+`hello.py` also has something large to offer. `/film` is three million letters long. (Virtual cables like to hand on several packets in one piece, which hides this fault. Switch that off first, and `d` behaves like a machine with a real card.)
+
+```text
+d$ ethtool -K eth0 tso off gso off
+d$ python3 /tmp/hello.py d 0.0.0.0 80 &
+b$ curl -sS -m 4 http://172.17.0.9/
+hello from d, you are 172.17.0.3
+b$ curl -sS -m 4 -o /tmp/film -w '%{size_download} bytes\n' http://172.17.0.9/film
+curl: (28) Operation timed out after 4003 milliseconds with 33 bytes received
+33 bytes
+```
+
+The small page comes at once. From the large one, 33 bytes arrive, the first line, and then nothing. No error message, only the time limit. **Find it** with two pings, one just too large and one just small enough:
 
 ```text
 b$ ping -c 1 -W 1 -s 1472 172.17.0.9
 PING 172.17.0.9 (172.17.0.9) 1472(1500) bytes of data.
-
---- 172.17.0.9 ping statistics ---
-1 packets transmitted, 0 received, 100% packet loss, time 0ms
-```
-
-```text
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
 b$ ping -c 1 -W 1 -s 1422 172.17.0.9
 PING 172.17.0.9 (172.17.0.9) 1422(1450) bytes of data.
-1430 bytes from 172.17.0.9: icmp_seq=1 ttl=64 time=2.11 ms
+1430 bytes from 172.17.0.9: icmp_seq=1 ttl=64 time=1.14 ms
 ```
 
-The container's own card says 1,500, and it knows nothing about the narrow place in the tunnel. Because they are all in one [network](/networking/link/ethernet/), there is no router in between that could say "too big".
+1,450 bytes go through, and 1,500 disappear without a word. (`-s` counts only the contents. 28 bytes of headers are added.) Compare the cards:
+
+```text
+laptop$ ip link show vx42
+4: vx42: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1450
+b$ ip link show eth0
+2: eth0@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500
+```
+
+The tunnel's card says 1,450, because 50 bytes are needed for the packing. The container's card says 1,500, and knows nothing about the narrow place. All of them are in one [network](/networking/link/ethernet/), so there is no router in between that could say "too big". **Repair it** by telling the containers, on *both* sides:
+
+```text
+laptop$ ip -n b link set eth0 mtu 1450
+desk$ ip -n d link set eth0 mtu 1450
+b$ curl -sS -m 4 -o /tmp/film -w '%{size_download} bytes\n' http://172.17.0.9/film
+3000033 bytes
+b$ ping -c 1 -W 1 -M do -s 1472 172.17.0.9
+PING 172.17.0.9 (172.17.0.9) 1472(1500) bytes of data.
+ping: local error: message too long, mtu=1450
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+```
+
+**The proof**: all of the film, 3,000,033 bytes. And a packet that is too large now gets an honest error message from the container's own card. In Docker this is the setting `com.docker.network.driver.mtu` of a network, or `"mtu"` in `/etc/docker/daemon.json`. In Kubernetes it is a setting of the network plug-in.
 
 ## Build it by hand
 
-You will build a small container engine: addresses, published ports, NAT, an overlay to a second computer, and a service in front of changing containers. It is about 100 lines.
+You will build a small container engine: addresses, published ports, NAT, an overlay to a second computer, and a service in front of changing containers. It is about 100 lines. Put the six pieces into one file in this order, and it runs. (The two functions of Build 3 and Build 4 belong to the class `Host`, so they are indented.) The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
 
 ### Build 1: A container and its ports
 
 ```python
+from dataclasses import dataclass, field
+from ipaddress import ip_address, ip_network
+
+
 @dataclass
 class Container:
     name: str
@@ -260,28 +453,28 @@ class Host:
 ### Build 3: From outside to inside
 
 ```python
-def arrives(self, src: str, dst: str, port: int) -> str:
-    """A connection from the network, through the real card."""
-    if dst == self.ip and port in self.published:
-        dst, port = self.published[port]                     # the destination is rewritten
-    if dst == self.ip:
-        return "refused"                                     # the computer itself runs nothing
-    return self.inside[dst].knock(port, src) if dst in self.inside else "no answer"
+    def arrives(self, src: str, dst: str, port: int) -> str:
+        """A connection from the network, through the real card."""
+        if dst == self.ip and port in self.published:
+            dst, port = self.published[port]                     # the destination is rewritten
+        if dst == self.ip:
+            return "refused"                                     # the computer itself runs nothing
+        return self.inside[dst].knock(port, src) if dst in self.inside else "no answer"
 ```
 
 ### Build 4: From inside to outside
 
 ```python
-def leaves(self, c: Container, dst: str, port: int, overlay: dict[str, str] | None = None) -> str:
-    """A connection from one of my containers."""
-    if ip_address(dst) in self.net:
-        return self.inside[dst].knock(port, c.ip) if dst in self.inside else "no answer"
-    for net, host in (overlay or {}).items():
-        if ip_address(dst) in ip_network(net):               # packed into UDP and sent to the other host
-            return self.world[host].arrives(c.ip, dst, port)
-    if dst not in self.world:
-        return "no answer"
-    return self.world[dst].arrives(self.ip, dst, port)       # the source is rewritten
+    def leaves(self, c: Container, dst: str, port: int, overlay: dict[str, str] | None = None) -> str:
+        """A connection from one of my containers."""
+        if ip_address(dst) in self.net:
+            return self.inside[dst].knock(port, c.ip) if dst in self.inside else "no answer"
+        for net, host in (overlay or {}).items():
+            if ip_address(dst) in ip_network(net):               # packed into UDP and sent to the other host
+                return self.world[host].arrives(c.ip, dst, port)
+        if dst not in self.world:
+            return "no answer"
+        return self.world[dst].arrives(self.ip, dst, port)       # the source is rewritten
 ```
 
 ### Build 5: An address that stays
@@ -301,7 +494,7 @@ class Service:
         return fit[self.turn % len(fit)].ip if fit else None
 ```
 
-### Build 6: Try everything
+### Build 6: Use it
 
 ```python
 world: dict[str, Host] = {}
@@ -360,9 +553,81 @@ the service 10.96.0.10
 
 ### Take it further
 
-1. Add names: a dictionary per host, and `leaves` takes a name instead of an address.
-2. Let the service remember which pod a connection went to. What happens to open connections when this pod dies?
-3. Look at a running Docker computer: `nft list ruleset`, `bridge link`, `ip route`. Find everything on this page again.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Add names: a dictionary per host, and `leaves` takes a name instead of an address. (`app` reaches `db`. Replace `db` by a new container with a new address, and the same name still works. For a name that does not exist, you get your own error message, and not a "no answer".)
+2. Let the service remember which pod a connection went to. What happens to open connections when this pod dies? (The old connection keeps going to the dead address: "no answer". A new connection gets a living pod.)
+3. Look at a running Docker computer: `nft list ruleset`, `bridge link`, `ip route`. Find everything on this page again. (You should find all five: the switch, the cables, the route, the rule for the way out, and one rule for each published port.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+# 1: names, as Docker's own DNS server does it
+class NamingHost(Host):
+    def __init__(self, ip, net, world):
+        super().__init__(ip, net, world)
+        self.names = {}                                    # name: address
+
+    def run(self, name, listens, publish=None):
+        c = super().run(name, listens, publish)
+        self.names[name] = c.ip      # a new start, a new entry
+        return c
+
+    def leaves(self, c, dst, port, overlay=None):
+        if not dst[0].isdigit():
+            if dst not in self.names:
+                return f"no such name: {dst}"
+            dst = self.names[dst]
+        return super().leaves(c, dst, port, overlay)
+
+
+office = NamingHost("192.168.10.40", "10.244.4.0/24", {})
+app = office.run("app", {})
+office.run("db", {5432: "0.0.0.0"})
+print("db:", office.leaves(app, "db", 5432))
+del office.inside[office.names["db"]]                      # it is replaced
+office.run("db", {5432: "0.0.0.0"})
+print("db:", office.leaves(app, "db", 5432), "at", office.names["db"])
+print("bd:", office.leaves(app, "bd", 5432))
+
+
+# 2: a service that remembers, like the notes of the kernel (conntrack)
+class Remembering(Service):
+    def __init__(self, *what):
+        super().__init__(*what)
+        self.notes = {}                       # (who, their port): address
+
+    def send(self, host, who, sport, alive):
+        if (who.ip, sport) not in self.notes:
+            self.notes[who.ip, sport] = self.pick(alive)
+        return host.leaves(who, self.notes[who.ip, sport], self.port)
+
+
+pods = [office.run(f"pod{i}", {80: "0.0.0.0"}) for i in (1, 2)]
+service = Remembering("10.96.0.20", 80, "pod")
+for sport in (40001, 40001, 40002):
+    print("port", sport, "->", service.send(office, app, sport, pods))
+del office.inside[pods[1].ip]                 # pod2 dies
+pods.pop(1)
+print("the old connection:", service.send(office, app, 40001, pods))
+print("a new one:         ", service.send(office, app, 40003, pods))
+```
+
+This is why a program should close and reopen its connection when nothing answers. The service has already sent every *new* customer to the right place. Only the old connection still holds on to the address that is written in the note.
+
+For the third one, this is where to look:
+
+| On this page | On a computer with Docker |
+| --- | --- |
+| `box0` | `docker0`, and one `br-...` for each network that you have created |
+| `v-a` | `veth` and a few letters, one for each running container, in `bridge link` |
+| The bridge's address | `172.17.0.0/16 dev docker0` in `ip route` |
+| Chain `out`, `masquerade` | Table `nat`, chain `POSTROUTING`: `masquerade` for 172.17.0.0/16 |
+| Chain `in`, `dnat` | Table `nat`, chain `DOCKER`: one `dnat to` for each published port |
+
+</details>
 
 ## In code
 
@@ -491,16 +756,16 @@ if __name__ == "__main__":
 
 Go from the inside to the outside. The first "no" is the place:
 
-| Question | Command | If not |
+| Question | Command | If not: the repair |
 | --- | --- | --- |
-| Is the program listening, and on which address? | `docker exec C ss -ltn` | 127.0.0.1 instead of 0.0.0.0 |
-| Does the computer reach it? | `curl http://172.17.0.2:80` | Bridge, firewall |
-| Is the port published? | `docker port C`, `docker ps` | `-p` is missing |
-| Does it work on the computer's own address? | `curl http://192.168.10.20:8080` | The rule, or another program has the port |
-| From another machine? | The same there | The firewall in front, the cloud's security group |
-| From inside to the outside? | `docker exec C ping 1.1.1.1` | `ip_forward`, NAT rule |
-| Names? | `docker exec C getent hosts db` | Default network, wrong DNS server |
-| Small yes, large no? | `ping -s 1422`, `-s 1472` | MTU of the overlay |
+| Is the program listening, and on which address? | `docker exec C ss -ltn` | 127.0.0.1 instead of 0.0.0.0: change the program's setting (`bind`, `host`, `listen`) and start it again |
+| Does the computer reach it? | `curl http://172.17.0.2:80` | A rule in `forward`, or the container is on another network. `docker inspect C` shows its address and network |
+| Is the port published? | `docker port C`, `docker ps` | Start the container again with `-p 8080:80`. A running container cannot be given a new port |
+| Does it work on the computer's own address? | `curl http://192.168.10.20:8080` | "Port is already allocated": `ss -ltnp` shows who has it. Published on 127.0.0.1 only: `docker ps` shows it |
+| From another machine? | The same there | The firewall in front, or the cloud's security group |
+| From inside to the outside? | `docker exec C ping 1.1.1.1` | `sysctl net.ipv4.ip_forward` must be 1, and the masquerade rule must be there. If somebody has emptied the rules, `sudo systemctl restart docker` writes them again |
+| Names? | `docker exec C getent hosts db` | Both containers in one network that you have created: `docker network create n`, then `--network n` |
+| Small yes, large no? | `ping -M do -s 1472`, `-s 1422` | The MTU of the overlay: give the containers a smaller one |
 
 If there is no `ping` or `ss` in the container, you can go into its network with the tools of the computer: `nsenter -t PID -n ss -ltn`. In Kubernetes, `kubectl debug` adds a container with tools to the pod.
 
