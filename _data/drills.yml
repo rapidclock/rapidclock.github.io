@@ -1311,3 +1311,102 @@ ds-agree-on-what:
         writing.
   done: |-
     Turn a vague fear, "two leaders", into a question that gets **one answer, once, for ever**. If you can write down this question, you can give it to a system that knows how to decide.
+
+# "Partitioning": choose the key.
+
+ds-key-shops:
+  kind: pick
+  text: |-
+    A platform runs 5,000 small web shops. The table with all orders is too big for one machine. Nearly every page shows the orders of *one* shop, the newest first. Even the largest shop has less than 1% of all orders.
+  ask: By what do you cut the table?
+  lines:
+    - text: By order number, hashed.
+      reply: >-
+        The rows are spread perfectly, and that is all. The orders of one shop now lie everywhere, so every page asks all
+        machines.
+    - text: By time.
+      reply: >-
+        All new orders go to the machine with the newest rows. The others watch it work.
+    - text: By shop, and within a shop sorted by time.
+      right: true
+      reply: >-
+        Yes. "The orders of this shop, the newest first" is one stretch of rows on one machine. And 5,000 shops are enough
+        to spread the load, because none of them is a giant.
+    - text: By country of the shop.
+      reply: >-
+        There are perhaps thirty countries, and one of them may have half of all shops. A key with few values can't be
+        spread over many machines, and its largest value may not fit on one.
+  done: |-
+    Ask what the asker *knows* at that moment. Here everybody who asks knows the shop. That is the key.
+
+ds-key-sensors:
+  kind: pick
+  text: |-
+    10,000 sensors send one value per second each. Engineers look at the curve of one sensor for one day.
+  ask: By what do you cut the table?
+  lines:
+    - text: By the time of the measurement, so that a day stays together.
+      reply: >-
+        A day stays together, and that is the trouble. All 10,000 values of this second go to one machine, and so do those of
+        the next second.
+    - text: By a random number, so that everything is even.
+      reply: >-
+        It is even. But one curve is now spread over all machines, and each curve asks them all.
+    - text: By sensor, and within a sensor sorted by time.
+      right: true
+      reply: >-
+        Yes. The curve is one stretch on one machine, and the writes of one second go to 10,000 different keys. If a sensor
+        collects too much over the years, put the month into the first part as well.
+    - text: By the measured value.
+      reply: >-
+        Nobody asks for "all sensors that ever showed 21.4". And many sensors show the same few values.
+  done: |-
+    A time as the *first* part of a key makes a hot spot. As the *second* part it is exactly right.
+
+ds-key-login:
+  kind: pick
+  text: |-
+    Users are cut by user number, and nearly every request knows this number. Only at login people type their email address. Meanwhile there are 2,000 logins a second, and each one asks all 40 machines.
+  ask: What do you change?
+  lines:
+    - text: Cut the users by email address instead.
+      reply: >-
+        Now the login is quick, and all the other requests, which know only the number, ask 40 machines. You have moved the
+        problem to where it hurts more.
+    - text: Add 40 more machines.
+      reply: >-
+        Then each login asks 80. A question that goes to everybody does not get cheaper with more machines.
+    - text: Keep a small second table from email address to user number, cut by email address.
+      right: true
+      reply: >-
+        Yes. A login asks two machines: one for the number, one for the user. The price is that a new user, or a new email
+        address, is now two writes on two machines. Both must happen, so plan for the case that only the first one does.
+    - text: Turn on an index for the email address on each machine.
+      reply: >-
+        That makes each of the 40 answers quick, and you surely want it. But it is still 40 questions for each login, and the
+        slowest answer decides.
+  done: |-
+    A question that is asked often and doesn't know the key needs **a table of its own**, cut by what it does know.
+
+ds-key-likes:
+  kind: pick
+  text: |-
+    Likes are counted in one row per post, and posts are cut by post number. A star writes something, and 50,000 likes a second arrive for one post. One machine is at its limit, the others are bored.
+  ask: What helps?
+  lines:
+    - text: More machines.
+      reply: >-
+        The row is still one row, and it lies on one machine.
+    - text: A better hash function.
+      reply: >-
+        It would put the post on another machine. Then that one is at its limit.
+    - text: A cache in front of the database.
+      reply: >-
+        It helps the many people who *look* at the number. The likes are writes, and they have to arrive somewhere.
+    - text: Count this post in 32 rows, each like goes to one of them at random, and the sum is the answer.
+      right: true
+      reply: >-
+        Yes. The rows have different keys, so they land on different machines. Reading costs 32 rows now, so do it only for
+        posts that need it, and keep the sum somewhere for a second.
+  done: |-
+    Partitioning spreads *many* keys. For one hot key, first ask: is it hot from reading or from writing? Reading calls for copies, writing calls for pieces.

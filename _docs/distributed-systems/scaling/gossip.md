@@ -3,7 +3,7 @@ title: Gossip and Failure Detection
 description: How a thousand machines keep track of who is alive and spread news without a central registry, by each telling a few random others. Epidemic protocols, the SWIM failure detector, and where gossip must not be used.
 kind: concept
 level: Intermediate
-time: 18 min
+time: 50 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -18,7 +18,9 @@ papers:
 
 A cluster has a thousand nodes. Each needs a rough idea of which others are alive, and each needs to hear about changes: a node joined, a node died, a setting changed.
 
-A central registry is a bottleneck and one more thing that can fail. Having every node ping every other node costs a million messages per round. You want something with no centre, with a small fixed cost per node, that still works when a tenth of the messages are lost.
+For ten servers, or for fifty, this is easy. *Keep one list in one place*, and let every server report there every few seconds. That is the right answer for most teams, and the section "At work" shows how to do it well.
+
+But a thousand nodes, spread over several data centers? Now the one place gets every report and every question, and when it can't be reached, nobody knows anything. Having every node ping every other node costs a million messages per second. You want something with no center, with a small fixed cost per node, that still works when a tenth of the messages are lost.
 
 ## Building the idea
 
@@ -28,9 +30,11 @@ From the [foundations](/distributed-systems/foundations/partial-failure/): you c
 
 ### Step 2: Spread news the way rumours spread
 
-Once per second, every node picks one other node **at random** and tells it everything new it knows. That is the whole protocol.
+Once per second, every node picks one other node **at random** and tells it everything new it knows. That is the whole protocol. One such second, in which everybody has told somebody, is called a *round*.
 
-One node knows a rumour. After one round, two do. Then four, then eight. The number of informed nodes roughly doubles each round until almost everyone knows, with a short tail for the last few. A thousand nodes are covered in under 20 rounds. A million take about 35. The time grows with the **logarithm** of the cluster size.
+One node knows a rumour. After one round, two do. Then four, then eight. The number of informed nodes roughly doubles each round until almost everyone knows, with a short tail for the last few. A thousand nodes are covered in under 20 rounds. A million take about 35.
+
+Look at how slowly that grows. Each time the cluster becomes *ten times* larger, you need about five more rounds, always the same number. That is what people mean when they say that the time grows with the **logarithm** of the cluster size.
 
 This is a **gossip** or **epidemic** protocol. The mathematics is the same as for the spread of a disease.
 
@@ -42,7 +46,15 @@ This is a **gossip** or **epidemic** protocol. The mathematics is the same as fo
 
 ### Step 4: What gets gossiped
 
-Usually a table with one row per node: its address, its status and a **version number** that the node itself increases. When two nodes compare tables, each keeps the row with the higher version. That merge does not care about order or repeats. It is a small [CRDT](/distributed-systems/replication/crdts/).
+Usually a table with one row per node: its address, its status and a **version number**. When two nodes meet, they compare their tables, and for each row both keep the newer one. Which one is newer?
+
+- The row with the **higher number** wins, always.
+- Only the node itself may raise the number of its row. Nobody else knows its new address, so nobody else can invent a newer row.
+- The others can say one thing about it: "I can't reach it." They mark the row as *suspect* or *dead*, and leave the number as it is. **At the same number, dead beats suspect, and suspect beats alive.**
+
+Let us play it through. Node 7 has the row *number 4, alive*. Somebody can't reach it and spreads *number 4, suspect*. That beats "number 4, alive", so everybody hears about the suspicion. Node 7 hears it too. If it is alive, it raises its number and spreads *number 5, alive*. That beats everything with a 4 in it. And if node 7 says nothing, it was really dead.
+
+This merge does not care about order or repeats. You can hear the same news three times, or the old news after the new one, and end up with the same table. It is a small [CRDT](/distributed-systems/replication/crdts/).
 
 Two styles of exchange are in use, usually together. Passing on only what is new, for as long as it is news, is **rumour mongering**: cheap, fast, and with a small chance of missing someone. Comparing whole tables with a random peer every so often is **anti-entropy**: more expensive, and certain to repair whatever the rumours missed.
 
@@ -55,7 +67,7 @@ SWIM is the best known design that does both jobs.
 3. If nobody gets an ack, the peer is marked **suspect**, and that suspicion is gossiped.
 4. If the suspect does not speak up within a timeout, it is declared **dead**.
 
-A suspected node that is in fact alive hears the rumour about itself and refutes it by announcing a higher **incarnation number**. Membership updates travel attached to the pings, a trick known as piggybacking, so there is no separate gossip traffic.
+A suspected node that is in fact alive hears the rumour about itself and refutes it with a higher number, as in Step 4. SWIM calls it the **incarnation number**. Membership updates travel attached to the pings, a trick known as piggybacking, so there is no separate gossip traffic.
 
 ### Step 6: Know what gossip cannot do
 
@@ -86,19 +98,24 @@ A grid of nodes. One knows a rumour (teal). The rest do not (grey).
 
 ## Build it by hand
 
-You will build a rumour spreading through a cluster by random gossip and measure how many rounds it takes as the cluster grows and as messages get lost. The simulation is a dozen lines. The result, that a thousand times more nodes cost only a few times more rounds, is the reason gossip is used.
+You will let a rumour spread through a cluster by random gossip and measure how long it takes as the cluster grows and as messages get lost. Then you replace the rumour with something useful: a table with one row per node, which every node keeps up to date without asking anybody in charge.
 
 ### Build 1: Who knows
 
-The entire state of the simulation is one list of true and false values: does node `i` know the rumour yet? One node starts informed.
+The entire state of the first simulation is one list of true and false values: does node `i` know the rumour yet? One node starts informed.
 
 ```python
+import random
+
+RANK = ["alive", "suspect", "dead"]
+Row = tuple[int, str, str]  # number, state, address
+
+
 def rounds_to_spread(n: int, fanout: int, loss: float, seed: int) -> int:
-    """How many rounds until all n nodes have heard a rumour that starts at one node."""
+    """How many rounds until all n nodes have heard what one of them knows?"""
     rng = random.Random(seed)
     knows = [False] * n
     knows[0] = True
-    rounds = 0
 ```
 
 The seeded random generator makes each run repeatable, so a surprising result can be looked at again.
@@ -108,20 +125,23 @@ The seeded random generator makes each run repeatable, so a surprising result ca
 In a round, every node that knows the rumour picks `fanout` peers at random and tells them. **Fanout** is how many peers each node contacts per round.
 
 ```python
-    while not all(knows):
-        rounds += 1
-        for _ in range(sum(knows) * fanout):  # every informed node tells `fanout` peers
-            peer = rng.randrange(n)
-            if rng.random() >= loss:
-                knows[peer] = True
-    return rounds
+    for round in range(1, 1000):
+        tellers = [node for node in range(n) if knows[node]]
+        for teller in tellers:
+            for _ in range(fanout):
+                peer = rng.randrange(n)
+                if rng.random() >= loss:
+                    knows[peer] = True
+        if all(knows):
+            return round
+    return 1000  # did not finish
 ```
 
-`sum(knows)` counts the informed nodes, because Python treats True as 1. Each of them makes `fanout` attempts. An attempt picks any node at all, including ones that already know, which is wasted effort and also the source of the method's robustness: nobody needs to track who knows what. `rng.random() >= loss` drops the message with probability `loss`.
+Make the list of tellers *before* the round begins. A node that learns the rumour in this round starts telling others in the next one. If you forget this, the news can run through the whole cluster in a single round.
 
-The count of tellers is taken once, at the start of the round. Nodes that learn the rumour during a round start telling others in the next one.
+An attempt picks any node at all, including ones that already know. That is wasted effort, and it is also the source of the method's strength: nobody needs to keep track of who knows what. `rng.random() >= loss` drops the message with probability `loss`.
 
-### Build 3: Average several runs
+### Build 3: Grow the cluster
 
 One run of a random process can be lucky or unlucky. Average five seeds.
 
@@ -129,30 +149,271 @@ One run of a random process can be lucky or unlucky. Average five seeds.
 def average_rounds(n: int, fanout: int, loss: float = 0.0) -> float:
     runs = [rounds_to_spread(n, fanout, loss, seed) for seed in range(5)]
     return sum(runs) / len(runs)
-```
 
-### Build 4: Grow the cluster
-
-```python
 print(f"{'nodes':>7} {'fanout 1':>9} {'fanout 3':>9} {'fanout 3, 30% loss':>19}")
 for n in (10, 100, 1_000, 10_000):
-    print(f"{n:>7} {average_rounds(n, 1):>9.1f} {average_rounds(n, 3):>9.1f} {average_rounds(n, 3, 0.3):>19.1f}")
+    one, three = average_rounds(n, 1), average_rounds(n, 3)
+    print(f"{n:>7} {one:>9.1f} {three:>9.1f} {average_rounds(n, 3, 0.3):>19.1f}")
 ```
 
-Read down a column: each time the cluster grows tenfold, the rounds go up by roughly the same fixed amount. That is logarithmic growth. Read across: three peers per round is about twice as fast as one, and losing 30% of all messages costs a round or two, not a failure.
+Read down a column: each time the cluster grows tenfold, about the same number of rounds is added. Read across: three peers per round is about twice as fast as one, and losing 30% of all messages costs one to three rounds, not a failure.
+
+### Build 4: Merge two tables
+
+Now the table. A row holds a number, a state and an address. The two rules of Step 4 fit into one line.
+
+```python
+def newer(a: Row, b: Row) -> Row:
+    """The higher number wins. At the same number, bad news wins."""
+    return max(a, b, key=lambda row: (row[0], RANK.index(row[1])))
+
+
+def merge(mine: dict[int, Row], theirs: dict[int, Row]) -> None:
+    for name, row in theirs.items():
+        mine[name] = newer(mine.get(name, row), row)
+```
+
+`max` compares the numbers first. Only if they are equal does it look at the state, and there *dead* is the largest. You can call `merge` twice, or in another order, and the result is the same.
+
+### Build 5: A list that nobody is in charge of
+
+In each round, every node picks a random partner, and both take what is newer.
+
+```python
+def gossip(tables: list[dict[int, Row]], rng: random.Random, rounds: int) -> None:
+    for _ in range(rounds):
+        for mine in tables:
+            theirs = rng.choice(tables)
+            merge(theirs, mine)
+            merge(mine, theirs)
+
+
+def count(tables: list[dict[int, Row]], name: int, row: Row) -> str:
+    believers = sum(table[name] == row for table in tables)
+    return f"{believers:3} of {len(tables)} nodes say {row}"
+
+print("\n100 nodes, each with a table of all 100")
+rng = random.Random(1)
+start = {name: (1, "alive", f"10.0.0.{name}") for name in range(100)}
+tables = [dict(start) for _ in range(100)]
+
+tables[7][7] = (2, "alive", "10.0.9.9")  # node 7 has a new address
+for _ in range(3):
+    gossip(tables, rng, 2)
+    print("  after 2 more rounds:", count(tables, 7, tables[7][7]))
+```
+
+Only node 7 itself has changed something, in its own table. A few rounds later all hundred nodes know the new address.
+
+### Build 6: A false alarm
+
+Node 8 can't reach node 7 and writes that it is dead. It does not touch the number.
+
+```python
+number, _, address = tables[8][7]
+tables[8][7] = (number, "dead", address)  # node 8 can't reach node 7
+gossip(tables, rng, 6)
+print("  node 8 was wrong:   ", count(tables, 7, tables[8][7]))
+
+number, _, address = tables[7][7]  # node 7 reads this about itself
+tables[7][7] = (number + 1, "alive", address)
+gossip(tables, rng, 6)
+print("  node 7 objected:    ", count(tables, 7, tables[7][7]))
+```
+
+The bad news wins at first, because it has the same number and a worse state. Everybody believes it, node 7 hears it as well, raises its number and objects. Then *that* wins everywhere. Nobody has decided anything here, and nobody was in charge.
 
 ### Check it
 
 - With `fanout=1` and no loss, the number of informed nodes can at most double each round, so 1000 nodes need at least 10 rounds. Your result must be above that.
-- With `loss=1.0` the loop never ends. Add a round limit and return a marker for "did not finish".
-- Break it on purpose: have each informed node tell its neighbour `i + 1` only. The rumour now needs `n - 1` rounds, and one dead node stops it. Randomness is what buys both the speed and the fault tolerance.
+- With `loss=1.0`, nobody ever hears anything, and the function gives up after 1000 rounds.
+- Break it on purpose: let each teller talk to its neighbor only, `peer = (teller + 1) % n`. For 100 nodes it now takes 99 rounds in place of 13, and one dead node stops the news for good. Randomness is what buys both the speed and the robustness.
+- Break the rule about the number: let node 8 raise the number when it writes "dead". Node 7 has to go higher still. As long as somebody can't reach it, the two of them shout each other down for ever.
 
 ### Take it further
 
-1. Record the number of informed nodes after each round and print it as a bar per round. You will see the S-curve: slow start, explosive middle, slow finish chasing the last few nodes.
-2. Switch from push to push-pull: each node contacts a random peer and they exchange whatever either knows. The slow finish disappears, because uninformed nodes now seek out the rumour.
-3. Build the SWIM failure detector. Each round every node pings one random peer. If no reply comes, it asks three other nodes to ping that peer for it. Only if they also fail is the peer marked suspect, and after a few more rounds, dead. Kill a node and measure the time to detection. Then make one node slow instead of dead and count false alarms with and without the indirect pings.
-4. Give each node a version number per piece of state and gossip only the versions, fetching the data when a peer's version is higher. This is anti-entropy, and it is how Cassandra keeps cluster metadata in step.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **The S-curve.** For 1,000 nodes, print the number of informed nodes after each round as a bar. Where does it take longest? (17 rounds with seed 0, and five of them are for the last 12%)
+2. **Ask as well as tell.** Let *every* node contact a random peer in each round, and let the news travel in both directions. How many rounds does it take now, and which part gets shorter? (About 9 in place of 18)
+3. **SWIM.** Build the failure detector. In each round, every node pings one random peer. If there is no answer, it asks three others to try. If they fail too, the peer is a suspect, and after three rounds without a sign of life it is dead. How long does it take to find a dead node among 10, 50 and 200? Then cut the link between two healthy nodes. How often is somebody declared dead by mistake, without and with helpers? (About 4 rounds, whatever the size. With helpers never)
+4. **Less to send.** In Build 5, whole tables travel all the time. Send only the numbers first, and then only the rows that are newer. How many rows travel until everybody knows about one change? (99)
+
+<details class="check" markdown="1">
+<summary>Solution 1: the S-curve</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    n, rng = 1000, random.Random(0)
+    knows = {0}
+    while len(knows) < n:
+        knows |= {rng.randrange(n) for _ in range(len(knows))}
+        print(f"{len(knows):5} {'#' * (len(knows) // 20)}")
+```
+
+```text
+    2
+    4
+    8
+   16
+   32 #
+   63 ###
+  121 ######
+  217 ##########
+  360 ##################
+  546 ###########################
+  749 #####################################
+  883 ############################################
+  943 ###############################################
+  974 ################################################
+  991 #################################################
+  996 #################################################
+ 1000 ##################################################
+```
+
+The first half of the time looks as if nothing were happening. Then everybody knows it within a few rounds. And then it takes surprisingly long until the last ten have heard it, because nearly every message now goes to somebody who knows it already.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: ask as well as tell</summary>
+
+```python
+# Goes below the program from "In code".
+def spread(n: int, seed: int, both_ways: bool) -> list[int]:
+    rng, knows, history = random.Random(seed), {0}, [1]
+    while len(knows) < n:
+        before = set(knows)
+        for me in range(n):
+            peer = rng.randrange(n)
+            if me in before:
+                knows.add(peer)
+            elif both_ways and peer in before:
+                knows.add(me)
+        history.append(len(knows))
+    return history
+
+
+if __name__ == "__main__":
+    for name, both_ways in (("tell only", False), ("tell and ask", True)):
+        runs = [spread(1000, seed, both_ways) for seed in range(20)]
+        total = sum(len(run) - 1 for run in runs) / 20
+        tail = sum(sum(900 <= c < 1000 for c in run) for run in runs) / 20
+        print(f"{name:13} {total:5.1f} rounds, {tail:.1f} for the last 10%")
+```
+
+```text
+tell only      18.1 rounds, 5.2 for the last 10%
+tell and ask    9.2 rounds, 1.4 for the last 10%
+```
+
+At the end, only a few have not heard it yet. If they have to wait for a call, that takes long. If they ask around themselves, nearly everybody they ask knows it. That is why real systems exchange in both directions.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: SWIM with helpers</summary>
+
+One shared table `suspect` stands in for the gossip of suspicions. Three rounds without a sign of life, and a suspect counts as dead.
+
+```python
+# Goes below the program from "In code".
+def swim(n: int, helpers: int, seed: int, dead=None, cut=None) -> dict:
+    """Which nodes are declared dead, and when? `cut` is a broken link."""
+    rng, suspect, declared = random.Random(seed), {}, {}
+
+    def answers(a: int, b: int, now: int) -> bool:
+        return {a, b} != cut and not (b == dead and now >= 10)
+
+    for now in range(200):
+        for me in range(n):
+            if me == dead and now >= 10:
+                continue
+            others = [x for x in range(n) if x != me and x not in declared]
+            target = rng.choice(others)
+            alive = answers(me, target, now)
+            if not alive:  # ask others to try it
+                rest = [x for x in others if x != target]
+                alive = any(
+                    answers(me, helper, now) and answers(helper, target, now)
+                    for helper in rng.sample(rest, helpers)
+                )
+            if alive:
+                suspect.pop(target, None)
+            else:
+                suspect.setdefault(target, now)
+        for node, since in suspect.items():
+            if now - since >= 3:  # nobody has heard from it for three rounds
+                declared.setdefault(node, now)
+        if dead in declared:
+            break
+    return declared
+
+
+if __name__ == "__main__":
+    for n in (10, 50, 200):
+        found = [swim(n, 3, seed, dead=5).get(5) - 10 for seed in range(10)]
+        print(f"{n:3} nodes: a dead one is found after", sum(found) / 10, "rounds")
+    for helpers in (0, 3):
+        runs = [swim(20, helpers, seed, cut={5, 6}) for seed in range(30)]
+        wrong = sum(len(declared) > 0 for declared in runs)
+        print(f"one broken link, {helpers} helpers: a healthy node declared", end="")
+        print(f" dead in {wrong} of 30 runs")
+```
+
+```text
+ 10 nodes: a dead one is found after 3.6 rounds
+ 50 nodes: a dead one is found after 3.3 rounds
+200 nodes: a dead one is found after 3.7 rounds
+one broken link, 0 helpers: a healthy node declared dead in 10 of 30 runs
+one broken link, 3 helpers: a healthy node declared dead in 0 of 30 runs
+```
+
+The time does not depend on the size of the cluster. The more nodes there are, the more of them ping at random, so somebody always hits on the dead one soon. And the helpers do exactly what Step 5 promises: a problem on one link is not a dead node.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: first the numbers, then the rows</summary>
+
+```python
+# Goes below the program from "In code".
+def exchange(mine: dict[int, Row], theirs: dict[int, Row]) -> tuple[int, int]:
+    """Send my numbers. Then only those rows travel that are newer."""
+    numbers = rows = 0
+    for name, row in list(mine.items()):
+        numbers += 1
+        best = newer(row, theirs[name])
+        if best != row or best != theirs[name]:
+            rows += 1
+            mine[name] = theirs[name] = best
+    return numbers, rows
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    start = {name: (1, "alive", f"10.0.0.{name}") for name in range(100)}
+    tables = [dict(start) for _ in range(100)]
+    tables[7][7] = (2, "alive", "10.0.9.9")
+    rounds = numbers = rows = 0
+    while any(table[7] != tables[7][7] for table in tables):
+        rounds += 1
+        for mine in tables:
+            n, r = exchange(mine, rng.choice(tables))
+            numbers, rows = numbers + n, rows + r
+    print(f"{rounds} rounds, {numbers:,} numbers sent, {rows} rows sent")
+    print(f"with whole tables: {2 * numbers:,} rows sent")
+```
+
+```text
+5 rounds, 50,000 numbers sent, 99 rows sent
+with whole tables: 100,000 rows sent
+```
+
+Exactly 99 rows, one for each node that did not know it yet. But the numbers of all rows travel each time, although nearly nothing ever changes. Real systems therefore first send one hash of the whole table. If the hashes are equal, there is nothing to talk about.
+
+</details>
 
 ## In code
 
@@ -164,6 +425,11 @@ every round, on every node that knows the rumour:
     repeat fanout times:
         peer = a node chosen at random
         send the rumour to peer          (it may be lost)
+
+merge my table with yours:
+    for every node: keep the row with the higher number
+                    at the same number: dead beats suspect beats alive
+    if I read that I am dead: raise my number, say "alive"
 
 SWIM, every period, on every node:
     target = a random member
@@ -181,20 +447,25 @@ SWIM, every period, on every node:
 ```python
 import random
 
+RANK = ["alive", "suspect", "dead"]
+Row = tuple[int, str, str]  # number, state, address
+
 
 def rounds_to_spread(n: int, fanout: int, loss: float, seed: int) -> int:
-    """How many rounds until all n nodes have heard a rumour that starts at one node."""
+    """How many rounds until all n nodes have heard what one of them knows?"""
     rng = random.Random(seed)
     knows = [False] * n
     knows[0] = True
-    rounds = 0
-    while not all(knows):
-        rounds += 1
-        for _ in range(sum(knows) * fanout):  # every informed node tells `fanout` peers
-            peer = rng.randrange(n)
-            if rng.random() >= loss:
-                knows[peer] = True
-    return rounds
+    for round in range(1, 1000):
+        tellers = [node for node in range(n) if knows[node]]
+        for teller in tellers:
+            for _ in range(fanout):
+                peer = rng.randrange(n)
+                if rng.random() >= loss:
+                    knows[peer] = True
+        if all(knows):
+            return round
+    return 1000  # did not finish
 
 
 def average_rounds(n: int, fanout: int, loss: float = 0.0) -> float:
@@ -202,10 +473,54 @@ def average_rounds(n: int, fanout: int, loss: float = 0.0) -> float:
     return sum(runs) / len(runs)
 
 
+def newer(a: Row, b: Row) -> Row:
+    """The higher number wins. At the same number, bad news wins."""
+    return max(a, b, key=lambda row: (row[0], RANK.index(row[1])))
+
+
+def merge(mine: dict[int, Row], theirs: dict[int, Row]) -> None:
+    for name, row in theirs.items():
+        mine[name] = newer(mine.get(name, row), row)
+
+
+def gossip(tables: list[dict[int, Row]], rng: random.Random, rounds: int) -> None:
+    for _ in range(rounds):
+        for mine in tables:
+            theirs = rng.choice(tables)
+            merge(theirs, mine)
+            merge(mine, theirs)
+
+
+def count(tables: list[dict[int, Row]], name: int, row: Row) -> str:
+    believers = sum(table[name] == row for table in tables)
+    return f"{believers:3} of {len(tables)} nodes say {row}"
+
+
 if __name__ == "__main__":
     print(f"{'nodes':>7} {'fanout 1':>9} {'fanout 3':>9} {'fanout 3, 30% loss':>19}")
     for n in (10, 100, 1_000, 10_000):
-        print(f"{n:>7} {average_rounds(n, 1):>9.1f} {average_rounds(n, 3):>9.1f} {average_rounds(n, 3, 0.3):>19.1f}")
+        one, three = average_rounds(n, 1), average_rounds(n, 3)
+        print(f"{n:>7} {one:>9.1f} {three:>9.1f} {average_rounds(n, 3, 0.3):>19.1f}")
+
+    print("\n100 nodes, each with a table of all 100")
+    rng = random.Random(1)
+    start = {name: (1, "alive", f"10.0.0.{name}") for name in range(100)}
+    tables = [dict(start) for _ in range(100)]
+
+    tables[7][7] = (2, "alive", "10.0.9.9")  # node 7 has a new address
+    for _ in range(3):
+        gossip(tables, rng, 2)
+        print("  after 2 more rounds:", count(tables, 7, tables[7][7]))
+
+    number, _, address = tables[8][7]
+    tables[8][7] = (number, "dead", address)  # node 8 can't reach node 7
+    gossip(tables, rng, 6)
+    print("  node 8 was wrong:   ", count(tables, 7, tables[8][7]))
+
+    number, _, address = tables[7][7]  # node 7 reads this about itself
+    tables[7][7] = (number + 1, "alive", address)
+    gossip(tables, rng, 6)
+    print("  node 7 objected:    ", count(tables, 7, tables[7][7]))
 ```
 
 </div>
@@ -219,9 +534,82 @@ Output:
     100      12.8       6.0                 7.2
    1000      17.8       8.0                 9.8
   10000      23.6      10.6                13.4
+
+100 nodes, each with a table of all 100
+  after 2 more rounds:  49 of 100 nodes say (2, 'alive', '10.0.9.9')
+  after 2 more rounds:  99 of 100 nodes say (2, 'alive', '10.0.9.9')
+  after 2 more rounds: 100 of 100 nodes say (2, 'alive', '10.0.9.9')
+  node 8 was wrong:    100 of 100 nodes say (2, 'dead', '10.0.9.9')
+  node 7 objected:     100 of 100 nodes say (3, 'alive', '10.0.9.9')
 ```
 
 A thousand times more nodes costs only a few times more rounds. Losing 30% of messages adds a round or two.
+
+## At work: who is alive?
+
+You will probably not write a gossip protocol. But every team that runs more than one server has to answer the question behind it: *which of my servers are alive?* Most let one place decide, such as a load balancer or Kubernetes, which asks every server every few seconds. Two things about this are worth knowing, and both are often done wrong.
+
+**How often may a server stay silent?** A check can fail by bad luck. The server was busy for a moment, or a packet got lost. Say that this happens to one check in a hundred. That sounds rare. Now take fifty servers and one check every five seconds, for a whole day.
+
+**What may the check ask?** Many teams let it try out the database as well, to be thorough. In our example, the database is slow for twenty seconds, once an hour.
+
+```python
+import random
+
+SERVERS, CHECKS_A_DAY = 50, 24 * 3600 // 5  # one check every 5 seconds
+
+
+def one_day(in_a_row: int, asks_database: bool) -> tuple[int, int]:
+    """No server ever dies. How often do we believe it, and how often of all?"""
+    rng = random.Random(1)
+    failed = [0] * SERVERS  # failures in a row, for each server
+    alarms = all_gone = 0
+    for check in range(CHECKS_A_DAY):
+        database_is_slow = check % 720 in (100, 101, 102, 103)
+        for server in range(SERVERS):
+            bad = rng.random() < 0.01 or (asks_database and database_is_slow)
+            failed[server] = failed[server] + 1 if bad else 0
+            alarms += failed[server] == in_a_row
+        if min(failed) == in_a_row:
+            all_gone += 1
+    return alarms, all_gone
+
+
+if __name__ == "__main__":
+    print("dead after   found after   false alarms   'all servers are dead'")
+    for asks_database in (False, True):
+        for in_a_row in (1, 2, 3):
+            alarms, gone = one_day(in_a_row, asks_database)
+            print(f"{in_a_row} failures {5 * in_a_row:8} s {alarms:14} {gone:14}", end="")
+            print("   asks the database too" if asks_database else "")
+```
+
+```text
+dead after   found after   false alarms   'all servers are dead'
+1 failures        5 s           8533              0
+2 failures       10 s             88              0
+3 failures       15 s              1              0
+1 failures        5 s           9645             24   asks the database too
+2 failures       10 s           1286             24   asks the database too
+3 failures       15 s           1201             24   asks the database too
+```
+
+Look at the upper half first. No server died on this day. If one failure is enough, there are 8,533 false alarms. Each further failure that you wait for costs five more seconds, and makes a mistake about a hundred times rarer. That is the trade from Step 1 in numbers, and it is why *three in a row* is such a common setting.
+
+The lower half shows the other mistake. Twenty-four times a day, **all fifty** servers are called dead at the same moment. The whole site is gone, although fifty healthy servers are standing there, and although many pages would have worked without the database. Waiting for more failures does not help. These are no longer independent strokes of bad luck. They have one common cause.
+
+So before you write a check, decide what it is for. There are two different questions, and Kubernetes, for example, has a separate check for each.
+
+| Question | Called | If the answer is no | What it may ask |
+| --- | --- | --- | --- |
+| Is this process stuck? | *liveness* | it is restarted | only itself, nobody else |
+| Can this server take requests *now*? | *readiness* | it gets no requests for a while | only what is this server's own: are my files loaded, is my queue full? |
+
+If the database is slow, that says nothing about *this* server, and taking it away helps nobody.
+
+And a last safety net. If a monitor sees half of its servers die in the same minute, the most likely explanation is that something is wrong with the monitor, or with the network around it. Good load balancers have a rule for this. When too few servers look healthy, they stop believing the checks and send requests to all of them again.
+
+When do you need gossip, then? When there are thousands of nodes, or when there is no single place that all of them can reach. If you run Cassandra or Consul, it is already in there, and now you know what you are looking at when a node is *suspect*.
 
 ## Where it shows up
 
@@ -241,6 +629,7 @@ A thousand times more nodes costs only a few times more rounds. Losing 30% of me
 
 - **Views are only eventually the same.** For some seconds, nodes can disagree about who is alive.
 - **False alarms under load.** A node that is busy, or paused by garbage collection, misses its pings and is declared dead. It then comes back. This "flapping" can itself cause load.
+- **Not needed for a small cluster.** For ten or fifty servers, one list in one place is simpler, quicker and always the same for everybody.
 - **Convergence is fast, not instant.** On a very large cluster, a change takes tens of seconds to reach everyone.
 - **Not for decisions.** Anything that needs exactly one answer belongs in a consensus system.
 - **Table size.** Each node keeps a row per member. At tens of thousands of nodes, the table and its exchanges become significant.
@@ -270,4 +659,14 @@ A thousand times more nodes costs only a few times more rounds. Losing 30% of me
 <details class="check">
 <summary>Every node heartbeats to every other node once a second in a 1,000-node cluster. How many messages a second is that, and what does SWIM send?</summary>
 <p>About 1,000 × 999, roughly a million messages a second, growing with the square of the cluster. Under SWIM each node sends one ping per period and occasionally a few indirect pings, so the total is a few thousand messages, and each node's load stays the same as the cluster grows.</p>
+</details>
+
+<details class="check">
+<summary>A node's table says "node 3: number 6, dead". Then it hears "node 3: number 6, alive" and a little later "node 3: number 7, alive". What does the table say after each of them, and why?</summary>
+<p>After the first one still "6, dead". At the same number, dead beats alive, because the "alive" may be old news that was on its way for long. After the second one "7, alive". Only node 3 itself can raise the number, so it must have been alive after the rumour about number 6.</p>
+</details>
+
+<details class="check">
+<summary>Forty web servers have a health check that also opens a connection to the shared mail server. One evening the mail server is restarted. What happens to the web site, and how should the check look?</summary>
+<p>All forty checks fail at the same time, so all forty servers are taken out, and the site is down because of a mail server that most pages don't need. The check should ask only what is this server's own business. That the mail server is gone belongs on a different alarm, and the pages that need it should say so themselves.</p>
 </details>
