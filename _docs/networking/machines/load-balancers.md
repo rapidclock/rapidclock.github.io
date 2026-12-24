@@ -501,7 +501,7 @@ shop-a: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 shop-b: tea 3.00. You are 203.0.113.2, X-Forwarded-For: None
 ```
 
-At first there was silence, because web did not pass on any packets. You know this from the [container page](/networking/machines/container-networks/). (nginx had no need of it. It makes connections of its own.) And now the shops see the visitor's real address, 203.0.113.2, and no header, because nobody has read the request. The notes of the kernel show who was given to whom:
+At first there was silence, because web did not pass on any packets. No computer does, until `ip_forward` is switched on. You know this from [routing](/networking/ip/routing/). (nginx had no need of it. It makes connections of its own.) And now the shops see the visitor's real address, 203.0.113.2, and no header, because nobody has read the request. The notes of the kernel show who was given to whom:
 
 ```text
 web$ conntrack -L -p tcp --dport 8081

@@ -7,8 +7,8 @@ prereqs:
   - /networking/ip/nat/
   - /networking/link/switching/
   - /networking/machines/firewalls/
-next:
   - /networking/machines/tunnels-and-vpns/
+next:
   - /networking/design/topologies/
   - /networking/diagnosis/cannot-connect/
 ---
@@ -66,7 +66,7 @@ Containers come and go, and with each start they may get a different address. So
 In a cluster with a hundred computers, a container on one should reach a container on another. There are two ways:
 
 - **Routing**: each computer gets its own range, such as 10.244.1.0/24. All routers learn which range is where, for example with [BGP](/networking/ip/bgp/). No packing, full speed. But the network has to play along.
-- **Overlay**: each packet is put, as it is, into another packet, which goes from one computer to the other. This is a [tunnel](/networking/machines/tunnels-and-vpns/), and here usually one called **VXLAN**. The network underneath does not notice anything. It costs 50 bytes per packet, and so there are MTU problems.
+- **Overlay**: each packet is put, as it is, into another packet, which goes from one computer to the other. You know this from the page about [tunnels](/networking/machines/tunnels-and-vpns/). Here it is usually **VXLAN**. The network underneath does not notice anything. It costs 50 bytes per packet, and so there are MTU problems.
 
 **Kubernetes** demands only this: every **pod** (a group of containers that share one namespace) has its own address, and every pod can reach every other without NAT. How that is done is up to a plug-in (CNI).
 

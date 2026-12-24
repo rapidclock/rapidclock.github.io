@@ -21,7 +21,7 @@
 # Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
 # smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
-# chrony, softflowd, nfdump), balancer (haproxy, for its second half).
+# chrony, softflowd, nfdump), balancer (haproxy), tunnel (wireguard-tools).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -230,13 +230,15 @@ SERVICES="named dnsmasq nginx sshd"
 # two mail servers, mail-office on files and mail-harbor on web, what watches
 # the network: snmpd on gw, rsyslogd and chronyd on files, and two balancers
 # on web, balancer (a second nginx) and haproxy, with three shops behind them.
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c"
+# "tunnel" is no program: it is a WireGuard tunnel between laptop and web.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
 # service start|stop|reload|restart NAME: what "systemctl" does on a server.
 service() {
   local what=$1 name=$2 pid tries=0 h
+  if [ "$name" = tunnel ]; then tunnel "$what"; return; fi
   case $name in
     named)   pid=$RUN/named/pid ;;
     dnsmasq) pid=$RUN/dnsmasq.pid ;;
@@ -587,6 +589,70 @@ C
   valid users = ann
   read only = no
 C
+}
+
+# The settings of a tunnel between the laptop and web, one file for each end,
+# and a little web server for the company's machine db.
+tunnel_files() {
+  local a b
+  mkdir -p $RUN/tunnel/laptop $RUN/tunnel/web $RUN/tunnel/www
+  say "<h1>Harbor's stock list</h1>" > $RUN/tunnel/www/index.html
+  ln -sf $RUN/www/big.bin $RUN/tunnel/www/big.bin
+  cat > $RUN/tunnel/nginx.conf <<C
+user root;
+pid $RUN/tunnel/nginx.pid;
+error_log $RUN/tunnel/error.log;
+events { }
+http {
+  access_log $RUN/tunnel/access.log;
+  server { listen 80; root $RUN/tunnel/www; }
+}
+C
+  a=$(wg genkey); b=$(wg genkey)
+  (umask 077
+   cat > $RUN/tunnel/laptop/wg0.conf <<C
+[Interface]
+PrivateKey = $a
+Address = 10.9.0.2/24
+
+[Peer]
+PublicKey = $(printf '%s' "$b" | wg pubkey)
+Endpoint = 192.0.2.80:51820
+AllowedIPs = 10.9.0.1/32, 10.20.0.0/16
+PersistentKeepalive = 25
+C
+   cat > $RUN/tunnel/web/wg0.conf <<C
+[Interface]
+PrivateKey = $b
+Address = 10.9.0.1/24
+ListenPort = 51820
+
+[Peer]
+PublicKey = $(printf '%s' "$a" | wg pubkey)
+AllowedIPs = 10.9.0.2/32
+C
+  )
+}
+
+# tunnel start|stop|reload|restart: both ends, and what the company needs so
+# that its answers find the way back into the tunnel.
+tunnel() {
+  local h
+  [ -d $RUN/tunnel ] || die "it is not here yet. First: $0 extra tunnel"
+  case $1 in
+    start)
+      for h in web laptop; do
+        [ ! -e "/run/netns/$h" ] || ! ip -n $h link show wg0 > /dev/null 2>&1 || die "$h has a card wg0 already. Remove it with: $0 run $h ip link del wg0"
+      done
+      for h in web laptop; do on $h wg-quick up $RUN/tunnel/$h/wg0.conf > /dev/null 2> $RUN/tunnel/said || die "$(cat $RUN/tunnel/said)"; done
+      on web sysctl -qw net.ipv4.ip_forward=1
+      ip -n core route replace 10.9.0.0/24 via 10.20.0.254 ;;
+    stop)
+      for h in web laptop; do ip -n $h link del wg0 2> /dev/null || true; done
+      on web sysctl -qw net.ipv4.ip_forward=0
+      ip -n core route del 10.9.0.0/24 2> /dev/null || true ;;
+    *) tunnel stop; tunnel start ;;
+  esac
 }
 
 # Three equal shops behind web, and two programs on web that share the work
@@ -956,7 +1022,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1576,6 +1642,23 @@ C
       say "port 8000). web shares the work out, with nginx on port 8080 and HAProxy on port 8070."
       say "The settings are $RUN/lb/nginx.conf and $RUN/lb/haproxy.cfg"
       say "Try: run laptop curl http://192.0.2.80:8080/" ;;
+    tunnel)
+      # The company's inner network, behind web: a database, and the router
+      # that all inner machines use. Nobody outside has a route to it.
+      command -v wg-quick > /dev/null || die "the extra 'tunnel' needs: apt install wireguard-tools"
+      tunnel_files
+      switch inner
+      plug web eth2 02:00:00:00:14:fe inner
+      ip -n web link set eth2 up
+      ip -n web address add 10.20.0.254/16 dev eth2
+      host core inner 10.20.0.253/16 02:00:00:00:14:fd
+      on core sysctl -qw net.ipv4.ip_forward=1
+      host db inner 10.20.0.1/16 02:00:00:00:14:01
+      ip -n db route add default via 10.20.0.253
+      on db nginx -c $RUN/tunnel/nginx.conf
+      say "Behind web lies the company's inner network 10.20.0.0/16 now, with the machine db (10.20.0.1),"
+      say "a web server, and the router core (10.20.0.253). Nobody on the internet can reach them."
+      say "There is no tunnel yet. Build one by hand, or let the lab do it: start tunnel" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras

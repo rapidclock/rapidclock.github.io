@@ -310,6 +310,7 @@ share
 mail
 watch
 balancer
+tunnel
 ```
 
 | Extra | What it adds | Used on | It needs |
@@ -326,6 +327,7 @@ balancer
 | `mail` | Two mail servers, one on files and one on web | [Email](/networking/services/email/) | `sudo apt install postfix` |
 | `watch` | A router that answers questions and reports conversations, a collector for log lines, and three time servers, one of which lies | [Watching a network](/networking/services/monitoring/) | `sudo apt install snmpd snmp rsyslog chrony softflowd nfdump` |
 | `balancer` | Three equal servers behind web, and two balancers in front of them | [Load balancers](/networking/machines/load-balancers/) | `sudo apt install haproxy`, for the second half |
+| `tunnel` | A company's inner network behind web, to be reached through a tunnel | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) | `sudo apt install wireguard-tools` |
 
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. The extra networks have no cable to the office, and `quic`, `ftp`, `share`, `mail` and `balancer` only add servers. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 
