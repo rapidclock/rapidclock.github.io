@@ -273,6 +273,8 @@ Go down the lines and ask at each one: who could still say no here?
 
 ### Build 3: The coordinator comes back
 
+The next method belongs to the class `Coordinator`, so keep its indentation, and put it into the class, above the lines that try things out. If you paste it at the end, it silently becomes part of the loop that stands there, and Build 6 stops with an `AttributeError`.
+
 ```python
     def recover(self) -> str:
         """It is back. The votes are forgotten, the log is not."""

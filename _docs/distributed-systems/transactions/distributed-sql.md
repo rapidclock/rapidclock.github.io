@@ -151,6 +151,12 @@ Can you explain each number? One `UPDATE` with `balance = balance - 30` reads th
 In a single database, the key is a matter of taste. Here it decides in which range a row lives, and who its neighbors are. Two mistakes are common.
 
 - **Keys that only go up,** such as 1, 2, 3, or a date at the beginning. All new rows go into the last range. You have 100 machines, and one of them does all the writing. Take a random key, or let the key begin with something that is spread out.
+
+  "But our invoices must be numbered 1, 2, 3, without a gap. That's the law." It is the usual answer to this advice, and it is a fair one. Three things together solve it.
+
+  1. *Separate the key from the number.* The key of the order is random, and no customer sees it. The number of the invoice is an ordinary column, and it is filled in later.
+  2. *Give such a number only to what needs it.* An order number may have gaps. So each server fetches a block of 1,000 numbers at a time, and hands them out from its memory. Nobody meets at one row.
+  3. *Let one worker give the invoice numbers, afterwards.* It goes through the finished orders, a hundred at a time, and writes their numbers. One writer has nobody in its way, so the row of the counter isn't hot any more. And it changes the counter and the invoices in *one* transaction. If that is refused, the counter goes back with it, and no gap is left. (A sequence of the database can't do this. It doesn't go back when a transaction fails, and that is why sequences have gaps.) The order itself doesn't wait for any of this.
 - **Things that belong together, far apart.** An order with ten items in eleven ranges is a two-phase commit with eleven participants. Let the key of an item begin with the number of the order: `(order, item)`. Then they are neighbors, in one range, and saving them is a single Raft write.
 
 {% include drill.html id="ds-sql-key" %}

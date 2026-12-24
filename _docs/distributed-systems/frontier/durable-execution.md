@@ -426,7 +426,7 @@ for engine in Context, NoKey, ForgetsNo:
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **The function that looks at the clock.** A sign-up before noon gets an account, and later only a trial. Everything takes an hour, and the first life begins at ten. Let the power fail at each of the six moments. How many end well? Then put the choice into a step. (Two are fine, three are stuck, and one is wrong without a sign. Then all eight are fine)
+1. **The function that looks at the clock.** A sign-up before noon gets an account, and later only a trial. Everything takes an hour, and the first life begins at ten. So the hour is ten plus the number of things that have happened in the world so far, `10 + len(world.happened)`. Let the power fail at each of the six moments. How many end well? Then put the choice into a step. (Two are fine, three are stuck, and one is wrong without a sign. Then all eight are fine)
 2. **Five questions in a loop.** An agent asks a model five questions, and each step has the name "ask". Take the name of the step as the key, and count what the model really gets. Then take the place. (1 question, then 5)
 3. **Three days that end.** Write `sleep` for this engine. All servers are started again every night at three o'clock. When does the mail go out? What happens if the hour isn't in the journal, and every life counts three days from its own beginning? (After 72 hours and 5 starts. Without the hour, never)
 4. **Kim says yes, but too late.** Write `wait_for` with a limit of seven days. On day 7, nobody has answered, and the money goes back. The power fails, and on day 8, Kim says yes. (Stuck, if "nobody has answered" isn't in the journal. "given back", if it is)

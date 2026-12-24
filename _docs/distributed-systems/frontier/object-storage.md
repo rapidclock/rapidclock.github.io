@@ -349,7 +349,7 @@ def read(bucket: Bucket) -> dict:
 
 `add` puts the file into the bucket first. If the answer gets lost here, it simply does it again. The same name and the same content do no harm. Only then does the name go onto the list.
 
-`take_over` changes the number of the writer, with the same loop.
+`take_over` changes the number of the writer, with the same loop. In this small program, the new number is handed in from outside. That is only safe if something else makes sure that no two servers ever get the same one. If nothing does, the new writer has to read the number from the list and add one, inside the same loop. Exercise 8 shows the difference.
 
 `read` takes the list once. With `|=`, the rows of a later file replace those of an earlier one. That is the whole "newer file wins".
 
@@ -449,6 +449,7 @@ Each exercise has its result in brackets. The solutions are below.
 5. **How long do you collect?** Write a program for the table in Step 2: 2,000 orders a second, 0.15 seconds and half a thousandth of a cent for each trip. Which row would you choose for your shop? (864 dollars a day for one by one, 4.32 for 0.1 seconds)
 6. **A crowd at one list.** 100 servers want to change the list at the same moment. A trip takes 0.1 seconds. Count tries and seconds. Then let everybody who was refused wait a random time first. (5,050 tries in 20 seconds. With up to one second of waiting, 910 tries)
 7. **An oops button.** Somebody has taken all files off the list. Write a function that makes the table what it was in version 3, without copying a single row. (Version 5 has both orders again)
+8. **Two take over at once.** The old writer is silent, and two servers notice it at the same moment. Both call `take_over(bucket, 2)`. Count in how many orders both believe that they are writer 2. Then write a `take_over` that reads the number from the list, adds one, and returns it. (In all 58 orders. Afterwards, in none of 64)
 
 <details class="check" markdown="1">
 <summary>Hints: where do you begin?</summary>
@@ -459,6 +460,7 @@ Each exercise has its result in brackets. The solutions are below.
 - **Exercise 4.** For change number *n*, the last piece has *n* modulo 100 names. The list of pieces has one name for every hundred.
 - **Exercise 6.** Keep a heap of what is due, as in the little world on the page about testing. Each server remembers which version it has read. If that is still the newest one when its change arrives, it wins.
 - **Exercise 7.** In our bucket, all old versions are in `bucket.objects["list"]`. `change` does the rest.
+- **Exercise 8.** `change` gives back only yes or no, so write the loop out once more: get the list with its tag, add one to the number, put it with `if_tag`. What if the answer gets lost?
 
 </details>
 
@@ -561,6 +563,85 @@ merged file last: {'Rome': 16, 'Paris': 19}
 ```
 
 The merge has no reason to begin again if somebody adds a file. It only takes *its own* old files off the newest list, and leaves the others alone.
+
+One rule is still missing, and you need it as soon as a second helper runs. The merge must look whether its old files are *still on the list*. If one of them has left, somebody else has merged it or deleted it in the meantime, and the merged file must not be published.
+
+```python
+# Goes below the program from "In code".
+def merge(bucket: Bucket, name: str, check: bool) -> Generator:
+    """One file out of all files that are on the list now."""
+    _, table = bucket.get("list")
+    old = table["files"]
+    rows: dict = {}
+    for file in old:
+        rows |= bucket.get(file)[1]
+    yield
+    bucket.put(name, rows)
+    yield
+
+    def edit(table: dict) -> dict:
+        if name in table["files"]:
+            return table
+        if check and not all(file in table["files"] for file in old):
+            return table  # one of my files has left the list: don't publish
+        later = [file for file in table["files"] if file not in old]
+        return {**table, "files": [name, *later]}
+
+    return (yield from change(bucket, 1, edit))
+
+
+def take_off(bucket: Bucket, name: str) -> Generator:
+    """Somebody deletes order 43 on purpose: its file leaves the list."""
+
+    def edit(table: dict) -> dict:
+        return {**table, "files": [f for f in table["files"] if f != name]}
+
+    return (yield from change(bucket, 1, edit))
+
+
+def start(check: bool, story: str) -> tuple[Bucket, list]:
+    bucket = Bucket()
+    bucket.objects["list"].append({"epoch": 1, "files": ["a0", "a1"]})
+    bucket.objects["a0"].append({"order 41": "Oslo", "order 42": "Paris"})
+    bucket.objects["a1"].append({"order 43": "Lima"})
+    if story == "two merges":
+        return bucket, [merge(bucket, "m1", check), merge(bucket, "m2", check)]
+    return bucket, [merge(bucket, "m1", check), take_off(bucket, "a1")]
+
+
+def files_of(table: dict) -> list:
+    return table["files"]
+
+
+def rows_counted(bucket: Bucket) -> int:
+    """What a report sees that counts the rows of all files on the list."""
+    files = bucket.get("list")[1]["files"]
+    return sum(len(bucket.get(file)[1]) for file in files)
+
+
+if __name__ == "__main__":
+    for check in (False, True):
+        print("with the check:" if check else "without the check:")
+        ends = list(every_order(lambda _: start(check, "two merges"), lose=[0]))
+        twice = sum(rows_counted(bucket) == 6 for bucket, _ in ends)
+        print(f"  two merges: orders counted twice in {twice} of {len(ends)}")
+        ends = list(every_order(lambda _: start(check, "taken off"), lose=[0]))
+        lists = [(b, map(files_of, b.objects["list"])) for b, _ in ends]
+        first = [b for b, seen in lists if ["a0"] in seen]  # off before m1 came
+        back = sum("order 43" in read(bucket) for bucket in first)
+        print(f"  a1 taken off first: order 43 back in {back} of {len(first)}")
+```
+
+```text
+without the check:
+  two merges: orders counted twice in 68 of 70
+  a1 taken off first: order 43 back in 9 of 10
+with the check:
+  two merges: orders counted twice in 0 of 70
+  a1 taken off first: order 43 back in 0 of 10
+```
+
+Without the check, two merges at the same time leave two merged files on the list. Each holds every order, so a report that counts rows sees six orders where there are three. And an order that somebody took off the list on purpose comes back, inside the merged file. With the check, the second one notices, changes nothing, and can begin again with the list as it is now.
 
 But the order matters. The merged file is made of old rows, so it has to stand before everything that came later. If you put it at the end, then the old address wins in 19 of 35 orders, and the parcel goes to Paris.
 
@@ -788,6 +869,57 @@ version 5 {'order 41': 'Oslo', 'order 42': 'Rome'}
 Nothing has to be copied, and nothing has to be brought back from a backup. The files were there all the time. Only the list didn't name them any more.
 
 The way back is a *new* version, 5, and not a return to version 3. So nobody who works at the same time is surprised by a tag that they have seen before, and version 4 stays there, if somebody wants to know later what has happened.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 8: two take over at once</summary>
+
+```python
+# Goes below the program from "In code".
+def take_over_by_reading(bucket: Bucket) -> Generator:
+    """Reads the number on the list, adds one, and returns its new number."""
+    while True:
+        tag, table = bucket.get("list")
+        mine = table["epoch"] + 1
+        yield
+        try:
+            if bucket.put("list", {**table, "epoch": mine}, if_tag=tag):
+                return mine
+        except NoAnswer:
+            pass  # perhaps it worked. Read again, and take one more
+        yield
+
+
+def start(by_reading: bool, lose_answer_of: int) -> tuple[Bucket, list]:
+    bucket = Bucket(lose_answer_of)
+    bucket.objects["list"].append({"epoch": 1, "files": ["a0"]})
+    if by_reading:
+        return bucket, [take_over_by_reading(bucket) for _ in "bc"]
+    return bucket, [take_over(bucket, 2) for _ in "bc"]
+
+
+if __name__ == "__main__":
+    for by_reading in (False, True):
+        ends = list(every_order(lambda lose: start(by_reading, lose)))
+        if by_reading:  # each one says which number it has
+            same = sum(b == c for _, (b, c) in ends)
+        else:  # each one says whether it is writer 2 now
+            same = sum(b and c for _, (b, c) in ends)
+        name = "read, and add one" if by_reading else "number from outside"
+        print(f"{name:20} {len(ends):3} ends, the same number in {same}")
+```
+
+```text
+number from outside   58 ends, the same number in 58
+read, and add one     64 ends, the same number in 0
+```
+
+With a number from outside, both write "epoch 2" onto the list. The second one changes nothing, hears "nothing left to do", and takes that for a yes. Now two servers are writer 2, and the rule "a larger number than mine" stops neither of them.
+
+If each one reads the number and adds one, the tag decides. Only one of the two puts can fit. The other one is refused, reads again, finds 2, and becomes writer 3. The first one is now the old writer, and the loop stops it at its next change. If an answer gets lost, the server reads again and takes one more. That skips a number, and it does no harm.
+
+This is the same step as on [Atomics](/distributed-systems/concurrency/atomics-and-cas/): read, work out, and write only if nothing has changed.
 
 </details>
 

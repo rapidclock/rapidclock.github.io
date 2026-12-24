@@ -745,6 +745,19 @@ if __name__ == "__main__":
     print(f"{'':28} {'our check':21}Cahill")
     for name in STORIES:
         print(f"{name:28} {measure(ours, name)}   {measure(Cahill, name)}")
+
+    store = Store({"x": 1, "y": 0, "z": 0})  # and now the three
+    p, o = Cahill(store, "serializable"), Cahill(store, "serializable")
+    p.read("x")
+    o.write("x", 5)
+    said = {"O": o.commit()}
+    r = Cahill(store, "serializable")
+    r.read("x"), r.read("y")
+    p.write("y", 7)
+    said["P"] = p.commit()
+    r.write("z", 9)
+    said["R"] = r.commit()
+    print("the three:", said)
 ```
 
 ```text
@@ -754,11 +767,12 @@ two deposits of 10           18 refused, 0 wrong   18 refused, 0 wrong
 two doctors                  18 refused, 0 wrong   18 refused, 0 wrong
 two people, one seat         18 refused, 0 wrong   18 refused, 0 wrong
 one copies x, one sets x      9 refused, 0 wrong    0 refused, 0 wrong
+the three: {'O': True, 'P': True, 'R': False}
 ```
 
 A copy that has read x *before* the change can simply be placed before the change, whoever commits first. That is no reason to refuse anybody. It gets dangerous only when a transaction has to be before one and after another, because then there may be a circle, as with the doctors: Alice before Bob before Alice.
 
-Why does `commit` need the second `if`? Take the three from the exercise. P has read the old x, so P comes *before* O. R has read the new x, so R comes *after* O. And R has read the old y, so R comes before P. That is a circle: P, O, R, P. When P commits, it only looks as if it came before O, and that is allowed. When R commits, it only seems to come before P. Neither of them stands in the middle *at its own commit*. But if R commits, it puts P in the middle, and P is through already. So whoever comes last has to look at the others as well, and is refused. This is PostgreSQL's rule. It still refuses some transactions without need, because being in the middle does not always mean a circle.
+Why does `commit` need the second `if`? Take the three from the exercise, which the last line of the program plays. Take the second `if` out and run it again: R gets True as well, all three are accepted, and none of the five stories above notices. P has read the old x, so P comes *before* O. R has read the new x, so R comes *after* O. And R has read the old y, so R comes before P. That is a circle: P, O, R, P. When P commits, it only looks as if it came before O, and that is allowed. When R commits, it only seems to come before P. Neither of them stands in the middle *at its own commit*. But if R commits, it puts P in the middle, and P is through already. So whoever comes last has to look at the others as well, and is refused. This is PostgreSQL's rule. It still refuses some transactions without need, because being in the middle does not always mean a circle.
 
 </details>
 
