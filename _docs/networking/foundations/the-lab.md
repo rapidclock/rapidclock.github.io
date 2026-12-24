@@ -313,11 +313,11 @@ bgp
 | `bond` | Two machines joined by two cables that act as one | [VLANs and bonding](/networking/link/vlans-and-bonding/) | Nothing more |
 | `wifi` | An access point and a laptop, with radios that exist only in memory | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant` |
 | `ospf` | Four routers in a ring that find their routes themselves | [OSPF](/networking/ip/ospf/) | `sudo apt install frr` |
-| `bgp` | Four organisations that announce their address blocks to each other | [BGP](/networking/ip/bgp/) | `sudo apt install frr` |
+| `bgp` | Four organisations that announce their address blocks to each other | [BGP](/networking/ip/bgp/) | `sudo apt install frr frr-rpki-rtrlib stayrtr` |
 
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. An extra network has no cable to the office, so the office works as before and `check` still passes. `fix` and `down` remove it.
 
-FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off.
+FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page. (Without the two extra packages, `bgp` still works, only without the signed list.)
 
 ## Mistakes that bite
 

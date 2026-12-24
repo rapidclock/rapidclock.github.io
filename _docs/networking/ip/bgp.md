@@ -2,7 +2,7 @@
 title: "BGP"
 description: The internet is about eighty thousand networks that do not trust each other. One protocol holds them together. See how a path is announced and chosen, and how one wrong line can take a country offline.
 level: Advanced
-time: 30 min
+time: 60 min
 prereqs:
   - /networking/ip/ospf/
 next:
@@ -74,9 +74,9 @@ When a cable breaks, the news travels from neighbour to neighbour, and each one 
 
 BGP has no way to check whether an announcement is true. If south says "192.0.2.0/25 is here", its neighbours pass it on.
 
-And now the rule of routing works against you: the longest prefix wins. The false /25 is more specific than harbor's true /24. So it wins everywhere, no matter how long the path is. This is a **hijack**. In 2008, Pakistan wanted to block YouTube inside the country, announced a more specific block by mistake to the world, and YouTube was gone for two hours.
+And now the rule of routing works against you: the longest prefix wins. The false /25 is more specific than harbor's true /24. So it wins everywhere, no matter how long the path is. This is a **hijack**. In 2008, Pakistan wanted to block YouTube inside the country. Its telephone company threw the traffic for YouTube away, and by mistake it also announced a more specific block to the world. YouTube was gone for two hours. You will do both halves of this mistake in the lab, find it, and stop it.
 
-The cure is a signed list: *this block may be announced by this AS, and not be cut smaller than this*. It is called **RPKI**. A network that checks it throws false origins away. Most blocks carry such a signature today, and most large networks check. ([The exact share is on the last page of the track](/networking/design/where-networking-stands/).) It proves only who the origin is, and not that the path is true.
+The cure is a signed list: *this block may be announced by this AS, and not be cut smaller than this*. It is called **RPKI**. A network that checks it throws false origins away. Most blocks carry such a signature today, and most large networks check. ([The exact share is on the last page of the track](/networking/design/where-networking-stands/).) It proves only who the origin is, and not that the path is true. And it helps only where somebody checks it. A filter in your own router keeps your own table clean, but the next router on the way may still believe the thief.
 
 ## What people get wrong
 
@@ -84,6 +84,8 @@ The cure is a signed list: *this block may be announced by this AS, and not be c
 - **"The shorter path wins."** Only when the owner's preference is equal.
 - **"Two providers make us safe."** Look whether both cables lie in the same trench, and whether both providers use the same third one.
 - **"We decide how traffic comes to us."** You decide how it leaves. For the way in, you can only make one path look less attractive, and hope.
+- **"We filter, so a hijack cannot hurt us."** Your packets travel on through other routers. If one of them believes the thief, they are gone all the same.
+- **"The block is signed, so it is safe."** Signing helps the others to notice. It protects your visitors only where their networks throw invalid paths away.
 - **"BGP is only for providers."** It is also used inside large data centres, between racks, because it is simple and stands up to anything.
 
 ## Try it yourself
@@ -98,13 +100,20 @@ The cure is a signed list: *this block may be announced by this AS, and not be c
 
 ### Four organisations
 
-The lab has an extra network for this page, beside the office. It needs FRR (`sudo apt install frr`), the same routing program as on the [OSPF](/networking/ip/ospf/) page. Start it on top of [the lab](/networking/foundations/the-lab/):
+The lab has an extra network for this page, beside the office. It needs FRR, the same routing program as on the [OSPF](/networking/ip/ospf/) page, and two small packages for the signed list of Step 6:
+
+```bash
+sudo apt install frr frr-rpki-rtrlib stayrtr
+sudo systemctl disable --now stayrtr     # your computer needs no copy of its own
+```
+
+Start it on top of [the lab](/networking/foundations/the-lab/):
 
 ```text
 $ sudo ./netlab.sh extra bgp
 Four organisations: office (AS 65001, 203.0.113.0/24) and harbor (AS 65030, 192.0.2.0/24)
 each buy from north (AS 65010) and south (AS 65020). clerk (203.0.113.10) is a PC in
-the office, and shop (192.0.2.80) is harbor's server.
+the office. shop is harbor's server, with the addresses 192.0.2.80 and 192.0.2.200.
 Try: run office vtysh -c 'show ip bgp summary'
 ```
 
@@ -117,32 +126,31 @@ Try: run office vtysh -c 'show ip bgp summary'
     \                 /
     buys           buys
       \             /
-   harbor (AS 65030): 192.0.2.0/24, shop is 192.0.2.80
+   harbor (AS 65030): 192.0.2.0/24, shop is .80 and .200
 ```
 
-office and harbor each buy transit from both providers. north and south exchange traffic for free. Give them ten seconds, then ask office about its neighbours:
+office and harbor each buy from both providers. north and south exchange traffic for free. Give them ten seconds, then ask office about its neighbours:
 
 ```text
 office$ vtysh -c "show ip bgp summary"
 
 IPv4 Unicast Summary (VRF default):
 BGP router identifier 10.0.1.2, local AS number 65001 vrf-id 0
-BGP table version 2
 RIB entries 3, using 576 bytes of memory
 Peers 2, using 1448 KiB of memory
 
 Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
-10.0.1.1        4      65010        22        21        0    0    0 00:00:14            1        1 N/A
-10.0.2.1        4      65020        23        20        0    0    0 00:00:14            1        1 N/A
+10.0.1.1        4      65010        25        23        0    0    0 00:00:17            1        1 N/A
+10.0.2.1        4      65020        27        22        0    0    0 00:00:15            1        1 N/A
 
 Total number of neighbors 2
 ```
 
-A *number* under `State/PfxRcd` is good: it says how many blocks that neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that it is trying to connect and failing.
+A *number* under `State/PfxRcd` is good: it says how many blocks that neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that the router is trying to connect and does not get through.
 
 ### Two ways to harbor, and the choice
 
-office hears about harbor's block from both providers. (The status legend above the rows is left out here.)
+office hears about harbor's block from both providers. (The legend above the rows is left out here and below.)
 
 ```text
 office$ vtysh -c "show ip bgp"
@@ -154,7 +162,9 @@ office$ vtysh -c "show ip bgp"
 Displayed  2 routes and 3 total paths
 ```
 
-`*` means usable, `>` means chosen. Both paths are two numbers long, so a tie-breaker had to decide. `show` for the one block tells you which:
+`*` means usable, and `>` means chosen. A line without a block belongs to the block above it. Read a path from left to right: the first number is the neighbour, and the last one is the **origin**, the network that says "this block is mine".
+
+Both paths are two numbers long. Ask for this one block, and office tells you what decided:
 
 ```text
 office$ vtysh -c "show ip bgp 192.0.2.0/24"
@@ -164,48 +174,27 @@ Paths: (2 available, best #2, table default)
   65020 65030
     10.0.2.1 from 10.0.2.1 (10.0.2.1)
       Origin IGP, valid, external
-      Last update: Thu Dec 24 07:21:19 2026
+      Last update: Thu Dec 24 09:15:42 2026
   65010 65030
     10.0.1.1 from 10.0.1.1 (10.0.1.1)
       Origin IGP, valid, external, best (Router ID)
-      Last update: Thu Dec 24 07:21:18 2026
+      Last update: Thu Dec 24 09:15:40 2026
 ```
 
-`best (Router ID)`: the two paths were equal on every count that matters, down to the router number, where north (10.0.1.1) is lower than south (10.0.2.1). No deeper reason. The kernel gets the chosen path, and a packet to shop follows it:
+`best (Router ID)`: the two paths were equal on every count that matters, so the lower router number won, and that is north (10.0.1.1). There is no deeper reason. FRR puts the chosen path into the kernel's table, and packets follow it:
 
 ```text
-office$ ip route get 192.0.2.80
-192.0.2.80 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
-    cache
+office$ ip route show proto bgp
+192.0.2.0/24 nhid 14 via 10.0.1.1 dev to-north metric 20
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  13.104 ms
+ 2  10.0.1.1  0.609 ms
+ 3  10.0.3.2  0.216 ms
+ 4  192.0.2.80  1.674 ms
 ```
 
-```text
-clerk$ traceroute -n -q 1 192.0.2.80
-traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
- 1  203.0.113.1  11.323 ms
- 2  10.0.1.1  0.700 ms
- 3  10.0.3.2  0.398 ms
- 4  192.0.2.80  1.485 ms
-```
-
-Announcements travel from harbor outwards; the packet travels back along the path, from left to right.
-
-### The owner's wish comes first
-
-Look at north's table, not office's:
-
-```text
-north$ vtysh -c "show ip bgp"
-   Network          Next Hop            Metric LocPrf Weight Path
-*  192.0.2.0/24     10.0.5.2                               0 65020 65030 i
-*>                  10.0.3.2                 0    200      0 65030 i
-*  203.0.113.0/24   10.0.5.2                               0 65020 65001 i
-*>                  10.0.1.2                 0    200      0 65001 i
-
-Displayed  2 routes and 4 total paths
-```
-
-north hears harbor's block two ways: straight from harbor (its customer), and through its peer south. The two paths are even the same length here. `LocPrf 200` on the chosen line is why it wins: north gives everything it hears from a customer a higher local preference, because a customer is the way that earns money. Local preference is the *first* question in the list, before the length of the path.
+Hop 2 is north, hop 3 is harbor. The announcement travelled from harbor to office, and the packet travels the other way.
 
 ### A cable breaks
 
@@ -215,7 +204,7 @@ Pull the cable between north and harbor:
 north$ ip link set to-harbor down
 ```
 
-Within a few seconds, office has a new best path. north can still reach harbor, now through south, so the path through north has grown from two numbers to three, and the direct way through south wins:
+Within a few seconds, office has chosen again. north can still reach harbor, but only through south. So the path through north has grown to three numbers, and the one through south wins:
 
 ```text
 office$ vtysh -c "show ip bgp 192.0.2.0/24"
@@ -225,141 +214,729 @@ Paths: (2 available, best #1, table default)
   65020 65030
     10.0.2.1 from 10.0.2.1 (10.0.2.1)
       Origin IGP, valid, external, best (AS Path)
-      Last update: Thu Dec 24 07:21:19 2026
+      Last update: Thu Dec 24 09:15:42 2026
   65010 65020 65030
     10.0.1.1 from 10.0.1.1 (10.0.1.1)
       Origin IGP, valid, external
-      Last update: Thu Dec 24 07:21:35 2026
+      Last update: Thu Dec 24 09:15:57 2026
 ```
-
-No common map, no recalculation from scratch. The news travelled from neighbour to neighbour, and each chose again. clerk's traffic has moved to south:
 
 ```text
-clerk$ traceroute -n -q 1 192.0.2.80
-traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
- 1  203.0.113.1  0.518 ms
- 2  10.0.2.1  0.284 ms
- 3  10.0.4.2  0.207 ms
- 4  192.0.2.80  0.144 ms
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  0.443 ms
+ 2  10.0.2.1  0.221 ms
+ 3  10.0.4.2  0.359 ms
+ 4  192.0.2.80  0.207 ms
 ```
 
-Put the cable back before you go on:
+Nobody has a map, and nobody told office that a cable is broken. It only heard that north's path is longer now. Put the cable back, and after some seconds the traffic goes through north again:
 
 ```text
 north$ ip link set to-harbor up
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  0.528 ms
+ 2  10.0.1.1  0.300 ms
+ 3  10.0.3.2  0.346 ms
+ 4  192.0.2.80  0.210 ms
 ```
 
-### A hijack
+### The owner's wish comes before the length
 
-south announces half of harbor's block, a /25, as if it were its own:
-
-```text
-south$ vtysh -c "conf t" -c "router bgp 65020" -c "network 192.0.2.0/25"
-```
-
-A few seconds later, office has a new line, and the rule of routing works against it. The false /25 is more specific than the true /24, so it wins no matter how long its path is:
+Step 3 says that a network prefers its customers, *even if the path is longer*. Here is north's table:
 
 ```text
-office$ vtysh -c "show ip bgp"
+north$ vtysh -c "show ip bgp"
    Network          Next Hop            Metric LocPrf Weight Path
-*  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
-*>                  10.0.1.1                               0 65010 65030 i
-*  192.0.2.0/25     10.0.1.1                               0 65010 65020 i
-*>                  10.0.2.1                 0             0 65020 i
-*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+*> 192.0.2.0/24     10.0.3.2                 0    200      0 65030 i
+*                   10.0.5.2                               0 65020 65030 i
+*  203.0.113.0/24   10.0.5.2                               0 65020 65001 i
+*>                  10.0.1.2                 0    200      0 65001 i
 
-Displayed  3 routes and 5 total paths
+Displayed  2 routes and 4 total paths
 ```
 
-Now watch where packets go. An address in the lower half of the block, which the /25 covers, is stolen. One in the upper half is not:
+harbor is north's customer, and what north hears from a customer gets the local preference 200. (Without a number, it is 100.) But this table proves nothing yet, because the customer's path is also the shorter one. So make it longer. harbor puts its own number into the path two more times, and only when it talks to north:
 
 ```text
-office$ ip route get 192.0.2.80
-192.0.2.80 via 10.0.2.1 dev to-south src 10.0.2.2 uid 0
-    cache
+harbor$ vtysh -c "conf t" -c "route-map LONGER permit 10" -c "set as-path prepend 65030 65030" \
+    -c "router bgp 65030" -c "neighbor 10.0.3.1 route-map LONGER out"
+harbor$ vtysh -c "clear ip bgp 10.0.3.1 out"
 ```
+
+What is typed after `conf t` works at once for new announcements. `clear ip bgp ... out` sends the old ones again, by the new rule. Now ask north, and then office:
 
 ```text
-office$ ip route get 192.0.2.200
-192.0.2.200 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
-    cache
+north$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 5
+Paths: (2 available, best #1, table default)
+  Advertised to non peer-group peers:
+  10.0.1.2 10.0.3.2 10.0.5.2
+  65030 65030 65030
+    10.0.3.2 from 10.0.3.2 (10.0.3.2)
+      Origin IGP, metric 0, localpref 200, valid, external, best (Local Pref)
+      Last update: Thu Dec 24 09:16:23 2026
+  65020 65030
+    10.0.5.2 from 10.0.5.2 (10.0.2.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 09:15:41 2026
 ```
-
-harbor sees nothing wrong on its own side. It only wonders why half of its visitors have vanished.
-
-### A defence
-
-RPKI, the signed list from Step 6, is the real cure, and it needs a service that the lab does not run. But a network can also refuse the kind of block a hijack uses. In the public internet, nobody should announce anything smaller than a /24, so office tells both providers to drop anything that is:
-
-```text
-office$ vtysh -c "conf t" -c "ip prefix-list CLEAN seq 5 permit 0.0.0.0/0 le 24" -c "router bgp 65001" -c "neighbor 10.0.1.1 prefix-list CLEAN in" -c "neighbor 10.0.2.1 prefix-list CLEAN in"
-office$ vtysh -c "clear ip bgp * in"
-```
-
-`le 24` means "up to a /24, no smaller". `clear ip bgp * in` asks the neighbours to send their blocks again, so that the new filter sees them. The /25 is gone:
-
-```text
-office$ vtysh -c "show ip bgp"
-   Network          Next Hop            Metric LocPrf Weight Path
-*  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
-*>                  10.0.1.1                               0 65010 65030 i
-*> 203.0.113.0/24   0.0.0.0                  0         32768 i
-
-Displayed  2 routes and 3 total paths
-```
-
-And both halves of harbor's block follow the true path again:
-
-```text
-office$ ip route get 192.0.2.80
-192.0.2.80 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
-    cache
-office$ ip route get 192.0.2.200
-192.0.2.200 via 10.0.1.1 dev to-north src 10.0.1.2 uid 0
-```
-
-This does not check *who* owns a block, only its size. The signed list is what checks the owner. The two are used together.
-
-### Steer which way your traffic leaves
-
-office's traffic to harbor leaves through north, because of the router-number tie-break. Suppose south's line is cheaper and you would rather use it. You cannot order harbor to send to you through south, but you can change your own choice, with local preference:
-
-```text
-office$ vtysh -c "conf t" -c "route-map PREFER-SOUTH permit 10" -c "set local-preference 200" -c "router bgp 65001" -c "neighbor 10.0.2.1 route-map PREFER-SOUTH in"
-```
-
-`clear ip bgp *` restarts the sessions so that the rule is applied. Now south's path wins, not on length but on preference:
 
 ```text
 office$ vtysh -c "show ip bgp 192.0.2.0/24"
-BGP routing table entry for 192.0.2.0/24, version 9
+BGP routing table entry for 192.0.2.0/24, version 5
+Paths: (2 available, best #1, table default)
+  Not advertised to any peer
+  65020 65030
+    10.0.2.1 from 10.0.2.1 (10.0.2.1)
+      Origin IGP, valid, external, best (AS Path)
+      Last update: Thu Dec 24 09:15:42 2026
+  65010 65030 65030 65030
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 09:16:18 2026
+```
+
+north keeps the customer's path of three numbers, although south offers one of two: `best (Local Pref)`. office has no such preference, sees four numbers against two, and moves to south: `best (AS Path)`.
+
+This trick is called **prepending**. It is how harbor can *ask* the world to come in through south. You have just seen how far it reaches: office followed, and north did not, because north has a reason of its own. Take it away again:
+
+```text
+harbor$ vtysh -c "conf t" -c "router bgp 65030" -c "no neighbor 10.0.3.1 route-map LONGER out"
+harbor$ vtysh -c "clear ip bgp 10.0.3.1 out"
+```
+
+### Steer the way out
+
+For its own outgoing traffic, office does not have to ask anybody. Suppose south's line is the cheaper one. office gives everything that it hears from south a higher preference:
+
+```text
+office$ vtysh -c "conf t" -c "route-map PREFER permit 10" -c "set local-preference 200" \
+    -c "router bgp 65001" -c "neighbor 10.0.2.1 route-map PREFER in"
+office$ vtysh -c "clear ip bgp 10.0.2.1 in"
+office$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 7
 Paths: (2 available, best #1, table default)
   Not advertised to any peer
   65020 65030
     10.0.2.1 from 10.0.2.1 (10.0.2.1)
       Origin IGP, localpref 200, valid, external, best (Local Pref)
-      Last update: Thu Dec 24 07:22:16 2026
+      Last update: Thu Dec 24 09:16:38 2026
   65010 65030
     10.0.1.1 from 10.0.1.1 (10.0.1.1)
       Origin IGP, valid, external
-      Last update: Thu Dec 24 07:22:15 2026
+      Last update: Thu Dec 24 09:16:27 2026
 ```
 
+(`clear ip bgp ... in` asks the neighbour to say everything again, so that the new rule sees it. The connection stays up.) Look at the ways there and back:
+
 ```text
-office$ ip route get 192.0.2.80
-192.0.2.80 via 10.0.2.1 dev to-south src 10.0.2.2 uid 0
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  0.566 ms
+ 2  10.0.2.1  0.394 ms
+ 3  10.0.3.2  0.176 ms
+ 4  192.0.2.80  0.261 ms
+shop$ traceroute -n -q 1 -w 1 -m 6 203.0.113.10
+traceroute to 203.0.113.10 (203.0.113.10), 6 hops max, 60 byte packets
+ 1  192.0.2.1  0.604 ms
+ 2  10.0.3.1  0.200 ms
+ 3  10.0.2.2  0.223 ms
+ 4  203.0.113.10  0.286 ms
+```
+
+clerk's packets leave through south (10.0.2.1). The answers still come back through north (10.0.3.1 is north's end of its cable to harbor), because that is harbor's choice. **On the internet, there and back are often two different ways.** Keep this in mind for every traceroute that you read. Undo it:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "no neighbor 10.0.2.1 route-map PREFER in"
+office$ vtysh -c "clear ip bgp 10.0.2.1 in"
+```
+
+### A leak that waits for a bad day
+
+office announces its own block and nothing else. These lines in its settings see to that:
+
+```text
+office$ vtysh -c 'show running-config' | grep OWN
+  neighbor 10.0.1.1 prefix-list OWN out
+  neighbor 10.0.2.1 prefix-list OWN out
+ip prefix-list OWN seq 5 permit 203.0.113.0/24
+office$ vtysh -c "show ip bgp neighbors 10.0.1.1 advertised-routes"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Total number of prefixes 1
+```
+
+Suppose that somebody finds the filter superfluous and removes it:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "no neighbor 10.0.1.1 prefix-list OWN out" \
+    -c "no neighbor 10.0.2.1 prefix-list OWN out"
+office$ vtysh -c "clear ip bgp * out"
+north$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.3.2 dev to-harbor src 10.0.3.1 uid 0
     cache
 ```
 
-This is the one direction you control: the way *out*. For the way in, you can only make one of your paths look worse to the world, by prepending (the first task below), and hope.
+Nothing happens. north still sends to harbor directly. Days later, the cable between north and harbor breaks:
 
-You can look at the real thing. Large networks run *looking glass* pages that show how they see your block, and RIPE's RIPEstat shows the history of any address block in the world. `sudo ./netlab.sh fix` removes the extra network.
+```text
+north$ ip link set to-harbor down
+north$ vtysh -c "show ip bgp 192.0.2.0/24"
+BGP routing table entry for 192.0.2.0/24, version 8
+Paths: (2 available, best #1, table default)
+  Advertised to non peer-group peers:
+  10.0.1.2 10.0.5.2
+  65001 65020 65030
+    10.0.1.2 from 10.0.1.2 (10.0.1.2)
+      Origin IGP, localpref 200, valid, external, best (Local Pref)
+      Last update: Thu Dec 24 09:16:55 2026
+  65020 65030
+    10.0.5.2 from 10.0.5.2 (10.0.2.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 09:15:41 2026
+north$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.1.2 dev to-office src 10.0.1.1 uid 0
+    cache
+```
+
+north, a large provider, now sends its traffic for harbor **through office's small line**. It could have used its peer south. But the path through office comes from a customer, and customers are preferred. A few minutes ago you saw that this rule beats a shorter path. This is what makes leaks so strong.
+
+How would office notice? Its line is full, and the packets on it belong to strangers. Then look at what you tell others:
+
+```text
+office$ vtysh -c "show ip bgp neighbors 10.0.1.1 advertised-routes"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 192.0.2.0/24     0.0.0.0                                0 65020 65030 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Total number of prefixes 2
+```
+
+Two lines, where there should be one. The `Path` shows that the first block is not office's own. Put the filter back, and prove it with north's way:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.1.1 prefix-list OWN out" \
+    -c "neighbor 10.0.2.1 prefix-list OWN out"
+office$ vtysh -c "clear ip bgp * out"
+north$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.5.2 dev to-south src 10.0.5.1 uid 0
+    cache
+north$ ip link set to-harbor up
+```
+
+### A hijack, from the first complaint to the cure
+
+This is the incident of 2008 from Step 6, in small. south wants to keep its own customers away from harbor's shop. So it throws everything for the lower half of harbor's block away. This is what `blackhole` does. Then comes the mistake: south also *announces* the half.
+
+```text
+south$ ip route add blackhole 192.0.2.0/25
+south$ vtysh -c "conf t" -c "router bgp 65020" -c "network 192.0.2.0/25"
+```
+
+#### 1. How it is noticed
+
+Nobody gets a message. The clerk in the office only says: "The shop does not open." You test its two addresses:
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2061ms
+clerk$ ping -c 3 -W 1 192.0.2.200
+PING 192.0.2.200 (192.0.2.200) 56(84) bytes of data.
+64 bytes from 192.0.2.200: icmp_seq=1 ttl=61 time=1.09 ms
+64 bytes from 192.0.2.200: icmp_seq=2 ttl=61 time=0.499 ms
+64 bytes from 192.0.2.200: icmp_seq=3 ttl=61 time=1.50 ms
+
+--- 192.0.2.200 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2004ms
+rtt min/avg/max/mdev = 0.499/1.031/1.503/0.412 ms
+```
+
+One address of the *same machine* answers, and the other does not. So the machine is up, its cable is good, and the way to it works. What differs is only the number. Remember this picture: **a part of an address block is dead, and the rest is well.** No broken cable and no crashed server does that. (A firewall rule could, so do not stop at the guess.) Look where the packets stop:
+
+```text
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  3.236 ms
+ 2  *
+ 3  *
+ 4  *
+ 5  *
+ 6  *
+```
+
+After office's own router there is silence. Which way does office use for each of the two addresses?
+
+```text
+office$ vtysh -c "show ip bgp 192.0.2.200"
+BGP routing table entry for 192.0.2.0/24, version 10
+Paths: (2 available, best #1, table default)
+  Not advertised to any peer
+  65010 65030
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, valid, external, best (Router ID)
+      Last update: Thu Dec 24 09:17:11 2026
+  65020 65030
+    10.0.2.1 from 10.0.2.1 (10.0.2.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 09:16:43 2026
+```
+
+```text
+office$ vtysh -c "show ip bgp 192.0.2.80"
+BGP routing table entry for 192.0.2.0/25, version 11
+Paths: (2 available, best #2, table default)
+  Not advertised to any peer
+  65010 65020
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, valid, external
+      Last update: Thu Dec 24 09:17:26 2026
+  65020
+    10.0.2.1 from 10.0.2.1 (10.0.2.1)
+      Origin IGP, metric 0, valid, external, best (AS Path)
+      Last update: Thu Dec 24 09:17:26 2026
+```
+
+Compare the first line and the ends of the paths. `.200` belongs to 192.0.2.0/**24**, and its paths end with 65030, which is harbor. `.80` belongs to 192.0.2.0/**25**, and its paths end with 65020. **A smaller block has appeared inside the known one, and somebody else says that it is theirs.** That is the fingerprint of a hijack.
+
+(You need to know who the right owner is. Here, the picture at the top says it. In real life, [whois](/networking/tools/whois/) tells you, and public services such as RIPEstat show who announced a block yesterday and who does today.)
+
+Now go to harbor, the victim:
+
+```text
+harbor$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2057ms
+harbor$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.4.1 dev to-south src 10.0.4.2 uid 0
+    cache
+```
+
+**harbor's own router cannot reach the shop, which stands in the next room.** It heard the announcement too, and believed it. The longest prefix wins, even against its own network card. Ask it for everything that it knows inside its block:
+
+```text
+harbor$ vtysh -c "show ip bgp 192.0.2.0/24 longer-prefixes"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 192.0.2.0/24     0.0.0.0                  0         32768 i
+*  192.0.2.0/25     10.0.3.1                               0 65010 65020 i
+*>                  10.0.4.1                 0             0 65020 i
+
+Displayed  2 routes and 5 total paths
+```
+
+The first line is harbor's own (`0.0.0.0`, weight 32768). The other two come from outside, and nobody outside should ever announce a piece of harbor's block. That is the alarm. Owners of address blocks let a service watch for it (BGP monitoring, with programs such as BGPalerter), because otherwise they learn of it from angry customers.
+
+#### 2. First aid: harbor helps itself
+
+First harbor makes sure that it never again believes others about its own block. A **prefix list** is read from the top, and the first line that fits decides:
+
+```text
+harbor$ vtysh -c "conf t" -c "ip prefix-list INBOUND seq 5 deny 192.0.2.0/24 le 32" \
+    -c "ip prefix-list INBOUND seq 10 permit 0.0.0.0/0 le 24" -c "router bgp 65030" \
+    -c "neighbor 10.0.3.1 prefix-list INBOUND in" \
+    -c "neighbor 10.0.4.1 prefix-list INBOUND in"
+harbor$ vtysh -c "clear ip bgp * in"
+harbor$ ip route get 192.0.2.80
+192.0.2.80 dev lan src 192.0.2.1 uid 0
+    cache
+harbor$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.645/0.675/0.719/0.031 ms
+```
+
+`192.0.2.0/24 le 32` means: this block and every smaller piece of it, down to single addresses. `0.0.0.0/0 le 24` means: any block, but none smaller than a /24.
+
+harbor reaches its shop again. The clerk does not yet, because office and north still believe south:
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2052ms
+```
+
+harbor cannot change their tables. But it can do what the thief did, and announce something smaller still. The address .80 is in 192.0.2.64/26:
+
+```text
+harbor$ vtysh -c "conf t" -c "ip prefix-list OWN seq 10 permit 192.0.2.64/26" \
+    -c "router bgp 65030" -c "network 192.0.2.64/26"
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+*                   10.0.2.1                               0 65020 65030 i
+*  192.0.2.0/25     10.0.1.1                               0 65010 65020 i
+*>                  10.0.2.1                 0             0 65020 i
+*  192.0.2.64/26    10.0.2.1                               0 65020 65030 i
+*>                  10.0.1.1                               0 65010 65030 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  4 routes and 7 total paths
+```
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=1.29 ms
+64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=1.29 ms
+64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=0.591 ms
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.591/1.054/1.287/0.327 ms
+```
+
+Three blocks fit to .80 now. The /26 is the longest prefix, so it wins everywhere, and the clerk can work.
+
+YouTube did this in 2008, and [the times are known](https://www.ripe.net/about-us/news/youtube-hijacking-a-ripe-ncc-ris-case-study/). The false block, a /24, appeared at 18:47 UTC. YouTube announced the same /24 at 20:07, which helped only in a part of the internet. At 20:18 it announced the two halves. At 21:01 the provider of the network that had made the mistake put an end to it.
+
+First aid has a limit. Most networks do not accept anything smaller than a /24, so our /26 would not get far on the real internet. YouTube could answer with a /24 and then with two /25, and the halves helped only where they were accepted. This buys time, and it is no cure. Take it back:
+
+```text
+harbor$ vtysh -c "conf t" -c "router bgp 65030" -c "no network 192.0.2.64/26"
+clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2064ms
+```
+
+#### 3. Filters, and how far one reaches
+
+office does not want to wait for others. It refuses everything that is smaller than a /24:
+
+```text
+office$ vtysh -c "conf t" -c "ip prefix-list CLEAN seq 5 permit 0.0.0.0/0 le 24" \
+    -c "router bgp 65001" -c "neighbor 10.0.1.1 prefix-list CLEAN in" \
+    -c "neighbor 10.0.2.1 prefix-list CLEAN in"
+office$ vtysh -c "clear ip bgp * in"
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+*                   10.0.2.1                               0 65020 65030 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
+```
+
+office's table is clean. **Do not stop here.** A clean table is not a working shop, so test as the clerk does:
+
+```text
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  6.545 ms
+ 2  10.0.1.1  0.666 ms
+ 3  *
+ 4  *
+ 5  *
+ 6  *
+```
+
+It is still dead, but one hop later. office now sends the packet to north, as it should. And north believes the thief:
+
+```text
+north$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.5.2 dev to-south src 10.0.5.1 uid 0
+    cache
+```
+
+A filter protects only the one who has it. The packet is lost at the next router that still believes. So north has to filter too, and it is the one that should have done it first:
+
+```text
+north$ vtysh -c "conf t" -c "ip prefix-list CLEAN seq 5 permit 0.0.0.0/0 le 24" \
+    -c "router bgp 65010" -c "neighbor 10.0.5.2 prefix-list CLEAN in"
+north$ vtysh -c "clear ip bgp 10.0.5.2 in"
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  0.932 ms
+ 2  10.0.1.1  0.212 ms
+ 3  10.0.3.2  0.153 ms
+ 4  192.0.2.80  0.974 ms
+```
+
+Now every router on the way to the shop knows better: office, north, and harbor since its first aid.
+
+#### 4. The same block, and the signed list
+
+Now south announces the *whole* block, exactly as harbor does. That is no smaller than a /24, so the filters let it pass:
+
+```text
+south$ ip route del blackhole 192.0.2.0/25
+south$ ip route add blackhole 192.0.2.0/24
+south$ vtysh -c "conf t" -c "router bgp 65020" -c "no network 192.0.2.0/25" \
+    -c "network 192.0.2.0/24"
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+*  192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+*>                  10.0.2.1                 0             0 65020 i
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
+```
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2055ms
+clerk$ ping -c 3 -W 1 192.0.2.200
+PING 192.0.2.200 (192.0.2.200) 56(84) bytes of data.
+
+--- 192.0.2.200 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2061ms
+```
+
+For office, south's path is one number long and the true one two. So office falls for it, and this time both addresses are dead. north does not:
+
+```text
+north$ ip route get 192.0.2.80
+192.0.2.80 via 10.0.3.2 dev to-harbor src 10.0.3.1 uid 0
+    cache
+```
+
+The false path comes from a peer and the true one from a customer. With the same block, the ordinary choice of Step 3 decides, and so a part of the world is fooled and a part is not. (That is why YouTube's own /24 helped only some.) The typical complaint is then: "It works from my phone, but not from the office."
+
+No filter on the size can help here. office has to know **who may announce this block**. That is the signed list:
+
+```text
+office$ cat /run/netlab/frr/signed.json
+{
+  "roas": [
+    { "asn": 65001, "prefix": "203.0.113.0/24", "maxLength": 24, "ta": "lab" },
+    { "asn": 65030, "prefix": "192.0.2.0/24",   "maxLength": 24, "ta": "lab" }
+  ]
+}
+```
+
+Each entry says: this network (`asn`) may announce this block (`prefix`), and no piece of it that is smaller than `maxLength`. In real life the owner signs its entry at the registry that gave it the block. A program collects all entries from all over the world and checks the signatures. Here they lie in a file, and `stayrtr` hands them to the router. Tell office where to ask:
+
+```text
+office$ vtysh -c "conf t" -c "rpki" -c "rpki cache 127.0.0.1 3323 preference 1" -c "exit"
+office$ vtysh -c "show rpki prefix-table"
+RPKI/RTR prefix table
+Prefix                                   Prefix Length  Origin-AS
+192.0.2.0                                   24 -  24        65030
+203.0.113.0                                 24 -  24        65001
+Number of IPv4 Prefixes: 2
+Number of IPv6 Prefixes: 0
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+V*  192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+I*>                  10.0.2.1                 0             0 65020 i
+V*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
+```
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2056ms
+```
+
+There is a new letter in front of each line: `V` is valid, `I` is invalid, and `N` means that the list says nothing about this block. south's path is marked `I`, and office uses it all the same (`I*>`). **The mark alone changes nothing.** A rule has to act on it:
+
+```text
+office$ vtysh -c "conf t" -c "route-map CHECKED deny 10" -c "match rpki invalid" \
+    -c "route-map CHECKED permit 20" -c "router bgp 65001" \
+    -c "neighbor 10.0.1.1 route-map CHECKED in" -c "neighbor 10.0.2.1 route-map CHECKED in"
+office$ vtysh -c "clear ip bgp * in"
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+VS> 192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+V*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 2 total paths
+```
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=0.754 ms
+64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=0.811 ms
+64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=0.535 ms
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 0.535/0.700/0.811/0.118 ms
+```
+
+The false path is gone, and the shop is back. (`S` for *stale* stands in the place of the `*` only for a moment, while north repeats what it said before.) The list also makes the filter on the size unnecessary. Take the filter away, and let south announce the /25 again as well:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "no neighbor 10.0.1.1 prefix-list CLEAN in" \
+    -c "no neighbor 10.0.2.1 prefix-list CLEAN in"
+south$ vtysh -c "conf t" -c "router bgp 65020" -c "network 192.0.2.0/25"
+office$ vtysh -c "clear ip bgp * in"
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+V*> 192.0.2.0/24     10.0.1.1                               0 65010 65030 i
+V*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 2 total paths
+```
+
+Nothing gets through. The origin 65020 is wrong for the /25 too.
+
+Now you know why "most blocks are signed" is only one half. The other half are the networks that *throw invalid paths away*. And the list has two blind spots:
+
+- **It checks who the origin is, and not the way there.** A thief who writes the owner's number at the end of the path passes the test. The false path is one number longer then, so it fools fewer networks. (ASPA, a second signed list that is still very new, is meant for this. The [last page of the track](/networking/design/where-networking-stands/) has the state of things.)
+- **It does not see a leak.** When office passed on harbor's block, the origin was the right one. Against leaks, only the rule of Step 4 helps, on every router that announces something.
+
+#### 5. The cause
+
+All this time, the cause was sitting in south's settings. In real life you call south, and south's provider if nobody answers. What south has to do is short:
+
+```text
+south$ vtysh -c "conf t" -c "router bgp 65020" -c "no network 192.0.2.0/24" \
+    -c "no network 192.0.2.0/25"
+south$ ip route del blackhole 192.0.2.0/24
+office$ vtysh -c "show ip bgp"
+   Network          Next Hop            Metric LocPrf Weight Path
+V*  192.0.2.0/24     10.0.2.1                               0 65020 65030 i
+V*>                  10.0.1.1                               0 65010 65030 i
+V*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Displayed  2 routes and 3 total paths
+```
+
+office has both true paths again. Leave the filters and the list where they are. They were not a repair for this one day.
+
+### Two faults to find and repair
+
+**1. Two people agreed on a number, and one has mistyped it.**
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.2.1 remote-as 65021"
+```
+
+The clerk notices nothing, because north still carries everything. Only the spare way is gone, as with the stuck neighbour on the OSPF page. The summary shows it:
+
+```text
+office$ vtysh -c "show ip bgp summary"
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010        45        44        0    0    0 00:00:38            1        1 N/A
+10.0.2.1        4      65021        36        34        0    0    0 00:00:14         Idle        0 N/A
+
+Total number of neighbors 2
+clerk$ ping -c 3 -W 1 192.0.2.80 | tail -n 3
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 1.101/2.321/4.583/1.600 ms
+```
+
+`Idle`, a word where a number should be. Both logs say why:
+
+```text
+office$ grep NOTIFICATION /run/netlab/frr/office/bgpd.log | tail -n 1
+2026/12/24 09:30:05 BGP: [HZN6M-XRM1G] %NOTIFICATION: sent to neighbor 10.0.2.1 2/2 (OPEN Message Error/Bad Peer AS) 2 bytes f
+south$ grep NOTIFICATION /run/netlab/frr/south/bgpd.log | tail -n 1
+2026/12/24 09:30:05 BGP: [HZN6M-XRM1G] %NOTIFICATION: received from neighbor 10.0.2.2 2/2 (OPEN Message Error/Bad Peer AS) 2 bytes fd fc
+```
+
+`Bad Peer AS`: office hung up, because south introduced itself with another number than the one in office's settings. Which one is right? south's log has the number at the end, in hexadecimal: `fd fc` is 65020. Correct it. After some seconds the two have found each other again:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.2.1 remote-as 65020"
+office$ vtysh -c "show ip bgp summary"
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010        63        62        0    0    0 00:00:56            1        1 N/A
+10.0.2.1        4      65020        44        41        0    0    0 00:00:02            1        1 N/A
+
+Total number of neighbors 2
+```
+
+The word has become a number.
+
+**2. The same silence as in the hijack.**
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "no network 203.0.113.0/24"
+```
+
+The clerk calls: the shop does not open.
+
+```text
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2039ms
+clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  203.0.113.1  2.516 ms
+ 2  *
+ 3  *
+ 4  *
+ 5  *
+ 6  *
+```
+
+This looks exactly like the hijack. One hop, and then silence. Do not guess, and look from the other end. Start a capture on shop, and let the clerk try once more:
+
+```text
+shop$ tcpdump -t -n -i eth0 icmp
+IP 203.0.113.10 > 192.0.2.80: ICMP echo request, id 14584, seq 1, length 64
+IP 192.0.2.80 > 203.0.113.10: ICMP echo reply, id 14584, seq 1, length 64
+IP 192.0.2.1 > 192.0.2.80: ICMP net 203.0.113.10 unreachable, length 92
+```
+
+The question arrives, and shop answers. Then harbor's router tells shop: `net 203.0.113.10 unreachable`. **So the way there is fine, and the way back does not exist.** (That is why the traceroute was silent too. The answers of the routers behind office had no way back either.)
+
+```text
+harbor$ ip route get 203.0.113.10
+RTNETLINK answers: Network is unreachable
+harbor$ vtysh -c "show ip bgp 203.0.113.0/24"
+% Network not in table
+```
+
+harbor has never heard of office's block. Is office telling anybody?
+
+```text
+office$ vtysh -c "show ip bgp summary"
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010       369       352        0    0    0 00:05:18            1        0 N/A
+10.0.2.1        4      65020       362       343        0    0    0 00:00:08            1        0 N/A
+
+Total number of neighbors 2
+```
+
+`PfxSnt 0`: nothing was sent, to both neighbours. The line `network 203.0.113.0/24` is missing in office's settings. Put it back:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "network 203.0.113.0/24"
+office$ vtysh -c "show ip bgp neighbors 10.0.1.1 advertised-routes"
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 203.0.113.0/24   0.0.0.0                  0         32768 i
+
+Total number of prefixes 1
+clerk$ ping -c 3 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=0.624 ms
+64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=0.639 ms
+64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=0.995 ms
+
+--- 192.0.2.80 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 0.624/0.752/0.995/0.171 ms
+```
+
+Two incidents, one symptom. In the hijack, office's *own table* was wrong. Here, office's table is right, and the others know nothing of office. `show ip bgp ADDRESS` on your side tells you about the way there. For the way back, you have to ask somebody on the other side.
+
+### Keep it, and look at the real thing
+
+Settings typed after `conf t` are lost at the next start. `vtysh -c "write memory"` saves them, as on the [OSPF](/networking/ip/ospf/) page. `sudo ./netlab.sh fix` removes the extra network.
+
+You cannot run commands on other people's routers, but large networks have public web pages that show their view, called *looking glasses*. RIPEstat shows the history of any address block in the world, its origin, and whether the signed list agrees. Look up the block of your own provider there. Who is the origin, and is it valid?
 
 ## Build it by hand
 
-You will build four networks with contracts, let announcements spread, and then break a cable, steal an address block, and stop the theft. It is about 110 lines, the longest program in this section, and it is really the internet in small.
-
-You will build an internet of organisations that announce their blocks, choose among the paths they hear, and pass them on by the rules of who pays whom. About 90 lines.
+You will build four networks with contracts, let announcements spread, and then break a cable, steal an address block, and stop the theft. It is about 115 lines, the longest program in this section, and it is really the internet in small.
 
 ### Build 1: One network
 
@@ -499,7 +1076,7 @@ net = build()
 net.all[65020].own.add("192.0.2.0/25")
 net.signed["192.0.2.0/24"] = 65030
 net.all[65001].checks = net.all[65010].checks = True
-show(net, "the same, but office checks")
+show(net, "the same, two of them check")
 
 net = build()
 net.settle()
@@ -515,21 +1092,23 @@ all is well                        192.0.2.0/24   path 65010 65030
    office has heard: {65010: (65010, 65030), 65020: (65020, 65030)}
 north and harbor lose their cable  192.0.2.0/24   path 65020 65030
 south announces a smaller block    192.0.2.0/25   path 65020
-the same, but office checks        192.0.2.0/24   path 65010 65030
+the same, two of them check        192.0.2.0/24   path 65010 65030
 does south know a way to harbor through office? False
 ```
 
 - The paths are the same as in the lab.
 - In the third line the path is shorter than before, and wrong.
+- In the fourth, office *and* north check. Take `net.all[65010].checks` away, so that only office does. The line still looks right, because it shows office's own table. Ask north with `net.all[65010].route("192.0.2.80")`, and you see the trap from the lab again: north would pass the packet to south.
 - **Break it on purpose:** let `may_tell` always return `True`. The last line now says `True`: south has heard of a way to harbor that leads through office and its line to north. That is a route leak.
 
 ### Take it further
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. office wants its incoming traffic to come through south. Let it put its own number into the path three times when it talks to north (*prepending*). Does it work? (It does, where it can. With one copy of office's number, harbor reaches office through north. With three, that path is longer than the one through south, so harbor switches to south. But north itself still reaches its customer office directly, because a customer's local preference beats any path length. Prepending bends the incoming traffic; it cannot command it.)
-2. Let south announce exactly the same /24 instead of a /25. Who falls for it now, and why not everyone? (office does: south's path is one number long, shorter than the two numbers through north, so the false block wins. north does not: it hears the real block straight from its customer harbor, and a customer's announcement has a higher local preference than the one from its peer south. A /25 wins against everybody because it is more specific; an equal /24 wins only where the path or the preference lets it.)
-3. Build 50 networks with random contracts. How many rounds does `settle` need, and how many announcements pass? (It depends on the contracts. In three runs with different seeds: 8 to 10 rounds, a few thousand announcements in all, every block reachable, and the longest path 9 or 10 numbers. The number of rounds grows with the longest path, not with the count of networks.)
+1. office wants its incoming traffic to come through south. Let the program put office's number into the path three times when it talks to north (*prepending*). Does it work? (Partly, as in the lab. With one copy, harbor sends to office by `(65010, 65001)`, through north. With three, it moves to `(65020, 65001)`, through south. north goes on sending directly, because office is its customer.)
+2. Let south announce exactly harbor's /24 instead of a /25. Who falls for it, and who does not? (office does: it has heard `(65020,)` and `(65010, 65030)`, both from providers, and takes the shorter one. north does not: it has heard `(65020,)` from a peer and `(65030,)` from its customer.)
+3. Build 50 networks with random contracts, in which each one buys from one or two that were there before it. How many rounds does `settle` need, and how many announcements pass? (In three runs: 8 to 10 rounds, between 3,900 and 5,200 announcements, every block reachable from everywhere, and the longest path 9 or 10 numbers. With 200 networks instead of 50, it is only 12 rounds, but about 90,000 announcements. News needs as many rounds as the longest path has steps, and paths grow slowly.)
+4. In the lab, switch on the signed list at office as above. Then make a mistake in the list: `sudo ./netlab.sh run office sed -i s/65030/65031/ /run/netlab/frr/signed.json`. Before you look: what will the clerk notice, and when? (After about ten seconds, `show ip bgp` at office marks both paths to harbor with `I`. The ping still works, because this version of FRR applies the rule when a path arrives, and these arrived earlier. After `clear ip bgp * in` both are gone, and the clerk gets `Destination Net Unreachable`. **A wrong signature is a hijack that you do to yourself.** Change the number back, and run `clear ip bgp * in` once more.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
@@ -778,7 +1357,7 @@ if __name__ == "__main__":
     net.all[65020].own.add("192.0.2.0/25")
     net.signed["192.0.2.0/24"] = 65030
     net.all[65001].checks = net.all[65010].checks = True
-    show(net, "the same, but office checks")
+    show(net, "the same, two of them check")
 
     net = build()
     net.settle()
@@ -792,13 +1371,17 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, or a wrong address | [netcat](/networking/tools/netcat/) to port 179. Repair: open 179, or correct the `neighbor` address |
-| Neighbour goes up and down | Wrong password, too many announcements, or an unstable line | The router's log. Repair: match the password, raise the prefix limit, or fix the line |
-| Neighbour is up with 0 blocks | A filter, or the other side announces nothing | `show ip bgp neighbor ADDR` for the counts, and compare what they say they send with what you see. Repair: loosen the inbound filter |
-| A more specific block you did not expect | A hijack, or a customer that leaks | `show ip bgp BLOCK` for the path and the origin. Repair: a prefix-list that drops blocks smaller than /24, and RPKI |
-| Traffic suddenly goes through another continent | A leak: somebody announced what they should not | Compare the AS path with yesterday's. Repair: an export filter, so that only customers and your own blocks go to peers and providers |
-| You get the traffic by the wrong line | The far side chose that path | You cannot order it. Prepend on the line you want less, and ask the other side to set a local preference |
-| Your block has disappeared everywhere | You stopped announcing it, or an upstream filters it | A looking glass, then your own router. Repair: announce it again, or ask the upstream |
+| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, a wrong address, or a password that only one side has | `nc -vz ADDRESS 179`. If it times out, open the port in the firewall, or correct the `neighbor` address. If it succeeds, compare the passwords |
+| Neighbour stays in `Idle`, and the log says `Bad Peer AS` | The AS number is mistyped on one side | The number that the neighbour sent is in its log. Correct `neighbor ... remote-as` |
+| `(Policy)` in place of the number of blocks | FRR wants you to say what may come in and go out, and drops everything until you do. (The lab switches this off.) | Give the neighbour a `prefix-list` or a `route-map` in both directions |
+| Neighbour is up, with 0 blocks received | The other side announces nothing, or your filter refuses all | Ask them for `show ip bgp neighbors YOU advertised-routes`. Then look at your own `in` filter |
+| Neighbour goes up and down | An unstable line, or more blocks than the limit that you set | The log has the reason for each fall. Repair the line, or raise `maximum-prefix` after you have asked why there are more |
+| Your packets leave, and no answer comes back | Nobody has heard of your block | `PfxSnt` is 0, or `advertised-routes` lacks it. Repair: the `network` line, or your `out` filter |
+| A part of a block is dead, and the rest is well | A hijack with a smaller block | `show ip bgp ADDRESS` for a dead and a living address, and compare block and origin. Refuse blocks smaller than a /24, check the signed list, and call the origin |
+| It works from one network and not from another | A hijack with the same block. Or your announcement has not reached everybody, or was thrown away as invalid | Looking glasses at several providers: is the origin the same everywhere? Then check your own signature |
+| Traffic suddenly goes through another continent | A leak: somebody passes on what they should not | Compare the path with yesterday's. The repair is an `out` filter at the network that leaks, so tell them |
+| Your line is full of other people's traffic | *You* are leaking | `show ip bgp neighbors ADDRESS advertised-routes`. Only your own blocks and your customers' may be there |
+| Your block has disappeared everywhere | You no longer announce it | A looking glass, then `show ip bgp` on your own router |
 
 ## The paper behind this
 
@@ -817,8 +1400,13 @@ if __name__ == "__main__":
 </details>
 
 <details class="check">
-<summary>harbor discovers the hijack of its /24 by a false /25. RPKI is not in place. What can it do in the next ten minutes?</summary>
-<p>Announce 192.0.2.0/25 and 192.0.2.128/25 itself. Then the prefixes are equally long, and at least the networks nearer to harbor come back. It should also call south and its providers. (Announcements smaller than /24 are filtered by most networks in reality, so owners of a /24 have a hard time, and attackers of one too.)</p>
+<summary>Your company owns a /20 and announces it as one block. It is signed, with a maxLength of 20. At three in the morning, a stranger announces one /24 out of it. Who is hit? What do you do, and what stands in your way?</summary>
+<p>Only the addresses in that /24 are hit, and only for visitors whose networks do not check the signed list. The others have thrown the false path away. First make your own routers refuse your own blocks from outside. Then announce the same /24 yourself. You cannot go smaller, because hardly anybody accepts less than a /24. So it helps where your path is the shorter one, or where you are a customer. But your own signature is in the way: with a maxLength of 20, your /24 is invalid too. Sign the /24 for your number as well, and expect that it takes a while until everybody has the new list. At the same time, call the network that announces it, and its provider.</p>
+</details>
+
+<details class="check">
+<summary>You put a filter against small blocks into your router. <code>show ip bgp</code> is clean, and the shop is still dead. Why?</summary>
+<p>Your router now sends the packet to the right neighbour. But that neighbour still has the false block in its own table, and passes the packet to the thief. A filter protects only the router that has it. Look at the traceroute: the silence begins one hop later than before.</p>
 </details>
 
 <details class="check">

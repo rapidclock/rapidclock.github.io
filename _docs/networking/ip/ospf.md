@@ -324,7 +324,7 @@ rtt min/avg/max/mdev = 0.457/0.869/1.599/0.262 ms
 
 ```text
 r2$ ip -br link show to-r4
-to-r4@if954      UP             c2:c8:ac:a1:da:af <BROADCAST,MULTICAST,UP,LOWER_UP>
+to-r4@if436      UP             ae:d5:e6:7c:4b:cb <BROADCAST,MULTICAST,UP,LOWER_UP>
 ```
 
 Only the hellos were missing. After four seconds without one, r2 gave its neighbour up. (The last hello had arrived a moment before the fault, so the gap in the ping is a little shorter than four seconds.) The log names the reason:
@@ -493,11 +493,11 @@ Compare the two ends of the cable:
 
 ```text
 r2$ ip link show to-r4
-921: to-r4@if920: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
-    link/ether 2a:bb:7e:9d:a5:bd brd ff:ff:ff:ff:ff:ff link-netns r4
+437: to-r4@if436: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether ae:d5:e6:7c:4b:cb brd ff:ff:ff:ff:ff:ff link-netns r4
 r4$ ip link show to-r2
-920: to-r2@if921: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
-    link/ether 66:e5:68:9f:f0:bb brd ff:ff:ff:ff:ff:ff link-netns r2
+436: to-r2@if437: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether b2:5a:96:3c:e6:42 brd ff:ff:ff:ff:ff:ff link-netns r2
 ```
 
 This fault hides well. The ping from h1 to h4 still works, because the ring has a second way:
@@ -565,7 +565,7 @@ Two networks, where there should be three. On r4 itself:
 ```text
 r4$ vtysh -c "show ip ospf interface lan"
 lan is up
-  ifindex 962, MTU 1500 bytes, BW 10000 Mbit <UP,BROADCAST,RUNNING,MULTICAST>
+  ifindex 444, MTU 1500 bytes, BW 10000 Mbit <UP,BROADCAST,RUNNING,MULTICAST>
   OSPF not enabled on this interface
 ```
 

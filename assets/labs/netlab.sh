@@ -441,7 +441,7 @@ fault() {
     firewall)        on gw nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 drop ;;
     service-down)    service stop nginx ;;
     localhost-only)  service stop nginx
-                     web_config "listen 127.0.0.1:80; listen 127.0.0.1:443 ssl;" site.crt
+                     web_config "listen 127.0.0.1:80; listen [::1]:80; listen 127.0.0.1:443 ssl; listen [::1]:443 ssl;" site.crt
                      service start nginx >/dev/null 2>&1 ;;
     no-nat)          on gw nft flush table ip nat ;;
     return-route)    ip -n isp2 route del 203.0.113.0/29 ;;
@@ -550,10 +550,41 @@ route_with() {
   for h in "$@"; do
     dir=$RUN/frr/$h
     for p in zebra "$d"; do
+      # bgpd can compare what it hears with the signed list, if its part for
+      # that is installed.
+      set --
+      [ "$p" != bgpd ] || ! signed_list_possible || set -- -M rpki
       unconfined "$h" "$FRR/$p" -d -f "$dir/$p.conf" -i "$dir/$p.pid" \
-        -z "$dir/zserv.api" --vty_socket "$dir" > "$dir/$p.start" 2>&1 ||
+        -z "$dir/zserv.api" --vty_socket "$dir" "$@" > "$dir/$p.start" 2>&1 ||
         die "$p did not start on $h: $(cat "$dir/$p.start")"
     done
+  done
+}
+
+# The signed list of who may announce which block (RPKI) needs two more
+# packages. Without them the extra network bgp works, and has no such list.
+signed_list_possible() {
+  command -v stayrtr > /dev/null && ls /usr/lib/*/frr/modules/bgpd_rpki.so > /dev/null 2>&1
+}
+
+# signed_list NAME...: on each of these machines, a small server hands the
+# signed list to the routing program, at 127.0.0.1 port 3323. In real life a
+# program collects the signatures from all over the world. Here they are in a
+# file.
+signed_list() {
+  local h
+  cat > $RUN/frr/signed.json <<'J'
+{
+  "roas": [
+    { "asn": 65001, "prefix": "203.0.113.0/24", "maxLength": 24, "ta": "lab" },
+    { "asn": 65030, "prefix": "192.0.2.0/24",   "maxLength": 24, "ta": "lab" }
+  ]
+}
+J
+  for h in "$@"; do
+    on "$h" setsid setpriv --reuid=65534 --regid=65534 --clear-groups stayrtr -bind 127.0.0.1:3323 \
+      -cache $RUN/frr/signed.json -checktime=false -refresh 5 -metrics.addr 127.0.0.1:9847 \
+      > "$RUN/frr/$h/signed-list.log" 2>&1 &
   done
 }
 
@@ -752,7 +783,7 @@ C
       # need no policy before they pass anything on. The router ID is the
       # last tie-breaker, so that the result is the same on every start.
       for s in "office 10.0.1.2" "north 10.0.1.1" "south 10.0.2.1" "harbor 10.0.3.2"; do
-        printf 'router bgp %s\n bgp router-id %s\n no bgp ebgp-requires-policy\n no bgp network import-check\n bgp bestpath compare-routerid\n timers bgp 1 3\n' \
+        printf 'router bgp %s\n bgp router-id %s\n no bgp ebgp-requires-policy\n no bgp network import-check\n bgp bestpath compare-routerid\n bgp log-neighbor-changes\n timers bgp 1 3\n' \
           "$(as_of "${s% *}")" "${s#* }" >> "$RUN/frr/${s% *}/bgpd.conf"
       done
       printf ' network 203.0.113.0/24\n' >> $RUN/frr/office/bgpd.conf
@@ -777,13 +808,16 @@ C
       ip -n office address add 203.0.113.1/24 dev lan
       ip -n shop link set eth0 up
       ip -n shop address add 192.0.2.80/24 dev eth0
+      ip -n shop address add 192.0.2.200/24 dev eth0
       ip -n shop route add default via 192.0.2.1
       ip -n harbor link set lan up
       ip -n harbor address add 192.0.2.1/24 dev lan
       route_with bgpd office north south harbor
+      if signed_list_possible; then signed_list office north harbor
+      else say "(Without the signed list. It needs: apt install frr-rpki-rtrlib stayrtr)"; fi
       say "Four organisations: office (AS 65001, 203.0.113.0/24) and harbor (AS 65030, 192.0.2.0/24)"
       say "each buy from north (AS 65010) and south (AS 65020). clerk (203.0.113.10) is a PC in"
-      say "the office, and shop (192.0.2.80) is harbor's server."
+      say "the office. shop is harbor's server, with the addresses 192.0.2.80 and 192.0.2.200."
       say "Try: run office vtysh -c 'show ip bgp summary'" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
@@ -890,8 +924,10 @@ up() {
 }
 
 down() {
-  local h p all="$HOSTS $SWITCHES"
-  [ ! -s $RUN/machines ] || all=$(sort -u $RUN/machines)
+  local h p all
+  # The usual machines always, and what the list has besides. A build that was
+  # interrupted leaves a short list, and what is not on it would stay for ever.
+  all=$({ printf '%s\n' $HOSTS $SWITCHES; cat $RUN/machines 2>/dev/null || true; } | sort -u)
   for h in $all; do
     for p in $(ip netns pids "$h" 2>/dev/null); do kill "$p" 2>/dev/null || true; done
   done
