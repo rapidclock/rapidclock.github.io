@@ -3,7 +3,7 @@ title: "Waiting for a Condition: Semaphores and Condition Variables"
 description: A lock keeps threads out. Sometimes a thread needs to wait until something becomes true. Bounded buffers, condition variables, why the wait goes in a loop, lost wake-ups, semaphores and backpressure.
 kind: concept
 level: Intermediate
-time: 24 min
+time: 40 min
 prereqs:
   - /distributed-systems/concurrency/locks-and-deadlock/
 next:
@@ -103,13 +103,15 @@ Many systems are also allowed to wake a waiting thread for no reason at all, cal
 
 ### Step 6: Semaphores
 
-A **semaphore** is an older and simpler tool: a counter with two operations. **Acquire** waits until the counter is above zero, then subtracts one. **Release** adds one and wakes a waiter. A semaphore that starts at 1 behaves like a lock. One that starts at N lets N threads in at once, which makes it the natural tool for limits: at most 10 connections to the database, at most 4 downloads at a time.
+A **semaphore** is an older and simpler tool: a counter with two operations. **Acquire** waits until the counter is above zero, then subtracts one. **Release** adds one and wakes a waiter. The units it hands out are called permits. A semaphore that starts at 1 behaves like a lock. One that starts at N lets N threads in at once, which makes it the natural tool for limits: at most 10 connections to the database, at most 4 downloads at a time.
+
+It limits how many run *at once*. It does not limit how many run *per second*, and the two are easily mixed up. A supplier allows five calls a second, and somebody guards the calls with a semaphore of 5. If each call takes 10 milliseconds, every permit is used a hundred times a second, and about 500 calls get through. Exercise 5 builds the tool that the supplier wanted.
 
 A bounded buffer of size N can be built from two semaphores, one counting free slots and one counting items.
 
 ### Step 7: You will usually use a queue
 
-In practice you rarely write this by hand. Every language ships a thread-safe bounded queue that contains exactly this logic: `queue.Queue(maxsize=...)` in Python, a buffered channel in Go, `ArrayBlockingQueue` in Java. The reason to build it once is to understand what a blocking `get()` is doing, why `maxsize` matters, and what has gone wrong when a program hangs with every thread waiting.
+In practice you rarely write this by hand. Every language ships a thread-safe bounded queue that contains exactly this logic: `queue.Queue(maxsize=...)` in Python, a buffered channel in Go, `ArrayBlockingQueue` in Java. [At work](#at-work-a-queue-between-two-threads) shows how to use it. The reason to build it once is to understand what a blocking `get()` is doing, why `maxsize` matters, and what has gone wrong when a program hangs with every thread waiting.
 
 ## What people get wrong
 
@@ -118,7 +120,7 @@ In practice you rarely write this by hand. Every language ships a thread-safe bo
 - **"Sleeping a little and checking again is good enough."** It trades wasted work against delay and gets neither right. A condition variable wakes the thread at the moment something changed and costs nothing while nothing has.
 - **"Notify is remembered until someone waits."** A notify with nobody waiting is lost. That is why the condition lives in shared state checked under the lock, and the notify is only a prompt to check it.
 - **"An unbounded queue is the safe default, because nothing is ever refused."** It hides overload until memory runs out, and by then every request in it is hours old. A bound is how a slow consumer tells a fast producer to slow down.
-- **"A semaphore is just a lock that counts."** A lock has an owner, and only the owner may release it. A semaphore's permits can be released by any thread, which makes it right for limiting concurrency and for signalling, and easy to misuse as a mutex.
+- **"A semaphore is just a lock that counts."** A lock belongs to the thread that took it, and only that thread should release it. (Python's `Lock` and Go's `Mutex` do not check this. Any thread can release them, and that is a bug when it happens.) A semaphore's permits are meant to be released by any thread, which makes it right for limiting how many run at once and for signalling, and easy to misuse as a mutex.
 
 ## Try it yourself
 
@@ -140,6 +142,10 @@ You will build a monitor (a lock with condition variables) inside the hand-made 
 ### Build 1: The monitor's state
 
 ```python
+import random
+from collections import Counter
+from collections.abc import Iterator
+
 Thread = Iterator[None]
 
 class Monitor:
@@ -230,23 +236,25 @@ def consumer(m: Monitor, buffer: list[int], me: str, taken: list[int], recheck: 
 def run(seed: int, recheck: bool) -> str:
     rng = random.Random(seed)
     m, buffer, taken = Monitor(), [], []
-    threads = [
-        producer(m, buffer, 1, [10, 20]),
-        consumer(m, buffer, "c1", taken, recheck),
-        consumer(m, buffer, "c2", taken, recheck),
-    ]
-    while threads:
-        thread = rng.choice(threads)  # the scheduler's decision
+    threads = {
+        "producer": producer(m, buffer, 1, [10, 20]),
+        "c1": consumer(m, buffer, "c1", taken, recheck),
+        "c2": consumer(m, buffer, "c2", taken, recheck),
+    }
+    for _ in range(500):  # far more turns than a good run needs
+        if not threads:
+            return "ok" if sorted(taken) == [10, 20] else "wrong items"
+        name = rng.choice(list(threads))  # the scheduler's decision
         try:
-            next(thread)
-        except StopIteration:
-            threads.remove(thread)
+            next(threads[name])
+        except StopIteration:  # this thread has reached its end
+            del threads[name]
         except IndexError:
             return "took from an empty buffer"
-    return "ok" if sorted(taken) == [10, 20] else "wrong items"
+    return "stuck: everyone is asleep"
 ```
 
-One producer making two items, a buffer of size 1, and two consumers taking one item each. The scheduler picks any live thread at random each time. The seed fixes every choice, so a failing run can be repeated.
+One producer making two items, a buffer of size 1, and two consumers taking one item each. The scheduler picks any live thread at random each time. The seed fixes every choice, so a failing run can be repeated. A generator that has reached its end raises `StopIteration`, and the thread is then taken off the list. After 500 turns the scheduler gives up, because by then nobody can be left who will ever wake anybody.
 
 ```python
 for recheck in (False, True):
@@ -259,15 +267,273 @@ print("first failing seed with 'if':", next(s for s in range(2000) if run(s, Fal
 ### Check it
 
 - With `while`: 2,000 runs, all ok. With `if`: some runs take from an empty buffer.
-- Print the order of scheduler choices for the first failing seed and match it against the four-step story in Step 5.
-- Break it differently: in `wait`, put a `yield` between `m.owner = None` and `sleepers.append(me)`. That is the gap from Step 3. Some seeds now never finish, because a notify arrived before the thread was listed as asleep. Add a step limit to `run` and report those as "stuck".
+- Print `name` at every turn of the first failing seed, 6, and match the order against the four-step story in Step 5. (c2, producer, c1, c2: c2 falls asleep, the producer adds 10 and wakes it, c1 takes the 10, and c2 finds nothing.)
+- Break it differently: in `wait`, put a `yield` between `m.owner = None` and `sleepers.append(me)`. That is the gap from Step 3. Now 914 of the 2,000 runs with `while` end with "stuck: everyone is asleep", because a notify arrived before the thread was listed as asleep.
 
 ### Take it further
 
-1. Use one condition for both "not empty" and "not full", with several producers and consumers. Find the schedule in which a notify wakes the wrong kind of thread and everyone ends up asleep. Then fix it with a `notify_all` that wakes every sleeper.
-2. Build a semaphore from the monitor: a counter, `acquire` that waits while it is zero, `release` that adds one and notifies.
-3. Build the bounded buffer a second time, from two of your semaphores, with no explicit condition variables.
-4. Write the same producer and consumers with real threads and `threading.Condition`, then throw that away and use `queue.Queue(maxsize=1)`. Read the source of `queue.Queue.get` in the standard library. You will recognise it.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **One condition for both.** Let producers and consumers sleep in the same list. One changed line in `Monitor` is enough. How often is everyone asleep at the end, and what changes when a notify wakes every sleeper? (330 of 2,000 runs, and 0)
+2. **A semaphore.** Build it from the monitor: a counter, a `take` that waits while the counter is zero, a `give` that adds one and notifies. Send five threads through a semaphore of 2. (All runs end, and there are never more than 2 threads inside)
+3. **A buffer from two semaphores.** Build the bounded buffer a second time, without any condition of your own. One semaphore counts the free slots, and the other counts the items. (With two producers, two consumers and two slots, all six items arrive in 2,000 of 2,000 runs)
+4. **Real threads.** Write the buffer with `threading.Lock` and `threading.Condition`, and send 1,000 items through it. Then throw your class away and use `queue.Queue(maxsize=1)`. Read the source of `queue.Queue.get` in the standard library afterwards. You will recognise it. (Every item arrives once)
+5. **Five at once, or five a second?** A supplier allows five calls a second, and a call takes 10 milliseconds. Guard the calls with `threading.Semaphore(5)` and count how many get through in a second. Then write a `RateLimit` that keeps the promise. (About 450, and 5)
+
+<details class="check" markdown="1">
+<summary>Solution 1: one condition for both</summary>
+
+```python
+# Goes below the program from "In code".
+class OneCondition(Monitor):
+    def __init__(self) -> None:
+        super().__init__()
+        self.not_full = self.not_empty  # producers and consumers sleep together
+
+
+def notify_all(sleepers: list[str]) -> None:
+    sleepers.clear()  # everyone wakes, and looks for themselves
+
+
+def count() -> dict[str, int]:
+    return dict(Counter(run(seed, recheck=True) for seed in range(2000)))
+
+
+if __name__ == "__main__":
+    Monitor = OneCondition  # run() now builds this one
+    print("notify:    ", count())
+    notify = notify_all
+    print("notify_all:", count())
+```
+
+```text
+notify:     {'ok': 1670, 'stuck: everyone is asleep': 330}
+notify_all: {'ok': 2000}
+```
+
+One schedule that goes wrong: c1 and c2 fall asleep. The producer adds 10 and wakes c1. It wants to add 20, finds the buffer full, and falls asleep in the same list, behind c2. Now c1 takes the 10 and wakes the first in the list. That is c2, which finds an empty buffer and goes back to sleep. The producer could go on, and nobody tells it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions 2 and 3: a semaphore, and a buffer made of two</summary>
+
+```python
+# Goes below the program from "In code".
+class Semaphore:
+    def __init__(self, permits: int) -> None:
+        self.permits = permits
+        self.m = Monitor()
+        self.waiting: list[str] = []  # threads asleep until there is a permit
+
+
+def take(s: Semaphore, me: str) -> Thread:
+    yield from acquire(s.m, me)
+    while s.permits == 0:
+        yield from wait(s.m, s.waiting, me)
+    s.permits -= 1
+    s.m.owner = None
+
+
+def give(s: Semaphore, me: str) -> Thread:
+    yield from acquire(s.m, me)
+    s.permits += 1
+    notify(s.waiting)
+    s.m.owner = None
+
+
+def visitor(s: Semaphore, me: str, inside: list, most: list) -> Thread:
+    yield from take(s, me)
+    inside.append(me)
+    most.append(len(inside))
+    yield
+    inside.remove(me)
+    yield from give(s, me)
+
+
+def put_all(free, items, buffer, todo: list, me: str, most: list) -> Thread:
+    for item in todo:
+        yield from take(free, me)  # wait for a free slot
+        buffer.append(item)
+        most.append(len(buffer))
+        yield from give(items, me)  # one more item to take
+
+
+def take_all(free, items, buffer: list, taken: list, me: str) -> Thread:
+    for _ in range(3):
+        yield from take(items, me)
+        taken.append(buffer.pop(0))
+        yield from give(free, me)
+
+
+def run_all(threads: list[Thread], rng: random.Random) -> bool:
+    for _ in range(5000):
+        if not threads:
+            return True
+        thread = rng.choice(threads)
+        if next(thread, "done") == "done":
+            threads.remove(thread)
+    return False
+
+
+if __name__ == "__main__":
+    most: list[int] = []
+    ended = 0
+    for seed in range(2000):
+        s, inside = Semaphore(2), []
+        five = [visitor(s, f"v{i}", inside, most) for i in range(5)]
+        ended += run_all(five, random.Random(seed))
+    print(f"semaphore of 2: {ended} runs ended, at most {max(most)} inside")
+    most, good = [], 0
+    for seed in range(2000):
+        free, items, buffer, taken = Semaphore(2), Semaphore(0), [], []
+        threads = [
+            put_all(free, items, buffer, [1, 2, 3], "p1", most),
+            put_all(free, items, buffer, [4, 5, 6], "p2", most),
+            take_all(free, items, buffer, taken, "c1"),
+            take_all(free, items, buffer, taken, "c2"),
+        ]
+        run_all(threads, random.Random(seed))
+        good += sorted(taken) == [1, 2, 3, 4, 5, 6]
+    print(f"buffer of 2: all items in {good} runs, at most {max(most)} inside")
+```
+
+```text
+semaphore of 2: 2000 runs ended, at most 2 inside
+buffer of 2: all items in 2000 runs, at most 2 inside
+```
+
+The one semaphore starts at the number of free slots, the other at 0. A producer turns a free slot into an item, and a consumer turns an item into a free slot.
+
+The buffer itself has no lock here. That works because `append` and `pop` are single steps in this scheduler. If changing the buffer took several steps, it would need a third semaphore, one that starts at 1.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: the same with threading.Condition</summary>
+
+```python
+import threading
+from collections import deque
+
+
+class Buffer:
+    def __init__(self, size: int) -> None:
+        self.size, self.items = size, deque()
+        self.lock = threading.Lock()
+        self.not_empty = threading.Condition(self.lock)  # both share one lock
+        self.not_full = threading.Condition(self.lock)
+
+    def put(self, item: int) -> None:
+        with self.lock:
+            while len(self.items) >= self.size:
+                self.not_full.wait()
+            self.items.append(item)
+            self.not_empty.notify()
+
+    def get(self) -> int:
+        with self.lock:
+            while not self.items:
+                self.not_empty.wait()
+            item = self.items.popleft()
+            self.not_full.notify()
+            return item
+
+
+if __name__ == "__main__":
+    buffer, taken = Buffer(1), []
+
+    def produce() -> None:
+        for item in range(1000):
+            buffer.put(item)
+
+    def consume() -> None:
+        for _ in range(500):
+            taken.append(buffer.get())
+
+    threads = [threading.Thread(target=f) for f in (produce, consume, consume)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    print("every item once:", sorted(taken) == list(range(1000)))
+```
+
+```text
+every item once: True
+```
+
+With `queue.Queue(maxsize=1)` the whole class goes away, and `put` and `get` stay. Its source is short, and it has the same lock, the same two conditions and the same two loops.
+
+If each condition gets a lock of its own, Python stops with "cannot notify on un-acquired lock". The two conditions guard one buffer, so they need one lock.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: five at once, or five a second</summary>
+
+```python
+import threading
+import time
+from collections import deque
+
+
+class RateLimit:
+    """At most `limit` starts within any one second."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit, self.starts = limit, deque()
+        self.lock = threading.Lock()  # guards self.starts
+
+    def __enter__(self) -> None:
+        while True:
+            with self.lock:
+                now = time.monotonic()
+                while self.starts and now - self.starts[0] >= 1:
+                    self.starts.popleft()  # more than a second ago
+                if len(self.starts) < self.limit:
+                    self.starts.append(now)
+                    return
+                pause = 1 - (now - self.starts[0])
+            time.sleep(pause)  # outside the lock
+
+    def __exit__(self, *_) -> None:
+        pass  # nothing to give back
+
+
+def calls_in_one_second(guard) -> int:
+    calls: list[float] = []
+    end = time.monotonic() + 0.95
+
+    def caller() -> None:
+        while time.monotonic() < end:
+            with guard:
+                calls.append(time.monotonic())
+                time.sleep(0.01)  # one call to the supplier
+
+    threads = [threading.Thread(target=caller) for _ in range(5)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return sum(moment < end for moment in calls)
+
+
+if __name__ == "__main__":
+    at_once = calls_in_one_second(threading.Semaphore(5))
+    print("semaphore of 5: more than 100 calls in a second:", at_once > 100)
+    limited = calls_in_one_second(RateLimit(5))
+    print("rate limit of 5:", limited, "calls in a second")
+```
+
+```text
+semaphore of 5: more than 100 calls in a second: True
+rate limit of 5: 5 calls in a second
+```
+
+A semaphore gives its permit back when the call ends. The rate limit gives it back when a second has passed. Both are needed in practice: the one protects you from a slow supplier, the other protects the supplier from you.
+
+</details>
 
 ## In code
 
@@ -359,20 +625,22 @@ def consumer(m: Monitor, buffer: list[int], me: str, taken: list[int], recheck: 
 def run(seed: int, recheck: bool) -> str:
     rng = random.Random(seed)
     m, buffer, taken = Monitor(), [], []
-    threads = [
-        producer(m, buffer, 1, [10, 20]),
-        consumer(m, buffer, "c1", taken, recheck),
-        consumer(m, buffer, "c2", taken, recheck),
-    ]
-    while threads:
-        thread = rng.choice(threads)  # the scheduler's decision
+    threads = {
+        "producer": producer(m, buffer, 1, [10, 20]),
+        "c1": consumer(m, buffer, "c1", taken, recheck),
+        "c2": consumer(m, buffer, "c2", taken, recheck),
+    }
+    for _ in range(500):  # far more turns than a good run needs
+        if not threads:
+            return "ok" if sorted(taken) == [10, 20] else "wrong items"
+        name = rng.choice(list(threads))  # the scheduler's decision
         try:
-            next(thread)
-        except StopIteration:
-            threads.remove(thread)
+            next(threads[name])
+        except StopIteration:  # this thread has reached its end
+            del threads[name]
         except IndexError:
             return "took from an empty buffer"
-    return "ok" if sorted(taken) == [10, 20] else "wrong items"
+    return "stuck: everyone is asleep"
 
 
 if __name__ == "__main__":
@@ -396,13 +664,82 @@ first failing seed with 'if': 6
 
 With `if`, about 7% of random schedules end with a consumer taking from an empty buffer. With `while`, none do. The failing seed can be replayed as often as needed, which a real threading bug never allows.
 
+## At work: a queue between two threads
+
+`queue.Queue` is a bounded buffer with its lock and both conditions inside. Here is the story from the top of the page with the real thing: one thread reads lines, two threads parse them.
+
+```python
+import queue
+import threading
+import time
+
+STOP = None  # a value that says: nothing more will come
+
+
+def read(lines: list[str], q: queue.Queue, workers: int) -> None:
+    for line in lines:
+        q.put(line)  # waits while the queue is full
+    for _ in range(workers):
+        q.put(STOP)  # one for each worker
+
+
+def parse(q: queue.Queue, results: list[int]) -> None:
+    while (line := q.get()) is not STOP:  # get() waits while the queue is empty
+        time.sleep(0.001)  # parsing takes longer than reading
+        results.append(len(line))
+
+
+if __name__ == "__main__":
+    lines = ["x" * n for n in range(100)]
+    q: queue.Queue = queue.Queue(maxsize=3)
+    results: list[int] = []
+    threads = [
+        threading.Thread(target=read, args=(lines, q, 2)),
+        threading.Thread(target=parse, args=(q, results)),
+        threading.Thread(target=parse, args=(q, results)),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    print(len(results), "lines parsed, and every thread has ended")
+
+    small: queue.Queue = queue.Queue(maxsize=1)
+    small.put("first job")
+    try:
+        small.put("second job", timeout=0.1)
+    except queue.Full:
+        print("full: ask the caller to come back later")
+```
+
+```text
+100 lines parsed, and every thread has ended
+full: ask the caller to come back later
+```
+
+No lock and no condition is in sight. What remains for you are two decisions, and most hanging programs got one of them wrong.
+
+**How do the workers learn that nothing more will come?** Without the `STOP` values, the two parsers wait in `get()` for ever after the last line, and the program never ends. Each worker takes one `STOP` and leaves, so there has to be one for each.
+
+**What happens when the queue is full?** You have three choices, and the right one depends on who is waiting:
+
+| Call | When the queue is full | Good for |
+| --- | --- | --- |
+| `put(x)` | waits, however long it takes | a program that reads a file: slowing down is all it has to do |
+| `put(x, timeout=0.1)` | waits a moment, then raises `queue.Full` | a short burst that will soon be over |
+| `put_nowait(x)` | raises `queue.Full` at once | a web request: a quick "try again later" is better than no answer |
+
+Two traps wait in the standard library. `queue.Queue()` without a `maxsize` has no bound at all. And a `ThreadPoolExecutor` puts your jobs into an inner queue that has no bound either, so `submit()` never waits and never refuses, however far behind the workers are.
+
+One more habit: put a `try` around the work inside the loop. A worker that dies of one bad line takes nothing more out of the queue. When all have died, the queue is full, the reader waits in `put()`, and the whole program stands still for a reason that nobody sees.
+
 ## Where it shows up
 
 - **Thread-safe queues** in every language are bounded buffers with this logic inside.
 - **Thread pools.** Idle workers wait on a condition for work to arrive.
-- **Connection pools and rate limits** are semaphores: a fixed number of permits, and callers wait for one.
-- **Go channels** are a bounded buffer offered as a language feature, which the [next page](/distributed-systems/concurrency/message-passing/) builds on.
-- **Backpressure in distributed systems.** TCP's flow control, bounded queues in front of services and Kafka consumers that fall behind are the same idea across machines. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
+- **Connection pools** are semaphores: a fixed number of permits, and callers wait for one.
+- **Go channels** are a bounded buffer offered as a language feature, which the page on [actors and channels](/distributed-systems/concurrency/message-passing/) builds on.
+- **Backpressure in distributed systems.** TCP's flow control and a bounded queue in front of a service are the same idea across machines. A [log such as Kafka](/distributed-systems/scale/the-log/) makes the opposite choice. It keeps everything on disk, never slows the producer down, and you have to watch how far behind the consumers are. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
 
 ## The papers
 

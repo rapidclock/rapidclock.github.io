@@ -265,6 +265,10 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
             i += 1
         return None
 
+    # What stands under "Take it further" does not belong to the program. The
+    # solutions there are programs of their own, or go below the page's program
+    # ("# Goes below the program from "In code"."), and check_examples.py runs both.
+    sec = re.split(r"^### Take it further\b", sec, maxsplit=1, flags=re.M)[0]
     for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
         if MAIN_GUARD in frag:
             if frag.startswith('"""'):

@@ -832,7 +832,7 @@ hoare-1978:
   year: 1978
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359576.359585"
-  why: "Communicating Sequential Processes. Proposes that programs be built from processes that share nothing and interact only by sending and receiving messages."
+  why: "Proposes that programs be built from processes that share nothing and interact only by sending and receiving messages."
   tier: landmark
   problem: |-
     Languages of the 1970s offered assignment, conditionals and loops, and treated concurrency and input and output as extras provided by libraries, each with its own conventions: semaphores, monitors, coroutines, procedure calls between tasks. Shared variables guarded by these mechanisms were hard to reason about. Hoare asked whether one simple primitive could take their place.

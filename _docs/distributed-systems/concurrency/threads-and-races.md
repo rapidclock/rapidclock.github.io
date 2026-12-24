@@ -3,7 +3,7 @@ title: Threads, Interleavings and Race Conditions
 description: Two threads, one counter and a lost update. What a thread is, why one line of code is several steps, how many ways two threads can interleave, and why this kind of bug survives testing.
 kind: concept
 level: Beginner
-time: 22 min
+time: 30 min
 as_of: 2026-12
 next:
   - /distributed-systems/concurrency/locks-and-deadlock/
@@ -60,7 +60,7 @@ Two threads of three steps each make six steps in total. An interleaving is a ch
 
 Only 2 of the 20 give the right answer: all of A then all of B, or all of B then all of A. In the other 18, the second thread reads before the first has written, and one update is lost.
 
-So the correct result is the rare case. It only looks like the common one because of the next step.
+So the correct result is the rare case. Step 5 explains why it looks like the common one.
 
 ### Step 5: Why it works on your machine
 
@@ -112,18 +112,28 @@ Take any one away and the race is gone. The rest of this stage is three ways of 
 
 {% include viz.html type="race" %}
 
-You are the scheduler. Step thread A and thread B yourself.
+You are the scheduler. Step thread A and thread B yourself. First set **Increments per thread** to 1, so that the visual matches the steps above.
 
-1. In **unsafe** mode, find an ordering that ends with `counter = 1`.
+1. With the program **counter += 1, no lock**, find an ordering that ends with a counter of 1.
 2. Find both orderings that give 2.
 3. Try to find an ordering that gives 0 or 3. Work out why none exists.
-4. Switch to **atomic** mode, where the increment is a single step, and try to break it.
+4. Switch the program to **Atomic increment**, where the increment is a single step, and try to break it.
+5. Go back to the first program and set **Increments per thread** to 2. What is the smallest value you can reach now?
 
 ## Build it by hand
 
 You will build a tiny scheduler that runs two "threads" one step at a time in any order you give it, and then use it to try every possible order. Real threads would show the same bug, but rarely and never the same way twice. A scheduler you control shows it on demand.
 
 ### Build 1: Shared state
+
+Begin the file with the imports. The later pieces need them.
+
+```python
+import random
+from collections import Counter
+from collections.abc import Iterator
+from itertools import combinations
+```
 
 Both threads need to touch the same thing. One object holding one number is enough.
 
@@ -186,8 +196,11 @@ print(f"{len(schedules)} schedules: {results[2]} end with 2, {results[1]} end wi
 for s in schedules:
     if run(s) == 2:
         print("  correct:", " ".join(s))
-print("  one that loses an update:", " ".join(next(s for s in schedules if run(s) == 1)))
+losing = [s for s in schedules if run(s) == 1]
+print("  one that loses an update:", " ".join(losing[0]) if losing else "none")
 ```
+
+`Counter` from the standard library counts how often each result came up. It has nothing to do with the counter that the threads share.
 
 Twenty schedules, two correct. The program prints both correct ones, and they are the two you would expect: one thread runs completely before the other starts.
 
@@ -204,14 +217,170 @@ print(f"1000 random schedules: wrong {sample[1]} times")
 ### Check it
 
 - 20 schedules, 2 ending with 2 and 18 ending with 1. No schedule ends with 0 or 3.
-- Break it on purpose, in the good direction: delete both `yield` lines. The thread can no longer be interrupted, each takes one turn to finish, and every schedule gives 2. Atomic means no gap, and one `yield` is a gap.
-- Add a third thread and extend `all_schedules`. Count the schedules, and find the smallest final counter that is possible.
+- Break it on purpose, in the good direction: delete both `yield` lines, and put a single `yield` after the write. A thread now reads, adds and writes in one turn, nobody can come in between, and the program prints `20 schedules: 20 end with 2, 0 end with 1`. Atomic means that there is no gap, and every `yield` between the read and the write is a gap. (Keep the one `yield`. A function without any is no longer a generator, and `next()` stops with a `TypeError`.)
 
 ### Take it further
 
-1. Write the check-then-act race: a `withdraw` generator that checks the balance, yields, and then subtracts. Find a schedule that leaves the balance negative.
-2. Rewrite `increment` with real `threading.Thread` objects and a loop of a million increments. Run it on the standard interpreter and, if you can install it, on the free-threaded build. Compare how often the bug shows with how reliably your scheduler found it.
-3. Make the scheduler realistic: switch threads only with a small probability at each `yield`. Measure how many runs it takes to see the first lost update, as that probability shrinks.
+Each exercise has its result in brackets, so that you can check your own program. The solutions are below.
+
+1. **Three threads.** Add a third thread, and run every schedule for three. How many are there, and how do they end? (1,680. 1,404 of them end with 1, 270 with 2, and 6 with 3)
+2. **Check, then act.** Write `withdraw` as a generator. It checks that the balance is at least 50, yields, and then subtracts 50. Run two of them against a balance of 50, in every possible order. (6 schedules. 4 end at -50, such as A B A B, and 2 at 0)
+3. **A realistic scheduler.** Let the scheduler stay with one thread, and switch only with a small probability `p` at each `yield`. How many runs does it take on average until the first update is lost? (About 5 for `p = 0.1`, 50 for 0.01, and 500 for 0.001, which is 1 / (2p))
+4. **Loaded five times.** Use real threads, as shown in [At work](#at-work-the-same-bug-with-real-threads). `get(key)` looks into a dictionary. If the key is missing, it calls `load(key)`, which takes 0.05 seconds, and stores the result. Five threads ask for the same key at once. How often does `load` run, and is that a bug? (5 times. The answers are right, and the work is done five times)
+
+<details class="check" markdown="1">
+<summary>Solution 1: three threads</summary>
+
+```python
+# Goes below the program from "In code".
+from itertools import permutations
+
+
+def run_three(schedule: tuple[str, ...]) -> int:
+    shared = Shared()
+    threads = {name: increment(shared) for name in "ABC"}
+    for name in schedule:
+        next(threads[name], None)
+    return shared.counter
+
+
+if __name__ == "__main__":
+    three = set(permutations("AAABBBCCC"))  # a set drops the repeats
+    print(len(three), "schedules:", sorted(Counter(map(run_three, three)).items()))
+```
+
+```text
+1680 schedules: [(1, 1404), (2, 270), (3, 6)]
+```
+
+Only 6 schedules in 1,680 are right, one for each order in which three threads can run whole.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: check, then act</summary>
+
+```python
+# Goes below the program from "In code".
+class Account:
+    def __init__(self) -> None:
+        self.balance = 50
+
+
+def withdraw(account: Account) -> Iterator[None]:
+    if account.balance >= 50:  # check
+        yield  # the gap
+        account.balance -= 50  # act
+
+
+def run_withdrawals(schedule: list[str]) -> int:
+    account = Account()
+    threads = {"A": withdraw(account), "B": withdraw(account)}
+    for name in schedule:
+        next(threads[name], None)
+    return account.balance
+
+
+if __name__ == "__main__":
+    for schedule in all_schedules(2):
+        print(" ".join(schedule), "->", run_withdrawals(schedule))
+```
+
+```text
+A A B B -> 0
+A B A B -> -50
+A B B A -> -50
+B A A B -> -50
+B A B A -> -50
+B B A A -> 0
+```
+
+Each of the two accesses is a single step here. The balance goes below zero anyway, because the decision and the act are two steps.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: a realistic scheduler</summary>
+
+```python
+# Goes below the program from "In code".
+def run_lazily(p: float, rng: random.Random) -> int:
+    """Stay with one thread, and switch only with probability p."""
+    shared = Shared()
+    threads = {"A": increment(shared), "B": increment(shared)}
+    now = rng.choice("AB")
+    while threads:
+        if next(threads[now], "done") == "done":
+            del threads[now]
+        if threads and (now not in threads or rng.random() < p):
+            now = next((t for t in threads if t != now), now)
+    return shared.counter
+
+
+def runs_until_a_loss(p: float, rng: random.Random) -> int:
+    runs = 1
+    while run_lazily(p, rng) == 2:
+        runs += 1
+    return runs
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    for p in (0.1, 0.01, 0.001):
+        tries = [runs_until_a_loss(p, rng) for _ in range(300)]
+        average = sum(tries) / len(tries)
+        print(f"p = {p}: {average:.0f} runs, 1 / (2p) = {1 / (2 * p):.0f}")
+```
+
+```text
+p = 0.1: 5 runs, 1 / (2p) = 5
+p = 0.01: 52 runs, 1 / (2p) = 50
+p = 0.001: 552 runs, 1 / (2p) = 500
+```
+
+There are two gaps in which a switch does harm, so a run loses an update with a probability of about 2p. A real switch lands in one given gap perhaps once in a hundred thousand times. That is the reason why ten thousand green test runs say so little.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: loaded five times</summary>
+
+```python
+import threading
+import time
+
+cache: dict[str, str] = {}
+loads: list[str] = []
+
+
+def load(key: str) -> str:
+    loads.append(key)
+    time.sleep(0.05)  # a slow database
+    return key.upper()
+
+
+def get(key: str) -> str:
+    if key not in cache:  # check
+        cache[key] = load(key)  # act
+    return cache[key]
+
+
+if __name__ == "__main__":
+    threads = [threading.Thread(target=get, args=("ann",)) for _ in range(5)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    print("cache:", cache, "loads:", len(loads))
+```
+
+```text
+cache: {'ann': 'ANN'} loads: 5
+```
+
+It is the check-then-act race again. Whether it does harm depends on `load`. Here it only wastes work. If `load` charged a card, there would be five charges. And when a thousand threads miss at the same moment, the database gets a thousand equal questions, which can bring it down.
+
+</details>
 
 ## In code
 
@@ -279,7 +448,8 @@ if __name__ == "__main__":
     for s in schedules:
         if run(s) == 2:
             print("  correct:", " ".join(s))
-    print("  one that loses an update:", " ".join(next(s for s in schedules if run(s) == 1)))
+    losing = [s for s in schedules if run(s) == 1]
+    print("  one that loses an update:", " ".join(losing[0]) if losing else "none")
 
     rng = random.Random(1)
     sample = Counter(run(rng.choice(schedules)) for _ in range(1000))
@@ -300,6 +470,77 @@ Output:
 ```
 
 Chosen evenly, 9 schedules in 10 are wrong. A real scheduler picks the two good ones nearly every time, which is what makes the bug so hard to catch.
+
+## At work: the same bug with real threads
+
+In a real program, the operating system is the scheduler. This is how a thread is started and awaited:
+
+```python
+import threading
+
+thread = threading.Thread(target=work, args=(1,))  # work is any function of yours
+thread.start()  # from here on, it runs beside the rest of the program
+thread.join()   # wait until it has finished
+```
+
+You will often not write these lines yourself. A web framework, a job runner or a `ThreadPoolExecutor` starts the threads, and your function runs in several of them at once without a word about it in your own code. So ask of every function that touches shared data: can this run twice at the same moment?
+
+The next program runs both races of this page with real threads.
+
+```python
+import threading
+import time
+
+counter = 0
+balance = 50
+
+
+def plus_one(n: int) -> int:
+    return n + 1
+
+
+def count_up() -> None:
+    global counter
+    for _ in range(1_000_000):
+        counter = plus_one(counter)  # a call between read and write
+
+
+def withdraw() -> None:
+    global balance
+    if balance >= 50:  # check
+        time.sleep(0.01)  # make the gap wide enough to hit
+        balance -= 50  # act
+
+
+def two_at_once(task) -> None:
+    threads = [threading.Thread(target=task) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+
+if __name__ == "__main__":
+    two_at_once(count_up)
+    print("2 x 1,000,000 increments, some of them lost:", counter < 2_000_000)
+    negative = 0
+    for _ in range(20):
+        balance = 50
+        two_at_once(withdraw)
+        negative += balance < 0
+    print(f"two withdrawals of 50 from 50: negative in {negative} of 20 runs")
+```
+
+```text
+2 x 1,000,000 increments, some of them lost: True
+two withdrawals of 50 from 50: negative in 20 of 20 runs
+```
+
+Both tricks in it are worth remembering.
+
+**The call between the read and the write.** Write `counter += 1` in the loop, and the standard Python counts to exactly 2,000,000 nearly every time. The bug is still there, and the box about the GIL above says why it stays hidden. Real code seldom reads and writes in one breath. It calls something in between, and then six runs of this loop ended between 1,320,843 and 1,712,126.
+
+**The sleep in the gap.** This is the quickest way to test a suspicion in code that you did not write. Find the line that decides and the line that acts on the decision. Put a short `time.sleep` between them, and start the function twice. If the result is wrong with the sleep, then it is wrong without it as well, only more rarely.
 
 ## Where it shows up
 
@@ -345,5 +586,5 @@ Most writing about concurrency bugs is theory. This paper is fieldwork.
 
 <details class="check">
 <summary>Three threads each run the three-step increment once. How many interleavings are there, and what is the smallest possible final value?</summary>
-<p>Nine steps, three per thread: 9! / (3! × 3! × 3!) = 1,680 interleavings. The smallest final value is 1: all three read 0 before any of them writes, and each then writes 1. From 20 orderings to 1,680 for one extra thread is why reasoning by listing cases stops working almost at once.</p>
+<p>Nine steps, three per thread, can be ordered in 1,680 ways. The program from the first exercise counts them. The smallest final value is 1: all three read 0 before any of them writes, and each then writes 1. From 20 orderings to 1,680 for one extra thread is why reasoning by listing cases stops working almost at once.</p>
 </details>

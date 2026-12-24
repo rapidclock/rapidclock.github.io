@@ -3,7 +3,7 @@ title: Locks, Critical Sections and Deadlock
 description: How a lock turns several steps into one, what it is built from, and the new bug it brings. Deadlock, its four conditions, lock ordering, and the cousins livelock and starvation.
 kind: concept
 level: Beginner
-time: 24 min
+time: 40 min
 prereqs:
   - /distributed-systems/concurrency/threads-and-races/
 next:
@@ -59,12 +59,38 @@ So a lock does not remove the need for an indivisible step. It takes the one tin
 
 - **A lock protects data, not code.** Decide which data each lock guards, and take that lock on every access to it, reads included. One unprotected access anywhere brings the race back.
 - **Hold it across the whole unit.** In check-then-act, the check and the act must sit inside one acquire and release. Locking each separately protects nothing.
-- **Hold it briefly.** Every other thread that needs the data is waiting. Do slow work, such as network calls, outside the lock.
+- **Hold it briefly.** Every other thread that needs the data is waiting. Do slow work, such as network calls, outside the lock. Step 5 shows what to do when the slow work stands between the check and the act.
 - **Always release.** If the code inside can fail, release in a `finally` block, or with Python's `with` statement, which releases for you however the block ends.
+- **A lock works inside one process.** It is an object in that process's memory. A web server that runs as four processes has four separate locks, and each of them keeps out only its own threads. In a test, two threads with one lock kept all of 4,000 additions to a file, and two processes running the same code kept about half. Data that several processes share needs a lock in a place that they all share, such as the [database](/distributed-systems/transactions/isolation/).
 
 How much one lock should guard is a real trade. One lock around everything, **coarse-grained** locking, is easy to get right and makes threads queue. Many small locks, **fine-grained** locking, let threads work side by side and lead to the next problem.
 
-### Step 5: Deadlock
+### Step 5: When the slow part is in the middle
+
+A shop has one hat left. To sell it, the program looks whether a hat is there, charges the customer's card, which takes a second, and takes the hat off the shelf. The check and the act belong inside one lock, says the second rule. The slow call belongs outside, says the third. Here the slow call stands between the two.
+
+Look at what each rule alone does:
+
+- One lock around all three steps is correct. While one customer's card is being charged, every other customer waits, even those who want something else.
+- A lock around the check and another around the act is fast. Two customers pass the check, both are charged, and there is one hat.
+
+The way out is to change the order. **Reserve** first, do the slow work, and undo the reservation if the work fails:
+
+```text
+acquire(m)
+if no hat is left: release(m), and say "sold out"
+take one hat off the shelf        # reserved for this customer
+release(m)
+
+charge the card                   # slow, and nobody waits
+
+if the charge failed:
+    acquire(m); put the hat back; release(m)
+```
+
+The check and the act stand side by side again, and the lock is held for a moment. You will meet the same three moves later in this track with whole services in place of threads. There they are called a [saga](/distributed-systems/transactions/sagas/).
+
+### Step 6: Deadlock
 
 With two locks, a thread can hold one while waiting for the other.
 
@@ -77,6 +103,8 @@ acquire(account 2)  ...  acquire(account 1)  ...
 
 This is **deadlock**: a set of threads, each waiting for something that another thread in the set holds. Nothing in the set can ever proceed.
 
+The set can even be a single thread. A transfer from account 3 to account 3 takes the lock of account 3 and then waits for the lock of account 3, which it holds itself.
+
 Deadlock needs four things to be true at once:
 
 1. **Mutual exclusion.** The resource can be held by one thread only.
@@ -86,15 +114,15 @@ Deadlock needs four things to be true at once:
 
 Break any one and deadlock cannot happen. That gives a menu of fixes.
 
-### Step 6: The usual fix is an order
+### Step 7: The usual fix is an order
 
 The fourth condition is the easiest to break. Give every lock a position in one global order, and make every thread acquire locks only in that order.
 
-For the transfer: always lock the account with the smaller number first. Thread B now also starts with account 1, finds it held and waits there, holding nothing. No cycle can form, because a cycle would need some thread to be holding a later lock while waiting for an earlier one.
+For the transfer: always lock the account with the smaller number first (and refuse a transfer from an account to itself). Thread B now also starts with account 1, finds it held and waits there, holding nothing. No cycle can form, because a cycle would need some thread to be holding a later lock while waiting for an earlier one.
 
 Other fixes attack other conditions. Acquire all the locks you need in one step, or none (no hold and wait). Use a **try-lock** with a timeout, and on failure release everything and start again (a form of preemption). Or use a single lock for both accounts (nothing to wait for while holding).
 
-### Step 7: Two cousins of deadlock
+### Step 8: Two cousins of deadlock
 
 **Livelock.** Two threads each notice the conflict, politely back off, and try again at the same moment, for ever. Think of two people stepping aside in a corridor, both to the same side, repeatedly. Everyone is busy and nothing gets done. Adding a random delay before the retry breaks the symmetry. The same trick, random timeouts, is how [Raft](/distributed-systems/consensus/raft-leader-election/), a protocol later in this track, avoids endless tied elections.
 
@@ -106,7 +134,7 @@ Dijkstra's first paper on this already separated the two demands a solution must
 
 - **"A lock protects this code."** It protects *data*, and only if every access to that data, reads included, takes the same lock. One method that skips it "because it only reads" reopens the race.
 - **"Add more locks to be safer."** Each lock added is another one that can be taken in the wrong order. Safety comes from a rule about which lock guards what and in which order locks are taken, and fewer locks make that rule easier to keep.
-- **"Deadlock means the program crashed."** A deadlocked program is alive, uses no processor time and reports no error. From outside it looks idle, which is why it is usually found by a user and not by a monitor.
+- **"Deadlock means the program crashed."** A deadlocked program is alive, uses no processor time and reports no error. From outside it looks idle, which is why it is usually found by a user and not by a monitor. [At work](#at-work-locks-in-python) shows how to look inside.
 - **"Deadlock is bad luck with timing."** It needs four specific conditions at once. Remove any one by design, usually with a global lock order, and no timing can produce it.
 - **"A timeout on the lock fixes deadlock."** It converts deadlock into a retry. If both threads time out and retry in step, they collide again for ever: livelock. The retry needs a random delay.
 - **"Locks only matter for writes to memory."** Holding a lock while calling the network or the disk makes every other thread wait on that device too. The longest thing done under a lock sets the speed of everything that needs it.
@@ -115,13 +143,13 @@ Dijkstra's first paper on this already separated the two demands a solution must
 
 {% include viz.html type="race" mode="mutex" %}
 
-You are the scheduler again.
+You are the scheduler again. Set **Increments per thread** to 1.
 
-1. In **mutex** mode, step thread A into the critical section, then try to step thread B. Watch it wait.
+1. With the program **counter += 1, with a mutex**, step thread A into the critical section, then try to step thread B. Watch it wait.
 2. Try to make the counter end at anything other than 2.
-3. Switch to the **deadlock** scenario, two threads taking two locks in opposite orders. Produce a deadlock. It takes two steps.
-4. Find a schedule in the same scenario that does *not* deadlock. The bug is there on every run, and shows only on some.
-5. Switch to **ordered**. Try to deadlock it.
+3. Switch the program to **Two locks, opposite order**. Produce a deadlock. It takes two steps.
+4. Find a schedule for the same program that does *not* deadlock. The bug is there on every run, and shows only on some.
+5. Switch to **Two locks, same order**. Try to deadlock it.
 
 ## Build it by hand
 
@@ -132,10 +160,13 @@ You will build a scheduler that understands locks, and a search that tries every
 On the last page a thread simply yielded between steps. Now the scheduler needs to know *what* a thread is about to do, because a thread asking for a held lock must not be run. So each `yield` hands the scheduler a request.
 
 ```python
-Request = tuple[str, str] | None  # ("lock", name), ("unlock", name), or None for a plain step
-Thread = Iterator[Request]
+from collections import Counter
+from collections.abc import Callable, Iterator
 
-def transfer(first: str, second: str) -> Thread:
+Request = tuple[str, str] | None  # ("lock", name), ("unlock", name), or None for a plain step
+Steps = Iterator[Request]
+
+def transfer(first: str, second: str) -> Steps:
     yield ("lock", first)
     yield ("lock", second)
     yield None  # move the money while holding both locks
@@ -150,16 +181,11 @@ A transfer takes two locks, does its work, and releases them in reverse. The two
 The scheduler's state is small: what each thread is asking to do next, and who holds each lock.
 
 ```python
-def replay(make: Callable[[], list[Thread]], schedule: tuple[int, ...]) -> tuple[list[int], bool]:
-    """Run the threads in the given order. Returns (who can run next, has everyone finished)."""
+def replay(make: Callable[[], list[Steps]], schedule: tuple[int, ...]) -> tuple[list, dict]:
+    """Run the threads in this order. Returns what each asks for next, and who holds each lock."""
     threads = make()
-    asking: list[Request | str] = [next(t) for t in threads]  # what each thread wants to do next
-    held: dict[str, int] = {}  # lock name -> index of the thread holding it
-```
-
-`make()` builds a fresh set of threads, so every replay starts from the same beginning. `next(t)` runs each thread to its first `yield`, which collects its first request without performing it.
-
-```python
+    asking = [next(t) for t in threads]
+    held: dict[str, int] = {}  # lock name -> index of the thread that holds it
     for i in schedule:
         request = asking[i]
         if isinstance(request, tuple):
@@ -169,33 +195,33 @@ def replay(make: Callable[[], list[Thread]], schedule: tuple[int, ...]) -> tuple
             else:
                 del held[name]
         asking[i] = next(threads[i], "finished")
+    return asking, held
 ```
 
-To give thread `i` a turn: carry out the request it was waiting on, then advance it to find out what it wants next. A thread that has run off the end reports "finished".
+`make` is a function that builds a fresh set of threads, so every replay starts from the same beginning. `next(t)` runs each thread to its first `yield`, which collects its first request without performing it.
 
-Notice that a lock request is simply granted here. The caller must only ever schedule threads that are able to run, and the next lines work out which those are.
+A schedule is a list of thread numbers. To give thread `i` a turn, the loop carries out the request that the thread was waiting on, and then advances the thread to find out what it wants next. A thread that has run off the end reports "finished".
 
-### Build 3: Who can run?
+Notice that a lock request is simply granted here. The caller must only ever schedule threads that are able to run, and the next piece works out which those are.
+
+### Build 3: Who has to wait?
 
 ```python
-    runnable = []
-    for i, request in enumerate(asking):
-        blocked = isinstance(request, tuple) and request[0] == "lock" and request[1] in held
-        if request != "finished" and not blocked:
-            runnable.append(i)
-    return runnable, all(request == "finished" for request in asking)
+def blocked(request, held: dict[str, int]) -> bool:
+    return isinstance(request, tuple) and request[0] == "lock" and request[1] in held
 ```
 
-A thread is blocked if its next request is for a lock that somebody holds. Everything else that has not finished is runnable.
+A thread is blocked if its next request is for a lock that somebody holds. Every other thread that has not finished can run.
 
 ### Build 4: Try everything
 
 ```python
-def explore(make: Callable[[], list[Thread]], schedule: tuple[int, ...] = ()) -> Counter[str]:
+def explore(make: Callable[[], list[Steps]], schedule: tuple[int, ...] = ()) -> Counter[str]:
     """Try every schedule. Count how many finish and how many deadlock."""
-    runnable, finished = replay(make, schedule)
-    if finished:
+    asking, held = replay(make, schedule)
+    if all(request == "finished" for request in asking):
         return Counter(finished=1)
+    runnable = [i for i, r in enumerate(asking) if r != "finished" and not blocked(r, held)]
     if not runnable:
         return Counter(deadlock=1)  # threads remain, and every one is waiting for a lock
     outcomes: Counter[str] = Counter()
@@ -204,9 +230,21 @@ def explore(make: Callable[[], list[Thread]], schedule: tuple[int, ...] = ()) ->
     return outcomes
 ```
 
-This is a depth-first search over schedules. From any point there are three cases. Everyone has finished: count one good outcome. Threads remain and none can run: that is a deadlock, by definition. Otherwise, try each runnable thread in turn as the next to go, and explore onwards from there.
+From any point there are three cases. Everyone has finished: count one good outcome. Threads remain and none can run: that is a deadlock, by definition. Otherwise, try each runnable thread in turn as the next to go, and explore onwards from there.
 
-Replaying from the start at every step is wasteful and keeps the code simple. For threads this small it takes no noticeable time.
+The function calls itself, each time with a schedule that is one turn longer. Follow it for two threads that take the locks in opposite orders:
+
+```text
+()            both can run. Try thread 0 first.
+(0,)          thread 0 holds a. Both can run. Try 0 first.
+(0, 0)        thread 0 holds a and b. Thread 1 has to wait.
+  ...         0 runs to its end, then 1.              finished
+(0, 1)        back one step, the other choice: 0 holds a,
+              1 holds b, each wants the other lock.   deadlock
+(1,)          back at the start, the other choice, and so on
+```
+
+Going as deep as possible, then one step back to the last open choice, is called a depth-first search. Replaying from the start at every step is wasteful and keeps the code simple. For threads this small it takes no noticeable time.
 
 ### Build 5: Three experiments
 
@@ -219,7 +257,9 @@ three = explore(lambda: [transfer("a", "b"), transfer("b", "c"), transfer("c", "
 print("three threads in a cycle:      ", dict(three))
 ```
 
-Opposite orders deadlock in 2 of 6 schedules. The same order never does. Three threads, each wanting its own lock and its neighbour's, deadlock in 6 of 234.
+(`lambda: [...]` is a function without a name. It is what `make` stands for: called again and again, it builds new threads each time.)
+
+Opposite orders deadlock in 2 of 6 schedules. The same order never does, and it has only 2 schedules, because whoever gets `a` first keeps the other thread waiting until both locks are free again. Three threads, each wanting its own lock and its neighbour's, deadlock in 6 of 234 schedules.
 
 ### Check it
 
@@ -229,10 +269,328 @@ Opposite orders deadlock in 2 of 6 schedules. The same order never does. Three t
 
 ### Take it further
 
-1. Add shared data and prove mutual exclusion. Write `locked_increment`, which yields a lock request, does the three steps of an increment with a yield between each, and unlocks. Have `explore` report the final counter at every finished leaf, and check that it is always 2.
-2. Remove the lock from one of the two threads in that experiment and let the search find the lost update for you.
-3. Add a try-lock request that fails immediately when the lock is held, and write a transfer that releases everything and starts over on failure. The deadlock disappears. Then find the schedule that loops for ever, which is livelock, and add a limit on schedule length so that the search ends.
-4. Build deadlock detection the way databases do it: keep a "waits for" graph of which thread waits for which holder, and look for a cycle in it.
+Each exercise has its result in brackets. Hints for the harder ones and all the solutions are below.
+
+1. **Prove mutual exclusion.** Write `locked_increment`: lock, the three steps of an increment with a `yield` between them, unlock. Let the search count the final counters. (2 schedules, and both end with 2)
+2. **One thread forgets the lock.** Take the lock out of one of the two threads and search again. (35 schedules: 30 end with 1, and 5 with 2)
+3. **How likely is it?** Do not try every schedule. Run 5,000 schedules in which each turn goes to a random thread among those that can run. What share ends in a deadlock, for two threads and for the ring of three? (About half, and about a third)
+4. **Let go and try again.** Add a request "try", which fails at once if the lock is held. Write a transfer that lets go of everything when that happens, and starts over. The search now needs a limit on the length of a schedule. (With a limit of 14 turns: 18 finished, 3,332 gave up, no deadlock. Then find the schedule that goes on for ever)
+5. **Who waits for whom?** Build the picture that databases use: a dictionary from each waiting thread to the thread that holds the lock it wants. A deadlock is a cycle in it. Compare your answer with the search at every end of the ring. (They agree at 234 of 234)
+6. **The last hat.** Use real threads. Five customers want one hat, and charging a card takes 0.05 seconds. Write the sale in the three ways of Step 5, and let a visitor who only wants to see the stock come in the middle. (One lock: 1 charged, and the visitor waits. Two locks: 5 charged, and the stock is -4. Reserving: 1 charged, and nobody waits)
+
+<details class="check" markdown="1">
+<summary>Hints for 1, 2, 4 and 5</summary>
+
+- **1:** `explore` cannot see the counter, because `make()` returns only threads. Let the search create the shared object and hand it over: `replay(lambda: make(shared), schedule)`.
+- **2:** Begin the thread without the lock with a plain `yield None`. Without it, the thread reads the counter already in the line `asking = [next(t) for t in threads]`, before anybody has had a turn. You then get 14 and 1 in place of 30 and 5.
+- **4:** The thread has to learn whether the try worked. Put an empty list into the request, `yield ("try", second, answer)`, and let the scheduler append `True` or `False` to it. Write the limit first. Without it the search never comes back.
+- **5:** Here every thread waits for at most one lock. So follow the arrows from one thread to the next, and stop when you meet one you have seen.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solutions 1 and 2: with the lock, and without it in one thread</summary>
+
+```python
+# Goes below the program from "In code".
+class Shared:
+    def __init__(self) -> None:
+        self.counter = 0
+
+
+def locked_increment(s: Shared) -> Steps:
+    yield ("lock", "m")
+    tmp = s.counter
+    yield None
+    tmp += 1
+    yield None
+    s.counter = tmp
+    yield ("unlock", "m")
+
+
+def bare_increment(s: Shared) -> Steps:
+    yield None  # so that nothing is read before the first turn
+    tmp = s.counter
+    yield None
+    tmp += 1
+    yield None
+    s.counter = tmp
+
+
+def final_values(make, schedule: tuple[int, ...] = ()) -> Counter[int]:
+    """Like explore, but it counts the final counters."""
+    shared = Shared()
+    asking, held = replay(lambda: make(shared), schedule)
+    if all(request == "finished" for request in asking):
+        return Counter({shared.counter: 1})
+    results: Counter[int] = Counter()
+    for i, r in enumerate(asking):
+        if r != "finished" and not blocked(r, held):
+            results += final_values(make, schedule + (i,))
+    return results
+
+
+if __name__ == "__main__":
+    both = final_values(lambda s: [locked_increment(s), locked_increment(s)])
+    print("both with the lock:", dict(both))
+    one = final_values(lambda s: [locked_increment(s), bare_increment(s)])
+    print("one without it:    ", dict(one))
+```
+
+```text
+both with the lock: {2: 2}
+one without it:     {2: 5, 1: 30}
+```
+
+With the lock in both threads there are only 2 schedules left, "0 before 1" and "1 before 0". That is what mutual exclusion means. One thread without the lock is enough to lose updates in 30 of 35 schedules, although the other one behaves.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: how likely is it?</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+def random_run(make, rng: random.Random) -> str:
+    schedule: tuple[int, ...] = ()
+    while True:
+        asking, held = replay(make, schedule)
+        if all(request == "finished" for request in asking):
+            return "finished"
+        runnable = [
+            i for i, r in enumerate(asking)
+            if r != "finished" and not blocked(r, held)
+        ]
+        if not runnable:
+            return "deadlock"
+        schedule += (rng.choice(runnable),)
+
+
+def two() -> list[Steps]:
+    return [transfer("a", "b"), transfer("b", "a")]
+
+
+def ring() -> list[Steps]:
+    return [transfer("a", "b"), transfer("b", "c"), transfer("c", "a")]
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    for name, make in (("two threads", two), ("a ring of three", ring)):
+        stuck = sum(random_run(make, rng) == "deadlock" for _ in range(5_000))
+        print(f"{name}: {stuck / 5_000:.0%} of the runs deadlock")
+```
+
+```text
+two threads: 50% of the runs deadlock
+a ring of three: 34% of the runs deadlock
+```
+
+For two threads you can work it out. Whoever goes first takes its lock. Then a coin decides: the same thread again, and it has both locks, or the other one, and both are stuck.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: let go and try again</summary>
+
+```python
+# Goes below the program from "In code".
+def polite(first: str, second: str):
+    while True:
+        yield ("lock", first)
+        answer: list[bool] = []
+        yield ("try", second, answer)  # the scheduler puts the answer in here
+        if answer[0]:
+            break
+        yield ("unlock", first)  # let go of everything and start over
+    yield None
+    yield ("unlock", second)
+    yield ("unlock", first)
+
+
+def replay_try(make, schedule: tuple[int, ...]) -> tuple[list, dict[str, int]]:
+    threads = make()
+    asking = [next(t) for t in threads]
+    held: dict[str, int] = {}
+    for i in schedule:
+        match asking[i]:
+            case ("lock", name):
+                held[name] = i
+            case ("unlock", name):
+                del held[name]
+            case ("try", name, answer):
+                answer.append(name not in held)
+                held.setdefault(name, i)
+        asking[i] = next(threads[i], "finished")
+    return asking, held
+
+
+def explore_try(make, limit: int, schedule: tuple = ()) -> Counter[str]:
+    asking, held = replay_try(make, schedule)
+    if all(request == "finished" for request in asking):
+        return Counter(finished=1)
+    if len(schedule) == limit:
+        return Counter(gave_up=1)
+    outcomes: Counter[str] = Counter()
+    for i, r in enumerate(asking):
+        if r != "finished" and not blocked(r, held):
+            outcomes += explore_try(make, limit, schedule + (i,))
+    return outcomes or Counter(deadlock=1)
+
+
+def pair() -> list:
+    return [polite("a", "b"), polite("b", "a")]
+
+
+if __name__ == "__main__":
+    print("within 14 turns:", dict(explore_try(pair, limit=14)))
+    asking, held = replay_try(pair, (0, 1) * 300)
+    print("after 0, 1, 0, 1 ... 600 turns:", asking, held)
+```
+
+```text
+within 14 turns: {'finished': 18, 'gave_up': 3332}
+after 0, 1, 0, 1 ... 600 turns: [('lock', 'a'), ('lock', 'b')] {}
+```
+
+No deadlock any more. But when both threads move in step, each takes its first lock, fails to get the second, and lets go, for ever. After 600 turns they stand where they stood at the start. This is a livelock, and it is the reason why a retry needs a random delay.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: who waits for whom</summary>
+
+```python
+# Goes below the program from "In code".
+def waits_for(asking: list, held: dict[str, int]) -> dict[int, int]:
+    """thread -> the thread that holds the lock it wants"""
+    return {i: held[r[1]] for i, r in enumerate(asking) if blocked(r, held)}
+
+
+def has_cycle(graph: dict[int, int]) -> bool:
+    for start in graph:
+        seen, now = {start}, graph[start]
+        while now in graph and now not in seen:
+            seen.add(now)
+            now = graph[now]
+        if now in seen:
+            return True
+    return False
+
+
+def compare(make, schedule: tuple[int, ...] = ()) -> Counter[str]:
+    """At every end: do the graph and the search say the same?"""
+    asking, held = replay(make, schedule)
+    runnable = [
+        i for i, r in enumerate(asking)
+        if r != "finished" and not blocked(r, held)
+    ]
+    if not runnable:
+        stuck = any(r != "finished" for r in asking)
+        same = stuck == has_cycle(waits_for(asking, held))
+        return Counter({"agree" if same else "differ": 1})
+    total: Counter[str] = Counter()
+    for i in runnable:
+        total += compare(make, schedule + (i,))
+    return total
+
+
+def ring() -> list[Steps]:
+    return [transfer("a", "b"), transfer("b", "c"), transfer("c", "a")]
+
+
+def two_and_one() -> list[Steps]:
+    return [transfer("a", "b"), transfer("b", "a"), transfer("x", "y")]
+
+
+if __name__ == "__main__":
+    print("ring:", dict(compare(ring)))
+    graph = waits_for(*replay(two_and_one, (0, 1)))
+    print("threads 0 and 1 stuck, 2 still runs:", graph, has_cycle(graph))
+```
+
+```text
+ring: {'agree': 234}
+threads 0 and 1 stuck, 2 still runs: {0: 1, 1: 0} True
+```
+
+The last line shows why databases use a graph. The search in the lesson calls it a deadlock only when *nobody* can run. In a real system somebody can always run, and two of a thousand transactions are stuck. The graph finds them. The database then aborts one of the two, and the other goes on.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 6: the last hat</summary>
+
+```python
+import threading
+import time
+
+
+def charge_card(charged: list[int], customer: int) -> None:
+    time.sleep(0.05)
+    charged.append(customer)
+
+
+class Shop:
+    def __init__(self) -> None:
+        self.stock = 1
+        self.lock = threading.Lock()
+        self.charged: list[int] = []
+
+    def one_lock(self, customer: int) -> None:
+        with self.lock:
+            if self.stock > 0:
+                charge_card(self.charged, customer)
+                self.stock -= 1
+
+    def two_locks(self, customer: int) -> None:
+        with self.lock:
+            available = self.stock > 0
+        if available:
+            charge_card(self.charged, customer)
+            with self.lock:
+                self.stock -= 1
+
+    def reserve(self, customer: int) -> None:
+        with self.lock:
+            if self.stock == 0:
+                return
+            self.stock -= 1
+        charge_card(self.charged, customer)
+
+    def look(self) -> float:
+        """Somebody only wants to see the stock. How long does it take?"""
+        start = time.monotonic()
+        with self.lock:
+            _ = self.stock
+        return time.monotonic() - start
+
+
+if __name__ == "__main__":
+    for way in ("one_lock", "two_locks", "reserve"):
+        shop = Shop()
+        sell = getattr(shop, way)  # shop.one_lock, and so on
+        buyers = [threading.Thread(target=sell, args=(n,)) for n in range(5)]
+        for thread in buyers:
+            thread.start()
+        time.sleep(0.01)  # now a visitor comes
+        waited = shop.look() > 0.02
+        for thread in buyers:
+            thread.join()
+        print(f"{way:9}  charged {len(shop.charged)}, stock {shop.stock}, "
+              f"visitor had to wait: {waited}")
+```
+
+```text
+one_lock   charged 1, stock 0, visitor had to wait: True
+two_locks  charged 5, stock -4, visitor had to wait: False
+reserve    charged 1, stock 0, visitor had to wait: False
+```
+
+</details>
 
 ## In code
 
@@ -260,10 +618,10 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 
 Request = tuple[str, str] | None  # ("lock", name), ("unlock", name), or None for a plain step
-Thread = Iterator[Request]
+Steps = Iterator[Request]
 
 
-def transfer(first: str, second: str) -> Thread:
+def transfer(first: str, second: str) -> Steps:
     yield ("lock", first)
     yield ("lock", second)
     yield None  # move the money while holding both locks
@@ -271,11 +629,11 @@ def transfer(first: str, second: str) -> Thread:
     yield ("unlock", first)
 
 
-def replay(make: Callable[[], list[Thread]], schedule: tuple[int, ...]) -> tuple[list[int], bool]:
-    """Run the threads in the given order. Returns (who can run next, has everyone finished)."""
+def replay(make: Callable[[], list[Steps]], schedule: tuple[int, ...]) -> tuple[list, dict]:
+    """Run the threads in this order. Returns what each asks for next, and who holds each lock."""
     threads = make()
-    asking: list[Request | str] = [next(t) for t in threads]  # what each thread wants to do next
-    held: dict[str, int] = {}  # lock name -> index of the thread holding it
+    asking = [next(t) for t in threads]
+    held: dict[str, int] = {}  # lock name -> index of the thread that holds it
     for i in schedule:
         request = asking[i]
         if isinstance(request, tuple):
@@ -285,19 +643,19 @@ def replay(make: Callable[[], list[Thread]], schedule: tuple[int, ...]) -> tuple
             else:
                 del held[name]
         asking[i] = next(threads[i], "finished")
-    runnable = []
-    for i, request in enumerate(asking):
-        blocked = isinstance(request, tuple) and request[0] == "lock" and request[1] in held
-        if request != "finished" and not blocked:
-            runnable.append(i)
-    return runnable, all(request == "finished" for request in asking)
+    return asking, held
 
 
-def explore(make: Callable[[], list[Thread]], schedule: tuple[int, ...] = ()) -> Counter[str]:
+def blocked(request, held: dict[str, int]) -> bool:
+    return isinstance(request, tuple) and request[0] == "lock" and request[1] in held
+
+
+def explore(make: Callable[[], list[Steps]], schedule: tuple[int, ...] = ()) -> Counter[str]:
     """Try every schedule. Count how many finish and how many deadlock."""
-    runnable, finished = replay(make, schedule)
-    if finished:
+    asking, held = replay(make, schedule)
+    if all(request == "finished" for request in asking):
         return Counter(finished=1)
+    runnable = [i for i, r in enumerate(asking) if r != "finished" and not blocked(r, held)]
     if not runnable:
         return Counter(deadlock=1)  # threads remain, and every one is waiting for a lock
     outcomes: Counter[str] = Counter()
@@ -326,7 +684,76 @@ locks taken in the same order:  {'finished': 2}
 three threads in a cycle:       {'finished': 228, 'deadlock': 6}
 ```
 
-With opposite orders, 2 of the 6 possible schedules deadlock. With one order, none can. Three threads waiting in a ring deadlock in only 6 schedules out of 234, about one run in forty, which is the kind of bug that passes every test and then stops a production system.
+With opposite orders, 2 of the 6 possible schedules deadlock. With one order, none can.
+
+Do not read "6 of 234" as "one run in forty". These numbers count orders, and the orders are not equally likely. A schedule that ends in a deadlock is over after 3 turns, the others take 15, and a short one is hit far more often. If somebody picks at random among the threads that can run, a third of all runs end in a deadlock (exercise 3). A real scheduler does not pick at random either. It leaves a thread alone for thousands of steps, so it seldom stops one in the short gap between two locks. Such a bug can pass every test, and then stop a production system on the first busy day.
+
+## At work: locks in Python
+
+A lock is `threading.Lock()`. You take and release it with `with`, and you keep it next to the data that it guards:
+
+```python
+import threading
+import time
+
+
+def charge_card(customer: int) -> bool:
+    time.sleep(0.05)  # a slow call to the bank
+    return customer % 4 != 0  # every fourth card is refused
+
+
+class Shop:
+    def __init__(self, stock: int) -> None:
+        self.stock = stock
+        self.lock = threading.Lock()  # guards self.stock, and nothing else
+
+    def buy(self, customer: int, sold: list[int]) -> None:
+        with self.lock:  # reserve: the check and the act together
+            if self.stock == 0:
+                return
+            self.stock -= 1
+        if charge_card(customer):  # slow, so no lock is held here
+            sold.append(customer)  # list.append is a single step in Python
+            return
+        with self.lock:  # the charge failed: give it back
+            self.stock += 1
+
+
+if __name__ == "__main__":
+    shop, sold = Shop(stock=100), []
+    threads = [threading.Thread(target=shop.buy, args=(c, sold)) for c in range(60)]
+    start = time.monotonic()
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    seconds = time.monotonic() - start
+    print(f"sold {len(sold)}, left {shop.stock}")
+    print("60 customers took less time than 60 charges:", seconds < 60 * 0.05)
+```
+
+```text
+sold 45, left 55
+60 customers took less time than 60 charges: True
+```
+
+Five habits cover most of what you need:
+
+- **Write next to the lock what it guards**, as in the comment above. A lock whose data nobody can name is a lock that somebody will forget.
+- **Always use `with`.** A thread that fails between `acquire()` and `release()` dies alone. The lock stays taken, and every other thread waits for ever.
+- **Look at every slow call under a lock.** Network, disk, `sleep`, and a call into code that you do not know, because it may take a lock of its own.
+- **Two locks need an order.** Sort them before you take them: `first, second = sorted((a, b), key=lambda account: account.number)`.
+- **Ask how many processes run the code.** If it is more than one, this lock is not enough.
+
+When a program hangs, ask it where its threads stand. Put these two lines at the start:
+
+```python
+import faulthandler
+
+faulthandler.dump_traceback_later(10)  # still running after 10 seconds? Print every thread's position
+```
+
+For a deadlock, two threads will each point at a line that takes a lock. The two lines tell you which order is broken. For a program that already runs, the tool py-spy does the same from outside: `py-spy dump --pid 1234`.
 
 ## Where it shows up
 
@@ -346,7 +773,7 @@ With opposite orders, 2 of the 6 possible schedules deadlock. With one order, no
 - **Locks do not compose.** Two correct, locked pieces of code can deadlock when combined, because each takes its own lock and then calls the other. You cannot check for deadlock one module at a time.
 - **A lock is only a convention.** Nothing stops code from touching the data without taking the lock. Rust is unusual in making the compiler enforce it.
 - **Contention.** When many threads want the same lock, they queue, and adding processor cores stops helping.
-- **A crashed holder.** On one machine a crash takes every thread down together, so nobody is left waiting. Across machines the holder can die alone, and the others wait for a release that will never come.
+- **A holder that dies.** When a whole process crashes, all its threads go with it, and nobody is left waiting. A single Python thread that fails with an error dies alone, and a lock that it took without `with` stays taken. Across machines the holder can always die alone, and the others wait for a release that will never come.
 - **Priority inversion.** A low-priority thread holding a lock can block a high-priority one, while medium-priority work runs freely. This stalled NASA's Mars Pathfinder lander in 1997 until engineers changed a lock setting from Earth.
 
 ## Check yourself

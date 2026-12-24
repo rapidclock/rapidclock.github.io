@@ -3,7 +3,7 @@ title: "Message Passing: Actors and Channels"
 description: Stop sharing the data and send messages to its one owner instead. Mailboxes, actors, channels, what this removes, what it leaves behind, and why it is the last stop before a distributed system.
 kind: concept
 level: Intermediate
-time: 27 min
+time: 48 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/concurrency/waiting-and-signalling/
@@ -40,7 +40,7 @@ loop:
     handle(message)                 runs start to finish before the next one
 ```
 
-The mailbox is the [bounded buffer](/distributed-systems/concurrency/waiting-and-signalling/) from the previous page, so it is the one place where a lock still exists, hidden inside a library. Your own code has none.
+The mailbox is the [bounded buffer](/distributed-systems/concurrency/waiting-and-signalling/) from earlier in this stage, so it is the one place where a lock still exists, hidden inside a library. Your own code has none.
 
 Messages are handled one at a time, so the three steps of "read the balance, add, write it back" can never interleave with another deposit. The mailbox has turned many concurrent requests into a single line.
 
@@ -70,7 +70,7 @@ An **unbuffered** channel has no storage: a send waits until a receiver is ready
 
 This style is called **CSP**, for communicating sequential processes, after the paper below. Go is the best-known language built on it, and its motto sums up this whole page: "Do not communicate by sharing memory; share memory by communicating."
 
-Actors and channels differ in emphasis and solve the same problem. Pick whichever your language makes natural.
+Actors and channels differ in emphasis and solve the same problem. Pick whichever your language makes natural. When to use either of them in place of a lock is a different question, and Step 8 is about it.
 
 ### Step 5: What you have gained
 
@@ -97,7 +97,25 @@ Shared-memory threads fail together: an error in one can leave shared data half-
 
 Erlang turned this into a design rule known as **let it crash**. Do not write code for every possible error inside the actor. Let it die, and have another actor, its **supervisor**, notice and start a fresh one with clean state. The paper below explains why this produces more reliable systems than trying to handle every case.
 
-### Step 8: One step from a distributed system
+"Clean state" has a price. A fresh account actor starts with a balance of 0, and nobody wants to explain that to a customer. So what must survive a crash does not live only inside the actor. It is written down outside, in a database or in a log of everything that happened, and the new actor reads it before it begins to work. Exercise 4 does this.
+
+### Step 8: Lock, version, queue or owner?
+
+This stage has shown four ways to keep threads from hurting each other. Before you choose one, ask whether you need any. Data that never changes needs no protection, and neither does data that only one thread can see. If each worker can collect its own results and somebody adds them up at the end, that is the best design of all.
+
+If the data has to be shared, look at how it is used:
+
+| What you see | Take | Because |
+| --- | --- | --- |
+| A few quick lines read and change it, inside one program | a [lock](/distributed-systems/concurrency/locks-and-deadlock/) | It is the simplest tool, and everybody can read it. |
+| A person, a slow call or another machine stands between the read and the write, or the data is in a database | a [version check](/distributed-systems/concurrency/atomics-and-cas/) | Nobody waits while somebody thinks. A collision is noticed and repaired. |
+| One part produces work and another part does it | a [bounded queue](/distributed-systems/concurrency/waiting-and-signalling/) | Each works at its own speed, and a full queue slows the faster one down. |
+| Many rules guard one piece of state, or the thing itself can do only one job at a time, such as a printer or a connection | an owner with a mailbox | All the rules stand in one place, in one handler, in order. |
+| Everybody only adds to a number | an atomic add, or a counter for each thread | There is nothing to check. |
+
+When two of them fit, take the one higher up in the table. A lock around three quick lines is not a mistake, and turning it into an actor makes the program longer without making it safer.
+
+### Step 9: One step from a distributed system
 
 Look at what an actor program is: independent units with private state, which can only affect each other by sending messages. That is also a description of a set of servers on a network.
 
@@ -105,14 +123,14 @@ On one machine, three things are still quietly on your side.
 
 1. **Messages are never lost.** A send puts the message in the mailbox, every time.
 2. **Messages are not delayed for long,** and two messages from the same sender arrive in the order they were sent.
-3. **Everything fails together.** If the process dies, every actor dies with it. No actor is left waiting for a reply from a partner that is gone, wondering whether it is dead or slow.
+3. **A failure is never a mystery.** If one actor dies, the runtime knows it and tells its supervisor. If the whole process dies, every actor dies with it. Nobody is left waiting for a reply and wondering whether the partner is dead or only slow.
 
 Put the actors on different machines and all three go. A message can be lost, or arrive seconds late, or arrive twice. One machine can die while the others keep running, and from outside a dead machine looks exactly like a slow one.
 
 The rest of this track is about that world. Every tool from this stage returns in it with a new name: locks become [leases](/distributed-systems/consensus/locks-and-leases/), version checks become [fencing tokens](/distributed-systems/consensus/locks-and-leases/) and ballot numbers, "what can another thread see" becomes [consistency models](/distributed-systems/replication/consistency-models/), and the single owner with a mailbox becomes the [leader with a log](/distributed-systems/consensus/replicated-log/).
 
 <div class="callout callout-warn" markdown="1">
-**In Python.** Message passing is how Python has long worked around its global lock. `multiprocessing` runs separate processes that share no memory and talk through queues and pipes. `asyncio` runs many tasks on one thread, switching only at an `await`, which is the same idea as the `yield` in this stage's hand-made scheduler. With `asyncio` two tasks can never be in the middle of the same statement at once, but anything that spans an `await` can still be interleaved, so every bug in Step 6 is still possible. For more on the tools themselves, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
+**In Python.** Message passing is how Python has long worked around its global lock. `multiprocessing` runs separate processes that share no memory and talk through queues and pipes. `asyncio` runs many tasks on one thread, switching only at an `await`, which is the same idea as the `yield` in this stage's hand-made scheduler. Between two `await`s nobody interrupts a task. Across an `await` anything can happen, even inside a single statement: when 2,000 tasks each ran `total += await f()`, the total in one test was 1,000 too low, because the old total had been read before the wait. So every bug in Step 6 is still possible, and [At work](#at-work-an-owner-in-asyncio) shows the usual one with its repair. For more on the tools themselves, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
 </div>
 
 ## What people get wrong
@@ -122,7 +140,7 @@ The rest of this track is about that world. Every tool from this stage returns i
 - **"A mailbox can absorb any amount of work."** An unbounded mailbox is an unbounded queue, with the same failure: a slow actor accumulates messages until memory runs out. Bounded channels push back, and unbounded mailboxes need another form of flow control.
 - **"Message passing is slower than locks, so use locks."** Copying a message costs something. So does every thread queueing on one lock. The useful question is which design you can still reason about when it has grown.
 - **"Catch every error and carry on."** A process in an unknown state does more damage than a dead one. Letting it die and having a supervisor restart it from a known state is simpler and, in practice, more reliable.
-- **"Actors on one machine are already a distributed system."** One step short. On one machine a sent message always arrives, in order, and everything fails together. Take those three guarantees away and you have the rest of this track.
+- **"Actors on one machine are already a distributed system."** One step short. On one machine a sent message always arrives, in order, and a failure is noticed at once. Take those three guarantees away and you have the rest of this track.
 
 ## Try it yourself
 
@@ -139,16 +157,27 @@ An account actor in the middle with its mailbox drawn as a row of envelopes, and
 
 ## Build it by hand
 
-You will build a small actor system in about 50 lines: actors with private state, a mailbox for each, a `send` function, and a scheduler that decides which message is delivered next. There are no threads and no locks in it.
+You will build a small actor system: actors with private state, a mailbox for each, a `send` function, and a scheduler that decides whose message is handled next. There are no threads and no locks in it.
 
 ### Build 1: What a message is
 
 ```python
-Message = tuple[str, int]  # (what to do, amount)
+import random
+from collections import Counter, deque
+from collections.abc import Callable
+from typing import NamedTuple
+
+
+class Message(NamedTuple):
+    what: str
+    amount: int = 0
+    sender: str = ""  # who gets the answer
+
+
 Send = Callable[[str, Message], None]
 ```
 
-A message is a pair: a word saying what to do, and an amount. `Send` is the type of the function an actor uses to send one: it takes the name of the receiving actor and the message.
+A message says what to do, with an amount, and carries the name of its sender if the sender wants an answer. `Send` is the type of the function that an actor uses to send one: it takes the name of the receiving actor and the message.
 
 ### Build 2: An actor that owns a balance
 
@@ -161,17 +190,18 @@ class Account:
         self.refused = 0
 
     def handle(self, message: Message, send: Send) -> None:
-        kind, amount = message
-        if kind == "deposit":
-            self.balance += amount
-        elif kind == "withdraw":
-            if self.balance >= amount:
-                self.balance -= amount
+        if message.what == "deposit":
+            self.balance += message.amount
+        elif message.what == "withdraw":
+            if self.balance >= message.amount:
+                self.balance -= message.amount
             else:
                 self.refused += 1
+        elif message.what == "balance?":
+            send(message.sender, Message("balance", self.balance))
 ```
 
-`balance` is touched in exactly one place, `handle`, and `handle` deals with a single message. That is the whole safety argument. A withdrawal checks and subtracts inside the same call, so nothing can come between the check and the act.
+`balance` is touched in exactly one place, `handle`, and `handle` deals with a single message. That is the whole safety argument. A withdrawal checks and subtracts inside the same call, so nothing can come between the check and the act. A question is answered with a message of its own.
 
 ### Build 3: An actor that sends requests
 
@@ -181,82 +211,459 @@ class Teller:
 
     def __init__(self, name: str, requests: list[Message]) -> None:
         self.name = name
-        self.requests = requests
+        self.requests = list(requests)
 
     def handle(self, message: Message, send: Send) -> None:
         if self.requests:
             send("account", self.requests.pop(0))
-            send(self.name, ("continue", 0))  # an actor only acts on a message, so send myself one
+            send(self.name, Message("continue"))  # a note to myself, so that I get another turn
 ```
 
 An actor only runs when it receives a message. So to do a list of things one at a time, the teller sends one request to the account and then sends *itself* a note to continue. Between the two, other actors get a turn. This is how a long job is written without ever blocking.
 
-### Build 4: Mailboxes and `send`
+### Build 4: An actor that asks first
 
 ```python
-def run(actors: dict[str, Account | Teller], seed: int) -> None:
+class Shopper:
+    """An actor that asks for the balance first, and withdraws only if it was enough."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def handle(self, message: Message, send: Send) -> None:
+        if message.what == "start":
+            send("account", Message("balance?", sender=self.name))
+        elif message.what == "balance" and message.amount >= 50:
+            send("account", Message("withdraw", 50))
+```
+
+This one looks careful. It asks for the balance, waits for the answer, and withdraws only if the money is there. Step 6 has already told you what is wrong with it.
+
+### Build 5: Mailboxes and the scheduler
+
+```python
+def run(actors: dict, seed: int) -> None:
     rng = random.Random(seed)
-    mailboxes: dict[str, deque[Message]] = {name: deque() for name in actors}
+    mailboxes = {name: deque([Message("start")]) for name in actors}
 
     def send(to: str, message: Message) -> None:
         mailboxes[to].append(message)
-```
 
-One queue per actor. `send` only appends. It does not wait and it returns nothing, which is what "asynchronous" means for a message: the sender carries on without knowing when, or whether, the message is handled.
-
-### Build 5: The scheduler
-
-```python
-    for name, actor in actors.items():
-        if isinstance(actor, Teller):
-            send(name, ("start", 0))  # wake each teller up
     while any(mailboxes.values()):
         name = rng.choice([n for n, box in mailboxes.items() if box])  # the scheduler's decision
         actors[name].handle(mailboxes[name].popleft(), send)  # one message, start to finish
 ```
 
-Each teller gets a first message to wake it up. Then the loop runs for as long as any mailbox holds something: choose one actor that has mail, take its oldest message, and let it handle that message from start to finish. The random choice stands in for everything you do not control in a real system. Messages from one sender stay in order, because a mailbox is a queue. Messages from different senders can be handled in either order.
+Each actor has a mailbox, a queue that is a `deque`: a list that is quick at both ends. Every mailbox begins with a "start" message to wake its actor up. The account ignores it.
+
+`send` only appends. It does not wait and it returns nothing, which is what "asynchronous" means for a message: the sender carries on without knowing when, or whether, the message is handled.
+
+Then the loop runs for as long as any mailbox holds something. It chooses one actor that has mail, takes its oldest message, and lets it handle that message from start to finish. The random choice stands in for everything you do not control in a real system. Messages from one sender stay in order, because a mailbox is a queue. Messages from different senders can be handled in either order.
 
 ### Build 6: A hundred deposits
 
 ```python
-balances: Counter[int] = Counter()
+finals = Counter()
 for seed in range(1000):
-    account = Account(0)
-    run({"account": account, "t1": Teller("t1", [("deposit", 1)] * 50), "t2": Teller("t2", [("deposit", 1)] * 50)}, seed)
-    balances[account.balance] += 1
-print("100 deposits from two tellers, 1000 schedules, final balances:", dict(balances))
+    account, ones = Account(0), [Message("deposit", 1)] * 50
+    run({"account": account, "t1": Teller("t1", ones), "t2": Teller("t2", ones)}, seed)
+    finals[account.balance] += 1
+print("100 deposits from two tellers, final balances:", dict(finals))
 ```
 
-### Build 7: The race that is left
+### Build 7: The two races that are left
 
 ```python
-refusals: Counter[int] = Counter()
+refused = 0
 for seed in range(1000):
     account = Account(0)
-    run({"account": account, "payer": Teller("payer", [("deposit", 50)]), "shopper": Teller("shopper", [("withdraw", 50)])}, seed)
-    refusals[account.refused] += 1
-print(f"deposit 50 and withdraw 50 from two senders: withdrawal refused in {refusals[1]} of 1000 schedules")
+    payer = Teller("payer", [Message("deposit", 50)])
+    buyer = Teller("buyer", [Message("withdraw", 50)])
+    run({"account": account, "payer": payer, "buyer": buyer}, seed)
+    refused += account.refused
+print(f"deposit 50 and withdraw 50: refused in {refused} of 1000 schedules")
+```
+
+```python
+refused = 0
+for seed in range(1000):
+    account = Account(50)
+    run({"account": account, "ann": Shopper("ann"), "ben": Shopper("ben")}, seed)
+    refused += account.refused
+print(f"told that 50 are there, and refused all the same: {refused} of 1000 schedules")
 ```
 
 ### Check it
 
 - The balance is 100 in all 1,000 schedules of the first experiment.
 - In the second, the withdrawal is refused in roughly half. Every run with the same seed gives the same result, so a failing schedule can be replayed.
-- Break it on purpose: split the withdrawal into two messages. The shopper sends `("balance?", 0)`, the account replies with the balance, and the shopper sends `("withdraw", ...)` only if the reply was enough, with the account no longer checking. Add a second shopper and find a seed that drives the balance below zero.
+- In the third, both shoppers were told that 50 are there in most schedules, and only one of them gets the money. The account still checks, so nothing worse happens than a disappointed shopper.
+- Break it on purpose: let the account trust the shopper, who has checked already. Replace the `if` and `else` under "withdraw" by the single line `self.balance -= message.amount`. Now the balance goes below zero in 840 of 1,000 schedules, without a data race anywhere. The check has to stand where the data is.
 
 ### Take it further
 
-1. Add replies. Let a message carry the sender's name, and have the account answer every request with `("ok", balance)` or `("refused", balance)`.
-2. Bound the mailboxes. When the account's mailbox holds 4 messages, a teller's send must fail, and the teller should try again on its next turn. Check that the final balance is still right.
-3. Build the deadlock: two actors that each send a request and then ignore everything except the reply. Make the scheduler report "no actor can make progress" when it happens.
-4. Add a supervisor. Make the account raise an exception on a negative amount, catch it in the scheduler, tell the supervisor actor, and have it create a fresh account. Decide what should happen to the messages that were waiting in the old mailbox.
-5. Now make the scheduler hostile: let it drop a message one time in ten, or deliver one twice. Watch the first experiment stop giving 100. Fixing that is the subject of the [next stage](/distributed-systems/foundations/retries-and-idempotency/).
-6. Rewrite the program with `asyncio`, using an `asyncio.Queue` as each mailbox and one task per actor, or in Go with a goroutine and a channel per actor.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Which answer belongs to which question?** A customer sends three withdrawals of 10, 20 and 30 at once to an account that holds 40, and wants to know what became of each. Another customer withdraws 10 in between. Let the account answer, and find a way to match the answers to the wishes. (In all 1,000 schedules: 10 ok, 20 ok, 30 refused)
+2. **A mailbox with a limit.** The account's mailbox holds at most 4 messages. `send` returns `False` when it is full. What does a teller have to do then? (If it tries again on its next turn: always 100. If it does not: between 29 and 75)
+3. **Two actors that wait for each other.** Each sends a request, and then reads nothing but the reply. Let the scheduler report when no actor can go on. (Stuck in about half of the schedules. When they keep answering while they wait: never)
+4. **A supervisor.** Let the account fail with an error on a negative amount. Catch it in the scheduler, and put a fresh account in its place. Where does the money go, and how do you save it? (100 good deposits and a bad one leave 25 to 67. With a journal outside the actor, always 100)
+5. **A hostile network.** Let each deposit be lost one time in ten, then arrive twice one time in ten, then both. (On average 90, 110 and 100. But with both, exactly 100 only in about one run of ten.) Repairing this is the subject of the [next stage](/distributed-systems/foundations/retries-and-idempotency/)
+6. **Repairs in asyncio.** Repair `withdraw` from [At work](#at-work-an-owner-in-asyncio) in two more ways, by reserving first and with an `asyncio.Lock`. Then find out what a `threading.Lock` does there. Use `lock.acquire(timeout=1)`, or your program will hang. (10 payments and 0 left, both times. With the wrong lock, the second task waits a full second for nothing)
+
+<details class="check" markdown="1">
+<summary>Hints for 3 and 4</summary>
+
+- **3:** If the waiting actor simply takes other messages out and ignores them, the mailboxes run empty and `run` ends without a word. So give each actor a method `accepts(message)`, let the scheduler choose only among accepted messages, and leave the rest in their mailboxes. If there are messages and none is accepted, nobody can go on.
+- **4:** Put the call of `handle` into `try` and `except ValueError`. For the second half, let the account write every good deposit into a list that belongs to somebody else, before it changes its balance.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: which answer belongs to which question?</summary>
+
+```python
+# Goes below the program from "In code".
+class NumberedMessage(NamedTuple):
+    what: str
+    amount: int = 0
+    sender: str = ""
+    number: int = 0  # chosen by the sender, and sent back with the answer
+
+
+class AnsweringAccount:
+    def __init__(self, balance: int) -> None:
+        self.balance = balance
+
+    def handle(self, m, send: Send) -> None:
+        if m.what == "withdraw":
+            enough = self.balance >= m.amount
+            if enough:
+                self.balance -= m.amount
+            answer = "ok" if enough else "refused"
+            send(m.sender, NumberedMessage(answer, number=m.number))
+
+
+class Customer:
+    def __init__(self, name: str, wishes: list[int]) -> None:
+        self.name, self.open = name, dict(enumerate(wishes))
+        self.answers: dict[int, str] = {}  # amount -> what became of it
+
+    def handle(self, m, send: Send) -> None:
+        if m.what == "start":
+            for number, amount in self.open.items():
+                wish = NumberedMessage("withdraw", amount, self.name, number)
+                send("account", wish)
+        else:
+            self.answers[self.open.pop(m.number)] = m.what
+
+
+if __name__ == "__main__":
+    outcomes = Counter()
+    for seed in range(1000):
+        ann, ben = Customer("ann", [10, 20, 30]), Customer("ben", [10])
+        run({"account": AnsweringAccount(40), "ann": ann, "ben": ben}, seed)
+        outcomes[str(ann.answers)] += 1
+    for answers, times in outcomes.most_common():
+        print(times, answers)
+```
+
+```text
+1000 {10: 'ok', 20: 'ok', 30: 'refused'}
+```
+
+Ann always learns what became of each wish. Ben's withdrawal comes at any point among hers, but 40 is enough for his 10 and her first two in every order. Her 30 never fits.
+
+The number that is chosen by the sender and comes back with the answer returns in the next stage. On a network it will also be the way to recognise a request that arrives [twice](/distributed-systems/foundations/retries-and-idempotency/).
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: a mailbox with a limit</summary>
+
+```python
+# Goes below the program from "In code".
+class PatientTeller:
+    def __init__(self, name: str, todo: int, again: bool) -> None:
+        self.name, self.todo, self.again = name, todo, again
+
+    def handle(self, message: Message, send) -> None:
+        if self.todo:
+            if send("account", Message("deposit", 1)) or not self.again:
+                self.todo -= 1
+            send(self.name, Message("continue"))
+
+
+def run_bounded(actors: dict, seed: int, limit: int) -> int:
+    rng, fullest = random.Random(seed), 0
+    boxes = {name: deque([Message("start")]) for name in actors}
+
+    def send(to: str, message: Message) -> bool:
+        nonlocal fullest
+        if to == "account" and len(boxes[to]) >= limit:
+            return False
+        boxes[to].append(message)
+        fullest = max(fullest, len(boxes["account"]))
+        return True
+
+    while any(boxes.values()):
+        name = rng.choice([n for n, box in boxes.items() if box])
+        actors[name].handle(boxes[name].popleft(), send)
+    return fullest
+
+
+if __name__ == "__main__":
+    for limit, again in ((10_000, True), (4, True), (4, False)):
+        finals, fullest = [], 0
+        for seed in range(1000):
+            account = Account(0)
+            team = {n: PatientTeller(n, 50, again) for n in ("t1", "t2")}
+            used = run_bounded({"account": account, **team}, seed, limit)
+            fullest = max(fullest, used)
+            finals.append(account.balance)
+        print(f"limit {limit:6}, try again {again!s:5}: up to {fullest} waiting, "
+              f"balance {min(finals)} to {max(finals)}")
+```
+
+```text
+limit  10000, try again True : up to 75 waiting, balance 100 to 100
+limit      4, try again True : up to 4 waiting, balance 100 to 100
+limit      4, try again False: up to 4 waiting, balance 29 to 75
+```
+
+A limit alone loses deposits. The sender has to look at the answer of `send` and act on it. Trying again on the next turn is right for a teller. Somebody else might tell the customer, or drop the least important message.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: two actors that wait for each other</summary>
+
+```python
+# Goes below the program from "In code".
+class Partner:
+    def __init__(self, name: str, other: str, stubborn: bool) -> None:
+        self.name, self.other, self.stubborn = name, other, stubborn
+        self.waiting = self.done = False
+
+    def accepts(self, message: Message) -> bool:
+        """A stubborn partner reads nothing but the reply it waits for."""
+        return not (self.stubborn and self.waiting) or message.what == "reply"
+
+    def handle(self, message: Message, send: Send) -> None:
+        if message.what == "start":
+            self.waiting = True
+            send(self.other, Message("request", sender=self.name))
+        elif message.what == "request":
+            send(message.sender, Message("reply"))
+        elif message.what == "reply":
+            self.waiting, self.done = False, True
+
+
+def run_choosy(actors: dict, seed: int) -> str:
+    rng = random.Random(seed)
+    boxes = {name: [Message("start")] for name in actors}
+    while any(boxes.values()):
+        ready = [
+            (name, message)
+            for name, box in boxes.items()
+            for message in box
+            if actors[name].accepts(message)
+        ]
+        if not ready:
+            return "no actor can make progress"
+        name, message = rng.choice(ready)
+        boxes[name].remove(message)
+        actors[name].handle(message, lambda to, m: boxes[to].append(m))
+    return "both done" if all(a.done for a in actors.values()) else "?"
+
+
+if __name__ == "__main__":
+    for stubborn in (True, False):
+        ends = Counter()
+        for seed in range(1000):
+            a, b = Partner("a", "b", stubborn), Partner("b", "a", stubborn)
+            ends[run_choosy({"a": a, "b": b}, seed)] += 1
+        print(f"stubborn {stubborn!s:5}:", dict(ends))
+```
+
+```text
+stubborn True : {'both done': 505, 'no actor can make progress': 495}
+stubborn False: {'both done': 1000}
+```
+
+The stubborn pair is stuck in only part of the runs. If one partner answers before it has asked anything itself, all goes well, and that makes such a bug hard to find. The cure is the second line: go on answering requests while you wait for your own reply. In a real system you would also give the wait a time limit.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: a supervisor, and what must survive</summary>
+
+```python
+# Goes below the program from "In code".
+class FragileAccount(Account):
+    """Dies of a bad message. Notes every deposit in a journal outside."""
+
+    def __init__(self, journal: list[int], replay: bool) -> None:
+        super().__init__(sum(journal) if replay else 0)
+        self.journal = journal
+
+    def handle(self, message: Message, send: Send) -> None:
+        if message.what == "deposit":
+            if message.amount < 0:
+                raise ValueError("negative amount")
+            self.journal.append(message.amount)
+        super().handle(message, send)
+
+
+def run_supervised(seed: int, replay: bool) -> int:
+    rng, journal = random.Random(seed), []
+    good, bad = [Message("deposit", 1)] * 25, [Message("deposit", -5)]
+    actors = {
+        "account": FragileAccount(journal, replay),
+        "t1": Teller("t1", good + bad + good),
+        "t2": Teller("t2", good + good),
+    }
+    boxes = {name: deque([Message("start")]) for name in actors}
+    while any(boxes.values()):
+        name = rng.choice([n for n, box in boxes.items() if box])
+        message = boxes[name].popleft()
+        try:
+            actors[name].handle(message, lambda to, m: boxes[to].append(m))
+        except ValueError:  # the supervisor: put a fresh actor in its place
+            actors[name] = FragileAccount(journal, replay)
+    return actors["account"].balance
+
+
+if __name__ == "__main__":
+    for replay in (False, True):
+        ends = [run_supervised(seed, replay) for seed in range(1000)]
+        print(f"new account reads the journal {replay!s:5}: "
+              f"balance {min(ends)} to {max(ends)}, should be 100")
+```
+
+```text
+new account reads the journal False: balance 25 to 67, should be 100
+new account reads the journal True : balance 100 to 100, should be 100
+```
+
+The bad message was taken out of the mailbox before the crash, so it is gone, and the others wait for the new actor. Would you have put it back? Then the new account would die of it too, and the next one, for ever. A message that kills whoever reads it is called a poison message, and real queues move it aside after a few attempts.
+
+The journal is the seed of a big idea. Keep the list of what happened, and you can rebuild the state from it at any time. The stage on consensus calls it a [replicated log](/distributed-systems/consensus/replicated-log/).
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: a hostile network</summary>
+
+```python
+# Goes below the program from "In code".
+def run_hostile(seed: int, lose: float, repeat: float) -> int:
+    rng, account = random.Random(seed), Account(0)
+    ones = [Message("deposit", 1)] * 50
+    tellers = {name: Teller(name, ones) for name in ("t1", "t2")}
+    actors = {"account": account, **tellers}
+    boxes = {name: deque([Message("start")]) for name in actors}
+    while any(boxes.values()):
+        name = rng.choice([n for n, box in boxes.items() if box])
+        message, times = boxes[name].popleft(), 1
+        if message.what == "deposit":  # only these travel over the network
+            times = 0 if rng.random() < lose else 1
+            times += rng.random() < repeat
+        for _ in range(times):
+            actors[name].handle(message, lambda to, m: boxes[to].append(m))
+    return account.balance
+
+
+if __name__ == "__main__":
+    for lose, repeat in ((0.1, 0), (0, 0.1), (0.1, 0.1)):
+        ends = [run_hostile(seed, lose, repeat) for seed in range(1000)]
+        print(f"lost {lose:.0%}, twice {repeat:.0%}: "
+              f"average {sum(ends) / 1000:.0f}, exactly 100 in {ends.count(100)}")
+```
+
+```text
+lost 10%, twice 0%: average 90, exactly 100 in 0
+lost 0%, twice 10%: average 110, exactly 100 in 0
+lost 10%, twice 10%: average 100, exactly 100 in 104
+```
+
+The last line is the worst one. The average looks right, and the balance is wrong in nine of ten runs. Nobody notices this by looking at totals.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 6: two more repairs, and one that freezes</summary>
+
+```python
+import asyncio
+import threading
+
+
+class Bank:
+    def __init__(self) -> None:
+        self.balance, self.lock = 500, asyncio.Lock()
+
+    async def reserve_first(self) -> bool:
+        if self.balance < 50:
+            return False
+        self.balance -= 50  # no await between the check and this line
+        try:
+            await asyncio.sleep(0.001)
+        except Exception:
+            self.balance += 50  # the transfer failed: give it back
+            raise
+        return True
+
+    async def locked(self) -> bool:
+        async with self.lock:
+            if self.balance < 50:
+                return False
+            await asyncio.sleep(0.001)
+            self.balance -= 50
+            return True
+
+
+async def frozen() -> bool:
+    lock = threading.Lock()
+
+    async def hold() -> None:
+        lock.acquire()
+        await asyncio.sleep(0.01)  # "the others may go on"
+        lock.release()
+
+    async def want() -> bool:
+        return lock.acquire(timeout=1)  # stops the only thread there is
+
+    _, got_it = await asyncio.gather(hold(), want())
+    return got_it
+
+
+async def main() -> None:
+    for way in ("reserve_first", "locked"):
+        bank = Bank()
+        paid = await asyncio.gather(*(getattr(bank, way)() for _ in range(20)))
+        print(f"{way:13} paid {sum(paid)} times, left {bank.balance}")
+    got_it = await frozen()
+    print("a threading.Lock across an await, got it within a second:", got_it)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+reserve_first paid 10 times, left 0
+locked        paid 10 times, left 0
+a threading.Lock across an await, got it within a second: False
+```
+
+`hold` wanted to sleep for a hundredth of a second. While `want` waits for the lock, nothing else in the program runs, so `hold` never gets to give it back. Without the `timeout`, the program would hang for ever.
+
+</details>
 
 ## In code
 
-The program builds a tiny actor system: mailboxes, a `send` function and a scheduler that delivers one message at a time in random order. It runs 100 deposits from two tellers, then a deposit and a withdrawal from two senders, 1,000 schedules each.
+The program builds a tiny actor system: mailboxes, a `send` function, and a scheduler that lets one actor handle one message at a time, in random order. Two tellers make 100 deposits, then a deposit meets a withdrawal, and then two shoppers ask before they buy. Each story runs under 1,000 schedules.
 
 <div class="code-tabs">
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
@@ -275,6 +682,7 @@ account.handle(message):
     deposit:   balance = balance + amount
     withdraw:  if balance >= amount: balance = balance - amount
                otherwise count a refusal
+    balance?:  send the balance to whoever asked
 ```
 
 </div>
@@ -284,8 +692,15 @@ account.handle(message):
 import random
 from collections import Counter, deque
 from collections.abc import Callable
+from typing import NamedTuple
 
-Message = tuple[str, int]  # (what to do, amount)
+
+class Message(NamedTuple):
+    what: str
+    amount: int = 0
+    sender: str = ""  # who gets the answer
+
+
 Send = Callable[[str, Message], None]
 
 
@@ -297,14 +712,15 @@ class Account:
         self.refused = 0
 
     def handle(self, message: Message, send: Send) -> None:
-        kind, amount = message
-        if kind == "deposit":
-            self.balance += amount
-        elif kind == "withdraw":
-            if self.balance >= amount:
-                self.balance -= amount
+        if message.what == "deposit":
+            self.balance += message.amount
+        elif message.what == "withdraw":
+            if self.balance >= message.amount:
+                self.balance -= message.amount
             else:
                 self.refused += 1
+        elif message.what == "balance?":
+            send(message.sender, Message("balance", self.balance))
 
 
 class Teller:
@@ -312,43 +728,62 @@ class Teller:
 
     def __init__(self, name: str, requests: list[Message]) -> None:
         self.name = name
-        self.requests = requests
+        self.requests = list(requests)
 
     def handle(self, message: Message, send: Send) -> None:
         if self.requests:
             send("account", self.requests.pop(0))
-            send(self.name, ("continue", 0))  # an actor only acts on a message, so send myself one
+            send(self.name, Message("continue"))  # a note to myself, so that I get another turn
 
 
-def run(actors: dict[str, Account | Teller], seed: int) -> None:
+class Shopper:
+    """An actor that asks for the balance first, and withdraws only if it was enough."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def handle(self, message: Message, send: Send) -> None:
+        if message.what == "start":
+            send("account", Message("balance?", sender=self.name))
+        elif message.what == "balance" and message.amount >= 50:
+            send("account", Message("withdraw", 50))
+
+
+def run(actors: dict, seed: int) -> None:
     rng = random.Random(seed)
-    mailboxes: dict[str, deque[Message]] = {name: deque() for name in actors}
+    mailboxes = {name: deque([Message("start")]) for name in actors}
 
     def send(to: str, message: Message) -> None:
         mailboxes[to].append(message)
 
-    for name, actor in actors.items():
-        if isinstance(actor, Teller):
-            send(name, ("start", 0))  # wake each teller up
     while any(mailboxes.values()):
         name = rng.choice([n for n, box in mailboxes.items() if box])  # the scheduler's decision
         actors[name].handle(mailboxes[name].popleft(), send)  # one message, start to finish
 
 
 if __name__ == "__main__":
-    balances: Counter[int] = Counter()
+    finals = Counter()
     for seed in range(1000):
-        account = Account(0)
-        run({"account": account, "t1": Teller("t1", [("deposit", 1)] * 50), "t2": Teller("t2", [("deposit", 1)] * 50)}, seed)
-        balances[account.balance] += 1
-    print("100 deposits from two tellers, 1000 schedules, final balances:", dict(balances))
+        account, ones = Account(0), [Message("deposit", 1)] * 50
+        run({"account": account, "t1": Teller("t1", ones), "t2": Teller("t2", ones)}, seed)
+        finals[account.balance] += 1
+    print("100 deposits from two tellers, final balances:", dict(finals))
 
-    refusals: Counter[int] = Counter()
+    refused = 0
     for seed in range(1000):
         account = Account(0)
-        run({"account": account, "payer": Teller("payer", [("deposit", 50)]), "shopper": Teller("shopper", [("withdraw", 50)])}, seed)
-        refusals[account.refused] += 1
-    print(f"deposit 50 and withdraw 50 from two senders: withdrawal refused in {refusals[1]} of 1000 schedules")
+        payer = Teller("payer", [Message("deposit", 50)])
+        buyer = Teller("buyer", [Message("withdraw", 50)])
+        run({"account": account, "payer": payer, "buyer": buyer}, seed)
+        refused += account.refused
+    print(f"deposit 50 and withdraw 50: refused in {refused} of 1000 schedules")
+
+    refused = 0
+    for seed in range(1000):
+        account = Account(50)
+        run({"account": account, "ann": Shopper("ann"), "ben": Shopper("ben")}, seed)
+        refused += account.refused
+    print(f"told that 50 are there, and refused all the same: {refused} of 1000 schedules")
 ```
 
 </div>
@@ -357,11 +792,95 @@ if __name__ == "__main__":
 Output:
 
 ```text
-100 deposits from two tellers, 1000 schedules, final balances: {100: 1000}
-deposit 50 and withdraw 50 from two senders: withdrawal refused in 497 of 1000 schedules
+100 deposits from two tellers, final balances: {100: 1000}
+deposit 50 and withdraw 50: refused in 506 of 1000 schedules
+told that 50 are there, and refused all the same: 840 of 1000 schedules
 ```
 
-A hundred deposits give 100 in every schedule, with no lock in the program. The second line is the race that remains: about half the time the withdrawal arrives before the money does.
+A hundred deposits give 100 in every schedule, with no lock in the program. The other two lines are the races that remain. About half the time the withdrawal arrives before the money does. And an answer can be out of date before anybody acts on it.
+
+## At work: an owner in asyncio
+
+In Python you will meet this pattern most often in a program built on `asyncio`, such as a web server that handles many requests on one thread. An `async def` function is a task that can pause. At every `await` it gives up its turn, and the others go on.
+
+The program below pays from an account twice. First every task touches the balance itself. Then the balance gets an owner.
+
+```python
+import asyncio
+from typing import NamedTuple
+
+balance = 500
+
+
+async def bank_transfer() -> None:
+    await asyncio.sleep(0.001)  # a slow call over the network
+
+
+async def withdraw(amount: int) -> bool:
+    global balance
+    if balance >= amount:  # check
+        await bank_transfer()  # the others run here, and they check as well
+        balance -= amount  # act
+        return True
+    return False
+
+
+class Request(NamedTuple):
+    amount: int
+    reply: asyncio.Future  # the owner puts its answer in here
+
+
+async def owner(mailbox: asyncio.Queue) -> None:
+    mine = 500  # nobody else can reach it
+    while (request := await mailbox.get()) is not None:
+        enough = mine >= request.amount
+        if enough:
+            await bank_transfer()  # nothing else happens to `mine` meanwhile
+            mine -= request.amount
+        request.reply.set_result(enough)
+    print("with an owner: left", mine)
+
+
+async def ask(mailbox: asyncio.Queue, amount: int) -> bool:
+    reply = asyncio.get_running_loop().create_future()
+    await mailbox.put(Request(amount, reply))  # waits if the mailbox is full
+    return await reply
+
+
+async def main() -> None:
+    paid = await asyncio.gather(*(withdraw(50) for _ in range(20)))
+    print("no owner:      paid", sum(paid), "times")
+    print("no owner:      left", balance)
+
+    mailbox: asyncio.Queue = asyncio.Queue(maxsize=100)
+    account = asyncio.create_task(owner(mailbox))
+    paid = await asyncio.gather(*(ask(mailbox, 50) for _ in range(20)))
+    print("with an owner: paid", sum(paid), "times")
+    await mailbox.put(None)  # nothing more will come
+    await account
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+no owner:      paid 20 times
+no owner:      left -500
+with an owner: paid 10 times
+with an owner: left 0
+```
+
+There is only one thread here, and still 20 withdrawals of 50 went through on an account that held 500. The check and the act stand on two sides of an `await`. That is the whole bug, and it is the most frequent one in `asyncio` programs. Look for it like this: read a value, `await`, use the value.
+
+A **future** is an empty box that will be filled later. It turns two messages back into something that looks like a function call: `await ask(mailbox, 50)` sends the request and waits for the answer.
+
+An owner is one of three repairs. The other two are often shorter:
+
+- **Reserve first.** Subtract before the `await`, and give back if the transfer fails. It is the rule of the [locks page](/distributed-systems/concurrency/locks-and-deadlock/).
+- **`async with lock:`** with an `asyncio.Lock` around the check and the act. Then all withdrawals queue up behind one slow transfer.
+
+Do not use a `threading.Lock` here. The task that holds it goes to sleep at the `await`, and the next task stops the only thread there is while it waits for the lock. The whole program stands still. Exercise 6 shows it.
 
 ## Where it shows up
 
@@ -405,5 +924,5 @@ A hundred deposits give 100 in every schedule, with no lock in the program. The 
 
 <details class="check">
 <summary>Name the three things a single machine guarantees about messages between actors that a network does not.</summary>
-<p>A sent message is always delivered. It arrives promptly and in order from any one sender. And all the actors fail together, so none is left waiting on a dead partner. Across machines, messages can be lost, late or duplicated, and one machine can die alone.</p>
+<p>A sent message is always delivered. It arrives promptly and in order from any one sender. And a failure is noticed, so nobody is left waiting for a dead partner. Across machines, messages can be lost, late or duplicated, and one machine can die alone.</p>
 </details>
