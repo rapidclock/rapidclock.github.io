@@ -85,6 +85,8 @@ There are three forms:
 | `-R 8080:127.0.0.1:3000` | The server | Your computer | Show something on your computer to the other side |
 | `-D 1080` | Your computer, as a SOCKS proxy | The server, to anywhere | A whole browser that looks out from there |
 
+With `-R` there is a surprise. The server opens the port only for *itself*, on 127.0.0.1. If a colleague is to reach it from their own computer, the server's settings have to say `GatewayPorts yes`, or `clientspecified`.
+
 ### Step 5: Through one machine to the next
 
 In many networks only one machine can be reached from outside: the **bastion**, or jump host. From there you go on. `ssh -J bastion files` does it in one step. Your computer opens a channel through the bastion to `files` and speaks SSH with `files` inside it. The bastion passes on bytes that it cannot read.
@@ -275,13 +277,13 @@ laptop$ ssh -F /tmp/my.conf files 'echo it works'
 it works
 ```
 
-The proof is in the brackets: before it was `(publickey,password)`, now it is `(publickey)`. And Ann still gets in.
+The first login is meant to fail. `-F none` means "read no settings", so it comes without any key, like a stranger, and the server tells it what it could try. (Only the list of known hosts is still needed, so it is named by hand.) The proof is in the brackets: before it was `(publickey,password)`, now it is `(publickey)`. And Ann still gets in.
 
 This step has locked out many administrators. On a real server, keep to this order:
 
 1. Log in with the key, and see that it works.
 2. **Stay logged in** in this window. A change of the settings does not end a session.
-3. Change the file, test it with `sudo sshd -t`, then `sudo systemctl reload ssh`.
+3. Change the file, test it with `sudo sshd -t`, then `sudo systemctl reload ssh`. (One exception: on Ubuntu 24.04 the port belongs to systemd. After a change of `Port` or `ListenAddress` it takes `sudo systemctl daemon-reload` and `sudo systemctl restart ssh.socket`.)
 4. Log in from a **second** window. Only if that works, close the first.
 
 And ask the server what it has understood: `sudo sshd -T | grep -i passwordauth`. On many rented servers the answer is still `yes`, although you have changed the file. There are more settings in `/etc/ssh/sshd_config.d/`. They are read first, and the first value counts.
@@ -296,7 +298,16 @@ laptop$ ssh -F /tmp/my.conf files 'echo it works'
 root@192.168.20.5: Permission denied (publickey).
 ```
 
-One line less. It counts from the next login on. A session that is already open stays open, so look with `who` whether anybody is still there, and end the session if so.
+One line less. It counts from the next login on. A session that is already open stays open, and so does a tunnel. Look for both. `who` lists only people with a terminal, so ask for the connections instead. Suppose that Ann had left a tunnel open:
+
+```text
+files$ ss -tnp 'sport = :22'
+State Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
+ESTAB 0      0       192.168.20.5:22   192.168.10.20:41584 users:(("sshd",pid=117444,fd=4))
+files$ kill 117444
+```
+
+One process of `sshd` for each connection. If you end it, this connection is gone, and nobody else notices.
 
 ### The server has changed
 
@@ -375,7 +386,7 @@ channel_setup_fwd_listener_tcpip: cannot listen to port: 8080
 Could not request local forwarding.
 ```
 
-So take another port. This one leads to port 9999 of the file server, where nobody listens. (`&` instead of `-f`, so that you see what ssh has to say later.)
+So take another port. This one leads to port 9999 of the file server, where nobody listens. (`&` instead of `-f`, so that you see what ssh has to say later. Wait two seconds before you type the second line, because the login takes a moment.)
 
 ```text
 laptop$ ssh -N -L 8081:127.0.0.1:9999 root@192.168.20.5 &
@@ -393,6 +404,82 @@ laptop$ kill 44012
 laptop$ ss -ltnp 'sport = :8080'
 State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 ```
+
+### Through the bastion
+
+Now the case that you will meet most often at work: a machine that you can't reach at all from your place. `desk` gets an SSH server too, and a [firewall](/networking/machines/firewalls/) that lets in nobody but the file server:
+
+```text
+desk$ /usr/sbin/sshd -f /run/netlab/ssh/sshd_config -o PidFile=/tmp/sshd.pid
+desk$ nft add table inet guard
+desk$ nft 'add chain inet guard input { type filter hook input priority 0; }'
+desk$ nft add rule inet guard input ip saddr != 192.168.20.5 tcp dport 22 drop
+laptop$ ssh -o ConnectTimeout=3 root@192.168.10.30 true
+ssh: connect to host 192.168.10.30 port 22: Connection timed out
+```
+
+`-J` takes the way through `files`:
+
+```text
+laptop$ ssh -J root@192.168.20.5 root@192.168.10.30 'ip -br -4 addr show eth0'
+The authenticity of host '192.168.10.30 (<no hostip for proxy command>)' can't be established.
+ED25519 key fingerprint is SHA256:qMhfJrQMEPtOG2l2NQcpOrsi9RvXYcsOBP6nIp+2aP0.
+This host key is known by the following other names/addresses:
+    /run/netlab/ssh/known_hosts:1: 192.168.20.5
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '192.168.10.30' (ED25519) to the list of known hosts.
+eth0@if4         UP             192.168.10.30/24
+laptop$ ssh -J root@192.168.20.5 root@192.168.10.30 'ss -tn "sport = :22"'
+State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+ESTAB 0      0      192.168.10.30:22   192.168.20.5:37716
+```
+
+You are on `desk`, and `desk` believes that you come from `files`. Two things are worth a second look. It asked for the fingerprint of *desk*, so your own computer has checked the last machine, and not only the bastion. (In the lab, both use the same key file, and ssh notices even that. On real machines, "known by the following other names" with *another* machine behind it would be odd.) And your key never went to `files`: both logins were made by your laptop.
+
+Nobody types this every day. In the file with your settings it becomes one word, `ProxyJump`. What stands under `Host *` counts for all machines:
+
+```text
+laptop$ cat /tmp/jump.conf
+Host files
+  HostName 192.168.20.5
+
+Host desk
+  HostName 192.168.10.30
+  ProxyJump files
+
+Host *
+  User root
+  IdentityFile /run/netlab/ssh/id
+  UserKnownHostsFile /run/netlab/ssh/known_hosts
+laptop$ ssh -F /tmp/jump.conf desk 'echo it works'
+it works
+```
+
+### Show something on your computer
+
+You have a new page on the laptop, on port 3000, and want to show it. With `-R` the *server* listens:
+
+```text
+laptop$ python3 -m http.server 3000 --bind 127.0.0.1 -d /run/netlab/www &
+laptop$ ssh -f -N -R 8080:127.0.0.1:3000 root@192.168.20.5
+files$ curl -s http://127.0.0.1:8080/
+<h1>Harbor</h1>
+desk$ curl http://192.168.20.5:8080/
+curl: (7) Failed to connect to 192.168.20.5 port 8080 after 15 ms: Couldn't connect to server
+```
+
+On `files` it works, and for the colleague at `desk` it doesn't. **Find it:** ask the machine that listens.
+
+```text
+files$ ss -ltn 'sport = :8080'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      128        127.0.0.1:8080      0.0.0.0:*
+LISTEN 0      128            [::1]:8080         [::]:*
+files$ sshd -T -f /run/netlab/ssh/sshd_config | grep gatewayports
+gatewayports no
+```
+
+Only 127.0.0.1. **The repair** is a line in the server's settings, `GatewayPorts clientspecified`, a reload, and a tunnel that says for whom it is: `-R 192.168.20.5:8080:127.0.0.1:3000`. Think before you do it: from then on, everybody who can reach the server can reach your laptop's port 3000.
 
 Clean up with `sudo ./netlab.sh fix`.
 
@@ -541,7 +628,7 @@ ssh -L from my own ports, through files
 - Eve is stopped by the server, and the stranger's machine is stopped by your own computer. There are two checks, one in each direction.
 - A new laptop does not notice anything. It has no notes yet. This is the weak moment of trust on first use.
 - Port 8082 fails *on the far side*, and 8083 on yours. Real ssh shows the difference too: in the first case the connection is opened and closes at once.
-- **Break it on purpose:** in `login`, sign and check only `user` instead of the session number and the user (in both places). Everything still works. But a dishonest server can now use Ann's signature to log in somewhere else as Ann.
+- **Break it on purpose:** in `login`, sign and check only `user` instead of the session number and the user (in both places). Everything still works, and that is the danger. A dishonest server can now use Ann's signature to log in somewhere else as Ann. To see it, solve number 4 below.
 
 ### Take it further
 
@@ -549,7 +636,8 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Build `-J`: a channel through one `Host` to another, with a second `connect` inside it. Whose keys does your computer check, and where is your signature needed? (Both host keys are checked and saved, and you sign twice. Your private key stays at home, and the bastion never holds anything that it could use.)
 2. With hundreds of servers, nobody compares fingerprints. SSH has certificates too: an authority of your own signs host keys. What would `known_hosts` contain then? (A single line for all servers, with the public key of the authority: `@cert-authority *.harbor.example ssh-ed25519 AAAA...`. A new server is accepted without a question, and an impostor who copies the certificate is not, because it belongs to another key.)
-3. Write `~/.ssh/config` for two machines, `files` behind the bastion `gate`. It saves you more typing than any other file. (Afterwards, `ssh files` does everything.)
+3. Write `~/.ssh/config` for two machines, `files` behind the bastion `gate`. It saves you more typing than any other file. (Afterwards, `ssh files` does everything. The word you need is `ProxyJump`, as above.)
+4. A dishonest server keeps every signature that it gets, and tries it on another server where Ann is known. Write it, and try it with the program as it is, and with the change from "Break it on purpose". (As it is: refused, because the signature belongs to another session. With the change: `files` lets the thief in as Ann.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
@@ -591,6 +679,23 @@ print("2. files:", vouched_for(authority.public, "files",
                                files.key.public, paper))
 print("2. an impostor with the same paper:",
       vouched_for(authority.public, "files", impostor.public, paper))
+
+
+class Thief(Host):
+    """4. A server that writes down every signature that it is shown."""
+    loot: list = []
+
+    def login(self, user: str, public: tuple[int, int],
+              signature: int) -> bool:
+        self.loot.append((user, public, signature))
+        return True                         # "Welcome!"
+
+
+thief = Thief(Keys(1000159, 1000171), {})
+Client(3).connect("thief", thief, "ann", ann)          # Ann logs in at a thief's
+user, public, signature = thief.loot[0]
+files.exchange(pow(G, 4711, P))                        # the thief calls files ...
+print("4. files lets the thief in:", files.login(user, public, signature))
 ```
 
 And the file for number 3:
@@ -745,7 +850,7 @@ if __name__ == "__main__":
 | `UNPROTECTED PRIVATE KEY FILE` | Login | `chmod 600` for your private key |
 | `Permission denied (publickey)` | Login | Right user? `ssh -v`: which keys are offered, and is yours among them? Then the server's log: is the line in `authorized_keys`, and are the rights strict enough? |
 | `Too many authentication failures` | Login | Your agent offers one key after the other, and the server has had enough. `IdentityFile` and `IdentitiesOnly yes` in the config |
-| A long pause before the login | Login | The server looks up your address in DNS. Repair that, or set `UseDNS no` |
+| A long pause before the login | Login | The server waits for something of its own. `ssh -v` shows after which line. Ask the server: <code>sshd -T &#124; grep -i 'usedns&#92;&#124;gssapiauth'</code>. If one says `yes`, it asks a name server or a login service that does not answer |
 | Hangs right after `SSH2_MSG_KEXINIT sent` | Large packets get lost | [Path MTU](/networking/ip/the-ip-packet/) |
 | Freezes after a few minutes without typing | Connected | A NAT or firewall has forgotten you: `ServerAliveInterval 60` |
 | `bind: Address already in use` | A tunnel | An older tunnel has the port. `ss -ltnp` says which one: end it, or take another port |

@@ -129,7 +129,7 @@ So when something hangs, look at this twice, a few seconds apart:
 | Stays high | Who is slow |
 | --- | --- |
 | `Recv-Q` here | The program on this machine. It does not read. Is it overloaded, or stuck? |
-| `Send-Q` here | The network, or the program on the other machine |
+| `Send-Q` here | The network, or the program on the other machine. Look at `Recv-Q` *over there*: if it is full, it is the program. If it is 0, the bytes never arrived, and it is the network |
 | Neither | Nobody is sending. One of the two programs is thinking, or waiting for something else |
 
 In ten seconds you know whether to call the network people or the programmers. Hardly any other two numbers settle so many arguments.
@@ -181,7 +181,28 @@ ESTAB 0      0      192.168.10.20:55216   192.0.2.80:http
 - `mss:1448`: so much fits into a packet. A smaller number points to a tunnel.
 - `lastrcv:2682`: the last thing that came from there came 2.7 seconds ago.
 
-### Level 6: On a Mac
+### Level 6: When is the next attempt?
+
+A program hangs, and you want to know whether the kernel is still trying. `-o` shows its clock. Here somebody has pulled the cable of the web server, and the laptop has just sent six bytes:
+
+```text
+laptop$ ss -tno 'dport = :9000'
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      6      192.168.10.20:53430   192.0.2.80:9000 timer:(on,1.858ms,3)
+laptop$ ss -tno 'dport = :9000'
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      6      192.168.10.20:53430   192.0.2.80:9000 timer:(on,2.744ms,4)
+```
+
+There are three things in the brackets:
+
+- **Which clock.** `on` is the one for repeating: something was sent, and nobody has confirmed it. `keepalive` is the one for signs of life on a quiet connection. `timewait` runs after the goodbye, and `persist` asks a full receiver whether there is room again.
+- **How long until it rings.** This is a trap. `1.858ms` means 1.858 *seconds*, because `ss` puts the seconds in front of the point. Only a number without a point, such as `056ms`, is in milliseconds.
+- **How often it has rung already.** 3, and a moment later 4. Six bytes have been sent and four times repeated, and no answer came. The connection still says `ESTAB`, but the other side cannot be reached.
+
+If you put the cable back now, the text arrives at the next ring, and not before. The [pauses double each time](/networking/transport/tcp-reliability/).
+
+### Level 7: On a Mac
 
 macOS does not have `ss`. Two commands share the work:
 

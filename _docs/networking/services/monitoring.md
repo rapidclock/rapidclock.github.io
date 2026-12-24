@@ -35,13 +35,22 @@ None of them replaces another. The numbers say that the line was full, and the f
 
 Switches, routers, printers and power supplies have no command line in common. But almost all of them speak **SNMP** (simple network management protocol): one question over UDP port 161, one answer.
 
-Every value has a number, the **OID** (object identifier). It is a path through a tree: `1.3.6.1.2.1.1.5.0` is the name of the device, and `...31.1.1.1.6.35` is the number of bytes that have come in through interface 35. A **MIB** is the dictionary for it.
+Every value has a number, the **OID** (object identifier). It is a path through a tree: `1.3.6.1.2.1.1.5.0` is the name of the device, and `...31.1.1.1.6.35` is the number of bytes that have come in through interface 35. Four branches are enough for most of the work. The number of the interface comes last:
+
+| OID | Name | What it holds |
+| --- | --- | --- |
+| `1.3.6.1.2.1.2.2.1.2` | `ifDescr` | The names of the interfaces |
+| `1.3.6.1.2.1.2.2.1.8` | `ifOperStatus` | 1 is up, 2 is down |
+| `1.3.6.1.2.1.31.1.1.1.6` | `ifHCInOctets` | Bytes that have come in |
+| `1.3.6.1.2.1.31.1.1.1.10` | `ifHCOutOctets` | Bytes that have gone out |
+
+The dictionary that translates between numbers and names is called a **MIB**. Each maker has MIBs for its own devices, and programs that draw curves bring them along. Ubuntu leaves them out for legal reasons, so on this page you see numbers. (`iso.3.6.1` is the same as `1.3.6.1`. The first number is the only one that is always given a name.)
 
 Version 2c protects this with a password in readable form, the **community**. The usual one is `public`, and everybody knows that. Version 3 has users and encryption. Do not give SNMP to anyone outside of your own management network, and allow only reading.
 
 The device can also report by itself, with a **trap**. A trap is a single UDP packet. If it gets lost, you will never know. So do not rely on traps alone.
 
-You do not have to write the asking yourself. Programs such as LibreNMS, Zabbix, or Prometheus with Grafana ask all devices all the time, keep the answers for years, and draw the curves. What they cannot do for you is to read the curves, and this page is about that.
+You do not have to write the asking yourself. LibreNMS finds switches and routers by itself and is quickly set up, so it suits an office. Zabbix can do more and wants more care. Prometheus with Grafana is at home where people write programs. All of them ask all devices all the time, keep the answers for years, and draw the curves. What they cannot do for you is to read the curves, and this page is about that.
 
 ### Step 3: Counters, not speeds
 
@@ -134,7 +143,7 @@ iso.3.6.1.2.1.2.2.1.2.15 = STRING: "eth2"
 laptop$ snmpget -v2c -c harbor 192.168.10.1 1.3.6.1.2.1.1.3.0 1.3.6.1.2.1.31.1.1.1.6.15
 iso.3.6.1.2.1.1.3.0 = Timeticks: (586) 0:00:05.86
 iso.3.6.1.2.1.31.1.1.1.6.15 = Counter64: 1622
-desk$ curl -s -o /dev/null http://web.harbor.example/big.bin
+desk$ curl -4 -s -o /dev/null http://web.harbor.example/big.bin
 laptop$ snmpget -v2c -c harbor 192.168.10.1 1.3.6.1.2.1.1.3.0 1.3.6.1.2.1.31.1.1.1.6.15
 iso.3.6.1.2.1.1.3.0 = Timeticks: (2774) 0:00:27.74
 iso.3.6.1.2.1.31.1.1.1.6.15 = Counter64: 20317739
@@ -205,7 +214,7 @@ IP (tos 0x0, ttl 64, id 56941, offset 0, flags [DF], proto UDP (17), length 73)
 
 ### Send a log line, and lose one
 
-`logger` sends one line. Here it is on its way, and in the file of the collector:
+`logger` sends one line: `-n` and `-P` say where to, `-d` means UDP, `-t` is the name of the program that speaks, and `-p` the kind of program and how bad it is. Here it is on its way, and in the file of the collector:
 
 ```text
 laptop$ logger -n 192.168.20.5 -P 514 -d --rfc3164 -t backup -p daemon.err "disk full on /srv"
@@ -216,7 +225,7 @@ files$ cat /run/netlab/watch/logs/192.168.10.20.log
 2026-12-24T11:54:59.066278+00:00 err backup: disk full on /srv
 ```
 
-`<27>` has become `err`, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and most distributions keep the lines in `/var/log/syslog`.
+`<27>` is `daemon.err` as a number: `daemon` is kind 3, `err` is severity 3, and 3 × 8 + 3 = 27. The collector has made `err` out of it again, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and most distributions keep the lines in `/var/log/syslog`.
 
 Now stop the collector, with `sudo ./netlab.sh stop rsyslogd`, and send another line:
 
@@ -261,7 +270,7 @@ It works again. But both lines with "finished" are lost for ever. If a line must
 
 ### Who filled the line?
 
-First, how long does an answer take when everything is quiet? Then something starts on `files`. Imagine that you have not seen this second command:
+Start with empty records, so that nothing from before is counted: `sudo ./netlab.sh fix`, and `sudo ./netlab.sh extra watch` again. First, how long does an answer take when everything is quiet? Then something starts on `files`. Imagine that you have not seen this second command:
 
 ```text
 laptop$ ping -c 5 -q web.harbor.example | tail -1
@@ -353,7 +362,7 @@ Two servers, two answers, and the same clock. "System clock wrong by 600 seconds
 
 ### No time any more: find it, repair it, prove it
 
-Cause the fault yourself, and wait for half a minute:
+Cause the fault yourself, and wait for a minute:
 
 ```text
 gw$ nft insert rule inet filter forward udp dport 123 drop
@@ -467,7 +476,7 @@ Answer these five questions before you open the solution. Write down the evidenc
 <details class="check" markdown="1">
 <summary>The solution</summary>
 
-1. **Yes, from 03:01:58 to 03:13:41.** The ping shows it: long waiting times and lost packets mean a full queue. The averages fit. In the interval from 03:00, the line was full for only 182 of the 300 seconds, and in the one from 03:10 for 221. In the one between them, it was full all the time.
+1. **Yes, from 03:01:58 to 03:13:41.** The ping shows it: long waiting times and lost packets mean a full queue. The averages fit. In the interval from 03:00, the line was full for only 182 of the 300 seconds, and in the one from 03:10 for 221. In the one between them, it was full all the time. (And why 47 and not 50? A line of 50 is full at about 47 of *content*. The rest are headers, and the few packets that wait too long and are thrown away.)
 2. **The backup of `files`** (192.168.20.5) to a machine outside, port 873, which is rsync. 4.0 GB in 703 seconds are about 46 Mbit/s, so nearly everything that the line has. The other two are small.
 3. **It was 03:01:58.** The shop's clock is 147 seconds, so 2 minutes and 27 seconds, fast. At exactly this moment the backup started. With the time as it is written, it looks as if the shop had worked for two and a half minutes *during* the backup, and you would look for another cause.
 4. **No.** It lasted three seconds, it is the port of one desk, and at that time everything had already been slow for five minutes. It is a different small story. (Someone moved a cable? At three at night? Ask.)

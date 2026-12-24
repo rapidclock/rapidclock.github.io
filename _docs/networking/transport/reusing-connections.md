@@ -298,7 +298,7 @@ ESTAB 0      0         192.0.2.80:7000  203.0.113.2:56384
 gw$ conntrack -L -p tcp --dport 7000 2>/dev/null | grep -v TIME_WAIT
 ```
 
-Both ends say ESTAB, in good faith. On the laptop, 5 bytes wait in `Send-Q`, and they have been repeated three times. On `gw`, the list is empty. It has forgotten the connection, and drops what doesn't belong to anything.
+Both ends say ESTAB, in good faith. On the laptop, 5 bytes wait in `Send-Q`, and they have been repeated three times. (`1.105ms` means 1.105 *seconds* until the next attempt. `ss` puts the seconds in front of the point.) On `gw`, the list is empty. It has forgotten the connection, and drops what doesn't belong to anything.
 
 **The repair**, if you can't change the firewall: a sign of life, more often than it forgets. The word `alive` switches it on in `ask.py`:
 
@@ -414,7 +414,7 @@ laptop$ iperf3 -c 192.168.10.30 -t 2 -w 64K | grep receiver
 [  5]   0.00-2.02   sec   130 MBytes   543 Mbits/sec                  receiver
 ```
 
-On the switch in the office, nobody would complain about 543 Mbit/s. Over a distance, the same program gets half of a line that is twenty times slower. **Find it** while it is running. `-m` adds the buffers, and `-i` what holds the connection back:
+On the switch in the office, nobody would complain about 543 Mbit/s. Over a distance, the same program reaches only 27 on a line that can carry 47. **Find it** while it is running. `-m` adds the buffers, and `-i` what holds the connection back. (You see two connections. The first one, with an empty `Send-Q`, is only for iperf3's own arrangements. The second one carries the data.)
 
 ```text
 laptop$ iperf3 -c 192.0.2.80 -t 6 -w 64K > /dev/null &
@@ -457,10 +457,11 @@ case $((RANDOM % 4)) in
 esac
 $lab run web python3 /tmp/shop.py 7000 $patience > /dev/null 2>&1 &
 sleep 2
-$lab run laptop python3 /tmp/ask.py 192.0.2.80 $how 0 0 0 0 6
+echo "$lab run laptop python3 /tmp/ask.py 192.0.2.80 $how 0 0 0 0 6" > /tmp/again.sh
+bash /tmp/again.sh
 ```
 
-You get five times, the last one after a rest of 6 seconds. The shop is 24 ms away. Before you look anywhere: **say from the numbers alone which cause it is.** Then prove it with `ss` or tcpdump.
+You get five times, the last one after a rest of 6 seconds. The shop is 24 ms away. Before you look anywhere: **say from the numbers alone which cause it is.** Then prove it: start `tcpdump` on `web`, or keep `ss` ready, and let the same thing happen once more with `bash /tmp/again.sh`. (Running the riddle again would hide a new cause.)
 
 <details class="solution" markdown="1">
 <summary>The four pictures, and what proves each of them</summary>

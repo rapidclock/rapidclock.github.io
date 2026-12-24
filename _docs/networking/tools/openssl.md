@@ -64,7 +64,7 @@ DONE
 
 Two parts of the command are easy to forget:
 
-- **`-servername`** says which name you want. One server often has many sites with many certificates. Without it, you may be shown the wrong one, and you go looking for a fault that does not exist.
+- **`-servername`** says which name you want. One server often has many sites with many certificates. With a name behind `-connect`, openssl sends this name by itself. With an *address* there it can't, and you may be shown the wrong certificate and go looking for a fault that does not exist. So make it a habit.
 - **`</dev/null`** means: I have nothing to say. Without it, `s_client` waits for you to type something, and seems to hang.
 
 And one thing you need only for a private authority: `-CAfile ca.crt`, with the certificate of the authority. The lab has already told its machines about its own one (it is in `/run/netlab/tls/ca.crt`). For public web sites you never need it.
@@ -140,14 +140,14 @@ Verify return code: 62 (hostname mismatch)
 
 The first says that all is well, although `shop.harbor.example` is not in the list. The second gives the browser's opinion.
 
-**Something is missing in the middle.** Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
+**Something is missing in the middle.** Run `netlab.sh break half-chain`. Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
 
 ```text
 verify error:num=20:unable to get local issuer certificate
 verify error:num=21:unable to verify the first certificate
 ```
 
-This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, the middle one is missing.
+This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, look at its `i:` line, the issuer. If that is an intermediate authority, its certificate is missing. (In the healthy lab there is only number 0 as well, and that is right: the lab's authority signs without anybody in between.)
 
 You also get the same message with a private authority that this machine does not know. Then `-CAfile` is the cure for the test, and [telling the machine about the authority](/networking/services/tls/) is the cure for good.
 
@@ -183,15 +183,35 @@ laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.
 Certificate will not expire
 ```
 
-The exit code is 0 for "still good" and 1 for "no longer". One line in a nightly job is a complete alarm:
+The exit code is 0 for "still good" and 1 for "no longer". But the date is only one of the four things that can be wrong. A good alarm asks the same questions as a browser, and then the date:
 
 ```bash
+#!/bin/bash
+# alarm.sh: says nothing as long as all is well
 for site in www.harbor.example mail.harbor.example:465; do
   case $site in *:*) at=$site ;; *) at=$site:443 ;; esac
-  openssl s_client -connect "$at" -servername "${site%%:*}" </dev/null 2>/dev/null |
-    openssl x509 -noout -checkend 1209600 >/dev/null || echo "$site: less than 14 days, or no answer"
+  name=${site%%:*}
+  answer=$(openssl s_client -connect "$at" -servername "$name" \
+    -verify_hostname "$name" -verify_return_error </dev/null 2>&1) ||
+    { echo "$site: $(echo "$answer" | grep -m 1 'verify error\|errno\|error')"; continue; }
+  echo "$answer" | openssl x509 -noout -checkend 1209600 >/dev/null ||
+    echo "$site: less than 14 days left"
 done
 ```
+
+`-verify_return_error` is the important word. With it, openssl stops at the first "no" with an exit code of its own, instead of only mentioning it. Try the alarm before you trust it, once for every kind of trouble:
+
+```text
+$ sudo ./netlab.sh break half-chain
+laptop$ bash alarm.sh
+www.harbor.example: verify error:num=20:unable to get local issuer certificate
+$ sudo ./netlab.sh fix
+$ sudo ./netlab.sh break expired-cert
+laptop$ bash alarm.sh
+www.harbor.example: verify error:num=10:certificate has expired
+```
+
+(A second line about `mail…` appears as well, because the lab has no mail server until you add one with `extra mail`.) How to let it run every night, and how the answer reaches a person, is on the page about [watching a network](/networking/services/monitoring/).
 
 Certificates live [for a shorter and shorter time](/networking/design/where-networking-stands/). Renewing them by hand will soon no longer be possible, and renewing them automatically works so well that nobody notices when it stops. That is why you need the alarm **as well**.
 

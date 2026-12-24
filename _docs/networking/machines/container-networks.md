@@ -253,7 +253,7 @@ From the laptop itself, it does not work. What a computer sends to itself never 
 
 ### The most common mistake: find it, repair it, prove it
 
-Stop the program in `a`, and start it a little differently. Many programs have this setting from the beginning:
+Stop the program in `a` (`kill %1` in the shell where you started it), and start it a little differently. Many programs have this setting from the beginning:
 
 ```text
 a$ python3 /tmp/hello.py a 127.0.0.1 80 &
@@ -320,7 +320,7 @@ hello from a, you are 172.17.0.3
 
 ### Two computers, one network
 
-Now a container `d` on *another* computer. On `desk`, in a shell of its own, build a switch `box0` and a container `d` in the same way, with 172.17.0.9. Both boxes use the range 172.17.0.0/24, and neither knows about the other:
+Now a container `d` on *another* computer. On `desk`, in a shell of its own, build a switch `box0` and a container `d` in the same way, with 172.17.0.9. (`d$` means inside `d`, so `ip netns exec d` on `desk`.) Only one thing is different: give this `box0` no address. The two switches will soon be one network, and 172.17.0.1 would then be [there twice](/networking/link/arp/). Both boxes use the range 172.17.0.0/24, and neither knows about the other:
 
 ```text
 b$ ping -c 1 -W 1 172.17.0.9

@@ -327,7 +327,7 @@ app$ ip route get 192.0.2.80
     cache 
 ```
 
-The page works, so nobody notices anything. The shop will only fail on the day when it has to ask the payment service, or when the certificate has to be renewed. And `app` itself swears that it has a route. It is right, and it does not help: the decision is made behind `10.50.2.1`. `dmesg` has nothing to say either, because no guard has refused the packet. *A timeout, and no `REJECT` anywhere: suspect the route table.*
+The page works, so nobody notices anything. The shop will only fail on the day when it has to ask the payment service, or when the certificate has to be renewed. And `app` itself swears that it has a route. It is right, and it does not help: the decision is made behind `10.50.2.1`. `dmesg` has nothing to say either, because no guard has refused the packet. *A timeout, and no `REJECT` anywhere: suspect the route table.* (Old lines from an earlier exercise stay in `dmesg`, even after `fix`. So say `sudo dmesg -C` first, which empties it, and only then try again.)
 
 Now the tempting repair. "It has to reach the internet, so give it the internet gateway!"
 
@@ -518,7 +518,7 @@ def enter(rows, name, other, port, what):
     return None                                      # a group lets answers pass
 ```
 
-Every packet does two things: it leaves a machine, and it enters another one. When it leaves, first the list at the border is asked and then the route table. When it enters, the list comes first and then the group.
+(`nowhere` is a leftover line in a route table: the target that it named is gone. AWS calls such a route a *blackhole*.) Every packet does two things: it leaves a machine, and it enters another one. When it leaves, first the list at the border is asked and then the route table. When it enters, the list comes first and then the group.
 
 Look for the two places where question and answer are treated differently. The security group is only asked about questions. And whoever goes to the NAT gateway with an *answer* fails, because it has never heard of the question. For a question it continues: the packet leaves once more, this time from the machine `natgw`.
 
@@ -572,7 +572,7 @@ One thing it can't see: whether the program on `data` is running. A "yes" means 
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Let the program find *all* connections that are possible: from the visitor and from every machine, to every machine, on every port that a group mentions. (Five. One of them you may not have expected: `data` can ask `front` for the web page. Who allowed that?)
+1. Let the program find *all* connections that are possible: from the visitor and from every machine, to every machine, on every port that a group mentions. Leave out `natgw`, which belongs to the provider. (Five. One of them you may not have expected: `data` can ask `front` for the web page. Who allowed that?)
 2. Compare two versions of the settings, and report which connections are new and which are gone. Try it with two changes that look harmless: `sg-data` allows `10.50.0.0/16` in place of `sg-app`, and `sg-app` allows `192.0.2.90/32` in place of `sg-front`. (The first opens the database for `front`. The second cuts the shop off from `app`.)
 3. Look for traps without asking a question: a public address in a subnet without a way to the internet gateway, a group without a line, an ACL that stops answers. (The original has none. With a route table that only knows `198.51.100.0/24`, and an ACL that lets only port 443 out, there are four.)
 4. Plan a network that will never collide. Given the ranges `10.0.0.0/16`, `10.1.0.0/16`, `10.2.0.0/15` and `192.168.10.0/24` that are in use, find the first free /16 in `10.0.0.0/8`, and cut out a public and a private /20 for each of three zones. (`10.4.0.0/16`, and 4,091 machines fit in each subnet.)

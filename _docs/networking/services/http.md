@@ -53,14 +53,14 @@ The first digit of the **status code** says who has something to do now:
 - **4xx**: **you**, the one asking, made a mistake. Wrong path, not logged in, too many questions.
 - **5xx**: **I**, the server, have a problem.
 
-`Content-Length` is the answer to a problem that you know from [the TCP pages](/networking/transport/ports-and-udp/). TCP delivers a stream of bytes without borders. The browser has to know where this answer ends and the next begins.
+`Content-Length` is the answer to a problem that you know from [TCP](/networking/transport/tcp-connections/). TCP delivers a stream of bytes without borders. The browser has to know where this answer ends and the next begins.
 
 ### Step 3: Who says 502?
 
 Between the browser and the program that makes the page there is often a **reverse proxy**: a server that takes in all questions and passes them on to the right program. It produces three codes of its own:
 
 - **502 Bad Gateway**: I asked the program behind me, and got a refusal or nonsense. It is probably not running.
-- **503 Service Unavailable**: I have nobody to ask at the moment, or I am overloaded.
+- **503 Service Unavailable**: not now. I am overloaded, or switched off for maintenance, or I know that all the programs behind me are down. (In this last case HAProxy says 503, and nginx says 502.)
 - **504 Gateway Timeout**: I asked, and it has not replied in time. It is running and hangs, or its packets get lost.
 
 This is a diagnosis from the proxy's point of view. It is the same difference as between "refused" and "timed out" in TCP, only one step further back. The next page is all about [proxies](/networking/services/proxies/), on both sides of the line.
@@ -259,7 +259,7 @@ laptop$ curl -s http://www.harbor.example/shop/
 today: soup
 ```
 
-At work, do not stop here. A program does not die without a reason. Its own log says why, and a service manager such as systemd should start it again by itself.
+At work, do not stop here. A program does not die without a reason. Its own log says why, and a service manager such as systemd should start it again by itself: `Restart=on-failure` in the unit does it.
 
 ### The program hangs: 504
 
@@ -297,13 +297,45 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*    users:(("python3",pid=41101,fd=3))
 ```
 
-The queue is empty again. So the two numbers have told you, from outside, what you would otherwise have to guess:
+The queue is empty again.
+
+**A trap.** A program that hangs is rarely frozen like this one. Much more often it is awake, has taken the question, and now waits for somebody else: its database, or another service. Then `Recv-Q` is **0**, because the question *has* been picked up. Try it. This program is stuck for 20 seconds with every question:
+
+```python
+# slow.py: takes every question at once, and then waits for "its database"
+import http.server, time
+
+class Kitchen(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        time.sleep(20)
+        self.send_response(200)
+        self.end_headers()
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8080), Kitchen).serve_forever()
+```
+
+Stop the old program (`kill` with its number), and start this one in its place:
+
+```text
+laptop$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://www.harbor.example/shop/
+504 after 2.577634 s
+web$ ss -ltnp 'sport = :8080'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*    users:(("python3",pid=112664,fd=3))
+web$ ss -tnp 'sport = :8080'
+State      Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+CLOSE-WAIT 1      0          127.0.0.1:8080    127.0.0.1:43240 users:(("python3",pid=112664,fd=4))
+```
+
+The first `ss` finds nothing wrong. The second one, without the `l`, shows the connections themselves. There is one, and it belongs to the program (`pid`), so the question has arrived and is being worked on. (`CLOSE-WAIT`: nginx has already given up and closed, and the program hasn't noticed.) So the next question is: what is *it* waiting for? Look at its log, and at the connections that it has opened itself: `ss -tnp | grep pid=112664`. The page about [a chain of machines](/networking/diagnosis/a-chain-of-machines/) goes on from here.
+
+So the numbers have told you, from outside, what you would otherwise have to guess:
 
 | | 502 | 504 |
 | --- | --- | --- |
 | When? | At once | After the proxy's patience, always the same time |
 | Proxy's log | `refused` | `timed out` |
-| `ss -ltnp` on the program's machine | Nobody listens | Somebody listens, and `Recv-Q` is not 0 |
+| `ss -ltnp` on the program's machine | Nobody listens | Somebody listens. `Recv-Q` above 0: it does not even pick up. 0: it has picked up and waits itself, and `ss -tnp` shows the connection |
 | What helps | Start it, and find out why it died | Find out what it waits for |
 
 ### The slip of paper
@@ -709,12 +741,12 @@ if __name__ == "__main__":
 | `400 ... plain HTTP request was sent to HTTPS port` | The web server | `http` typed for port 443. Correct the address |
 | 301 again and again, `too many redirects` | Proxy and program disagree, usually about http and https | `curl -sIL` shows the circle. The proxy has to tell the program that the visitor came by HTTPS: `proxy_set_header X-Forwarded-Proto $scheme;` |
 | 400 | The first server | `Host` header, or too many cookies: delete them for this site |
-| 401, 403 | The program or a filter in front | 401: who are you? Log in. 403: I know you, and you may not |
+| 401, 403 | The program or a filter in front | 401: who are you? Log in. 403: you may not, whether I know you or not. Often it is a rule about [addresses](/networking/services/changing-a-service/) |
 | 404 from the proxy, although the program has the page | The program has got another path than you think | A `/` at the end of `proxy_pass` cuts the front part off the path. Compare both logs |
 | 429 | A limit | You ask too often. Wait as long as `Retry-After` says |
 | 502 | The proxy | `ss -ltnp` on the program's machine. Start it, read its log |
-| 503 | The proxy | It has taken all programs out of service (health checks), or it is maintenance |
-| 504 | The proxy | `ss -ltnp`: `Recv-Q` above 0 means that the program hangs. Nothing arrives there at all: a firewall between the two |
+| 503 | The proxy, or the program | Maintenance, a full queue, or no healthy program left (HAProxy; nginx says 502 and writes `no live upstreams`). Look at its health checks |
+| 504 | The proxy | On the program's machine, `ss -ltnp` and `ss -tnp`. A queue, or a connection that belongs to the program: it hangs, so ask what it waits for. No connection at all: a firewall between the two |
 | Logged out at random | One of several servers | Each has its own list of sessions. Put the list where all can reach it |
 | A chat stops after exactly 60 s of silence | A proxy | Send signs of life more often, or raise `proxy_read_timeout` |
 | Old content | A cache | `Age` and `Cache-Control` in the answer. Clear the cache, and give new versions a new name |

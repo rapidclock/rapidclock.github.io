@@ -108,8 +108,8 @@ Line 10, and the word where it stumbled. The mistake is usually just *before* th
 | nginx | `nginx -t` | a missing semicolon: `invalid parameter "listen" in …nginx.conf:10` |
 | BIND, the settings | `named-checkconf` | silence means that all is well |
 | BIND, a zone | `named-checkzone harbor.example harbor.zone` | 192.0.2.800: `harbor.zone:9: near '192.0.2.800': bad dotted quad` |
-| dnsmasq | `dnsmasq --test` | "roter": `bad dhcp-option at line 19 of …dnsmasq.conf` |
-| sshd | `sshd -t` | "PermitRot": `line 12: Bad configuration option: PermitRotLogin` |
+| dnsmasq | `dnsmasq --test` | "roter": `bad dhcp-option at line 11 of …dnsmasq.conf` |
+| sshd | `sshd -t` | "PermitRot": `line 6: Bad configuration option: PermitRotLogin` |
 | nftables | `nft -c -f rules.nft` | the line, with a mark under the word |
 | haproxy | `haproxy -c -f haproxy.cfg` | the line, and what it had expected |
 
@@ -155,11 +155,11 @@ laptop$ curl http://192.0.2.80/
 | nginx | nearly everything | the address of a port that it already has (see below) |
 | BIND | zones and most settings | very little |
 | dnsmasq | the lists of names (`/etc/hosts`) | **its whole settings file** |
-| sshd | everything. Sessions that are open stay open | nothing |
+| sshd | nearly everything. Sessions that are open stay open | the port and the address, on systems where systemd holds the port, such as Ubuntu 24.04: `systemctl daemon-reload`, then `systemctl restart ssh.socket` |
 
 ### When reload is not enough: a change that does not arrive
 
-This is the most annoying of the four accidents, because everything looks right. The web server listens only for itself, and you change it:
+This is the most annoying of the four accidents, because everything looks right. The web server listens only for itself, and you change it. (To follow along, first bring it into this state: `sed -i 's/listen 443/listen 127.0.0.1:443/' nginx.conf`, and `sudo ./netlab.sh restart nginx`.)
 
 ```text
 web$ ss -ltn | grep ":443"
@@ -195,9 +195,10 @@ If "Address already in use" comes at a *start*, it is another program that has t
 
 After every change, two looks. The first one goes to the log, because a reload says nothing on the screen. The second one goes to the service itself, **from where its users are**. `curl http://127.0.0.1/` on the server proves that it works for the server.
 
-And prove two things: that the new thing works, and that the old things still do. An example. A page is meant only for the office:
+And prove two things: that the new thing works, and that the old things still do. An example. There is a new page, and it is meant only for the office:
 
 ```text
+web$ mkdir www/admin; echo '<h1>Office only</h1>' > www/admin/index.html
 web$ sed -i 's|root /run/netlab/www;|&\n    location /admin/ { allow 203.0.113.0/29; deny all; }|' nginx.conf
 web$ diff nginx.before nginx.conf
 13a14
@@ -212,6 +213,28 @@ laptop$ curl http://192.0.2.80/
 ```
 
 Three tests: somebody who may, somebody who may not, and the front page. Most people leave out the second one. Without it, you only know that *you* can get in. (Why 203.0.113.0/29, and not the office's 192.168? Because the server never sees 192.168. Our router has translated it. This has cost many people an hour.)
+
+All three are good. You tell the office that it is done, and a minute later somebody calls: "Forbidden." Who is right? You have not tested what *they* type. Nobody types a number:
+
+```text
+laptop$ curl -sS -o /dev/null -w '%{http_code}\n' http://www.harbor.example/admin/
+403
+web$ tail -n 1 nginx/error.log
+… [error] … access forbidden by rule, client: 2001:db8:10::20, server: www.harbor.example, request: "GET /admin/ HTTP/1.1" …
+```
+
+The log says whom it has sent away. With the name, the laptop comes by IPv6, and the rule knows only IPv4. **Repair it**, and test once more, by name:
+
+```text
+web$ sed -i 's|allow 203.0.113.0/29;|& allow 2001:db8:10::/64;|' nginx.conf; nginx -t -c /run/netlab/nginx.conf
+$ sudo ./netlab.sh reload nginx
+laptop$ curl http://www.harbor.example/admin/
+<h1>Office only</h1>
+dns$ curl -sS -o /dev/null -w '%{http_code}\n' http://www.harbor.example/admin/
+403
+```
+
+> Test it the way the users do it: from their place, and with exactly what they type.
 
 ### Step 6: Will it survive the night?
 
@@ -243,7 +266,7 @@ And one more rule, for changes to the network or to SSH on a machine that is far
 
 ### Somebody has improved something
 
-This script hides one of five mistakes in the settings of one of the lab's programs, and makes the program read them. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+This script hides one of five mistakes in the settings of one of the lab's programs, and makes the program read them. Copy it without reading it, because the mistakes are written in it. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
 
 ```bash
 lab="sudo ./netlab.sh"; web=/run/netlab/nginx.conf
@@ -317,7 +340,7 @@ dns$ grep allow-recursion /run/netlab/named/named.conf
 view resolver { match-destinations { any; }; recursion yes; allow-recursion { 192.0.2.0/24; };
 ```
 
-`REFUSED` means "not for you". The server helps its neighbours in 192.0.2.0/24, and the office is not among them any more. To open it for the whole world would be the wrong repair, because then it is an [open resolver](/networking/design/attacks-and-defences/). Add the office, and nobody else:
+`REFUSED` means "not for you". A name server has a list of those for whom it looks things up. In BIND it is called `allow-recursion`. This one helps its neighbours in 192.0.2.0/24, and the office is not among them any more. To open it for the whole world would be the wrong repair, because then it is an [open resolver](/networking/design/attacks-and-defences/). Add the office, and nobody else:
 
 ```text
 dns$ sed -i 's|{ 192.0.2.0/24; }|{ 192.0.2.0/24; 203.0.113.0/29; }|' /run/netlab/named/named.conf

@@ -286,7 +286,7 @@ kiosk$ nc -X connect -x 192.168.20.5:3128 192.0.2.80 22
 nc: Proxy error: "HTTP/1.1 403 Forbidden"
 ```
 
-The last command *did* ask with `CONNECT`, for port 22. A `CONNECT` could lead to every machine and every port in the world, so a careful proxy allows it only for 443.
+The last command *did* ask with `CONNECT`, for port 22. A `CONNECT` could lead to every machine and every port in the world, so a careful proxy allows it only for 443. (The lab's proxy is not that careful. Its list says 80 and 443, for all questions.)
 
 ### The table is empty
 
@@ -470,7 +470,7 @@ http_access deny all
 ...
 ```
 
-`acl` gives a name to a group of questions, and `http_access` says what happens to it. The first line that fits decides, as in a [firewall](/networking/machines/firewalls/). The visitor is 192.168.10.50. Not on port 25, not a game, not in the "office" of 192.168.11.0/24, so the last line catches it. Such a thing happens when a network gets new addresses and one list is forgotten. **Repair it and prove it:**
+`acl` gives a name to a group of questions, and `http_access` says what happens to it. The first line that fits decides, as in a [firewall](/networking/machines/firewalls/). `!` means "not": `deny !web_ports` forbids everything that is *not* on the list of ports. Go through it with our visitor, 192.168.10.50, who wants port 443. The port is on the list, so the first line does not fit. The site is no game. The address is not in the "office" of 192.168.11.0/24. So the last line catches it. Such a thing happens when a network gets new addresses and one list is forgotten. **Repair it and prove it:**
 
 ```text
 files$ sed -i 's|192.168.11.0|192.168.10.0|' /run/netlab/proxy/squid.conf
@@ -1101,7 +1101,7 @@ if __name__ == "__main__":
 | `403` only for `https://`, or only for one port | The port is not on the list of allowed ones | The log, and the rules for ports | Add the port, if it should be allowed |
 | `403` or `503` for a machine in your own office | You ask the proxy for a neighbour | `Server:` in the answer | `no_proxy` |
 | `407` | The proxy wants a name and a password, or the password has expired | The proxy's log | New password. It is often in several places |
-| `503` with "DNS" | The *proxy's* name server | `dig` on the proxy | Its `resolv.conf` or its own setting |
+| `503` with "DNS" | The *proxy's* name server | Does the program have one of its own? `grep dns_nameservers squid.conf`. Then `dig @THIS_ONE` on the proxy, and only without such a line a plain `dig` | Its own setting, or `resolv.conf`. Then **restart** it, see below |
 | `503` or `504` after some seconds | The proxy's way to the server | `curl` on the proxy itself | The firewall or the route of the proxy |
 | `self-signed certificate in certificate chain`, only in some programs | A filter opens TLS, and the program has a list of its own | Who has signed? `openssl s_client -proxy` | Give the program the company's certificate |
 | An old page, for everybody in the office | A copy in the proxy | `Age`, `Via`, `Cache-Status` | `Cache-Control` on the server |
@@ -1190,10 +1190,12 @@ files$ grep -n '^dns' /run/netlab/proxy/squid.conf
 17:dns_timeout 5 seconds
 38:dns_nameservers 192.168.20.35
 files$ sed -i '/^dns_nameservers/d' /run/netlab/proxy/squid.conf
-$ sudo ./netlab.sh reload squid
+$ sudo ./netlab.sh restart squid
 ```
 
 Squid has a name server of its own in its settings, and this one does not exist. `dig` on `files` would have said that everything is fine, because `dig` reads `resolv.conf`.
+
+Why a restart, when a reload was enough for the others? Try the reload, and the kiosk still gets 503, for almost a minute. Squid has written down that this name *can't be found*, and it believes its note for 60 seconds, also after a reload. Many programs remember a failure like this. **If you are sure of a repair that has to do with names, and nothing changes, wait a minute before you take it back.**
 
 **The proof** is the same for all six, from the place where the visitor stands:
 
@@ -1233,7 +1235,7 @@ kiosk$ curl -sS -x http://192.168.20.5:3128 https://www.harbor.example/
 
 <details class="check">
 <summary>You get 503 from the proxy. On your own computer, <code>dig</code> finds the name. Why does that prove nothing?</summary>
-<p>The proxy looks up the name, and it may ask a different name server. Test with <code>dig</code> and <code>curl</code> on the proxy.</p>
+<p>The proxy looks up the name, and it may ask a different name server. On the proxy, look first whether the program has a name server of its own in its settings, and ask exactly this one: <code>dig @SERVER</code>.</p>
 </details>
 
 <details class="check">

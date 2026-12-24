@@ -124,7 +124,7 @@ table ip nat {
 
 Read it aloud. "In the forward path, the policy is drop. What belongs to a known connection is accepted. What is broken is dropped. What comes in from the two office networks (`eth0` and `eth1`) is accepted. ICMP for IPv6 is accepted. Everything else is written into the log, but at most five per second." And then the policy applies.
 
-Where is this log? It is the kernel's own, and you read it with `dmesg`. The web server tries to reach the laptop, over IPv6 because there is no address translation in the way. (The line is shortened.)
+Where is this log? It is the kernel's own, and you read it with `dmesg`. The web server tries to reach the laptop, over IPv6 because there is no address translation in the way. (The line is shortened, and so are the addresses in it.)
 
 ```text
 web$ nc -zv -w 2 2001:db8:10::20 22
@@ -137,7 +137,7 @@ From where, to where, which port, and through which two interfaces: everything t
 
 ### Put a list into a machine
 
-The file server has no firewall. It has SSH on port 22, and nothing on port 80. Start one more program there, for this experiment only, with `python3 -m http.server -d /run/netlab/www 8000 &`. Then write the rules into a file, `/tmp/guard.nft`:
+The file server has no firewall. It has SSH on port 22, and nothing on port 80. Start one more program there, in a shell of its own and for this experiment only: `python3 -m http.server -d /run/netlab/www 8000`. Then write the rules into a file, `/tmp/guard.nft`:
 
 ```text
 table inet guard {
@@ -241,11 +241,11 @@ Without `handle 9`, `insert` puts a rule at the very top.
 
 ### The door is closed, and somebody is still inside
 
-Now the other way round. `desk` has an open connection to port 8000 and writes "hello" into it once a second. (`nc -lk 8000 > /tmp/notes` on `files` collects the lines.) You take the permission away again:
+Now the other way round. `desk` has an open connection to port 8000 and writes "hello" into it once a second. (End the web server of this experiment with Ctrl+C first, because it still has port 8000. Then `nc -lk 8000 > /tmp/notes`, in the same shell, collects the lines.) You take the permission away again. Its number is 11, as the list above says:
 
 ```text
 desk$ while sleep 1; do echo hello; done | nc 192.168.20.5 8000 &
-files$ nft delete rule inet guard input handle 9
+files$ nft delete rule inet guard input handle 11
 desk$ nc -zv -w 2 192.168.20.5 8000
 nc: connect to 192.168.20.5 port 8000 (tcp) timed out: Operation now in progress
 ```
@@ -282,7 +282,25 @@ table inet guard {
 
 You change the rules of a server that you can only reach over SSH. You load the new file, and your own connection is dead, because the new rules forget you. The computer center is 300 km away.
 
-So before you load anything, set a timer that brings the old rules back. First the old rules go into a file, with `flush ruleset` in front of them. This line empties everything first. **Without it, the old rules are only added to the new ones, the one that has locked you out is still there, and the timer saves nobody.**
+Here is a new list, `/tmp/new.nft`. Can you see who is locked out by it?
+
+```text
+flush ruleset
+table inet guard {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "lo" accept
+		meta l4proto { icmp, ipv6-icmp } accept
+		ip saddr 192.168.20.0/24 tcp dport 22 accept
+		tcp dport 80 reject with tcp reset
+		counter drop
+	}
+}
+```
+
+SSH is allowed from the server's own network, and you sit in another one. So before you load anything, set a timer that brings the old rules back. First the old rules go into a file, with `flush ruleset` in front of them. This line empties everything first. (The new list begins with it too. A file without it does not *replace* your rules, it adds to them.) **Without it, the old rules are only added to the new ones, the one that has locked you out is still there, and the timer saves nobody.**
 
 ```text
 files$ (echo 'flush ruleset'; nft list ruleset) > /tmp/old.nft
@@ -292,14 +310,16 @@ laptop$ nc -zv -w 3 192.168.20.5 22
 nc: connect to 192.168.20.5 port 22 (tcp) timed out: Operation now in progress
 ```
 
-(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies.) The new list had a mistake: SSH was only allowed from the server's own network. You are out. Now you do not telephone anyone. You wait, and after 20 seconds:
+(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies.) You are out. Now you do not telephone anyone. You wait, and after 20 seconds:
 
 ```text
 laptop$ nc -zv -w 3 192.168.20.5 22
 Connection to 192.168.20.5 22 port [tcp/ssh] succeeded!
 ```
 
-If the new rules are good, you have time to test them in a *second* window, and then you stop the timer: `kill %1`, or `pkill -f old.nft`.
+If the new rules are good, you have time to test them in a *second* window, and then you stop the timer: `pkill -f old.nft`. (Or `jobs`, which gives the number of the timer, and `kill %` with this number. It is not always 1.)
+
+Tidy up before you go on: `nft delete table inet guard`.
 
 ### Keep the rules after a restart
 

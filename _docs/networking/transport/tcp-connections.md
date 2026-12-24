@@ -293,7 +293,7 @@ Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 1      0         192.0.2.80:9002  203.0.113.2:33686 users:(("python3",pid=25824,fd=4))
 ```
 
-The laptop has said goodbye long ago. `CLOSE-WAIT` stays until the program closes or ends. No timer of the kernel ever cleans it up, because the kernel cannot know whether the program still has something to say. (The 1 under `Recv-Q` is the goodbye itself, which the program has not fetched.) Every connection counts as an open file, and a program usually may have 1,024 of them. Then it can take no more visitors: *Too many open files*.
+The laptop has said goodbye long ago. `CLOSE-WAIT` stays until the program closes or ends. No timer of the kernel ever cleans it up, because the kernel cannot know whether the program still has something to say. (The 1 under `Recv-Q` is the goodbye itself, which the program has not fetched. You see 0 if it arrived together with the text.) Every connection counts as an open file, and a program usually may have 1,024 of them. Then it can take no more visitors: *Too many open files*.
 
 `p` in `ss -tanp` **finds** the program: python3, number 25824. The **repair** at once is to restart it: end it with Ctrl+C, and the kernel closes everything that it had. The repair that lasts is in the code, where every connection must be closed on every way out, also after an error. In Python, `with` does that:
 
@@ -330,7 +330,7 @@ State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
 ESTAB 0      15     192.168.10.20:48492   192.0.2.80:9000 timer:(on,056ms,4)
 ```
 
-`Send-Q 15`: fifteen bytes wait for a confirmation. `timer:(on,056ms,4)`: they have been repeated four times, and the next attempt leaves in 56 ms. The pauses double each time. After 15 repeats, which is about 15 minutes, the kernel gives up, and only then does the program hear of it: *Connection timed out*.
+`Send-Q 15`: fifteen bytes wait for a confirmation. `timer:(on,056ms,4)`: they have been repeated four times, and the next attempt leaves in 56 ms. (Careful with longer times. `ss` writes 1.105 *seconds* as `1.105ms`. A point in the number means seconds.) The pauses double each time. After 15 repeats, which is about 15 minutes, the kernel gives up, and only then does the program hear of it: *Connection timed out*.
 
 Put the cable back in before that, and watch the window on web:
 

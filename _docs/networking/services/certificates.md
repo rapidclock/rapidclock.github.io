@@ -14,7 +14,7 @@ next:
 
 ## The situation
 
-From [the page about TLS](/networking/services/tls/) you know what a certificate proves, and which four questions a browser asks. Now you are on the other side. The shop gets a new name, `shop.harbor.example`, and somebody says: "And please with a padlock."
+From [the page about TLS](/networking/services/tls/) you know what a certificate proves, and which four questions a browser asks: is the name right, is the date right, does the chain lead to an authority that I know, and does the server own the key? Now you are on the other side. The shop gets a new name, `shop.harbor.example`, and somebody says: "And please with a padlock."
 
 This is a chain of small steps, and between any two of them something can get lost. One file does not fit the other. A name is missing. It works in your browser and not in the app. And the worst comes three months later, on a Sunday, when everything that you did by hand today would have to be done again, and nobody remembers how.
 
@@ -85,7 +85,7 @@ Both files contain the same public half, so they belong together.
 
 ### Step 3: Install it
 
-The web server gets a second `server` block, with its own name, its own two files, and its own folder. (You know the habits from [changing a running service](/networking/services/changing-a-service/), or you will: a copy first, then `diff`, then the check and the reload.)
+The web server gets a second `server` block, with its own name, its own two files, and its own folder. First a copy, as with [every change](/networking/services/changing-a-service/): `cp ../nginx.conf ../nginx.before`. Then add this block before the last `}` of `nginx.conf`, and make the folder: `mkdir ../shop; echo '<h1>Shop</h1>' > ../shop/index.html`. `diff` shows what is new:
 
 ```text
 web$ diff ../nginx.before ../nginx.conf
@@ -102,7 +102,9 @@ laptop$ curl https://www.harbor.example/
 <h1>Harbor</h1>
 ```
 
-(The name is not in DNS yet, so `--resolve` tells curl the address. This is the right way to test a new site *before* the customers can find it. To follow along, add the block before the last `}` of `nginx.conf`, and create the folder with an `index.html` in it.)
+(The name is not in DNS yet, so `--resolve` tells curl the address. This is the right way to test a new site *before* the customers can find it.)
+
+**At work, install the full chain.** The lab's authority signs directly, so one certificate is enough here. A public authority signs with an [intermediate one](/networking/tools/openssl/), and the file behind `ssl_certificate` must hold both, yours first: `fullchain.pem`, not `cert.pem`. If you take the wrong file, your browser is content and every app complains with `unable to get local issuer certificate`. You can see it in the lab with `sudo ./netlab.sh break half-chain`.
 
 Two sites now live at one address and one port. How does the server know which certificate to show? From the name that the visitor sends in the very first message, the SNI:
 
@@ -177,6 +179,8 @@ X509v3 Name Constraints: critical
     Permitted:
       DNS:harbor.internal
 ```
+
+The long line is quickly read. `-x509` makes a certificate at once, not a request. `-newkey ec` with `ec_paramgen_curve:P-256` is the usual kind of modern key. `-nodes` means that the key file gets no password, so that a script can use it. And `keyUsage` says what the key is for: signing certificates and lists of cancelled ones, nothing else.
 
 `subject` and `issuer` are the same: it has signed itself. This is what makes a **root**. Nobody vouches for it, so everybody has to be told to trust it.
 

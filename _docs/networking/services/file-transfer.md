@@ -178,6 +178,30 @@ laptop$ rsync -rti /tmp/photos/ root@192.168.20.5:/tmp/backup/
 laptop$ rsync -rti /tmp/photos/ root@192.168.20.5:/tmp/backup/
 ```
 
+### Every night, and only at night
+
+A new film of 400 GB does not fit into one night. The copy has to stop in the morning, and go on the next evening where it stopped. Three words do it. `--bwlimit=2500` leaves room on the line for others (2,500 kilobytes per second, so 20 Mbit/s). `--partial` keeps a file that is only half done; without it, rsync deletes it and begins again. And `timeout` in front of the command ends it after a time. Here it is small, with a file of 40 MB and six seconds:
+
+```text
+laptop$ mkdir -p /tmp/films; head -c 40000000 /dev/urandom > /tmp/films/party.mp4
+laptop$ timeout 6 rsync -a --partial --bwlimit=2500 /tmp/films/ root@192.168.20.5:/tmp/backup/; echo "exit code $?"
+rsync error: unexplained error (code 255) at rsync.c(895) [sender=3.2.8]
+exit code 124
+files$ ls -l /tmp/backup/
+total 8288
+-rw-r--r-- 1 root root 8486912 Jan  1  1970 party.mp4
+```
+
+Eight of the forty megabytes are there. (The date of 1970 is a mark: this file isn't finished.) `timeout` answers with exit code 124, "I had to stop it". That is what you want at six in the morning, but a script must not mistake it for "done". Now the next evening:
+
+```text
+laptop$ timeout 30 rsync -a --partial --bwlimit=2500 --stats /tmp/films/ root@192.168.20.5:/tmp/backup/ | grep data; echo "exit code $?"
+Literal data: 31,514,432 bytes
+Matched data: 8,485,568 bytes
+```
+
+The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@…:/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
+
 ### FTP and its second connection
 
 The lab has no FTP server by itself. `sudo apt install vsftpd` and `sudo ./netlab.sh extra ftp` start one on `web`, out in the data centre. (Your computer then runs one more copy for itself. `sudo systemctl disable --now vsftpd` switches that one off.) `curl -v` shows the conversation. First in passive mode, which is what curl does by itself:
