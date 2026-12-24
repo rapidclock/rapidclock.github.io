@@ -296,6 +296,8 @@
       url: /networking/services/certificates/
     - title: HTTP
       url: /networking/services/http/
+    - title: Proxies
+      url: /networking/services/proxies/
     - title: SSH
       url: /networking/services/ssh/
     - title: Moving Files

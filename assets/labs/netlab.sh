@@ -23,7 +23,7 @@
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
 # smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
 # chrony, softflowd, nfdump), balancer (haproxy), tunnel (wireguard-tools),
-# pair (keepalived).
+# pair (keepalived), proxy (squid-openssl).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -233,8 +233,9 @@ SERVICES="named dnsmasq nginx sshd"
 # the network: snmpd on gw, rsyslogd and chronyd on files, and two balancers
 # on web, balancer (a second nginx) and haproxy, with three shops behind them.
 # "tunnel" is no program: it is a WireGuard tunnel between laptop and web.
-# keepalived1 and keepalived2 run on router1 and router2 of the extra "pair".
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel keepalived1 keepalived2"
+# keepalived1 and keepalived2 run on router1 and router2 of the extra "pair",
+# and squid, the proxy of the extra "proxy", runs on files.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel keepalived1 keepalived2 squid"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -253,6 +254,7 @@ service() {
     snmpd|rsyslogd|chronyd) pid=$RUN/watch/$name.pid ;;
     balancer|haproxy|shop-[abc]) pid=$RUN/lb/$name.pid ;;
     keepalived[12]) pid=$RUN/pair/$name.pid ;;
+    squid)   pid=$RUN/proxy/squid.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
@@ -260,7 +262,7 @@ service() {
   if [ ! -d "${pid%/*}" ]; then
     case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
       smbd|nfs) name="extra share" ;; balancer|haproxy|shop-*) name="extra balancer" ;;
-      keepalived*) name="extra pair" ;;
+      keepalived*) name="extra pair" ;; squid) name="extra proxy" ;;
       *) name="extra watch" ;; esac
     die "it is not here yet. First: $0 $name"
   fi
@@ -286,6 +288,9 @@ service() {
         chronyd) unconfined files chronyd -x -u root -f $RUN/watch/chrony-files.conf ;;
         smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
         balancer) on web nginx -c $RUN/lb/nginx.conf ;;
+        squid)   unconfined files squid -f $RUN/proxy/squid.conf 2> $RUN/proxy/said || die "squid did not start: $(cat $RUN/proxy/said)"
+                 while [ -z "$(on files ss -Hltnp | grep squid)" ] && [ $tries -lt 75 ]; do sleep 0.2; tries=$((tries + 1)); done
+                 [ $tries -lt 75 ] || die "squid did not start: $(tail -n 5 $RUN/proxy/cache.log)" ;;
         keepalived*) h=router${name#keepalived}
                  (exec ip netns exec "$h" setsid keepalived -n -l -f "$RUN/pair/$h.conf" --pid "$pid" --vrrp_pid "$RUN/pair/$h.vrrp") \
                    < /dev/null >> "$RUN/pair/$h.log" 2>&1 &
@@ -320,13 +325,20 @@ service() {
         keepalived*) h=router${name#keepalived}
                  on "$h" keepalived -t -f "$RUN/pair/$h.conf" 2>&1 || die "$name keeps its old settings" ;;
         balancer) nginx -t -q -c $RUN/lb/nginx.conf || die "the balancer keeps its old settings" ;;
+        squid)   squid -k parse -f $RUN/proxy/squid.conf > $RUN/proxy/said 2>&1 || { grep -iE 'error|fatal|bungled|unrecognized' $RUN/proxy/said || true; die "squid keeps its old settings"; } ;;
         haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy keeps its old settings"
                  [ -s "$pid" ] && kill -USR2 "$(cat "$pid")" || die "haproxy is not running"
                  return ;;
         vsftpd|rsyslogd|chronyd|shop-*) die "$name reads its settings only when it starts: use restart" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
-      [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
+      [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running"
+      # Squid closes its doors while it reads, and opens them again a second
+      # or two later.
+      if [ "$name" = squid ]; then
+        sleep 1
+        while [ -z "$(on files ss -Hltnp | grep squid)" ] && [ $tries -lt 50 ]; do sleep 0.2; tries=$((tries + 1)); done
+      fi ;;
     restart) service stop "$name" >/dev/null; service start "$name" ;;
   esac
 }
@@ -696,6 +708,63 @@ tunnel() {
   esac
 }
 
+# The proxy of the office. It runs as the user "proxy", as everywhere.
+# Port 3128 passes TLS on unopened. Port 3129 opens it: it shows the visitor a
+# certificate of its own, signed by the "Harbor Office Filter". Squid can only
+# do that if it was built with OpenSSL.
+proxy_files() {
+  local filter='' maker
+  mkdir -p $RUN/proxy
+  if squid -v | grep -q with-openssl; then
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 -subj "/CN=Harbor Office Filter" \
+      -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign \
+      -keyout $RUN/proxy/filter.key -out $RUN/proxy/filter.crt 2> /dev/null
+    maker=$(dirname "$(dirname "$(command -v squid)")")/lib/squid/security_file_certgen
+    "$maker" -c -s $RUN/proxy/certs -M 4MB > /dev/null
+    filter="
+# The second door opens TLS, reads along, and closes it again.
+http_port 3129 ssl-bump cert=$RUN/proxy/filter.crt key=$RUN/proxy/filter.key generate-host-certificates=on
+sslcrtd_program $maker -s $RUN/proxy/certs -M 4MB
+sslcrtd_children 1
+tls_outgoing_options cafile=$RUN/tls/ca.crt
+acl start at_step SslBump1
+ssl_bump peek start
+ssl_bump bump all"
+  fi
+  cat > $RUN/proxy/squid.conf <<C
+# On a server of your own: /etc/squid/squid.conf
+http_port 3128
+
+# Names for groups of requests.
+acl office src 192.168.10.0/24
+acl web_ports port 80 443
+acl games dstdomain .games.example
+
+# Who may do what. The first line that fits decides.
+http_access deny !web_ports
+http_access deny games
+http_access allow office
+http_access deny all
+
+# How long to try, before the visitor hears that it did not work.
+connect_timeout 5 seconds
+dns_timeout 5 seconds
+forward_max_tries 1
+
+# time, visitor, what the proxy did/its answer, bytes, request, whom it asked
+logformat lab %{%H:%M:%S}tl %>a %Ss/%03>Hs %<st %rm %ru -> %<a
+access_log stdio:$RUN/proxy/access.log lab
+cache_log $RUN/proxy/cache.log
+pid_filename $RUN/proxy/squid.pid
+coredump_dir $RUN/proxy
+visible_hostname files.harbor.internal
+cache_mem 8 MB
+shutdown_lifetime 1 seconds
+pinger_enable off$filter
+C
+  chown -R proxy $RUN/proxy
+}
+
 # Three equal shops behind web, and two programs on web that share the work
 # out to them: nginx on port 8080 and HAProxy on port 8070.
 balancer_files() {
@@ -1063,7 +1132,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair proxy"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1724,6 +1793,21 @@ C
       say "addresses 172.16.1.2 and 172.16.2.2, router2 has 172.16.1.3 and 172.16.2.3. They share"
       say "172.16.1.1 and 172.16.2.1. The settings are $RUN/pair/router1.conf and router2.conf"
       say "Try (after five seconds): run pc ping -c 3 172.16.2.80" ;;
+    proxy)
+      # A computer for visitors in the entrance hall. The router lets nothing
+      # of it out. Whoever wants to see a web page from there has to ask the
+      # proxy on files.
+      command -v squid > /dev/null || die "the extra 'proxy' needs: apt install squid-openssl"
+      proxy_files
+      host kiosk sw1 192.168.10.50/24 02:00:00:00:10:50
+      ip -n kiosk route add default via 192.168.10.1
+      cp /etc/netns/laptop/hosts /etc/netns/laptop/resolv.conf /etc/netns/kiosk/
+      on gw nft insert rule inet filter forward ip saddr 192.168.10.50 oifname "eth2" counter drop
+      service start squid
+      say "A new computer stands in the entrance hall: kiosk (192.168.10.50). The router lets"
+      say "nothing of it out to the internet. The proxy on files (192.168.20.5, port 3128) may"
+      say "fetch web pages for it. Its settings are $RUN/proxy/squid.conf"
+      say "Try: run kiosk curl -x http://192.168.20.5:3128 https://www.harbor.example/" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras

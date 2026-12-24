@@ -48,7 +48,7 @@ web$ openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out shop.ke
 web$ openssl req -new -key shop.key -subj "/CN=shop.harbor.example" -addext "subjectAltName=DNS:shop.harbor.example" -out shop.csr
 ```
 
-The first command rolls the dice for a key. `chmod 600` makes sure that only the administrator can read it. The second makes the request: it takes the public half, adds the name, and signs everything with the private half. This is how the authority knows that whoever asks really has the key.
+The first command rolls the dice for a key. `chmod 600` makes sure that only the administrator can read it. The second makes the request (a **CSR**, *certificate signing request*): it takes the public half, adds the name, and signs everything with the private half. This is how the authority knows that whoever asks really has the key.
 
 The name stands in it twice, and **only the second one counts**: `subjectAltName`, the list of names (short: SAN). `CN` is a leftover from the past. If the certificate is to be for several names, they all go into the list, with commas between them: `DNS:shop.harbor.example,DNS:www.shop.harbor.example`.
 

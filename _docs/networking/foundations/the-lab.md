@@ -314,6 +314,7 @@ watch
 balancer
 tunnel
 pair
+proxy
 ```
 
 | Extra | What it adds | Used on | It needs |
@@ -332,10 +333,11 @@ pair
 | `balancer` | Three equal servers behind web, and two balancers in front of them | [Load balancers](/networking/machines/load-balancers/) | `sudo apt install haproxy`, for the second half |
 | `tunnel` | A company's inner network behind web, to be reached through a tunnel | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) | `sudo apt install wireguard-tools` |
 | `pair` | Two routers that share one address, between a computer and a server | [Shapes of networks](/networking/design/topologies/) | `sudo apt install keepalived` |
+| `proxy` | A computer for visitors in the office that can only get out through a proxy on files | [Proxies](/networking/services/proxies/) | `sudo apt install squid-openssl` |
 
-`sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. The extra networks have no cable to the office, and `quic`, `ftp`, `share`, `mail` and `balancer` only add servers. So the office works as before, and `check` still passes. `fix` and `down` remove it.
+`sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. Most extra networks have no cable to the office, `quic`, `ftp`, `share`, `mail` and `balancer` only add servers, and `proxy` adds one computer and one server. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 
-FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd`, `nfdump`, `haproxy` and `keepalived`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
+FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd`, `nfdump`, `haproxy`, `keepalived` and `squid`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
 
 ## Mistakes that bite
 

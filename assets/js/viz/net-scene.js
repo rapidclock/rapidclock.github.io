@@ -7,8 +7,9 @@ import { SCENES as WIRES } from "./net-scenes.js";
 import { MACHINES } from "./net-scenes-machines.js";
 import { ATTACKS } from "./net-scenes-attacks.js";
 import { DIAGNOSIS } from "./net-scenes-diagnosis.js";
+import { SERVICES } from "./net-scenes-services.js";
 
-const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS, ...DIAGNOSIS };
+const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS, ...DIAGNOSIS, ...SERVICES };
 const W = 780;
 
 const key = (a, b) => [a, b].sort().join("~");
@@ -67,12 +68,18 @@ function draw(s, v) {
       sub: v.subs[id] ?? n.sub, state: v.marks[id] || (v.step?.at === id ? v.step.state || "active" : undefined),
     });
   }
+  // There and back in one step: the packets on the same cable stand one below the other.
+  const crowd = {};
+  for (const [a, b] of v.step?.move || []) crowd[key(a, b)] = (crowd[key(a, b)] || 0) + 1;
+  const placed = {};
   (v.step?.move || []).forEach(([a, b, label, state], i) => {
+    const nth = (placed[key(a, b)] = (placed[key(a, b)] ?? -1) + 1);
+    const shift = (nth - (crowd[key(a, b)] - 1) / 2) * 23;
     const A = s.nodes[a];
     const B = s.nodes[b];
     const f = state === "warn" ? 0.45 : 0.5;
     const text = String(label ?? "");
-    out.push({ k: "node", id: `tok${i}`, shape: "rect", x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, w: Math.max(34, text.length * 7.2 + 12), h: 20, label: text, state: state || "compare" });
+    out.push({ k: "node", id: `tok${i}`, shape: "rect", x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f + shift, w: Math.max(34, text.length * 7.2 + 12), h: 20, label: text, state: state || "compare" });
   });
   out.push(...drawLayers(v.step?.layers ?? v.layers, s.layersY ?? 280));
   out.push(...drawTable(v.step?.table ?? v.table, s.tableY ?? (s.hasLayers ? 352 : 286)));

@@ -7,6 +7,7 @@ prereqs:
   - /networking/transport/tcp-connections/
   - /networking/services/tls/
 next:
+  - /networking/services/proxies/
   - /networking/tools/curl/
   - /networking/machines/load-balancers/
 ---
@@ -62,7 +63,7 @@ Between the browser and the program that makes the page there is often a **rever
 - **503 Service Unavailable**: I have nobody to ask at the moment, or I am overloaded.
 - **504 Gateway Timeout**: I asked, and it has not replied in time. It is running and hangs, or its packets get lost.
 
-This is a diagnosis from the proxy's point of view. It is the same difference as between "refused" and "timed out" in TCP, only one step further back.
+This is a diagnosis from the proxy's point of view. It is the same difference as between "refused" and "timed out" in TCP, only one step further back. The next page is all about [proxies](/networking/services/proxies/), on both sides of the line.
 
 ### Step 4: Don't ask twice
 

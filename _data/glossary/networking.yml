@@ -33,6 +33,9 @@
   also: ["acknowledgements"]
   home: /networking/transport/tcp-reliability/
   definition: "The receiver's message about what has arrived."
+- term: "ACME"
+  home: /networking/services/certificates/
+  definition: "The protocol in which a program gets a certificate by itself. It proves that it controls the name by putting a given text on the web server or into DNS."
 - term: "amplification"
   home: /networking/transport/ports-and-udp/
   definition: "An attacker asks a small question with a false sender's address, and the victim gets the large answer."
@@ -144,6 +147,9 @@
   also: ["congestion windows"]
   home: /networking/transport/tcp-congestion/
   definition: "The sender's own limit for how much may be on the way, found by careful trying."
+- term: "CONNECT"
+  home: /networking/services/proxies/
+  definition: "A question to a proxy: open a TCP connection to this name and port, and then only pass on bytes. It is how TLS gets through a proxy."
 - term: "connection ID"
   also: ["connection IDs"]
   home: /networking/transport/quic/
@@ -155,6 +161,10 @@
 - term: "CRC"
   home: /networking/link/ethernet/
   definition: "A check number at the end of each frame. Frames that were damaged on the cable are recognised by it and thrown away."
+- term: "CSR"
+  also: ["CSRs"]
+  home: /networking/services/certificates/
+  definition: "Certificate signing request: your names and your public key, signed with your private key. You send it to an authority and get a certificate back."
 - term: "CUBIC"
   home: /networking/transport/tcp-congestion/
   definition: "The usual way of TCP to find its speed. After a loss it goes back quickly to just below the old value, and then feels its way."
@@ -254,6 +264,10 @@
 - term: "flooding"
   home: /networking/link/switching/
   definition: "A switch that does not know where an address is sends the frame out of all ports except the one it came from."
+- term: "forward proxy"
+  also: ["forward proxies"]
+  home: /networking/services/proxies/
+  definition: "A program that fetches pages in the name of the visitors. Every program has to be told to ask it."
 - term: "forward secrecy"
   home: /networking/services/tls/
   definition: "Whoever steals the server's key later still can't read old recordings."
@@ -442,6 +456,9 @@
   also: ["NICs"]
   home: /networking/link/cables-and-cards/
   definition: "Network interface card. The part of a computer that puts packets on the cable or into the air."
+- term: "no_proxy"
+  home: /networking/services/proxies/
+  definition: "The list of names and addresses to which a program goes directly, without asking the proxy."
 - term: "NTP"
   home: /networking/services/monitoring/
   definition: "Network Time Protocol. Sets clocks right over the network, to within a few milliseconds."
