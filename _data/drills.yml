@@ -1256,3 +1256,58 @@ ds-cut-couch:
         Close. But you do not even have to take a risk, because the customer does not expect a final answer now.
   done: |-
     Listen to the words. "Received" is a fact that you can know alone. "Confirmed" is one that you can only know together.
+
+# "Consensus: The Problem": recognise it in everyday words.
+
+ds-needs-agreement:
+  kind: pick
+  text: |-
+    Five tasks from five different teams. All of them run on several servers. Four can be done without the servers ever agreeing on anything.
+  ask: Which one needs an agreement?
+  lines:
+    - text: Ten web servers count how often an article was read. Once an hour the total goes into a report.
+      reply: >-
+        Each server keeps its own number, and the report adds them up. Nobody has to give way to anybody. (That is the
+        counter from the page about CRDTs.)
+    - text: Two servers have the nightly invoice run in their timetable, so that it still happens if one of them is broken. It must run once each night.
+      right: true
+      reply: >-
+        Yes. "Who does it tonight?" has two possible answers, both servers would like to give one, and only one answer may
+        hold. That is consensus, although nobody on the team would use the word.
+    - text: Every new product photo must be copied to five servers.
+      reply: >-
+        The photo never changes. Send it until each of them has it, and it does not matter who gets it first or twice.
+    - text: Four people edit a packing list on their phones, partly without a connection.
+      reply: >-
+        All entries may stay, so there is nothing to decide. Merge them.
+    - text: A weather station writes a temperature every minute to three servers. Readers want the newest one.
+      reply: >-
+        One writer, and no write depends on what was read before. Store it on two of three and read from two of three. That
+        is a quorum, and it needs no decision.
+  done: |-
+    The sign to look for: **several may want it, and only one can have it.** Not "several machines", and not "much data".
+
+ds-agree-on-what:
+  kind: pick
+  text: |-
+    The network between two data centers was broken for a while. Each of them has a copy of the database, and one of the copies may take writes. Now people in both places believe that theirs is the one.
+  ask: What exactly do the machines have to agree on, so that this can never happen again?
+  lines:
+    - text: On whether the network is broken at the moment.
+      reply: >-
+        To agree on that they would need the network. And the two sides see different things: each one only knows that it
+        does not hear the other.
+    - text: On which of the writes are the right ones.
+      reply: >-
+        That is the question on the next morning, and it has no good answer. The point is that it never has to be asked.
+    - text: "On one question with one answer, and a number to it: who is the leader number 8?"
+      right: true
+      reply: >-
+        Yes. Everybody can check a claim like "I am leader number 8". If only one answer to it can ever be chosen, no second
+        one can turn up later. And leader number 7, who has been asleep, is recognised by the number.
+    - text: On what time it is.
+      reply: >-
+        That would help to *order* the writes afterwards, up to the error of the clocks. It does not stop two places from
+        writing.
+  done: |-
+    Turn a vague fear, "two leaders", into a question that gets **one answer, once, for ever**. If you can write down this question, you can give it to a system that knows how to decide.

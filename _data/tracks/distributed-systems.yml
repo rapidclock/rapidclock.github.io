@@ -76,6 +76,7 @@ routes:
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/frontier/object-storage/
       - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/consensus/raft-server/
       - /distributed-systems/consensus/after-raft/
       - /distributed-systems/transactions/distributed-sql/
       - /distributed-systems/frontier/state-of-the-field/
@@ -100,6 +101,7 @@ routes:
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/consensus/raft-server/
       - /distributed-systems/operations/overload/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/object-storage/
@@ -130,6 +132,7 @@ routes:
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/consensus/raft-in-production/
+      - /distributed-systems/consensus/raft-server/
       - /distributed-systems/consensus/locks-and-leases/
       - /distributed-systems/consensus/after-raft/
       - /distributed-systems/consensus/byzantine-faults/

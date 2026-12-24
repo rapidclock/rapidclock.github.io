@@ -600,7 +600,7 @@ fischer-1985:
   impact: |-
     It ended the search for a perfect protocol and redirected the field towards asking which assumption to relax. Every practical consensus algorithm is shaped by the answer it gives: keep safety always, and rely on timeouts, randomness or a failure detector to finish. The paper won the Dijkstra Prize as one of the most influential in distributed computing. It is also widely misquoted as "consensus is impossible", which it does not say.
   read: |-
-    The paper is six pages. The introduction states the result and what it means in plain words, and the conclusion already points to the ways out: the model is deliberately harsh, and real systems have timing assumptions and randomness that the proof does not allow. The two central lemmas are worth working through once, slowly, with a diagram. You do not need them to use the result.
+    The paper is nine pages. The introduction states the result and what it means in plain words, and the conclusion already points to the ways out: the model is deliberately harsh, and real systems have timing assumptions and randomness that the proof does not allow. The two central lemmas are worth working through once, slowly, with a diagram. You do not need them to use the result.
   tracks: [distributed-systems]
 
 
@@ -863,7 +863,7 @@ howard-2016:
 
     So the requirement is only that every phase-1 quorum overlaps every phase-2 quorum. With counting quorums that is `Q1 + Q2 > N`. Phase 2 can then be made small, at the price of a large phase 1, and since phase 1 runs only when the leader changes, the steady state gets cheaper. The paper also notes that quorums need not be defined by counting at all, and gives a grid arrangement as an example.
   impact: |-
-    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was taken up by later protocols and applies to Raft as much as to Paxos. It also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
+    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was taken up by later protocols. In Raft you can use only half of it: elections may be larger than a majority, never smaller. A Raft term belongs to whoever collects the votes, so two small election groups could each elect a leader in the same term. In Paxos, every ballot belongs to one proposer from the start, and that cannot happen. The idea also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
   read: |-
     The whole paper is short and needs only Paxos as background. The key observation and its justification come early. The rest explores what the freedom can be used for.
   tracks: [distributed-systems]
@@ -989,7 +989,7 @@ kreps-2011:
 
     Delivery is at least once. The paper says plainly that applications needing more must deduplicate.
   impact: |-
-    Kafka became the standard backbone for moving data between systems, and its protocol outlived its original implementation. The design choices in this short paper, offsets held by consumers and retention by time, are what made the log reusable for replay, for rebuilding derived systems and for stream processing. Replication between brokers came a year after the paper.
+    Kafka became the standard backbone for moving data between systems, and its protocol outlived its original implementation. The design choices in this short paper, offsets held by consumers and retention by time, are what made the log reusable for replay, for rebuilding derived systems and for stream processing. Copies on several brokers are not in the paper. They came two and a half years later, with Kafka 0.8 at the end of 2013.
   read: |-
     Sections 3.1 and 3.2, the storage design and the coordination of consumers. They are the product. The performance comparison is dated and makes the point.
   tracks: [distributed-systems]
@@ -1301,7 +1301,7 @@ moraru-2013:
 
     For three and five replicas, the common sizes, the fast quorum is no larger than a majority.
   impact: |-
-    It set the direction for leaderless consensus, and for the wider idea of ordering only what needs ordering. It is also a cautionary tale. The recovery procedure is intricate, later researchers found errors in it, and a 2021 follow-up, "EPaxos Revisited", corrected and re-evaluated the protocol. Apache Cassandra's transaction protocol, Accord, is a leaderless design in this family.
+    It set the direction for leaderless consensus, and for the wider idea of ordering only what needs ordering. It is also a cautionary tale. The recovery procedure is intricate, and in 2019 Pierre Sutra found a [mistake in it](https://arxiv.org/abs/1906.10917) that lets replicas disagree. A follow-up from 2021, "EPaxos Revisited", measured the speed again. The usual command is as fast as promised, but under conflicts the slowest ones are far slower than reported. In 2025 a [simpler version](https://arxiv.org/abs/2511.02743) came with a complete proof. Apache Cassandra's transaction protocol, Accord, is a leaderless design in this family.
   read: |-
     Sections 1 to 3 for the case against a single leader and for the fast path, which is the idea worth having. Treat the recovery details as something to study only if you intend to build one, and read the follow-up work alongside.
   tracks: [distributed-systems]

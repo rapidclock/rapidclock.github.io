@@ -459,6 +459,8 @@
       url: /distributed-systems/consensus/raft-log-replication/
     - title: Raft in Production
       url: /distributed-systems/consensus/raft-in-production/
+    - title: A Complete Raft Server
+      url: /distributed-systems/consensus/raft-server/
     - title: Locks and Leases
       url: /distributed-systems/consensus/locks-and-leases/
     - title: Byzantine Faults

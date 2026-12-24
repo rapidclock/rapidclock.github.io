@@ -3,7 +3,7 @@ title: From One Value to a Replicated Log
 description: Turn single-value consensus into a fault-tolerant database by agreeing on a sequence of commands. State machine replication, Multi-Paxos with a stable leader, and what the papers leave for engineers to work out.
 kind: concept
 level: Advanced
-time: 19 min
+time: 50 min
 prereqs:
   - /distributed-systems/consensus/paxos/
 next:
@@ -17,7 +17,11 @@ papers:
 
 ## The problem
 
-[Paxos](/distributed-systems/consensus/paxos/) gets a group of machines to agree on one value, once. A database processes millions of commands. You need agreement on an unbounded, ordered sequence: this command first, that one second, and so on, with every replica seeing the same sequence.
+On Monday morning, a database and its copy do not agree about a customer's balance. The log files show that both got exactly the same 40,000 changes over the weekend. No change was lost, and none was invented. How can they differ?
+
+Two of the changes had arrived in a different order. "Set the balance to 100" and "add 20" make 120, or 100. It depends on which one comes first.
+
+So for a database it is not enough to agree on a value. [Paxos](/distributed-systems/consensus/paxos/) gets a group of machines to agree on one value, once. You need agreement on a whole sequence that never ends: this command first, that one second, and so on, with every replica seeing the same sequence.
 
 ## Building the idea
 
@@ -47,6 +51,8 @@ Look at phase 1 again. Its job is to establish "my ballot outranks everything be
 
 So a proposer can run phase 1 **once, for all future slots at the same time**. After that it is the leader. For each new command it only runs phase 2: send accept, wait for a majority. **One round trip per command.** This optimization is called **Multi-Paxos**.
 
+And the leader does not have to wait for slot 3 before it sends slot 4. It can have many slots on the way at once. That makes it fast, and it means that slot 4 may arrive somewhere while slot 3 gets lost.
+
 The ballot number now identifies a period of leadership. Raft calls the same thing a **term**. Viewstamped Replication calls it a **view**.
 
 ### Step 4: Changing leaders
@@ -59,13 +65,15 @@ old leader left:    set x    add x    (none)   set y, on one acceptor
 new leader makes:   set x    add x    no-op    set y
 ```
 
-Slot 4 might have been chosen, for all the new leader can tell, so it must be finished with the same command. Slot 3 was never accepted anywhere, so nothing can have been chosen there, but it cannot be left empty: a replica applies the log strictly in order and would stop at the gap for ever. A command that does nothing fills it safely.
+Slot 4 might have been chosen, for all the new leader can tell, so it must be finished with the same command. For slot 3, nobody in the majority that answered has accepted anything. So nothing can have been chosen there, because a chosen command would sit on a majority too, and the two would share a machine. But the slot cannot be left empty: a replica applies the log strictly in order and would stop at the gap for ever. A command that does nothing fills it safely.
 
 ### Step 5: Clients retry, so deduplicate
 
 A client sends a command, the leader crashes, the client times out and resends to the new leader. The command may now be in the log twice.
 
 This is the [retry problem](/distributed-systems/foundations/retries-and-idempotency/) again, with the same cure. Each client numbers its commands. The state machine remembers the last number it applied for each client and skips repeats. Because that memory is part of the replicated state, every replica skips the same ones.
+
+This works only if the client does its part: it sends command 6 after it has heard the answer to command 5. If number 6 gets into the log first, the state machine takes 5 for an old repeat and drops it, and nobody is told.
 
 ### Step 6: What the papers left out
 
@@ -100,7 +108,7 @@ Three replicas, each with a log of slots and a small key-value state underneath.
 
 ## Build it by hand
 
-You will build the state machine half of a replicated database: a replica that turns a log of commands into a key-value store. Consensus, from the previous page, is what gets every replica the same log. This is what they do with it.
+You will build both halves of a replicated database. First the state machine: a replica that turns a log of commands into a key-value store. Then the part that gets every replica the same log: the acceptor from the previous page, with one decision for each slot.
 
 ### Build 1: Commands and log entries
 
@@ -170,11 +178,69 @@ Replica `b` stops after two entries and has an older but valid state. When it re
 ### Build 5: Why order is everything
 
 ```python
+wrong = Replica()
 wrong.catch_up([log[1], log[0], log[3]])  # same commands, different order
 print("same commands in another order:", wrong.state)
 ```
 
 The same commands in a different order give a different state: `set x 1` after `add x 5` wipes the addition out. Agreement on the *set* of commands is not enough. Replicas must agree on the sequence, which is exactly what a log is.
+
+### Build 6: One decision for each slot
+
+So far the log fell from the sky. Now the acceptor from the Paxos page, with two small changes. It keeps one accepted command *for each slot*. And its promise counts for all slots at once.
+
+```python
+class Acceptor:
+    """The acceptor of the Paxos page, with one accepted command for each slot."""
+
+    def __init__(self) -> None:
+        self.promised = 0
+        self.accepted: dict[int, tuple[int, str]] = {}  # slot -> (ballot, command)
+
+    def prepare(self, ballot: int) -> dict[int, tuple[int, str]] | None:
+        if ballot <= self.promised:
+            return None
+        self.promised = ballot  # one promise for all slots at once
+        return dict(self.accepted)
+
+    def accept(self, ballot: int, slot: int, command: str) -> bool:
+        if ballot < self.promised:
+            return False
+        self.promised = ballot
+        self.accepted[slot] = (ballot, command)
+        return True
+```
+
+A new leader asks a majority once. For every slot it takes the vote with the highest ballot, as Paxos demands. Where it hears nothing, and later slots are in use, it puts a `no-op`, a command that does nothing.
+
+```python
+def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str]:
+    """A new leader finds out what it has to finish, slot by slot."""
+    found: dict[int, tuple[int, str]] = {}
+    for acceptor in majority:
+        for slot, vote in (acceptor.prepare(ballot) or {}).items():
+            found[slot] = max(vote, found.get(slot, vote))  # the highest ballot counts
+    last = max(found, default=0)
+    return {slot: found[slot][1] if slot in found else "no-op" for slot in range(1, last + 1)}
+```
+
+Now the story from Step 4. The leader with ballot 1 has slot 3 lost on the way and dies while slot 4 is on a single acceptor.
+
+```python
+n1, n2, n3 = Acceptor(), Acceptor(), Acceptor()
+take_over(1, [n1, n2, n3])  # n1's machine leads with ballot 1
+for slot, command, reached in (
+    (1, "set x", [n1, n2]),
+    (2, "add x", [n1, n2, n3]),
+    (4, "set y", [n2]),  # slot 3 got lost, and then the leader died
+):
+    for acceptor in reached:
+        acceptor.accept(1, slot, command)
+print("the new leader must finish:", take_over(2, [n2, n3]))
+print("the old one still tries slot 5:", n2.accept(1, 5, "set z"), n3.accept(1, 5, "set z"))
+```
+
+Out of one question come four answers. Slots 1 and 2 were decided, slot 4 perhaps, and slot 3 certainly not. The new leader does not have to know which is which. It sends `accept(2, …)` for all four, and then the log has no gaps. In the last line the old leader wakes up and is turned away by both, because the promise counts for slot 5 as well.
 
 ### Check it
 
@@ -184,10 +250,217 @@ The same commands in a different order give a different state: `set x 1` after `
 
 ### Take it further
 
-1. Add snapshots: save `state`, `applied` and `last_seq` together, and let a new replica start from a snapshot plus the log entries after it. Explain why `last_seq` has to be in the snapshot.
-2. Add the leader's side: `submit(command)` appends to the leader's log, waits until a majority of replicas hold the entry, and only then lets replicas apply it. That waiting point is the **commit index**.
-3. Return results to clients. Store each client's last reply next to `last_seq`, so that a retry gets the original answer back.
-4. Replace the single shared `log` list with one log per replica and build the leader's replication loop. You have then started the [Raft log replication page](/distributed-systems/consensus/raft-log-replication/).
+Each exercise has its result in brackets. The solutions are below.
+
+1. **A snapshot.** Save the state after two entries and throw these two entries away. Let a new replica start from the snapshot plus the rest of the log. Then leave `last_seq` out of the snapshot. (x is 6 with it, and 11 without it)
+2. **The leader's side.** Give every replica a log of its own. `submit(entry)` appends to the leader's log, copies what is missing to all replicas that are up, and lets them apply what a majority holds. That position is the **commit index**. If there is no majority, it returns `False`. (One of three down: ok, commit 2. Two down: not ok, still 2. Both back: 3)
+3. **The same answer again.** A client wants to hear the result of its command. Bob adds 5 and hears nothing, Alice adds 10, and Bob sends his command again. What must he hear? (5, although x is 15 by now)
+4. **A client that does not wait.** Bob sends number 1, "add 7", and number 2, "add 5", at once, and 2 gets into the log first. What does our replica do? Repair it. (It drops the 7, and x is 5. It should be 12)
+
+<details class="check" markdown="1">
+<summary>Solution 1: a snapshot, and the front of the log is gone</summary>
+
+```python
+# Goes below the program from "In code".
+import copy
+
+
+class SnapReplica(Replica):
+    """`applied` counts from the beginning. The log may begin later."""
+
+    def snapshot(self) -> "SnapReplica":
+        return copy.deepcopy(self)  # state, applied and last_seq together
+
+    def catch_up_from(self, first: int, rest: list[Entry]) -> None:
+        """`first` is the number of the first entry that is left."""
+        if self.applied + 1 < first:
+            raise LookupError("I need older entries. Send me a snapshot")
+        for entry in rest[self.applied + 1 - first :]:
+            position, self.applied = self.applied, 0
+            self.catch_up([entry])
+            self.applied = position + 1
+
+
+if __name__ == "__main__":
+    log: list[Entry] = [
+        ("alice", 1, ("set", "x", 1)),
+        ("bob", 1, ("add", "x", 5)),
+        ("bob", 1, ("add", "x", 5)),
+        ("alice", 2, ("set", "y", 2)),
+    ]
+    old = SnapReplica()
+    old.catch_up(log, upto=2)
+    saved, rest = old.snapshot(), log[2:]  # entries 1 and 2 are thrown away
+    new = saved.snapshot()
+    new.catch_up_from(3, rest)
+    print("with last_seq:   ", new.state)
+    new = saved.snapshot()
+    new.last_seq.clear()
+    new.catch_up_from(3, rest)
+    print("without last_seq:", new.state)
+    try:
+        SnapReplica().catch_up_from(3, rest)
+    except LookupError as problem:
+        print("an empty replica:", problem)
+```
+
+```text
+with last_seq:    {'x': 6, 'y': 2}
+without last_seq: {'x': 11, 'y': 2}
+an empty replica: I need older entries. Send me a snapshot
+```
+
+Bob's first `add` is inside the snapshot, and his repeat comes after it. Without `last_seq` the new replica cannot know that it is a repeat, and `x` becomes 11 there and nowhere else. The memory of what has been done is part of the state, just like the data.
+
+And once the front of the log is cut off, position 3 is the first element of the list. If you forget that, `log[self.applied:]` skips entries without a word.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: the leader's side</summary>
+
+```python
+# Goes below the program from "In code".
+class Node(Replica):
+    def __init__(self) -> None:
+        super().__init__()
+        self.log: list[Entry] = []
+        self.up = True
+
+
+class Leader:
+    def __init__(self, nodes: list[Node]) -> None:
+        self.nodes, self.log, self.commit = nodes, nodes[0].log, 0
+
+    def submit(self, entry: Entry) -> bool:
+        self.log.append(entry)
+        return self.replicate()
+
+    def replicate(self) -> bool:
+        """Copy, count, and let everybody apply what a majority has."""
+        for node in self.nodes:
+            if node.up:
+                node.log.extend(self.log[len(node.log) :])
+        lengths = sorted((len(node.log) for node in self.nodes), reverse=True)
+        self.commit = max(self.commit, lengths[len(self.nodes) // 2])
+        for node in self.nodes:
+            if node.up:
+                node.catch_up(node.log, upto=self.commit)
+        return self.commit == len(self.log)
+
+
+if __name__ == "__main__":
+    nodes = [Node(), Node(), Node()]
+    leader = Leader(nodes)
+
+    def show(what: str, ok: bool) -> None:
+        x = [node.state.get("x") for node in nodes]
+        print(f"{what:14} ok: {ok!s:5} commit {leader.commit}  x: {x}")
+
+    show("all are up", leader.submit(("alice", 1, ("set", "x", 1))))
+    nodes[2].up = False
+    show("one is down", leader.submit(("bob", 1, ("add", "x", 5))))
+    nodes[1].up = False
+    show("two are down", leader.submit(("alice", 2, ("set", "y", 2))))
+    nodes[1].up = nodes[2].up = True
+    show("both are back", leader.replicate())
+```
+
+```text
+all are up     ok: True  commit 1  x: [1, 1, 1]
+one is down    ok: True  commit 2  x: [6, 6, 1]
+two are down   ok: False commit 2  x: [6, 6, 1]
+both are back  ok: True  commit 3  x: [6, 6, 6]
+```
+
+Sort the lengths of the logs from long to short. With three machines, the one in the middle tells you how far a majority has come. That is the whole calculation of the commit index.
+
+With two machines down, the entry is in the leader's log, and the client gets no "ok". It is not lost and not decided. When the others return, it is finished without anybody asking again. So "no" here means "not yet", and the client has to be ready for a late yes.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: the same answer again</summary>
+
+```python
+# Goes below the program from "In code".
+class Answering(Replica):
+    def __init__(self) -> None:
+        super().__init__()
+        self.last_answer: dict[str, int] = {}
+
+    def answer(self, log: list[Entry]) -> int:
+        """Apply the next entry and return what the client should hear."""
+        client, seq, (_, key, _) = log[self.applied]
+        is_new = seq > self.last_seq.get(client, 0)
+        self.catch_up(log, self.applied + 1)
+        if is_new:
+            self.last_answer[client] = self.state[key]
+        return self.last_answer[client]
+
+
+if __name__ == "__main__":
+    log: list[Entry] = [
+        ("bob", 1, ("add", "x", 5)),
+        ("alice", 1, ("add", "x", 10)),
+        ("bob", 1, ("add", "x", 5)),  # bob has not heard the answer
+    ]
+    replica = Answering()
+    for entry in log:
+        answer = replica.answer(log)
+        print(entry[0], "hears", answer, "and x is", replica.state["x"])
+```
+
+```text
+bob hears 5 and x is 5
+alice hears 15 and x is 15
+bob hears 5 and x is 15
+```
+
+Bob asked "add 5, and tell me the result". The result was 5. When he asks again, 15 would be true today, and it would be the wrong answer to his question. Remember the number *and* the answer. The page about [retries](/distributed-systems/foundations/retries-and-idempotency/) does the same with a key in a table.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: a client that does not wait</summary>
+
+```python
+# Goes below the program from "In code".
+class Remembering(Replica):
+    """Keeps all numbers it has seen, and not only the highest."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.seen: set[tuple[str, int]] = set()
+
+    def catch_up(self, log: list[Entry], upto: int | None = None) -> None:
+        for client, seq, (op, key, n) in log[self.applied : upto]:
+            if (client, seq) not in self.seen:
+                start = 0 if op == "set" else self.state.get(key, 0)
+                self.state[key] = start + n
+                self.seen.add((client, seq))
+            self.applied += 1
+
+
+if __name__ == "__main__":
+    log: list[Entry] = [
+        ("bob", 2, ("add", "x", 5)),  # sent second, arrived first
+        ("bob", 1, ("add", "x", 7)),
+        ("bob", 2, ("add", "x", 5)),  # a repeat
+    ]
+    for replica in (Replica(), Remembering()):
+        replica.catch_up(log)
+        print(f"{type(replica).__name__:12} {replica.state}")
+```
+
+```text
+Replica      {'x': 5}
+Remembering  {'x': 12}
+```
+
+The set grows for ever, so real systems let the client say "I have all answers up to number 40", and forget those. If the order of the two commands matters to Bob, no memory helps. Then he has to wait for the first answer, or send both in one command.
+
+</details>
 
 ## In code
 
@@ -195,8 +468,11 @@ The same commands in a different order give a different state: `set x 1` after `
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
-leader, once per term:
-    run phase 1 for all slots; re-propose anything left unfinished
+new leader, once:
+    ask a majority: prepare(ballot), for all slots at once
+    for each slot up to the last one that anybody reports:
+        command = the report with the highest ballot, or no-op
+        send accept(ballot, slot, command) to all
 
 leader, per client command:
     slot = next free slot
@@ -236,6 +512,37 @@ class Replica:
             self.applied += 1
 
 
+class Acceptor:
+    """The acceptor of the Paxos page, with one accepted command for each slot."""
+
+    def __init__(self) -> None:
+        self.promised = 0
+        self.accepted: dict[int, tuple[int, str]] = {}  # slot -> (ballot, command)
+
+    def prepare(self, ballot: int) -> dict[int, tuple[int, str]] | None:
+        if ballot <= self.promised:
+            return None
+        self.promised = ballot  # one promise for all slots at once
+        return dict(self.accepted)
+
+    def accept(self, ballot: int, slot: int, command: str) -> bool:
+        if ballot < self.promised:
+            return False
+        self.promised = ballot
+        self.accepted[slot] = (ballot, command)
+        return True
+
+
+def take_over(ballot: int, majority: list[Acceptor]) -> dict[int, str]:
+    """A new leader finds out what it has to finish, slot by slot."""
+    found: dict[int, tuple[int, str]] = {}
+    for acceptor in majority:
+        for slot, vote in (acceptor.prepare(ballot) or {}).items():
+            found[slot] = max(vote, found.get(slot, vote))  # the highest ballot counts
+    last = max(found, default=0)
+    return {slot: found[slot][1] if slot in found else "no-op" for slot in range(1, last + 1)}
+
+
 if __name__ == "__main__":
     log: list[Entry] = [
         ("alice", 1, ("set", "x", 1)),
@@ -254,6 +561,18 @@ if __name__ == "__main__":
     wrong = Replica()
     wrong.catch_up([log[1], log[0], log[3]])  # same commands, different order
     print("same commands in another order:", wrong.state)
+
+    n1, n2, n3 = Acceptor(), Acceptor(), Acceptor()
+    take_over(1, [n1, n2, n3])  # n1's machine leads with ballot 1
+    for slot, command, reached in (
+        (1, "set x", [n1, n2]),
+        (2, "add x", [n1, n2, n3]),
+        (4, "set y", [n2]),  # slot 3 got lost, and then the leader died
+    ):
+        for acceptor in reached:
+            acceptor.accept(1, slot, command)
+    print("the new leader must finish:", take_over(2, [n2, n3]))
+    print("the old one still tries slot 5:", n2.accept(1, 5, "set z"), n3.accept(1, 5, "set z"))
 ```
 
 </div>
@@ -265,7 +584,87 @@ Output:
 a: {'x': 6, 'y': 2}  b (behind): {'x': 6}
 a: {'x': 6, 'y': 2}  b: {'x': 6, 'y': 2}  c: {'x': 6, 'y': 2}
 same commands in another order: {'x': 1, 'y': 2}
+the new leader must finish: {1: 'set x', 2: 'add x', 3: 'no-op', 4: 'set y'}
+the old one still tries slot 5: False False
 ```
+
+The last two lines are the reason why a crash of the leader does not hurt: the new one finishes what may have been decided, and the old one cannot add anything.
+
+## At work: two copies differ
+
+You will not build a replicated log at work. You will use many: the stream from a database to its copy, a queue that feeds a search index, a file of events from which a report is calculated. And one day two copies that got the same entries will differ. Then remember the rule: **same entries, same order, nothing from outside.** One of the three is broken.
+
+The third one is the usual suspect. These things look harmless in a command, and each of them gives every copy a different result:
+
+- the clock (`now()`), random numbers, new ids that each copy makes up itself
+- "the first ten rows" without saying in which order
+- a question to another system, which may answer differently a second later
+- the order of the elements in a set, or the sum of decimal numbers in a changing order
+
+The cure is always the same. Whoever writes the entry decides, once, and the *result* goes into the log: not "add a new id", but "add id 7f3a".
+
+How do you find the guilty entry among 40,000? Do not compare the end results. Let both copies apply the log again, take a fingerprint of the state on the way, and look for the first place where the two differ. As with a bisection in Git, you halve the range each time.
+
+```python
+# Goes below the program from "In code".
+import hashlib
+import json
+import random
+
+
+class Copy(Replica):
+    """Knows one more command, and that one looks at something outside."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__()
+        self.name = name
+
+    def catch_up(self, log: list[Entry], upto: int | None = None) -> None:
+        for entry in log[self.applied : upto]:
+            if entry[2][0] == "draw a winner":
+                self.state["winner"] = random.Random(self.name).randint(1, 1000)
+                self.applied += 1
+            else:
+                super().catch_up(log, self.applied + 1)
+
+    def fingerprint(self, log: list[Entry], upto: int) -> str:
+        """The state after that many entries, as a short text."""
+        fresh = Copy(self.name)
+        fresh.catch_up(log, upto)
+        text = json.dumps(fresh.state, sort_keys=True)
+        return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
+def first_difference(a: Copy, b: Copy, log: list[Entry]) -> int:
+    good, bad = 0, len(log)  # equal after `good` entries, different after `bad`
+    while bad - good > 1:
+        middle = (good + bad) // 2
+        if a.fingerprint(log, middle) == b.fingerprint(log, middle):
+            good = middle
+        else:
+            bad = middle
+    return bad
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    log: list[Entry] = [
+        ("shop", i, (rng.choice(("set", "add")), rng.choice("xyz"), rng.randint(1, 9)))
+        for i in range(1, 4001)
+    ]
+    log[2716] = ("shop", 2717, ("draw a winner", "", 0))
+    one, two = Copy("berlin"), Copy("tokyo")
+    print("after all entries:", one.fingerprint(log, 4000), two.fingerprint(log, 4000))
+    place = first_difference(one, two, log)
+    print("they part at entry", place, log[place - 1])
+```
+
+```text
+after all entries: b92905ca bbce8221
+they part at entry 2717 ('shop', 2717, ('draw a winner', '', 0))
+```
+
+Twelve comparisons for 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
 
 ## Where it shows up
 
@@ -288,6 +687,7 @@ same commands in another order: {'x': 1, 'y': 2}
 - **The state machine must be deterministic.** Reading the local clock, generating a random number or iterating over an unordered map inside a command makes replicas diverge. The leader must fix such values first and put the results in the log.
 - **One leader orders everything.** Throughput is limited by one machine and one round trip to a majority. Systems scale by running many independent groups, one per [partition](/distributed-systems/scaling/partitioning/) of the data.
 - **The log needs pruning.** Snapshots solve it and add their own complexity.
+- **A log is only as good as what goes into it.** If a bad command is in it, all replicas execute it faithfully.
 - **A slow leader slows everyone.** If the leader's disk or network degrades without failing outright, the whole group suffers until something replaces it.
 
 ## Check yourself

@@ -3,10 +3,11 @@ title: Locks, Leases and Fencing Tokens
 description: How to make sure only one machine does a job at a time, why a lock with a timeout is not enough, and the token check that makes it safe. Also what Chubby, ZooKeeper and etcd are for.
 kind: concept
 level: Intermediate
-time: 20 min
+time: 55 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
   - /distributed-systems/concurrency/locks-and-deadlock/
+  - /distributed-systems/foundations/retries-and-idempotency/
 next:
   - /distributed-systems/consensus/byzantine-faults/
   - /distributed-systems/frontier/object-storage/
@@ -19,7 +20,7 @@ papers:
 
 A nightly job rebuilds a report file in shared storage. You run the job on two machines so that one can fail. Now you must make sure only one of them writes the file, or they will overwrite each other's work halfway through.
 
-On one machine you would [take a lock](/distributed-systems/concurrency/locks-and-deadlock/). Across machines, a lock runs into every difficulty from the foundations stage. This page builds a distributed lock, breaks it twice and repairs it.
+On one machine you would [take a lock](/distributed-systems/concurrency/locks-and-deadlock/). Across machines, a lock runs into every difficulty from the foundations stage. This page builds a distributed lock, breaks it three times and repairs it.
 
 ## Building the idea
 
@@ -33,13 +34,15 @@ Client 1 takes the lock and crashes. On one machine, the crash would end the who
 
 So the lock gets an expiry time. A lock with an expiry is a **lease**. The holder keeps it by renewing before it runs out. If the holder dies, the lease expires and someone else can take it.
 
+From when does the holder count its ten seconds? From the moment *before* it sent the request, not from the moment the answer came in. The answer may have been on its way for a while, and the service has been counting all that time.
+
 ### Step 3: A lock holder can pause
 
 This is the subtle failure.
 
 ```text
-client 1: takes the lease ... [paused 15 s by the garbage collector] ... writes the file
-client 2:                       lease expired, takes it, writes the file
+client 1: takes the lease ... [paused for 15 s] ........... writes
+client 2:                 lease expired, takes it, writes
 ```
 
 Client 1 was not dead. It was [paused](/distributed-systems/foundations/partial-failure/). The lease ran out, client 2 legitimately took it and started writing. Then client 1 woke up, still believing it held the lease, and wrote too.
@@ -53,20 +56,32 @@ Stop trusting the client's belief. Make the storage decide.
 Each time the lock service grants the lease, it hands out a number that only goes up: 33, then 34, then 35. This is the **fencing token**. The client sends the token with every write. The storage remembers the highest token it has seen and **rejects any write carrying a lower one**.
 
 ```text
-client 1: gets token 33 ... [paused] ................. write(token 33) -> REJECTED
-client 2:                    gets token 34, write(token 34) -> ok
+client 1: gets 33 ... [paused] ................ write(33) -> REFUSED
+client 2:                 gets 34, write(34) -> ok
 ```
 
-Client 1's late write is harmless. The token is the same idea as a [term in Raft](/distributed-systems/consensus/raft-leader-election/) or a ballot in Paxos: a counter that lets everyone recognise and refuse the past.
+Client 1's late write is harmless. The token is the same idea as a [term in Raft](/distributed-systems/consensus/raft-leader-election/) or a ballot in Paxos: a counter that lets everyone recognize and refuse the past.
 
-### Step 5: Two reasons to take a lock
+One detail is easy to miss. The storage can only refuse 33 once it has *seen* 34. Suppose client 2 gets the lease, first reads the file, thinks for a second and then writes. If client 1 wakes up during that second, its write is accepted, because no 34 has come by yet. Then client 2 writes what it made from the old content, and client 1's write is lost, or the two are mixed. So a new holder **first shows its token to the storage, and only then reads**. From that moment on, the past is locked out.
+
+### Step 5: A token does not undo what is done
+
+Now a job that consists of many small steps: every night, charge 1,000 customers. Client 1 has the lease with token 33. It has charged ten of them when it is paused. Client 2 takes over with token 34, and starts the job. Client 1's next write is refused. The token works perfectly.
+
+And ten customers are charged twice.
+
+Of course they are. Client 2 starts at the beginning, and nobody has told it what was already done. The token keeps the *old holder* out. It says nothing about the *work*. For that you need a second tool: **give each piece of work a name**, such as `2026-12 / customer 17`, and write down in the same step that it is done. Whoever comes to customer 17 again finds the name and goes on. This is the [idempotency key](/distributed-systems/foundations/retries-and-idempotency/) that you know from retries. A new holder is nothing but a retry on another machine.
+
+So ask two questions about every such job. Who may do it now? That is the lease with its token. What has already been done? That is the list of names. With a good answer to the second one, you can often live with a bad answer to the first.
+
+### Step 6: Two reasons to take a lock
 
 - **For efficiency.** To avoid doing the same work twice. If the lock occasionally fails, you waste some compute. A lease alone is fine.
-- **For correctness.** To stop data being corrupted. If the lock fails once, you have a real problem. You need fencing, checked by the resource being protected.
+- **For correctness.** To stop data being corrupted. If the lock fails once, you have a real problem. You need fencing, checked by the resource being protected, or a name for each piece of work.
 
 Be clear which one you have. Most trouble comes from using an efficiency-grade lock for a correctness job.
 
-### Step 6: The same building blocks do other jobs
+### Step 7: The same building blocks do other jobs
 
 A consensus-backed store with expiring keys, increasing version numbers and change notifications covers a family of needs:
 
@@ -82,6 +97,7 @@ These are **coordination services**: Chubby inside Google, ZooKeeper, etcd and C
 - **"I hold the lock" is a fact.** It is a belief about the past. The moment the lock service answered, the information started ageing, and a pause can make it arbitrarily old before you act on it.
 - **"A long enough lease fixes pauses."** It makes the bad case rarer and recovery slower. A 30-second lease means 30 seconds of nothing after every real crash, and a 31-second pause still breaks it.
 - **"Check the lease, then write."** The pause can fall between the check and the write. Only the resource being written can refuse a late write, which is what the fencing token lets it do.
+- **"With a token, the job is done exactly once."** The token keeps the old holder from writing any further. What it had already done stays done, and the new holder does it again, unless each piece of work has a name.
 - **"Fencing lives in the lock service."** The lock service only issues the number. The check must be made by the storage, the database or the API being protected. If that resource cannot compare tokens, you do not have a correctness-grade lock.
 - **"A lock in a fast cache with a timeout is a distributed lock."** For efficiency, yes. For correctness it has no token the resource can check, and often no consensus behind it, so a failover can hand the same lock to two clients.
 - **"Locks are for mutual exclusion only."** The same lease-and-version machinery is how clusters elect leaders, publish configuration and track which servers are alive.
@@ -99,7 +115,7 @@ A lock service, two clients and a storage server on a shared timeline.
 
 ## Build it by hand
 
-You will build a lock service that hands out leases, a storage server, and a client that pauses at the worst moment. Then you will add one integer and one comparison that make the pause harmless.
+You will build a lock service that hands out leases, a storage server, and a client that pauses at the worst moment. Then one integer and one comparison make the pause harmless, and one more line closes the gap that is left.
 
 ### Build 1: A lock that expires
 
@@ -135,56 +151,301 @@ The lock service cannot stop a client that wrongly believes it still holds the l
 
 ```python
 class Storage:
-    def __init__(self, fenced: bool) -> None:
+    def __init__(self, fenced: bool, content: str = "") -> None:
         self.fenced = fenced
         self.highest_token = 0
-        self.content = ""
+        self.content = content
 
-    def write(self, client: str, data: str, token: int) -> str:
+    def check(self, token: int) -> bool:
         if self.fenced and token < self.highest_token:
-            return f"{client} write REJECTED (token {token} < {self.highest_token})"
+            return False  # somebody newer has been here
         self.highest_token = max(self.highest_token, token)
-        self.content = data
-        return f"{client} write accepted (token {token})"
+        return True
 ```
 
-The storage server remembers the highest token it has seen. With fencing on, a write carrying a lower token is rejected: it comes from a holder that has since been replaced. `fenced` is a switch so that you can run the same scenario both ways.
+The storage server remembers the highest token it has seen. With fencing on, a lower token is refused: it comes from a holder that has since been replaced. `fenced` is a switch so that you can run the same scenario both ways.
+
+```python
+    def read(self, token: int | None = None) -> str:
+        if token is not None:
+            self.check(token)  # a new holder shows its token before it reads
+        return self.content
+
+    def write(self, client: str, data: str, token: int) -> None:
+        accepted = self.check(token)
+        if accepted:
+            self.content = data
+        print(f"  {client} writes with token {token}:", "ok" if accepted else "REFUSED")
+```
+
+Both reading and writing can show a token. That will matter in Build 5.
 
 ### Build 4: The pause
 
 ```python
-def run(fenced: bool) -> None:
+def pause(fenced: bool) -> None:
+    """client-1 sleeps from t=1 to t=15. Its lease ends at t=10."""
     locks, storage = LockService(lease_length=10), Storage(fenced)
     token_1 = locks.acquire("client-1", now=0)
-    # client-1 is paused by its garbage collector from t=1 to t=15
-    token_2 = locks.acquire("client-2", now=11)  # the lease expired at t=10
-    assert token_1 is not None and token_2 is not None
-    print("  t=12", storage.write("client-2", "report, complete", token_2))
-    print("  t=15", storage.write("client-1", "report, half written", token_1))
-    print("  file now contains:", repr(storage.content))
+    token_2 = locks.acquire("client-2", now=11)
+    storage.write("client-2", "report, complete", token_2)
+    storage.write("client-1", "report, half written", token_1)
+    print("  the file:", repr(storage.content))
+
+print("without fencing:")
+pause(fenced=False)
+print("with fencing:")
+pause(fenced=True)
 ```
 
 `client-1` takes the lease at time 0 and gets token 1. Then it stops, as a process does when the garbage collector (the part of a language runtime that pauses the program to reclaim memory) runs, or when its virtual machine is frozen. The lease expires at 10. `client-2` takes it at 11 with token 2 and writes. At 15 `client-1` wakes up with no idea that time has passed, and writes.
 
+### Build 5: It wakes up a little earlier
+
 ```python
-print("without fencing:")
-run(fenced=False)
-print("with fencing:")
-run(fenced=True)
+def early(show_token: bool) -> None:
+    """client-1 wakes up between client-2's reading and its writing."""
+    locks, storage = LockService(lease_length=10), Storage(True, "Monday")
+    token_1 = locks.acquire("client-1", now=0)
+    token_2 = locks.acquire("client-2", now=11)
+    seen = storage.read(token_2 if show_token else None)
+    storage.write("client-1", "Monday, Tuesday", token_1)
+    storage.write("client-2", seen + ", Wednesday", token_2)
+    print("  the file:", repr(storage.content))
+
+print("with fencing, but client-2 reads without showing its token:")
+early(show_token=False)
+print("client-2 shows its token before it reads:")
+early(show_token=True)
 ```
+
+Now each client *adds* something to the file, so it has to read first. `client-1` wakes up when `client-2` has the lease and has read the file, but has not written yet. Fencing is on. Still, `client-1` gets its "ok", because the storage has never heard of token 2. Then `client-2` writes over it, and Tuesday is gone, although the storage said "ok" to it.
+
+With `show_token=True`, `client-2` brings its token along when it reads. Now the late write is refused. `client-1` is told that it failed, and can act on that.
 
 ### Check it
 
 - Without fencing, the file ends as "report, half written": the stale writer went last and won.
-- With fencing, the second write is rejected with "token 1 < 2" and the file keeps "report, complete".
+- With fencing, that write is refused and the file keeps "report, complete".
+- In the last run, Tuesday is missing from the file too. The difference is that `client-1` knows.
 - Break it on purpose: have `client-1` check `now < expires` just before writing, and remove fencing. Place the pause between the check and the write. The check passes and the write is still late. No check made by the client can close this gap, because the client can always pause after the check.
 
 ### Take it further
 
-1. Add `release(client, token)` and `renew(client, token, now)`. Both must check that the caller is the current holder with the current token.
-2. Make `Storage.write` atomic with the token check when several writes arrive at once. Use the [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) idea: "write only if highest_token is still what I read".
-3. Build leader election on top: three nodes loop trying to acquire the lease, and the holder renews it. Kill the leader and measure how long the cluster has no leader, as a function of lease length.
-4. Protect something that cannot check tokens, such as an email being sent. Work out why you cannot, and what you would do in its place. (An idempotency key in the request is one answer.)
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Give it back, and keep it.** Add `renew(client, token, now)` and `release(client, token, now)`. Both must check that the caller is still the holder. Let `client-1` give back a lease that `client-2` has had for a while. (The late `release` is refused. After `client-2` has given its lease back, the next one gets token 3)
+2. **Every order of two writers.** `Storage.write` looks at the highest token, compares, and writes. Write it as a generator with a `yield` between the steps, and try all 70 orders in which an old and a new writer can take four steps each. Then do the comparing and writing in one step. (In steps, the old content wins in 31 of 70 orders. In one step, in none)
+3. **How long is nobody in charge?** Three nodes try to get the lease in every tick. The holder renews it every third of the lease, and dies at a random moment. Measure how long nobody leads, for leases of 5, 10, 30 and 60 ticks. (Between two thirds of the lease and the whole lease)
+4. **A door that cannot count.** Send 100 emails. After each one, note down that it has been sent. The program crashes with a chance of 2 in 100 after every step, and starts again from the list. How many people get their email twice, how many never? And if you note it down first and send then? (About 2 twice and none never. The other way round it is none twice and about 2 never)
+
+<details class="check" markdown="1">
+<summary>Solution 1: give it back, and keep it</summary>
+
+```python
+# Goes below the program from "In code".
+class FullLockService(LockService):
+    def is_holder(self, client: str, token: int, now: int) -> bool:
+        mine = self.holder == client and self.token == token
+        return mine and now < self.expires
+
+    def renew(self, client: str, token: int, now: int) -> bool:
+        if not self.is_holder(client, token, now):
+            return False  # too late: it may already belong to somebody else
+        self.expires = now + self.lease_length
+        return True
+
+    def release(self, client: str, token: int, now: int) -> bool:
+        if not self.is_holder(client, token, now):
+            return False
+        self.holder = None  # the token stays, it must never go back
+        return True
+
+
+if __name__ == "__main__":
+    locks = FullLockService(lease_length=10)
+    first = locks.acquire("client-1", now=0)
+    print("renewed at 8:", locks.renew("client-1", first, now=8))
+    print("client-2 at 12:", locks.acquire("client-2", now=12))
+    second = locks.acquire("client-2", now=19)
+    print("client-2 at 19: token", second)
+    late = locks.release("client-1", first, now=20)
+    print("client-1 gives back what it no longer has:", late)
+    print("client-2 gives it back:", locks.release("client-2", second, now=21))
+    print("client-3 at 22: token", locks.acquire("client-3", now=22))
+```
+
+```text
+renewed at 8: True
+client-2 at 12: None
+client-2 at 19: token 2
+client-1 gives back what it no longer has: False
+client-2 gives it back: True
+client-3 at 22: token 3
+```
+
+Without the check, the late `release` of `client-1` would throw `client-2` out of its own lease. This is a real and common mistake with locks in Redis: `DEL lock` deletes the lock, whoever holds it by now.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: every order of two writers</summary>
+
+```python
+from collections.abc import Iterator
+from itertools import combinations
+
+
+class Shelf:
+    def __init__(self) -> None:
+        self.token, self.content = 0, ""
+
+
+def in_steps(shelf: Shelf, token: int, data: str) -> Iterator[None]:
+    """Look, compare, write: other clients can come in between."""
+    seen = shelf.token
+    yield
+    if token < seen:
+        return
+    yield
+    shelf.token = token
+    yield
+    shelf.content = data
+
+
+def in_one_step(shelf: Shelf, token: int, data: str) -> Iterator[None]:
+    """Everything is prepared, and then one step compares and writes."""
+    seen = shelf.token
+    yield
+    while token >= seen:
+        if shelf.token == seen:  # compare-and-swap: this block is one step
+            shelf.token, shelf.content = token, data
+            return
+        seen = shelf.token
+        yield
+
+
+def wrong_orders(write) -> tuple[int, int]:
+    wrong = orders = 0
+    for old_steps in combinations(range(8), 4):
+        shelf = Shelf()
+        writers = {True: write(shelf, 1, "old"), False: write(shelf, 2, "new")}
+        for step in range(8):
+            next(writers[step in old_steps], None)
+        orders += 1
+        wrong += shelf.content != "new"
+    return wrong, orders
+
+
+if __name__ == "__main__":
+    for write in (in_steps, in_one_step):
+        wrong, orders = wrong_orders(write)
+        print(f"{write.__name__:11} wrong in {wrong} of {orders} orders")
+```
+
+```text
+in_steps    wrong in 31 of 70 orders
+in_one_step wrong in 0 of 70 orders
+```
+
+In a database you get the one step from `UPDATE … WHERE token <= ?`, or from a transaction. In a server of your own, from a lock around the whole of `write`.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: how long is nobody in charge?</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+def gap(lease: int, rng: random.Random) -> int:
+    """The holder of the lease dies. For how many ticks does nobody lead?"""
+    locks = LockService(lease)
+    renew_every = max(1, lease // 3)
+    dies, leader = 100 + rng.randint(0, lease), None
+    for now in range(1000):
+        if now == dies:
+            dead, leader = leader, None
+        if leader is not None:
+            if now % renew_every == 0:
+                locks.expires = now + lease
+            continue
+        for node in ("n1", "n2", "n3"):
+            if (now < dies or node != dead) and locks.acquire(node, now):
+                if now >= dies:
+                    return now - dies
+                leader = node
+                break
+    raise AssertionError("nobody took over")
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    for lease in (5, 10, 30, 60):
+        gaps = [gap(lease, rng) for _ in range(200)]
+        print(f"lease {lease:2}: between {min(gaps):2} and {max(gaps):2} ticks")
+```
+
+```text
+lease  5: between  4 and  4 ticks
+lease 10: between  7 and  9 ticks
+lease 30: between 20 and 29 ticks
+lease 60: between 40 and 59 ticks
+```
+
+The gap lies between two thirds of the lease and the whole of it, because the last renewal was at most a third of the lease ago. So when you choose the length of a lease, you choose how long nobody is in charge after a crash. That is why nobody uses leases of an hour.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: a door that cannot count</summary>
+
+```python
+import random
+
+
+def evening(steps: list[str], rng: random.Random) -> tuple[int, int]:
+    """100 emails, and a crash now and then. How many go out twice, or never?"""
+    sent, noted = [], set()
+    for _ in range(50):  # after each crash, the job starts again
+        for person in range(100):
+            if person in noted:
+                continue
+            for step in steps:
+                if step == "send":
+                    sent.append(person)
+                else:
+                    noted.add(person)
+                if rng.random() < 0.02:
+                    break  # a crash, between the two steps or after them
+            else:
+                continue
+            break
+        else:
+            break
+    twice = len(sent) - len(set(sent))
+    return twice, 100 - len(set(sent))
+
+
+if __name__ == "__main__":
+    for steps in (["send", "note"], ["note", "send"]):
+        rng = random.Random(7)
+        results = [evening(steps, rng) for _ in range(100)]
+        twice = sum(t for t, _ in results) / 100
+        never = sum(n for _, n in results) / 100
+        print(f"first {steps[0]}: twice {twice:.1f}, never {never:.1f} (average)")
+```
+
+```text
+first send: twice 2.0, never 0.0 (average)
+first note: twice 0.0, never 2.0 (average)
+```
+
+An email cannot be taken back, and the mail server does not know your tokens. So there is no order that is right. You can only choose which mistake you prefer. For a reminder, twice is better. For "your account has been closed", perhaps never, together with a list for a human to look at. If the mail provider accepts a key with each message, use the name of the work as that key, and both mistakes disappear.
+
+</details>
 
 ## In code
 
@@ -204,6 +465,16 @@ storage:
         if token < highest token seen: reject
         highest token seen = token
         store data
+    read(token):
+        highest token seen = max(highest token seen, token)
+        return data
+
+a new holder:
+    token = acquire()
+    read(token)                 first show it, then look
+    for each piece of work:
+        if its name is on the list of finished work: skip it
+        do it and write its name down, in one step, with the token
 ```
 
 </div>
@@ -226,35 +497,59 @@ class LockService:
 
 
 class Storage:
-    def __init__(self, fenced: bool) -> None:
+    def __init__(self, fenced: bool, content: str = "") -> None:
         self.fenced = fenced
         self.highest_token = 0
-        self.content = ""
+        self.content = content
 
-    def write(self, client: str, data: str, token: int) -> str:
+    def check(self, token: int) -> bool:
         if self.fenced and token < self.highest_token:
-            return f"{client} write REJECTED (token {token} < {self.highest_token})"
+            return False  # somebody newer has been here
         self.highest_token = max(self.highest_token, token)
-        self.content = data
-        return f"{client} write accepted (token {token})"
+        return True
+
+    def read(self, token: int | None = None) -> str:
+        if token is not None:
+            self.check(token)  # a new holder shows its token before it reads
+        return self.content
+
+    def write(self, client: str, data: str, token: int) -> None:
+        accepted = self.check(token)
+        if accepted:
+            self.content = data
+        print(f"  {client} writes with token {token}:", "ok" if accepted else "REFUSED")
 
 
-def run(fenced: bool) -> None:
+def pause(fenced: bool) -> None:
+    """client-1 sleeps from t=1 to t=15. Its lease ends at t=10."""
     locks, storage = LockService(lease_length=10), Storage(fenced)
     token_1 = locks.acquire("client-1", now=0)
-    # client-1 is paused by its garbage collector from t=1 to t=15
-    token_2 = locks.acquire("client-2", now=11)  # the lease expired at t=10
-    assert token_1 is not None and token_2 is not None
-    print("  t=12", storage.write("client-2", "report, complete", token_2))
-    print("  t=15", storage.write("client-1", "report, half written", token_1))
-    print("  file now contains:", repr(storage.content))
+    token_2 = locks.acquire("client-2", now=11)
+    storage.write("client-2", "report, complete", token_2)
+    storage.write("client-1", "report, half written", token_1)
+    print("  the file:", repr(storage.content))
+
+
+def early(show_token: bool) -> None:
+    """client-1 wakes up between client-2's reading and its writing."""
+    locks, storage = LockService(lease_length=10), Storage(True, "Monday")
+    token_1 = locks.acquire("client-1", now=0)
+    token_2 = locks.acquire("client-2", now=11)
+    seen = storage.read(token_2 if show_token else None)
+    storage.write("client-1", "Monday, Tuesday", token_1)
+    storage.write("client-2", seen + ", Wednesday", token_2)
+    print("  the file:", repr(storage.content))
 
 
 if __name__ == "__main__":
     print("without fencing:")
-    run(fenced=False)
+    pause(fenced=False)
     print("with fencing:")
-    run(fenced=True)
+    pause(fenced=True)
+    print("with fencing, but client-2 reads without showing its token:")
+    early(show_token=False)
+    print("client-2 shows its token before it reads:")
+    early(show_token=True)
 ```
 
 </div>
@@ -264,14 +559,112 @@ Output:
 
 ```text
 without fencing:
-  t=12 client-2 write accepted (token 2)
-  t=15 client-1 write accepted (token 1)
-  file now contains: 'report, half written'
+  client-2 writes with token 2: ok
+  client-1 writes with token 1: ok
+  the file: 'report, half written'
 with fencing:
-  t=12 client-2 write accepted (token 2)
-  t=15 client-1 write REJECTED (token 1 < 2)
-  file now contains: 'report, complete'
+  client-2 writes with token 2: ok
+  client-1 writes with token 1: REFUSED
+  the file: 'report, complete'
+with fencing, but client-2 reads without showing its token:
+  client-1 writes with token 1: ok
+  client-2 writes with token 2: ok
+  the file: 'Monday, Wednesday'
+client-2 shows its token before it reads:
+  client-1 writes with token 1: REFUSED
+  client-2 writes with token 2: ok
+  the file: 'Monday, Wednesday'
 ```
+
+## At work: a lease in the database you already have
+
+You do not need to install anything for a lease. If your machines share a database, that database can hold the lease, and it can compare tokens too, because the data that you want to protect is in it. Everything that matters happens in two `UPDATE` statements. Here is the monthly billing job of Step 5, with [`sqlite3`](https://docs.python.org/3/library/sqlite3.html). The SQL is the same for a big database.
+
+```python
+import sqlite3
+
+
+def open_database() -> sqlite3.Connection:
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    db.execute("CREATE TABLE lease (job TEXT, holder TEXT, token INT, expires INT)")
+    db.execute("INSERT INTO lease VALUES ('billing', '', 0, 0)")
+    db.execute("CREATE TABLE charge (name TEXT UNIQUE, customer INT)")
+    return db
+
+
+def acquire(db: sqlite3.Connection, me: str, now: int) -> int | None:
+    """One statement decides: only one machine can find the lease expired."""
+    row = db.execute(
+        "UPDATE lease SET holder = ?, token = token + 1, expires = ?"
+        " WHERE job = 'billing' AND expires <= ? RETURNING token",
+        (me, now + 10, now),
+    ).fetchone()
+    return row and row[0]
+
+
+def charge(db: sqlite3.Connection, customer: int, token: int, name: str) -> str:
+    """Writes only if the token is still the newest one, and the name is new."""
+    db.execute("BEGIN IMMEDIATE")
+    newest = db.execute("SELECT token FROM lease WHERE job = 'billing'").fetchone()[0]
+    if token < newest:
+        answer = "I am out of date"
+    else:
+        cursor = db.execute(
+            "INSERT INTO charge VALUES (?, ?) ON CONFLICT DO NOTHING", (name, customer)
+        )
+        answer = "charged" if cursor.rowcount else "was already done"
+    db.execute("COMMIT")
+    return answer
+
+
+def night(with_names: bool) -> None:
+    db = open_database()
+
+    def name(who: str, customer: int) -> str:
+        return f"2026-12/{customer}" if with_names else f"{who}/{customer}"
+
+    first = acquire(db, "machine 1", now=0)
+    for customer in range(10):
+        charge(db, customer, first, name("machine 1", customer))
+    second = acquire(db, "machine 2", now=11)  # machine 1 is paused
+    for customer in range(100):
+        charge(db, customer, second, name("machine 2", customer))
+    print("  machine 1 wakes up:", charge(db, 10, first, name("machine 1", 10)))
+    rows = db.execute("SELECT customer FROM charge").fetchall()
+    print(f"  {len(rows)} charges for {len(set(rows))} customers")
+
+
+if __name__ == "__main__":
+    print("lease and token:")
+    night(with_names=False)
+    print("lease, token and a name for each charge:")
+    night(with_names=True)
+```
+
+```text
+lease and token:
+  machine 1 wakes up: I am out of date
+  110 charges for 100 customers
+lease, token and a name for each charge:
+  machine 1 wakes up: I am out of date
+  100 charges for 100 customers
+```
+
+In both runs the token keeps machine 1 out when it wakes up. Only the name keeps ten people from paying twice.
+
+Notice what happens inside `charge`: the token is compared and the charge is written *in one transaction*. Two separate steps would leave the old gap open. And if the charge is made by a payment service and not in your database, the name goes along as its [idempotency key](/distributed-systems/foundations/retries-and-idempotency/).
+
+What you can do depends on what you want to protect.
+
+| You protect | What can refuse a late write |
+| --- | --- |
+| rows in a database | the token in the same transaction, as above. Or `WHERE version = ?`, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/) |
+| a file in an object store | a conditional write: "replace it only if it is still the version I have read". See [databases on object storage](/distributed-systems/frontier/object-storage/) |
+| an object in Kubernetes | its `resourceVersion`: an update with an old one is refused |
+| the interface of another company | nothing, usually. Send a name with each piece of work |
+| an email, a printer, a door | nothing. Keep your own list of what has been done, and decide what is worse: twice, or never |
+
+**How long should a lease be?** Write down two numbers: how long you can wait after a crash, and how long a healthy machine may pause. The lease lies between them. A usual choice is to renew after a third of the time, so that two renewals may fail before anything happens. Ten to thirty seconds with a renewal every three to ten is common. And if the job would survive being done twice, stop there. You need no token at all.
 
 ## Where it shows up
 
@@ -316,10 +709,15 @@ Martin Kleppmann's 2016 article "How to do distributed locking" is the standard 
 
 <details class="check">
 <summary>A lease lasts 10 seconds and the holder renews every 3. The holder's process freezes for 12 seconds straight after a renewal. Walk through what the lock service, a second client and the storage each see, with fencing in place.</summary>
-<p>The lock service sees no renewal for 10 seconds and expires the lease. The second client takes it and receives the next token, say 8 where the first had 7, and writes with 8. The storage records 8 as the highest seen. At 12 seconds the first client wakes and writes with token 7. The storage rejects it. The first client learns from the rejection that it lost the lease.</p>
+<p>The lock service sees no renewal for 10 seconds and expires the lease. The second client takes it and receives the next token, say 8 where the first had 7. It shows its 8 to the storage before it does anything else, and the storage records 8 as the highest seen. At 12 seconds the first client wakes and writes with token 7. The storage rejects it. The first client learns from the rejection that it lost the lease.</p>
 </details>
 
 <details class="check">
 <summary>Why must fencing tokens only ever increase, even across restarts of the lock service?</summary>
 <p>The storage's whole test is "reject anything lower than the highest I have seen". If a restarted lock service began again at 1, every new and legitimate holder would be rejected, or, if the storage were also reset, an old holder with a high token would beat the new one. This is why tokens come from a consensus-backed counter, such as a log index or a version number.</p>
+</details>
+
+<details class="check">
+<summary>A job that sends 5,000 invoices holds a lease with a fencing token, and the token is checked everywhere. A machine pauses in the middle, and another one takes over. Which customers get two invoices, and what is missing?</summary>
+<p>All those who had got theirs before the pause. The token keeps the first machine from going on. It does not tell the second machine what has already been done. Each invoice needs a name, such as month and customer, that is written down in the same step in which the invoice is made. Then the second machine skips it.</p>
 </details>

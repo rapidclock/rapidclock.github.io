@@ -3,7 +3,7 @@ title: "Paxos: Agreeing on One Value"
 description: Derive Paxos by fixing a voting scheme three times. Each broken version produces two winners in a run you can trace by hand, and each fix becomes one rule of the algorithm. Then build it and break it the same three ways.
 kind: concept
 level: Advanced
-time: 30 min
+time: 60 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:
@@ -117,7 +117,7 @@ Could red have been chosen under ballot 1? Whoever ran ballot 2 sent a `prepare`
 
 Read that again as a general statement. **A proposal with ballot `n` is a certificate that nothing different was chosen below `n`**, because its proposer already did this check. So the highest-ballot report vouches for the whole history beneath it. Every lower report is either the same value or provably dead. P1 does not need to know what happened. It only needs the highest ballot it was shown.
 
-Could something have been chosen *above* the highest report, between ballot 2 and P1's ballot 3? No. A value chosen there would sit on a majority, that majority overlaps the one P1 asked, and the shared acceptor would have reported it.
+Could something have been chosen *above* the highest report, but below P1's own ballot? With 2 and 3 there is no room between them. But suppose P1 comes back with ballot 7. A value chosen under 4, 5 or 6 would sit on a majority, that majority overlaps the one P1 asked, and the shared acceptor would have reported it. So the answer is no.
 
 So P1, which wanted red, proposes blue with ballot 3. Blue is accepted again. The decision stands, and now P1 knows it too.
 
@@ -137,7 +137,7 @@ proposer                              acceptors (a majority)
    |<--- accepted(n) -------------------|
 ```
 
-- **An acceptor** promises `prepare(n)` if `n` is higher than anything it has promised, and reports what it has accepted. It accepts `accept(n, v)` unless it has since promised something higher.
+- **An acceptor** promises `prepare(n)` if `n` is higher than anything it has promised, and reports what it has accepted. (If it refuses, a friendly acceptor adds the number it has promised, so that the proposer knows how high it has to go.) It accepts `accept(n, v)` unless it has since promised something higher.
 - **A proposer** needs promises from a majority, then applies the rule of Step 6, then needs accepts from a majority.
 
 Each rule exists because of one of the runs above:
@@ -191,6 +191,8 @@ You will build single-value Paxos in about 60 lines: an acceptor with two method
 An acceptor needs two facts and nothing else.
 
 ```python
+from dataclasses import dataclass
+
 Accepted = tuple[int, str]  # (ballot, value)
 
 
@@ -271,7 +273,13 @@ def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> None:
     print(f"  {who} accept({ballot}, {value}): taken by {took or 'nobody'}")
 
 
-def attempt(who: str, ballot: int, wanted: str, quorum: list[Acceptor], reach: list[Acceptor] | None = None) -> None:
+def attempt(
+    who: str,
+    ballot: int,
+    wanted: str,
+    quorum: list[Acceptor],
+    reach: list[Acceptor] | None = None,
+) -> None:
     """Both phases back to back. `reach` limits how far the accept message gets before a crash."""
     value = phase1(who, ballot, wanted, quorum)
     if value is not None:
@@ -387,11 +395,378 @@ Each rule, removed alone, produces two winners in a run you can follow line by l
 
 ### Take it further
 
-1. Make ballots unique across proposers. Two proposers must never use the same number, so build each ballot as `(round, proposer_id)` and compare them as tuples.
-2. Replace the direct method calls with messages in a queue that a seeded random generator may delay, reorder or drop. Run a thousand seeds with two competing proposers and assert `len(chosen()) <= 1` after every delivery. Then apply each of the three breaks and find the first seed that fails.
-3. Add a retry loop with random backoff to the proposer, and measure how many rounds a duel lasts with and without it.
-4. Give acceptors a `save()` and `load()` to a file, then crash and restart them mid-run. Delete the save from `prepare` and find a run where two values get chosen.
-5. Add a learner. How can a node that missed everything find out what was chosen without becoming a proposer? What must it ask, and of how many acceptors?
+Each exercise has its result in brackets. The solutions are below.
+
+1. **The same number twice.** Two proposers must never use the same ballot. Why not? Let both use 1, go through all orders in which their messages can arrive, and count the runs with two winners. Then change `>` to `>=` in `prepare` and count again. (None with `>`. With `>=`, 1,214 of 1,762)
+2. **A network that loses and mixes up messages.** Replace the direct calls with messages that a random generator delays, reorders or drops. Run 1,000 seeds with two rivals and check after every step that at most one value is chosen. Then try each of the three breaks. This is the most valuable exercise on this page. The box below has a skeleton. (Correct: never two winners. "Take the lowest" fails in very few runs, so a short test would miss it)
+3. **How long is a duel?** Two proposers begin 5 ms apart, and each phase takes 10 ms. After a refusal they try again at once, after 20 ms, or after a random time up to 20 ms. How many attempts until somebody wins? (At once: nobody ever does. With a pause: two or three attempts on average)
+4. **A promise that is forgotten.** Save an acceptor's state to a file, and let a2 crash and restart between the two phases of the close race. Then leave out the saving in `prepare`. (With it: blue. Without it: blue and red)
+5. **Find out what was chosen.** A server slept through everything. Can it ask the acceptors what they hold, and be sure? (Two with the same ballot are a proof. But a value can be chosen although no two of them show the same)
+
+<details class="check" markdown="1">
+<summary>A skeleton for exercise 2</summary>
+
+The difficulty is that `phase1` on this page gets all replies at once. Over a network they arrive one by one, and some of them belong to an attempt that you gave up long ago. So the proposer becomes an object that remembers how far it is, and reacts to one message at a time.
+
+```python
+class Proposer:
+    def start(self, send):
+        """A new attempt: a higher ballot, forget all old replies, send prepare to all."""
+
+    def handle(self, acceptor, message, send):
+        """One reply has arrived."""
+        # 1. Is it a reply to my current ballot? If not, ignore it.
+        # 2. A promise: note it. With the second one, choose the value and send accept to all.
+        # 3. An "accepted": count it. With the second one, I know the result.
+```
+
+The network is a list. In a loop, take a random message out of it. Throw it away in 15% of the cases, or deliver it and put the reply into the list. If the list is empty, or now and then by chance, call `start` on a proposer that is not finished. That is its timeout.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: the same number twice</summary>
+
+```python
+# Goes below the program from "In code".
+from collections.abc import Iterator
+from itertools import combinations
+
+
+def proposer(ballot: int, wanted: str, quorum: list[Acceptor]) -> Iterator:
+    """The same proposer as above, but one message at a time."""
+    replies = []
+    for a in quorum:
+        replies.append(a.prepare(ballot))
+        yield
+    if all(ok for ok, _ in replies):
+        seen = [accepted for _, accepted in replies if accepted is not None]
+        value = max(seen)[1] if seen else wanted
+        for a in quorum:
+            if a.accept(ballot, value):
+                votes.setdefault((ballot, value), set()).add(a.name)
+            yield
+
+
+def explore(ballots: tuple, quorums: tuple, order: tuple = ()) -> tuple:
+    """Go through every order of the messages: (how many, with two winners)."""
+    acceptors, running = fresh(), {}
+    for i, wanted in enumerate(("red", "blue")):
+        quorum = [acceptors[n] for n in quorums[i]]
+        running[i] = proposer(ballots[i], wanted, quorum)
+    for i in order:
+        if next(running[i], "done") == "done":
+            del running[i]
+    if len(chosen()) > 1:
+        return 1, 1
+    if not running:
+        return 1, 0
+    parts = [explore(ballots, quorums, (*order, i)) for i in list(running)]
+    return sum(all_ for all_, _ in parts), sum(bad for _, bad in parts)
+
+
+def careless(self: Acceptor, ballot: int) -> tuple[bool, Accepted | None]:
+    if ballot >= self.promised:  # the page has > here
+        self.promised = ballot
+        return True, self.accepted
+    return False, None
+
+
+if __name__ == "__main__":
+    pairs = list(combinations(range(3), 2))
+    strict = Acceptor.prepare
+    for prepare, sign in ((strict, "> "), (careless, ">=")):
+        Acceptor.prepare = prepare
+        for ballots in ((1, 2), (1, 1)):
+            parts = [explore(ballots, (a, b)) for a in pairs for b in pairs]
+            total, bad = (sum(column) for column in zip(*parts))
+            print(f"{sign} and ballots {ballots}: {bad} of {total} go wrong")
+```
+
+```text
+>  and ballots (1, 2): 0 of 1384 go wrong
+>  and ballots (1, 1): 0 of 638 go wrong
+>= and ballots (1, 2): 0 of 1384 go wrong
+>= and ballots (1, 1): 1214 of 1762 go wrong
+```
+
+With `>` an acceptor promises each number only once, so two proposers with the same number can never both get a majority. The program is safe by that one character. With `>=` both may get it, and then an acceptor takes `(1, red)`, and another one `(1, blue)`, and "the highest ballot" does not mean anything any more.
+
+You should not rely on the one character. Make the numbers unique: `(attempt, proposer)`, compared as a pair, is the trick from the [Lamport clock](/distributed-systems/time/lamport-clocks/). Or let one proposer use the odd numbers and the other the even ones.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: a network that loses and mixes up messages</summary>
+
+```python
+import random
+from collections import Counter
+
+Ballot = tuple[int, int]  # (attempt, proposer)
+
+
+class NetAcceptor:
+    def __init__(self, broken: int) -> None:
+        self.promised, self.accepted, self.broken = (0, 0), None, broken
+
+    def handle(self, kind: str, ballot: Ballot, value: str | None) -> tuple:
+        if kind == "prepare" and ballot > self.promised:
+            if self.broken != 1:
+                self.promised = ballot
+            return "promise", ballot, self.accepted
+        if kind == "accept" and ballot >= self.promised:
+            self.promised, self.accepted = ballot, (ballot, value)
+            return "accepted", ballot, value
+        return "no", ballot, None
+
+
+class NetProposer:
+    def __init__(self, me: int, wanted: str, broken: int) -> None:
+        self.me, self.wanted, self.broken = me, wanted, broken
+        self.attempt, self.result = 0, None
+
+    def start(self) -> list[tuple]:
+        self.attempt += 1
+        self.ballot = (self.attempt, self.me)
+        self.promises, self.yes, self.asking = {}, set(), True
+        return [(self.me, n, "prepare", self.ballot, None) for n in range(3)]
+
+    def handle(self, n: int, kind: str, ballot: Ballot, data) -> list[tuple]:
+        if ballot != self.ballot or self.result:
+            return []  # a late reply to an attempt that I gave up
+        if kind == "promise" and self.asking:
+            self.promises[n] = data
+            if len(self.promises) == 2:
+                self.asking = False
+                seen = [a for a in self.promises.values() if a is not None]
+                choose = min if self.broken == 3 else max
+                use_own = self.broken == 2 or not seen
+                value = self.wanted if use_own else choose(seen)[1]
+                return [(self.me, n, "accept", ballot, value) for n in range(3)]
+        if kind == "accepted":
+            self.yes.add(n)
+            if len(self.yes) == 2:
+                self.result = data
+        return []
+
+
+def simulate(seed: int, broken: int) -> int:
+    """Returns how many different values were chosen."""
+    rng, took, winners = random.Random(seed), {}, set()
+    acceptors = [NetAcceptor(broken) for _ in range(3)]
+    proposers = [NetProposer(0, "red", broken), NetProposer(1, "blue", broken)]
+    network = proposers[0].start() + proposers[1].start()
+    for _ in range(400):
+        waiting = [p for p in proposers if not p.result]
+        if not waiting:
+            break
+        if not network or rng.random() < 0.03:  # a timeout
+            network += rng.choice(waiting).start()
+            continue
+        who, n, kind, ballot, data = network.pop(rng.randrange(len(network)))
+        if rng.random() < 0.15:
+            continue  # lost
+        if kind in ("prepare", "accept"):
+            reply = acceptors[n].handle(kind, ballot, data)
+            network.append((who, n, *reply))
+            if reply[0] == "accepted":
+                took.setdefault((ballot, data), set()).add(n)
+                winners |= {data} if len(took[ballot, data]) == 2 else set()
+        else:
+            network += proposers[who].handle(n, kind, ballot, data)
+    return len(winners)
+
+
+if __name__ == "__main__":
+    names = "correct", "no promise", "ignore what you heard", "take the lowest"
+    for broken, name in enumerate(names):
+        results = [simulate(seed, broken) for seed in range(1000)]
+        bad = Counter(results)[2]
+        first = results.index(2) if bad else "-"
+        print(f"{name:22} two winners in {bad:3} of 1000, first seed: {first}")
+```
+
+```text
+correct                two winners in   0 of 1000, first seed: -
+no promise             two winners in 241 of 1000, first seed: 2
+ignore what you heard  two winners in 1000 of 1000, first seed: 0
+take the lowest        two winners in   6 of 1000, first seed: 237
+```
+
+The third mistake is the instructive one. After a hundred green runs you would have called it harmless. It needs three attempts that cross each other in one particular way. Rare mistakes in a protocol are not found by luck. They are found by thousands of seeds, and by the argument with the shared acceptor.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: how long is a duel?</summary>
+
+```python
+import random
+from collections.abc import Callable
+
+
+def duel(seed: int, wait: Callable[[random.Random], float]) -> int | None:
+    """A phase takes 10 ms, P2 begins 5 ms after P1. Attempts until one wins."""
+    rng, promised, ballot, attempts = random.Random(seed), 0, {}, 0
+    events = [(0, "P1", "prepare"), (5, "P2", "prepare")]
+    while attempts < 1000:
+        events.sort()
+        time, who, what = events.pop(0)
+        if what == "prepare":
+            attempts += 1
+            ballot[who] = promised = promised + 1
+            events.append((time + 10, who, "accept"))
+        elif ballot[who] == promised:
+            return attempts
+        else:  # refused, so try again
+            events.append((time + wait(rng), who, "prepare"))
+    return None
+
+
+if __name__ == "__main__":
+    for name, wait in (
+        ("at once", lambda rng: 0),
+        ("after 20 ms", lambda rng: 20),
+        ("after 0 to 20 ms, by chance", lambda rng: rng.uniform(0, 20)),
+    ):
+        results = [duel(seed, wait) for seed in range(1000)]
+        if None in results:
+            print(f"{name:28} no winner after 1000 attempts")
+        else:
+            average = sum(results) / len(results)
+            print(f"{name:28} {average:.1f} on average, {max(results)} at most")
+```
+
+```text
+at once                      no winner after 1000 attempts
+after 20 ms                  2.0 on average, 2 at most
+after 0 to 20 ms, by chance  2.4 on average, 8 at most
+```
+
+Whoever is refused and answers at once with a higher number shuts out the other one, who is just about to finish. A pause gives the other one the time to finish. That is all it takes.
+
+The fixed pause does well here because the two began at different moments. If both are refused at the same moment and wait equally long, they meet again, and again. Chance protects against that. It is the jitter from the page about [retries](/distributed-systems/foundations/retries-and-idempotency/), and you will meet it again in Raft's election timeouts.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: a promise that is forgotten</summary>
+
+```python
+# Goes below the program from "In code".
+import json
+import tempfile
+from pathlib import Path
+
+
+class DiskAcceptor(Acceptor):
+    folder = Path(tempfile.mkdtemp())
+    careful = True
+
+    def save(self) -> None:
+        state = json.dumps([self.promised, self.accepted])
+        (self.folder / self.name).write_text(state)
+
+    def prepare(self, ballot: int) -> tuple[bool, Accepted | None]:
+        answer = super().prepare(ballot)
+        if self.careful:
+            self.save()  # before the answer leaves the machine
+        return answer
+
+    def accept(self, ballot: int, value: str) -> bool:
+        ok = super().accept(ballot, value)
+        self.save()
+        return ok
+
+
+def restart(name: str) -> DiskAcceptor:
+    new, file = DiskAcceptor(name), DiskAcceptor.folder / name
+    if file.exists():
+        new.promised, accepted = json.loads(file.read_text())
+        new.accepted = tuple(accepted) if accepted else None
+    return new
+
+
+if __name__ == "__main__":
+    for careful in (True, False):
+        DiskAcceptor.careful = careful
+        for file in DiskAcceptor.folder.iterdir():
+            file.unlink()
+        votes.clear()
+        a1, a2, a3 = (DiskAcceptor(name) for name in ("a1", "a2", "a3"))
+        print("saves the promise:", careful)
+        phase1("P1", 1, "red", [a1, a2])
+        phase1("P2", 2, "blue", [a2, a3])
+        a2 = restart("a2")  # a2 crashes and comes back
+        phase2("P1", 1, "red", [a1, a2])
+        phase2("P2", 2, "blue", [a2, a3])
+        print("  chosen:", chosen())
+```
+
+```text
+saves the promise: True
+  P1 prepare(1): free to propose red
+  P2 prepare(2): free to propose blue
+  P1 accept(1, red): taken by ['a1']
+  P2 accept(2, blue): taken by ['a2', 'a3']
+  chosen: ['blue']
+saves the promise: False
+  P1 prepare(1): free to propose red
+  P2 prepare(2): free to propose blue
+  P1 accept(1, red): taken by ['a1', 'a2']
+  P2 accept(2, blue): taken by ['a2', 'a3']
+  chosen: ['blue', 'red']
+```
+
+It is Break 1 again. A promise that is lost in a crash was never a promise. Therefore every system of this kind waits for the disk before it answers. (Writing the file as it is done here can leave half a file after a crash. The page about [Raft's log](/distributed-systems/consensus/raft-log-replication/) shows how to do it properly.)
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: find out what was chosen</summary>
+
+```python
+# Goes below the program from "In code".
+import contextlib
+import io
+import random
+
+
+def ask(acceptors: list[Acceptor]) -> str | None:
+    """Two acceptors with the same ballot are a proof."""
+    seen = [a.accepted for a in acceptors if a.accepted]
+    proof = [vote for vote in seen if seen.count(vote) >= 2]
+    return proof[0][1] if proof else None
+
+
+if __name__ == "__main__":
+    known = unknown = 0
+    for seed in range(5000):
+        rng, acceptors = random.Random(seed), fresh()
+        with contextlib.redirect_stdout(io.StringIO()):  # no printing here
+            for ballot in range(1, rng.randint(3, 5)):
+                quorum = rng.sample(acceptors, 2)
+                reach = rng.sample(quorum, rng.randint(0, 2))  # may crash
+                attempt("P", ballot, rng.choice(("red", "blue")), quorum, reach)
+        if chosen():
+            assert ask(acceptors) in (None, *chosen())
+            known += ask(acceptors) is not None
+            unknown += ask(acceptors) is None
+    print(f"chosen, and all three acceptors show it: {known}")
+    print(f"chosen, and they do not show it:         {unknown}")
+```
+
+```text
+chosen, and all three acceptors show it: 2701
+chosen, and they do not show it:         781
+```
+
+If two acceptors report the same ballot, the value is chosen, and that is certain. But the other direction does not hold. A value can be chosen under ballot 1, then ballot 2 with the same value reaches one of the two and stops. Now three acceptors show three different things, and the fact is still true.
+
+So a learner that finds no proof has to *make* one: run both phases itself, with whatever value it hears. In practice you ask the leader, who knows, or the leader tells everybody.
+
+</details>
 
 ## In code
 
@@ -405,14 +780,14 @@ on prepare(n):
     if n > promised:
         promised = n
         reply promise(accepted)
-    else: reply no
+    else: reply no(promised)
 
 on accept(n, v):
     if n >= promised:
         promised = n
         accepted = (n, v)
         reply accepted
-    else: reply no
+    else: reply no(promised)
 
 proposer, to propose v:
     n = a ballot higher than any I have used or seen
@@ -481,7 +856,13 @@ def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> None:
     print(f"  {who} accept({ballot}, {value}): taken by {took or 'nobody'}")
 
 
-def attempt(who: str, ballot: int, wanted: str, quorum: list[Acceptor], reach: list[Acceptor] | None = None) -> None:
+def attempt(
+    who: str,
+    ballot: int,
+    wanted: str,
+    quorum: list[Acceptor],
+    reach: list[Acceptor] | None = None,
+) -> None:
     """Both phases back to back. `reach` limits how far the accept message gets before a crash."""
     value = phase1(who, ballot, wanted, quorum)
     if value is not None:
@@ -560,6 +941,56 @@ Duel:
   chosen: []
 ```
 
+## At work: "create only if absent"
+
+You will probably never write Paxos for a living. But you will need what it gives, and it has a plain name. **Whenever exactly one of several may win, you need "create this, but only if it is not there yet".** Claim a username. Become the leader. Be the one who runs the job tonight. Take seat 14.
+
+Here is that operation, made of the pieces of this page. The third acceptor is dead the whole time.
+
+```python
+# Goes below the program from "In code".
+def create_if_absent(who: str, first_ballot: int, wanted: str, up: list[Acceptor]) -> str:
+    """Returns the value that holds from now on. It may be somebody else's."""
+    ballot = first_ballot
+    while True:
+        value = phase1(who, ballot, wanted, up)
+        if value is not None:
+            phase2(who, ballot, value, up)
+            if len(votes[ballot, value]) >= 2:
+                return value
+        ballot += 2  # Ann takes the odd numbers and Bob the even ones
+
+
+if __name__ == "__main__":
+    a1, a2, a3 = fresh()
+    print("The name 'sunny' belongs to", create_if_absent("Ann", 1, "Ann", [a1, a2]))
+    print("The name 'sunny' belongs to", create_if_absent("Bob", 2, "Bob", [a1, a2]))
+```
+
+```text
+  Ann prepare(1): free to propose Ann
+  Ann accept(1, Ann): taken by ['a1', 'a2']
+The name 'sunny' belongs to Ann
+  Bob prepare(2): heard [(1, 'Ann'), (1, 'Ann')], must propose Ann
+  Bob accept(2, Ann): taken by ['a1', 'a2']
+The name 'sunny' belongs to Ann
+```
+
+Bob does not get an error message. He gets the *answer*, and it is Ann. That is worth copying in your own programs: let the loser find out who has won.
+
+In practice you take this from a store that has it. It goes by many names:
+
+| If you have | "Create only if absent" is |
+| --- | --- |
+| an SQL database | `INSERT` into a table with a `UNIQUE` column |
+| Amazon S3 | a `PUT` with the header `If-None-Match: *` |
+| DynamoDB | a `PutItem` with the condition `attribute_not_exists(id)` |
+| etcd | a transaction with the condition that the key has never been created |
+| Cassandra | `INSERT … IF NOT EXISTS` |
+| Redis | `SET name ann NX`. One leader decides, and a failover may forget it, so use it only where a second winner does no great harm |
+
+And there is a habit to take along, even where no machine votes. **Before you do your own thing, look for the traces of somebody who has begun, and finish theirs.** A worker that takes over a job after a crash should first ask how far the last one came. P2, who wanted blue and proposed red, is the model.
+
 ## Where it shows up
 
 - **Google Chubby** and **Spanner** are built on Paxos. Chubby is the lock service the next pages discuss, and Spanner runs one Paxos group per slice of its data.
@@ -610,5 +1041,5 @@ Barbara Liskov and Brian Oki arrived at an equivalent protocol independently in 
 
 <details class="check">
 <summary>A proposer gets promises from a majority and none reports an accepted value. Is it certain that no value has been chosen?</summary>
-<p>Yes, and it will stay that way for every lower ballot. A chosen value sits on a majority, which would overlap the one that just answered, and the shared acceptor would have reported it. And the promises just given prevent anything from being chosen under a lower ballot from now on. The proposer is free to propose its own value.</p>
+<p>For every lower ballot, yes, and for ever: a chosen value sits on a majority, which overlaps the one that just answered, and the promises close the past. For a <em>higher</em> ballot, no. While the replies were on their way, somebody with a higher number may have asked, proposed and won. The answer is a photograph, exactly as in Step 4. It does no harm. The proposer may propose its own value, and if a higher ballot has been there, a majority will refuse it.</p>
 </details>
