@@ -67,7 +67,7 @@ There is nothing cheaper, because this is only one word. Waiting for five second
 
 ### 2. The garden
 
-> Our program waters the garden of the museum, every night at 1:55, for ten minutes. It has done so since April. On the first Sunday in November, the garden was a lake. The meter says that the water ran for 70 minutes. Nobody had changed anything.
+> Our program waters the garden of the museum, every night at 2:55, for ten minutes. It has done so since April. On the last Sunday in October, the garden was a lake. The meter says that the water ran for 70 minutes. Nobody had changed anything.
 
 ```python
 start = datetime.now()
@@ -89,17 +89,17 @@ What else happens in this one night, in the whole country? And what does the clo
 
 **None of the four kinds.** Nothing has broken, nobody else is there, and there is only one machine. The program asks the wrong clock.
 
-In this night, the clocks go back from 2:00 to 1:00:
+In this night, the clocks in Europe go back from 3:00 to 2:00:
 
 ```text
 the wall     passed   now-start
-1:55          0 min       0 min
-1:00 again    5 min     -55 min
-1:55 again   60 min       0 min
-2:05         70 min      10 min
+2:55          0 min       0 min
+2:00 again    5 min     -55 min
+2:55 again   60 min       0 min
+3:05         70 min      10 min
 ```
 
-At 2:05, it finally stops.
+At 3:05, it finally stops.
 
 A machine has [two clocks](/distributed-systems/time/physical-clocks/#step-3-a-machine-has-two-clocks). One tells you *when* it is, and it can be set. The other one only counts on, and it tells you *how long* something has taken. "For ten minutes" is a question of how long. So take `time.monotonic()`.
 
@@ -110,8 +110,8 @@ A machine has [two clocks](/distributed-systems/time/physical-clocks/#step-3-a-m
 <details class="check" markdown="1">
 <summary>Complete, if you also said...</summary>
 
-- **The beginning.** In this night, 1:55 comes twice, so the garden may be watered twice. And in one night in spring, 2:30 doesn't come at all. Choose a time that comes exactly once, such as 4:00, or write down "November 1: done".
-- **The program dies at 2:00, with the valve open.** So the first thing it does after a start is to close the valve. And don't save the numbers of `time.monotonic()` in a file. When the machine starts again, they begin anew.
+- **The beginning.** In this night, 2:55 comes twice, so the garden may be watered twice. And in one night in spring, 2:55 doesn't come at all. Choose a time that comes exactly once, such as 4:00, or write down "October 25: done".
+- **The program dies at 3:00, with the valve open.** So the first thing it does after a start is to close the valve. And don't save the numbers of `time.monotonic()` in a file. When the machine starts again, they begin anew.
 - **The last line of defense** is the valve itself. It closes after 15 minutes if nobody says anything. That's a [lease](/distributed-systems/consensus/locks-and-leases/#step-2-a-lock-holder-can-die), and the best place for it is the thing that can do harm.
 
 </details>
@@ -315,7 +315,7 @@ Count the votes that are left. And what do the two in the new building know abou
 <details class="check" markdown="1">
 <summary>What is it, and what holds?</summary>
 
-**Nothing is broken.** It does what it should. Two of five are no majority. And the two can't know whether the others have no power, or whether only the cable between the buildings is cut. If they went on alone, you would have two leaders after the next cut cable.
+**Nothing is broken.** It does what it should. (Did you say *half done*, because all would be well in the world in which nothing breaks? But nothing is left behind here. When the power is back, all goes on. The system refuses to work with two of five, and somebody has decided that.) Two of five are no majority. And the two can't know whether the others have no power, or whether only the cable between the buildings is cut. If they went on alone, you would have two leaders after the next cut cable.
 
 "Any two may fail" is right, for two *servers*. But a building takes all its servers along. So count buildings. However you spread five servers over two buildings, one of them has at least three. [You need a third place](/distributed-systems/consensus/raft-in-production/#two-buildings-are-not-enough): two, two, and one.
 
@@ -476,7 +476,7 @@ What was the average? If you had stood there yourself, which of the three would 
 <details class="check" markdown="1">
 <summary>What is it, and what holds?</summary>
 
-**One of them lies.** It hasn't fallen silent, it goes on talking, and that is worse. The average is 31 degrees, and it's nowhere that warm. A single one that is wrong can pull an average as far as it likes.
+**One of them lies.** It hasn't fallen silent, it goes on talking, and that is worse. (In a world where nothing breaks, it wouldn't lie. But no step was left half done, and asking again gives you the same 85. So the ladder for *half done* has nothing for you.) The average is 31 degrees, and it's nowhere that warm. A single one that is wrong can pull an average as far as it likes.
 
 [Take the one in the middle](/distributed-systems/consensus/byzantine-faults/#three-sources-for-one-price), here 5. Then the third one can say what it wants. The middle one always stands between two honest ones, or is honest itself.
 
@@ -781,7 +781,7 @@ C, D and E count by  A B C D E
   3 of 5 are a majority
 ```
 
-The two have no server in common, so nobody was there to say "I have already voted for somebody else". A majority only protects you as long as everybody counts by *the same* list.
+If you said *old news*, you were right. With only one copy of the list, it couldn't happen, and A and B still count by the old one. But being behind for a few minutes is normally harmless, and here it isn't. The two groups have no server in common, so nobody was there to say "I have already voted for somebody else". A majority only protects you as long as everybody counts by *the same* list.
 
 So the list isn't a file that you copy. It's an entry in the log, like every other one, and [it changes by one server at a time](/distributed-systems/consensus/raft-in-production/#step-2-changing-the-members-safely): from three to four, and then from four to five. If two lists differ by a single name, any two majorities share a server.
 
@@ -837,7 +837,7 @@ Look it up. The program writes down its decision *before* it tells anybody. So i
 
 ### 22. Forty bike shops
 
-> We rent out bikes in 40 shops, and vans take them from one shop to another. Every evening a program calls one shop after the other: "How many bikes do you have?" This takes two hours. We own 3,000 bikes. On Monday the sum was 2,988, on Tuesday 3,009. Not a single bike has been stolen.
+> We rent out bikes in 40 shops. In the evening, all of them are back, and vans take them from one shop to another. Then a program calls one shop after the other: "How many bikes do you have?" This takes two hours. We own 3,000 bikes. On Monday the sum was 2,988, on Tuesday 3,009. Not a single bike has been stolen.
 
 <details class="check" markdown="1">
 <summary>A hint</summary>
@@ -888,7 +888,7 @@ Two things help. First, *read the three errors*. That takes two minutes, and say
 
 Second, decide *beforehand* how many errors are too many, and after how many visits. For example: after 10,000 visits, the old version has ten. With 20 or more, it goes back. This sends a good version back in only one of 300 cases, and lets one that is three times as bad pass in two of 100.
 
-**The trap:** look every minute, and stop as soon as it looks bad. Everybody looks bad at some moment. We let a program watch a version that was just as good as the old one, and look every 100 visits. In nine of 100 cases, it seemed three times as bad at some point.
+**The trap:** look every minute, and stop as soon as it looks bad. Everybody looks bad at some moment. We let a program watch a version that was just as good as the old one, and look every 100 visits. In 30 of 100 cases, it seemed three times as bad at some point. Most of these were early, when a single error is enough for it.
 
 </details>
 
@@ -916,7 +916,7 @@ Eight copies of a machine, and each gets commands. When do they stay the same?
 <details class="check" markdown="1">
 <summary>What is it, and what holds?</summary>
 
-**Copies that drift apart.** This is [a replicated log](/distributed-systems/consensus/replicated-log/#at-work-two-copies-differ), and the rule is: *same commands, same order, nothing from outside*. One of the three is broken.
+**Copies that drift apart.** *Only one copy* would help. But this isn't old news, because nobody is behind, and waiting makes it worse and not better. This is [a replicated log](/distributed-systems/consensus/replicated-log/#at-work-two-copies-differ), and the rule is: *same commands, same order, nothing from outside*. One of the three is broken.
 
 - *From outside* come dice that each computer throws for itself, the clock, the order of the elements in a set, and decimal numbers that two kinds of processors round differently.
 - *The order* is wrong if "to the bridge" and "blow up the bridge" arrive the other way around at player 6. So somebody has to number the commands. Or all of them collect the commands of a short moment, and carry them out together, sorted by player.
@@ -985,7 +985,7 @@ And a second line? It's worth its money. But if both cross the river on the same
 
 Until now, you have written sentences. Now you repair. Each of the next five programs has a judge at the bottom. It lets bad things happen on purpose, and counts the damage.
 
-Copy a program into a file and run it. Look at what the judge says *before* you look for the mistake, and write down the story that you think is behind it. Then change only the part that says `Repair this`, until the judge has nothing more to say. Take half an hour for each. In all five, the first idea that comes to mind isn't enough.
+Copy a program into a file and run it. Look at what the judge says *before* you look for the mistake, and write down the story that you think is behind it. Then change only the part that says `Repair this`, until the judge has nothing more to say. One rule: **every `yield` and every `moment()` stays where something could happen.** They stand for the places where others go on or the power fails, and nobody asks you whether it suits you. If you take them out, the judge is content, and the program is as broken as before. Take half an hour for each. In all five, the first idea that comes to mind isn't enough.
 
 ### Program 1: Four robots
 
@@ -1215,6 +1215,8 @@ the first one runs for the train:
 ```
 
 But look at the other two lines, which were fine before. An error is now kept like an answer, for ever. And when the first one runs off, their waiting is cancelled, and the question along with it. Five others were waiting for the same question, and get nothing.
+
+**Or put a lock around the whole of `show`.** One asks, the others wait, and then they find the answer. The judge likes it in all three points. But the judge only knows one station. We let people look at eight stations at the same moment. The old board had all of them after 51 ms. With the lock, it took 404, because whoever wants Bern stands in line behind those who want Basel. So you would need a lock *for each station*. That holds, and it is a good answer, too.
 
 </details>
 
@@ -1668,7 +1670,7 @@ if __name__ == "__main__":
 
 **Carry the place in the log along.** Whoever saves something gets a number: "Your change is number 17." The browser remembers it. [Any copy that has come that far](/distributed-systems/replication/leader-follower/#at-work-reads-after-writes) may answer.
 
-And why does `look` write a number, too? The first look may come from a quick copy, and the next one from a slow one. Then the page would jump back. So the customer carries along how far the last answer was, and [never goes back behind it](/distributed-systems/replication/consistency-models/#step-4-guarantees-for-one-clients-session).
+And why does `look` write a number, too? The judge doesn't notice if you leave this line out. Here, everybody has just made a change of their own, and never looks at anybody else's. But think of a visitor who only reads. The first look may come from a quick copy, and the next one from a slow one. Then the page would jump back. So the customer carries along how far the last answer was, and [never goes back behind it](/distributed-systems/replication/consistency-models/#step-4-guarantees-for-one-clients-session).
 
 The main machine now answers 211 of 10,000 questions, when no copy is far enough yet.
 
@@ -1712,7 +1714,7 @@ Repeat the stories that went wrong after a week. On the same day, you would only
 | 17. Once in 300 | two at once | [Testing](/distributed-systems/operations/testing/) |
 | 18. The cabin | half done | [Sagas and the Outbox](/distributed-systems/transactions/sagas/), [Durable Execution](/distributed-systems/frontier/durable-execution/) |
 | 19. On the building site | old news | [Lamport Clocks](/distributed-systems/time/lamport-clocks/) |
-| 20. From three to five | two lists, two majorities | [Raft in Production](/distributed-systems/consensus/raft-in-production/) |
+| 20. From three to five | old news: two lists, two majorities | [Raft in Production](/distributed-systems/consensus/raft-in-production/) |
 | 21. Twelve sofas | half done | [Two-Phase Commit](/distributed-systems/transactions/two-phase-commit/) |
 | 22. Forty bike shops | two at once | [Batch and Stream](/distributed-systems/scaling/batch-and-stream/) |
 | 23. Three errors | chance | [Changing a Running System](/distributed-systems/operations/changing-a-running-system/) |

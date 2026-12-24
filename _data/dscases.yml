@@ -100,7 +100,7 @@ cases:
       - ["workers", "All four are `is starting`, and it is the `54x` time today."]
       - ["logs", "It is always the same job: `stops: KeyError 'country' (bill for order 47991)`. The worker dies before it can say \"done\", so the next one gets the job."]
       - ["changes", "Since 13:35 `customers may leave out their country`. The program that writes the bills doesn't know that yet."]
-    fix: "**Now:** take this one job out of the line and put it aside. The four workers make up for the rest in about ten minutes. **Then** repair the program for the bills, and put the job back. **Later:** a job that has failed three times goes [to a table of its own](/distributed-systems/scaling/work-queues/#step-5-a-job-that-nobody-can-do), and somebody gets a message."
+    fix: "**Now:** take back the change of 13:35, so that every customer has a country again. Otherwise, the next one without a country brings the next job of this kind. Then take this one job out of the line and put it aside. The four workers make up for the rest in about ten minutes. **Then** repair the program for the bills, and put the job back. **Later:** a job that has failed three times goes [to a table of its own](/distributed-systems/scaling/work-queues/#step-5-a-job-that-nobody-can-do), and somebody gets a message."
     lesson: "A line that grows is not yet a reason for more workers. First look whether those you have get anything done. Eight workers would have died here just as fast as four."
 
   - id: take-it-back

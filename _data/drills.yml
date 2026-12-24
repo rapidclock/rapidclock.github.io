@@ -3229,7 +3229,7 @@ ds-ch-kind:
       bin: two
       hint: Nothing broke, and nobody read an old copy. Suppose the second person had opened the customer only after the first one was finished.
       reply: Both read the customer, both changed something, and whoever saved last wrote over the other one. One at a time, and nothing gets lost.
-    - text: "\"We put a new version live yesterday at four. Since then, we have twelve people who have paid and have no ticket.\""
+    - text: "\"We put a new version live yesterday at four. Now there are twelve people who have paid and have no ticket. All twelve bought it at four o'clock.\""
       bin: half
       hint: Look at the time. What happens to a server when a new version goes live, and where was it in its work?
       reply: The servers were switched off in the middle of twelve sales. And it stays wrong until somebody repairs it.
@@ -3477,7 +3477,7 @@ ds-ch-t5:
       reply: Perhaps not. But the proposal has a hole even if the database is quick enough. How old is the number when somebody presses the button?
     - text: However new the number is, it is old when somebody presses the button. The sale itself has to check it.
       right: true
-      reply: Yes. `UPDATE ... SET left = left - 1 WHERE left > 0`, and a look at whether a row was changed. After that, the cache may stay. Now and then somebody sees "one left" and gets a no, and nobody gets a promise that can't be kept.
+      reply: Yes. `UPDATE ... SET in_stock = in_stock - 1 WHERE in_stock > 0`, and a look at whether a row was changed. After that, the cache may stay. Now and then somebody sees "one left" and gets a no, and nobody gets a promise that can't be kept.
   done: |-
     The page was old news, and the sale was two at once. Somebody took the first one away, because it is the one that you can see. **Reading more freshly never closes a gap between looking and acting.** It only makes it narrower.
 
@@ -3619,7 +3619,7 @@ ds-de-burn:
       bin: lost
       hint: Where are the orders of the last two minutes?
       reply: Gone. There are people who have paid, and nobody knows for what. This box can't be made again from any other one. So this is the one that needs a copy.
-    - text: The program that moves the number on the board.
+    - text: The program that moves the number on the board. So far, it runs on one machine.
       bin: waits
       hint: What do the people in the waiting room see?
       reply: They wait in front of a number that doesn't move any more. So let it run on two machines. The one statement takes care that the number doesn't go up twice.
@@ -3628,7 +3628,7 @@ ds-de-burn:
       hint: What did the old one know that isn't on the list?
       reply: Which tickets have been used already. For the rest of the day, a photo of a used ticket works at gate 2 once more. You may accept that, but you should have decided it.
   done: |-
-    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It gets a copy in another building, and "paid" is said only when both have it.
+    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It needs a copy in another building.
 
 ds-de-box:
   kind: sort
@@ -3642,7 +3642,7 @@ ds-de-box:
       bin: no
       hint: How many orders come in per second? And what does the customer wait for?
       reply: There are 150 writes in a second, and that is little. Besides, the customer has to know at once whether the tickets are held. With a queue in between, you would wait for the answer of the queue.
-    - text: A second database in another building, which has every order before the customer reads "paid".
+    - text: Copies of the database in two other buildings. One of them has every order before the customer reads "paid".
       bin: yes
       hint: Which promise breaks if the database burns?
       reply: Whoever has paid has tickets. Without the copy, this promise burns together with the building.
@@ -3691,12 +3691,13 @@ ds-br-ninetynine:
 
 ds-br-shape:
   kind: sort
-  text: Six requests that took too long. You see only what stands in their lines.
+  text: Eight requests that took too long. You see only what stands in their lines.
   ask: Which shape is it?
   bins:
     bar: One long bar
     stairs: A staircase
     gap: A gap
+    limit: A time limit
   lines:
     - text: The page took 2.1 seconds. The search took 2.0 of them.
       bin: bar
@@ -3722,8 +3723,16 @@ ds-br-shape:
       bin: bar
       hint: Both sides of the door say the same.
       reply: It is one long bar, and since both sides agree, the time is lost inside the bank and not on the way. The repair is on your side all the same. Don't wait for it.
+    - text: The page took 6.1 seconds. In it, there are three questions to the mail service, of 2,003, 2,001 and 2,002 ms.
+      bin: limit
+      hint: How likely is it that somebody works for nearly the same time, three times in a row?
+      reply: Nobody has worked for two seconds. Somebody has waited for two seconds, has given up, and has asked again, twice. How long the mail service really needs, you can only see in its own log.
+    - text: The page took 640 ms. It asked for the weather in three towns, one after the other, and that took 180, 240 and 210 ms.
+      bin: stairs
+      hint: Three times, too. But look at the numbers.
+      reply: These are three times of real work, each a little different. If you ask for all three at the same time, the page takes 240 ms.
   done: |-
-    **One long bar:** go inside. **A staircase:** ask once, or ask all at the same time. **A gap:** somebody waits for something that you don't measure yet. So the shape tells you what to do next, before you know the cause.
+    **One long bar:** go inside. **A staircase:** ask once, or ask all at the same time. **A gap:** somebody waits for something that you don't measure yet. **The same round number, again and again:** somebody gives up and asks again. So the shape tells you what to do next, before you know the cause.
 
 ds-br-common:
   kind: pick

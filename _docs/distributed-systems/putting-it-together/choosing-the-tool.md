@@ -20,7 +20,7 @@ On every page until now, you knew what it was about before you had read the firs
 There is no page called *Numbers That Don't Add Up*. And you don't need one, because you have built all the tools already. What is missing is the way from such a message to the right one of them. It has four steps:
 
 1. **Tell it as a story**, with times, and with a column for each one who does something.
-2. **Take one thing away** from the story, and see if the damage is still there. This shows you the *kind* of trouble, and there are only four kinds.
+2. **Take one thing away** from the story, and see if the damage is still there. This shows you the *kind* of trouble, and nearly everything in this course belongs to one of four kinds.
 3. **Climb a ladder.** Each kind has a few tools. You begin with the cheapest one, and go up only if you can say why it doesn't hold.
 4. **Attack your own repair**, before the world does it.
 
@@ -79,7 +79,21 @@ That is what all of these tools are for. Each of them makes one of the four kind
 Two things to be careful about:
 
 - **Rarer isn't gone.** With a tenth of the customers, two of them will hardly ever want the last hat in the same second. But it can still happen. *Gone* means that it can't happen any more.
-- **It may be two, or none.** If two of the worlds help, look for tools in both places. And if none helps, it's an ordinary mistake. If every price in the shop has been wrong since the new version, no lock and no cache will help you. Go back to the old version.
+- **It may be two.** If two of the worlds help, look for tools in both places.
+
+### If none of the four helps
+
+Then it is none of the four kinds, and no lock and no cache will help you. That is a result, too. These five are what is left most often:
+
+| Sign | What it is | And now? |
+| --- | --- | --- |
+| Everybody has it, always, since a certain change | An ordinary mistake | [Go back](/distributed-systems/operations/changing-a-running-system/#step-8-the-way-back) to the version before |
+| Times or durations make no sense, perhaps in one single night | A wrong clock | [Which of the two clocks](/distributed-systems/time/physical-clocks/#step-3-a-machine-has-two-clocks) does the program ask? |
+| One of several says something else than the others, and goes on saying it | Somebody lies, or is broken and doesn't know it | [Don't trust a single one](/distributed-systems/consensus/byzantine-faults/) |
+| All copies agree, and all are wrong | A wrong command that everybody has obeyed | You need the past: [a backup and the log](/distributed-systems/replication/leader-follower/#step-9-the-wrong-command-is-copied-too) |
+| A small number goes up and down, and nothing else has changed | Chance, perhaps | [Count longer](/distributed-systems/operations/changing-a-running-system/#step-9-a-few-customers-first) before you do anything |
+
+And sometimes, *nothing* is wrong. The system does what somebody has decided, and now they don't like it. Then you don't need a repair, but a new decision.
 
 ### Try it on six stories
 
@@ -114,7 +128,7 @@ Every ladder has a question of its own that you ask first.
 
 Several people want the same thing. Somewhere it has to be decided who gets it, one after the other. The best place for that is one through which all of them have to go anyway.
 
-1. **They all meet in one row.** Then the database looks and changes in one statement: `UPDATE hat SET left = left - 1 WHERE id = 7 AND left > 0`. Then [look at how many rows were changed](/distributed-systems/concurrency/atomics-and-cas/#at-work-only-if-nobody-changed-it). None means "sold out". If only one may have something, a unique key does the same: both write "show 7, seat 12", and one of them is refused. *It costs nothing, as long as you look at the answer.*
+1. **They all meet in one row.** Then the database looks and changes in one statement: `UPDATE hat SET in_stock = in_stock - 1 WHERE id = 7 AND in_stock > 0`. Then [look at how many rows were changed](/distributed-systems/concurrency/atomics-and-cas/#at-work-only-if-nobody-changed-it). None means "sold out". If only one may have something, a unique key does the same: both write "show 7, seat 12", and one of them is refused. And if one deletes a customer while the other one writes an invoice for this customer, a *foreign key* does it. It is a rule in the table: `customer INTEGER REFERENCES customer (id)`. The database then refuses an invoice without a customer, also in this one moment. (We tried it with PostgreSQL. Without the rule, the invoice stays behind, with nobody to pay it. In SQLite, you first have to turn these rules on, with `PRAGMA foreign_keys = ON`.) *It costs nothing, as long as you look at the answer.*
 2. **The rule is about several rows.** "At most 1,000 euros a month for each team." Two new orders are two new rows, so these two people never meet. [Give them something to meet at](/distributed-systems/transactions/isolation/#step-9-give-them-something-to-bump-into): lock the row of the team first, then add up. Or let the database watch over it, with the level *serializable*, and do a transaction again if it is refused. *It costs some waiting, or some work that is done twice.*
 3. **A person thinks in between.** Nobody may hold a lock while somebody writes a text for half an hour. Read a version number with it, and save only [if it is still the same](/distributed-systems/concurrency/atomics-and-cas/#step-8-compare-a-version-not-the-value). *One of the two will be told that something has changed. What do they see then? You have to build that, too.*
 4. **Something slow or strange happens in between**, like a payment. Then reserve first, in a short transaction of its own, with a time at which it ends. Now call the other company. Then confirm it, or give it back. You did it in [a saga in one table](/distributed-systems/transactions/sagas/#at-work-a-saga-in-one-table). *There is a third state now, besides "free" and "sold", and somebody has to clear away what was forgotten.*
@@ -129,7 +143,7 @@ All this is about several servers. If everything really happens in the memory of
 Take your list of steps, and pull the plug between every two of them. What is left lying around? Does anybody ever find it? And if you got no answer: has it been done or not?
 
 1. **Both halves are in the same database.** Put them into [one transaction](/distributed-systems/transactions/isolation/#step-2-all-or-nothing-even-if-the-power-fails). *It costs nothing.* This rung is skipped surprisingly often, by people who look for something more interesting.
-2. **You have asked, and there is no answer.** Ask again with [the same key](/distributed-systems/foundations/retries-and-idempotency/#step-3-for-everything-else-a-key). The other side keeps the key together with the work, and does nothing the second time. If it doesn't know keys, first ask what has been done: "Is there a payment for order 17?" *You need a key that is chosen before the first try, and is still there after a crash.*
+2. **You have asked, and there is no answer.** Ask again with [the same key](/distributed-systems/foundations/retries-and-idempotency/#step-3-for-everything-else-a-key). The other side keeps the key together with the work, and does nothing the second time. If it doesn't know keys, first ask what has been done: "Is there a payment for order 17?" But wait a little before you ask, because your first try [may still be on its way](/distributed-systems/transactions/sagas/). *You need a key that is chosen before the first try, and is still there after a crash.*
 3. **One of the halves harms nobody.** A picture without a row takes up a little space. A row without a picture is an error on the page. So do the harmless half first, and last of all the step that everybody sees. A whole [table is changed](/distributed-systems/frontier/object-storage/#step-4-which-files-count) that way. *Now and then, somebody has to sweep up what was left over, and must not sweep away what is still being written.*
 4. **The other half is a message**: to a mail service, to a search engine, to another team. Write it into a table in the same transaction as the change. A small program sends it, for as long as it takes. This is [the outbox](/distributed-systems/transactions/sagas/#at-work-an-outbox-and-a-power-cut-at-every-moment). *It comes a little later, and sometimes twice. So the receiver needs the key.*
 5. **Others can say no.** The hotel is full, the card is refused. Then every step needs a way back, and somebody has to write down how far things are: [a saga](/distributed-systems/transactions/sagas/). First what can be taken back, last what can't. *Others see the half-done trip for a while. And you write every way back, also for the case that it fails.*
@@ -239,7 +253,7 @@ Where are the two halves? The card and the order are in the same database. Lowes
 What was ruled out, and why?
 
 - *A lock in the program*, as in the first stage: there are three servers, and each would have a lock of its own.
-- *A lease in etcd*: it would work. But all of them pass the row of the card anyway, so this would be a new system for nothing.
+- *A lease in etcd*: it would nearly always work, and you have read on rung 5 why it isn't always. And all of them pass the row of the card anyway, so this would be a new system for nothing.
 - *A saga*, first take the money, then write the order, and give the money back if it fails: that is for two databases. Here there is one.
 
 **Now attack it.** Pull the plug: the transaction is undone, good. Two at once: the second one waits for the first and then finds 10 euros, good. Do it twice:
@@ -248,7 +262,11 @@ What was ruled out, and why?
 - 18:22:41: the train goes into a tunnel, and the answer is lost.
 - 18:22:55: the customer presses "pay" again. It is the same order, once more.
 
-The card pays twice! And this isn't a hole in the new version only. It is the story of card 6034, which nobody has looked at yet. It needs a second question with the same key. There is a key already, and that is the number of the order. So write the order *first*. If its number is there already, this customer has paid, and the right answer is "paid".
+In the old version, the card paid twice. That is the story of card 6034, which nobody has looked at yet. And in the new one? The number of the order is unique, so the second order is refused, and the transaction takes the second payment back. The numbers add up.
+
+But look at what the customer *reads*. The hat cost 40 euros, and 10 are left on the card. So the second try stops at the card and says "not enough", to somebody who has just paid. They pay with another card, and now they really have paid twice.
+
+It needs a second question with the same key. There is a key already, the number of the order. So write the order *first*. If its number is there already, this customer has paid, and the right answer is "paid".
 
 Here are both versions, and the three stories. The threads are real, and so is the database. Only the power cut is played: `between()` is called at the two places where something can happen in between, and there one story waits, and another one pulls the plug.
 
@@ -371,7 +389,7 @@ new, switched off     10   40   50
 new, pressed twice    30   20   50
 ```
 
-All three stories went wrong in the old version, and none of them does in the new one. The new version makes the same two changes, only in another order and inside of one bracket. Its other lines are there for the two cases in which it does nothing: too little on the card, and paid already.
+(In the first line, you may also see 10, 70 and 80. Then the other one of the two was the last to write.) All three stories went wrong in the old version, and none of them does in the new one. The new version makes the same two changes, only in another order and inside of one bracket. Its other lines are there for the two cases in which it does nothing: too little on the card, and paid already.
 
 **You aren't finished yet.** The repair stops new damage. The old damage is still there, and it won't go away by itself. So there are three more things to do:
 
@@ -429,7 +447,7 @@ Two questions are in it. What do the customers see while it runs? And is it safe
 
 **First, this morning:** you may start it again. Each line sets a price, and setting it twice does no harm. (If a line said "3% more", it would be another story. Then nobody could start it again without knowing where it had stopped.)
 
-**Rung:** the lowest one. All 200,000 changes are in one database, so they go into one transaction. That sounds like a lot, but it isn't. We tried it with PostgreSQL. It took two seconds, and somebody who read the table all the time saw only two states: all prices old, or all prices new. If it stops at line 120,000, nothing has happened.
+**Rung:** the lowest one. All 200,000 changes are in one database, so they go into one transaction. That sounds like a lot, but it isn't. We tried it with PostgreSQL. Line by line, sent from a program, it took 17 seconds. When the file went into a helper table first, and one single `UPDATE` took the prices from there, it took 1.3. In both cases, somebody who read the table all the time saw only two states: all prices old, or all prices new. If it stops at line 120,000, nothing has happened.
 
 **When would you go up?** If the import takes hours, or if it writes to several systems. Then do the harmless half first. Fill a new table next to the old one, where nobody sees it. Last of all, take one small step that makes it the right one: change its name, or change the row that says which table counts.
 
@@ -513,7 +531,7 @@ What exactly don't you know? For how many of the 340 is it unclear? And which li
 
 **The story:** the shop has 50 workers. Every page with a price asks for the rate, and today that takes 30 seconds. After a moment, 50 workers stand there and wait for a rate. Then somebody wants to read the page with the opening hours. There is nobody left who could bring it.
 
-**Kind:** too much. What runs out first are your own workers, not the service.
+**Kind:** too much. What runs out first are your own workers, not the service. (*Nothing breaks* helps as well, because then the rates come in time. But this damage goes away by itself, and nothing is left behind. So the ladder for *half done* has nothing for you here. If two worlds help, ask this: is something left behind, or does something run out?)
 
 **Rung:** limit who waits. A question to the rates gets 300 milliseconds, and at most 5 of the 50 workers may wait for one at the same time. Everybody else goes on at once without it.
 
@@ -629,7 +647,7 @@ A tool that doesn't fit is worse than none, because everybody believes that the 
 
 ## To take along
 
-- **Two at once.** It helps if they come *one at a time*. Ask first: where do they all have to pass? Then from the lowest rung upward: one statement, lock the row of the rule, version number, reserve first, lease with a number.
+- **Two at once.** It helps if they come *one at a time*. Ask first: where do they all have to pass? Then from the lowest rung upward: one statement or a rule in the table, lock the row of the rule, version number, reserve first, lease with a number.
 - **Half done.** It helps if *nothing breaks*. Ask first: what is left behind, and who will notice? One transaction, ask again with the same key, harmless half first, outbox, saga, engine.
 - **Old news.** It helps if there is *only one copy*. Ask first: how old may it be, and who is hurt? Leave it, show people their own change, let the write check it, number the messages, ask the one in charge, share out or merge.
 - **Too much.** It helps if only *a tenth of it* comes. Ask first: what runs out? Do less, cache, queue, say no early, limit who waits, copies for reading, partitions, many parts for one row.

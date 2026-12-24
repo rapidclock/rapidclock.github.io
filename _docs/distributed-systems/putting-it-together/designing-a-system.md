@@ -110,13 +110,15 @@ There are 30,000 questions a second. Climb the ladder from below.
 
 Three details, and you know all of them from somewhere:
 
-- *Who gives out the numbers?* In the first minute there are 2,500 people a second. One row that counts them all would be a hot row. So each server fetches a block of 1,000 numbers and [hands them out by itself](/distributed-systems/scaling/partitioning/#step-8-hot-keys). The order isn't exact to the second any more. Nobody has promised that, but tell the festival.
-- *Who moves the board?* One small program does it, once a second. It should run on two machines, in case one dies. Won't the number go up by 100 then? Not with the lowest rung of the first ladder: `UPDATE board SET number = number + 50, moved = :now WHERE moved <= :now - 1`. Whoever comes second in the same second changes no row.
+- *Who gives out the numbers?* In the first minute there are 2,500 people a second. One row that counts them all would be a hot row. So each server fetches a block of 1,000 numbers and [hands them out by itself](/distributed-systems/scaling/partitioning/#step-8-hot-keys). The order isn't exact to the second any more. Nobody has promised that, but tell the festival. This is also the only moment in which the web servers have real work. If one of them can give out 1,000 numbers a second (measure yours), then three are enough for the first minute. Take five, so that one may die and there is still some reserve.
+- *Who moves the board?* One small program does it, once a second. It should run on two machines, in case one dies. Won't the number go up by 100 then? Not with the lowest rung of the first ladder: `UPDATE board SET number = number + 50, moved = now() WHERE moved <= now() - interval '1 second'`. Whoever comes second in the same second changes no row. (We let two programs do it in PostgreSQL for ten seconds, and the board went up nine times.) `now()` is the clock of the *database*. If each program used its own, and one of them were a minute fast, then the board would stand still for a minute after that one had died.
 - *What if somebody writes a better number into the address of the page?* The server puts a stamp on the number that only it can make, a [signature](https://docs.python.org/3/library/hmac.html). Without the right stamp, the number doesn't count.
 
 ### From the server to the database: two at once, half done
 
 50 orders a second want the same row, the stock. So it's **two at once**, and all of them pass one row. The lowest rung holds: `UPDATE stock SET free = free - 2 WHERE free >= 2`. This is a hot row, but each transaction takes only a millisecond or two, and 50 times two is far below a second. (With the bank inside of it, it would have been eight hours. You have worked it out above.)
+
+"Up to four tickets" is decided here, too, and not on the page, where anybody can change it. Two rules in the table are enough: `CHECK (tickets BETWEEN 1 AND 4)`, and each mail address only once among the orders that aren't expired or refused.
 
 The customer needs some minutes to pay. So the order gets a state, "held", and a time at which this ends. That is **half done** on purpose. If the customer goes away, a small helper finds the order after ten minutes and puts the tickets back. This keeps promise 3.
 
@@ -137,7 +139,7 @@ The state "paying" does two things. A second helper looks for orders that are "p
 
 **No answer isn't a no.** Until the bank has said something, the customer reads: "We are still asking your bank. The tickets are yours until we know. You will get a mail either way."
 
-The bank can also be slow. So every question gets a limit of ten seconds, and at most 100 of them wait at the same time. If the "paying" ones pile up, the board stops.
+The bank can also be slow. So every question gets a limit of ten seconds, and only so many of them may wait at the same time. How many? On a normal day, 50 a second × 3 seconds = 150 are waiting for the bank. So allow 200, that is 40 on each of the five servers. (With a limit of 100, the bank would get only 33 a second, and the sale would take half as long again.) If the "paying" ones pile up, the board stops.
 
 Many payment companies show their own page for the card, and call you afterwards. That changes nothing here. From the moment at which you send the customer over there, the order is "paying". And there is a nice detail in it: you tell them until when their page may be used, and they [tell you when it has run out](https://docs.stripe.com/payments/checkout/managing-limited-inventory). Only then do the tickets go back.
 
@@ -365,17 +367,27 @@ Ben's order was "held", and nobody could see that he was just paying. His ten mi
 ### Go on with the program
 
 1. Let the program write down such a story by itself: who does what, and when. Then find one in which a promise is broken without the state "paying". (The story above)
-2. One card in ten is refused, and then the order is over. Let people try a second and a third card. Be careful: there are two traps in it, and the 2,000 days will show you both. (No bad day, and about 280 orders that were lost before)
-3. Four gates, 1,000 tickets, and 30 of them have been copied for one to three friends. How many people get in who shouldn't, if everybody may go to any gate? And how many if the gate is printed on the ticket? (33, and none)
+2. One card in ten is refused, and then the order is over. Let people try a second and a third card. Be careful: there are two traps in it, and the bad days show you only one of them. For the other one, count the orders that were paid with a second or a third card. (No bad day, and about 280 orders that were lost before)
+3. Four gates, 1,000 tickets, and 30 of them have been copied for one to three friends. How many people get in who shouldn't, if everybody may go to any gate? And how many if the gate is printed on the ticket? (33, and none. The first number depends on the dice, and may be anything from 28 to 52)
 
 <details class="check" markdown="1">
-<summary>Hints</summary>
+<summary>A hint for 1</summary>
 
-**1.** Everything that happens to an order goes through `hold`, `move` and `charge`. Write a class that is built on `Shop`, overrides these, writes a line, and calls the old one. `day` takes the class as its third argument.
+Everything that happens to an order goes through `hold`, `move` and `charge`. Write a class that is built on `Shop`, overrides these, writes a line, and calls the old one. `day` takes the class as its third argument.
 
-**2.** Which key does the second card get? The bank remembers its answer for each key. And after that: the helper has asked about the first card, and the "no" is still on its way. Meanwhile, the customer is already paying with the second one. What does your program do when the old "no" arrives?
+</details>
 
-**3.** A list of numbers is enough for the crowd, and one set for each gate. The number of the ticket divided by four leaves a rest, and that is the gate.
+<details class="check" markdown="1">
+<summary>A hint for 2</summary>
+
+Which key does the second card get? The bank remembers its answer for each key. And after that: the helper has asked about the first card, and the "no" is still on its way. Meanwhile, the customer is already paying with the second one. What does your program do when the old "no" arrives?
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A hint for 3</summary>
+
+A list of numbers is enough for the crowd, and one set for each gate. The number of the ticket divided by four leaves a rest, and that is the gate.
 
 </details>
 
@@ -588,9 +600,15 @@ Your sheet has some more boxes now. Point at one after the other and say: this o
 
 {% include drill.html id="ds-de-burn" %}
 
-So the database needs a copy in another building, and "paid" is said only when both have the order. That costs a millisecond or two for each write. If the first one burns, the second one takes over after about half a minute, and during this time the board stands still. You don't build this by yourself. Every large provider rents out databases that do it. But you have to say that you want it, and that the copying has to happen *before* the answer. Otherwise [the last seconds are lost](/distributed-systems/replication/leader-follower/#step-2-when-do-you-tell-the-client-done), and these are exactly the ones in which people have paid.
+So the database needs a copy in another building, and "paid" is said only when the copy has the order, too. Now there is a new box on the sheet. **Burn it as well.** If the copy is gone, or only the cable to it, then nobody can say "paid" any more, and the sale stands still. Before, one building could stop us. Now, each of the two can.
 
-There is a second witness, too: the bank has a list of its payments. Compare it with your orders once an hour. It costs nothing, and it finds the mistakes that nobody has thought of.
+And there is a second question. The copy doesn't hear anything from the first building. Has it burnt down, or is only the cable cut? If the copy takes over in the second case, there are two databases that sell the same tickets.
+
+You know the answer to both: [two buildings are not enough](/distributed-systems/consensus/raft-in-production/#two-buildings-are-not-enough). So take three. "Paid" is said when the first one and *one of the two others* have the order. Then any one of the three may burn, and the two that are left are a majority and can decide who goes on. It costs a millisecond or two for each write. The change takes between half a minute and two minutes, depending on what you rent, and during this time the board stands still.
+
+You don't build this by yourself. Every large provider rents out databases that do it. But you have to know what you are asking for, and [the seven questions](/distributed-systems/frontier/state-of-the-field/) from *The Field in 2026* help with any brochure. Here, it is copies in *three zones* (that is what they call their buildings), and copying that is *synchronous*, which means before the answer. Otherwise [the last seconds are lost](/distributed-systems/replication/leader-follower/#step-2-when-do-you-tell-the-client-done), and these are exactly the ones in which people have paid.
+
+And there is one more witness: the bank has a list of its payments. Compare it with your orders once an hour. It costs nothing, and it finds the mistakes that nobody has thought of.
 
 ## Step 6: See it, and change it
 
@@ -616,7 +634,7 @@ In the end, there is one page. Not for the drawer. The festival reads it and say
 >
 > **Numbers.** 10,000 orders, 50 a second because of the bank, 10 MB. 150,000 people who wait.
 >
-> **Design.** A waiting room with a number and a board that goes up by 50 a second. Five web servers without a memory. One database, with a copy in a second building that has everything before we say "paid". Orders are held, paying, paid, refused or expired. Three helpers: put back what is held for too long, ask the bank about open payments, send mails. Each ticket is good for one gate.
+> **Design.** A waiting room with a number and a board that goes up by 50 a second. Five web servers without a memory. One database with copies in two other buildings, and one of them has everything before we say "paid". Orders are held, paying, paid, refused or expired. Three helpers: put back what is held for too long, ask the bank about open payments, send mails. Each ticket is good for one gate.
 >
 > **Ruled out.** *One transaction around the payment*: eight hours. *A queue in front of the database*: 150 writes a second, and people want to know at once. *Partitions*: 10 MB. *Scanners that talk to each other*: there is no network.
 >
@@ -681,13 +699,15 @@ So one database is enough, and this isn't a problem of size at all. The difficul
 
 **The kind:** old news. The message was right when it was sent.
 
-**The rung:** number the messages, and let the scooter check them. Each message to a scooter carries a number that goes up, and a time at which it runs out: "open, number 912, good for 20 seconds". The scooter ignores what has run out, and everything with a number that isn't higher than the last one. When the app gives up, the server sends "stay locked, number 913". If this one is faster than 912, then 912 is too old.
+**The rung:** number the messages, and let the scooter check them. Each message to a scooter carries a number that goes up, and a time at which it runs out: "open, number 912, good until 12:00:20". The scooter ignores what has run out, and everything with a number that isn't higher than the last one. When the app gives up, the server sends "stay locked, number 913". If this one is faster than 912, then 912 is too old.
 
-You need both. The number helps if messages overtake each other. The time helps if nothing else was sent. For the time, the clock of the scooter has to be right to within a few seconds, and it can set it each time it has a network.
+You need both. The number helps if messages overtake each other. The time helps if nothing else was sent. And why a time on the clock, and not "good for 20 seconds"? Because the scooter would begin to count when it *hears* the message, and that is ten minutes later. So this is one of the few cases in which you have to compare the clocks of two machines. The clock of the scooter has to be right to within a few seconds, and it can set it each time it has a network.
 
 **Two at once:** two people want scooter 88. The lowest rung holds: `UPDATE scooter SET ride = 5512 WHERE id = 88 AND ride IS NULL`. Only then is the message sent.
 
 **Half done:** the scooter doesn't answer. After 20 seconds, the app says: "This one doesn't hear us. You don't pay anything, please take another one." The server ends ride 5512, and scooter 88 is taken off the map until it is heard again.
+
+But *no answer isn't a no*, here as well as with the bank. Perhaps the scooter has opened, and only its answer was lost. So when it is heard again, it first says how it is: "open since 12:00:14, for ride 5512". If it stands still, the server sends "lock, number 914". If it is moving, then somebody is riding, and ride 5512 goes on. The customer has seen that it is open, and pays from the moment at which it began to move.
 
 </details>
 
@@ -711,7 +731,7 @@ Notice which way it was decided. **Without a network, a ride can end, but none c
 
 - **A web server:** nobody notices, if it knows nothing that isn't in the database.
 - **The server that talks to the scooters:** 3,000 scooters lose their line and all of them come back in the same second. So each one waits for a random time first. You know that from the [polite retry](/distributed-systems/foundations/retries-and-idempotency/#step-8-retry-politely).
-- **The database:** the copy takes over. For half a minute nobody can begin a ride. All who are riding go on, and can lock their scooter.
+- **The database:** one of the copies takes over. For a minute or so, nobody can begin a ride. All who are riding go on, and can lock their scooter.
 - **The scooter:** its battery is empty in the middle of a ride. Now there is a ride without an end. A helper looks for rides whose scooter has been silent for 15 minutes, and ends them at the last sign of life. A person looks at them afterwards.
 - **The mobile network of the whole town:** nobody can begin a ride. You accept that.
 
@@ -753,11 +773,86 @@ Take an evening for each. Write the whole page: promises, numbers, design, what 
 
 **The other trap:** the parents pay by card, and the bank gives no answer. This is the only arrow to the outside, and it is the only place where you need the state "paying" and a key.
 
-**Burn it.** If the database burns at 7:50, the orders of the morning are gone. Then 2,000 children have no lunch. So it gets a copy. And if everything is down at eight? The kitchen cooks 2,000 times spaghetti. Really: agree on it beforehand, and write it down.
+**Burn it.** If the database burns at 7:50, the orders of the morning are gone. Then 2,000 children have no lunch. So it gets a copy. (If the copy burns, the kitchen goes on without it for a day. Nobody dies here, so two places are enough.) And if everything is down at eight? The kitchen cooks 2,000 times spaghetti. Really: agree on it beforehand, and write it down.
 
 **Ruled out.** Microservices. Each cut through this system turns one transaction into a saga.
 
 If your sheet was nearly empty, you have done it right. **A small design that you can defend is the best result this page can have.**
+
+</details>
+
+**Now attack this design with a program**, as we did with the festival. It is small enough for half an hour. One mother has two steps, "is it still open?" and "write the order". The kitchen has two as well, "close" and "make the list". Play them in every order in which these four steps can fall. How often does she read "you are in", and her child isn't on the list? Then put her two steps into one transaction, and let the kitchen close *before* it makes the list. (4 of 6, and then 0 of 3)
+
+<details class="check" markdown="1">
+<summary>A hint</summary>
+
+Two generators, with a `yield` after each step. `itertools.combinations(range(4), 2)` gives you all ways to choose which two of the four turns are hers. A transaction is a step without a `yield` in the middle.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution: one mother, one list</summary>
+
+```python
+# This one stands alone.
+from itertools import combinations
+
+
+def mother(day, in_one_step):
+    """7:59:59. Is it still open? Then write the order."""
+    was_open = day["open"]
+    if not in_one_step:
+        yield  # between looking and writing, the kitchen may go on
+    if was_open:
+        day["orders"] += 1
+    day["told"] = "you are in" if was_open else "too late"
+    yield
+
+
+def kitchen(day, close_first):
+    """8:00:00. Two steps, in this order or in the other one."""
+    for step in ("close", "list") if close_first else ("list", "close"):
+        if step == "close":
+            day["open"] = False
+        else:
+            day["on the list"] = day["orders"]
+        yield
+
+
+def play(in_one_step, close_first):
+    """Both together, in every order in which their steps can fall."""
+    hers = 1 if in_one_step else 2
+    all_of_them = list(combinations(range(hers + 2), hers))
+    hungry = 0
+    for her_turns in all_of_them:
+        day = {"open": True, "orders": 0, "on the list": 0, "told": ""}
+        she, they = mother(day, in_one_step), kitchen(day, close_first)
+        for turn in range(hers + 2):
+            next(she if turn in her_turns else they)
+        hungry += day["told"] == "you are in" and not day["on the list"]
+    return f"{hungry} of {len(all_of_them)}"
+
+
+if __name__ == "__main__":
+    print("a hungry child, although the mother reads \"you are in\"")
+    for in_one_step in (False, True):
+        for close_first in (False, True):
+            order = "one transaction" if in_one_step else "look, then write"
+            end = "close, then list" if close_first else "list, then close"
+            print(f"{order:17} {end:17} {play(in_one_step, close_first)}")
+```
+
+```text
+a hungry child, although the mother reads "you are in"
+look, then write  list, then close  4 of 6
+look, then write  close, then list  1 of 6
+one transaction   list, then close  1 of 3
+one transaction   close, then list  0 of 3
+```
+
+Look at the two lines in the middle. Each half of the repair makes it rarer, and only both together make it impossible. If you had tried it by hand on a Thursday, you would have seen "1 of 6" as "it works now".
+
+Do this for every design of your own. You don't need the whole system. Take the *one* place where two meet, and play it in every order.
 
 </details>
 

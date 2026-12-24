@@ -55,7 +55,7 @@ There are two traps in it:
 
 {% include drill.html id="ds-br-ninetynine" %}
 
-The other trap is worse, because it hides. One slow answer in a hundred sounds harmless. But a page needs many answers, and it's ready when the *last* of them is there. With 10 questions for each page, 10 of 100 pages meet a slow one. With 100 questions, it's 63. So something that every single team calls "one percent" becomes the normal case for your customers. You have met this [on the page about overload](/distributed-systems/operations/overload/#step-10-keep-the-damage-small), and below you can watch it happen.
+The other trap is worse, because it hides. One slow answer in a hundred sounds harmless. But a page needs many answers, and it's ready when the *last* of them is there. With 10 questions for each page, *all ten* have to be quick. That happens in 0.99 × 0.99 × 0.99 and so on, ten times, and that makes 0.90. So 10 of 100 pages meet a slow one. With 100 questions, multiply a hundred times, and only 37 of 100 pages are quick. The other 63 aren't. So something that every single team calls "one percent" becomes the normal case for your customers. You have met this [on the page about overload](/distributed-systems/operations/overload/#step-10-keep-the-damage-small), and below you can watch it happen.
 
 ### Step 3: One number that travels along
 
@@ -76,7 +76,7 @@ Add two more things to every line: *who has asked me*, and *how long did it take
 
 Read it from the outside to the inside. The page has taken 3,243 milliseconds, and 3,214 of them went to the bank. So is it the bank? No. The bank has asked the card office, and has waited there for 3,170. Its **own time**, without the time in which it waited for others, is 44 milliseconds. The card office hasn't asked anybody. This is where the time is lost.
 
-You will see three shapes again and again:
+You will see four shapes again and again:
 
 ```text
 One long bar: go inside
@@ -93,7 +93,14 @@ page  ====================
 A gap: waiting for what?
 page  ====================
   db                   ==
+
+The same number twice: a time limit
+page  ====================
+  rate  =========            2,004
+  rate           =========   2,002
 ```
+
+The last one looks like a staircase, and it is something else. Nobody *works* for exactly two seconds, twice. Somebody has waited until a limit of 2,000 milliseconds was over, has given up, and has asked again. So the bars don't show how long the other side needs, but how patient this side is. Asking for both at once would only give a sick service twice the work. Ask instead: how did the first one end? And what does the log on the other side say about it?
 
 {% include drill.html id="ds-br-shape" %}
 
@@ -107,7 +114,7 @@ In an ambulance, nobody looks for the cause of an illness. They stop the bleedin
 
 So begin with two looks. *Who is hurt, and since when?* All of them, or only some? And if wrong things are being *written*, such as wrong prices or double payments, stop exactly that at once, even if a part of the shop has to close. A closed shop loses an afternoon. Wrong data can cost you weeks.
 
-*What has changed?* Of 62 major outages that one team collected, [34 began with a change, a bug or an automatic step](/distributed-systems/operations/changing-a-running-system/). So there has to be *one* list with every change and its time: new versions, settings, imports, newsletters. If the trouble began two minutes after a line in this list, you have your first suspect.
+*What has changed?* Google's engineers have counted, and about [70 of 100 outages](https://sre.google/sre-book/introduction/) began with a change that somebody had made to a running system. So there has to be *one* list with every change and its time: new versions, settings, imports, newsletters. If the trouble began two minutes after a line in this list, you have your first suspect.
 
 Then pull a handle:
 
@@ -186,7 +193,7 @@ Look at the errors, or at the waiting time, over the last hours. The curve has a
 | `▁▁█▇█▇█▇` | a short push, and it stays | [It keeps itself going](/distributed-systems/operations/overload/#find-the-loop). The first cause may be long over |
 | `▁▁▁▁▁▁▁▁` | nothing, and people complain | It isn't slow, it's *wrong*. No meter for time or errors can see that |
 
-The last line is the meanest one. "Paid twice" is quick, and without any error. For such things, you need another kind of meter: the [rule that must add up](/distributed-systems/putting-it-together/choosing-the-tool/#step-4-attack-your-own-repair). As many bills as orders, as much money at the bank as in the books.
+The last line is the meanest one. "Paid twice" is quick, and without any error. For such things, you need another kind of meter: the [rule that must add up](/distributed-systems/putting-it-together/choosing-the-tool/#one-message-from-beginning-to-end). As many bills as orders, as much money at the bank as in the books.
 
 Once you have a suspect, the four kinds of trouble from [Choosing the Tool](/distributed-systems/putting-it-together/choosing-the-tool/#the-kind-often-shows-from-afar) help you to go on: *two at once*, *half done*, *old news* or *too much*. For each of them there is a ladder of repairs.
 
@@ -273,6 +280,8 @@ But these are twelve bad Tuesdays. The shop is a program that plays one hour, fr
 
 **Before you open a screen, say what you expect to see.** If you just click on all of them, you learn little. Open as few as you can, and then name the cause. If you are wrong, you get to know what you would have seen. Take about ten minutes for each. The first four are the easiest.
 
+One thing that you will notice in the pictures: a visitor gives up after 30 seconds, and the header says "30,000 ms, error". The steps below go on, sometimes for another 15 seconds. The server doesn't know that nobody is there any more, and works on for nobody.
+
 {% include case-files.html data="dscases" src="ds-cases" level="4" %}
 
 **The shop at home.** You can run the shop on your own computer. [Download it](/assets/labs/lampshop.py), one file that needs nothing but Python, and let it surprise you:
@@ -305,7 +314,11 @@ class Meter:
         self.counts = Counter()
 
     def add(self, took):
-        self.counts[next((edge for edge in self.EDGES if took <= edge), 99_999)] += 1
+        for edge in self.EDGES:
+            if took <= edge:
+                self.counts[edge] += 1
+                return
+        self.counts[99_999] += 1  # slower than all edges
 
     def under(self, share):
         """So many of all took no longer than this. under(0.99) is the p99."""
@@ -317,6 +330,22 @@ class Meter:
 ```
 
 To find the p99 exactly, you would have to keep all times and sort them. That is a lot, if there are ten thousand a second. The meter only counts: so many took up to 10 milliseconds, so many up to 20, and so on. It isn't exact. The p99 is always the edge of a bucket. But it stays small for ever, and you can add up the meters of four servers.
+
+Try it, before you go on. 98 quick ones and two slow ones, as in Step 2:
+
+```python
+# Try what you have so far.
+meter = Meter()
+for took in [50] * 98 + [3_000] * 2:
+    meter.add(took)
+print("p50 up to", meter.under(0.50), "ms, p99 up to", meter.under(0.99), "ms")
+print("all that it keeps:", dict(meter.counts))
+```
+
+```text
+p50 up to 50 ms, p99 up to 5000 ms
+all that it keeps: {50: 98, 5000: 2}
+```
 
 ### Build 2: Machines, each with a log and a wrong clock
 
@@ -353,7 +382,7 @@ class Machine:
 
 `Time.now` is the true time, and only the simulation knows it. Each machine has its own clock, and each of them is off.
 
-`note` is what travels along with every question: the number of the visit, who asks, and what the clock of the asker says. `work` wraps one piece of work. If a note comes with it, the piece belongs to a visit that is already on its way. If not, this is the front door, and a new visit begins.
+`note` is what travels along with every question: the number of the visit, who asks, and what the clock of the asker says. `work` wraps one piece of work. If a note comes with it, the piece belongs to a visit that is already on its way. If not, this is the front door, and a new visit begins. `me |= …` adds what stands on the right to the dictionary `me`.
 
 ### Build 3: A shop with a fault that you don't know
 
@@ -430,6 +459,31 @@ def waterfall(lines, request):
 
 It takes all lines with this number, from all logs, and hangs each of them under the one that asked for it. The steps are sorted by `asked`, the clock of the asker. The clock of the machine itself isn't used for this.
 
+Now you can see something. One hour, in which the bank is slow for server B:
+
+```python
+# Try what you have so far.
+lines = Shop(seed=1, fault=("bank", "server", "B")).hour(visits=200)
+visits = [line for line in lines if not line["parent"]]
+print(len(visits), "visits have left", len(lines), "lines in the logs")
+slowest = max(visits, key=lambda visit: visit["took"])
+print("the slowest one came to server", slowest["server"])
+waterfall(lines, slowest["request"])
+```
+
+```text
+200 visits have left 561 lines in the logs
+the slowest one came to server B
+ after   takes  (ms)
+     0   3,100  B: the page buy
+     6      10    database: one lamp less
+    16   3,074    bank: charge the card
+ 2,878     212      card office: is it good?
+ 3,090      11    database: write the order
+```
+
+Is it the bank, or the card office? Look at who has asked whom, and subtract. In the next step, the program does it.
+
 ### Build 5: Who is it?
 
 ```python
@@ -454,19 +508,20 @@ def suspects(lines, slow=1_000):
     found = []
     for fact in FACTS:
         for value in FACTS[fact]:
-            groups = [], []
+            with_it, others = [], []  # True for each slow one, False for each quick one
             for line in there:
                 has_it = visit[line["request"]][fact] == value
-                groups[not has_it].append(own[line["id"]] > slow)
-            if all(groups):
-                with_it, others = (sum(group) / len(group) for group in groups)
-                found.append((with_it - others, fact, value, with_it, others))
+                group = with_it if has_it else others
+                group.append(own[line["id"]] > slow)
+            if with_it and others:
+                share, rest = sum(with_it) / len(with_it), sum(others) / len(others)
+                found.append((share - rest, fact, value, share, rest))
     return where, sorted(found, reverse=True)
 ```
 
 `own_time` takes away from everybody what those needed whom they have asked. So the time stays with the one who has really lost it.
 
-`suspects` does Step 5. First it asks at which machine the time is lost. Then it takes only those who *come by there*, and compares for each fact: what is the share of slow ones with it, and what is it without? The largest difference is the first suspect.
+`suspects` does Step 5. First it asks at which machine the time is lost. Then it takes only those who *come by there*, and compares for each fact: what is the share of slow ones with it, and what is it without? The largest difference is the first suspect. (In Python, `True` counts as 1 in a sum. So `sum(with_it) / len(with_it)` is the share of the slow ones.)
 
 ### Build 6: One hour, and then a hundred nights
 
@@ -515,7 +570,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Both sides of the door.** There is a line in front of the bank, 1.2 seconds on average, and the bank doesn't know about it. Let the asker measure as well, and compare both sides for every machine. (We have waited for 1,387 ms, and the bank says 223)
 3. **Only the two together.** The database gets slow only for Swiss customers *on version 2.82*. What does `suspects` say? Write a version that looks at pairs. (34% with Switzerland and 15% with 2.82. With both, it is 100% of 190)
 4. **Too many lines.** One hour makes 13,902 lines. Keep all lines of the slow visits, and of all other visits one in a hundred. Does `suspects` still find the right one? And what share of the kept visits is slow? (460 lines, and the same suspect. But 55% are slow, and in truth it's 1.3%)
-5. **An alarm that lets you sleep.** One week has 10,080 minutes with 300 visits each. Normally, 0.02% of them fail. There are thirty spikes of one minute with 5%, one hard trouble (2% for 45 minutes), and one that creeps (0.5% for six hours). The rule "more than 1% in one minute" rings 31 times. Find one that rings only twice, for the two real ones. (Ours needs 4 and 145 minutes to notice them)
+5. **An alarm that lets you sleep.** One week has 10,080 minutes with 300 visits each. Normally, 0.02% of them fail. There are thirty spikes of one minute with 5%, one hard trouble (2% for 45 minutes), and one that creeps (0.5% for six hours). If an alarm goes on ringing, or rings again within half an hour, that is still the same call. Counted like this, the rule "more than 1% in one minute" rings 31 times. Find one that rings only twice, for the two real ones. (Ours needs 4 and 145 minutes to notice them)
 6. **How long must the door stay closed?** Take [lampshop.py](/assets/labs/lampshop.py) and the case "That was over long ago". At 14:20, somebody lets in only a part of the visitors for some time, and then all of them again. How many errors are there ten minutes later? Try a third for five minutes, a tenth for one and for two minutes, and nobody for 30 and for 45 seconds. (92%, 93%, 0%, 93% and 0%)
 7. **The report.** Write the report about this same case, in at most 150 words: what started it, what made it big, what made it long, and what you change.
 
@@ -918,7 +973,11 @@ class Meter:
         self.counts = Counter()
 
     def add(self, took):
-        self.counts[next((edge for edge in self.EDGES if took <= edge), 99_999)] += 1
+        for edge in self.EDGES:
+            if took <= edge:
+                self.counts[edge] += 1
+                return
+        self.counts[99_999] += 1  # slower than all edges
 
     def under(self, share):
         """So many of all took no longer than this. under(0.99) is the p99."""
@@ -1045,13 +1104,14 @@ def suspects(lines, slow=1_000):
     found = []
     for fact in FACTS:
         for value in FACTS[fact]:
-            groups = [], []
+            with_it, others = [], []  # True for each slow one, False for each quick one
             for line in there:
                 has_it = visit[line["request"]][fact] == value
-                groups[not has_it].append(own[line["id"]] > slow)
-            if all(groups):
-                with_it, others = (sum(group) / len(group) for group in groups)
-                found.append((with_it - others, fact, value, with_it, others))
+                group = with_it if has_it else others
+                group.append(own[line["id"]] > slow)
+            if with_it and others:
+                share, rest = sum(with_it) / len(with_it), sum(others) / len(others)
+                found.append((share - rest, fact, value, share, rest))
     return where, sorted(found, reverse=True)
 
 
