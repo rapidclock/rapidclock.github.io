@@ -33,7 +33,7 @@ Same starting point, same changes, same order: the copies end up identical. Read
 - **Asynchronous.** The leader answers at once and ships the change in the background. Fast, and unaffected by slow followers. But if the leader dies, recent writes that were acknowledged may exist nowhere else.
 - **Semi-synchronous.** Wait for one follower, not all. One other copy is always current. This is the common middle ground.
 
-Which one? Any one that answers. Do not name a fixed follower to wait for, or its death stops every write, exactly as if you waited for all. After a crash you look for the follower with the longest log, and that one has everything that was ever confirmed. As long as there is only one leader, a write can only be lost if the leader and that follower are both lost at the same time. (What happens with two leaders is the subject of Step 5.)
+Which one? Any one that answers. Do not name a fixed follower to wait for, or its death stops every write, exactly as if you waited for all. After a crash you look for the follower with the longest log, and that one has everything that was ever confirmed. As long as there is only one leader, a write can only be lost if the leader and that follower are both lost at the same time. That is less rare than it sounds. The follower that answers first is the one next door, in the same room, on the same power supply. A fire or a power cut takes both. So if a write must survive that, one of the copies that you wait for has to stand somewhere else. (What happens with two leaders is the subject of Step 5.)
 
 ### Step 3: Followers lag, and readers notice
 
@@ -83,6 +83,18 @@ five machines:       a    b    c    d    e
 old leader a, epoch 1, reaches c:             a and c. Two of five, no "ok"
 new leader b, epoch 2, reaches d and e:       b, d and e. Three of five, "ok"
 ```
+
+**The voters look at the logs.** Number and majority stop the old leader *after* the choice. They don't protect what it finished *before*. Suppose that `a` had three of five for a write, and said "ok", rightly, because at that moment it was the leader. If the machines then choose a new leader that has never seen this write, it is gone, although it was confirmed. So a machine gives its vote only to somebody whose log is at least as far as its own. Nobody may lead who is missing something that a voter has. The last point of [Check it](#check-it) plays this through.
+
+**And with one main database and one copy?** That is what most teams have, often with a small watchdog program that makes the copy the main database when the main one has been silent for three seconds. The watchdog can't tell "dead" from "I can't reach it", and so one day both databases take orders, each from a part of the shops. Ten seconds in place of three make that rarer, and every real failure longer. It stays possible.
+
+Count, and you see why. More than half of two machines is two. With two machines, you can either stand still as soon as one is missing, or risk two leaders. There is no third choice, so you need a *third machine*, in a third place. It doesn't have to hold the data. It holds one small fact, "who leads, in which epoch", and it has a vote. Then the three parts from above fit this setup, too:
+
+- The main database may take writes only while it holds a permission with a time limit, a [lease](/distributed-systems/consensus/locks-and-leases/), that it renews at the third place. If it is cut off, the permission runs out, and it stops by itself.
+- The watchdog may *propose* a new leader. Two of the three decide.
+- The copy takes over only when it has everything that was confirmed, and the shops turn away a database with a lower epoch.
+
+You don't write this yourself. Programs such as etcd keep that small fact on three machines, and tools such as Patroni use them to run PostgreSQL in exactly this way.
 
 One question is left. Who decides that b is the new leader, and what if d is chosen at the same moment? The machines have to **agree**. How a group of machines agrees on one fact, despite failures, is called [consensus](/distributed-systems/consensus/the-problem/), and it has a stage of this track to itself. You have just met its two main ideas, the number and the majority.
 
@@ -290,7 +302,7 @@ With 1 or 2 the old leader confirms a write that nobody will ever see again. Wit
 
 - `wait_for=0` must lose `w4` and `w5`. `wait_for=1` must lose nothing.
 - Break it on purpose: promote the follower with the *shortest* log. More writes are lost, and even `wait_for=1` now loses data. Choosing which follower to promote is part of the protocol, not an operational detail.
-- In Build 6, only the last line may show an empty list. Then let the old leader reach `[c, d]` in place of `[c]`. The last line does not change: `d` has taken part in the choice, so it knows epoch 2 and refuses.
+- In Build 6, only the last line may show an empty list. Then let the old leader reach `[c, d]` in place of `[c]`. The last line does not change: `d` has taken part in the choice, so it knows epoch 2 and refuses. Now take the two lines of the epoch check out of `receive`, and run it again. The last line says "ok: True", and "old" is confirmed and lost. That is what the number is for.
 - Now move the line with `old_ok` above the choice, still with `[c, d]`. `a` has three of five, says ok, and rightly so, because at that moment it *is* the leader. Then `b` is chosen, and "old" is lost. The numbers cannot help here. The choice was wrong: `b` took over although `d` held an entry that `b` had never seen. So the voters must also look at the logs. Nobody may lead who is missing something that a voter has.
 
 ### Take it further

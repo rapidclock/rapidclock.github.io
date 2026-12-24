@@ -73,7 +73,11 @@ The last column is the one you feel in normal operation. A strongly consistent w
 
 ### Step 6: Four ways to make the choice hurt less
 
-The theorem speaks about two sides that must decide about the same thing, right now. Good designs avoid that sentence. There are four ways to do it.
+The theorem speaks about two sides that must decide about the same thing, right now. Good designs avoid that sentence.
+
+Ask one question before all others: **does the other side ever decide about this thing at all?** A ferry is cut off from the shore for six hours on every crossing. A passenger loses the key card of a cabin. Only the ship has these doors, and nobody on the shore will ever open or lock them. So the ship is the [home](/distributed-systems/replication/leader-follower/#step-7-several-leaders-at-once) of its doors. It makes the new card and blocks the old one, alone, and tells the shore later. There is nothing to choose here, because there are not two sides. The same holds for the number of people on board, and for the doors of a hospital that has its own servers.
+
+For the things that both sides really decide about, there are four ways.
 
 1. **Collect, and never take back.** If a program only ever adds things to a set, the order in which they arrive cannot change the result. Both sides go on, and in the end all copies are the same. This is the **CALM** principle: whatever only grows needs no coordination. It is the theory behind [CRDTs](/distributed-systems/replication/crdts/), and it fits carts, likes and notes.
 2. **Share it out beforehand.** 100 seats are for sale in two cities. Give 60 of them to one side and 40 to the other. Each side decides about its own seats alone, whether the link is up or not. While it is up, they can lend each other some.
@@ -82,7 +86,7 @@ The theorem speaks about two sides that must decide about the same thing, right 
 
 And when none of the four fits, refuse, and say it clearly. "Who may open the vault" is not a question that you want two answers to.
 
-Look twice, though. *Giving* somebody a right needs both sides. *Taking one away* fits the first way: "stolen cards" is a list that only grows, so each side can accept the report alone.
+Look twice, though. *Giving* somebody a right over a thing that both sides decide about needs both sides. *Taking one away* fits the first way: "stolen cards" is a list that only grows, so each side can accept the report alone.
 
 ## What people get wrong
 
