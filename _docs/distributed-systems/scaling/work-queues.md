@@ -138,6 +138,8 @@ There are three ways out. Take the first one that fits.
 - **One job puts in the next one.** The last thing that "pack the parcel" does is to put in "call the courier".
 - **One at a time for each customer.** The queue holds back the jobs of a customer while an older one of the *same* customer is under way (exercise 5). Many queues can do that. Look for *message groups* or *keys* in the documentation. A slow job then holds up only its own customer.
 
+And if some jobs are urgent? Don't try to sort one line. Take two lines, one of them for urgent jobs, each with workers of its own, and watch the oldest job of *each* line. Otherwise, on the first of the month, 50,000 invoices stand in front of every mail for a forgotten password.
+
 ### Step 7: How many workers?
 
 Count the work, not the jobs. 50 orders a second, and 3 seconds for each invoice, make 150 seconds of work in every second. So 150 workers are busy without a break. With 140, the line grows for ever.

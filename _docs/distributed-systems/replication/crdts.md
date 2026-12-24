@@ -51,7 +51,7 @@ Each device only ever raises its own entry, so `max` always picks the latest. Th
 
 ### Step 3: Counting down
 
-Keep two G-Counters: one for increments and one for decrements. The value is the first minus the second. This is a **PN-Counter**.
+Keep two G-Counters: one for increments and one for decrements. The value is the first minus the second. This is a **PN-Counter**. Such a counter can be below zero for a while, when a device has heard of the decrements before the increments. So don't raise an alarm at a negative number before the devices have met.
 
 ### Step 4: Sets, and the problem with removing
 

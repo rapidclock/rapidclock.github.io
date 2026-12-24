@@ -99,6 +99,16 @@ A log grows for ever. With **log compaction** it keeps only the latest record fo
 
 ### Step 9: Where it stands in 2026
 
+If your team runs Kafka, these are the names of the ideas from this page.
+
+| The idea | In Kafka |
+| --- | --- |
+| Save the position *after* the work (Step 6) | `enable.auto.commit=false` in the consumer, and a commit of your own when a batch is done. If you leave it on, the position is saved by the clock, whether the work is done or not |
+| A confirmed record is on several machines (Step 5) | `acks=all` in the producer, and `min.insync.replicas=2` for the topic. With 1, the leader alone is "all" |
+| A producer that tries again doesn't write twice | `enable.idempotence=true`. The producer numbers its records, and the broker drops a repeat |
+| All events of one customer stay in order (Step 3) | give each record a key |
+
+
 - **No more ZooKeeper.** Kafka 4.0, released in 2025, runs only on its own Raft-based controller.
 - **Storage is moving to object stores.** Keeping every record on broker disks, replicated three ways across zones, is expensive. Newer designs write batches straight to [object storage](/distributed-systems/frontier/object-storage/) and make brokers nearly stateless. Kafka's own version of this, "diskless topics", was accepted as a proposal in March 2026.
 - **The protocol outlived the implementation.** Several independent systems speak the Kafka protocol, so "Kafka" now often means the interface.
