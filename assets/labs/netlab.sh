@@ -19,8 +19,9 @@
 #
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
-# one exception: while the lab is up, the kernel may write the log lines of
-# the lab's firewalls into its log (net.netfilter.nf_log_all_netns).
+# two exceptions. While the lab is up, the kernel may write the log lines of
+# the lab's firewalls into its log (net.netfilter.nf_log_all_netns). And
+# "extra wifi" loads the kernel's simulated radios (mac80211_hwsim) until down.
 # On a Mac, run it inside any Linux virtual machine.
 set -euo pipefail
 
@@ -499,7 +500,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond"
+EXTRAS="loop vlans bond wifi"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -510,7 +511,7 @@ host() {
 }
 
 extra() {
-  local name=$1 s n v
+  local name=$1 s n v old
   grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
   case $name in
     loop)
@@ -585,6 +586,48 @@ extra() {
       done
       say "b1 (10.0.40.1) and b2 (10.0.40.2), joined by two cables that act as one."
       say "Try: run b1 cat /proc/net/bonding/bond0" ;;
+    wifi)
+      # An access point and a laptop, with radios that the kernel simulates.
+      # The real Wi-Fi code runs on top of them: the same scan, the same log
+      # and the same four messages that prove the password.
+      for s in iw hostapd wpa_supplicant; do
+        command -v $s > /dev/null || die "the extra network 'wifi' needs: apt install iw hostapd wpasupplicant"
+      done
+      [ ! -d /sys/module/mac80211_hwsim ] || die "this machine uses simulated radios already"
+      old=
+      for n in /sys/class/ieee80211/*; do old="$old ${n##*/}"; done
+      modprobe mac80211_hwsim radios=2 2>/dev/null ||
+        die "this kernel has no simulated radios. On Ubuntu: apt install linux-modules-extra-$(uname -r)"
+      touch $RUN/radios
+      udevadm settle 2>/dev/null || true
+      machine ap sta
+      s=ap
+      for n in /sys/class/ieee80211/*; do
+        n=${n##*/}
+        case "$old " in *" $n "*) continue ;; esac      # a real radio of this machine
+        iw phy "$n" set netns name $s
+        v=$(on $s iw dev | awk '$1 == "Interface" { print $2; exit }')
+        [ "$v" = wlan0 ] || ip -n $s link set "$v" name wlan0
+        s=sta
+      done
+      mkdir -p $RUN/wifi
+      cat > $RUN/wifi/hostapd.conf <<'C'
+interface=wlan0
+ssid=Harbor
+hw_mode=g
+channel=6
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=nine fine ships
+C
+      ip -n ap address add 10.0.50.1/24 dev wlan0
+      on ap hostapd -B -f $RUN/wifi/hostapd.log $RUN/wifi/hostapd.conf > /dev/null ||
+        die "the access point did not start: see $RUN/wifi/hostapd.log"
+      ip -n sta link set wlan0 up
+      say "An access point ap (10.0.50.1) with the network Harbor, and a laptop sta whose"
+      say "radio has not joined yet. The password is: nine fine ships"
+      say "Try: run sta iw dev wlan0 scan" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -699,6 +742,7 @@ down() {
     rm -rf "/etc/netns/$h"
   done
   rmdir /etc/netns 2>/dev/null || true
+  [ ! -e $RUN/radios ] || modprobe -r mac80211_hwsim 2>/dev/null || true
   [ ! -s $RUN/log-switch ] || sysctl -qw net.netfilter.nf_log_all_netns="$(cat $RUN/log-switch)" || true
   rm -rf $RUN
 }
@@ -727,5 +771,5 @@ case $cmd in
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

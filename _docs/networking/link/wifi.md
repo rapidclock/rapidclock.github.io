@@ -104,58 +104,142 @@ The bars on the screen hide this. So does the fact that your laptop decides for 
 
 ## See it for real
 
-Linux can simulate Wi-Fi radios, with the real Wi-Fi code on top. In a scan, this is an access point:
+The office in the lab is wired. For radios, the lab uses a module of the Linux kernel, `mac80211_hwsim`, which makes radios that exist only in memory. Everything above them is the real thing: the same scan, the same programs, the same proof of the password.
 
 ```text
-sta$ iw dev wlan1 scan
-BSS 02:00:00:00:00:00(on wlan1)
-	last seen: 1835.901s [boottime]
-	TSF: 1797978607411812 usec (20809d, 22:30:07)
-	freq: 5180.0
+$ sudo ./netlab.sh extra wifi
+An access point ap (10.0.50.1) with the network Harbor, and a laptop sta whose
+radio has not joined yet. The password is: nine fine ships
+Try: run sta iw dev wlan0 scan
+```
+
+It needs three more programs: `sudo apt install iw hostapd wpasupplicant`. `iw` shows and sets radios, `hostapd` turns a Linux machine into an access point, and `wpa_supplicant` is the program that joins a network on nearly every Linux laptop and Android phone. If your kernel lacks the module, the lab names the package that has it.
+
+In a scan, this is an access point. The last lines of the output are left out:
+
+```text
+sta$ iw dev wlan0 scan
+BSS 02:00:00:00:00:00(on wlan0)
+	last seen: 2012.843s [boottime]
+	TSF: 1798089485785512 usec (20811d, 05:18:05)
+	freq: 2437.0
 	beacon interval: 100 TUs
-	capability: ESS Privacy (0x0011)
-	signal: -27.00 dBm
-	last seen: 13226 ms ago
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -30.00 dBm
+	last seen: 3 ms ago
+	Information elements from Probe Response frame:
 	SSID: Harbor
-	Supported rates: 6.0* 9.0 12.0* 18.0 24.0* 36.0 48.0 54.0
-	DS Parameter set: channel 36
-	TIM: DTIM Count 0 DTIM Period 2 Bitmap Control 0x0 Bitmap[0] 0x0
+	Supported rates: 1.0* 2.0* 5.5* 11.0* 6.0 9.0 12.0 18.0
+	DS Parameter set: channel 6
+	ERP: Barker_Preamble_Mode
+	Extended supported rates: 24.0 36.0 48.0 54.0
 	RSN:	 * Version: 1
 		 * Group cipher: CCMP
 		 * Pairwise ciphers: CCMP
+		 * Authentication suites: PSK
+		 * Capabilities: 1-PTKSA-RC 1-GTKSA-RC (0x0000)
 ```
 
-Read: the BSSID, the frequency (5180 MHz is channel 36), the signal, the name, and `RSN`, which is WPA2. The log of a laptop that joins shows the order of events:
+Read: the BSSID in the first line, the frequency (2437 MHz is channel 6 of the 2.4 GHz band), the signal, the name, and the `RSN` part, which describes the encryption. `RSN` alone does not tell you much, because WPA2 and WPA3 both show it. The line that tells them apart is `Authentication suites`. `PSK` is WPA2 with one password for everybody, `SAE` is WPA3, and `IEEE 802.1X` is a login for each person, as companies use it. A network with no `RSN` part, and without `Privacy` in the `capability` line, is open: no password and no encryption.
+
+One number is not real here. The simulated air has no distance, so the signal is -30 dBm wherever you stand.
+
+### Join, with the wrong password
+
+Open a shell on the laptop, `sudo ./netlab.sh shell sta`, and go to the lab's folder for this network: `cd /run/netlab/wifi`. `wpa_passphrase` writes a settings file from the name and the password. `wpa_supplicant` joins with it: `-B` in the background, `-f` with a log file, and `-P` with a file that holds its process number. Make a mistake on purpose, "shops" for "ships":
 
 ```text
-sta$ grep wlan1 /tmp/wpa.log
-wlan1: SME: Trying to authenticate with 02:00:00:00:00:00 (SSID='Harbor' freq=5180 MHz)
-wlan1: Trying to associate with 02:00:00:00:00:00 (SSID='Harbor' freq=5180 MHz)
-wlan1: Associated with 02:00:00:00:00:00
-wlan1: WPA: Key negotiation completed with 02:00:00:00:00:00 [PTK=CCMP GTK=CCMP]
-wlan1: CTRL-EVENT-CONNECTED - Connection to 02:00:00:00:00:00 completed [id=0 id_str=]
-```
-
-If it stops after "Associated", the password is wrong. If all five lines are there and you still have no address, Wi-Fi is fine and the fault is in DHCP.
-
-And the connection itself:
-
-```text
-sta$ iw dev wlan1 link
-Connected to 02:00:00:00:00:00 (on wlan1)
+sta$ wpa_passphrase Harbor 'nine fine shops' > harbor.conf
+sta$ wpa_supplicant -B -i wlan0 -c harbor.conf -f wpa.log -P wpa.pid
+sta$ iw dev wlan0 link
+Connected to 02:00:00:00:00:00 (on wlan0)
 	SSID: Harbor
-	freq: 5180.0
-	RX: 9039 bytes (91 packets)
-	TX: 1143 bytes (11 packets)
-	signal: -27 dBm
-	rx bitrate: 6.0 MBit/s
-	tx bitrate: 26.0 MBit/s VHT-MCS 0 VHT-NSS 4
+	freq: 2437.0
+	RX: 870 bytes (17 packets)
+	TX: 293 bytes (3 packets)
+	signal: -30 dBm
+	rx bitrate: 1.0 MBit/s
+	tx bitrate: 1.0 MBit/s
 	bss flags: short-slot-time
 	dtim period: 2
 	beacon int: 100
 ```
 
-`signal` is what you compare with the table above. `tx bitrate` is the speed of the last turn, and changes from second to second. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.
+`Connected`, four seconds after the start, with a wrong password. The radio part has worked: the laptop is associated. The proof of the password comes after that, and at this moment it is failing. Ten seconds later:
+
+```text
+sta$ grep wlan0 wpa.log
+wlan0: SME: Trying to authenticate with 02:00:00:00:00:00 (SSID='Harbor' freq=2437 MHz)
+wlan0: Trying to associate with 02:00:00:00:00:00 (SSID='Harbor' freq=2437 MHz)
+wlan0: Associated with 02:00:00:00:00:00
+wlan0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+wlan0: CTRL-EVENT-DISCONNECTED bssid=02:00:00:00:00:00 reason=15
+wlan0: WPA: 4-Way Handshake failed - pre-shared key may be incorrect
+wlan0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid="Harbor" auth_failures=1 duration=10 reason=WRONG_KEY
+sta$ iw dev wlan0 link
+Not connected.
+```
+
+With WPA2, "authenticate" in the first line is a formality that always succeeds. The password comes in after `Associated`, in the **4-way handshake**: four messages in which both sides prove that they know the password, without sending it. Here it fails, the laptop leaves, and a little later it tries again by itself, with `auth_failures=2`. The access point notes the same from its side in `/run/netlab/wifi/hostapd.log`, several times for each try: `wlan0: AP-STA-POSSIBLE-PSK-MISMATCH 02:00:00:00:01:00`.
+
+So when a device joins and drops, joins and drops, with a full signal, suspect the password before the air. Stop the program with `kill $(cat wpa.pid)`.
+
+### Join, and still have no address
+
+Now with the right password, and a new log:
+
+```text
+sta$ wpa_passphrase Harbor 'nine fine ships' > harbor.conf
+sta$ rm wpa.log
+sta$ wpa_supplicant -B -i wlan0 -c harbor.conf -f wpa.log -P wpa.pid
+sta$ grep wlan0 wpa.log
+wlan0: SME: Trying to authenticate with 02:00:00:00:00:00 (SSID='Harbor' freq=2437 MHz)
+wlan0: Trying to associate with 02:00:00:00:00:00 (SSID='Harbor' freq=2437 MHz)
+wlan0: Associated with 02:00:00:00:00:00
+wlan0: CTRL-EVENT-SUBNET-STATUS-UPDATE status=0
+wlan0: WPA: Key negotiation completed with 02:00:00:00:00:00 [PTK=CCMP GTK=CCMP]
+wlan0: CTRL-EVENT-CONNECTED - Connection to 02:00:00:00:00:00 completed [id=0 id_str=]
+sta$ ping -c 1 -W 1 10.0.50.1
+ping: connect: Network is unreachable
+```
+
+`Key negotiation completed` and `CTRL-EVENT-CONNECTED` are the two lines that the first try never reached. (`PTK` is the key for this laptop alone, `GTK` the one for messages to everybody.) Wi-Fi has done its work, and still nothing gets through, because joining a network does not give you an address. In a real network, [DHCP](/networking/services/dhcp/) does that a moment later. This small network has no DHCP server, so do its work by hand:
+
+```text
+sta$ ip addr add 10.0.50.2/24 dev wlan0
+sta$ ping -c 3 10.0.50.1
+PING 10.0.50.1 (10.0.50.1) 56(84) bytes of data.
+64 bytes from 10.0.50.1: icmp_seq=1 ttl=64 time=8.58 ms
+64 bytes from 10.0.50.1: icmp_seq=2 ttl=64 time=2.06 ms
+64 bytes from 10.0.50.1: icmp_seq=3 ttl=64 time=1.87 ms
+
+--- 10.0.50.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 1.874/4.170/8.578/3.117 ms
+```
+
+**If the log ends with `CTRL-EVENT-CONNECTED` and you still have no address, Wi-Fi is fine, and the fault is in DHCP.**
+
+And the connection itself:
+
+```text
+sta$ iw dev wlan0 link
+Connected to 02:00:00:00:00:00 (on wlan0)
+	SSID: Harbor
+	freq: 2437.0
+	RX: 16477 bytes (292 packets)
+	TX: 1368 bytes (13 packets)
+	signal: -30 dBm
+	rx bitrate: 11.0 MBit/s
+	tx bitrate: 36.0 MBit/s
+	bss flags: short-slot-time
+	dtim period: 2
+	beacon int: 100
+```
+
+`signal` is what you compare with the table above. `tx bitrate` is the speed of the last turn, and changes from second to second. Leave the network with `kill $(cat wpa.pid)`, and `iw dev wlan0 link` says `Not connected.` again.
+
+On your own laptop, the same commands show your real network. `iw dev` prints the name of the interface, which is often `wlp` and some digits. `iw dev NAME link` and `sudo iw dev NAME scan` then show what you saw here, with a real signal and the neighbours' networks. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.
 
 ## Build it by hand
 
@@ -164,6 +248,8 @@ You will simulate devices that follow the rule of Step 2, and measure what each 
 ### Build 1: The length of a turn
 
 ```python
+import random
+
 SLOT = 9                       # microseconds: the unit of waiting
 LISTEN = 34                    # silence needed before anyone may start counting
 PREAMBLE = 40                  # wake-up signal in front of every frame
@@ -233,6 +319,11 @@ def report(title: str, devices: list[Device], packets: int = 1, seconds: float =
         speed = d.sent * packets * 12000 / seconds / 1e6
         lost = d.collided / max(1, d.sent + d.collided)
         print(f"  {d.name:8} link {d.mbit:4.0f}   gets {speed:5.1f} Mbit/s   {d.air / seconds / 1e6:4.0%} of the air   {lost:4.0%} collided")
+```
+
+### Build 5: Seven situations
+
+```python
 random.seed(4)
 report("one laptop, alone", [Device("near", 600)])
 report("the same, 40 packets per turn", [Device("near", 600)], packets=40)
@@ -245,6 +336,8 @@ print(f"thirty near: all together {sum(d.sent for d in crowd) * 12000 / 5e6:.1f}
 report("two that hear each other", [Device("left", 100), Device("right", 100)], packets=32)
 report("two that do not", [Device("left", 100, hears=set()), Device("right", 100, hears=set())], packets=32)
 ```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -278,9 +371,89 @@ two that do not
 
 ### Take it further
 
-1. Give the far laptop 40 packets per turn and the others 1. How bad does it get? Then limit everyone to the same *time* per turn instead of the same number of packets. This is called airtime fairness, and good access points do it.
-2. Make a device that cheats and always chooses 0. How much does it gain? What happens with two cheats?
-3. Add a neighbour's network on the same channel. It is just another device to you.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Give the far laptop 40 packets per turn and the others 1. How bad does it get? Then limit everyone to the same *time* per turn instead of the same number of packets. This is called airtime fairness, and good access points do it. For both you need a second version of `simulate`, in which every device has its own size of a turn. (With one packet each, all four get between 3.3 and 3.6 Mbit/s. With 40 packets for the far one, it gets 4.6 and the near ones 0.1 each. With 4 milliseconds per turn for everyone, the near ones get between 109 and 126 Mbit/s each, and the far one 1.4.)
+2. Make a device that cheats and always chooses 0. How much does it gain? What happens with two cheats? (One cheat among three honest laptops gets 77.9 Mbit/s, and the others get nothing at all: they never see a quiet moment. Two cheats collide in every turn, and all five get 0.0.)
+3. Add a neighbour's network on the same channel. It is just another device to you. (Three laptops get about 19.4 Mbit/s each. With the neighbour's laptop at the same speed, they get between 13.7 and 15.4. If the neighbour's device is far from its access point, at 6 Mbit/s, yours fall to 3.3: its distance is your problem.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def turns(devices: list[Device], seconds: float, size_of) -> dict:
+    """simulate() once more, but every device has its own size of a
+    turn: size_of(device) gives the bytes. Returns Mbit/s per device.
+    (Everybody hears everybody here, so the 'deaf' part is left out.)"""
+    now, end = 0.0, seconds * 1e6
+    got = {d.name: 0.0 for d in devices}
+    while now < end:
+        step = min(d.wait for d in devices)
+        for d in devices:
+            d.wait -= step
+        ready = [d for d in devices if d.wait == 0]
+        long = max(airtime(size_of(d), d.mbit) for d in ready)
+        now += LISTEN + step * SLOT + long
+        for d in ready:
+            d.air += airtime(size_of(d), d.mbit)
+            if len(ready) == 1:
+                got[d.name] += size_of(d) * 8 / seconds / 1e6
+            d.again(success=len(ready) == 1)
+    return {name: round(mbit, 1) for name, mbit in got.items()}
+
+
+def room() -> list[Device]:
+    random.seed(4)
+    return [Device(f"near{i}", 600) for i in (1, 2, 3)] + [Device("far", 6)]
+
+
+class Cheat(Device):
+    """2. Never waits: always chooses 0."""
+
+    def __init__(self, name: str, mbit: float) -> None:
+        super().__init__(name, mbit)
+        self.wait = 0
+
+    def again(self, success: bool) -> None:
+        self.wait = 0
+
+
+def shares(devices: list[Device]) -> dict:
+    simulate(devices, 5.0)
+    return {d.name: round(d.sent * 12000 / 5e6, 1) for d in devices}
+
+
+if __name__ == "__main__":
+    print("1. Mbit/s for each device")
+    print("   one packet each:    ", turns(room(), 5.0, lambda d: 1500))
+    big = turns(room(), 5.0, lambda d: 60000 if d.name == "far" else 1500)
+    print("   far sends 40:       ", big)
+    same = turns(room(), 5.0, lambda d: int(d.mbit * 4000 / 8))  # 4 ms
+    print("   4 ms for everyone:  ", same)
+
+    print("2. a cheat among three honest laptops")
+    random.seed(4)
+    honest = [Device(f"near{i}", 600) for i in (1, 2, 3)]
+    print("   one cheat: ", shares(honest + [Cheat("cheat", 600)]))
+    random.seed(4)
+    honest = [Device(f"near{i}", 600) for i in (1, 2, 3)]
+    two = [Cheat("cheat1", 600), Cheat("cheat2", 600)]
+    print("   two cheats:", shares(honest + two))
+
+    print("3. the neighbour's laptop on the same channel")
+    random.seed(4)
+    mine = [Device(f"near{i}", 600) for i in (1, 2, 3)]
+    print("   without:", shares(mine))
+    random.seed(4)
+    mine = [Device(f"near{i}", 600) for i in (1, 2, 3)]
+    print("   with:   ", shares(mine + [Device("theirs", 600)]))
+    random.seed(4)
+    mine = [Device(f"near{i}", 600) for i in (1, 2, 3)]
+    print("   a slow one:", shares(mine + [Device("theirs", 6)]))
+```
+
+</details>
 
 ## In code
 
@@ -388,6 +561,7 @@ Always start with one question: **is it the Wi-Fi at all?** Ping your router. On
 | Ping to the router jumps around, signal below -70 | Too far, or on the wrong access point | The BSSID and signal in [iw or wdutil](/networking/tools/ethtool/) |
 | Fine alone, terrible in a full room | Not enough air for everybody | More access points, on different channels, at lower power |
 | Connects, then drops, at one spot | Between two access points | The BSSID before and after |
+| Joins and drops again after some seconds, with a good signal | Wrong password | The log of the program that joins: `4-Way Handshake failed`, `reason=WRONG_KEY`. On the access point: `PSK-MISMATCH` |
 | "Connected, no internet" | Wi-Fi works, something above does not | `ip addr`: do you have an address, and not 169.254? Then ping the router |
 
 ## Check yourself
