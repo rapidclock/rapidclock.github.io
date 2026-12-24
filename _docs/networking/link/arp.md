@@ -184,7 +184,18 @@ laptop$ ip neigh show 192.168.10.30
 192.168.10.30 dev eth0 lladdr 02:00:00:00:10:40 REACHABLE
 ```
 
-(Only the line with the answer is shown.) The ping was answered, and by the wrong machine: `...10:40` is the phone. Nothing on the laptop reports an error. The repair is on the machine that took the address. It has to give it back, and the neighbours have to forget what they learned:
+(Only the line with the answer is shown.) The ping was answered, and by the wrong machine. Nothing on the laptop reports an error.
+
+In the lab, the map says that `...10:40` is the phone. In a real office you have a hardware address and no idea where that device stands. The switch knows, because it [remembers behind which port it has seen each address](/networking/link/switching/):
+
+```text
+sw1$ bridge fdb show | grep 10:40
+02:00:00:00:10:40 dev phone master br0
+```
+
+It is behind the port `phone`. On a switch that you buy, the command is usually `show mac address-table`, the port has a number, and the number leads you along the cable to a room. The first half of the address helps too: it names the maker of the card, and "that is a printer" is often enough.
+
+The repair is on the machine that took the address. It has to give it back, and the neighbours have to forget what they learned:
 
 ```text
 phone$ ip addr del 192.168.10.30/24 dev eth0
@@ -434,7 +445,7 @@ the thief has: ['my password']
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Let the machines refuse an announcement for an address whose entry is less than 30 seconds old. Does that stop the thief? For how long? (For 30 seconds, once. Let the laptop send a packet a second for ten minutes while the thief announces once a second. Without the rule the router gets 1 packet and the thief 599. With the rule the router gets 30 and the thief 570, because from then on the rule protects the thief's entry.)
+1. Let the machines refuse an announcement for an address whose entry is less than 30 seconds old. Does that stop the thief? For how long? (For 30 seconds, once. Let the laptop send a packet a second for ten minutes while the thief announces once a second. In every second the thief announces first, and then the laptop sends. Without the rule the router gets 1 packet, the one before the first announcement, and the thief 599. With the rule the router gets 30 and the thief 570, because from then on the rule protects the thief's entry. If your thief announces after the laptop's packet and not before it, the numbers shift by one.)
 2. Let the thief pass everything on to the router. Now the laptop notices nothing at all. How could it find out? (The router has `['before', 'my password']` and the thief has `['my password']`. Two things give it away. The laptop's entry for the router is not the hardware address on the router's label. And once the laptop has talked to the thief's own address, its table has one card for two addresses: `{'02:00:00:00:10:66': ['192.168.10.1', '192.168.10.66']}`. Encryption is the protection that works even when nobody looks.)
 3. Send ARP for real: `sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.1`, and watch it on the router with `sudo ./netlab.sh run gw tcpdump -t -e -n -i eth0 arp`. (Three questions and three answers. Only the first question goes to `ff:ff:ff:ff:ff:ff`. arping sends the second and the third straight to the card that answered, `02:00:00:00:10:01`. A few seconds later a fourth pair appears: the router asks the laptop's card `who-has 192.168.10.20`, to confirm its own entry.)
 

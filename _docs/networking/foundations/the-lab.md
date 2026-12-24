@@ -1,6 +1,6 @@
 ---
 title: "The Practice Network"
-description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Every command in this track can be run there, it can break itself in 18 ways for you to find, and it tells you when your repair is complete.
+description: Build a small office, two internet providers and a data centre inside one Linux machine with a single command. Every command in this track can be run there, it can break itself in 19 ways for you to find, and it tells you when your repair is complete.
 kind: guide
 level: Beginner
 time: 25 min
@@ -105,6 +105,8 @@ PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 rtt min/avg/max/mdev = 24.384/28.005/34.512/4.610 ms
 ```
 
+The first of the three took longer. Before it could leave, the laptop had to find out which card on its cable belongs to the router. [ARP](/networking/link/arp/) explains how. You will see a slow first answer in many recordings.
+
 On the pages that follow, the prompt shows the machine and the rest is what you type. `laptop$ ip route` means `sudo ./netlab.sh run laptop ip route`. If you are going to stay for a while, open a shell there, and the prompt will look the same as on the page. `exit` brings you back:
 
 ```bash
@@ -120,6 +122,17 @@ eth0@if291       UP             192.168.10.20/24 2001:db8:10::20/64 fe80::ff:fe0
 ```
 
 All machines of the lab share your computer's name, its files and its programs. Only the network is their own. That is why `hostname` says the same everywhere, and why a file that you write on one machine is there on all of them.
+
+Later pages start programs that keep running, such as a small server. A `&` at the end of the line puts such a program into the background, and you can go on typing in the same shell. `jobs` lists what you have started there, and `kill %1` stops number 1:
+
+```text
+laptop$ python3 -m http.server 9000 > /tmp/log 2>&1 &
+laptop$ jobs
+[1]+  Running                 python3 -m http.server 9000 > /tmp/log 2>&1 &
+laptop$ kill %1
+```
+
+`> /tmp/log 2>&1` sends everything that the program prints into a file, so that it does not write between your lines. If you forget what is running where, `sudo ./netlab.sh fix` stops every program on every machine of the lab, your open shells included.
 
 Now look around. What cards does the laptop have, and what does it know about the world?
 
@@ -193,7 +206,9 @@ web$ tcpdump -n -i eth0 -c 4 icmp
 04:37:48.466068 IP 192.0.2.80 > 203.0.113.2: ICMP echo reply, id 51054, seq 2, length 64
 ```
 
-The gap between request and reply shrinks as you come closer to web: 22 ms at the office's door, 10 ms at the second provider, half a millisecond at web itself. The rest of the time was spent on the lines behind you. When you wonder where a packet stops, this is how to find out: **watch one cable after another until it is no longer there.**
+The gap between request and reply shrinks as you come closer to web: 22 ms at the office's door, 10 ms at the second provider, half a millisecond at web itself. The rest of the time was spent on the lines behind you.
+
+Why 10 ms at isp2, when web is next door to it? The long line between the two providers is imitated: each end holds every packet that it sends for 9 ms before it goes out. The reply waits inside isp2, on its way out of `eth0`, and tcpdump sees it only when it leaves. On isp2's other card, `eth1`, the same reply comes back after half a millisecond. When you wonder where a packet stops, this is how to find out: **watch one cable after another until it is no longer there.**
 
 ### Step 6: Break it
 
@@ -209,11 +224,11 @@ One warning. The lab speaks IPv4 **and** IPv6, like most networks today, and man
 
 Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. Until then, you can cause a fault by name, as many pages will ask you to: `break mtu`, `break stale-arp`. `faults` lists all 19.
 
-`fix` takes the whole network down and builds it again. It takes a few seconds, and it repairs anything that you did yourself, so you do not have to be careful.
+`fix` takes the whole network down and builds it again. It takes up to half a minute, and it repairs anything that you did yourself, so you do not have to be careful. It also ends the shells that you have open on the machines. Open them again.
 
 ### Step 7: Repair it yourself, and prove it
 
-`fix` is the way out when you are lost. It teaches nothing, because no real network has such a command. The real work has three parts: find the fault, repair it with your own hands, and **prove** that everything works again. The lab has a command for the proof. `check` plays the people in the office: it tries everything that they need, and says what fails. It does not say why.
+`fix` is the way out when you are lost. It teaches nothing, because no real network has such a command. The real work has three parts: find the fault, repair it with your own hands, and **prove** that everything works again. The lab has a command for the proof. `check` plays the people in the office: it tries everything that they need, and says what fails. It does not say why. Give it half a minute, or more when many tests fail.
 
 ```text
 $ sudo ./netlab.sh break gateway
@@ -262,11 +277,11 @@ All 18 tests pass, so the fault is repaired. It was:
 The laptop's default gateway is 192.168.10.254, where nothing lives.
 ```
 
-`check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
-
 (The first 16 lines are left out here. They all say `works`.) Now you can break the next thing. As long as a fault is still there, `break` refuses, so that two faults never hide behind each other.
 
-A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 18 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
+`check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
+
+A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 19 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
 
 ### Step 8: Where the lab keeps its things
 
@@ -289,6 +304,8 @@ sudo ./netlab.sh reload nginx      # read the settings again, drop no connection
 sudo ./netlab.sh restart dnsmasq   # stop and start
 sudo ./netlab.sh stop nginx        # and: start nginx
 ```
+
+The kernel's log, the last line of the table but one, belongs to your computer and not to the lab. `fix` does not empty it, so lines from yesterday's fault are still there today. Look at the end of it, or empty it with `sudo dmesg -C` before you try something.
 
 `reload` tests the new settings first, and refuses if they contain a mistake. On a real server the same four words follow `systemctl`: `sudo systemctl reload nginx`.
 
@@ -315,6 +332,7 @@ balancer
 tunnel
 pair
 proxy
+cloud
 ```
 
 | Extra | What it adds | Used on | It needs |

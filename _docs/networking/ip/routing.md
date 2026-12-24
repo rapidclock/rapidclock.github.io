@@ -323,6 +323,63 @@ PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 
 `sudo ./netlab.sh check` ends with `All 18 tests pass, so the fault is repaired.` This is the method for every "no reply": **find out with tcpdump whether the request arrives. If it does, walk the way back, and ask each router `ip route get` for the address that the answer is going to.**
 
+### Now you: a network behind the desk
+
+Somebody in the office sets up a small test network, 192.168.50.0/24, with the desk as its router. In the lab you can do that in two lines. `lab` is a card without a cable, which only exists inside the desk and stands for the new network:
+
+```text
+desk$ ip link add lab type dummy; ip addr add 192.168.50.1/24 dev lab; ip link set lab up
+desk$ sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+desk$ ping -c 2 -W 1 -I 192.168.50.1 192.168.20.5
+PING 192.168.20.5 (192.168.20.5) from 192.168.50.1 : 56(84) bytes of data.
+
+--- 192.168.20.5 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1038ms
+```
+
+`-I 192.168.50.1` sends the ping with the new network's address as the sender. The file server does not answer. An ordinary ping from the desk works.
+
+Three questions, in this order. Does the request arrive? Where does each machine on the way back send the answer? Which one of them is wrong, and what one line repairs it?
+
+<details class="solution" markdown="1">
+<summary>Find it, repair it, prove it</summary>
+
+The request arrives, and the file server answers it. Record in a second terminal while you ping:
+
+```text
+files$ tcpdump -t -n -i eth0 icmp
+IP 192.168.50.1 > 192.168.20.5: ICMP echo request, id 14482, seq 1, length 64
+IP 192.168.20.5 > 192.168.50.1: ICMP echo reply, id 14482, seq 1, length 64
+```
+
+So it is the way back. Ask each machine on it, beginning with the one that answers:
+
+```text
+files$ ip route get 192.168.50.1
+192.168.50.1 via 192.168.20.1 dev eth0 src 192.168.20.5 uid 0
+    cache
+gw$ ip route get 192.168.50.1
+192.168.50.1 via 203.0.113.1 dev eth2 src 203.0.113.2 uid 0
+    cache
+```
+
+files is right: everything that it does not know goes to gw. gw is wrong. It has no line for the new network, so its default route sends the answer out to the provider. Nobody had told it that the desk is a router now:
+
+```text
+gw$ ip route add 192.168.50.0/24 via 192.168.10.30
+desk$ ping -c 2 -W 1 -I 192.168.50.1 192.168.20.5
+PING 192.168.20.5 (192.168.20.5) from 192.168.50.1 : 56(84) bytes of data.
+64 bytes from 192.168.20.5: icmp_seq=1 ttl=63 time=1.49 ms
+64 bytes from 192.168.20.5: icmp_seq=2 ttl=63 time=1.11 ms
+```
+
+The fault in the exercise before announced itself: isp2 said `Network is unreachable`. This one does not. gw has an answer to everything, because it has a default route, and the answer is wrong. **On a machine with a default route, a missing line never causes an error message. It causes a wrong direction.** So do not wait for an error. Read where the answer goes, and compare it with the map.
+
+`sudo ./netlab.sh fix` takes the test network away again.
+
+</details>
+
 ### A loop
 
 `sudo ./netlab.sh break loop` is Step 6:
@@ -347,9 +404,12 @@ traceroute to 192.0.2.80 (192.0.2.80), 8 hops max, 60 byte packets
  8  203.0.113.1  61.438 ms
 ```
 
-A ping that ends in `Time to live exceeded`, and a traceroute with the same two addresses in turn. The two routers are isp1 (203.0.113.1) and isp2 (198.51.100.2). One of them sends the packet the wrong way. isp1 is right to send it to isp2, because web is behind isp2. So ask isp2:
+A ping that ends in `Time to live exceeded`, and a traceroute with the same two addresses in turn. The two routers are isp1 (203.0.113.1) and isp2 (198.51.100.2). One of them sends the packet the wrong way, and the traceroute cannot say which: from outside, a loop looks the same from both ends. So ask both, and hold each answer against the map:
 
 ```text
+isp1$ ip route get 192.0.2.80
+192.0.2.80 via 198.51.100.2 dev eth1 src 198.51.100.1 uid 0
+    cache
 isp2$ ip route get 192.0.2.80
 192.0.2.80 via 198.51.100.1 dev eth0 src 198.51.100.2 uid 0
     cache
@@ -360,7 +420,7 @@ isp2$ ip route
 203.0.113.0/29 via 198.51.100.1 dev eth0
 ```
 
-isp2 would send a packet for web back to isp1, although web is on its own cable. The second line is why: a line for this one address, a /32, which `ip route` prints without its length. It is the longest prefix there is, so it beats the correct /24 above it. Delete it:
+isp1 hands it to isp2. On the map, web is behind isp2, so that is right. isp2 hands it back to isp1, although web is on isp2's own cable. That is wrong, so the fault is here. The second line of its table is why: a line for this one address, a /32, which `ip route` prints without its length. It is the longest prefix there is, so it beats the correct /24 above it. Delete it:
 
 ```text
 isp2$ ip route del 192.0.2.80/32

@@ -114,7 +114,7 @@ A mask in the old notation tells you the step directly: 256 minus the number tha
 
 ### Step 7: Dividing a block
 
-You are given 192.168.40.0/24, and have 100 staff, 50 phones, 12 cameras, and a cable between two routers. Each group should be its own network.
+You are given 192.168.40.0/24, and have 100 staff, 50 phones, 12 cameras, and a cable that joins two routers and nothing else. Each group should be its own network, and the cable is one too: its two ends need an address each.
 
 Count what needs an address in each group, and do not forget the router: it has one address in every network that it serves. That makes 101, 51 and 13, and 2 for the cable.
 
@@ -482,7 +482,7 @@ one block, four groups
 Try each one before you open the solutions. The results to expect are in brackets.
 
 1. Write `summarise`: given `10.1.0.0/24` and `10.1.1.0/24`, find the single block that covers both. When does it cover too much? (`10.1.0.0/23`, which covers exactly these two. For `10.1.1.0/24` and `10.1.2.0/24` the answer is `10.1.0.0/22`: four blocks for two, and two of them may belong to somebody else.)
-2. Write a function that lists all errors in a plan: overlaps, blocks that start in the wrong place, groups that are too large. (For the plan in the solution: 70 phones in a /26 that has room for 62, a block `192.168.40.196/28` that really starts at .192, and printers at `192.168.40.176/28` inside the phones' block.)
+2. Write a function that lists all errors in a plan: overlaps, blocks that start in the wrong place, groups that are too large. Try it on this one: staff `192.168.40.0/25` for 101 machines, phones `192.168.40.128/26` for 70, cameras `192.168.40.196/28` for 13, printers `192.168.40.176/28` for 5. (Three errors. The 70 phones have a /26 with room for 62, the cameras' block really starts at .192, and the printers sit inside the phones' block.)
 3. How many /27 fit into a /22? Answer in your head, then check. (32. From /22 to /27 are 5 bits, and each bit doubles the number of blocks.)
 
 <details class="check" markdown="1">
@@ -627,10 +627,12 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
 | One machine reaches the internet, but not one other internal network | Its mask is too short | `ip addr`, compare the prefix with a machine that works. Repair: add the address with the right prefix, then delete the wrong one |
+| One machine answers its nearest neighbours and nobody else, and everyone else is fine | *Its* mask is too long. Its answers to the others have no way out | Look at that machine, and not at those who complain: `ip addr` there. Repair as above |
 | One machine reaches its nearest neighbours and nothing else, with "Network is unreachable" | Its mask is too long, and the router is outside its small network | `ip addr` and `ip route`: there is no default route, and adding it gives `Nexthop has invalid gateway` |
 | Everything works, and ping shows `Redirect Host` lines | Its mask is too long, and the router is still inside | `ip addr`. `ip route get` for a neighbour shows `via` the router |
 | `169.254.x.x` | DHCP did not answer | [DHCP](/networking/services/dhcp/) |
 | "Network is unreachable", at once | No route covers it, often no default route | `ip route` |
+| A whole range of addresses is never reached, always the same one, and the rest of that network works | Two blocks overlap. The longer prefix wins, so the shared range goes to the other network | List all blocks with their first and last address. On the router, `ip route get` for one address that works and one that does not: they leave by different cards. One of the two networks has to move |
 | Two offices cannot be joined by a VPN | Both use 192.168.1.0/24 | Compare the plans. One side has to change |
 
 ## Check yourself

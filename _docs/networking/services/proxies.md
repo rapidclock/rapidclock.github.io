@@ -116,7 +116,7 @@ Now to the other side. Behind a reverse proxy, your program is visited by only o
 
 So the proxy has to write it down. For this there are headers that everybody has agreed on: `X-Forwarded-For` (who), `X-Forwarded-Host` or simply the original `Host` (which site), and `X-Forwarded-Proto` (`http` or `https`). The program has to read them. If one half of the agreement is missing, you get the developer's troubles: visitors from 127.0.0.1, links to 127.0.0.1, and a circle of redirects.
 
-A header is only text, and anybody can write one. A visitor may send `X-Forwarded-For: 10.0.0.1` and hope that your program lets the "colleague" in. So: **believe only what your own proxy has written.** The proxy must overwrite the header, or append to it, and the program may trust only the last entry.
+A header is only text, and anybody can write one. A visitor may send `X-Forwarded-For: 10.0.0.1` and hope that your program lets the "colleague" in. So: **believe only what your own proxy has written.** The proxy must overwrite the header, or append to it, and the program may trust only the last entry. If the program behind the proxy is another nginx, two lines tell it whom to believe: [here they are tried out](/networking/machines/load-balancers/#who-is-really-asking).
 
 ### Step 8: Which half is broken?
 

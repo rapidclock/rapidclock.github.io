@@ -78,10 +78,20 @@ When a program sends something, the kernel goes through the same three tables, i
 
 Whenever a machine has trouble, ask these four, in this order:
 
-1. **Is the card up?** `ip -br link`. It must say `UP`.
+1. **Is the card up?** `ip -br link`. It must say `UP`. If it says `DOWN`, the words behind it tell you whose fault that is, as you see below.
 2. **Do I have an address, and is it the right kind?** `ip -br addr`. An address that begins with `169.254` means that the machine asked for one by [DHCP](/networking/services/dhcp/) and got no answer.
 3. **Is there a way out?** `ip route` must have a line that begins with `default`.
 4. **Is that way out inside my own network?** The router's address must fit my own address and its prefix. If I am 192.168.10.20/24, a router at 192.168.1.1 cannot work.
+
+Here is the answer to the first question on a good day, with the cable out, and with the card switched off:
+
+```text
+eth0@if3   UP     02:00:00:00:10:20 <BROADCAST,MULTICAST,UP,LOWER_UP>
+eth0@if3   DOWN   02:00:00:00:10:20 <NO-CARRIER,BROADCAST,MULTICAST,UP>
+eth0@if3   DOWN   02:00:00:00:10:20 <BROADCAST,MULTICAST>
+```
+
+`UP` in the brackets means "somebody has switched this card on", and `LOWER_UP` means "there is a signal on the cable". The second line has `UP` and `NO-CARRIER`: the card is on and hears nothing, so look at the cable, or at the port on the other side. (In the lab: `sw1$ ip link set laptop down`.) The third line has no `UP` at all. The cable may be perfect. Somebody has switched the card off here, and `ip link set eth0 up` switches it on. The IPv4 address is still there after that. The IPv6 address and the default routes are gone. On most real machines the network service (NetworkManager, systemd-networkd) puts them back, and in the lab you do it by hand: `ip route add default via 192.168.10.1`.
 
 The fourth question is the one that people skip. The kernel does not let you type such a route by hand:
 
@@ -180,13 +190,17 @@ When something changes the settings behind your back, `ip monitor` catches it. L
 
 ```text
 laptop$ ip monitor
-135: eth0    inet 192.168.10.21/24 scope global secondary eth0
+3: eth0    inet 192.168.10.21/24 scope global secondary eth0
        valid_lft forever preferred_lft forever
-Deleted 135: eth0    inet 192.168.10.21/24 scope global secondary eth0
+local 192.168.10.21 dev eth0 table local proto kernel scope host src 192.168.10.20
+Deleted 3: eth0    inet 192.168.10.21/24 scope global secondary eth0
        valid_lft forever preferred_lft forever
+Deleted local 192.168.10.21 dev eth0 table local proto kernel scope host src 192.168.10.20
 10.7.0.0/16 via 192.168.10.30 dev eth0
 Deleted 10.7.0.0/16 via 192.168.10.30 dev eth0
 ```
+
+Two changes and their undoing: an address, and a route. The lines with `table local` are the kernel's own notes. It keeps a second table with every address that is *this machine*, and writes a line there for each new address.
 
 A VPN that adds a route, a DHCP client that takes an address away: here you see it in the second in which it happens.
 
@@ -229,7 +243,7 @@ You will also meet these three commands on Linux, in old instructions. Often the
 
 ## Practise
 
-Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`, and look only at the output of these three commands on `laptop`. You will be able to name a few of the faults from that alone. Try these on purpose:
+Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`, and look only at the output of these three commands on `laptop`. Most of the 19 faults do not show there, because they are on another machine or in a service. Three do: `gateway`, `mask`, and, in the third table, `stale-arp`. To find out quickly that the fault is *not* on this machine is worth just as much. Try these on purpose:
 
 <details class="check">
 <summary>Run <code>netlab.sh break gateway</code>. Which line is wrong, and how could you have known without knowing the right address?</summary>
@@ -245,7 +259,7 @@ Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`,
 
 <details class="check">
 <summary>The phone has no network. <code>ip -br addr</code> on <code>phone</code> shows <code>DOWN</code>. You switch the card on with <code>ip link set eth0 up</code>. What else is missing?</summary>
-<p>An address and a default route. Switching the card on brings only the <code>fe80::</code> address. The rest has to come from a DHCP client, for example <code>dhcpcd eth0</code> or <code>dhclient eth0</code>, or from your own hands.</p>
+<p>An address and a default route. Switching the card on brings only the <code>fe80::</code> address. The rest has to come from a DHCP client, for example <code>dhclient eth0</code> in the lab (other systems use <code>dhcpcd eth0</code>), or from your own hands.</p>
 </details>
 
 ## Check yourself

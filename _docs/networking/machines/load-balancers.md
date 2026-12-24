@@ -478,6 +478,75 @@ shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: 192.168.99.99, 203.0.113.
 
 The laptop has sent the header itself, with an address it made up. The balancer has *added* what it knows behind it. If your program takes the first address in this list, anyone can pretend to be anyone. **Count from the right**: the last one was written by your own balancer. If you have two balancers in a row, the last two were.
 
+You rarely have to write that yourself. Most servers can do it, but you have to switch it on and tell them *which* sender they may believe. Give shop-a a small nginx of its own on port 8001, which says who it thinks is visiting. Paste this into a shell on shop-a:
+
+```bash
+cat > /tmp/a.conf <<'END'
+pid /tmp/a.pid;
+error_log /tmp/a.err;
+events {}
+http {
+  access_log /tmp/a.log;
+  server {
+    listen 8001;
+    default_type text/plain;
+    return 200 "You are $remote_addr\n";
+  }
+}
+END
+nginx -c /tmp/a.conf
+```
+
+Then let the balancer send everything there, and keep a copy of its old settings:
+
+```text
+web$ cp /run/netlab/lb/nginx.conf /tmp/before
+web$ sed -i 's/10.0.0.1:8000/10.0.0.1:8001/; /10.0.0.[23]:8000/d' /run/netlab/lb/nginx.conf
+$ sudo ./netlab.sh reload balancer
+laptop$ curl -s http://192.0.2.80:8080/
+You are 10.0.0.254
+shop-a$ cat /tmp/a.log
+10.0.0.254 - - [24/Dec/2026:19:06:03 +0000] "GET / HTTP/1.0" 200 19 "-" "curl/8.5.0"
+```
+
+This is the fault as you meet it at work: a new balancer, and from that day on the log of every server says that all visitors are one and the same. A limit of "ten attempts per address" now counts all of them together. Two lines repair it:
+
+```text
+shop-a$ sed -i 's/listen 8001;/&\n    set_real_ip_from 10.0.0.254;\n    real_ip_header X-Forwarded-For;/' /tmp/a.conf
+shop-a$ sed -n '/server/,/^  }/p' /tmp/a.conf
+  server {
+    listen 8001;
+    set_real_ip_from 10.0.0.254;
+    real_ip_header X-Forwarded-For;
+    default_type text/plain;
+    return 200 "You are $remote_addr\n";
+  }
+shop-a$ nginx -s reload -c /tmp/a.conf
+```
+
+Aloud: "If the connection comes from 10.0.0.254, my balancer, then take the visitor's address from the header `X-Forwarded-For`, and take the last one in it." Now prove three things: the real visitor is known, a made-up address does not help, and whoever goes past the balancer is not believed.
+
+```text
+laptop$ curl -s http://192.0.2.80:8080/
+You are 203.0.113.2
+laptop$ curl -s -H 'X-Forwarded-For: 192.168.99.99' http://192.0.2.80:8080/
+You are 203.0.113.2
+shop-b$ curl -s -H 'X-Forwarded-For: 192.168.99.99' http://10.0.0.1:8001/
+You are 10.0.0.2
+```
+
+The third test is the reason for `set_real_ip_from`. shop-b is not the balancer, so what it writes into the header counts for nothing. If somebody writes `set_real_ip_from 0.0.0.0/0` there, "believe everybody", every visitor can choose their own address.
+
+Other programs have the same two settings under other names, *which header* and *whom to trust*: `RemoteIPHeader` and `RemoteIPTrustedProxy` in Apache, `trust proxy` in Express. Look for "trusted proxies" in the manual of yours.
+
+Put the balancer back before you go on:
+
+```text
+web$ cp /tmp/before /run/netlab/lb/nginx.conf
+$ sudo ./netlab.sh reload balancer
+shop-a$ kill $(cat /tmp/a.pid)
+```
+
 ### The same at layer 4
 
 For this, no program is needed. Three lines of nftables on web are enough, on port 8081:
@@ -1001,7 +1070,7 @@ if __name__ == "__main__":
 | Now and then a 502, under load | The server closes an idle connection just as the balancer uses it | The server's keepalive time must be *longer* than the balancer's |
 | All requests go to one server | Sticky, or one large long-lived connection | `awk '{print $NF}'` and `sort`, `uniq -c` over the log show the shares. Layer 7, or shorter connections |
 | Users are logged out all the time | Their session lies on another server | Keep sessions in a shared place. Until then: sticky (`ip_hash` in nginx, `balance source` in HAProxy) |
-| All visitors have the same address | The program looks at the connection, and not at the header | Read `X-Forwarded-For`, counted from the right, and only from your own balancer |
+| All visitors have the same address | The program looks at the connection, and not at the header | Read `X-Forwarded-For`, counted from the right, and only from your own balancer. In nginx on the servers: `set_real_ip_from` and `real_ip_header` |
 
 "Every third" is a wonderful clue. If something fails in a steady pattern, count the machines behind the address.
 
