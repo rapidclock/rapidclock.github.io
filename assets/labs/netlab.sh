@@ -8,6 +8,7 @@
 #   sudo ./netlab.sh run laptop CMD    run one command on a machine
 #   sudo ./netlab.sh shell laptop      open a shell on a machine
 #   sudo ./netlab.sh check             test everything, and say what fails
+#   sudo ./netlab.sh reach             who can ping whom, as a table
 #   sudo ./netlab.sh break             hide a random fault for you to find
 #   sudo ./netlab.sh break mtu         cause a fault by name (list: faults)
 #   sudo ./netlab.sh reveal            say what is broken
@@ -21,7 +22,8 @@
 # Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
 # smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
-# chrony, softflowd, nfdump), balancer (haproxy), tunnel (wireguard-tools).
+# chrony, softflowd, nfdump), balancer (haproxy), tunnel (wireguard-tools),
+# pair (keepalived).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -231,7 +233,8 @@ SERVICES="named dnsmasq nginx sshd"
 # the network: snmpd on gw, rsyslogd and chronyd on files, and two balancers
 # on web, balancer (a second nginx) and haproxy, with three shops behind them.
 # "tunnel" is no program: it is a WireGuard tunnel between laptop and web.
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel"
+# keepalived1 and keepalived2 run on router1 and router2 of the extra "pair".
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel keepalived1 keepalived2"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -249,6 +252,7 @@ service() {
     nfs)     pid=$RUN/share/nfs.pid ;;
     snmpd|rsyslogd|chronyd) pid=$RUN/watch/$name.pid ;;
     balancer|haproxy|shop-[abc]) pid=$RUN/lb/$name.pid ;;
+    keepalived[12]) pid=$RUN/pair/$name.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
@@ -256,6 +260,7 @@ service() {
   if [ ! -d "${pid%/*}" ]; then
     case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
       smbd|nfs) name="extra share" ;; balancer|haproxy|shop-*) name="extra balancer" ;;
+      keepalived*) name="extra pair" ;;
       *) name="extra watch" ;; esac
     die "it is not here yet. First: $0 $name"
   fi
@@ -281,6 +286,10 @@ service() {
         chronyd) unconfined files chronyd -x -u root -f $RUN/watch/chrony-files.conf ;;
         smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
         balancer) on web nginx -c $RUN/lb/nginx.conf ;;
+        keepalived*) h=router${name#keepalived}
+                 (exec ip netns exec "$h" setsid keepalived -n -l -f "$RUN/pair/$h.conf" --pid "$pid" --vrrp_pid "$RUN/pair/$h.vrrp") \
+                   < /dev/null >> "$RUN/pair/$h.log" 2>&1 &
+                 sleep 0.5; kill -0 $! 2>/dev/null || die "$name did not start: $(tail -n 5 "$RUN/pair/$h.log")" ;;
         haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy did not start"
                  (exec ip netns exec web setsid haproxy -W -db -f $RUN/lb/haproxy.cfg) < /dev/null >> $RUN/lb/haproxy.log 2>> $RUN/lb/haproxy.errors &
                  echo $! > "$pid"; sleep 0.5
@@ -308,6 +317,8 @@ service() {
         sshd)    "$(program sshd)" -t -f $RUN/ssh/sshd_config || die "sshd keeps its old settings" ;;
         smbd)    testparm -s $RUN/share/smb.conf > /dev/null 2>&1 || die "smbd keeps its old settings (see: testparm $RUN/share/smb.conf)" ;;
         nfs)     cat $RUN/share/exports > /etc/netns/files/exports; in_nfs exportfs -r; return ;;
+        keepalived*) h=router${name#keepalived}
+                 on "$h" keepalived -t -f "$RUN/pair/$h.conf" 2>&1 || die "$name keeps its old settings" ;;
         balancer) nginx -t -q -c $RUN/lb/nginx.conf || die "the balancer keeps its old settings" ;;
         haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy keeps its old settings"
                  [ -s "$pid" ] && kill -USR2 "$(cat "$pid")" || die "haproxy is not running"
@@ -589,6 +600,36 @@ C
   valid users = ann
   read only = no
 C
+}
+
+# Two routers that share one address on each side (VRRP). router1 has the
+# higher priority.
+pair_files() {
+  local n
+  mkdir -p $RUN/pair
+  for n in 1 2; do
+    cat > $RUN/pair/router$n.conf <<C
+vrrp_instance inside {
+  interface lan
+  virtual_router_id 10
+  priority $((300 - n * 100))
+  advert_int 1
+  virtual_ipaddress {
+    172.16.1.1/24
+  }
+}
+
+vrrp_instance outside {
+  interface wan
+  virtual_router_id 20
+  priority $((300 - n * 100))
+  advert_int 1
+  virtual_ipaddress {
+    172.16.2.1/24
+  }
+}
+C
+  done
 }
 
 # The settings of a tunnel between the laptop and web, one file for each end,
@@ -1022,7 +1063,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1659,6 +1700,30 @@ C
       say "Behind web lies the company's inner network 10.20.0.0/16 now, with the machine db (10.20.0.1),"
       say "a web server, and the router core (10.20.0.253). Nobody on the internet can reach them."
       say "There is no tunnel yet. Build one by hand, or let the lab do it: start tunnel" ;;
+    pair)
+      # pc -- swin -- router1 and router2 -- swout -- server
+      command -v keepalived > /dev/null || die "the extra 'pair' needs: apt install keepalived"
+      pair_files
+      switch swin swout
+      host pc swin 172.16.1.20/24 02:00:00:00:21:20
+      ip -n pc route add default via 172.16.1.1
+      host server swout 172.16.2.80/24 02:00:00:00:22:80
+      ip -n server route add default via 172.16.2.1
+      machine router1 router2
+      for n in 1 2; do
+        plug router$n lan 02:00:00:00:21:0$n swin
+        plug router$n wan 02:00:00:00:22:0$n swout
+        ip -n router$n link set lan up
+        ip -n router$n link set wan up
+        ip -n router$n address add 172.16.1.$((n + 1))/24 dev lan
+        ip -n router$n address add 172.16.2.$((n + 1))/24 dev wan
+        on router$n sysctl -qw net.ipv4.ip_forward=1
+        service start keepalived$n
+      done
+      say "Two routers stand between pc (172.16.1.20) and server (172.16.2.80). router1 has the"
+      say "addresses 172.16.1.2 and 172.16.2.2, router2 has 172.16.1.3 and 172.16.2.3. They share"
+      say "172.16.1.1 and 172.16.2.1. The settings are $RUN/pair/router1.conf and router2.conf"
+      say "Try (after five seconds): run pc ping -c 3 172.16.2.80" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -1728,6 +1793,31 @@ check() {
   else
     say "All 18 tests pass."
   fi
+}
+
+# reach: every machine pings every other, all at the same time (IPv4).
+reach() {
+  local a b out names="laptop desk files gw isp1 isp2 web dns"
+  local addresses="192.168.10.20 192.168.10.30 192.168.20.5 192.168.10.1 198.51.100.1 192.0.2.1 192.0.2.80 192.0.2.53"
+  out=$(mktemp -d)
+  for a in $names; do
+    # shellcheck disable=SC2086
+    set -- $addresses
+    for b in $names; do
+      if [ "$a" = "$b" ]; then echo . > "$out/$a-$b"
+      else (if on "$a" ping -c 2 -i 0.3 -W 1 "$1" > /dev/null 2>&1; then echo yes; else echo -; fi) > "$out/$a-$b" & fi
+      shift
+    done
+  done
+  wait
+  # shellcheck disable=SC2086
+  { printf '%-8s' "" $names; echo
+    for a in $names; do
+      printf '%-8s' "$a"
+      for b in $names; do printf '%-8s' "$(cat "$out/$a-$b")"; done
+      echo
+    done; } | sed 's/ *$//'
+  rm -r "$out"
 }
 
 # --------------------------------------------------------------- commands
@@ -1801,6 +1891,7 @@ case $cmd in
           [ ! -d "$RUN/mail/$1" ] || export MAIL_CONFIG="$RUN/mail/$1"
           PATH="$RUN/bin:$PATH" PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
   check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
+  reach)  [ -e $RUN/up ] || die "build the lab first: up"; reach ;;
   extra)  [ -e $RUN/up ] || die "build the lab first: up"
           [ $# = 1 ] || die "usage: extra NAME. There are: $EXTRAS"; extra "$1" ;;
   extras) for f in $EXTRAS; do say "$f"; done ;;
@@ -1815,5 +1906,5 @@ case $cmd in
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

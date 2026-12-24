@@ -262,6 +262,8 @@ All 18 tests pass, so the fault is repaired. It was:
 The laptop's default gateway is 192.168.10.254, where nothing lives.
 ```
 
+`check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
+
 (The first 16 lines are left out here. They all say `works`.) Now you can break the next thing. As long as a fault is still there, `break` refuses, so that two faults never hide behind each other.
 
 A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 18 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
@@ -311,6 +313,7 @@ mail
 watch
 balancer
 tunnel
+pair
 ```
 
 | Extra | What it adds | Used on | It needs |
@@ -328,10 +331,11 @@ tunnel
 | `watch` | A router that answers questions and reports conversations, a collector for log lines, and three time servers, one of which lies | [Watching a network](/networking/services/monitoring/) | `sudo apt install snmpd snmp rsyslog chrony softflowd nfdump` |
 | `balancer` | Three equal servers behind web, and two balancers in front of them | [Load balancers](/networking/machines/load-balancers/) | `sudo apt install haproxy`, for the second half |
 | `tunnel` | A company's inner network behind web, to be reached through a tunnel | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) | `sudo apt install wireguard-tools` |
+| `pair` | Two routers that share one address, between a computer and a server | [Shapes of networks](/networking/design/topologies/) | `sudo apt install keepalived` |
 
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. The extra networks have no cable to the office, and `quic`, `ftp`, `share`, `mail` and `balancer` only add servers. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 
-FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd`, `nfdump` and `haproxy`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
+FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd`, `nfdump`, `haproxy` and `keepalived`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
 
 ## Mistakes that bite
 
