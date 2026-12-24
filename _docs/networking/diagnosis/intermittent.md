@@ -3,7 +3,7 @@ title: "Sometimes it works"
 kind: playbook
 description: Intermittent faults are frightening because they vanish when you look. But "sometimes" always hides a rule. Find out what it depends on, and you have the fault.
 level: Advanced
-time: 35 min
+time: 50 min
 prereqs:
   - /networking/diagnosis/cannot-connect/
   - /networking/diagnosis/slow/
@@ -36,13 +36,21 @@ while true; do
 done | tee attempts.txt
 ```
 
+```text
+14:48:20 0 192.0.2.80 0.264592 0.543216
+14:48:23 0 192.0.2.80 0.272591 0.548107
+14:48:26 0 192.0.2.80 0.274154 0.524431
+```
+
+From left to right: the time, curl's exit code (0 is good, 28 is a timeout, 7 is no connection), which machine answered, when the connection stood, and when everything was there.
+
 Let it run in **two places** if you can: on the machine that complains, and on one that is close to the server. After an hour you have a table instead of a rumour. Now you can count: is it one in three? Always the same `remote_ip`? Every hour at the same minute? Does the other place fail at the same moments?
 
 ### 1. It depends on the size
 
 **The sign:** The connection is made, small things work, and large ones hang for ever. SSH logs in and then freezes at the first long listing. The page's title appears, and the page doesn't.
 
-Somewhere on the way, large packets don't fit through, and nobody says so. The router that throws them away should send a message, and this message has been blocked. You know this from [the packet size](/networking/ip/the-ip-packet/) and from [ICMP](/networking/ip/icmp/). It is most common with VPNs and tunnels, because their envelope takes away some of the space.
+In the lab it is `sudo ./netlab.sh break mtu`. Somewhere on the way, large packets don't fit through, and nobody says so. The router that throws them away should send a message, and this message has been blocked. You know this from [the packet size](/networking/ip/the-ip-packet/) and from [ICMP](/networking/ip/icmp/). It is most common with VPNs and tunnels, because their envelope takes away some of the space.
 
 **The test:** the same ping, once small and once full, and forbidden to be cut up:
 
@@ -81,7 +89,15 @@ web$ tcpdump -ni eth0 tcp port 80
 
 The question has arrived. The server answers with several large packets, and none is ever confirmed. So it sends the first piece, `seq 1:1449`, again: at 59.0, at 59.5, at 60.5, and it waits twice as long each time. It will go on like this for minutes, and the client sees nothing at all.
 
-**The cure:** allow the ICMP message "too big" on every firewall. If you can't, make the packets smaller: MSS clamping on the router, or a smaller MTU on the tunnel's card.
+**The cure:** allow the ICMP message "too big" on every firewall. That is the provider's job here. Until they do it, help yourself, and make the packets smaller. Your own router can write a smaller size into the first packet of every connection (*MSS clamping*):
+
+```text
+gw$ nft insert rule inet filter forward tcp flags syn tcp option maxseg size set 1360
+laptop$ curl -4 -m 20 -o /dev/null -sS -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+20000000 bytes in 3.674195 s
+```
+
+Before this line, the same command brought 0 bytes in ten seconds. With a tunnel, a smaller MTU on the tunnel's card does the same.
 
 {% include viz.html type="packet-walk" what="tcp" fault="blackhole" title="Small packets pass, and large ones vanish" %}
 
@@ -97,24 +113,31 @@ for ip in 10.1.1.11 10.1.1.12 10.1.1.13; do
 done
 ```
 
+**The cure:** take the ill one out of the balancer's list at once. Then nobody notices it any more, and you can look for its fault in peace, as for any single machine. (The page about [load balancers](/networking/machines/load-balancers/) has three live servers to try this with.)
+
 The same happens on a much deeper level: when two cables are [bonded](/networking/link/vlans-and-bonding/) or a provider has several lines, each connection is assigned to one of them. Then connection A *always* works and connection B *never* does, and it depends only on the port number. `nc -p` with different source ports makes this visible.
 
 ### 3. It depends on IPv4 or IPv6
 
 **The sign:** The browser works, and the old program doesn't. Or everything works, but with a small delay at the beginning. Or it works at home and not in the office.
 
-Nearly all programs today try both and take what answers first. That is good, and it hides faults. In the lab with broken IPv6, a connection takes 295 ms instead of 80, because `curl` tries IPv6 first, waits 200 ms, and then takes the old way. Nobody would call that a fault, although half of the network has been dead for weeks. **The test** takes ten seconds and belongs at the beginning of every search:
+Nearly all programs today try both and take what answers first. That is good, and it hides faults. In the lab with `break ipv6-only-broken`, a connection takes 265 ms instead of 60, because `curl` tries IPv6 first, waits 200 ms, and then takes the old way. Nobody would call that a fault, although half of the network has been dead for weeks. **The test** takes ten seconds and belongs at the beginning of every search:
 
-```bash
-curl -4 -sS -o /dev/null -w '%{exitcode} %{time_total}\n' https://web.harbor.example/
-curl -6 -sS -o /dev/null -w '%{exitcode} %{time_total}\n' https://web.harbor.example/
+```text
+laptop$ curl -4 -sS -o /dev/null -m 10 -w '%{exitcode} %{time_total}\n' https://web.harbor.example/
+0 0.998538
+laptop$ curl -6 -sS -o /dev/null -m 10 -w '%{exitcode} %{time_total}\n' https://web.harbor.example/
+curl: (28) Connection timed out after 10002 milliseconds
+28 10.005578
 ```
+
+**The cure:** now it is an ordinary fault of one of the two. `traceroute -6` shows how far it gets, and the router behind the last line has a wrong route. (In the lab: `run isp1 ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2`.) What does not help is to switch off IPv6 on the laptop. Then the fault is still there, and nobody sees it any more.
 
 ### 4. It depends on who else is there
 
 **The sign:** It works until a certain person comes in. Or a printer is suddenly gone, and back again an hour later.
 
-Two devices have **the same address**. Whoever answered last gets the packets. **The test:** Ask loudly who has it, and count the voices:
+Two devices have **the same address**. Whoever answered last gets the packets. **The test:** Ask loudly who has it, and count the voices. In the lab it is `break duplicate-ip`:
 
 ```text
 laptop$ arping -c 4 -I eth0 192.168.10.30
@@ -128,13 +151,48 @@ Sent 4 probes (1 broadcast(s))
 Received 5 response(s)
 ```
 
-Two different hardware addresses for one number is one too many. The first three pairs of the address tell you the manufacturer, and the [switch's table](/networking/link/switching/) tells you the socket. **The cure:** never give out addresses by hand from the range that [DHCP](/networking/services/dhcp/) uses.
+Two different hardware addresses for one number is one too many. The first three pairs of the address tell you the manufacturer, and the [switch's table](/networking/link/switching/) tells you the socket. **The cure:** go to this socket and take the address away from the second device (in the lab it is a phone: `run phone ip address del 192.168.10.30/24 dev eth0`). Then make the neighbours forget the wrong one: `ip neigh flush dev eth0`. And so that it does not come back: never give out addresses by hand from the range that [DHCP](/networking/services/dhcp/) uses.
 
 ### 5. It depends on how long it was quiet
 
 **The sign:** The connection is fine as long as you work. After lunch it is dead. In the program it says "Connection reset" or it hangs at the first click after a break.
 
-Firewalls, NAT routers and balancers remember every connection, and forget it if nothing happens for some time. Five minutes, fifteen, an hour. Neither end is told. **The test:** open a connection, be quiet, and try again after 1, 5, 10, 30 minutes. If there is a fixed limit, it is this. **The cure:** a sign of life that comes more often than the limit, such as `ServerAliveInterval 60` for SSH or TCP keepalive for a database, whose default of two hours is far too long.
+Firewalls, NAT routers and balancers remember every connection, and forget it if nothing happens for some time. Five minutes, fifteen, an hour. Neither end is told. **The test:** open a connection, be quiet, and try again after 1, 5, 10, 30 minutes. If there is a fixed limit, it is this.
+
+You can watch it happen. A normal Linux router remembers a quiet TCP connection for five days, so make the lab's router forgetful: twenty seconds. Then let the web server say something, be quiet for forty seconds, and speak again:
+
+```bash
+sudo ./netlab.sh run gw sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=20
+sudo ./netlab.sh run web sh -c '(echo hello; sleep 40; echo "still there?"; sleep 6) | nc -l 9000'
+# in a second window, at once
+sudo ./netlab.sh run laptop sh -c 'sleep 300 | nc 192.0.2.80 9000'
+```
+
+In a third window, look at the router's memory twice, at the beginning and after half a minute:
+
+```text
+gw$ conntrack -L -p tcp --dport 9000
+tcp      6 15 ESTABLISHED src=192.168.10.20 dst=192.0.2.80 sport=49718 dport=9000 …
+gw$ conntrack -L -p tcp --dport 9000
+conntrack v1.4.8 (conntrack-tools): 0 flow entries have been shown.
+```
+
+The entry is gone, and neither end knows. Here is what the server sees when it speaks again:
+
+```text
+web$ tcpdump -t -n -i eth0 tcp port 9000 | cut -d, -f1
+IP 192.0.2.80.9000 > 203.0.113.2.49718: Flags [P.]
+IP 203.0.113.2.49718 > 192.0.2.80.9000: Flags [R]
+web$ ss -tn sport = :9000
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+laptop$ ss -tn dport = :9000
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0      192.168.10.20:49718   192.0.2.80:9000
+```
+
+The router does not know any more to whom in the office this packet belongs, so it answers itself, with a reset. For the server the connection is dead: "Connection reset by peer". **And the laptop still believes in it.** It says `ESTAB`, and it will wait for an answer until somebody loses patience. The second line of the server has never been seen by anybody. This is why, after lunch, one side reports an error and the other one simply hangs. (`sudo ./netlab.sh fix` gives the router its memory back.)
+
+**The cure:** a sign of life that comes more often than the limit, such as `ServerAliveInterval 60` for SSH or TCP keepalive for a database, whose default of two hours is far too long.
 
 ### 6. It depends on how much is going on
 
@@ -151,6 +209,8 @@ Something is full. It might be the line ([slow](/networking/diagnosis/slow/)), b
 | The pool of addresses | New devices get 169.254 addresses, and old ones work |
 
 **The test:** count, while it is bad. Compare with the same number when it is good.
+
+**The cure** has two halves. Raise the limit, and you have peace today: `sysctl -w net.netfilter.nf_conntrack_max=262144` for the firewall, `ulimit -n` for the open files, a larger range for DHCP. But ask at once **who** uses so many. Usually it is one program that opens and never closes, and it fills the larger table as well, next month.
 
 ### 7. It really is chance: something loses packets
 
@@ -185,6 +245,20 @@ rtt min/avg/max/mdev = 23.414/27.158/90.439/9.460 ms
 Clean up to the provider's first router, and dirty behind it. It is not your cable. It is their line, and with these three outputs you can prove it. If it had begun at the first station, then you would look at `ethtool -S` for errors, and at the cable, the Wi-Fi, or a duplex mismatch.
 
 (Intermediate stations often answer only a few pings on purpose. If `mtr` shows loss in the middle, but none at the end, then there is none.)
+
+**The cure:** what is lost at the first station is yours: another cable, another socket, another Wi-Fi channel, one after the other, and fifty pings after each. What is lost behind the provider's router is theirs. Send them these three outputs. (In the lab you are the provider too, and `tc` plays the bad cable. The repair is in the [case file](/networking/diagnosis/case-files/) "The line that crawls".)
+
+### All seven on one card
+
+| It depends on | The sign | The quickest test |
+| --- | --- | --- |
+| 1 the size | connected, and then nothing | `ping -M do -s 1472`, then smaller |
+| 2 which one you get | exactly one in two, or one in three | ask each machine by itself |
+| 3 IPv4 or IPv6 | one program works, another does not | `curl -4`, `curl -6` |
+| 4 who else is there | a neighbour comes and goes | `arping -c 4`: two hardware addresses |
+| 5 how long it was quiet | dead after a break | be quiet for 1, 5, 10, 30 minutes |
+| 6 how much is going on | always at nine o'clock | count while it is bad |
+| 7 nothing at all | everything stutters, without a pattern | fifty pings to each station |
 
 ### If you find nothing: set a trap
 

@@ -3,7 +3,7 @@ title: "How to find a fault"
 kind: playbook
 description: Stop guessing. Turn a complaint into a test, find what still works, cut the path in half, and prove that you have repaired it.
 level: Beginner
-time: 25 min
+time: 30 min
 prereqs:
   - /networking/foundations/what-a-network-does/
   - /networking/foundations/layers/
@@ -35,7 +35,7 @@ There is a better way, and it does not need more knowledge. It needs an **order*
 Now it says: "On the laptop, the old till program says *connection timed out* for `web.harbor.example`, since ten past nine, every time." Then reproduce it, as a single command:
 
 ```text
-laptop$ curl -4 -sS -m 10 --cacert ca.crt https://web.harbor.example/
+laptop$ curl -4 -sS -m 10 https://web.harbor.example/
 curl: (28) Connection timed out after 10004 milliseconds
 ```
 
@@ -79,15 +79,26 @@ Same laptop, same server, same second. Ping comes through, port 80 comes through
 
 ### Step 3: Draw the path
 
-If the comparison does not solve it, take a pencil. Which stations does this request pass, one after the other? For the lab there are eight:
+If the comparison does not solve it, take a pencil. Which stations does this request pass, one after the other? For the lab there are eight, and each has a test that reaches exactly as far as this place:
 
-my settings, cable and switch, our router, the provider, the far router, the server, its door, the program.
+| | Place | It is fine up to here if |
+| --- | --- | --- |
+| 1 | My settings | `ip route get 192.0.2.80` names the right router and the right sender |
+| 2 | Cable and switch | a neighbour answers: `ping 192.168.10.30` |
+| 3 | Our router | `ping 192.168.10.1` answers |
+| 4 | The provider | `ping 203.0.113.1` answers |
+| 5 | The far router | `ping 198.51.100.2` answers |
+| 6 | The server | `ping 192.0.2.80` answers |
+| 7 | Its door | `nc -vz -w 3 192.0.2.80 443` says "succeeded" |
+| 8 | The program | `curl https://web.harbor.example/` brings the page |
+
+(Where do the addresses in lines 4 and 5 come from? Traceroute has shown them, on a day when everything worked. Write yours down on such a day.)
 
 Without this row you will jump about and test some places twice and others never. If you do not know it, [draw a map first](/networking/diagnosis/map-a-network/).
 
 ### Step 4: Cut it in half
 
-Now the most useful habit of all. Do not start at your end and work your way along. **Test in the middle.** If it works up to there, the whole near half is innocent. If not, the whole far half is.
+Now the most useful habit of all. Do not start at your end and work your way along. **Test in the middle.** With the table above, this means: begin with line 4. If it works up to there, the whole near half is innocent, and you go on with line 6. If not, the fault is in the near half, and you go on with line 2.
 
 {% include viz.html type="path-bisect" title="Eight places, one fault" %}
 
@@ -117,33 +128,56 @@ You now have a suspicion. Write it down as a sentence that could be wrong, and w
 Try exactly these things. The brain loves evidence that agrees with it, so look for the kind that does **not**:
 
 ```text
-laptop$ curl -6 -sS -m 10 --cacert ca.crt https://web.harbor.example/
+laptop$ curl -6 -sS -m 10 https://web.harbor.example/
 <h1>Harbor</h1>
 ```
 
 It fits. Now go and look:
 
 ```text
-gw$ nft list ruleset
+gw$ nft -a list chain inet filter forward
 table inet filter {
-	chain forward {
+	chain forward { # handle 1
 		type filter hook forward priority filter; policy drop;
-		ip daddr 192.0.2.80 tcp dport 443 drop
-		ct state established,related accept
-		ct state invalid drop
+		ip daddr 192.0.2.80 tcp dport 443 drop # handle 8
+		ct state established,related accept # handle 2
+		ct state invalid drop # handle 3
 ```
 
-There it stands, the first rule in the list.
+There it stands, the first rule in the list. (`-a` shows a number behind each rule, its *handle*. You need it in a moment.)
 
 ### Step 7: Change one thing
 
-One. Then repeat the test from step 1. If it has not helped, **put it back** before you try the next thing.
+One. Before you do, write down how it was, so that you can go back. Here this is easy: copy the line with the rule. Then take away this rule, and nothing else:
+
+```bash
+nft delete rule inet filter forward handle 8
+```
+
+It runs on the router, and the 8 is the handle from the list. Now repeat the test from step 1:
+
+```text
+laptop$ curl -4 -sS -m 10 https://web.harbor.example/
+<h1>Harbor</h1>
+```
+
+If it had not helped, you would **put the rule back** before you try the next thing.
 
 If you change three things at once and it works, you know nothing. Was it the first? Do the other two do harm? In half a year you will have a network full of "it was like that, better not touch it".
 
 ### Step 8: Prove it, and write three lines
 
-Run the command from step 1 again. Then ask the person who complained. "It works for me" is not enough.
+The command from step 1 works. That is half of the proof. The other half: **did you break something else?** In the lab, one command goes through everything that has to work:
+
+```text
+$ sudo ./netlab.sh check | tail -n 2
+All 18 tests pass, so the fault is repaired. It was:
+The office router silently drops traffic to the web server's port 443.
+```
+
+At work, you need such a list of your own: the shop, the mail, the printer, the way in from outside. Then ask the person who complained. "It works for me" is not enough.
+
+And one more question, which is easy to forget: **does the repair survive the next restart?** You have changed the rules in the router's memory. If the bad rule also stands in the file that is read at the start (`/etc/nftables.conf`), it will be back after the next power cut.
 
 Then write down: *what was seen, what the cause was, how you found out.* Three lines are enough. The same fault comes back more often than you think, and next time it will take you two minutes.
 
@@ -159,6 +193,8 @@ When nobody has told you anything, start with these six. They cut the usual path
 | 4 | `ping 1.1.1.1` | it answers | router, provider: [traceroute](/networking/tools/traceroute/) |
 | 5 | `dig +short` the name | an address comes back, the right one | [dig](/networking/tools/dig/) |
 | 6 | `curl -v` the address | you see where it stops | [what the message means](/networking/diagnosis/error-messages/) |
+
+(In the lab, line 4 needs another address. The lab has no real internet, so 1.1.1.1 gives "Destination Net Unreachable" there, even in perfect health. Use `ping 192.0.2.53`, the name server on the far side.)
 
 Start in the middle if you like: if number 5 works, 1 to 4 are fine too, because the question went out to a name server and came back. (Unless the name was still remembered nearby.)
 
@@ -179,6 +215,7 @@ Start in the middle if you like: if number 5 works, 1 to 4 are fine too, because
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break return-route</code>. Before you look anything up, write down the eight places, and find out with as few tests as possible where it stops.</summary>
 <p><code>ping 192.0.2.80</code> gives nothing, so it is not the program. <code>ping 192.168.20.5</code> works, so it is not the laptop and not our router. Traceroute shows the provider in line 2 and then only stars. Three tests, and it lies behind the provider. (The far router has forgotten the way <em>back</em> to us. From our side you cannot see this, only that it is not here. Now you can call the provider and say exactly where it stops.)</p>
+<p>In the lab you are the provider too, so repair it. On the far router, <code>run isp2 ip route get 203.0.113.2</code> says "Network is unreachable": there it is. The way back leads to the near provider's address on the line between the two: <code>run isp2 ip route add 203.0.113.0/29 via 198.51.100.1</code>. Then <code>ping 192.0.2.80</code> once more, and <code>check</code>.</p>
 </details>
 
 <details class="check">

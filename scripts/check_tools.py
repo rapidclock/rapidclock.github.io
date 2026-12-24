@@ -70,7 +70,7 @@ def shape(path: pathlib.Path, tool: dict) -> list[str]:
 def cases() -> list[str]:
     """The case files: every case has recordings, a known cause and a proof."""
     data = yaml.safe_load((ROOT / "_data" / "netcases.yml").read_text())
-    errors = []
+    errors = [f"repairs: {cause!r} is not in causes" for cause in data["repairs"] if cause not in data["causes"]]
     for case in data["cases"]:
         path = ROOT / "assets" / "data" / "net-cases" / f"{case['id']}.json"
         if case["cause"] not in data["causes"]:

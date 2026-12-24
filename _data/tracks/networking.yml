@@ -70,6 +70,7 @@ routes:
       - /networking/diagnosis/intermittent/
       - /networking/diagnosis/map-a-network/
       - /networking/diagnosis/case-files/
+      - /networking/diagnosis/unseen-networks/
       - /networking/diagnosis/final-challenge/
   - id: programmer
     title: "I write programs"

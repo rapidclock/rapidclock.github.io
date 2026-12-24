@@ -3,7 +3,7 @@ title: "What the error message really says"
 kind: playbook
 description: "Refused, timed out, unreachable, reset, 502: each of these words tells you who has spoken and how far your packet got. Read them exactly, and half of the search is done."
 level: Beginner
-time: 25 min
+time: 40 min
 prereqs:
   - /networking/transport/tcp-connections/
   - /networking/ip/icmp/
@@ -30,14 +30,14 @@ There are only four who can speak:
 3. **The other machine.** It is there and says no. Comes after exactly one round trip.
 4. **Nobody.** Your machine has waited, and at some point it lost patience. Comes after seconds, and always after the same number of seconds.
 
-**So look at the clock.** The time until the message says as much as its words. Here are all four from the lab, with the time that curl reports:
+**So look at the clock.** The time until the message says as much as its words. Here are all four from the lab, with the time that curl reports. For the first one, take the laptop's default route away: `sudo ./netlab.sh run laptop ip route del default`.
 
 ```text
 laptop$ python3 -c 'import socket; socket.create_connection(("192.0.2.80", 80), 3)'
 OSError: [Errno 101] Network is unreachable
 ```
 
-For this first one, the default route had been taken away. It took no time at all, because no packet has left the laptop.
+It took no time at all, because no packet has left the laptop. (Put the route back now: `run laptop ip route add default via 192.168.10.1`.)
 
 ```text
 laptop$ curl http://192.0.2.80:81/
@@ -51,14 +51,14 @@ laptop$ curl http://192.0.2.99/
 curl: (7) Failed to connect to 192.0.2.99 port 80 after 3101 ms: Couldn't connect to server
 ```
 
-After three seconds, a router has spoken. There is no machine with this address on its cable. It called for it three times, once per second, and then it wrote back.
+After three seconds, a router has spoken. (Here it is the far one, 192.0.2.1.) There is no machine with this address on its cable. It called for it three times, once per second, and then it wrote back.
 
 ```text
-laptop$ curl -4 -sS -m 10 --cacert ca.crt https://web.harbor.example/
+laptop$ curl -4 -sS -m 10 https://web.harbor.example/
 curl: (28) Connection timed out after 10004 milliseconds
 ```
 
-After exactly the ten seconds that were allowed. So nobody has spoken. **Silence has a round number.**
+This one needs `break firewall`. After exactly the ten seconds that were allowed. So nobody has spoken. **Silence has a round number.**
 
 Curl calls the first three "Couldn't connect to server", all of them. That is not much. With `nc -vz` or `curl -v` you get the word of the kernel, and this one is exact.
 
@@ -71,7 +71,7 @@ Every program gets the same few errors from the operating system, with a number.
 | **Connection refused** | 111 | 61 | The other machine | The packet has arrived, and nobody listens on this port | [ss](/networking/tools/ss/) over there |
 | **Connection timed out** | 110 | 60 | Nobody | Lost on the way there or back, or thrown away in silence | [Cannot connect](/networking/diagnosis/cannot-connect/) |
 | **No route to host** | 113 | 65 | A router, or yourself | Nobody answers to this address on the last cable. **Or a firewall refuses politely** | `ip neigh`, or the firewall |
-| **Network is unreachable** | 101 | 51 | Yourself | No line in your own routing table fits | `ip route` |
+| **Network is unreachable** | 101 | 51 | Yourself, or a router | No line in the routing table fits. At once: it is your own table. After one round trip: a router on the way has no line for it | `ip route`, then `traceroute` |
 | **Connection reset by peer** | 104 | 54 | The other machine, or somebody in between | The connection existed, and was cut off at once | Its log. tcpdump |
 | **Broken pipe** | 32 | 32 | Yourself | You are writing into a connection that the other side has closed long ago | Why did it close? |
 | **Address already in use** | 98 | 48 | Yourself | Another program has this port | `ss -ltnp` |
@@ -80,14 +80,25 @@ Every program gets the same few errors from the operating system, with a number.
 
 A Mac words two of them a little differently: "Operation timed out" and "Can't assign requested address".
 
-The third line needs a second look. This is what a firewall rule that says `reject` instead of `drop` looks like:
+The third line needs a second look. A firewall can refuse politely instead of throwing away in silence (`reject` instead of `drop`), and there are two ways of doing it. Here is the first, on the lab's router:
 
 ```text
-laptop$ nc -vz -w 2 192.0.2.80 443
+gw$ nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 reject with icmpx admin-prohibited
+laptop$ nc -vz -w 3 192.0.2.80 443
 nc: connect to 192.0.2.80 port 443 (tcp) failed: No route to host
 ```
 
-"No route to host", although the route is perfect! The router has sent an ICMP message "not allowed", and the kernel has no better word for it. How do you tell the two apart? **Try another port.** If the machine answers there, it was the firewall. And by the clock: a missing machine takes three seconds, a firewall one round trip.
+"No route to host", although the route is perfect! The router has sent an ICMP message "not allowed", and the kernel has no better word for it. And with a plain `reject`:
+
+```text
+gw$ nft insert rule inet filter forward ip daddr 192.0.2.80 tcp dport 443 reject
+laptop$ nc -vz -w 3 192.0.2.80 443
+nc: connect to 192.0.2.80 port 443 (tcp) failed: Connection refused
+```
+
+Now it looks as if the server had nobody listening, and the server has never been asked. So in the table above, "the other machine" means "the other machine, or somebody who answers in its name". (`sudo ./netlab.sh fix` takes the rules away.)
+
+How do you tell a firewall from a missing machine? **Try another port.** If the machine answers there, it was the firewall. And by the clock: a missing machine takes three seconds, a firewall one round trip.
 
 ### The words about names
 
@@ -128,14 +139,35 @@ A number with three digits always means: DNS, the way, the port and TLS worked. 
 | --- | --- | --- |
 | **404** | The web server | It does not know this page. Perhaps you are talking to the wrong server: check the name |
 | **403** | The web server | It knows the page, and you may not see it |
-| **500** | The application | It has crashed. Look at its log, not at the network |
+| **500** | The application | It has made a mistake or crashed. Look at its log first. Very often it says there: "could not connect to the database" |
 | **502** Bad Gateway | The [load balancer](/networking/machines/load-balancers/) | The server behind it has refused, or answered with nonsense |
 | **503** Service Unavailable | The load balancer, or the application | No healthy server is left, or it is overloaded on purpose |
 | **504** Gateway Timeout | The load balancer | The server behind it has not answered in time |
 
 502 and 504 are "refused" and "timed out" again, one floor higher up. The connection between you and the balancer is fine. Now the balancer has the same problem with the server, and **you have to continue searching from there.**
 
+This is a rule with a wide reach: **a server is somebody's client.** The web server asks the application, the application asks the database, and the database asks the name server. A number from 500 on often means that one of these inner calls has failed. So take the same tools with you, log in to the machine that has answered you, and ask from *there*: which address does it call, which port, and what does `nc -vz` say? You will find "refused" and "timed out" again, with exactly the same meaning as on your laptop.
+
 ### When the connection is there, and then ends
+
+To see all three endings yourself, you need a server with bad manners. Save this next to `netlab.sh`, start it with `sudo ./netlab.sh run web python3 $PWD/rude.py reset`, and stop it with Ctrl+C before you try the next one:
+
+```python
+# rude.py: three ways to be a bad server. rude.py reset | hangup | silent
+import socket, struct, sys, time
+
+door = socket.create_server(("", 8081))
+while True:
+    guest, _ = door.accept()
+    guest.recv(1000)                      # the request arrives, and then ...
+    if sys.argv[1] == "silent":
+        time.sleep(60)                    # ... the program hangs
+    if sys.argv[1] == "reset":            # ... the program crashes
+        guest.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+    guest.close()                         # ... it hangs up without a word
+```
+
+With `reset`:
 
 ```text
 laptop$ curl http://192.0.2.80:8081/
@@ -144,12 +176,16 @@ curl: (56) Recv failure: Connection reset by peer
 
 The connection was made. Then somebody cut it off with a reset. This is a program that has crashed, or a firewall or balancer in between that has forgotten the connection.
 
+With `hangup`:
+
 ```text
 laptop$ curl http://192.0.2.80:8081/
 curl: (52) Empty reply from server
 ```
 
 This time it hung up politely, but without a word. The program is there and has decided to say nothing. Look in its log.
+
+With `silent`:
 
 ```text
 laptop$ curl -m 4 http://192.0.2.80:8081/
@@ -177,7 +213,7 @@ Many programs replace all this with "Something went wrong". Then ask the same qu
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, use <code>nc -vz -w 5</code> from the laptop to these four: 192.168.10.99 port 80, 192.0.2.80 port 81, 192.0.2.80 port 443 after <code>netlab.sh break firewall</code>, and 10.9.9.9 port 80. Predict each message, and the time.</summary>
-<p>No route to host after three seconds, because the laptop itself is looking for it on its cable. Refused at once. Timed out after five seconds. And for 10.9.9.9 a router at the provider will say that it knows no way there: again something with "unreachable" or "no route", after one round trip.</p>
+<p>No route to host after three seconds, because the laptop itself is looking for it on its cable. Refused at once. Timed out after five seconds. And for 10.9.9.9, "Network is unreachable", after one round trip: a router at the provider says that it knows no way there. Your own table is fine this time, because the default route fits everything. The clock tells you which of the two it is, or <code>ip route get 10.9.9.9</code>.</p>
 </details>
 
 <details class="check">

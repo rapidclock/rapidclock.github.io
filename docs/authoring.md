@@ -26,6 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
+| `assets/labs/netcases.sh` | Six more small networks, each with one fault, for the page of networks that the reader has never seen. |
 | `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
@@ -412,6 +413,14 @@ the proof of each case, and `assets/data/net-cases/<id>.json` what each command
 printed while that fault was active. To add a case, cause the fault, record
 the same commands as in the other files, and write the entry. The same commands
 must be there for every case, or an extra one would give the answer away.
+`repairs` in the same file holds the commands that repair each fault of the lab.
+They are shown after the reader has named the cause. Test them: `break`, the
+commands, and then `netlab.sh check` must pass.
+
+The networks on `/networking/diagnosis/unseen-networks/` are in
+`assets/labs/netcases.sh`. Each has a `story`, an `up` and a `check` function.
+Test a change with `up`, `check` (must fail), the repair from the page, and
+`check` again (must pass).
 
 ### Survey pages
 

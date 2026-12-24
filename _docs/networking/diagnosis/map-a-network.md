@@ -3,7 +3,7 @@ title: "Map a network you have never seen"
 kind: playbook
 description: Two ways to understand an unknown network quickly. Read somebody's drawing with six questions, or make your own with nine commands and a pencil.
 level: Intermediate
-time: 30 min
+time: 50 min
 prereqs:
   - /networking/diagnosis/the-method/
   - /networking/design/topologies/
@@ -134,6 +134,107 @@ Write on each line what is really there: the interface name on both sides, the p
 Now lay both side by side. Each difference is a find: a router that nobody knew about. An address range that was given up two years ago and still has three machines in it. **The fault that you were called for is quite often one of the differences.**
 
 ## Practise
+
+### Two drawings that you have never seen
+
+Cover the solutions. Say your answer aloud before you look, with the *reason*.
+
+**Drawing 1: a small hotel.** It hangs in the cellar, behind the boiler.
+
+```text
+                  internet
+                     | 198.51.100.34
+                 +---+----+
+                 | modem  |
+                 +---+----+
+                     | 192.168.178.1/24
+                     | 192.168.178.2
+                 +---+----+
+                 |   fw   |
+                 +-+-+--+-+
+     10.60.10.1/24 | |  | 10.60.99.1/24
+                   | |  +---------- cellar:  nas 10.60.99.10
+                   | |                       till, second card 10.60.99.30
+                   | | 10.60.20.1/23
+                   | +------------- guests:  14 access points
+                   |
+                   +--------------- office:  reception 10.60.10.21
+                                             till 10.60.10.30
+                                             door locks 10.60.10.40-79
+```
+
+1. Which boxes touch two networks? There are three, and one of them is a danger.
+2. How many guests can have an address at the same time?
+3. `fw` is off. Reception calls the till, a door lock and the nas. What still works? And what can the till still do that reception can't?
+4. A technician wants to reach the nas from outside, on port 443. In how many places does something have to be set?
+5. The page of the modem says: "Connected devices: 1". The hotel has 90. Is it broken?
+6. Which two questions about the guests does the drawing not answer?
+
+**Drawing 2: two shops and a head office.** The drawing has no fault. The tables beside it have two. Read them as the routers do, line by line.
+
+```text
+ shop A                                                               shop B
+ a 10.1.0.20 --- ra 10.9.1.2 ---- 10.9.1.1 hq 10.9.2.1 ---- 10.9.2.2 rb --- b 10.2.0.20
+                                       |
+                                       | 10.0.0.1
+                                server 10.0.0.20
+
+ ra:  10.1.0.0/24  my shop            hq:  10.0.0.0/24  my room
+      default      via 10.9.1.1            10.1.0.0/16  via 10.9.1.2
+                                           10.2.0.0/24  via 10.9.2.2
+ rb:  10.2.0.0/24  my shop
+      10.1.0.0/24  via 10.9.2.9       a, b and server: default via their own router
+      default      via 10.9.2.1
+```
+
+1. Can shop A reach the server? Can shop B? Follow the way there **and** the way back.
+2. `a` calls `b` on port 80, where a program listens. Which line decides about the answer? What does `a` see: "refused", "timed out" or "no route to host"?
+3. Now `b` calls `a`. It does not work either. Does `b` see the same message as `a`?
+4. Which **one** change repairs both?
+5. Somebody types a wrong address, 10.1.7.7. Where does the packet go? Follow it for six steps.
+
+<details class="solution" markdown="1">
+<summary>What the two drawings say</summary>
+
+**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables. The answer is in the firewall's rules.
+
+**The two shops.** (1) Yes, both. There: `default` to hq, and hq has the server on its own cable. Back: hq has a line for 10.1.0.0/16 and one for 10.2.0.0/24. The strange line on `rb` does not matter here.
+
+(2) The question arrives: `ra` → `hq` → `rb` → `b`. The answer goes to `rb`, and there the line `10.1.0.0/24 via 10.9.2.9` is longer than `default`, so it wins. 10.9.2.9 does not exist. `a` hears nothing:
+
+```text
+a$ nc -vz -w 4 10.2.0.20 80
+nc: connect to 10.2.0.20 port 80 (tcp) timed out: Operation now in progress
+```
+
+(3) No. This time it is the *question* that gets stuck at `rb`, and `b` is the sender. So `rb` can tell it:
+
+```text
+b$ nc -vz -w 4 10.1.0.20 80
+nc: connect to 10.1.0.20 port 80 (tcp) failed: No route to host
+```
+
+One wrong line, two different messages. This is why it is worth asking from both ends. The shop that gets an *answer* sits next to the fault.
+
+(4) `rb` has to lose the line: `ip route del 10.1.0.0/24`. Then `default` leads to hq, and hq knows the way.
+
+(5) `10.1.0.0/16` on hq is too large: shop A has only `10.1.0.0/24`. So hq gives everything from 10.1.0.0 to 10.1.255.255 to `ra`. `ra` does not know 10.1.7.7, so its `default` sends it back to hq:
+
+```text
+server$ traceroute -n -q 1 -w 1 -m 6 10.1.7.7
+ 1  10.0.0.1  0.660 ms
+ 2  10.9.1.2  0.196 ms
+ 3  10.0.0.1  0.136 ms
+ 4  10.9.1.2  0.095 ms
+ 5  10.0.0.1  0.167 ms
+ 6  10.9.1.2  0.122 ms
+```
+
+A loop, and nobody notices it, because nobody uses this address. Until the day when somebody does.
+
+</details>
+
+### And your own
 
 <details class="check">
 <summary>Make a map of your own network at home. Which boxes are there, which prefix, which way out? How many devices does the scan find that you had forgotten?</summary>
