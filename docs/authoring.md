@@ -275,6 +275,14 @@ a program. So write the program first, then cut it into fragments. The one
 exception is a second complete program, one that opens with a docstring and
 runs on its own. It is not compared with the first, and CI runs it.
 
+On the Networking pages, each task under `### Take it further` says in brackets
+which result to expect, so that readers can check their own work. The solutions
+follow the tasks: one Python program in a `<details class="check" markdown="1">`
+block that begins with `# Goes below the program from "In code".` and prints
+those results. CI puts it below the page's program and runs it, and the
+validator does not take it for a fragment. Keep its lines at 80 characters or
+less.
+
 #### From idea to code
 
 Understanding an idea and being able to write it are two skills, and the
