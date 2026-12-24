@@ -26,7 +26,8 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
+| `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -404,6 +405,32 @@ the proof of each case, and `assets/data/net-cases/<id>.json` what each command
 printed while that fault was active. To add a case, cause the fault, record
 the same commands as in the other files, and write the entry. The same commands
 must be there for every case, or an extra one would give the answer away.
+
+#### Case files
+
+Any page can have such a desk. `{% include case-files.html %}` shows the
+networking cases, and this one shows those of the lamp shop on
+[When It Breaks](../_docs/distributed-systems/putting-it-together/when-it-breaks.md):
+
+```liquid
+{% include case-files.html data="dscases" src="ds-cases" level="4" %}
+```
+
+`data` is the file in `_data/`, `src` the folder in `assets/data/`, and `level`
+the heading level of a case. A set may bring some things of its own:
+
+- `groups`: the menu, as a list of `[name, [ids of the recordings]]`
+- `words`: what one recording is called (`one`, `many`), and the line that is
+  shown before the first one (`empty`) and after the last one (`tryit`, in which
+  `CAUSE` becomes the name of the cause)
+- `signs`: for each cause, what the reader *would* have seen if it were the right
+  one. It answers a wrong choice, after the words "No. If that were the cause, "
+
+The lamp shop is a program, `assets/labs/lampshop.py`. It plays one hour and can
+be broken in twelve ways. After a change in the shop or in the texts, run
+`python3 scripts/check_ds_cases.py --write`. It plays all hours again, records
+their screens, and checks that whatever a proof quotes in `backticks` really
+stands on that screen.
 
 ### Survey pages
 
@@ -925,6 +952,7 @@ node scripts/check_protocols.mjs                  # if you changed raft-core.js 
 node scripts/check_net.mjs                        # if you changed net-core.js
 node scripts/check_break_games.mjs                # if you changed break-games.js
 python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
+python3 scripts/check_ds_cases.py                 # if you changed lampshop.py or _data/dscases.yml
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the

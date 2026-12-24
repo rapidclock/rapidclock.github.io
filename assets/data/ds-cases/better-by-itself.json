@@ -1,0 +1,78 @@
+{
+ "visitors": [
+  "Visitors, Today and a Week Ago",
+  "time    today  a week ago\n13:20  35.7/s      35.2/s\n13:25  36.2/s      36.1/s\n13:30  35.8/s      35.6/s\n13:35  36.2/s      36.3/s\n13:40  36.0/s      36.4/s\n13:45  35.9/s      34.7/s\n13:50  36.0/s      34.6/s\n13:55  36.2/s      37.0/s\n14:00  36.6/s      35.3/s\n14:05  36.0/s      35.2/s\n14:10  35.5/s      37.4/s\n14:15  35.3/s      35.9/s"
+ ],
+ "pages": [
+  "All Pages, by Time",
+  "time    pages  errors        p50        p99\n13:20  35.7/s    0.0%      15 ms     550 ms\n13:25  36.2/s    0.0%      15 ms     529 ms\n13:30  35.8/s    0.0%      15 ms     577 ms\n13:35  36.2/s    0.0%      15 ms     611 ms\n13:40  36.0/s    0.0%      15 ms     542 ms\n13:45  35.9/s    0.0%      15 ms     565 ms\n13:50  36.0/s    0.0%      15 ms     563 ms\n13:55  36.2/s    0.0%      15 ms     554 ms\n14:00  36.6/s    0.0%      15 ms     582 ms\n14:05  36.0/s    0.0%      15 ms     585 ms\n14:10  32.2/s   37.8%  29,290 ms  30,000 ms\n14:15  38.0/s   13.2%  24,752 ms  30,000 ms"
+ ],
+ "bypage": [
+  "Page by Page, the Last Ten Minutes",
+  "page        pages  errors        p50        p99\nhome        8.8/s    7.0%  25,576 ms  30,000 ms\nlamp       14.0/s   29.3%  27,397 ms  30,000 ms\nsearch      5.3/s   40.6%  28,315 ms  30,000 ms\nmy orders   4.2/s    7.1%  25,675 ms  30,000 ms\nbuy         2.9/s   50.0%  30,000 ms  30,000 ms"
+ ],
+ "servers": [
+  "Server by Server, the Last Ten Minutes",
+  "server  pages  errors        p99  busy workers\nA       8.7/s   26.3%  30,000 ms    12.0 of 12\nB       8.8/s   23.2%  30,000 ms    12.0 of 12\nC       8.8/s   24.3%  30,000 ms    12.0 of 12\nD       8.7/s   24.2%  30,000 ms    12.0 of 12"
+ ],
+ "doing": [
+  "What All Web Workers Do Right Now",
+  "48 of 48 workers are busy, 149 visitors wait for a free one\n  20  database: one lamp\n  13  database: what sells best\n   7  database: search\n   4  database: write the order\n   3  database: one lamp less in stock\n   1  bank: please charge this card"
+ ],
+ "slowone": [
+  "One of the Slow Ones, Step by Step",
+  "lamp, 14:16:16, server A: 30,000 ms, error\n    after      takes  what\n     0 ms  28,094 ms  waits for a free worker\n28,094 ms       1 ms  cache: lamp 3876: not there\n28,095 ms   3,000 ms  database: one lamp: no answer\n31,095 ms   3,000 ms  database: one lamp, 2nd try: no answer\n34,095 ms   3,000 ms  database: one lamp, 3rd try: no answer\n37,095 ms      16 ms  puts the page together"
+ ],
+ "failedone": [
+  "One of the Failed Ones, Step by Step",
+  "lamp, 14:13:32, server C: 30,000 ms, error\n    after      takes  what\n     0 ms  29,793 ms  waits for a free worker\n29,793 ms       1 ms  cache: lamp 1159: not there\n29,794 ms   2,105 ms  database: one lamp\n31,899 ms      10 ms  puts the page together"
+ ],
+ "logs": [
+  "The Log",
+  "Lines of the last ten minutes, counted:\n 5,110x  balancer: no page within 30 s\n    36x  server A: no answer from the database, asked 3 times\n    33x  server C: no answer from the database, asked 3 times\n    32x  server D: no answer from the database, asked 3 times\n    32x  server B: no answer from the database, asked 3 times\n\nThe last ten lines:\n14:17:54  balancer: no page within 30 s (buy, server D)\n14:17:54  balancer: no page within 30 s (search, server D)\n14:17:55  balancer: no page within 30 s (lamp, server D)\n14:17:55  balancer: no page within 30 s (search, server D)\n14:17:56  balancer: no page within 30 s (search, server D)\n14:17:56  balancer: no page within 30 s (search, server D)\n14:17:56  balancer: no page within 30 s (lamp, server D)\n14:17:56  balancer: no page within 30 s (lamp, server D)\n14:17:57  balancer: no page within 30 s (lamp, server D)\n14:17:57  balancer: no page within 30 s (buy, server D)"
+ ],
+ "db": [
+  "The Database, by Time",
+  "time   answers  busy  connections  waiting\n13:20   11.1/s   42%            2        0\n13:25   11.3/s   45%            1        0\n13:30   11.6/s   46%            2        0\n13:35   11.8/s   46%            1        0\n13:40   11.9/s   48%            0        0\n13:45   12.0/s   50%            1        0\n13:50   12.2/s   48%            2        0\n13:55   11.6/s   48%            3        0\n14:00   12.3/s   50%            4        0\n14:05   12.1/s   49%            3        0\n14:10   19.3/s  100%           48       43\n14:15   20.4/s  100%           48       43"
+ ],
+ "dbtop": [
+  "What the Database Works On",
+  "13:20 to 13:30\nquestion                of its work  answers  one takes\nsearch                          91%    5.3/s     298 ms\none lamp                         4%    0.3/s     251 ms\none lamp less in stock           2%    2.8/s      10 ms\nwrite the order                  2%    2.7/s      10 ms\nwhat sells best                  1%    0.1/s     399 ms\n\n14:10 to 14:20\nquestion                of its work  answers  one takes\none lamp                        56%    9.0/s     250 ms\nsearch                          39%    5.3/s     300 ms\nwhat sells best                  3%    0.3/s     396 ms\none lamp less in stock           1%    2.7/s      10 ms\nwrite the order                  1%    2.6/s      10 ms"
+ ],
+ "dbnow": [
+  "What the Database Does Right Now",
+  "connections  since up to\n         18        2 s  one lamp: waits for a processor\n         12        2 s  what sells best: waits for a processor\n          8        4 s  buy: transaction is open, waits for our server\n          6        2 s  search: waits for a processor\n          2        3 s  one lamp: works\n          1        2 s  search: works\n          1        2 s  what sells best: works"
+ ],
+ "copy": [
+  "The Copy of the Database, by Time",
+  "time   busy  is behind by\n13:20    4%         0.2 s\n13:25    4%         0.3 s\n13:30    4%         0.1 s\n13:35    4%         0.3 s\n13:40    5%         0.1 s\n13:45    4%         0.1 s\n13:50    4%         0.2 s\n13:55    4%         0.2 s\n14:00    4%         0.3 s\n14:05    4%         0.1 s\n14:10    3%         0.2 s\n14:15    4%         0.2 s"
+ ],
+ "cache": [
+  "The Cache, by Time",
+  "time   questions  found\n13:20     23.4/s    99%\n13:25     23.7/s    98%\n13:30     23.2/s    97%\n13:35     23.7/s    97%\n13:40     23.1/s    96%\n13:45     23.3/s    96%\n13:50     23.5/s    96%\n13:55     23.8/s    96%\n14:00     23.8/s    95%\n14:05     23.7/s    95%\n14:10     19.1/s    50%\n14:15     23.8/s    66%"
+ ],
+ "bank": [
+  "The Bank, by Time",
+  "time   answers     p50     p99\n13:20    2.8/s  293 ms  711 ms\n13:25    2.8/s  287 ms  780 ms\n13:30    2.9/s  284 ms  728 ms\n13:35    3.0/s  288 ms  878 ms\n13:40    2.9/s  286 ms  740 ms\n13:45    2.8/s  280 ms  744 ms\n13:50    2.9/s  290 ms  779 ms\n13:55    2.7/s  287 ms  765 ms\n14:00    2.9/s  291 ms  766 ms\n14:05    2.9/s  276 ms  757 ms\n14:10    2.4/s  290 ms  819 ms\n14:15    3.1/s  284 ms  727 ms\n\n1 questions wait for an answer right now"
+ ],
+ "queue": [
+  "The Queue, by Time",
+  "time   jobs done  waiting  oldest\n13:20      5.4/s        3     0 s\n13:25      5.2/s        1     0 s\n13:30      5.4/s        0     0 s\n13:35      5.6/s        0     0 s\n13:40      5.3/s        0     0 s\n13:45      5.3/s        2     0 s\n13:50      5.7/s        2     0 s\n13:55      5.1/s        0     0 s\n14:00      5.6/s        0     0 s\n14:05      5.4/s        0     0 s\n14:10      4.6/s        0     0 s\n14:15      5.7/s        2     0 s"
+ ],
+ "workers": [
+  "The Four Workers of the Queue, Right Now",
+  "worker  started   since  what\n1            1x     0 s  has nothing to do\n2            1x     0 s  has nothing to do\n3            1x     0 s  has nothing to do\n4            1x     0 s  has nothing to do"
+ ],
+ "payouts": [
+  "Who Had the Payout?",
+  "Every day at 14:00, 300 partners get their money. One machine gets\nthe job for 30 seconds, and says \"I still work\" every 10 seconds.\n\nfrom            who  number              end\n14:00:00  machine 1      88  done after 27 s"
+ ],
+ "changes": [
+  "What Was Changed Today",
+  "10:15  web servers: version 2.81, new pictures on the home page\n14:10  cache: security update, needed a restart of 2 seconds"
+ ],
+ "clocks": [
+  "Clocks and Last Starts",
+  "machine   clock is off by    runs since\nserver A          +0.03 s  Monday 06:10\nserver B          +0.03 s  Monday 06:10\nserver C          +0.03 s  Monday 06:10\nserver D          +0.03 s  Monday 06:10\ndatabase          +0.01 s  Sunday 02:00\ncopy              -0.02 s  Sunday 02:10\nworkers           +0.02 s  Monday 06:30"
+ ]
+}

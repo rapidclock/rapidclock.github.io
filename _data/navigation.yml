@@ -522,6 +522,8 @@
       url: /distributed-systems/putting-it-together/choosing-the-tool/
     - title: Designing a System
       url: /distributed-systems/putting-it-together/designing-a-system/
+    - title: When It Breaks
+      url: /distributed-systems/putting-it-together/when-it-breaks/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary

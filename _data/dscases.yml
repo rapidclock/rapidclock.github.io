@@ -1,0 +1,251 @@
+# Case files on /distributed-systems/putting-it-together/when-it-breaks/. Each case
+# is one hour in the lamp shop (assets/labs/lampshop.py) with the fault `cause`, and
+# its screens live in assets/data/ds-cases/<id>.json. After a change here or in the
+# shop, run `python3 scripts/check_ds_cases.py --write`.
+# `signs` answers a wrong choice: what the screens would show if it were that cause.
+# `proof` is the shortest way: a screen and how to read it. What stands in `backticks`
+# in a proof must stand on that screen. The script checks it.
+words:
+  one: "screen"
+  many: "screens"
+  label: "The screens you have looked at"
+  empty: "Nothing yet. Choose a screen from the list. Which question do you want answered first?"
+  tryit: "Look around in this hour at home: `python3 lampshop.py CAUSE`. Or take one that you don't know yet: `python3 lampshop.py surprise`."
+
+groups:
+  - ["The shop from outside", ["visitors", "pages", "bypage"]]
+  - ["Our web servers", ["servers", "doing", "slowone", "failedone", "logs"]]
+  - ["The database", ["db", "dbtop", "dbnow", "copy"]]
+  - ["Cache and bank", ["cache", "bank"]]
+  - ["Behind the scenes", ["queue", "workers", "payouts"]]
+  - ["Around it", ["changes", "clocks"]]
+
+causes:
+  slow-bank: "The bank is slow, and all our web workers wait for it"
+  sick-server: "One of the four web servers is sick"
+  wrong-clock: "The clock of one server is wrong"
+  visitors: "There really are far more visitors than usual"
+  slow-search: "The new version asks the database far too often"
+  hot-row: "Everybody waits for the same row in the database"
+  leak: "Connections to the database are borrowed and not given back"
+  cold-cache: "The cache is empty, and the database can't carry the shop alone"
+  retry-storm: "Everybody asks again and again, so the database never gets free"
+  small-database: "The database is too small, even for an ordinary day"
+  database-down: "The database is down"
+  copy-lag: "The copy of the database is far behind"
+  poison-job: "One job stops every worker that takes it"
+  few-workers: "The queue has too few workers"
+  paid-twice: "Two machines both believed that the same job was theirs"
+
+signs:
+  slow-bank: "**The Bank** would take seconds instead of a third of a second, and most of the web workers would be waiting for it."
+  sick-server: "**Server by Server** would show one server that fails, and with every page, not only with some of them."
+  wrong-clock: "**Clocks and Last Starts** would show one machine that is off by minutes."
+  visitors: "**Visitors** would show about three times as many as a week ago, and the database would be busy all the time with its usual questions."
+  slow-search: "**What the Database Works On** would show a question that did not exist at all at 13:20, many times a second."
+  hot-row: "**What All Web Workers Do Right Now** would show nearly all of them waiting for a row, and for the same one."
+  leak: "**What the Database Does Right Now** would show connections that do nothing, some of them for minutes. And their number would climb from line to line."
+  cold-cache: "**The Cache** would find little from one minute to the next, and then more again, line by line, while the database looks up one lamp after the other."
+  retry-storm: "the trouble would have begun with a short pause that is long over, and it would *not* get better from line to line. The database would give as many answers as before, but nobody waits for them any more: *no answer, 2nd try, 3rd try*."
+  small-database: "it would be full at this hour on every day. Look at the first lines of **The Database, by Time**: before the trouble began, there were just as many visitors, and it was half idle."
+  database-down: "it would give no answers, **and** our servers would write *no answer from the database* into the log. Careful: a database that nobody asks gives no answers either."
+  copy-lag: "**The Copy of the Database** would be behind by minutes, not by a fraction of a second."
+  poison-job: "the four workers would have been started again and again, and the log would name the same job each time."
+  few-workers: "the workers would be busy with one job after the other, and **The Queue** would show about 16 jobs done a second. That is what four of them can do."
+  paid-twice: "**Who Had the Payout?** would show a second machine that began before the first one was done."
+
+cases:
+  - id: nothing-opens
+    title: "Nothing opens any more"
+    cause: slow-bank
+    level: 1
+    who: "Ann, customer service"
+    says: "Nothing opens any more, not even the home page! It began a few minutes after two. Is our server broken?"
+    hints:
+      - "All pages are slow, even those that need almost nothing. So what do all pages need, whatever they show?"
+      - "A page needs a free web worker. Look at what the workers are doing at this moment."
+    proof:
+      - ["doing", "All 48 workers are busy, and `47 bank: please charge this card`. The home page needs no bank. But it needs a worker, and there is none left: `714 visitors wait for a free one`."]
+      - ["bank", "Until two o'clock, half of the answers came within `296 ms`. Now it is `33,789 ms`. The bank is another company, and we have changed nothing."]
+      - ["dbnow", "`47 51 s buy: transaction is open, waits for our server`. While the bank thinks, each of them also keeps a connection and the row of its lamp."]
+    fix: "**Now:** close the page *buy*, or let at most 3 of the 12 workers of a server wait for the bank ([a wall between the pages](/distributed-systems/operations/overload/#step-8-one-slow-neighbor)). All the others open again at once. **Later:** don't wait 40 seconds for anybody, and don't ask a bank while a transaction is open. Write the order down as \"not paid yet\", and [let a job ask the bank](/distributed-systems/scaling/work-queues/)."
+    lesson: "Somebody else's slowness becomes ours when we wait for it. The home page failed because of a bank that it never asks."
+
+  - id: press-reload
+    title: "Press reload, and it works"
+    cause: sick-server
+    level: 1
+    who: "A customer, on the phone"
+    says: "I click, and I get an error page. I press reload, and it works. Two clicks later, the error is there again. It has been like this for half an hour."
+    hints:
+      - "The same page fails once and works the next time. What is different the second time?"
+      - "The second time, the balancer may have chosen another server. Compare the four."
+    proof:
+      - ["servers", "Server C fails with *every* page (`100.0%`), and the others never do. And it gets `10.6/s`, more than twice as many as A with `4.5/s`. An error takes only `3 ms`, so C always looks free, and the balancer sends it even more."]
+      - ["logs", "`6,335x server C: can't write to shop.log: no space left`. The disk is full."]
+    fix: "**Now:** take server C off the balancer's list. The other three have 11 of their 12 workers free. **Then** make room on the disk, and look why it is full: since 13:15 the new version `writes more into the log`, so A, B and D are next. **Later:** the balancer should ask each server for a real page every few seconds ([are you ready?](/distributed-systems/operations/changing-a-running-system/#step-4-are-you-ready)), and an alarm should come at 80 percent of a disk."
+    lesson: "Failing is quick. So a sick server looks free and gets the most visitors. The half that failed even made our times *better*: the p50 went from 15 ms down to 11 ms."
+
+  - id: no-mail
+    title: "No mail after the order"
+    cause: poison-job
+    level: 1
+    who: "Ann, customer service"
+    says: "For forty minutes nobody has got a confirmation, no mail and no bill. The shop is fine, and all the orders are there. Do we need more workers?"
+    hints:
+      - "A line grows if more comes in than goes out. Which of the two has changed?"
+      - "Not a single job gets done any more. So what are the four workers doing instead?"
+    proof:
+      - ["queue", "Since 13:45, `0.0/s` jobs done, and `8,388` wait. If there were too few workers, something would still get done."]
+      - ["workers", "All four are `is starting`, and it is the `54x` time today."]
+      - ["logs", "It is always the same job: `stops: KeyError 'country' (bill for order 47991)`. The worker dies before it can say \"done\", so the next one gets the job."]
+      - ["changes", "Since 13:35 `customers may leave out their country`. The program that writes the bills doesn't know that yet."]
+    fix: "**Now:** take this one job out of the line and put it aside. The four workers make up for the rest in about ten minutes. **Then** repair the program for the bills, and put the job back. **Later:** a job that has failed three times goes [to a table of its own](/distributed-systems/scaling/work-queues/#step-5-a-job-that-nobody-can-do), and somebody gets a message."
+    lesson: "A line that grows is not yet a reason for more workers. First look whether those you have get anything done. Eight workers would have died here just as fast as four."
+
+  - id: take-it-back
+    title: "Take the new version back!"
+    cause: visitors
+    level: 1
+    who: "Ben, developer"
+    says: "Everything is terribly slow, and I put the new version online at 13:50. I'd better take it back at once, right?"
+    hints:
+      - "When did Ben change something, and when did the trouble begin? Compare the two times."
+      - "The database is full. Does it get other questions than before, slower ones, or simply more of the same?"
+    proof:
+      - ["pages", "The version came at 13:50. At 13:55 the shop was still as quick as ever (`509 ms`). The trouble began after 14:00."]
+      - ["visitors", "`83.7/s` today, `23.9/s` a week ago. That is three and a half times as many people."]
+      - ["dbtop", "No new question, and none has become slower: a search takes `300 ms`, as before. But there are `11.4/s` of them instead of `3.6/s`."]
+    fix: "**Now:** let in only as many as the shop can carry, and send the others [a friendly \"please come back in a few minutes\"](/distributed-systems/operations/overload/#how-do-you-say-no-on-the-web). Or switch the search off for an hour: it is `86%` of the database's work. Taking the version back costs ten minutes and changes nothing. **Later:** find out where they came from. If it was our own newsletter, it can be sent in portions."
+    lesson: "What was changed last is the first suspect. But a suspect may have an alibi: compare the time of the change with the time of the trouble."
+
+  - id: ordered-again
+    title: "My order isn't there"
+    cause: copy-lag
+    level: 2
+    who: "A customer, by mail"
+    says: "Half an hour ago I bought a lamp, and it isn't in the list of my orders. So I bought it again. Now neither of them is there! Do you have my money?"
+    hints:
+      - "Nothing is slow, and nothing fails. So this page comes quickly and without an error, and it is wrong."
+      - "Where does the page *my orders* read from? Look at the picture of the shop."
+    proof:
+      - ["bypage", "`my orders 2.9/s 0.0% 52 ms`: all is well, says the screen. It can't know that the list is old."]
+      - ["copy", "The page reads from the copy, and the copy is behind by `2,820.0 s`. That is 47 minutes."]
+      - ["changes", "`5 million old reviews loaded, done at 13:34`. Done in the database. The copy repeats all changes one after the other, and it is still busy with the five million. The new orders stand in line behind them."]
+    fix: "**Now:** let *my orders* read from the database itself. It has two thirds of its time free. And tell customer service, since more people will buy twice. **Later:** after a purchase, [read from the main database](/distributed-systems/replication/leader-follower/#at-work-reads-after-writes) for this customer, sound an alarm when the copy is 30 seconds behind, and load large files in small portions with a look at the copy after each."
+    lesson: "Quick and without errors does not mean right. An alarm that only listens for \"slow\" and \"error\" never hears old news."
+
+  - id: log-in-again
+    title: "Please log in again"
+    cause: wrong-clock
+    level: 2
+    who: "A customer, on the phone"
+    says: "You throw me out all the time! I log in, I look at my orders, that works, and one click later: *please log in again*. The lamps I can always look at."
+    hints:
+      - "Most pages work. Which ones don't, and what do they have in common?"
+      - "Do all four servers send people to the login? And what do they write into the log when they do?"
+    proof:
+      - ["bypage", "Only `my orders` (`20.9%`) and `buy` (`22.2%`) fail. Those are the two pages for which one must be logged in."]
+      - ["servers", "And only on server B: `15.0%`. The other three never fail."]
+      - ["logs", "`server B: pass is older than 300 s`. The passes are a minute or two old. For B, they are six minutes older."]
+      - ["clocks", "`server B +372.40 s today 13:41`. Since it was switched on again, its clock is six minutes fast."]
+    fix: "**Now:** take server B off the balancer's list, set its clock, and put it back. **Later:** a server whose clock has not been set yet gets no visitors, and an alarm comes when a clock is off by more than a second. See [which clock for what](/distributed-systems/time/physical-clocks/#at-work-which-clock-for-what)."
+    lesson: "Errors on one server *and* on one kind of page: ask what the two have in common. Here it was time. And only a comparison shows it: all pages together had 4 percent errors, server B with these two pages 75."
+
+  - id: bigger-database
+    title: "We need a bigger database"
+    cause: slow-search
+    level: 2
+    who: "Ben, developer"
+    says: "The database has been at 100 percent for half an hour. It has simply become too small. I have already asked what the next bigger one costs."
+    hints:
+      - "Has the number of visitors grown? If not, why does the database suddenly have more to do?"
+      - "Compare what the database works on now with what it worked on an hour ago."
+    proof:
+      - ["db", "Before, it gave about 8 answers a second. Now it is `55.7/s`, with the same number of visitors."]
+      - ["dbtop", "`stars of one lamp` makes up `75%` of its work, `49.9/s`. At 13:20 this question did not exist. Each single one is quick: `60 ms`."]
+      - ["slowone", "One page of the search asks `20 times: database: stars of one lamp`, one after the other."]
+      - ["changes", "13:47, version 2.82: `the search shows the stars of each lamp`."]
+    fix: "**Now:** take version 2.82 back. **Later:** one question for all twenty lamps (`WHERE lamp IN (…)`) instead of twenty questions for one lamp each. This mistake is so common that it has a name, the *N+1 problem*: one question for the list, and N more for its lines. A test that counts the questions of a page finds it before the customers do."
+    lesson: "Each question was quick, so no list of \"slow questions\" would have shown it. Look at what the work consists of before you buy more machine for it."
+
+  - id: nothing-to-do
+    title: "The database has nothing to do"
+    cause: hot-row
+    level: 2
+    who: "Ben, developer"
+    says: "The shop has been hanging since two o'clock. This time it isn't the database, I have looked: 23 percent, it has less to do than usual. So it must be the network."
+    hints:
+      - "Busy and *in the way* are two different things. What are the web workers waiting for?"
+      - "The page *buy* is asked for much more often than usual. For which lamp?"
+    proof:
+      - ["doing", "`46 waits for the row: stock of lamp 7`. 46 of 48 workers stand in one line."]
+      - ["dbnow", "At the front, one single sale is going on (`buy: transaction is open, waits for our server`), and `46` stand behind it. A sale keeps the row for as long as the bank thinks, about 0.3 seconds. So lamp 7 can be sold about 3 times a second, on the largest machine in the world."]
+      - ["bypage", "`6.8/s` want to buy, instead of 2 on other days. Somebody has shown this lamp on television."]
+    fix: "**Now:** take lamp 7 out of the sale for a few minutes. The rest of the shop breathes again at once. Then let only one worker of each server sell it, and tell the others *many people want this lamp, please wait*. **Later:** don't keep the row while the bank thinks. First set the lamp aside for ten minutes, then ask the bank, then confirm: three short steps instead of one long one ([holds that end by themselves](/distributed-systems/putting-it-together/designing-a-system/))."
+    lesson: "A machine can be idle while everybody waits. What was scarce here was not the processor but one single row. \"How busy is it?\" doesn't show that. \"What are they waiting for?\" does."
+
+  - id: helps-every-time
+    title: "It helps every time"
+    cause: leak
+    level: 2
+    who: "Ben, developer"
+    says: "Every now and then nothing works any more, and then I start the servers again. It helps every time! So I'll write a small script that does it every ten minutes. That solves it, doesn't it?"
+    hints:
+      - "What gets better with a start and comes back after about the same time? Not something that breaks, but something that fills up."
+      - "Look at the database, line by line, and at Ben's two starts, 13:48 and 14:04. Which number climbs in between?"
+    proof:
+      - ["pages", "Good for ten minutes after each start, then bad. Right now: `80.0%` errors."]
+      - ["db", "The connections climb from line to line, `1`, `15`, `52`, `80`, and then nothing moves any more. After each start it begins again."]
+      - ["dbnow", "`20 948 s buy: nothing. Lent to server A`, and the same for B, C and D. All 80 connections are lent out, and nobody is using them."]
+      - ["changes", "Since 13:28 there is `a nicer message if a card is refused`. It shows the message and forgets to give the connection back. One card in 17 is refused."]
+    fix: "**Now:** start once more, and take version 2.82 back. **Later:** a connection must go back in *every* case, also after an error. In Python that is what `with` is for. And an alarm at 80 percent of the connections comes ten minutes before the customers do. More connections would only make the ten minutes longer."
+    lesson: "Healed by a restart, and back after about the same time: something fills up. Then don't ask \"what is broken?\". Ask \"what is filling up?\"."
+
+  - id: better-by-itself
+    title: "It gets better by itself"
+    cause: cold-cache
+    level: 3
+    who: "Ann, customer service"
+    says: "Ten minutes ago nothing worked at all. Now some pages come, and slowly it gets better, although nobody has done anything. Shall I tell people that it is over?"
+    hints:
+      - "What gets better by itself is not broken. It is filling up again, or emptying."
+      - "The database has twice as much to do as before, with the same number of visitors. Which question has become more frequent, and who used to answer it?"
+    proof:
+      - ["cache", "At 14:05 the cache still had `95%` of the answers. Then at one blow only `50%`, and now `66%`. It is filling up again."]
+      - ["dbtop", "`one lamp` was asked `0.3/s` and is now asked `9.0/s`. Each lamp that the cache doesn't have is a question to the database."]
+      - ["changes", "`cache: security update, needed a restart of 2 seconds`. Two seconds of pause, and then its memory was empty."]
+    fix: "**Now:** let in fewer visitors for a few minutes, or switch the search off, so that the cache can fill faster. Don't touch the database: a restart would empty *its* memory as well. **Later:** fill the cache with the most wanted lamps *before* it gets visitors, and restart one part of it at a time ([when the cache is gone](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone))."
+    lesson: "Without the cache, this shop would need a database more than twice as big. So the cache is no extra any more: a restart of the cache is a restart of the shop."
+
+  - id: long-over
+    title: "That was over long ago"
+    cause: retry-storm
+    level: 3
+    who: "Ben, developer"
+    says: "The restart of the database took 45 seconds, all as planned. That was 24 minutes ago! It is running, it answers, and still hardly anybody gets a page. Shall I start it once more?"
+    hints:
+      - "The database gives as many answers as before. How long does a question wait for its answer, and how long does our server wait for it?"
+      - "What does our server do after three seconds? And what does the database do with the question that nobody waits for any more?"
+    proof:
+      - ["db", "`12.8/s` answers, as many as before the restart, but `100%` busy instead of 50, and `170` questions stand in line."]
+      - ["slowone", "`10,230 ms database: one lamp less in stock`, for a step that takes 10 ms. So the line in front of the database is more than ten seconds long."]
+      - ["failedone", "After `3,000 ms` our server gives up and asks again, `2nd try`, `3rd try`. Every answer comes when nobody waits for it any more. So it never gets into the cache, and the next visitor asks the same question again."]
+      - ["visitors", "As many as a week ago (`37.8/s` and `37.9/s`). For this number, the database was large enough all along."]
+    fix: "**Now:** close the door to everybody, until no question stands in line any more. Here that takes 45 seconds, and then the shop carries everybody again, all at once ([the way out](/distributed-systems/operations/overload/#step-9-the-way-out)). We have tried the other ways in the shop: with a third of the visitors, the storm simply goes on, and after another restart it is back within a minute. **Later:** [a budget for retries](/distributed-systems/operations/overload/#step-6-a-budget-for-retries), [a look at the clock](/distributed-systems/operations/overload/#step-5-look-at-the-clock-before-you-begin) before the database begins to work, and for each missing entry of the cache [only one who asks](/distributed-systems/scaling/caches/#step-7-six-hundred-ask-at-once)."
+    lesson: "What started the trouble and what keeps it going can be two different things. If the cause is long over, look for the circle."
+
+  - id: all-green
+    title: "All lights are green"
+    cause: paid-twice
+    level: 3
+    who: "Ella, accounting"
+    says: "Many of our partners write that they have got their money twice today. I have looked at your screens: all green, not one error. So it must be the bank?"
+    hints:
+      - "The payout runs once a day, at 14:00. Is there a screen about it?"
+      - "Read the log line by line and say who believes what at each moment. What does machine 1 know about the 47 seconds?"
+    proof:
+      - ["payouts", "`14:00:00 machine 1 88 done after 74 s`, and `14:00:39 machine 2 89 done after 17 s`. The second one began before the first was done."]
+      - ["logs", "Machine 1 `stood still for 47 s`. The job was lent to it for only 30, so machine 2 got it and paid the `188` who were still open. Then machine 1 woke up. For it, no time had passed, and it went on with its list: the same 188."]
+    fix: "**Now:** stop tomorrow's payout, and ask the bank to take back exactly 188 payments. The log says which. **Later:** each payment gets a key, such as partner and day, and the bank or our own table [accepts each key only once](/distributed-systems/foundations/retries-and-idempotency/#step-3-for-everything-else-a-key). Or the table of payments checks the number: once 89 has written, [88 may not write any more](/distributed-systems/consensus/locks-and-leases/#step-4-fencing-tokens). A longer loan makes it rarer, and rarer isn't gone."
+    lesson: "Both machines did what they should, and no screen turned red. A loan that has ended doesn't stop the one who had it. Only the place that is written to can say no."

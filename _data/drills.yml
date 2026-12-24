@@ -3295,3 +3295,184 @@ ds-de-box:
       reply: Then the mail is still in the table. Without the table, it would exist only in the memory of a server that is gone.
   done: |-
     None of these boxes is bad. Each of them is right somewhere. But a box has to answer one question: **which promise breaks without it?** If nobody can say, it only makes the system harder to understand, and that costs you something every day.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "When It Breaks"                             #
+# ---------------------------------------------------------------- #
+
+ds-br-ninetynine:
+  kind: pick
+  text: |-
+    The shop has four servers. Of 100 visits to server A, 99 are done after 100 ms. It is the same with B and with C. For D, it is 5,000 ms.
+  ask: How long does it take in the whole shop, for 99 of 100 visits?
+  lines:
+    - text: 1,325 ms. That is the average of the four numbers.
+      reply: You can work it out, but what does it mean? Suppose D is a new server that has served 20 visits today, and each of the others 100,000. How many visits out of 100 are slow then?
+    - text: 5,000 ms. The worst server decides.
+      reply: It would, if D got enough visits. But if D gets only one visit out of a thousand, then even 99 of 100 in the whole shop never come near it.
+    - text: These four numbers can't tell me.
+      right: true
+      reply: Right. It depends on how many visits each of them has had, and how slow they were. These four numbers have thrown that away.
+  done: |-
+    **You can't add up or average a p99.** What you can add up is counters. If each server counts "so many up to 50 ms, so many up to 100 ms, so many up to 200 ms", then you add these buckets, and read the p99 off the sum. Exercise 1 does this with both kinds of server D.
+
+ds-br-shape:
+  kind: sort
+  text: Six requests that took too long. You see only what stands in their lines.
+  ask: Which shape is it?
+  bins:
+    bar: One long bar
+    stairs: A staircase
+    gap: A gap
+  lines:
+    - text: The page took 2.1 seconds. The search took 2.0 of them.
+      bin: bar
+      hint: How many pieces of work are slow here?
+      reply: One single piece takes nearly all of the time. Go through this door, and look what is behind it.
+    - text: The page took 900 ms. It asked the database 60 times, and got an answer after 14 ms each time.
+      bin: stairs
+      hint: Is a single one of these questions slow?
+      reply: 60 quick questions, one after the other. No list of slow questions will ever show this. Ask for all 60 things in one question.
+    - text: The page took 4 seconds. Its only question to the database took 12 ms, and the processor had nothing to do.
+      bin: gap
+      hint: 12 ms are explained. Who has written a line about the rest?
+      reply: Nobody has. The server must have waited for something that doesn't write any line, for example for a free connection. Measure that, too.
+    - text: The page took 1.2 seconds. It asked five services, one after the other, and each of them needed 230 ms. None of them needs the answer of another one.
+      bin: stairs
+      hint: They stand one behind the other. Do they have to?
+      reply: Five steps, and none of them is really slow. If you ask all five at the same time, the page takes 230 ms.
+    - text: The page began at 14:02:00 and asked its first question at 14:02:03. There is nothing in between.
+      bin: gap
+      hint: What can happen between the first line and the first question?
+      reply: Three seconds without a line. Perhaps the program did stand still, or it waited for a lock. Take a photo while it happens.
+    - text: The order took 6 seconds. The question to the bank took 5.8 of them, and the bank says that it was busy with it for 5.8 seconds.
+      bin: bar
+      hint: Both sides of the door say the same.
+      reply: It is one long bar, and since both sides agree, the time is lost inside the bank and not on the way. The repair is on your side all the same. Don't wait for it.
+  done: |-
+    **One long bar:** go inside. **A staircase:** ask once, or ask all at the same time. **A gap:** somebody waits for something that you don't measure yet. So the shape tells you what to do next, before you know the cause.
+
+ds-br-common:
+  kind: pick
+  text: |-
+    Since three o'clock, some orders have been taking a very long time. A colleague has looked at 60 slow orders. "48 of the 60 came by server A. That's 80%! It's server A."
+  ask: What do you answer?
+  lines:
+    - text: Then let's take server A out of the shop.
+      reply: Wait a moment. Suppose that A is a large machine, and 80% of *all* orders come by it, also the quick ones. What would you expect to see among the slow ones then?
+    - text: 80% isn't enough. If it was server A, all 60 would have come by it.
+      reply: Not even a sick server has to be the only cause of slowness. Some orders are always slow. The number 80% isn't too small. It is only half of the story.
+    - text: How many of the quick orders came by server A?
+      right: true
+      reply: Yes, this is the question. Server A is the large machine, and 80% of the quick orders came by it as well. So A has nothing to do with it.
+  done: |-
+    **What the bad ones have in common means nothing until you have looked at the good ones.** Turn it around: of those who come by A, how many are slow? And of the others? If both shares are the same, it isn't A.
+
+ds-br-aid:
+  kind: sort
+  text: Six calls. You don't know the cause yet, and you don't need it. People are being hurt at this moment.
+  ask: Which handle do you pull first?
+  bins:
+    back: Take it back
+    out: Take it out
+    off: Switch it off
+    fewer: Let fewer in
+  lines:
+    - text: "\"Since 14:02, all prices are shown without tax. By the way, the new version went live at 14:00.\""
+      bin: back
+      hint: Two minutes after a change. Do you have to understand it first?
+      reply: The way back takes a minute, and it can't make things worse. You can look for the mistake in the new version afterwards, with a cup of coffee.
+    - text: "\"One of our eight servers answers every request with an error, after two milliseconds.\""
+      bin: out
+      hint: There are seven others.
+      reply: Take it off the list. And do it quickly, because it answers so fast that the balancer thinks it is free, and sends it more and more visitors.
+    - text: "\"The box 'others also bought' takes 20 seconds today, and every page with a lamp waits for it.\""
+      bin: off
+      hint: Does anybody need this box in order to buy a lamp?
+      reply: A page without this box is a good page. If you have built a switch for it, that is one click.
+    - text: "\"Somebody famous has shown our lamp. We have six times as many visitors as yesterday, and each of them waits for 40 seconds.\""
+      bin: fewer
+      hint: Nothing is broken. What would have to become less?
+      reply: Now nobody gets a page. If one in six gets in and the others see "please come back in ten minutes", then those who are inside can buy.
+    - text: "\"One of the three copies of the database is two hours behind. People see their old orders.\""
+      bin: out
+      hint: There are two others that are right.
+      reply: No more questions to this copy, until it has caught up. The other two can carry its part, if you have planned for it.
+    - text: "\"On Monday, somebody has changed 'keep for 10m' to 'keep for 10' in the settings of the cache. Since then, the database has been full.\""
+      bin: back
+      hint: A setting is a change, too.
+      reply: Ten seconds instead of ten minutes. Settings go live without a test in many companies, and this is why they belong on the same list as new versions.
+  done: |-
+    Nobody has found a cause here, except by chance, and all six stop hurting. **First aid asks what hurts, and which handle stops it.** The cause can wait for ten minutes. The customers can't.
+
+ds-br-first:
+  kind: order
+  text: "\"Nobody can pay!\" The phone doesn't stop ringing. These are the next minutes, all mixed up. Two of the lines have no place in them."
+  ask: What comes first, and what comes then?
+  first: You don't know anything yet, except that somebody is angry. What do you need to know first?
+  early: Not yet. What do you have to know, or to have done, before this makes sense?
+  lines:
+    - id: who
+      text: "Look at the numbers: who is hurt, since when, and is it all of them or only some?"
+    - id: change
+      after: [who]
+      text: "Look at the list of changes. What happened shortly before that?"
+    - id: say
+      after: [change]
+      text: "Write down: \"I think it's the new version. If I take it back, the errors are gone within two minutes.\""
+    - id: pull
+      after: [say]
+      text: Take the new version back, and nothing else.
+    - id: look
+      after: [pull]
+      text: Look at the errors for two minutes. Are they gone?
+    - id: news
+      after: [look]
+      text: "Tell everybody: \"Paying works again since 14:31. We are looking for the cause.\""
+    - id: cause
+      after: [news]
+      text: Find out what was wrong with the version.
+    - id: restart
+      text: Start all servers again, to be on the safe side.
+      reply: Then you will never know what has helped. And all traces are gone, and the caches are empty. It is a last resort, and only after a photo.
+    - id: blame
+      text: Find out who has put this version live.
+      reply: What would you do with this name? Whoever has made the change can help you to take it back. But if they have to be afraid of you, nobody will say next time "that was me, five minutes ago".
+  mixed: [restart, news, pull, blame, change, cause, look, who, say]
+  done: |-
+    The first look goes to the people who are hurt, and not to the machines. Then comes one guess that could turn out to be wrong, one handle, one look. If it hadn't helped, the version would go live again, and you would try the next guess. And the search for the cause comes last, when nobody is bleeding any more.
+
+ds-br-photo:
+  kind: pick
+  text: |-
+    The shop hangs. A server has 12 workers and 3 connections to the database. A photo shows what the 12 do right now: 9 wait for a free connection, and 3 have one and wait for the bank. The database is 2% busy.
+  ask: What is the best repair?
+  lines:
+    - text: More connections. 30 instead of 3.
+      reply: That would be quiet for a while. But what do those do who get a connection and buy something? How long until all 30 are lying at the bank as well?
+    - text: A larger database. Nine workers are waiting for it.
+      reply: They wait for a *connection*. The database itself has nothing to do. If you make it larger, it will be 1% busy.
+    - text: Ask the bank while no connection is held, and give up after a second or two.
+      right: true
+      reply: Yes. Then a slow bank takes a few workers, and no connections at all. The nine others can go on showing lamps.
+  done: |-
+    **Go along the chain: who waits for whom?** Nine wait for a connection. Three hold the connections, and they wait for the bank. The bank waits for nobody. That is the end of the chain, and there you repair something. In the middle, you only make the line longer.
+
+ds-br-report:
+  kind: flaw
+  text: "The day after. A colleague has written the report."
+  ask: Which sentence will let it happen again?
+  lines:
+    - text: At 14:02, the bank began to need 30 seconds for an answer instead of 0.3.
+      reply: That is what started it, with a time. You can't change much about it. Banks get slow.
+    - text: At 14:04, no page of the shop opened any more, because all pages share the same workers, and all workers were waiting for the bank.
+      reply: This is what made it big. It is the most valuable sentence of the report, because this one is in your hands.
+    - text: We noticed it at 14:21, when customer service called.
+      reply: This is what made it long. 17 minutes in which nobody knew anything. An alarm for "2% of all visits fail" would have come at 14:05.
+    - text: "The cause: a developer had left out the time limit for the question to the bank. We have talked to them, and they will be more careful."
+      right: true
+      reply: Here it is. The next one who forgets it will be somebody else. Why could a question go live without a limit, and nobody noticed? If the library gives each question a limit, then nobody has to be careful.
+    - text: "Next steps: at most 3 of 12 workers may wait for the bank (Kim, by Friday), and an alarm at 2% of errors (Lou, by Thursday)."
+      reply: Two steps that hold even if nobody is careful, each with a name and a day.
+  done: |-
+    **"They will be more careful" is not a repair.** People make mistakes, and they will do so next year as well. So don't ask who made the mistake. Ask why it could get so far. There is a second reason for it. If people are blamed, they stop telling you things, and next time you will search for hours.

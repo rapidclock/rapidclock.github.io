@@ -9,7 +9,7 @@ prereqs:
   - /distributed-systems/operations/waiting-and-capacity/
   - /distributed-systems/transactions/sagas/
 next:
-  - /distributed-systems/operations/changing-a-running-system/
+  - /distributed-systems/putting-it-together/when-it-breaks/
 ---
 
 Somebody wants something new. In front of you there is an empty sheet of paper. What do you draw first?

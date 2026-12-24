@@ -1587,6 +1587,29 @@ shapiro-2011:
   tracks: [distributed-systems]
 
 
+sigelman-2010:
+  title: "Dapper, a Large-Scale Distributed Systems Tracing Infrastructure"
+  authors: "Sigelman, Barroso, Burrows, Stephenson, Plakal, Beaver, Jaspan, Shanbhag"
+  year: 2010
+  venue: "Google Technical Report"
+  url: "https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/"
+  why: "Dapper, the system with which Google follows one request through all of its servers. Every tracing tool of today, and the words trace and span, go back to it."
+  tier: landmark
+  problem: |-
+    One search on the web touched hundreds or thousands of machines at Google, and the programs on them were written by many teams. When a search was slow, nobody could say which of these programs was to blame, and nobody knew all of them. A tool that shows the way of one request has to be everywhere, because a gap on the way makes the picture useless. And it has to be always on, because the strange cases are the ones that you can't repeat.
+  idea: |-
+    Give each request a number, the **trace id**, and pass it along with every call. Each piece of work, a **span**, writes down when it began, when it ended, and the number of the span that asked for it. Together, the spans of a request form a tree, and the tree can be drawn as a picture with time from left to right.
+
+    The hard part isn't the idea, it is to get it into every program. Dapper does this without asking the teams. At Google, nearly all programs use the same few libraries for threads and for calls to other machines. The numbers are passed along *inside of these libraries*, so the programs don't have to be changed at all.
+
+    To stay cheap, it doesn't keep everything. For web search, keeping each request would have made the answers 16% slower. So the decision is made once, at the front door: this one is kept, and that one isn't, and the number that travels along says so. For a service with much traffic, one request in a thousand turned out to be enough. The lines go to a file on the machine first, and a small program collects them from there, out of the way of the real work.
+  impact: |-
+    Twitter built Zipkin after this paper, and Uber built Jaeger. Their successor OpenTelemetry is what most programs use today, and the header `traceparent`, a web standard, carries Dapper's two numbers from one company's program to another's.
+  read: |-
+    Section 2 with its first figures shows the tree and the picture that every tool still draws. The section on overhead explains why one request in a thousand is enough. Then read the experiences near the end. They tell what engineers really used it for, and what it can't show.
+  tracks: [distributed-systems]
+
+
 taft-2020:
   title: "CockroachDB: The Resilient Geo-Distributed SQL Database"
   authors: "Taft, Sharif, Matei, VanBenschoten, and others"

@@ -3983,7 +3983,7 @@ html[data-os] .os-tag {
   scroll-margin-top: calc(var(--topbar-h) + 12px);
 }
 
-.case-desk > h2 {
+.case-desk > :is(h2, h4) {
   margin-top: 2rem;
 }
 
@@ -4130,7 +4130,7 @@ html[data-os] .os-tag {
   border-color: var(--v-warn);
 }
 
-.prose .case-verdict h3 {
+.prose .case-verdict :is(h3, h5) {
   margin-top: 0.8rem;
 }
 
