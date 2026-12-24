@@ -70,7 +70,7 @@ From the [last page](/networking/machines/a-packet-in-the-kernel/) you know the 
 
 How does a rule get in there? On Linux, the rules live in the kernel, and the command `nft` puts them there and takes them out, while everything is running. A new rule works from the next packet on, without a restart. It is also gone after the next restart of the machine, unless it is written in a file that is loaded at the start. You will do all of this below.
 
-There may be several firewalls one after another: one in the laptop, one in the office router, one with the provider or the cloud (there it is called a **security group**), and one on the server. **All** of them have to say yes.
+There may be several firewalls one after another: one in the laptop, one in the office router, one with the provider or the cloud (there it is called a **security group**, see [cloud networks](/networking/machines/cloud-networks/)), and one on the server. **All** of them have to say yes.
 
 ### Step 6: The notes take up room
 

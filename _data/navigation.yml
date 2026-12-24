@@ -325,6 +325,8 @@
       url: /networking/machines/tunnels-and-vpns/
     - title: Container Networks
       url: /networking/machines/container-networks/
+    - title: Cloud Networks
+      url: /networking/machines/cloud-networks/
   - title: The Whole Picture
     url: /networking/design/
     children:

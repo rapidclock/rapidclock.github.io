@@ -105,6 +105,7 @@ routes:
       - /networking/machines/load-balancers/
       - /networking/machines/tunnels-and-vpns/
       - /networking/machines/container-networks/
+      - /networking/machines/cloud-networks/
       - /networking/tools/tcpdump/
       - /networking/tools/tc/
       - /networking/diagnosis/cannot-connect/

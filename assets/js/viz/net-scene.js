@@ -8,8 +8,9 @@ import { MACHINES } from "./net-scenes-machines.js";
 import { ATTACKS } from "./net-scenes-attacks.js";
 import { DIAGNOSIS } from "./net-scenes-diagnosis.js";
 import { SERVICES } from "./net-scenes-services.js";
+import { CLOUDS } from "./net-scenes-cloud.js";
 
-const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS, ...DIAGNOSIS, ...SERVICES };
+const SCENES = { ...WIRES, ...MACHINES, ...ATTACKS, ...DIAGNOSIS, ...SERVICES, ...CLOUDS };
 const W = 780;
 
 const key = (a, b) => [a, b].sort().join("~");

@@ -234,8 +234,10 @@ SERVICES="named dnsmasq nginx sshd"
 # on web, balancer (a second nginx) and haproxy, with three shops behind them.
 # "tunnel" is no program: it is a WireGuard tunnel between laptop and web.
 # keepalived1 and keepalived2 run on router1 and router2 of the extra "pair",
-# and squid, the proxy of the extra "proxy", runs on files.
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel keepalived1 keepalived2 squid"
+# and squid, the proxy of the extra "proxy", runs on files. front, app and data
+# are the three programs of the extra "cloud", and "cloud" itself is no program:
+# reload cloud puts the cloud's settings into force.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c tunnel keepalived1 keepalived2 squid front app data cloud"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -243,6 +245,12 @@ program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1
 service() {
   local what=$1 name=$2 pid tries=0 h
   if [ "$name" = tunnel ]; then tunnel "$what"; return; fi
+  if [ "$name" = cloud ]; then
+    [ -d $RUN/cloud ] || die "it is not here yet. First: $0 extra cloud"
+    [ "$what" = reload ] || die "the cloud is not a program. After a change of its settings: $0 reload cloud"
+    on vpc python3 $RUN/cloud/cloud.py $RUN/cloud/cloud.conf || die "the cloud keeps its old settings"
+    return
+  fi
   case $name in
     named)   pid=$RUN/named/pid ;;
     dnsmasq) pid=$RUN/dnsmasq.pid ;;
@@ -255,6 +263,7 @@ service() {
     balancer|haproxy|shop-[abc]) pid=$RUN/lb/$name.pid ;;
     keepalived[12]) pid=$RUN/pair/$name.pid ;;
     squid)   pid=$RUN/proxy/squid.pid ;;
+    front|app|data) pid=$RUN/cloud/$name.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
@@ -262,7 +271,7 @@ service() {
   if [ ! -d "${pid%/*}" ]; then
     case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
       smbd|nfs) name="extra share" ;; balancer|haproxy|shop-*) name="extra balancer" ;;
-      keepalived*) name="extra pair" ;; squid) name="extra proxy" ;;
+      keepalived*) name="extra pair" ;; squid) name="extra proxy" ;; front|app|data) name="extra cloud" ;;
       *) name="extra watch" ;; esac
     die "it is not here yet. First: $0 $name"
   fi
@@ -288,6 +297,11 @@ service() {
         chronyd) unconfined files chronyd -x -u root -f $RUN/watch/chrony-files.conf ;;
         smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
         balancer) on web nginx -c $RUN/lb/nginx.conf ;;
+        front)   on front nginx -c $RUN/cloud/front.conf ;;
+        app|data) (cd $RUN/cloud; exec ip netns exec "$name" setsid python3 "$name.py" "$name.conf") < /dev/null >> "$RUN/cloud/$name.log" 2>&1 &
+                 echo $! > "$pid"
+                 while [ -z "$(on "$name" ss -Hltn)" ] && kill -0 $! 2>/dev/null && [ $tries -lt 50 ]; do sleep 0.2; tries=$((tries + 1)); done
+                 kill -0 "$(cat "$pid")" 2>/dev/null || die "$name did not start: $(tail -n 3 "$RUN/cloud/$name.log")" ;;
         squid)   unconfined files squid -f $RUN/proxy/squid.conf 2> $RUN/proxy/said || die "squid did not start: $(cat $RUN/proxy/said)"
                  while [ -z "$(on files ss -Hltnp | grep squid)" ] && [ $tries -lt 75 ]; do sleep 0.2; tries=$((tries + 1)); done
                  [ $tries -lt 75 ] || die "squid did not start: $(tail -n 5 $RUN/proxy/cache.log)" ;;
@@ -325,11 +339,12 @@ service() {
         keepalived*) h=router${name#keepalived}
                  on "$h" keepalived -t -f "$RUN/pair/$h.conf" 2>&1 || die "$name keeps its old settings" ;;
         balancer) nginx -t -q -c $RUN/lb/nginx.conf || die "the balancer keeps its old settings" ;;
+        front)   nginx -t -q -c $RUN/cloud/front.conf || die "front keeps its old settings" ;;
         squid)   squid -k parse -f $RUN/proxy/squid.conf > $RUN/proxy/said 2>&1 || { grep -iE 'error|fatal|bungled|unrecognized' $RUN/proxy/said || true; die "squid keeps its old settings"; } ;;
         haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy keeps its old settings"
                  [ -s "$pid" ] && kill -USR2 "$(cat "$pid")" || die "haproxy is not running"
                  return ;;
-        vsftpd|rsyslogd|chronyd|shop-*) die "$name reads its settings only when it starts: use restart" ;;
+        vsftpd|rsyslogd|chronyd|shop-*|app|data) die "$name reads its settings only when it starts: use restart" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
       [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running"
@@ -706,6 +721,328 @@ tunnel() {
       ip -n core route del 10.9.0.0/24 2> /dev/null || true ;;
     *) tunnel stop; tunnel start ;;
   esac
+}
+
+# The cloud's settings, the program that puts them into force, and three small
+# programs: front (nginx) asks app, and app asks data.
+cloud_files() {
+  mkdir -p $RUN/cloud/nginx
+  cat > $RUN/cloud/cloud.conf <<'C'
+# The settings of a small cloud. After every change: sudo ./netlab.sh reload cloud
+
+#        name        addresses      route table   network ACL
+subnet   public      10.50.1.0/24   rt-public     acl-open
+subnet   private     10.50.2.0/24   rt-private    acl-open
+
+#        route table destination    goes to
+route    rt-public   0.0.0.0/0      internet-gateway
+route    rt-private  0.0.0.0/0      nat-gateway
+
+#        name        address        security group   public address
+machine  front       10.50.1.10     sg-front         192.0.2.90
+machine  natgw       10.50.1.5      sg-nat           192.0.2.95
+machine  app         10.50.2.10     sg-app           -
+machine  data        10.50.2.20     sg-data          -
+
+# What may come in. Everything else is refused. Answers always pass, and
+# everything may go out.
+#        group       protocol  port   from
+allow    sg-front    tcp       80     0.0.0.0/0
+allow    sg-nat      all       all    10.50.0.0/16
+allow    sg-app      tcp       8000   sg-front
+allow    sg-data     tcp       5432   sg-app
+
+# The lists at the borders of the subnets. The smallest number that fits
+# decides. They know nothing of questions and answers.
+#        list        number  direction  verdict  protocol  ports  other side
+acl      acl-open    100     in         allow    all       all    0.0.0.0/0
+acl      acl-open    100     out        allow    all       all    0.0.0.0/0
+C
+  cat > $RUN/cloud/cloud.py <<'C'
+# cloud.py FILE: read the settings of the cloud and turn them into the rules of
+# one Linux router. It runs inside the machine "vpc".
+import ipaddress
+import subprocess
+import sys
+
+FIELDS = {"subnet": 4, "route": 3, "machine": 4, "allow": 4, "acl": 7}
+rows = {kind: [] for kind in FIELDS}
+
+
+def stop(number, text):
+    sys.exit(f"cloud.conf, line {number}: {text}")
+
+
+for number, line in enumerate(open(sys.argv[1]), 1):
+    words = line.split("#")[0].split()
+    if not words:
+        continue
+    kind, *rest = words
+    if kind not in FIELDS:
+        stop(number, f"no setting is called '{kind}'. There are: {', '.join(FIELDS)}")
+    if len(rest) != FIELDS[kind]:
+        stop(number, f"'{kind}' needs {FIELDS[kind]} words after it, and here are {len(rest)}")
+    rows[kind].append((number, *rest))
+
+groups, home = {}, {}
+for number, name, address, group, public in rows["machine"]:
+    groups.setdefault(group, []).append(address)
+    try:
+        home[name] = next(s for s in rows["subnet"]
+                          if ipaddress.ip_address(address) in ipaddress.ip_network(s[2]))
+    except (ValueError, StopIteration):
+        stop(number, f"{address} is in none of the subnets")
+used = {s[3] for s in rows["subnet"]}
+for table in sorted({r[1] for r in rows["route"]} - used):
+    print(f"cloud.conf: note: no subnet uses the route table '{table}'", file=sys.stderr)
+tables = {t: 100 + i for i, t in enumerate(sorted({s[3] for s in rows["subnet"]} | {r[1] for r in rows["route"]}))}
+ways = {"internet-gateway": "via 192.0.2.1 dev wan onlink", "nat-gateway": "via 10.50.1.5 dev v-natgw onlink", "nowhere": None}
+
+
+def match(protocol, port, number):
+    if protocol == "all":
+        return ""
+    if protocol not in ("tcp", "udp", "icmp"):
+        stop(number, f"'{protocol}' is no protocol. There are: all, tcp, udp, icmp")
+    if port == "all" or protocol == "icmp":
+        return f"ip protocol {protocol} "
+    return f"{protocol} dport {port} "
+
+
+def network(text, number):
+    try:
+        return str(ipaddress.ip_network(text))
+    except ValueError as error:
+        stop(number, str(error))
+
+
+# The rules: first the lists of the subnets, which look at each packet alone,
+# then the security groups, which remember connections.
+refuse = 'limit rate 10/second log prefix "cloud REJECT "\n    drop'
+lists = {}
+for number, name, order, way, verdict, protocol, port, other in rows["acl"]:
+    if way not in ("in", "out") or verdict not in ("allow", "deny") or not order.isdigit():
+        stop(number, "I expect: LIST NUMBER in|out allow|deny PROTOCOL PORTS OTHER-SIDE")
+    side = "saddr" if way == "in" else "daddr"
+    rule = f"ip {side} {network(other, number)} {match(protocol, port, number)}" + ("return" if verdict == "allow" else "jump refuse")
+    lists.setdefault((name, way), []).append((int(order), rule))
+nft = ["table ip cloud { }", "delete table ip cloud", "table ip cloud {", f"  chain refuse {{\n    {refuse}\n  }}"]
+for (_, name, addresses, table, acl) in rows["subnet"]:
+    for way in ("in", "out"):
+        rules = [r for _, r in sorted(lists.get((acl, way), []))]
+        nft.append(f"  chain {name}-{way} {{\n    " + "\n    ".join([*rules, "jump refuse"]) + "\n  }")
+nft.append("  chain borders {\n    type filter hook forward priority -10; policy accept;")
+for (_, name, addresses, table, acl) in rows["subnet"]:
+    nft.append(f"    ip saddr {addresses} ip daddr != {addresses} jump {name}-out")
+    nft.append(f"    ip daddr {addresses} ip saddr != {addresses} jump {name}-in")
+nft.append("  }")
+for number, group, *_ in rows["allow"]:
+    if group not in groups:
+        stop(number, f"no machine has the security group '{group}'")
+for group in groups:
+    nft.append(f"  chain {group} {{")
+    for number, _, protocol, port, source in [r for r in rows["allow"] if r[1] == group]:
+        if source.startswith("sg-"):
+            if source not in groups:
+                stop(number, f"no machine has the security group '{source}'")
+            source = "{ " + ", ".join(groups[source]) + " }"
+        else:
+            source = network(source, number)
+        nft.append(f"    ip saddr {source} {match(protocol, port, number)}accept")
+    nft.append("    jump refuse\n  }")
+# After the address translation, so that a group sees who really asks. Whoever
+# has no public address does not get through the internet gateway.
+nft.append("  chain machines {\n    type filter hook postrouting priority 150; policy accept;\n    ct state established,related accept")
+nft.append('    oifname "wan" ip saddr 10.50.0.0/16 drop')
+for _, name, address, group, public in rows["machine"]:
+    nft.append(f'    oifname "v-{name}" jump {group}')
+nft.append("  }\n  chain arrive {\n    type nat hook prerouting priority dstnat;")
+outside = [m for m in rows["machine"] if m[4] != "-"]
+direct = {t for _, t, _, way in rows["route"] if way == "internet-gateway"}
+doors = ["wan"] + [f"v-{m[1]}" for m in outside if home[m[1]][3] in direct]
+for _, name, address, group, public in outside:
+    nft.append(f'    iifname {{ {", ".join(doors)} }} ip daddr {public} dnat to {address}')
+nft.append("  }\n  chain leave {\n    type nat hook postrouting priority srcnat;")
+for _, name, address, group, public in outside:
+    nft.append(f'    oifname "wan" ip saddr {address} snat to {public}')
+    nft.append(f'    ct status dnat ip saddr {address} snat to {public}')
+nft.append("  }\n  chain silence {\n    type filter hook output priority 0; policy accept;\n    ip protocol icmp drop\n  }\n}")
+
+ip = []
+for table, number in tables.items():
+    ip.append(f"route flush table {number}")
+    ip.append(f"route add blackhole default metric 9999 table {number}")
+    ip.append(f"route add 10.50.0.0/16 dev gate table {number}")
+    for _, name, address, *_ in rows["machine"]:
+        ip.append(f"route add {address} dev v-{name} table {number}")
+for number, table, target, way in rows["route"]:
+    if way not in ways:
+        stop(number, f"a route can lead to: {', '.join(ways)}")
+    ip.append(f"route add {'blackhole ' if not ways[way] else ''}{network(target, number)} {ways[way] or ''} table {tables[table]}")
+ip.append("rule flush")
+ip.append("rule add lookup main priority 32766")
+for _, name, *_ in rows["machine"]:
+    ip.append(f"rule add iif v-{name} lookup {tables[home[name][3]]} priority 100")
+for _, _, _, _, public in outside:
+    ip.append(f"route replace {public} dev gate")
+    ip.append(f"neigh replace proxy {public} dev wan")
+
+# First a test, then everything at once.
+text = "\n".join(nft) + "\n"
+for test in (["-c"], []):
+    done = subprocess.run(["nft", *test, "-f", "-"], input=text, text=True, capture_output=True)
+    if done.returncode:
+        sys.exit("cloud.conf: the rules make no sense:\n" + done.stderr)
+for command in ip:
+    done = subprocess.run(["ip", *command.split()], text=True, capture_output=True)
+    if done.returncode and "flush table" not in command:
+        sys.exit(f"cloud.conf: ip {command}: {done.stderr.strip()}")
+subprocess.run(["conntrack", "-F"], capture_output=True)
+C
+  cat > $RUN/cloud/front.conf <<C
+# On a server of your own: /etc/nginx/nginx.conf
+user root;
+pid $RUN/cloud/front.pid;
+error_log $RUN/cloud/front-errors.log;
+events { }
+http {
+  log_format chain '\$time_iso8601 id=\$request_id \$remote_addr "\$request" \$status total=\$request_time app=\$upstream_response_time';
+  access_log $RUN/cloud/front.log chain;
+  client_body_temp_path $RUN/cloud/nginx; proxy_temp_path $RUN/cloud/nginx; fastcgi_temp_path $RUN/cloud/nginx;
+  uwsgi_temp_path $RUN/cloud/nginx; scgi_temp_path $RUN/cloud/nginx;
+  server {
+    listen 80;
+    location / {
+      proxy_pass http://10.50.2.10:8000;
+      proxy_set_header X-Request-ID \$request_id;
+      proxy_connect_timeout 2s;
+      proxy_read_timeout 6s;
+    }
+  }
+}
+C
+  cat > $RUN/cloud/app.conf <<'C'
+# The settings of app. After a change: sudo ./netlab.sh restart app
+data     = 10.50.2.20:5432
+patience = 4        # seconds that app waits for data
+tries    = 1        # how often it asks before it gives up
+places   = 8        # questions to data at the same time
+C
+  cat > $RUN/cloud/data.conf <<'C'
+# The settings of data. After a change: sudo ./netlab.sh restart data
+listen   = 0.0.0.0:5432
+thinks   = 0.02     # seconds for each question
+places   = 4        # questions that it can work on at the same time
+C
+  cat > $RUN/cloud/app.py <<'C'
+# app.py FILE: a small program in the middle. It gets GET /price/tea, asks the
+# machine "data", and answers. For every question it writes one line.
+import socket
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
+
+settings = {}
+for line in open(sys.argv[1]):
+    name, sign, value = line.split("#")[0].partition("=")
+    if sign:
+        settings[name.strip()] = value.strip()
+host, port = settings["data"].split(":")
+patience, tries = float(settings["patience"]), int(settings["tries"])
+places = threading.Semaphore(int(settings["places"]))
+
+
+def ask_data(number, what):
+    with socket.create_connection((host, int(port)), timeout=patience) as line:
+        line.settimeout(patience)
+        line.sendall(f"{number} {what}\n".encode())
+        answer = line.makefile().readline().strip()
+    if not answer:
+        raise ConnectionError("data has hung up")
+    return answer
+
+
+class App(BaseHTTPRequestHandler):
+    def do_GET(self):
+        number, start = self.headers.get("X-Request-ID", "-"), time.monotonic()
+        code, text, waited, asked = 200, "", 0.0, 0.0
+        if self.path == "/health":
+            text = "alive"
+        else:
+            with places:
+                waited = time.monotonic() - start
+                for attempt in range(1, tries + 1):
+                    begin = time.monotonic()
+                    try:
+                        text = ask_data(number, self.path.rsplit("/", 1)[-1])
+                        code = 200 if text != "unknown" else 404
+                        break
+                    except OSError as error:
+                        code, text = 503, f"no answer from data ({error})"
+                    finally:
+                        asked += time.monotonic() - begin
+        total = time.monotonic() - start
+        note = "" if code < 500 else f" {text}, tries={attempt}"
+        print(f"{time.strftime('%H:%M:%S')} id={number} {self.path} {code} total={total:.3f} "
+              f"queue={waited:.3f} data={asked:.3f}{note}", flush=True)
+        try:
+            self.send_response(code)
+            self.end_headers()
+            self.wfile.write((text + "\n").encode())
+        except OSError:
+            print(f"{time.strftime('%H:%M:%S')} id={number} front has hung up before the answer", flush=True)
+
+    def log_message(self, *_):
+        pass
+
+
+ThreadingTCPServer.allow_reuse_address = True
+ThreadingTCPServer.daemon_threads = True
+ThreadingTCPServer.request_queue_size = 128
+ThreadingTCPServer(("0.0.0.0", 8000), App).serve_forever()
+C
+  cat > $RUN/cloud/data.py <<'C'
+# data.py FILE: a stand-in for a database. A question is one line, "NUMBER
+# tea", and so is the answer. It can work on a few questions at a time, and
+# the others have to wait.
+import sys
+import threading
+import time
+from socketserver import StreamRequestHandler, ThreadingTCPServer
+
+PRICES = {"tea": "3.00", "soup": "7.50", "cake": "4.20"}
+settings = {}
+for line in open(sys.argv[1]):
+    name, sign, value = line.split("#")[0].partition("=")
+    if sign:
+        settings[name.strip()] = value.strip()
+host, port = settings["listen"].split(":")
+places = threading.Semaphore(int(settings["places"]))
+
+
+class Data(StreamRequestHandler):
+    def handle(self):
+        for line in self.rfile:
+            start = time.monotonic()
+            number, what = line.decode().split()
+            with places:
+                waited = time.monotonic() - start
+                time.sleep(float(settings["thinks"]))
+            total = time.monotonic() - start
+            print(f"{time.strftime('%H:%M:%S')} id={number} {what} total={total:.3f} queue={waited:.3f}", flush=True)
+            try:
+                self.wfile.write((PRICES.get(what, "unknown") + "\n").encode())
+            except OSError:
+                print(f"{time.strftime('%H:%M:%S')} id={number} nobody waits for the answer any more", flush=True)
+
+
+ThreadingTCPServer.allow_reuse_address = True
+ThreadingTCPServer.daemon_threads = True
+ThreadingTCPServer.request_queue_size = 128
+ThreadingTCPServer((host, int(port)), Data).serve_forever()
+C
 }
 
 # The proxy of the office. It runs as the user "proxy", as everywhere.
@@ -1132,7 +1469,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair proxy"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer tunnel pair proxy cloud"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1808,6 +2145,50 @@ C
       say "nothing of it out to the internet. The proxy on files (192.168.20.5, port 3128) may"
       say "fetch web pages for it. Its settings are $RUN/proxy/squid.conf"
       say "Try: run kiosk curl -x http://192.168.20.5:3128 https://www.harbor.example/" ;;
+    cloud)
+      # A rented network. vpc stands for everything that the provider hides
+      # from its customers: all machines hang directly on it, and it answers
+      # every ARP question itself. cloud.py turns the settings into rules.
+      cloud_files
+      machine vpc
+      plug vpc wan 02:00:00:00:02:89 sw3
+      ip -n vpc link set wan up
+      ip -n vpc address add 192.0.2.89/24 dev wan
+      ip -n vpc link add gate type dummy
+      ip -n vpc link set gate up
+      for s in 1 2; do ip -n vpc address add 10.50.$s.1/32 dev gate; done
+      on vpc sysctl -qw net.ipv4.ip_forward=1
+      while read -r s v n; do
+        machine "$s"
+        cable "$s" eth0 "02:00:00:00:50:$n" vpc "v-$s" 02:00:00:00:50:01
+        ip -n "$s" link set eth0 up
+        ip -n vpc link set "v-$s" up
+        ip -n "$s" address add "$v/24" dev eth0
+        ip -n "$s" route add default via "${v%.*}.1"
+        on vpc sysctl -qw "net.ipv4.conf.v-$s.proxy_arp=1" "net.ipv4.neigh.v-$s.proxy_delay=0"
+        ip -n vpc route add "$v/32" dev "v-$s"
+        ip -n vpc neigh add "$v" lladdr "02:00:00:00:50:$n" nud permanent dev "v-$s"
+        printf 'nameserver 192.0.2.53\n' > "/etc/netns/$s/resolv.conf"
+        printf '127.0.0.1 localhost\n10.50.1.10 front\n10.50.2.10 app\n10.50.2.20 data\n' > "/etc/netns/$s/hosts"
+      done <<'M'
+front 10.50.1.10 11
+natgw 10.50.1.5 05
+app 10.50.2.10 21
+data 10.50.2.20 22
+M
+      on natgw sysctl -qw net.ipv4.ip_forward=1
+      on natgw nft -f - <<'NFT'
+table ip nat {
+  chain postrouting { type nat hook postrouting priority srcnat; masquerade; }
+  chain forward { type filter hook forward priority filter; ct state invalid drop; }
+}
+NFT
+      service reload cloud
+      for s in data app front; do service start $s; done
+      say "A small cloud has been rented beside the data centre: front (10.50.1.10, from outside"
+      say "192.0.2.90) asks app (10.50.2.10), and app asks data (10.50.2.20). The settings of the"
+      say "network are $RUN/cloud/cloud.conf. After a change: reload cloud"
+      say "Try: run laptop curl http://192.0.2.90/price/tea" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras

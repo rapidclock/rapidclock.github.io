@@ -274,6 +274,10 @@
 - term: "flooding"
   home: /networking/link/switching/
   definition: "A switch that does not know where an address is sends the frame out of all ports except the one it came from."
+- term: "flow log"
+  also: ["flow logs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A cloud's record of conversations: who, to whom, which port, and whether a guard accepted or rejected it."
 - term: "forward proxy"
   also: ["forward proxies"]
   home: /networking/services/proxies/
@@ -353,6 +357,9 @@
 - term: "IMAP"
   home: /networking/services/email/
   definition: "The protocol with which a mail program looks into a mailbox on the server."
+- term: "internet gateway"
+  home: /networking/machines/cloud-networks/
+  definition: "The way from a cloud network to the internet. It translates each public address into the private address of one machine, and back."
 - term: "interrupt"
   also: ["interrupts"]
   home: /networking/link/cables-and-cards/
@@ -437,6 +444,10 @@
 - term: "NAT"
   home: /networking/ip/nat/
   definition: "Network address translation. A router replaces the private address in a packet by its own public one, and remembers whom the answer belongs to."
+- term: "NAT gateway"
+  also: ["NAT gateways"]
+  home: /networking/machines/cloud-networks/
+  definition: "A translator of the cloud provider, through which many private machines get out with one public address. Nobody can begin a conversation from outside."
 - term: "NAT64"
   home: /networking/ip/ipv6-in-practice/
   definition: "A translator that lets machines with only IPv6 reach servers with only IPv4."
@@ -449,6 +460,10 @@
 - term: "neighbour solicitation"
   home: /networking/ip/ipv6-addresses/
   definition: "The question \"who has this IPv6 address?\", asked to a small group instead of everybody."
+- term: "network ACL"
+  also: ["network ACLs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A numbered list of allow and deny lines at the border of a cloud subnet. It is stateless, so answers need a line of their own."
 - term: "network byte order"
   home: /networking/foundations/layers/
   definition: "Numbers in headers are written with the largest byte first, on every machine."
@@ -595,6 +610,10 @@
   also: ["route leaks"]
   home: /networking/ip/bgp/
   definition: "A network passes on routes that it should have kept to itself, and suddenly traffic flows through it that doesn't belong there."
+- term: "route table"
+  also: ["route tables"]
+  home: /networking/machines/cloud-networks/
+  definition: "In a cloud, the routing table of a subnet. It belongs to the network and not to a machine, so no command on the machine shows it."
 - term: "router"
   also: ["routers"]
   home: /networking/foundations/what-a-network-does/
@@ -783,6 +802,10 @@
   also: ["VLAN"]
   home: /networking/link/vlans-and-bonding/
   definition: "Virtual LANs. One switch behaves like several separate ones, and a number says which port belongs to which."
+- term: "VPC"
+  also: ["VPCs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A private network of your own in a cloud. You choose its range of addresses and cut it into subnets. The letters stand for virtual private cloud."
 - term: "VPN"
   also: ["VPNs"]
   home: /networking/machines/tunnels-and-vpns/

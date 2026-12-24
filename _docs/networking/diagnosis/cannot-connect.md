@@ -198,7 +198,7 @@ You are talking to each other. From here on, the answer is in the program's log 
 If you have no time at all, start with what is most frequent. In an office or a data centre it is roughly this order:
 
 1. The program is not running, or it listens only on `127.0.0.1`.
-2. A firewall: on the server, on the way, or the *security group* of a cloud. Has somebody "tidied up"?
+2. A firewall: on the server, on the way, or the *security group* of a [cloud](/networking/machines/cloud-networks/). Has somebody "tidied up"?
 3. The name leads to the old address.
 4. You are not where you think: guest Wi-Fi, VPN switched off, or a VPN that has the same private addresses as your home network.
 5. The certificate.

@@ -9,6 +9,7 @@ prereqs:
   - /networking/machines/firewalls/
   - /networking/machines/tunnels-and-vpns/
 next:
+  - /networking/machines/cloud-networks/
   - /networking/design/topologies/
   - /networking/diagnosis/cannot-connect/
 ---
