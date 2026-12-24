@@ -86,6 +86,62 @@ Find the destination in the packet. It is a group in which only one machine is l
 
 ## See it for real
 
+### A device is plugged in
+
+When the lab starts, the phone's cable is in and its card is switched off. Start a capture on the office router. Then switch the phone's card on, in a second terminal, with `sudo ./netlab.sh run phone ip link set eth0 up`.
+
+```text
+gw$ tcpdump -t -n -i eth0 icmp6
+IP6 :: > ff02::1:ff00:1040: ICMP6, neighbor solicitation, who has fe80::ff:fe00:1040, length 32
+IP6 fe80::ff:fe00:1040 > ff02::2: ICMP6, router solicitation, length 16
+IP6 fe80::ff:fe00:1001 > fe80::ff:fe00:1040: ICMP6, router advertisement, length 88
+IP6 :: > ff02::1:ff00:1040: ICMP6, neighbor solicitation, who has 2001:db8:10::ff:fe00:1040, length 32
+IP6 fe80::ff:fe00:1001 > fe80::ff:fe00:1040: ICMP6, neighbor solicitation, who has fe80::ff:fe00:1040, length 32
+IP6 fe80::ff:fe00:1040 > fe80::ff:fe00:1001: ICMP6, neighbor advertisement, tgt is fe80::ff:fe00:1040, length 24
+```
+
+These six lines are Steps 1 to 3:
+
+1. The phone asks whether anybody has `fe80::ff:fe00:1040`. The sender is `::`, which means "no address", because it has none yet. The question goes to the question group of that address.
+2. Nobody objected for a second, so the address is the phone's. From it, the phone asks the group of all routers, `ff02::2`: a router solicitation.
+3. The router answers with a router advertisement, to the phone alone.
+4. The phone has made its global address from the advertisement, and asks whether anybody has that one.
+5. The router checks that the phone can be reached at the hardware address that it gave.
+6. The phone says yes.
+
+Five seconds after the card came up, the phone is on the internet:
+
+```text
+phone$ ip -6 addr show dev eth0
+727: eth0@if726: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000 link-netns sw1
+    inet6 2001:db8:10::ff:fe00:1040/64 scope global dynamic mngtmpaddr
+       valid_lft 3596sec preferred_lft 3596sec
+    inet6 fe80::ff:fe00:1040/64 scope link
+       valid_lft forever preferred_lft forever
+```
+
+What did the router say? With `-v`, tcpdump prints a message in full. The filter `ip6[40] == 134` picks the ICMPv6 messages of type 134, which are the router advertisements. Switch the phone's card off and on again to get one:
+
+```text
+gw$ tcpdump -t -v -n -i eth0 -c 1 'icmp6 and ip6[40] == 134'
+IP6 (class 0xc0, flowlabel 0x9e45d, hlim 255, next-header ICMPv6 (58) payload length: 88) fe80::ff:fe00:1001 > fe80::ff:fe00:1040: [icmp6 sum ok] ICMP6, router advertisement, length 88
+	hop limit 64, Flags [other stateful], pref medium, router lifetime 1800s, reachable time 0ms, retrans timer 0ms
+	  prefix info option (3), length 32 (4): 2001:db8:10::/64, Flags [onlink, auto], valid time 3600s, pref. time 3600s
+	  mtu option (5), length 8 (1):  1500
+	  source link-address option (1), length 8 (1): 02:00:00:00:10:01
+	  rdnss option (25), length 24 (3):  lifetime 3600s, addr: fe80::ff:fe00:1001
+```
+
+Read it against the list in Step 2:
+
+- `prefix info option`: the network here is 2001:db8:10::/64. `auto` means "you may make your own address in it", and it is valid for 3,600 seconds.
+- `router lifetime 1800s`: I am a router, for the next 30 minutes.
+- `rdnss option`: a DNS server, here the router itself.
+- `Flags [other stateful]`: "ask DHCPv6 for other settings". If addresses came from DHCPv6, the word `managed` would be here.
+- `source link-address option`: the router's hardware address, so the phone need not ask for it.
+
+### Two internets
+
 The laptop has both versions. This is what it learns about web's name:
 
 ```text
@@ -110,60 +166,155 @@ The path looks the same as in IPv4, with other numbers:
 ```text
 laptop$ traceroute -6 -n -q 1 2001:db8:80::80
 traceroute to 2001:db8:80::80 (2001:db8:80::80), 30 hops max, 80 byte packets
- 1  2001:db8:10::1  7.517 ms
- 2  2001:db8:ff::1  5.344 ms
- 3  2001:db8:fe::2  23.349 ms
- 4  2001:db8:80::80  23.884 ms
+ 1  2001:db8:10::1  2.740 ms
+ 2  2001:db8:ff::1  5.117 ms
+ 3  2001:db8:fe::2  23.260 ms
+ 4  2001:db8:80::80  24.339 ms
 ```
 
-Now break it, with `break ipv6-only-broken`. The laptop keeps its address and its router. Pings:
+How long does a page take? `curl` can print when each stage was reached, in seconds:
+
+```text
+laptop$ curl -s -o /dev/null -w 'dns %{time_namelookup}\nconnect %{time_connect}\ntls %{time_appconnect}\nfirst byte %{time_starttransfer}\ntotal %{time_total}\nfrom %{remote_ip}\n' https://web.harbor.example/
+dns 0.039858
+connect 0.070398
+tls 0.409194
+first byte 0.480105
+total 0.486618
+from 2001:db8:80::80
+```
+
+The connection stood 30 ms after the name was known (0.070 minus 0.040). Keep these numbers for the comparison.
+
+### The fault that hides
+
+Now break it with `sudo ./netlab.sh break ipv6-only-broken`. The laptop keeps its address and its router. Pings:
 
 ```text
 laptop$ ping -c 3 -W 1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
-64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=46.9 ms
-64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=23.9 ms
-64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=24.7 ms
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=29.5 ms
+64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=24.8 ms
+64 bytes from 192.0.2.80: icmp_seq=3 ttl=61 time=24.3 ms
 
 --- 192.0.2.80 ping statistics ---
-3 packets transmitted, 3 received, 0% packet loss, time 2004ms
-rtt min/avg/max/mdev = 23.871/31.813/46.877/10.656 ms
-```
-
-```text
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+rtt min/avg/max/mdev = 24.338/26.188/29.461/2.320 ms
 laptop$ ping -6 -c 3 -W 1 2001:db8:80::80
 PING 2001:db8:80::80 (2001:db8:80::80) 56 data bytes
 
 --- 2001:db8:80::80 ping statistics ---
-3 packets transmitted, 0 received, 100% packet loss, time 2067ms
+3 packets transmitted, 0 received, 100% packet loss, time 2059ms
 ```
 
-What does the user see? `curl` has the race built in, with a head start of 200 ms for IPv6.
-`curl` can report when each stage was reached, in seconds:
+What does the user see? The same `curl` as before:
 
 ```text
-laptop$ curl -s -o /dev/null -w "$FORMAT" https://web.harbor.example/
-dns 0.048548
-connect 0.283598
-tls 0.575386
-first byte 0.637879
-total 0.643259
+laptop$ curl -s -o /dev/null -w 'dns %{time_namelookup}\nconnect %{time_connect}\ntls %{time_appconnect}\nfirst byte %{time_starttransfer}\ntotal %{time_total}\nfrom %{remote_ip}\n' https://web.harbor.example/
+dns 0.039309
+connect 0.276635
+tls 0.481440
+first byte 0.529801
+total 0.534817
 from 192.0.2.80
 ```
 
-The page came, over IPv4. Between the name and the connection lie 235 ms, for a server that is 25 ms away. This is the only trace of the fault. Force the version, and the fault stands in the open:
+The page came, over IPv4. Between the name and the connection lie 237 ms now (0.277 minus 0.039), for a server that is 25 ms away. `curl` has the race built in, with a head start of 200 ms for IPv6. Those 200 ms are the only trace of the fault.
+
+A program without the race shows what the race hides. Python's standard library tries the addresses one after the other:
 
 ```text
-laptop$ curl -6 -sS -m 10 --cacert ca.crt https://web.harbor.example/
-curl: (28) Connection timed out after 10003 milliseconds
+laptop$ time python3 -c "import urllib.request; print(urllib.request.urlopen('http://web.harbor.example/').read())"
+b'<h1>Harbor</h1>\n'
+
+real	2m14.481s
+user	0m1.303s
+sys	0m0.413s
 ```
 
+Two minutes and fourteen seconds for one small page. The program tried IPv6, the system repeated its first packet again and again until it gave up, and only then came IPv4. A backup script that "has been slow since Tuesday" looks exactly like this.
+
+Force the version, and the fault stands in the open:
+
 ```text
-laptop$ curl -4 -sS -m 10 --cacert ca.crt https://web.harbor.example/
+laptop$ curl -6 -sS -m 10 https://web.harbor.example/
+curl: (28) Connection timed out after 10003 milliseconds
+laptop$ curl -4 -sS -m 10 https://web.harbor.example/
 <h1>Harbor</h1>
 ```
 
 **Test both versions, one at a time.** It takes ten seconds and rules out half of the strange cases.
+
+### Find the place, and repair it
+
+`sudo ./netlab.sh check` fails in two of its 18 tests: `the web server answers ping, IPv6` and `the page arrives by HTTPS, IPv6`. So IPv6 is broken, and only towards web. Where does it stop? Ask the path:
+
+```text
+laptop$ traceroute -6 -n -q 1 -w 1 -m 6 2001:db8:80::80
+traceroute to 2001:db8:80::80 (2001:db8:80::80), 6 hops max, 80 byte packets
+ 1  2001:db8:10::1  4.154 ms
+ 2  *
+ 3  *
+ 4  *
+ 5  *
+ 6  *
+```
+
+The office router answers, and after it nobody does. In the healthy path above, the next one was 2001:db8:ff::1, the first provider's router. Is that router dead? Ping the addresses of the healthy path, one after the other:
+
+```text
+laptop$ for a in 2001:db8:10::1 2001:db8:ff::1 2001:db8:fe::2 2001:db8:80::80; do ping -6 -c 1 -W 1 $a >/dev/null && echo "$a answers" || echo "$a is silent"; done
+2001:db8:10::1 answers
+2001:db8:ff::1 answers
+2001:db8:fe::2 answers
+2001:db8:80::80 is silent
+```
+
+Both providers' routers are alive. Only the last step is silent. So the path is fine as far as the second provider, and what is missing is the way into one network, 2001:db8:80::/64. The first provider's router showed a star in the traceroute because it throws these packets away without a word, which is the same silence as the firewall's `drop` on the [ICMP page](/networking/ip/icmp/).
+
+In real life, your part ends here. The router belongs to the provider, and you send them the traceroute and the four pings. In the lab you may look into it:
+
+```text
+isp1$ ip -6 route
+2001:db8:10::/64 via 2001:db8:ff::2 dev eth0 metric 1024 pref medium
+2001:db8:20::/64 via 2001:db8:ff::2 dev eth0 metric 1024 pref medium
+blackhole 2001:db8:80::/64 dev lo metric 1024 pref medium
+2001:db8:fe::/64 dev eth1 proto kernel metric 256 pref medium
+2001:db8:ff::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+isp1$ ip -6 route get 2001:db8:80::80
+RTNETLINK answers: Invalid argument
+```
+
+`blackhole 2001:db8:80::/64`: a route that says "throw it away". (`ip -6 route get` has no way to show for it, and says `Invalid argument`.) The healthy traceroute tells you what the route should be: its hop 3 was 2001:db8:fe::2. Put it back, and prove it:
+
+```text
+isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2
+laptop$ ping -6 -c 1 2001:db8:80::80
+PING 2001:db8:80::80 (2001:db8:80::80) 56 data bytes
+64 bytes from 2001:db8:80::80: icmp_seq=1 ttl=61 time=24.7 ms
+
+--- 2001:db8:80::80 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 24.747/24.747/24.747/0.000 ms
+laptop$ curl -s -o /dev/null -w 'dns %{time_namelookup}\nconnect %{time_connect}\ntls %{time_appconnect}\nfirst byte %{time_starttransfer}\ntotal %{time_total}\nfrom %{remote_ip}\n' https://web.harbor.example/
+dns 0.033316
+connect 0.064887
+tls 0.259642
+first byte 0.305034
+total 0.310140
+from 2001:db8:80::80
+```
+
+The connection stands 32 ms after the name again, and the page comes from the IPv6 address. `sudo ./netlab.sh check` ends with:
+
+```text
+All 18 tests pass, so the fault is repaired. It was:
+The first provider throws away IPv6 traffic to the data centre. IPv4 is fine.
+```
+
+While a provider repairs its side, you can tell your own machines to prefer IPv4. On Linux that is one line in the file `/etc/gai.conf`, where it waits as a comment: `precedence ::ffff:0:0/96  100`. Take it out again afterwards, or the next fault of this kind is hidden from you too.
 
 ## Build it by hand
 
@@ -172,6 +323,9 @@ You will build a cable, let machines make their own addresses on it, and then le
 ### Build 1: A cable and its machines
 
 ```python
+from dataclasses import dataclass, field
+
+
 @dataclass
 class Machine:
     name: str
@@ -189,6 +343,8 @@ class Cable:
     def anyone_using(self, address: str) -> bool:
         return any(address in m.addresses for m in self.machines)
 ```
+
+`@dataclass` writes the usual methods of `Machine` for you. `field(default_factory=list)` gives every machine a new, empty list of its own.
 
 ### Build 2: Ask before you take
 
@@ -234,7 +390,27 @@ def connect(v6: float | None, v4: float | None, head_start: float | None) -> tup
     return who, when
 ```
 
-`21_000` is the time that Windows waits before it gives up on a connection. Other systems wait longer.
+`21_000` is the time that Windows waits before it gives up on a connection. Other systems wait longer: the Linux of the lab took over two minutes in "See it for real".
+
+### Build 5: Use it
+
+```python
+cable = Cable()
+router = {"prefix": "2001:db8:10", "address": "fe80::ff:fe00:1001"}
+print("a phone is plugged in")
+join(cable, Machine("phone", "ff:fe00:1040"), router)
+print("a copy of it is plugged in")
+join(cable, Machine("clone", "ff:fe00:1040"), router)
+print("on a cable without a router")
+join(Cable(), Machine("printer", "ff:fe00:1050"), None)
+
+print("\nopening a website                       old way         with a head start of 250 ms")
+for label, v6, v4 in (("both work", 30, 32), ("IPv6 is slow", 900, 32), ("IPv6 is broken", None, 32), ("only IPv6", 30, None)):
+    old, new = connect(v6, v4, None), connect(v6, v4, 250)
+    print(f"  {label:20}{old[0]:>12} after {old[1]:6.0f} ms   {new[0]:>8} after {new[1]:4.0f} ms")
+```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -263,9 +439,92 @@ opening a website                       old way         with a head start of 250
 
 ### Take it further
 
-1. Let the clone try a random machine part when its own is refused. That is what privacy addresses do.
-2. Add a second router that announces a different prefix. How many addresses does the phone have now, and which way out does it take?
-3. Write NAT64 in two functions: from `192.0.2.80` to `64:ff9b::c000:250`, and back.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Let the clone try a random machine part when its own is refused. That is what privacy addresses do. (Both addresses of the clone are refused once, and the second try is accepted, for example `fe80::2265:91b7:d8f1:cd61`. Your random numbers will differ. The clone ends with a way out, like the phone.)
+2. Add a second router that announces a different prefix. How many addresses does the phone have now, and which way out does it take? (Three addresses: one for the cable, and one in each router's network. It has two ways out, and they belong in pairs: a packet from the address in the first router's network must leave through the first router. If it leaves through the other one, that router's provider may drop it as a forgery. Many systems do not keep the pairs together, which is why a second router on a cable causes faults that are hard to find.)
+3. Write NAT64 in two functions: from `192.0.2.80` to `64:ff9b::c000:250`, and back. (`192.0.2.80` becomes `64:ff9b::c000:250`, and that becomes `192.0.2.80` again. Python's `ipaddress` agrees that `64:ff9b::192.0.2.80` is the same address.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+import ipaddress
+import random
+
+
+def random_tail(rng: random.Random) -> str:
+    return ":".join(f"{rng.getrandbits(16):x}" for _ in range(4))
+
+
+def claim_some(cable: Cable, me: Machine, prefix: str,
+               rng: random.Random, tries: int = 3) -> bool:
+    """1. Claim prefix + my own half. If it is taken, roll the dice."""
+    tail = me.tail
+    for _ in range(tries):
+        if claim(cable, me, f"{prefix}::{tail}"):
+            return True
+        tail = random_tail(rng)
+    return False
+
+
+def join_again(cable: Cable, me: Machine, router: dict | None,
+               rng: random.Random) -> None:
+    claim_some(cable, me, "fe80", rng)
+    if router and claim_some(cable, me, router["prefix"], rng):
+        me.gateway = router["address"]
+        print(f"  {me.name}: my way out is {me.gateway}")
+    cable.machines.append(me)
+
+
+def join_all(cable: Cable, me: Machine, routers: list[dict]) -> dict:
+    """2. One address for each router's network, and the router it needs."""
+    claim(cable, me, f"fe80::{me.tail}")
+    ways = {}
+    for r in routers:
+        address = f"{r['prefix']}::{me.tail}"
+        if claim(cable, me, address):
+            ways[address] = r["address"]
+    cable.machines.append(me)
+    return ways
+
+
+def to_v6(v4: str) -> str:
+    """3. An IPv4 address, hidden in the last 32 bits of 64:ff9b::/96."""
+    a, b, c, d = (int(x) for x in v4.split("."))
+    return f"64:ff9b::{a << 8 | b:x}:{c << 8 | d:x}"
+
+
+def to_v4(v6: str) -> str:
+    high, low = (int(g, 16) for g in v6.split("::")[1].split(":"))
+    return f"{high >> 8}.{high & 255}.{low >> 8}.{low & 255}"
+
+
+if __name__ == "__main__":
+    router = {"prefix": "2001:db8:10", "address": "fe80::ff:fe00:1001"}
+    print("1. a copy that may roll the dice")
+    cable = Cable()
+    join(cable, Machine("phone", "ff:fe00:1040"), router)
+    join_again(cable, Machine("clone", "ff:fe00:1040"), router,
+               random.Random(1))
+
+    print("2. two routers on one cable")
+    second = {"prefix": "2001:db8:99", "address": "fe80::ff:fe00:9901"}
+    ways = join_all(Cable(), Machine("phone", "ff:fe00:1040"),
+                    [router, second])
+    for address, way in ways.items():
+        print(f"  from {address} the way out is {way}")
+
+    print("3. an IPv4 address inside an IPv6 address")
+    hidden = to_v6("192.0.2.80")
+    print(f"  192.0.2.80 becomes {hidden}, and back: {to_v4(hidden)}")
+    same = ipaddress.ip_address(hidden) == ipaddress.ip_address(
+        "64:ff9b::192.0.2.80")
+    print("  the same as 64:ff9b::192.0.2.80:", same)
+```
+
+</details>
 
 ## In code
 
@@ -367,13 +626,13 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Only fe80 addresses | No router advertisement arrives | `tcpdump -n icmp6` while you replug the card |
-| An address, but no default route | The router announces the network and not itself, or its 30 minutes ran out | `ip -6 route` |
-| Every new connection takes a little too long, or some programs hang | IPv6 is broken further on | `curl -4` and `curl -6`, with [curl](/networking/tools/curl/) |
-| An unknown prefix on all machines | Somebody else announces a router | `ip -6 route` shows its fe80 address; look for its card in the switch |
-| `dadfailed` next to an address | Somebody else has it | A copied virtual machine with the same hardware address |
+| Only fe80 addresses | No router advertisement arrives | `tcpdump -n icmp6` while you switch the card off and on. If the question goes out and no answer comes, look at the router. If the answer comes, look at the machine: `sysctl net.ipv6.conf.eth0.accept_ra` |
+| An address, but no default route | The router announces the network and not itself, or its 30 minutes ran out | `ip -6 route`. Look at `router lifetime` in the advertisement |
+| Every new connection takes a little too long, or some programs hang for minutes | IPv6 is broken further on | `curl -4` and `curl -6`, with [curl](/networking/tools/curl/). Then `traceroute -6`, and a ping to each address of the path |
+| An unknown prefix on all machines | Somebody else announces a router | `ip -6 route` shows its fe80 address, and `ip -6 neigh` its hardware address. Look for that card in the switch |
+| `dadfailed` next to an address | Somebody else has it | A copied virtual machine with the same hardware address. Give one of the two another one |
 | One app fails on mobile data, and works on Wi-Fi | An IPv4 address in its code, on a network with IPv6 only | Use a name |
 
 ## Check yourself
