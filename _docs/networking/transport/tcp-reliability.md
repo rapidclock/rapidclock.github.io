@@ -2,7 +2,7 @@
 title: "Reliability"
 description: The network loses packets, and your file arrives complete. Follow the numbers that make it work, and learn to see from the outside when a connection is busy repairing.
 level: Intermediate
-time: 30 min
+time: 45 min
 prereqs:
   - /networking/transport/tcp-connections/
 next:
@@ -59,9 +59,9 @@ So the receiver adds a list: "I want 5, and I already have 6, 8 and 10." This is
 
 ### Step 6: How long is "too long"?
 
-How long should the timer wait? On a local network the answer comes in 0.2 ms, and from the other side of the world in 300 ms. So TCP measures. It keeps an average of the round-trip times and of how much they vary, and waits for the average plus four times the variation.
+How long should the timer wait? On a local network the answer comes in 0.2 ms, and from the other side of the world in 300 ms. So TCP measures. It keeps an average of the round-trip times and of how much they vary, and waits for the average plus four times the variation. Linux counts the second part as at least 200 ms. So with a round trip of 24 ms, the timer stands at about 225 ms, and with 110 ms at about 310.
 
-If the timer runs out, and then runs out again, the waiting time doubles each time: 0.2 s, 0.4, 0.8, and so on. On Linux, it goes on for about 15 minutes. That is why a connection to a machine that has vanished seems to "hang".
+If the timer runs out, and then runs out again, the waiting time doubles each time: 0.2 s, 0.4, 0.8, and so on. On Linux, it goes on for about 15 minutes. That is why a connection to a machine that has vanished seems to "hang". And there is a second effect: when the network is repaired, the connection does not notice. It goes on when its timer runs out the next time, and that can take another minute.
 
 ## What people get wrong
 
@@ -82,39 +82,60 @@ If the timer runs out, and then runs out again, the waiting time doubles each ti
 
 ## See it for real
 
-web sends 30,000 bytes to the laptop. A router on the way has been told to throw away exactly one packet, the sixth. Here is the interesting part, recorded at web:
+### One lost packet, seen from the sender
+
+web sends 30,000 bytes to the laptop, and the office router throws away exactly one packet on the way. Prepare it in [the lab](/networking/foundations/the-lab/):
 
 ```text
-web$ tcpdump -ttttt -n -i eth0 tcp port 9100
- 00:00:00.054561 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [P.], seq 4345:5793, ack 1, win 510, length 1448
- 00:00:00.054825 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [.], seq 5793:7241, ack 1, win 510, length 1448
- 00:00:00.054833 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [P.], seq 7241:8689, ack 1, win 510, length 1448
- 00:00:00.054975 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [.], seq 8689:10137, ack 1, win 510, length 1448
- 00:00:00.054984 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [P.], seq 10137:11585, ack 1, win 510, length 1448
+web$ ethtool -K eth0 tso off gso off
+gw$ nft insert rule inet filter forward tcp sport 9100 numgen inc mod 100000 == 6 drop
+web$ socat TCP-LISTEN:9100,reuseaddr SYSTEM:'head -c 30000 /dev/zero'
 ```
 
-Bytes 7241 to 8688 are on their way, and will never arrive. A little later:
+The first line makes web's card send packets as they are on the cable. (Normally the kernel hands several at once to the card, and `tcpdump` shows them as one large packet.) The second line drops the packet with the number 6. The counting starts at 0 with the SYN-ACK, so it is the sixth one that carries data. The third line waits for somebody who connects, and sends 30,000 zeros.
 
-(The timestamps in the options are left out here, and so are web's other packets.)
+Set web's counters to zero, start the capture there in a second window, and fetch the data in a third:
 
 ```text
- 00:00:00.080235 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 7241, win 546, options [sack 1 {8689:14481}], length 0
- 00:00:00.082907 IP 192.0.2.80.9100 > 203.0.113.2.56010: Flags [.], seq 7241:8689, ack 1, win 510, length 1448
- 00:00:00.103282 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 7241, win 569, options [sack 1 {8689:15929}], length 0
- 00:00:00.104206 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 7241, win 569, options [sack 1 {8689:17377}], length 0
- 00:00:00.105304 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 7241, win 569, options [sack 1 {8689:18825}], length 0
- 00:00:00.105437 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 7241, win 569, options [sack 1 {8689:20273}], length 0
- 00:00:00.107707 IP 203.0.113.2.56010 > 192.0.2.80.9100: Flags [.], ack 20273, win 547, length 0
+web$ nstat -n
+web$ tcpdump -ttttt -n -i eth0 tcp port 9100
+laptop$ nc -d 192.0.2.80 9100 | wc -c
+30000
+```
+
+All 30,000 have arrived. What did it take? In the capture, look at the packets around the loss first. (The timestamps among the options are left out here, and so are some of the lines.)
+
+```text
+ 00:00:00.127343 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [.], seq 5793:7241, ack 1, win 510, length 1448
+ 00:00:00.127367 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [P.], seq 7241:8193, ack 1, win 510, length 952
+ 00:00:00.128355 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [.], seq 8193:9641, ack 1, win 510, length 1448
+ 00:00:00.128392 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [P.], seq 9641:11089, ack 1, win 510, length 1448
+ 00:00:00.128542 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [.], seq 11089:12537, ack 1, win 510, length 1448
+```
+
+Bytes 7241 to 8192 are on their way, and will never arrive. Everything after them does. A round trip later, the answers come in:
+
+```text
+ 00:00:00.151957 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 581, length 0
+ 00:00:00.152363 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:9641}], length 0
+ 00:00:00.152553 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:11089}], length 0
+ 00:00:00.152864 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:12537}], length 0
+ 00:00:00.153246 IP 192.0.2.80.9100 > 203.0.113.2.55326: Flags [P.], seq 7241:8193, ack 1, win 510, length 952
+ 00:00:00.175616 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:15433}], length 0
+ 00:00:00.176085 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:16881}], length 0
+ 00:00:00.177946 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 7241, win 601, options [sack 1 {8193:30002}], length 0
+ 00:00:00.178113 IP 203.0.113.2.55326 > 192.0.2.80.9100: Flags [.], ack 30002, win 502, length 0
 ```
 
 Read it slowly, because it contains the whole page:
 
-1. `ack 7241`, "I want 7241". And then `sack 1 {8689:14481}`, "but I already have 8689 to 14480".
-2. Less than 3 ms later web sends `7241:8689` again. It did not even need three repetitions, since the list shows clearly that four later packets got through.
-3. The next four ACKs were on their way already and still say 7241, with a growing list.
-4. `ack 20273`. The hole is filled, and the number jumps over everything that had been waiting.
+1. `ack 7241`: "I have everything up to 7240, and I want 7241." This is still an ordinary answer.
+2. The same `ack 7241` again, and now with `sack 1 {8193:9641}`: "but I already have 8193 to 9640". The next two answers have a longer list. One packet more has arrived each time.
+3. After the third repetition, web sends `7241:8193` again, less than half a millisecond later. No timer was needed.
+4. The following answers were on their way already. They still say 7241, with a growing list, up to the end of the data.
+5. `ack 30002`: the hole is filled, and the number jumps over everything that had been waiting. (30,000 bytes, and one number each for SYN and FIN.)
 
-The whole repair took 25 ms, which is one round trip. The kernel counts it:
+From the first repetition to the last line it took 26 ms, which is one round trip. The kernel has counted it too:
 
 ```text
 web$ nstat -z TcpRetransSegs TcpExtTCPFastRetrans TcpExtTCPTimeouts TcpExtTCPLossProbes TcpExtTCPSackRecovery
@@ -123,19 +144,145 @@ TcpExtTCPSackRecovery           1                  0.0
 TcpExtTCPFastRetrans            1                  0.0
 TcpExtTCPTimeouts               0                  0.0
 TcpExtTCPLossProbes             0                  0.0
-60000
 ```
 
-One retransmission, fast, and no timer. For a connection that is alive, ask `ss -ti`:
+One packet repeated (`TcpRetransSegs`), by the fast way (`FastRetrans`), with the help of the list (`SackRecovery`). The timer (`Timeouts`) was not needed. On a real server you ask the same question with `nstat -z`: are packets repeated at all, and does the fast way repair them or the slow timer?
+
+Take the rule away again. Each rule has a number, its handle:
 
 ```text
-laptop$ ss -tni dst 192.0.2.80
-State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
-ESTAB 0      0      192.168.10.20:37114   192.0.2.80:9001
-	 cubic wscale:7,7 rto:229 rtt:24.025/12.012 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:10 bytes_acked:1 segs_out:2 segs_in:1 send 4821644bps last
+gw$ nft -a list chain inet filter forward
+		tcp sport 9100 numgen inc mod 100000 6 drop # handle 8
+gw$ nft delete rule inet filter forward handle 8
 ```
 
-`rto:229` is the timer in milliseconds, `rtt:24.025/12.012` the average and its variation, and `cwnd:10` the window in packets. If there were losses, you would also see `retrans:`. This one line is the quickest way to answer "is it the network?".
+### When only the timer is left
+
+Now let *nothing* through for a while. A program on web waits a few seconds and then sends the word `hello`. Just before that, the way there is cut, and 14 seconds later it is repaired:
+
+```text
+web$ socat TCP-LISTEN:9100,reuseaddr SYSTEM:'sleep 6; echo hello; sleep 40'
+laptop$ nc -d 192.0.2.80 9100 | while read word; do echo "$word $(date +%T)"; done
+gw$ nft insert rule inet filter forward tcp sport 9100 drop; date +%T
+10:02:38
+gw$ nft delete rule inet filter forward handle 8; date +%T
+10:02:52
+```
+
+At 10:02:56, `hello` appears on the laptop, four seconds after the repair. Why not at once? This is what web has recorded in the meantime, with `tcpdump -n -i eth0 -w /tmp/timer.pcap tcp port 9100`:
+
+```text
+web$ tcpdump -ttttt -n -r /tmp/timer.pcap
+ 00:00:06.162260 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:06.393419 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:06.625373 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:07.081350 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:08.017381 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:09.876438 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:13.521453 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:21.203580 IP 192.0.2.80.9100 > 203.0.113.2.36638: Flags [P.], seq 1:7, ack 1, win 510, length 6
+ 00:00:21.235348 IP 203.0.113.2.36638 > 192.0.2.80.9100: Flags [.], ack 7, win 502, length 0
+```
+
+Six bytes, sent eight times. Calculate the pauses: 0.2 s twice, then 0.5, 0.9, 1.9, 3.6, and 7.7. (The first repetition is not the timer yet. It is a *probe*, which you will build below.) From then on, each pause is twice as long as the one before. While it waits, `ss` shows the state of the timer:
+
+```text
+web$ ss -tnoi 'sport = :9100'
+State Recv-Q Send-Q       Local Address:Port         Peer Address:Port Process
+ESTAB 0      6      [::ffff:192.0.2.80]:9100 [::ffff:203.0.113.2]:36638 timer:(on,320ms,4)
+	 ts sack cubic wscale:7,7 rto:3600 backoff:4 rtt:24.598/12.299 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:1 ssthresh:7 bytes_sent:36 bytes_retrans:30 segs_out:6 segs_in:2 data_segs_out:6 send 470933bps lastsnd:3281 lastrcv:13130 lastack:13130 pacing_rate 9418648bps delivered:1 app_limited busy:6993ms unacked:1 retrans:1/5 lost:1 rcv_space:14480 rcv_ssthresh:64088 minrtt:24.598 snd_wnd:64256
+```
+
+`rto:3600 backoff:4`: the timer stands at 3600 ms, because it has doubled four times, starting at 225. `retrans:1/5` means: one packet is being repeated now, and there were five repetitions in all.
+
+So that is the answer. The network was fine again, and the program still hung, because web's timer had not run out yet. If a connection "still does not work" right after your repair, open a new one before you doubt the repair.
+
+### Slow, and nothing is lost
+
+A user far away complains: "Your server is slow for me." Put the laptop far away, and let it fetch 4 million bytes:
+
+```text
+laptop$ sysctl net.ipv4.tcp_rmem
+net.ipv4.tcp_rmem = 4096	131072	6291456
+gw$ tc qdisc replace dev eth0 root netem delay 100ms limit 10000
+laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+4000000 bytes in 1.575006 s
+```
+
+1.6 seconds. That is a fast line. But this user's computer has a special setting, which somebody once copied from a guide for saving memory:
+
+```text
+laptop$ sysctl -w net.ipv4.tcp_rmem='4096 65536 65536'
+net.ipv4.tcp_rmem = 4096 65536 65536
+laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+4000000 bytes in 11.252532 s
+```
+
+The same line, the same server, and it takes seven times as long. How do you find out why, if you do not know of the setting? Look at the connection from both ends while it runs:
+
+```text
+web$ ss -tni 'sport = :80'
+State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+ESTAB 0      414128    192.0.2.80:80    203.0.113.2:53884
+	 cubic wscale:2,7 rto:327 rtt:126.234/1.04 ato:40 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:66 bytes_sent:1384288 bytes_acked:1337952 bytes_received:104 segs_out:973 segs_in:307 data_segs_out:972 data_segs_in:1 send 6056562bps lastsnd:20 lastrcv:3808 lastack:20 pacing_rate 12113096bps delivery_rate 2901984bps delivered:940 busy:3806ms rwnd_limited:3543ms(93.1%) unacked:33 rcv_space:14480 rcv_ssthresh:64088 notsent:367792 minrtt:123.778 snd_wnd:47348
+laptop$ ss -tn 'dport = :80'
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0      192.168.10.20:53884   192.0.2.80:80
+```
+
+Go through the list of suspects:
+
+1. **Is something lost?** There is no `retrans:` in the line, so no. The network is not the cause.
+2. **Does the server have nothing to send?** `Send-Q` is 414,128, and all of it is waiting. So the server is not the cause.
+3. **What holds it back?** `rwnd_limited:3543ms(93.1%)`: for 93 % of the time, web was waiting for the *receive window* of the laptop. `snd_wnd:47348` is its size.
+4. **Is the laptop's program too slow?** `Recv-Q` on the laptop is 0. The program takes everything at once. So it is not the program. The window itself is too small.
+
+Now use the formula of Step 2. 47,348 bytes per 126 ms are 376,000 bytes per second, so 4 million bytes take almost 11 seconds. That is what the user sees. **The line could carry more, but nobody lets it.** The largest receive buffer is the third number of `tcp_rmem`. Repair it, and prove it:
+
+```text
+laptop$ sysctl -w net.ipv4.tcp_rmem='4096 131072 6291456'
+net.ipv4.tcp_rmem = 4096 131072 6291456
+laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+4000000 bytes in 1.539172 s
+```
+
+Why did nobody in the office ever complain? With the small buffer, but near the server:
+
+```text
+laptop$ curl -s -o /dev/null -r 0-3999999 -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+4000000 bytes in 2.223890 s
+```
+
+2.2 seconds instead of 11. The same window is worth five times as much if the round trip is five times as short. Faults of this kind only show at a distance.
+
+### The program that does not read
+
+The same sign, `rwnd_limited`, has a second cause. Here the laptop's program is slow. (`--limit-rate` lets curl read only 100,000 bytes per second.) Watch both ends again:
+
+```text
+laptop$ curl -s --limit-rate 100k -o /dev/null http://192.0.2.80/big.bin
+laptop$ ss -tn 'dport = :80'
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 352864 0      192.168.10.20:56870   192.0.2.80:80
+web$ ss -tni 'sport = :80'
+State Recv-Q Send-Q  Local Address:Port Peer Address:Port Process
+ESTAB 0      1848712    192.0.2.80:80    203.0.113.2:56870
+	 cubic wscale:7,7 rto:257 backoff:1 rtt:56.851/14.888 ato:40 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:131 bytes_sent:1050184 bytes_retrans:1448 bytes_acked:1048736 bytes_received:80 segs_out:740 segs_in:83 data_segs_out:732 data_segs_in:1 send 26692653bps lastsnd:448 lastrcv:6698 lastack:136 pacing_rate 53384832bps delivery_rate 475920bps delivered:733 busy:6676ms rwnd_limited:6033ms(90.4%) retrans:0/1 dsack_dups:1 rcv_space:14480 rcv_ssthresh:64088 notsent:1848712 minrtt:23.839
+```
+
+web is waiting for the window again, for 90.4 % of the time. But look at the laptop: `Recv-Q` is 352,864. So many bytes *have arrived*, and lie in the kernel, and the program does not fetch them. Neither the network nor a setting can help here. The program is the place to look.
+
+| `ss` on the receiver | `ss -ti` on the sender | It is |
+| --- | --- | --- |
+| `Recv-Q` large | `rwnd_limited` | the receiving program |
+| `Recv-Q` 0 | `rwnd_limited` | the receive buffer, too small for the distance |
+| `Recv-Q` 0 | `retrans:` grows | the network, which loses packets |
+| `Recv-Q` 0 | `Send-Q` 0 | the sending program, which has nothing to send |
+| `Recv-Q` 0 | `Send-Q` large, and nothing of the above | the line, which is full |
+
+This small table answers "is it the network?" faster than anything else that you will learn here. The other values in the line: `rto` is the timer in milliseconds, `rtt` the average round trip and its variation, `mss` the bytes per packet, and `cwnd` the sender's own window in packets, which is the subject of the [next page](/networking/transport/tcp-congestion/).
+
+Put the lab back with `sudo ./netlab.sh fix`.
 
 ## Build it by hand
 
@@ -144,6 +291,9 @@ You will build a sender and a receiver over a line that loses exactly the packet
 ### Build 1: A line that loses packets
 
 ```python
+import heapq
+
+
 class Line:
     """Carries packets with a delay, and loses those it is told to lose."""
 
@@ -210,41 +360,65 @@ def transfer(total: int, window: int, lose: set[int], method: str = "sack", dela
 
 ### Build 4: The sender: what the answers mean
 
+The rest of `transfer`. It goes below `set_timer`, and is indented by four spaces, because it belongs to `transfer`.
+
 ```python
-fill()
-set_timer()
-while acked < total:
-    now, _, what, about = heapq.heappop(line.events)
-    if what == "data":
-        line.put(now + delay, "ack", receiver.take(about))
-    elif what == "ack":
-        want, early = about
-        if want > acked:                                           # progress
-            acked, same = want, 0
-            set_timer()
-        else:
-            same += 1
-        if method == "sack":
-            known = early
-        if method != "timer only" and same >= 3 and acked not in resent:
-            holes = [n for n in range(acked, max(known, default=acked)) if n not in known] or [acked]
-            for n in holes:                                        # three later packets got through: it is lost
-                if n not in resent:
-                    resent.add(n)
-                    line.data(now, n)
-        fill()
-    elif what == "timer" and about == timer:                       # silence: start again from the hole
-        if method == "sack":
-            resent.discard(acked)
-            line.data(now, acked)
-        else:
-            next_new = acked
+    fill()
+    set_timer()
+    while acked < total:
+        now, _, what, about = heapq.heappop(line.events)
+        if what == "data":
+            line.put(now + delay, "ack", receiver.take(about))
+        elif what == "ack":
+            want, early = about
+            if want > acked:                                           # progress
+                acked, same = want, 0
+                set_timer()
+            else:
+                same += 1
+            if method == "sack":
+                known = early
+            if method != "timer only" and same >= 3 and acked not in resent:
+                holes = [n for n in range(acked, max(known, default=acked)) if n not in known] or [acked]
+                for n in holes:                                        # three later packets got through: it is lost
+                    if n not in resent:
+                        resent.add(n)
+                        line.data(now, n)
             fill()
-        set_timer()
-return now, line.count
+        elif what == "timer" and about == timer:                       # silence: start again from the hole
+            if method == "sack":
+                resent.discard(acked)
+                line.data(now, acked)
+            else:
+                next_new = acked
+                fill()
+            set_timer()
+    return now, line.count
 ```
 
 `same` counts the repetitions. The timer is just another event with a number. If it has been set again since, the old one no longer counts.
+
+### Build 5: Use it
+
+```python
+print("40 packets, 50 ms there and back")
+print(f"{'':34}{'time':>8}{'sent':>8}")
+for label, window, lose, method in (
+    ("one at a time", 1, set(), "sack"),
+    ("window of 10", 10, set(), "sack"),
+    ("window of 60", 60, set(), "sack"),
+    ("one lost, only the timer helps", 10, {4}, "timer only"),
+    ("one lost, repeated ACKs", 10, {4}, "acks"),
+    ("one lost, with SACK", 10, {4}, "sack"),
+    ("three lost, repeated ACKs", 10, {5, 7, 9}, "acks"),
+    ("three lost, with SACK", 10, {5, 7, 9}, "sack"),
+    ("the very last one lost", 10, {40}, "sack"),
+):
+    time, sent = transfer(40, window, lose, method)
+    print(f"{label:34}{time:6.0f} ms{sent:8}")
+```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -269,9 +443,102 @@ the very last one lost               463 ms      41
 
 ### Take it further
 
-1. Lose ACKs as well. What changes if one is lost, and what if all ACKs of one round are?
-2. Give the receiver a buffer of 5 packets and a program that reads one packet every 10 ms. Send the free room with every ACK.
-3. Cure the last-packet problem as Linux does: if no ACK has come after two round trips, send the last packet once more, just to provoke an answer. It is called a *tail loss probe*.
+Try each one before you open the solutions. All of them send 40 packets with a window of 10 and SACK, and without a loss that takes 213 ms and 40 packets. The other results to expect are in brackets.
+
+1. Lose ACKs as well. What changes if one is lost, and what if all ten ACKs of the first round are? (With the third one lost, almost nothing: 214 ms, and no packet more. The next ACK says the same and more. With all ten lost it is 413 ms and 41 packets. There is only silence, so the timer has to help.)
+2. Give the receiver a buffer of 5 packets, and a program that reads one packet every 10 ms. Send the free room with every ACK. (496 ms. The program needs 400 ms for 40 packets, and nothing can be faster than that. Let it read every millisecond, and it takes 366 ms. Now the limit is the window: 5 packets for each round trip of about 50 ms.)
+3. Cure the last-packet problem as Linux does: if no ACK has come after two round trips, send the last packet once more, just to provoke an answer. It is called a *tail loss probe*. (With the last packet lost, 363 ms instead of 463. With the last two lost, 413 instead of 713: the answer to the probe carries a SACK list, and the list shows the hole.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def transfer2(total, window, lose=(), lose_acks=(), buffer=None,
+              read_every=10, probe=False, delay=25, timeout=200):
+    """The sender with SACK from above, and the three additions."""
+    line, receiver = Line(delay, 1, set(lose)), Receiver()
+    acked = next_new = same = timer = acks = read = 0
+    room, known, resent, probed, now = window, frozenset(), set(), False, 0.0
+
+    def answer():
+        nonlocal acks
+        acks += 1
+        free = window
+        if buffer is not None:                       # 2. how much still fits?
+            free = buffer - (receiver.expect - read) - len(receiver.early)
+        if acks not in lose_acks:                    # 1. ACKs get lost too
+            about = receiver.expect, frozenset(receiver.early), free
+            line.put(now + delay, "ack", about)
+
+    def fill():
+        nonlocal next_new
+        while next_new < min(total, acked + min(window, room)):
+            line.data(now, next_new)
+            next_new += 1
+
+    def set_timer():
+        nonlocal timer
+        timer += 1
+        line.put(now + timeout, "timer", timer)
+        if probe:                                    # 3. two round trips
+            line.put(now + 4 * delay, "probe", timer)
+
+    fill()
+    set_timer()
+    if buffer is not None:
+        line.put(read_every, "read", None)
+    while acked < total:
+        now, _, what, about = heapq.heappop(line.events)
+        if what == "data":
+            receiver.take(about)
+            answer()
+        elif what == "read":                         # 2. the slow program
+            if read < receiver.expect:
+                read += 1
+                answer()                             # "there is room again"
+            line.put(now + read_every, "read", None)
+        elif what == "ack":
+            want, known, room = about
+            if want > acked:
+                acked, same, probed = want, 0, False
+                set_timer()
+            elif known:
+                same += 1
+            if known and (same >= 3 or probed):
+                for n in range(acked, max(known)):
+                    if n not in known and n not in resent:
+                        resent.add(n)
+                        line.data(now, n)
+            fill()
+        elif what == "probe" and about == timer:     # 3. anybody there?
+            probed = True
+            line.data(now, next_new - 1)
+        elif what == "timer" and about == timer:
+            resent.discard(acked)
+            line.data(now, acked)
+            set_timer()
+    return now, line.count
+
+
+if __name__ == "__main__":
+    first_round = range(1, 11)
+    for label, options in (
+        ("nothing lost", {}),
+        ("1. one ACK lost", {"lose_acks": {3}}),
+        ("1. all ACKs of the first round", {"lose_acks": first_round}),
+        ("2. room for 5, read every 10 ms", {"buffer": 5}),
+        ("2. room for 5, read every 1 ms", {"buffer": 5, "read_every": 1}),
+        ("3. last packet lost, no probe", {"lose": {40}}),
+        ("3. last packet lost, probe", {"lose": {40}, "probe": True}),
+        ("3. last two lost, no probe", {"lose": {39, 40}}),
+        ("3. last two lost, probe", {"lose": {39, 40}, "probe": True}),
+    ):
+        time, sent = transfer2(40, 10, **options)
+        print(f"{label:34}{time:6.0f} ms{sent:8}")
+```
+
+</details>
 
 ## In code
 
@@ -405,13 +672,14 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Slow over a long distance, no loss | The window is too small | `ss -ti`: `cwnd` or `rcv_space` × 8 / rtt gives the speed |
-| *Zero window* in a capture | The receiving program reads too slowly | Look at that program: disk, CPU |
-| Many retransmissions | Loss: Wi-Fi, a bad cable, a full line, wrong duplex | `nstat -az TcpRetransSegs`, then error counters on each link |
-| Pauses of 200 ms and more | Losses that only the timer repairs | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/) |
-| Hangs for minutes, then an error | The other side is gone | Ping it, and set a time limit in the program |
+| Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver (and `tcp_wmem` on the sender). Look also for a buffer size in the settings of the program itself |
+| *Zero window* in a capture, `Recv-Q` large | The receiving program reads too slowly | Look at that program: disk, CPU, a database that it waits for. A larger buffer only delays it |
+| Many retransmissions | Loss: Wi-Fi, a bad cable, a full line | `nstat -z TcpRetransSegs`, twice, then the error counters on each link (`ip -s link`). Repair the link. TCP itself is doing the right thing already |
+| Pauses of 200 ms and more | Losses that only the timer repairs, mostly at the end of short answers | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/), and `TcpExtTCPTimeouts` grows. Repair the loss, or keep connections open, so that fewer packets are "the last one" |
+| Hangs for minutes, then an error | The other side is gone, or the way to it | `ss -to`: the timer has a high number of tries. Ping the other side. In the program, set a time limit of its own |
+| The network is repaired, and the connection still hangs | Its timer has doubled to a long time | Open a new connection. The old one recovers by itself when the timer runs out |
 | *Dup ACK* and *Out-of-order*, but no loss | Packets take different ways and overtake each other | Usually harmless. Look for load balancing over several links |
 
 ## The paper behind this
