@@ -1373,6 +1373,114 @@ In the new app, each phone then picks its own random second of the hour, once, a
 
 {% include drill.html id="ds-over-night" %}
 
+## Carry it through: the shop learns to say no
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> The ticket shop of this page has eight servers now. Each of them answers 100 requests a second, and a customer waits for 3 seconds. Last Friday a concert went on sale. 2,000 requests a second came, and for forty minutes nobody could buy. The repair is decided: each server gets a limit of 150 places for its line and says "no" at once when the line is full, with a 503 and `Retry-After`.
+
+Write down what each of the three looks finds. In this case the third look finds that the number 150 is right on some days only. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**What is already wrong?** Friday left something behind. Customers pressed "buy" and got no answer, and some of these requests were worked on after the customer had left. So there are seats that are paid by people who believe that they have none, and people who bought again later and have the same seats twice. *Find them:* two orders of one customer for one concert on that evening. *Repair them:* write to them, and give money back as a new row. No order is deleted.
+
+**What can't I change?** Three will hear the "no", and none of them is yours to change this week.
+
+- *The old app.* After an error it asks again at once, up to three times. Until now a failure took three seconds, so the second try came three seconds later. A quick "no" comes back in the same second, and 2,000 requests a second can become 6,000. The remedy is [above](#how-do-you-say-no-on-the-web): for those who don't listen, hold the "no" back for a random time.
+- *The load balancer.* Every five seconds it asks each server "are you well?", through the same door as the customers. A full server says "no" to that question too. The balancer takes it for sick and sends its customers to the other seven, which are full a moment later. So the limit switches the shop off, server by server. The question needs a door of its own, and "full" must not sound like "sick".
+- *The partner.* The ticket site of another company asks your shop for seats, and its program reads every error as "sold out". With the limit, its customers read "sold out" for a concert that has 5,000 seats left. Call them before the limit comes. Until their program can tell "full" from "sold out", their requests get a small line of their own, so that a rush of your customers doesn't become "sold out" on their site.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+| Step | The way back |
+| --- | --- |
+| 1. each server only counts: "here I would have said no". Nobody is turned away | none needed |
+| 2. the door for the balancer, the line for the partner, and "no" is counted apart from errors | none needed |
+| 3. the limit, with 300 places, on one server, then on all | a switch |
+| 4. down to 150 places | the same switch |
+| 5. a new app that waits as `Retry-After` says, plus a random time | none. The old one stays on phones for years |
+
+**Why count first?** A limit also hits people on quiet days, and you don't know them yet. A week of counting may show that a program of the accounting department fetches all orders of the day before each morning at six, 500 requests in one second. From step 3 on, it would have been refused every morning, and nobody would have connected that with your change.
+
+**Why 300 first?** At place 300 nobody gets an answer in time anyway, as [Step 4](#step-4-a-line-with-a-limit) said. So a limit of 300 can't take an answer away from anybody who would have got one. Step 3 can only help, and that makes it a good first step. The 150 can cost something, so it comes later, with the numbers of step 3 in your hand.
+
+**The way back** is a switch that needs no release, and you have tried it on a quiet day. Decide one more thing before. On the evening when the limit turns half of the customers away, somebody important will ask you to switch it off. That is the evening on which it works. So agree now on the number that shows it: answers in time, per second. If that number stands at 800 while the "no" goes up, the limit is doing its job.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**Attack it.** *Pull the plug:* one of the eight servers dies in the middle of the rush, and its customers go to the other seven. They have their limits, turn more people away and go on with 700 answers a second. Without limits, seven longer lines would have fallen one after the other. *Twice:* whoever hears "no" asks again. That is harmless only if a "no" is never given after the work has begun. So the limit stands at the door, before a seat is touched. *Asleep:* a request gets in, waits for 1.4 seconds, and then the payment company needs 2 seconds. The customer has left after 3 and buys again. A limit on the line says nothing about the time behind the line. The key from [Retries and Idempotency](/distributed-systems/foundations/retries-and-idempotency/) and the look at the clock from [Step 5](#step-5-look-at-the-clock-before-you-begin) cover that.
+
+**What does it lean on?** "A server answers 100 a second." 150 places are 1.5 seconds *at that speed*. On a day when the database is slow, an answer takes 30 milliseconds and not 10, and the same 150 places are 4.5 seconds. In a rush the line is always full, so everybody enters at its end, and *everybody* waits for 4.5 seconds. Here is one minute of a rush at one server, with three rules for "full":
+
+```python
+# This one stands alone.
+from collections import deque
+
+PATIENCE, EVERY = 3000, 5  # in milliseconds. Somebody comes every 5 ms
+
+
+def evening(work, full, seconds=60):
+    """One server in a rush. How many a second get an answer in time?"""
+    line, done, in_time, free_at = deque(), deque(), 0, 0
+    for now in range(seconds * 1000):
+        while done and done[0] <= now - 1000:
+            done.popleft()  # keeps the answers of the last second
+        if now % EVERY == 0 and not full(line, now, len(done)):
+            line.append(now)
+        if line and free_at <= now:  # the server takes the next one
+            came = line.popleft()
+            free_at = now + work
+            done.append(free_at)
+            in_time += free_at - came <= PATIENCE
+    return in_time / seconds
+
+
+def places(line, now, speed):
+    return len(line) >= 150
+
+
+def oldest(line, now, speed):
+    return bool(line) and now - line[0] > 1500
+
+
+def my_wait(line, now, speed):
+    return len(line) > 1.5 * speed  # places in front ÷ answers a second
+
+
+if __name__ == "__main__":
+    for full in (places, oldest, my_wait):
+        for work in (10, 30):  # milliseconds for one answer
+            print(f"{full.__name__:>7}, an answer takes {work} ms:"
+                  f" {evening(work, full):>3.0f} a second in time")
+```
+
+```text
+ places, an answer takes 10 ms: 100 a second in time
+ places, an answer takes 30 ms:   2 a second in time
+ oldest, an answer takes 10 ms: 100 a second in time
+ oldest, an answer takes 30 ms:  12 a second in time
+my_wait, an answer takes 10 ms: 100 a second in time
+my_wait, an answer takes 30 ms:  33 a second in time
+```
+
+- **`places`** is the limit of the plan. On the slow day, 2 a second get their answer in time. These are the first hundred of the evening, and after them there is nobody.
+- **`oldest`** is the first idea for a repair: turn people away as long as the oldest in the line has waited for more than 1.5 seconds. It is better, and still bad. The oldest one tells you about the past. When it has waited for 1.5 seconds, 300 others stand behind it already.
+- **`my_wait`** works out what the one at the door will have to wait: the places in front, divided by the answers of the last second. That holds at both speeds. 33 a second is all that this server can do on such a day.
+
+So the plan changes: the limit is a time, and the server works out the places from its own speed. If your server only takes a number of places, take the number for the slow day, which is 50. On a good day that is half a second of line, and the server still gives its 100 answers a second.
+
+**Which number decides?** What a "no" costs. 2,000 a second came, and the eight servers answer 800. Suppose that a "no" costs half as much as an answer, as in [Step 7](#step-7-which-one-is-enough). Then saying "no" to *everybody* costs as much as 1,000 answers a second, and the shop has 800. It can't even refuse them all. So this "no" can't come from your program. It has to be given in front of it, by the proxy at the door, where it costs nearly nothing. Measure that before the next concert: send the door 2,000 requests a second on a quiet morning, and look at what is left for the buyers.
+
+</details>
+
 ## Where it shows up
 
 - **After a power cut.** The electricity company doesn't switch on all districts at the same time. During the cut, every refrigerator has become warm, so all of them start at once. The load is far higher than before, and the lights would go out again. So one district after the other gets its power back. Step 9 is older than computers.

@@ -34,6 +34,8 @@ The time shown on each page is for reading it, with its pictures and its small c
 **Four ideas come back on almost every page.** Make an operation safe to do twice. Reject the past by attaching a number that only goes up. Make any two decision-making groups overlap. Put the truth in a log and derive everything else from it. Those are the repairs.
 
 **And there are only four kinds of trouble.** Two at once, half done, old news, and too much. If you finish the track able to spot these four in a story from your own work, and the other four in a system you have never seen, it has done its job.
+
+**And a repair that works in a clean example is a third of the job.** The rest is what is already wrong, who can't be changed, the order of the steps, and what the repair meets at work. [Carrying It Through](/distributed-systems/foundations/carrying-it-through/) teaches how to find that, early, and every later stage has a case to practise it on.
 </div>
 
 Papers matter in this field, and many of the important ones are readable. Each page explains the papers behind its idea in plain words and says which parts are worth your time. The [reading list](/distributed-systems/papers/) collects them.

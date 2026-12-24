@@ -1122,6 +1122,58 @@ And there is a second switch. If the *process* of a job gets killed, for example
 
 {% include drill.html id="ds-queue-order" %}
 
+## Carry it through: small pictures get a line
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> A photo site. When somebody uploads a picture, the web server makes the three small versions itself, before it answers. That takes 6 seconds. If the server is restarted in those seconds, the picture stays without small versions for ever, and 40,000 pictures are like that by now. On a normal day there is one upload in three seconds. Between eight and ten in the evening there are two a second. The repair is decided: an upload only writes a job, and four workers make the small pictures, with the table of jobs from [above](#at-work-a-table-of-jobs).
+
+Write down what each of the three looks finds. This case has three sums, and two of them change the plan. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**What is already wrong?** 40,000 pictures without small versions. *Find them:* pictures that have no row in the table of small versions. Keep that question, because it becomes the nightly watch: "pictures older than an hour without small versions" must be zero. *Repair them:* a job for each. Nothing has to be marked here, because no record says anything false.
+
+Now do the sum before you write 40,000 jobs. They take 40,000 × 6 seconds of work. Four workers do that in 60,000 seconds, which is almost 17 hours. If the old pictures stand in the same line as the new ones, everybody who uploads in those 17 hours waits behind them. So the old ones get a line of their own, and a worker takes from it only when the first line is empty.
+
+**What can't I change?** The app on the phones. It shows the small version right after the upload has answered. Until today the small version was there at that moment. From tomorrow it comes a few seconds later, and the app shows a broken picture. The server has to carry the old apps: as long as a small version is missing, its address answers with the large picture, and the phone makes it small.
+
+**Work that is on its way.** A job can wait in the line for hours. If the next release changes what a job looks like, the new workers will still find old jobs. A worker must always be able to read last week's jobs.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+There are two programs here, the workers and the web servers. Write down both orders.
+
+*Web servers first.* Jobs are written and nobody takes them. Pictures are uploaded, and no small versions appear until the workers come.
+
+*Workers first.* They find an empty line, and wait. Nothing changes for anybody.
+
+So **those who do the new work come before those who hand it out.** Then the web servers follow, one after the other. In between, an old server makes the small pictures itself, a new one writes a job, and both are fine.
+
+**The way back.** The web servers go back to making small pictures themselves. But the line isn't empty at that moment. So the workers stay until it is. Going back means: first nobody writes jobs any more, then the line runs empty, and only then do the workers go.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**Attack it.** *Twice:* a job that is done twice writes the same three files under the same names, and that is harmless. Check it for each kind of job that joins this line later. *Pull the plug* between saving the picture and writing the job. Then there is a picture that no job knows. So both are written in one transaction, as in [Step 8](#step-8-how-does-the-job-get-into-the-line), and the nightly watch finds what slips through. *Asleep:* a panorama needs 90 seconds, and a job is lent out for 30. Three workers make it at the same time, and it is never finished. That is the table in [Step 4](#step-4-for-how-long-is-a-job-lent-out). And one broken file that crashes the picture library is the poison job of Step 5.
+
+**What does it lean on?** "The workers are running." Until today, a broken picture library made uploads fail, and everybody saw it within a minute. From tomorrow the uploads succeed, the line grows, and nothing looks wrong. The repair has turned a loud failure into a silent one. So it needs an alarm that it didn't need before: the age of the oldest job that is waiting.
+
+**Which number decides?** Workers needed = jobs a second × seconds for each job.
+
+- On a normal day: a third of a job a second × 6 seconds = 2 workers. Four are plenty.
+- In the evening: 2 × 6 = 12 workers. Four of them finish two jobs in three seconds, and six come in during that time. From eight to ten the line grows by 9,600 jobs. After ten, the four workers gain one job on the line every three seconds, so it is empty eight hours later, at six in the morning. Whoever uploads at nine sees small pictures at breakfast.
+
+So "four workers" was a number that nobody had worked out. The plan needs 12 workers in the evening and a few to spare, or the web servers go on making the small pictures themselves whenever the line is long.
+
+</details>
+
 ## Where it shows up
 
 - **Amazon SQS** is this page as a service. It lends a message for [30 seconds, unless you ask for something else, and for 12 hours at most](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html). It was one of the first services of Amazon's cloud.

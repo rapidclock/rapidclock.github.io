@@ -22,10 +22,10 @@ After the stories, there are five broken programs, and you repair them.
 2. **Tell it.** Who acts? Who remembers something? What does each of them know, and when? If you have to guess a line, put a question mark next to it.
 3. **Take one thing away**, as on [Choosing the Tool](/distributed-systems/putting-it-together/choosing-the-tool/#step-2-take-one-thing-away). Which kind of trouble is it? Perhaps it's two kinds, or none.
 4. **Write three sentences:** what has happened, what you would do, and *why nothing cheaper holds*.
-5. **Attack it** for five minutes. Pull the plug, do it twice, let two come at once, let one fall asleep, and ask what it costs.
+5. **Carry it through**, with the three looks from [Carrying It Through](/distributed-systems/foundations/carrying-it-through/). *What is here already?* The damage that is done, and everybody whom you can't change. *How do I get there?* The steps, and the way back. *What happens to it at work?* Pull the plug, do it twice, let two come at once, let one fall asleep. Say what it leans on, and do one sum. Not every look finds something in every story. Write "nothing" then, and say why.
 6. Now open the boxes, one after the other. If the hint is enough, close the page again and go on by yourself.
 
-Then give yourself up to three points for each story. One if you have seen the trouble. One if your repair holds, and you have said why nothing cheaper does. And one if you have everything that is in the last box. That one is hard to get. It's the difference between a repair that works today, and one that lets you sleep.
+Then give yourself up to three points for each story. One if you have seen the trouble. One if your repair holds, and you have said why nothing cheaper does. And one if you have everything that is in the last box. That one is hard to get, and most of it comes out of rule 5. It's the difference between a repair that works today, and one that lets you sleep.
 
 Two or three stories a day are better than all of them at once. And write your answers down. What you have only thought, you will find in the box, and then you will believe that you said it.
 

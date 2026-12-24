@@ -342,6 +342,37 @@ real threads, a real database, processes that get killed.
   documented. If a claim is about real software, try it with that software first.
 - **It ends with practice**: a few situations from ordinary work, and a decision for each.
 
+#### The unhappy path: "Carry it through"
+
+A page that only shows its idea working teaches a third of the job. At work the system is
+already running, some of the damage has happened, and somebody can't be changed. The page
+[Carrying It Through](../_docs/distributed-systems/foundations/carrying-it-through.md)
+teaches a way to find the rest, in three looks: *what is here already* (what is already
+wrong, what can't I change, work that is on its way), *how do I get there* (the steps, in
+an order in which the system works after each one, and the way back), and *what happens
+to it at work* (attack it, say what it leans on, do the sum that decides).
+
+Each later stage has one page with a section `## Carry it through: ...`, just before
+"Where it shows up". When you add a stage, or a page whose repair meets a running system
+in a new way, write one:
+
+- **The repair is decided**, as it often is on a job, and it comes from this page. The
+  story is a quote of a few lines, with the numbers that the sums need.
+- **The reader writes first.** Three `<details class="check" markdown="1">` boxes hold the
+  answers, one for each look.
+- **It finds something that the page didn't say.** A case that only repeats the method is
+  an exercise in copying. Turn a rule from an earlier case around, or let the first idea
+  for a fix fail in a program, and say why.
+- **Every sum is written out**, and every claim that a run can decide is decided by a run
+  on the page.
+- Link the new case from the table under "Where it goes on" on the method page.
+
+A program on a page must end by itself on a slow disk too. One that copies "until
+nothing is left" while other threads add rows ended at once here and never on GitHub's
+machines. Give such a loop an end that doesn't depend on speed, and keep demos from
+waiting for the disk after every row (`PRAGMA synchronous = NORMAL` in SQLite, or one
+transaction). `scripts/check_examples.py` stops a program after 120 seconds and names it.
+
 #### Pages that name no topic
 
 At work, nobody says "this is a problem about fencing tokens". The last stage of the

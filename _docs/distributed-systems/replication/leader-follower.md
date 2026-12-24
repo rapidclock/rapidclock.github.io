@@ -779,6 +779,51 @@ In PostgreSQL, the log is called WAL. You let the server copy it to another plac
 
 There is one more trick. A follower can be told to stay behind on purpose, for example by an hour (`recovery_min_apply_delay`). If somebody notices the mistake within this hour, the data is still there, and nothing has to be loaded at all.
 
+## Carry it through: the reads move
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> A forum. One database does everything, and at eight in the evening it is at its limit, with 4,000 reads and 200 writes a second. Two more machines have been bought. From Monday they are followers, and the reads go to them through the `Router` from [above](#at-work-reads-after-writes): after a write, a user's reads stay on the leader for five seconds.
+
+**The repair is decided.** Write down what each of the three looks finds. One of them finds less than usual, and two sums are waiting. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**What is already wrong?** Nothing. No row is false, and nothing has to be marked. You know that because you asked.
+
+**What can't I change, at least not by Monday?** The code that is there. The `Router` knows who has written in the last five seconds. It doesn't know which reads are the first half of a write. "Read the number of posts, add one, write it back" is somewhere in the old code, perhaps in 300 places, and nobody has a list. Each of them will read from a follower on Monday, and will write a number that is a few posts behind.
+
+So don't look for the 300 places. Change the default, in the one place where connections are given out: **whoever has a transaction open reads from the leader.** Then a forgotten place is slow, and not wrong.
+
+And who else reads? The search index, the nightly report, the app. Each of them is a reader that never writes, so it will never be "stuck" to the leader. That is fine for the report. Ask for each of the others whether it shows people their own posts.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+**A new follower knows nothing.** It begins with a copy from last night and then reads the leader's log until it has caught up. On the page about [carrying it through](/distributed-systems/foundations/carrying-it-through/) this was the empty table of keys: something new that has to know the past is filled from the past, before anybody trusts it. So the first step ends with a number, "lag under one second", and not with "the machine is running".
+
+**Then a little at a time.** The share of reads that go to the followers is one number in the settings: 1%, then 10%, then half, then all. After each step, look at the lag and at the complaints for an hour.
+
+**And the way back?** Set the number to 0, and all reads are on the leader again. Now look at the clock. At eight in the evening the leader can't carry them, which is why you are doing all this. So the way back exists in the morning and not in the evening. Take each step in the morning, and decide before the evening whether it stays.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**What does it lean on?** "The lag stays under five seconds." On a good day it is 20 ms. Then somebody loads 2 million rows at once, and for two minutes the followers are two minutes behind. A user posts, waits six seconds, reloads, and the post is gone. Some post it again. Five seconds were a guess about the lag, and nobody watches the guess. So the lag of each follower goes on a screen and raises an alarm. And a follower that is more than a few seconds behind gets no reads until it has caught up. The cure without a guess is the third row of the table in [Step 3](#step-3-followers-lag-and-readers-notice): the user carries the position.
+
+**The first sum: what stays on the leader?** Everybody who writes then reads from the leader for five seconds. If such a user loads one page a second, 200 writes a second keep 200 × 5 = 1,000 reads a second on the leader. So it goes from 4,000 reads to 1,000, and the repair holds. With a `stick` of 60 seconds "to be safe", it would be 12,000, which is more than all the reads there are. So nearly every read would stay on the leader, and the two new machines would stand idle.
+
+**The second sum: one follower dies.** The two followers share 3,000 reads a second, 1,500 each. One of them dies, and the other gets 3,000. If it can carry 2,000, it falls over as well, and all reads come back to a leader that can't carry them. So ask what *one* follower can carry, and don't ask what both do together. With machines for 2,000 each, you need three.
+
+**Attack it: let one fall asleep.** A follower that stands still for a minute doesn't know it. It answers every read, quickly and with confidence, from a world that is a minute old. Slow is easy to notice, and stale is not. Only the lag on the screen shows it.
+
+</details>
+
 ## Where it shows up
 
 - **PostgreSQL** streams its write-ahead log to standbys, asynchronously by default and synchronously on request.

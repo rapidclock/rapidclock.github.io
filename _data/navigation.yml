@@ -420,6 +420,8 @@
       url: /distributed-systems/foundations/partial-failure/
     - title: Retries and Idempotency
       url: /distributed-systems/foundations/retries-and-idempotency/
+    - title: Carrying It Through
+      url: /distributed-systems/foundations/carrying-it-through/
   - title: Time and Order
     url: /distributed-systems/time/
     children:

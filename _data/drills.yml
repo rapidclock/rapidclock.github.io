@@ -3858,3 +3858,175 @@ ds-br-report:
       reply: Two steps that hold even if nobody is careful, each with a name and a day.
   done: |-
     **"They will be more careful" is not a repair.** People make mistakes, and they will do so next year as well. So don't ask who made the mistake. Ask why it could get so far. There is a second reason for it. If people are blamed, they stop telling you things, and next time you will search for hours.
+
+ds-ct-list:
+  kind: pick
+  text: |-
+    The program kept no list. Before anything is sent again, you have to know who has today's letter.
+  ask: Where do you get that list?
+  lines:
+    - text: "From the last line on the program's screen: \"52,000 sent\". So skip the first 52,000 addresses."
+      reply: "The number says how many it has handed over, give or take a few. And \"the first 52,000\" only helps if the addresses come in the same order as this morning. The program reads them with a question that has no `ORDER BY`, so nobody has promised that."
+    - text: From the mail company. It writes down every mail that it has taken, with the address.
+      right: true
+      reply: Yes. The damage isn't in your database, so the list isn't there either. Look for the one who watched it happen. Here that is the mail company, and it gives you its log as a file.
+    - text: There is no list, so start from the beginning. Twice is better than never.
+      reply: Then 52,000 people get the letter twice, and some of them leave for good. Before you give up on a list, ask who else was watching.
+  done: |-
+    **How do I find all of it?** Often somebody else's log knows more than your own tables.
+
+ds-ct-side:
+  kind: pick
+  text: |-
+    The mail company takes a mail and sends it. It knows nothing about keys, and you can't change that. So the program can always die between sending a mail and writing its row.
+  ask: "\"Send, then note\" or \"note, then send\"? Decide for the newsletter, and for a mail with a link to set a new password."
+  lines:
+    - text: Note, then send, for both. Then nobody ever gets a mail twice.
+      reply: And after a crash, one person never gets the password mail. Nobody will find out, because the table says that it has gone. A silent "never" is the worst of the outcomes here.
+    - text: Send, then note, for both. After a crash, one address gets its mail twice. Twice is a nuisance here, and never is a harm.
+      right: true
+      reply: Yes. You can't close the gap, so you choose on which side it lies. Ask each time which is worse, twice or never. For money that leaves an account, the answer would be the other one.
+    - text: It doesn't matter. A crash between two lines almost never happens.
+      reply: The program passes this gap 80,000 times each Friday, which is four million times a year. And this morning's crash fell into it.
+  done: |-
+    **What can't I change?** If the other side has no key, you can't have "exactly once". You can still choose which mistake you get.
+
+ds-ct-steps:
+  kind: order
+  text: It is 10:35. These are steps that people in the room have called out. Two of them have no place in the plan.
+  ask: What comes first, and what comes then?
+  first: Nothing has happened yet. What do you do first?
+  early: Not yet. Suppose the program started right after this step. What would it send?
+  lines:
+    - id: table
+      text: "Make the table `sent`, with the issue and the address."
+    - id: fill
+      after: [table]
+      text: Fill it with the 52,000 addresses from the mail company's log.
+    - id: swap
+      after: [table]
+      text: Put the new program in the place of the old one, also where the timer starts it on Fridays.
+    - id: start
+      after: [fill, swap]
+      text: Start the new program.
+    - id: count
+      after: [start]
+      text: "When it has finished, ask the table how many addresses have today's letter. It has to say 80,000."
+    - id: old
+      text: Start the old program once more, for the 28,000 that are left.
+      reply: The old program can't start in the middle. "From the beginning" is all it knows.
+    - id: sorry
+      text: Write to the 52,000 and say sorry.
+      reply: Nobody got it twice yet. And if somebody had, this would be their third mail of the morning.
+  mixed: [start, sorry, fill, count, old, table, swap]
+  done: |-
+    **First the table knows the past, then somebody trusts it.** A new program on an empty table would have sent all 80,000 again. And the last step is the question from the first look, asked once more: it proves that the repair has worked.
+
+ds-ct-twice:
+  kind: flaw
+  text: "The new program runs. A colleague explains why nothing can go wrong any more."
+  ask: Which sentence is the first one that isn't true?
+  lines:
+    - text: The program looks into the table before each mail, and writes the row after it.
+      reply: That is what it does.
+    - text: So after a crash, a new start sends at most one letter a second time.
+      reply: "True. Only the mail between \"sent\" and \"noted\" can go out again."
+    - text: And two starts at the same time do no harm either, because each of them looks first.
+      right: true
+      reply: "Here. Both look, both find nothing, and both send. That is \"look, then act\" from the page on races, with a tenth of a second between the two. Nearly every address that is left gets two letters."
+    - text: So the timer may start it every Friday at nine, even if last week's run should still be going.
+      reply: This follows from the sentence before, and falls with it.
+  done: |-
+    **Let two come at once.** The table protects against a start *after* a crash. It doesn't protect against a start *next to* a program that is alive. For that, a start has to see that another one is running: one row for each issue, "being sent since 9:00", which only one program can write. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) says what to do when the owner of such a row dies.
+
+ds-ct-sum:
+  kind: pick
+  text: |-
+    The new program asks the table before each mail and writes a row after it. Somebody says: "Two calls to the database for each mail, 160,000 for one issue. **That makes it far too slow.**"
+  ask: What do you answer?
+  lines:
+    - text: Right. Let's collect the rows, and write them all at the end.
+      reply: Then a crash at 10:27 leaves an empty table behind, and you are back at this morning.
+    - text: Let's do the sum. A call takes about a millisecond, so 160,000 of them take under three minutes. The mail company's ten a second make it two hours and a quarter anyway.
+      right: true
+      reply: Yes. The slowest part decides, and that is the mail company. After a year the table has four million rows, which is small.
+    - text: It doesn't matter how slow it is, as long as it is right.
+      reply: It does matter, only not here. With 80 million addresses, the sum comes out differently. So do it every time.
+  done: |-
+    **Which number decides?** A worry without a number isn't a reason. Multiply, and then compare with the slowest part.
+
+ds-ct-back:
+  kind: sort
+  text: Six steps of this morning, and each of them might turn out to be a mistake.
+  ask: Is there a way back?
+  bins:
+    back: There is a way back
+    gone: There is none
+  lines:
+    - text: "Make the table `sent`."
+      bin: back
+      hint: What would be left of it if you dropped it again?
+      reply: Drop it, and everything is as it was.
+    - text: Fill the table from the mail company's log.
+      bin: back
+      hint: The log is still there. What can you do with the table?
+      reply: Empty it and fill it again, as often as you like. The log is the truth, and the table is a copy.
+    - text: Put the new program in the place of the old one.
+      bin: back
+      hint: Where is the old program now?
+      reply: The old one is still on the disk. Keep it there for a few weeks.
+    - text: Send the 28,000 mails that are left.
+      bin: gone
+      hint: Where is a mail a minute after it was sent?
+      reply: A mail can't be taken out of a mailbox. So this step comes after everything that can be checked.
+    - text: Delete the mail company's log file, once the table is filled.
+      bin: gone
+      hint: What is the table, and what is the file?
+      reply: The file is what the mail company saw. The table is your copy of it, made by a program that you wrote this morning in a hurry. Keep the one that can't be made again.
+    - text: Write to all 80,000 that there was a mistake today.
+      bin: gone
+      hint: How many of them have noticed anything?
+      reply: It can't be taken back, and 28,000 of them would hear about a mistake that never reached them.
+  done: |-
+    **Steps without a way back go last,** after everything that you can still check. And nobody throws away the only thing that saw what really happened.
+
+ds-ct-plan:
+  kind: sort
+  text: Seven things about the plan.
+  ask: Which look finds something here?
+  bins:
+    here: What is here already?
+    way: How do I get there?
+    work: What happens at work?
+    fine: Nothing to find
+  lines:
+    - text: The rule is switched on today, while the old doubles are still in the table.
+      bin: here
+      hint: What does a database say to a rule that its table already breaks?
+      reply: It refuses the rule at noon, as with the parcels. The old damage comes first.
+    - text: Next week, the old doubles are deleted.
+      bin: here
+      hint: Were these meals cooked?
+      reply: They were cooked, brought and paid for. A table that says otherwise is wrong in a new way. Mark them, and delete nothing.
+    - text: The rule comes today, and the new server comes tomorrow.
+      bin: way
+      hint: Write down the state of tonight. What does a customer see whose answer got lost?
+      reply: For one evening, old servers run with the rule. A repeat gets an error for a meal that is being cooked. First all can live with the new, then it comes.
+    - text: If anything goes wrong, the old server is put back.
+      bin: way
+      hint: Where does that lead, if the rule is on?
+      reply: To an old server with the rule, the one state that hurts customers. The way back has an order, too. The rule goes first.
+    - text: The key is a number that the app counts.
+      bin: work
+      hint: "Say it as a sentence that begins with \"This works as long as\". Who makes this number?"
+      reply: This works as long as no customer ever uses a counter twice. A program on a phone does the counting, and on a new phone it begins at 1 again. The box below shows what happens then.
+    - text: It all begins at noon.
+      bin: work
+      hint: At what time of day does an app that brings food earn its money?
+      reply: This is the sum. An hour of trouble costs the most at noon. At three in the afternoon, the same work has a tenth of the risk.
+    - text: The new server answers a repeat with the meal that is there.
+      bin: fine
+      hint: You have watched this one work.
+      reply: This is the repair, and it is right. A plan with holes isn't a wrong idea. Nearly all of its holes are on the way, and not in the idea.
+  done: |-
+    A plan that somebody is sure about has usually been tried on an empty table. Your yes is worth something when you have looked in all three directions first.

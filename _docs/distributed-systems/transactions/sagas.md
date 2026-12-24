@@ -1214,6 +1214,57 @@ Three more things that you will need:
 - **One relay at a time.** Two relays can overtake each other. Then "order 17 is cancelled" arrives before "order 17 is new". Let one relay work and a second one stand by, with a [lease](/distributed-systems/consensus/locks-and-leases/). If one is not fast enough, divide the letters by the number of the order, so that all letters of one order go through the same relay.
 - **Or no relay at all.** The database already keeps a log of all its changes, for its [replicas](/distributed-systems/replication/leader-follower/). A program can read this log and pass on every new row of the outbox. This is called **change data capture**, and Debezium is a well-known program for it. You save the asking again and again, and you have one more system to look after.
 
+## Carry it through: the shop gets its notebook
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> The guitar shop has been running for three years without a notebook. A program makes three calls one after the other: set the guitar aside, take the money, order the courier. If it dies in between, nothing remembers where it was. About fifteen orders a week are found that are paid and have no courier, and somebody in the office repairs them by hand. The repair is decided: the saga of this page, with the column `step` and a driver that goes forward or back.
+
+Write down what each of the three looks finds. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**What is already wrong?** Orders that stopped in the middle, and they have no `step`, because the column is new. *Find them* in what the others know: the payment company says "paid" and the courier has no order, or a guitar is set aside and nobody has paid. Guitars of the second kind stand on the shelf and count as sold.
+
+*Repair them, and the records stay true.* It is tempting to give each of them a `step` and let the new driver finish the job. Don't. For three years, people have repaired such orders by hand. Some customers got their money back by a bank transfer, and others got a courier who was called by phone. Your table knows none of that. If the driver takes an order that the office gave money back for and sends the guitar, the shop has given it away. So the old ones go on a list for a person, with what the payment company and the courier say about each. *Who else has a copy of the mistake?* Here it is the other way around: somebody else has a copy of the *repair*, in a mailbox.
+
+**What can't I change?** The two partners. The saga asks again when an answer is missing, so every call needs a name that the partner remembers. The payment company takes one. Suppose the courier doesn't. Then "order a courier" twice means two couriers at the door. So before the driver repeats that call, it asks the courier: "Do you have an order for our number 4711?" If the courier can't even answer that, a silent courier goes to a person and is not asked again.
+
+**Work that is on its way.** At the moment of the change, some orders are in the middle of the old program. They have no `step`, and the old program is still working on them. If the new driver adopted them, two would drive one order. So an order without a `step` belongs to the old world, and the driver never touches it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+| Step | Running after it | The way back |
+| --- | --- | --- |
+| 1. the column `step`, empty in every row | the old program | none needed |
+| 2. the new program, on one server after the other. It takes new orders only | each order is driven by the program that began it | see below |
+| 3. an hour later: every order without a `step` that isn't finished goes on the list for the office | the new program | none needed. It is only a list |
+| 4. the driver may give money back by itself | | switch it off again. But money that it has given back stays given back |
+
+Before step 4, the driver only goes forward by itself. When it wants to go back, it writes the order on a list, and a person presses the button. After a week, look at the list. If every entry on it was right, the driver gets the button.
+
+**The way back from step 2** is not "put the old program back". Orders with a `step` are on their way, and the old program doesn't know what a `step` is. First no new order begins in the new way. Then the driver finishes those that are on their way. Only then does the old program return. You have seen this in the page on [work queues](/distributed-systems/scaling/work-queues/): the line runs empty before those who serve it leave.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**Attack it.** *Pull the plug* after each step: Build 3 has done that for you. *Let two come at once:* the driver runs on two servers, and both find the same order at `charge`. The page has said what is needed: a driver takes an order the way a worker takes a job in [Work Queues](/distributed-systems/scaling/work-queues/), so that only one of them has it. *Asleep:* a driver takes the money, stands still, and another one takes over. The name at the payment company makes the second call harmless. And at the courier, who keeps no names? There the second driver asks first.
+
+**What does it lean on?** "The driver is running." Before, a dead program left an order half done, and the office found it within a week. Now a dead driver leaves *every* order at `PENDING`, and the customers read "we are working on it". That is a silent failure, so it needs an alarm: the age of the oldest order that isn't finished.
+
+**Which number decides?** Two of them.
+
+- *When does that alarm ring?* The payment company usually answers in 2 seconds, and the courier in 30. So an order that is `PENDING` after ten minutes is not slow any more. It is stuck.
+- *What does going back cost?* In the page's evening before Christmas, 20 of 100 customers paid and got their money back. Each time, the payment company keeps a fee, and the customer sees two lines on the statement. At 30 cents and 20 orders in a hundred, taking the money first is the wrong order. A hold costs nothing when it is let go. The sum sends you back to [Step 5](#step-5-which-step-comes-first).
+
+</details>
+
 ## Where it shows up
 
 - **Shops, travel agencies and transfers between banks** have worked like this since long before computers. A hold on a card, a hotel room that is kept until 6 pm and an option on a flight are all first steps that can be taken back.

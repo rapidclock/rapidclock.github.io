@@ -1274,6 +1274,66 @@ The names are different in every engine, but the parts are the same:
 
 Whichever you take, look up four things first: What is the key of a step? How often does it try again, and what happens then? What does it do when the function has changed? How long may a journal get?
 
+## Carry it through: the sign-up moves into the engine
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> The sign-up from the top of this page, in the form that it has in most companies: a column `status`, a job at night that looks for customers who have waited for three days, and another one for those who haven't logged in. 400 customers sign up each day. The repair is decided: the seven lines become a workflow, with a library that keeps its journals in your database.
+
+Write down what each of the three looks finds. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**Work that is on its way.** Here this is the biggest part. A sign-up takes up to ten days, so 400 × 10 = 4,000 customers are somewhere in the middle at every moment. They have a `status` and no journal.
+
+It is tempting to write a journal for each of them, so that the new function can take over: "charge: receipt 81", "account: done", "sleep: until Thursday". Don't. A journal says exactly which steps are done. A `status` is less exact. Does `mailed` mean that the mail is out, or that the job was about to send it when it wrote the word? That depends on the order of two lines in a job that somebody wrote three years ago, and it never mattered until today. A made-up journal that is wrong by one line sends a mail twice or never, or charges a card again.
+
+So the old customers finish in the old way. Each customer belongs to one world from the first day to the last, and a column says which one.
+
+**What is already wrong?** What the old way has left behind: customers who are charged and have no account, because a job died between two lines. *Find them:* `status = 'charged'` for more than an hour. Somebody finishes them by hand, and now is the time. The plan below waits until the old world is empty, and these customers would keep it from ever getting there.
+
+**What can't I change?** Two partners and two readers.
+
+- *The payment company* takes a key, and [Step 4](#step-4-done-but-not-written-down) gave you one: the name of the workflow and the place in the journal.
+- *The mail service* takes none. So a mail can go out twice when the power fails at the wrong moment. For "How do you like it?" you can live with that. Write it into the plan, so that nobody finds it later as a surprise.
+- *The support tool* shows the `status` of a customer, and *the monthly report* counts the rows with `status = 'active'`. A customer of the new world has a journal and no `status`. So the report would show that sign-ups fell to zero on the day of the change. As long as anybody reads the column, the workflow writes it, in a step of its own.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+The job at night asks: "Who was charged three days ago and has had no mail?" A customer of the new world fits that question. So the job writes to them, and the workflow writes to them too. Before the first workflow starts, the old jobs have to learn to leave the new customers alone.
+
+| Step | Running after it | The way back |
+| --- | --- | --- |
+| 1. the tables for the journals, and a column `world` that says `old` in every row | the jobs | none needed |
+| 2. the jobs take only rows with `world = 'old'` | the jobs | none needed |
+| 3. the workflow: for the sign-ups of your colleagues, then for one customer in a hundred, then for all. It writes `world = 'new'` | both, each for its own customers | see below |
+| 4. when no unfinished row with `world = 'old'` is left, the jobs go | the engine | none. That is why you wait |
+
+"One customer in a hundred" is decided once for each customer, at the sign-up, and written into the row. A rule that throws a coin at every look would put a customer into both worlds.
+
+**The way back from step 3** is a switch: new sign-ups go the old way again. The customers who are in the engine stay there and finish there, for the reason from the first look, turned around: no job can read a journal. So after a way back, the engine runs for ten more days. You have seen this in [Work Queues](/distributed-systems/scaling/work-queues/) and in [Sagas](/distributed-systems/transactions/sagas/): the line runs empty before those who serve it leave.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**Attack it.** *Pull the plug* between the charge and its line in the journal. The next life charges again with the same key, and the bank knows the request. That holds only if the key is the same in every life, so there is no `uuid4()` in the function ([Step 3](#step-3-same-answers-same-way)). *Let two come at once:* a slow server comes back and works on a workflow that another one has taken. Each place in the journal is written once ([Step 7](#step-7-who-starts-it-again)), so only one of them goes on. But both may have sent the mail.
+
+*Asleep.* This attack is new here, and it is the hardest. The workflow itself sleeps, for days, and in that time you release a new version. Say that it sends a welcome present before the sleep. The 4,000 customers in the middle wake up in the new function. Each of them starts at the first line again, and its journal has "sleep" at the place where the function now asks for "present". [Step 8](#step-8-the-function-changes-on-monday) has the three ways out. For the plan, something else matters. Until today, a release changed tonight's job for everybody, and that was all. From now on, every release comes with a question that it never had: who is in the middle of this function?
+
+**What does it lean on?** "Somebody takes the workflows that are due." If the workers of the engine are down, no mail goes out on day 3, and nothing fails loudly. The sign-up page works, cards are charged, and accounts are there. So it needs the alarm of the work queues: the age of the oldest workflow that is due and that nobody has taken. The jobs at night had the same weakness, and moving is a good moment to close it.
+
+**Which number decides?** How long both worlds run. That is the longest time that a sign-up can take: 3 days of sleep and 7 days of waiting are 10, and a few more for mails that had to be tried again. Say 14. So step 4 comes two weeks after step 3 at the earliest, and a count decides it, not the calendar: zero unfinished rows with `world = 'old'`.
+
+Now change one number in the story. The workflow is a subscription, and it is renewed after a year. Then the two worlds would live side by side for a year, and the made-up journal that you refused above becomes worth its risk. You would write it for a hundred customers first, and run the new function against these journals without doing anything in the world, as in Step 8. The same question gets another answer when one number changes. So that number, how long the longest one takes, is the first one to ask for.
+
+</details>
+
 ## Where it shows up
 
 - **Orders, sign-ups and claims.** Everything that takes days, and has a way back.

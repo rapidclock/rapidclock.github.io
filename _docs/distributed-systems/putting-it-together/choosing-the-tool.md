@@ -196,6 +196,8 @@ You have a repair, and it feels right. Give it ten minutes, and try to break it.
 
 Usually one of the five finds something. That isn't a bad sign, it's what the ten minutes are for.
 
+You know these questions. They are the third look from [Carrying It Through](/distributed-systems/foundations/carrying-it-through/), "what happens to it at work?", and you have used them in one case of every stage since. The other two looks belong here as well. A repair that has survived your attack still has to get into a system that is running: **what is here already**, which means the damage that is done and everything that you can't change, and **how do I get there**, step by step, with a way back. On this page the ten messages end with the choice, so that you can practise choosing. In the [Field Test](/distributed-systems/putting-it-together/field-test/), you go all the way.
+
 ## One message, from beginning to end
 
 > Since we've had gift cards, the numbers don't add up. It's 300 to 400 euros a week, sometimes too much, sometimes too little. Can somebody look at it?

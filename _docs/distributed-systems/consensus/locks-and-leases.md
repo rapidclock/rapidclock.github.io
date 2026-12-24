@@ -780,6 +780,55 @@ What you can do depends on what you want to protect.
 
 **How long should a lease be?** Write down two numbers: how long you can wait after a crash, and how long a healthy machine may pause. The lease lies between them. A usual choice is to renew after a third of the time, so that two renewals may fail before anything happens. Ten to thirty seconds with a renewal every three to ten is common. And if the job would survive being done twice, stop there. You need no token at all.
 
+## Carry it through: the billing job gets its lease
+
+This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
+
+> A company bills 12,000 customers on the first of each month, 29 euros each. To be safe, the job is installed on two machines, and a timer starts it on the one that is "up". On December 1 the network between the two was cut for a minute. Each thought that the other was down, and both ran. Every customer was charged twice. The charges go to a payment company, over its interface.
+
+**The repair is decided:** the lease in the database, the token, and a name for each charge, as [above](#at-work-a-lease-in-the-database-you-already-have). Write down what each of the three looks finds. In one place, this case turns a rule from the practice page around. Then open the boxes.
+
+<details class="check" markdown="1">
+<summary>What is here already?</summary>
+
+**What is already wrong?** 12,000 charges too many. *Find them:* two charges for the same customer and month. *Repair them, and the records stay true:* a charge can't be deleted, because the money has moved and the bank has it in its books. The repair is a new row, a refund that points at the charge that it takes back. The double is marked as a repeat and stays. *Who else has a copy?* 12,000 bank statements, and the tax records. Accounting needs the list on the same day.
+
+Now the sum that shows what kind of work this is. 12,000 × 29 euros are 348,000 euros that have to go back. That is 12,000 calls to the payment company. So the repair of the damage is a job of its own, and it needs everything that the billing job needs: a name for each refund, so that it can be started twice, and a person who looks at ten of them before the rest go out.
+
+**What can't I change?** The payment company. Its interface compares no tokens, and you can't make it. The table above says what is left: send a name with each charge. Ask them today if they keep such names and for how long. If they don't, your own table of names decides before each call, and you choose between twice and never. For money, choose never, and give the unclear ones to a person.
+
+And the charges that are there from the old job have no name. The new rule, one charge for each customer and month, has to know them. So the names of this month's charges are filled in from the old rows before the new job runs once.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>How do I get there?</summary>
+
+Two things come: the rule in the database (one charge for each customer and month, among those that aren't marked), and the new job with its lease on both machines.
+
+On the practice page the order was: first all can live with the rule, then the rule comes. Don't repeat that here without asking the question behind it. **What does the state in between do?** An old job with the rule runs into a refused charge and stops with an error. With the parcels, a customer read that error for a parcel that was on its way. Here a timer job reads it, and it stops before it can charge anybody twice. That is the outcome you want. So here **the rule comes first**, today, and the new job can follow in a quiet week.
+
+| Step | The way back |
+| --- | --- |
+| 1. mark the doubles, fill in the names, switch the rule on, in one go | drop the rule. But why would you? |
+| 2. the new job with the lease, on machine 1, then on machine 2 | the old job. The rule still protects |
+| 3. the refunds, as a job with names | none. A person looks first |
+
+Between the two halves of step 2, one machine asks for the lease and the other doesn't know what a lease is. A lease protects only if *everybody* asks for it. In that week, the rule is all that stands between you and December 1.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What happens to it at work?</summary>
+
+**Attack it.** *Asleep:* machine 1 stops for a minute in the middle of the job, loses the lease, and wakes up. The token and the names keep it out, as the program above shows. *Pull the plug* between the payment company's "ok" and the row in your table. After the restart, the job asks again with the same name, and the company answers "you have this one already". That only works if they keep names. *Twice:* somebody starts the job by hand on the third. The lease says no, and if it didn't, every name is taken.
+
+**What does it lean on?** "The database is there on the first." The lease lives in the same database as the charges. If it is down, nobody can take the lease, and nobody can write a charge either. So the bills come a day late, and no customer pays twice. Late is the outcome to choose here, and somebody must be told when it happens. And the lease leans on one clock, the database's own, which the page explained.
+
+**Which number decides?** The length of the lease. Write down the two numbers from above: how long you can wait after a crash, and how long a healthy machine may stand still. On December 1, a network that was cut for one minute was enough for the old setup. A lease of thirty seconds would have changed hands in that minute, and that is fine, because the token shuts the first machine out when it comes back.
+
+</details>
+
 ## Where it shows up
 
 - **Kubernetes** controllers elect a leader by holding a `Lease` object in etcd.
