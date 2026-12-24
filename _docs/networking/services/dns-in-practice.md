@@ -366,7 +366,7 @@ getent ahostsv4 web.harbor.example
 
 | Who says 192.0.2.88 | So | The repair |
 | --- | --- | --- |
-| All three servers | The record at the source is wrong | On dns, correct the line `web IN A` in the zone file and raise the serial number. `reload named`, then `reload dnsmasq` |
+| All three servers | The record at the source is wrong | On dns, correct the line `web IN A` in the zone file and raise the serial number. `restart named` (that clears the resolver's note too), then `restart dnsmasq` |
 | Only the router, 192.168.10.1, and with a TTL of 0 | Not an old note, because that would have a TTL that counts down. Somebody has typed it in: `grep address= /run/netlab/dnsmasq.conf` on gw | Delete the line, `restart dnsmasq` |
 | No server. Only `getent` and curl | The laptop does not even ask. `/etc/hosts` has a line for the name | Delete the line. `sed -i` cannot do that in the lab, so write the file again: `grep -v harbor /etc/hosts > /tmp/h; cat /tmp/h > /etc/hosts` |
 
@@ -374,7 +374,7 @@ getent ahostsv4 web.harbor.example
 
 | What you see | So | The repair |
 | --- | --- | --- |
-| `NXDOMAIN` from all three | The source says that this name does not exist. The two lines `web` are missing in the zone file | Write them again, with a new serial number: `web IN A 192.0.2.80` and `web IN AAAA 2001:db8:80::80` |
+| `NXDOMAIN` from all three | The source says that this name does not exist. The two lines `web` are missing in the zone file | Write them again, with a new serial number: `web IN A 192.0.2.80` and `web IN AAAA 2001:db8:80::80`. Then the same two restarts |
 | `connection refused` from 192.0.2.103 and 192.0.2.53, and silence from the router | The machine is there, and no name server runs on it | `start named` |
 | The first two answer the laptop correctly. The router says `REFUSED` | The router cannot ask. `nft list ruleset` on gw shows a rule for port 53 in a chain of the type `output` | `nft delete table inet closed` |
 
