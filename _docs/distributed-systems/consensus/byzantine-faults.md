@@ -664,7 +664,7 @@ There are four checks in there, and people forget three of them.
 
 - **Compare the seal of the bytes that came in.** If you first read the JSON and write it out again, a space may be different, and an honest seal no longer fits.
 - **The time belongs under the seal.** Otherwise somebody who has recorded a real message can play it again a month later.
-- **The same event may come twice**, quite honestly, because the sender did not get your answer. That is what the [key](/distributed-systems/foundations/retries-and-idempotency/) is for.
+- **The same event may come twice**, quite honestly, because the sender did not get your answer. That is what the [key](/distributed-systems/foundations/retries-and-idempotency/) is for. Keep the keys in a table and not in memory, as there. And what if your shop was down for an hour, and the honest repeat is older than five minutes? A good sender seals every attempt again with the time of *that* attempt, so only the seal is new, and the key of the event stays. Read in the sender's documentation whether it does. If it doesn't, your limit has to be longer than its last retry.
 - **Use `compare_digest`, not `==`.** It takes the same time for every wrong seal, so nobody can find the right one letter by letter with a stopwatch.
 
 One thing an HMAC cannot do. Both sides know the secret, so *you* could have made this seal as well. If the payment service later says "we never sent that", you cannot prove it. For that you need a **digital signature**. There, one key makes the signature, and only the sender has it. Another key checks it, and everybody may have that one.
@@ -675,9 +675,11 @@ One thing an HMAC cannot do. Both sides know the secret, so *you* could have mad
 | Somebody on the way who changes a message | an encrypted connection (TLS), or an HMAC |
 | A partner who later denies it | a digital signature, kept together with the message |
 | One of your own machines that computes wrong | compute important things twice, on different machines, and compare. Google found [a few such processors in every few thousand machines](https://doi.org/10.1145/3458336.3465297) |
+| A new version of your program with a mistake, on some of your machines | update one machine at a time, and compare a [fingerprint of the state](/distributed-systems/consensus/replicated-log/#at-work-two-copies-differ) at the same place of the log. A majority doesn't help: all agree on the log, and the two with the mistake compute something else from it |
 | Several parties who do not trust each other and run one system together | a Byzantine protocol, with more than two thirds honest |
+| A command that is valid, from somebody who should not give it: a stolen password | no protocol. All machines obey it together. Let dangerous commands need two people, write every command into a record elsewhere that can only be added to, and keep a [backup](/distributed-systems/replication/leader-follower/#step-9-the-wrong-command-is-copied-too) |
 
-Only the last line needs what this page is about. Go from top to bottom, and stop at the first line that covers your case.
+Only the line about several parties needs what this page is about. Go from top to bottom, and stop at the first line that covers your case.
 
 ### Three sources for one price
 

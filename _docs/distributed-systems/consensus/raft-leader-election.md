@@ -62,6 +62,19 @@ travel time   <   time between heartbeats   <<   election timeout
 
 Two or three heartbeats may get lost or be late, and the follower still stays calm. If the timeout is too close to the interval, a single late message looks like a dead leader. We let a simulated cluster run for one minute with nothing failing. With ten heartbeats a second it elected one leader. With four a second, 250 ms apart, it elected 237 of them. In the other direction there is room: the timeout only has to be short enough that people do not notice the gap when a leader really dies.
 
+**And a machine that is far away?** Say that a heartbeat needs 100 ms to get there. You might think that the journey uses up most of the patience. It doesn't. If every heartbeat is 100 ms late, they still arrive 50 ms apart, and the follower stays calm for ever. What counts is the *gap between two arrivals*, and a long line makes gaps in two ways. Its travel time goes up and down by more. And when a packet is lost, the connection holds back everything behind it until that packet has been sent again, and that takes a fifth of a second or more. We let a small program count how often a follower with a patience of 150 to 300 ms loses it, while the leader is perfectly well:
+
+| The way to the follower | Its patience runs out |
+| --- | --- |
+| 1 ms or 100 ms, always the same | never |
+| 100 ms, and by chance up to 150 ms more | about once a minute |
+| 100 ms, and one packet in a hundred is lost | 11 times a minute |
+| any of these, with a patience of 1 to 2 seconds | never |
+
+There is a second reason. A follower that has lost its patience asks for votes, and the answers need 200 ms to come back. If its patience is shorter than that, it gives up before they arrive, and begins again with a higher term. And every higher term takes the lead away from a leader that has done nothing wrong.
+
+So for a far machine, choose the patience from the longest gap that you have measured, and not from the travel time: here, a second or two. The price is that a leader that really dies is missed for that long, and nobody can write in the meantime. You can also keep the leader and a majority close together, and let the far one only follow. [Pre-vote](/distributed-systems/consensus/raft-in-production/#step-4-stopping-disruptive-servers) then keeps one impatient machine from disturbing the others.
+
 ### Step 4: Running for election
 
 The follower:

@@ -36,6 +36,15 @@ Once entries are applied, the state machine already contains their effect. So pe
 
 Why keep the index and the term of that last entry? Because the entries after it still need a neighbor. The [consistency check](/distributed-systems/consensus/raft-log-replication/) for entry 9 asks "do you have entry 8, with term 3?", and entry 8 is gone.
 
+**What goes into the file?** Everything that a server could otherwise only learn from the entries that are about to go:
+
+1. the state itself, for example the table of all keys,
+2. the index and the term of the last entry that it covers,
+3. the note about each client's last request, which keeps a repeated command from being carried out twice ([The Replicated Log](/distributed-systems/consensus/replicated-log/#step-5-clients-retry-so-deduplicate)),
+4. the list of members as it was at that entry. A change of the members is a log entry, as you will see in Step 2, so it goes away with the front of the log. A server that starts from a snapshot without the list doesn't know who may vote.
+
+**And when may the log be cut?** Only up to an entry that is committed and carried out, and only after the file is safely on the disk: written under a new name, forced to the disk, and then renamed, as on [the page before](/distributed-systems/consensus/raft-log-replication/#at-work-what-saved-really-means). If you cut first and the machine stops while it writes the file, both are gone. Many systems keep some thousand entries behind the snapshot as well, so that a follower that is a little behind gets entries and not the whole file.
+
 Two things follow. A server that restarts begins with the snapshot, so its commit index starts there and not at 0. And a follower that is so far behind that the leader has already thrown away the entries it needs is sent the snapshot itself, then the entries after it.
 
 ### Step 2: Changing the members safely
@@ -854,6 +863,28 @@ So you need a *third* place. It may be a small one, with a single machine that v
 
 It costs time. From now on, every write waits for an answer from another building. In the same city, that is a millisecond or two. Across an ocean it is [seventy or more](/distributed-systems/transactions/distributed-sql/#step-7-count-the-journeys).
 
+### The majority is gone
+
+A store runs on five machines, A to E. In March, D and E broke and went to the workshop. Nobody took them off the list. In May, C lost its power supply, and since then the store takes no writes. The team says: "Two of the three that we had left are healthy. That is a majority."
+
+It isn't. **A majority is counted from the list of members, and not from the machines that happen to run.** Five members need three votes, whoever is in the workshop. That is on purpose. A and B can't know whether C, D and E are dead, or alive behind a cut cable and taking writes of their own. So since March, this store has run with three of five and no reserve at all.
+
+*What should they have done in March?* Remove the dead ones, one at a time, while three were still running. Without D, there are four members, a majority is three, and A, B and C can still commit that. Without E, there are three members, and a majority is two. Then the store would have lived through May.
+
+*And now?* There are three ways, and you take them in this order.
+
+1. **Bring a member back with its own disk.** A dead power supply is not a dead disk. Put C's disk into another machine, give it C's name, and three of five run again. Nothing is lost. After that, repair the list as in March.
+2. **Don't try to remove the dead ones now.** It can't work. A removal is a log entry, and it needs a majority of the *old* list, which is what you don't have.
+3. **Force a new list.** This is a step outside the protocol. You stop everything, and tell A and B by hand: "From now on, the members are you two." etcd has `--force-new-cluster` for it, and Consul a file called `peers.json`. Begin with the one whose log is further on: the higher term in its last entry, and if they are equal, the longer log.
+
+Forcing has three risks, and you should be able to name them before you do it.
+
+- **A confirmed entry may be gone.** With five members, a confirmed entry is on three of them. In general, these can be exactly the three that you have lost. (In this story, you are lucky. Since March, every confirmed entry needed all three machines that were running, so A and B have them all.)
+- **An entry that was never confirmed may now count.** If A holds an entry that was on its way when C died, the forced store keeps it. A client that was told "I don't know" finds its write carried out.
+- **The lost machines must never start again with their old list.** C, D and E are three of the old five. If the workshop sends D and E back, and somebody puts a new power supply into C, the three find each other, elect a leader, and take writes. Now there are two stores with one name. So wipe their disks before they are switched on, and add them as new, empty members.
+
+Whichever way it was, write down afterwards how the list and the real machines could differ for two months. A check that compares the list of members with the machines that answer, every day, would have said so in March.
+
 ## Where it shows up
 
 - **etcd** uses learners, pre-vote, ReadIndex and optional lease reads. Its slow-disk warnings are among the most searched Kubernetes messages, because disk sync time feeds directly into heartbeats.
@@ -873,7 +904,7 @@ It costs time. From now on, every write waits for an answer from another buildin
 - **Lease reads depend on clocks.** A clock that jumps can make a deposed leader believe its lease is still valid.
 - **Snapshots are heavy.** Writing and shipping a multi-gigabyte snapshot competes with normal traffic. Keeping groups small is one reason for Multi-Raft.
 - **Disk speed is cluster health.** Every write waits for a disk sync on a majority. A slow disk on the leader looks like a slow cluster, and a very slow one triggers elections.
-- **Losing a majority needs manual repair.** If two of three members are lost for good, no automatic procedure can safely recover. An operator has to force a new configuration and accept possible data loss.
+- **Losing a majority needs manual repair.** If two of three members are lost for good, no automatic procedure can safely recover. An operator has to force a new list of members, and accept that data may be lost. [The majority is gone](#the-majority-is-gone) goes through it.
 
 ## Check yourself
 

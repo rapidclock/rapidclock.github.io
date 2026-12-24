@@ -180,6 +180,8 @@ The storage server remembers the highest token it has seen. With fencing on, a l
 
 Both reading and writing can show a token. That will matter in Build 5.
 
+One thing this small class leaves out. The storage must not forget its highest number when it restarts, or the first old token after the restart gets through. So in a real storage, the number is saved together with the data, in the same write.
+
 ### Build 4: The pause
 
 ```python

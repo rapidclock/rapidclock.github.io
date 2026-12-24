@@ -564,7 +564,7 @@ Each exercise has its result in brackets. The solutions are below. They all go b
 <details class="check" markdown="1">
 <summary>Hints for exercises 2, 3 and 5</summary>
 
-**Exercise 2.** Write a class that holds the five servers, and a method that takes one server's outbox and delivers it only to the names that you give. Watch out: a letter carries up to three entries. In the story, a new entry must *not* travel together with the old ones, so cut the letter short before you deliver it.
+**Exercise 2.** Write a class that holds the five servers, and a method that takes one server's outbox and delivers it only to the names that you give. Watch out: a letter carries up to three entries. In the story, a new entry must *not* travel together with the old ones, so cut the letter short before you deliver it. There is a second trap. When S1 is elected again, it has forgotten how far the others are. S2 must confirm the old entries once more before S1 can count anything, so deliver that letter and its answer first.
 
 **Exercise 3.** The letters need one more field, the number of the round, and an answer must repeat the number of *its* question, not the newest one the follower knows. A read is then a ticket: term, round, commit index. The leader may answer when a majority has confirmed this round or a later one, when it has carried out everything up to that index, and when it still leads in the same term.
 
