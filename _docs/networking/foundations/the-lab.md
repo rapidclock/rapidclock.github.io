@@ -292,6 +292,33 @@ sudo ./netlab.sh stop nginx        # and: start nginx
 
 Two more things are set up for you. The laptop has a key that the file server accepts, so `ssh root@192.168.20.5` works from there, and from no other machine. And every machine of the lab trusts the lab's own certificate authority, as the computers of a company trust the company's. That is why `curl https://web.harbor.example/` works without a warning. A machine that knows only the public authorities would refuse, and [TLS](/networking/services/tls/) shows you that, too.
 
+### Step 9: Extra networks for single pages
+
+Some pages need things that the office does not have: a second switch, a radio, routers that work out their routes themselves. For those, the lab can build a small network of its own beside the office:
+
+```text
+$ sudo ./netlab.sh extras
+loop
+vlans
+bond
+wifi
+ospf
+bgp
+```
+
+| Extra | What it adds | Used on | It needs |
+| --- | --- | --- | --- |
+| `loop` | Two switches with two cables between them | [Switching](/networking/link/switching/) | Nothing more |
+| `vlans` | A switch with two VLANs, and a router on a trunk | [VLANs and bonding](/networking/link/vlans-and-bonding/) | Nothing more |
+| `bond` | Two machines joined by two cables that act as one | [VLANs and bonding](/networking/link/vlans-and-bonding/) | Nothing more |
+| `wifi` | An access point and a laptop, with radios that exist only in memory | [Wi-Fi](/networking/link/wifi/) | `sudo apt install iw hostapd wpasupplicant` |
+| `ospf` | Four routers in a ring that find their routes themselves | [OSPF](/networking/ip/ospf/) | `sudo apt install frr` |
+| `bgp` | Four organisations that announce their address blocks to each other | [BGP](/networking/ip/bgp/) | `sudo apt install frr` |
+
+`sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. An extra network has no cable to the office, so the office works as before and `check` still passes. `fix` and `down` remove it.
+
+FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off.
+
 ## Mistakes that bite
 
 - **Running a command in the wrong place.** `ip addr` without `run laptop` shows the machine around the lab. If you see addresses that are not on the map, that is why.
@@ -301,6 +328,7 @@ Two more things are set up for you. The laptop has a key that the file server ac
 - **A line with `&&` or `|` after `run`.** Its second half runs on your own computer. Open a shell on the machine, or put the line in `sh -c '...'`.
 - **Stopping at the first test that works again.** One fault often breaks several things. The repair is complete when `check` passes.
 - **Thinking that all is lost after a restart.** The network lives in memory. After a reboot, run `up` again.
+- **Looking for an extra network after `fix`.** `fix` builds the plain lab again. Add the extra network once more.
 
 ## Check yourself
 

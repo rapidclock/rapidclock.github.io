@@ -18,6 +18,8 @@
 #   sudo ./netlab.sh down              remove the network
 #
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
+# Three extra networks need more, and say so: wifi (iw, hostapd,
+# wpasupplicant), ospf and bgp (frr).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # two exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). And
@@ -500,7 +502,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi"
+EXTRAS="loop vlans bond wifi ospf bgp"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -508,6 +510,89 @@ host() {
   plug "$1" eth0 "$4" "$2"
   ip -n "$1" link set eth0 up
   ip -n "$1" address add "$3" dev eth0
+}
+
+# FRR is the routing program of the extra networks ospf and bgp. Every router
+# runs its own copy, with its files in $RUN/frr/NAME. "run r1 vtysh" finds the
+# copy of r1, because run and shell put $RUN/bin at the front of the path.
+FRR=/usr/lib/frr
+
+# routers EXTRA DAEMON NAME...: new machines that pass packets on, each with
+# a folder for its routing program.
+routers() {
+  local name=$1 d=$2 h real
+  shift 2
+  real=$(command -v vtysh) && [ -x $FRR/zebra ] && [ -x "$FRR/$d" ] ||
+    die "the extra network '$name' needs: apt install frr"
+  mkdir -p $RUN/bin
+  printf '%s\n' '#!/bin/sh' \
+    "# The lab's vtysh talks to the routing program of the machine it runs on." \
+    "d=$RUN/frr/\$(ip netns identify \$\$)" \
+    "exec $real --vty_socket \"\$d\" --config_dir \"\$d\" \"\$@\"" > $RUN/bin/vtysh
+  chmod +x $RUN/bin/vtysh
+  machine "$@"
+  for h in "$@"; do
+    on "$h" sysctl -qw net.ipv4.ip_forward=1
+    mkdir -p "$RUN/frr/$h"
+    printf 'hostname %s\nlog file %s/zebra.log\n' "$h" "$RUN/frr/$h" > "$RUN/frr/$h/zebra.conf"
+    printf 'hostname %s\nlog file %s/%s.log\n' "$h" "$RUN/frr/$h" "$d" > "$RUN/frr/$h/$d.conf"
+    # "write memory" then saves into this folder, and not into /etc/frr.
+    printf 'service integrated-vtysh-config\n' > "$RUN/frr/$h/vtysh.conf"
+    # FRR gives up root's rights when it starts, and runs as the user frr.
+    chown frr:frr "$RUN/frr/$h"
+  done
+}
+
+# route_with DAEMON NAME...: start the routing program on these machines.
+route_with() {
+  local d=$1 h p dir
+  shift
+  for h in "$@"; do
+    dir=$RUN/frr/$h
+    for p in zebra "$d"; do
+      unconfined "$h" "$FRR/$p" -d -f "$dir/$p.conf" -i "$dir/$p.pid" \
+        -z "$dir/zserv.api" --vty_socket "$dir" > "$dir/$p.start" 2>&1 ||
+        die "$p did not start on $h: $(cat "$dir/$p.start")"
+    done
+  done
+}
+
+# ospf_cable A B COST: a cable between rA and rB, in the network 10.1.AB.0/24.
+ospf_cable() {
+  local a=$1 b=$2 h o
+  cable "r$a" "to-r$b" - "r$b" "to-r$a" -
+  for h in $a $b; do
+    o=$((a + b - h))
+    ip -n "r$h" link set "to-r$o" up
+    ip -n "r$h" address add "10.1.$a$b.$h/24" dev "to-r$o"
+    printf 'interface to-r%s\n ip ospf network point-to-point\n ip ospf cost %s\n ip ospf hello-interval 1\n ip ospf dead-interval 4\n' \
+      "$o" "$3" >> "$RUN/frr/r$h/ospfd.conf"
+  done
+}
+
+# as_of NAME: the number of an organisation of the extra network bgp.
+as_of() {
+  case $1 in office) echo 65001 ;; north) echo 65010 ;; south) echo 65020 ;; harbor) echo 65030 ;; esac
+}
+
+# bgp_cable A B NET KIND: a cable between two organisations. A gets NET.1 and
+# B gets NET.2. KIND says what B is for A: its customer, or its peer.
+bgp_cable() {
+  local a=$1 b=$2 net=$3 kind=$4
+  cable "$a" "to-$b" - "$b" "to-$a" -
+  ip -n "$a" link set "to-$b" up
+  ip -n "$a" address add "$net.1/24" dev "to-$b"
+  ip -n "$b" link set "to-$a" up
+  ip -n "$b" address add "$net.2/24" dev "to-$a"
+  printf ' neighbor %s remote-as %s\n neighbor %s timers connect 2\n' \
+    "$net.2" "$(as_of "$b")" "$net.2" >> "$RUN/frr/$a/bgpd.conf"
+  printf ' neighbor %s remote-as %s\n neighbor %s timers connect 2\n' \
+    "$net.1" "$(as_of "$a")" "$net.1" >> "$RUN/frr/$b/bgpd.conf"
+  [ "$kind" = customer ] || return 0
+  # The provider prefers what it hears from a customer. The customer tells
+  # its provider about its own block, and about nothing else.
+  printf ' neighbor %s route-map CUSTOMER in\n' "$net.2" >> "$RUN/frr/$a/bgpd.conf"
+  printf ' neighbor %s prefix-list OWN out\n' "$net.1" >> "$RUN/frr/$b/bgpd.conf"
 }
 
 extra() {
@@ -628,6 +713,78 @@ C
       say "An access point ap (10.0.50.1) with the network Harbor, and a laptop sta whose"
       say "radio has not joined yet. The password is: nine fine ships"
       say "Try: run sta iw dev wlan0 scan" ;;
+    ospf)
+      # Four routers in a ring, a network with one machine behind r1 and one
+      # behind r4, and FRR's OSPF on every router. The costs make r1-r2-r4
+      # the cheap way (20) and r1-r3-r4 the dear one (25). A hello goes out
+      # every second and a silent neighbour is dead after four, because in a
+      # lab nobody wants to wait the usual 40.
+      routers ospf ospfd r1 r2 r3 r4
+      ospf_cable 1 2 10
+      ospf_cable 2 4 10
+      ospf_cable 1 3 5
+      ospf_cable 3 4 20
+      for n in 1 4; do
+        machine h$n
+        cable h$n eth0 - r$n lan -
+        ip -n h$n link set eth0 up
+        ip -n h$n address add 10.10.$n.10/24 dev eth0
+        ip -n h$n route add default via 10.10.$n.1
+        ip -n r$n link set lan up
+        ip -n r$n address add 10.10.$n.1/24 dev lan
+        printf 'interface lan\n ip ospf cost 10\n ip ospf passive\n' >> $RUN/frr/r$n/ospfd.conf
+      done
+      for n in 1 2 3 4; do
+        printf 'router ospf\n ospf router-id %s.%s.%s.%s\n log-adjacency-changes\n network 10.0.0.0/8 area 0\n' \
+          $n $n $n $n >> $RUN/frr/r$n/ospfd.conf
+      done
+      route_with ospfd r1 r2 r3 r4
+      say "Four routers in a ring: r1-r2 and r2-r4 cost 10 each, r1-r3 costs 5, r3-r4 costs 20."
+      say "h1 (10.10.1.10) is behind r1, and h4 (10.10.4.10) behind r4."
+      say "Try: run r1 vtysh -c 'show ip ospf neighbor'" ;;
+    bgp)
+      # Four organisations. office (AS 65001) and harbor (AS 65030) each buy
+      # from two providers, north (65010) and south (65020), and the two
+      # providers exchange traffic for free. clerk is a PC in the office, and
+      # shop is harbor's web server.
+      routers bgp bgpd office north south harbor
+      # Sessions that notice a dead neighbour after three seconds, and that
+      # need no policy before they pass anything on. The router ID is the
+      # last tie-breaker, so that the result is the same on every start.
+      for s in "office 10.0.1.2" "north 10.0.1.1" "south 10.0.2.1" "harbor 10.0.3.2"; do
+        printf 'router bgp %s\n bgp router-id %s\n no bgp ebgp-requires-policy\n no bgp network import-check\n bgp bestpath compare-routerid\n timers bgp 1 3\n' \
+          "$(as_of "${s% *}")" "${s#* }" >> "$RUN/frr/${s% *}/bgpd.conf"
+      done
+      printf ' network 203.0.113.0/24\n' >> $RUN/frr/office/bgpd.conf
+      printf ' network 192.0.2.0/24\n' >> $RUN/frr/harbor/bgpd.conf
+      bgp_cable north office 10.0.1 customer
+      bgp_cable south office 10.0.2 customer
+      bgp_cable north harbor 10.0.3 customer
+      bgp_cable south harbor 10.0.4 customer
+      bgp_cable north south 10.0.5 peer
+      for s in north south; do
+        printf '!\nroute-map CUSTOMER permit 10\n set local-preference 200\n' >> $RUN/frr/$s/bgpd.conf
+      done
+      printf '!\nip prefix-list OWN seq 5 permit 203.0.113.0/24\n' >> $RUN/frr/office/bgpd.conf
+      printf '!\nip prefix-list OWN seq 5 permit 192.0.2.0/24\n' >> $RUN/frr/harbor/bgpd.conf
+      machine clerk shop
+      cable clerk eth0 - office lan -
+      cable shop eth0 - harbor lan -
+      ip -n clerk link set eth0 up
+      ip -n clerk address add 203.0.113.10/24 dev eth0
+      ip -n clerk route add default via 203.0.113.1
+      ip -n office link set lan up
+      ip -n office address add 203.0.113.1/24 dev lan
+      ip -n shop link set eth0 up
+      ip -n shop address add 192.0.2.80/24 dev eth0
+      ip -n shop route add default via 192.0.2.1
+      ip -n harbor link set lan up
+      ip -n harbor address add 192.0.2.1/24 dev lan
+      route_with bgpd office north south harbor
+      say "Four organisations: office (AS 65001, 203.0.113.0/24) and harbor (AS 65030, 192.0.2.0/24)"
+      say "each buy from north (AS 65010) and south (AS 65020). clerk (203.0.113.10) is a PC in"
+      say "the office, and shop (192.0.2.80) is harbor's server."
+      say "Try: run office vtysh -c 'show ip bgp summary'" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -654,9 +811,11 @@ asked_directly() { [ "$(on laptop dig +short +time=2 +tries=1 @192.0.2.53 web.ha
 fresh_name()  { case $(on "$1" dig +time=2 +tries=1 "check-$RANDOM$RANDOM.harbor.example" A) in *"status: NXDOMAIN"*) ;; *) return 1 ;; esac; }
 page()        { case $(on laptop curl -sS -m 5 "$@") in *Harbor*) ;; *) return 1 ;; esac; }
 nothing_lost() { case $(on laptop ping -q -c 100 -i 0.01 -W 1 192.0.2.80) in *" 0% packet loss"*) ;; *) return 1 ;; esac; }
+# The extra networks are worlds of their own and may use the same addresses,
+# so only the machines of the lab itself are compared.
 no_address_twice() {
   local h twice
-  twice=$(for h in $(sort -u $RUN/machines); do ip -n "$h" -4 -o address show scope global; done | awk '{print $4}' | cut -d/ -f1 | sort | uniq -d)
+  twice=$(for h in $HOSTS; do ip -n "$h" -4 -o address show scope global; done | awk '{print $4}' | cut -d/ -f1 | sort | uniq -d)
   [ -z "$twice" ]
 }
 
@@ -754,8 +913,10 @@ case $cmd in
   down)   down; say "The lab is gone." ;;
   fix)    down; up ;;
   map)    map ;;
-  run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; known "$h"; exec ip netns exec "$h" "$@" ;;
-  shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"; PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
+  run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; known "$h"
+          PATH="$RUN/bin:$PATH" exec ip netns exec "$h" "$@" ;;
+  shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"
+          PATH="$RUN/bin:$PATH" PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
   check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
   extra)  [ -e $RUN/up ] || die "build the lab first: up"
           [ $# = 1 ] || die "usage: extra NAME. There are: $EXTRAS"; extra "$1" ;;
@@ -771,5 +932,5 @@ case $cmd in
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
