@@ -74,7 +74,7 @@ A vector is for one situation: several places accept writes *without asking each
 | Who accepts the writes? | What you need |
 | --- | --- |
 | One place: a single database, or one [leader](/distributed-systems/replication/leader-follower/) | A plain version number. The second writer is refused and has to look again, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). |
-| Phones that work without a connection, and all of them save to *one* server later | Still a version number. The phone remembers which version it started from and what was in it, and sends both along. If the server has moved on, it merges, as [below](#at-work-merging-without-bringing-things-back). |
+| Phones that work without a connection, and all of them save to *one* server later | Still a version number. The phone remembers which version it started from and what was in it, and sends both along. If the server has moved on, it merges, as [below](#at-work-merging-without-bringing-things-back). The server that checks the number and gives out the next one is Build 5 of [Physical Clocks](/distributed-systems/time/physical-clocks/#build-5-repair-it-without-a-clock). |
 | Several places that all accept writes: two data centers that must both go on working, phones that exchange data with each other | A vector to notice the conflict, and a rule for merging. |
 
 And if there is no sensible way to merge? Two halves of a bank balance cannot be added up to the truth. Then do not accept writes in several places. Let one place decide, or give each place a share in advance that it may use up on its own.
@@ -363,7 +363,7 @@ PlainStore lost an item in 1880 of 2000 runs
 Store      lost an item in 0 of 2000 runs
 ```
 
-Three devices, two servers, twelve steps, and nothing ever crashes. (Did you find only about two of three runs? Then you have looked for the items that the devices show at the end. A device that has looked again no longer shows the lost item either. That is what makes such a loss so quiet.) That is an ordinary afternoon for a shopping cart. The plain vectors work well as long as each server has one client, and that is the trouble with such a bug: the first test always passes.
+Three devices, two servers, twelve steps, and nothing ever crashes. That is an ordinary afternoon for a shopping cart. (Did you find only about two of three runs? Then you have looked for the items that the devices show at the end. A device that has looked again no longer shows the lost item either. That is what makes such a loss so quiet.) The plain vectors work well as long as each server has one client, and that is the trouble with such a bug: the first test always passes.
 
 </details>
 

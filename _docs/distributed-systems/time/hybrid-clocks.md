@@ -67,7 +67,9 @@ When clocks are well synchronized, the physical clock keeps moving `l` forward a
 ### Step 3: What HLC gives you
 
 - If `a` happened before `b`, then `HLC(a) < HLC(b)`. The Lamport guarantee.
-- So a picture "as of 12:00" fits together. If a payment is in it, the order has a smaller stamp, and is in it too. (Only take it late enough. A server whose clock is behind would hand over its list, and then go on stamping things before noon. So ask at 12:01, when no clock can still show 11:59. Databases let the question itself carry the stamp 12:00. A hybrid clock that hears it moves past noon at once.)
+- So a picture "as of 12:00" fits together. If a payment is in it, the order has a smaller stamp, and is in it too.
+
+  There is one condition: take the picture late enough. Suppose you ask at 12:00:00 sharp, and the clock of one server still shows 11:59:58. It hands over its list. A second later, it stamps a payment with 11:59:59. That payment belongs in the picture, and it isn't in it. So ask at 12:01, when no clock can still show 11:59. Databases don't have to wait. The question itself carries the stamp 12:00, and a hybrid clock that hears it moves past noon at once.
 - `l` never strays from true time by more than the clock error. Timestamps stay meaningful.
 - It fits in 64 bits, so it can replace a plain timestamp column.
 
@@ -626,6 +628,43 @@ The two places where you meet the last lines are databases and logs.
 **In a database.** CockroachDB lets you ask `SELECT … AS OF SYSTEM TIME '-10s'`, and other databases of its kind have something similar. That is the picture of noon. It is ideal for reports and backups. It fits together, it disturbs nobody who writes, and any nearby copy can answer it.
 
 **And the shop from the top of this page,** with two ordinary databases? It borrows the idea and leaves out the rest. The message to the payment server carries the order's time along. A payment gets the later of two times: the server's own, or the order's time and one millisecond. Then no payment is ever older than its order. And the report for 12:00 is made at 12:05.
+
+It is one line, and you can try it. This is the picture of noon from Build 5 once more, with two ordinary clocks and nothing else:
+
+```python
+# This one stands alone.
+import random
+
+
+def wrong_picture(later_of_two: bool, seed: int) -> bool:
+    """100 orders and payments, two ordinary clocks, one picture of noon."""
+    rng, true_time = random.Random(seed), 0
+    skew_a, skew_b = rng.randint(-50, 50), rng.randint(-50, 50)
+    pairs = []
+    for _ in range(100):
+        true_time += rng.randint(1, 20)
+        order = true_time + skew_a  # the order server looks at its clock
+        true_time += rng.randint(1, 20)  # the message travels
+        payment = true_time + skew_b  # and the payment server at its own
+        if later_of_two:
+            payment = max(payment, order + 1)
+        pairs.append((order, payment))
+    noon = rng.randint(0, true_time)
+    return any(payment <= noon < order for order, payment in pairs)
+
+
+if __name__ == "__main__":
+    for name, rule in ("its own clock only", False), ("the later of two", True):
+        wrong = sum(wrong_picture(rule, seed) for seed in range(2000))
+        print(f"{name:19} {wrong:4} of 2,000 pictures are wrong")
+```
+
+```text
+its own clock only   605 of 2,000 pictures are wrong
+the later of two       0 of 2,000 pictures are wrong
+```
+
+The same idea, turned around, answers a question about a deadline. If a clock tells you how wrong it may be, you can sort every moment into "certainly before 12:00", "certainly after" and "nobody knows". [Physical Clocks](/distributed-systems/time/physical-clocks/#a-deadline-and-many-clocks) shows what to promise then.
 
 **In logs.** You collect the logs of three services in one place, sorted by time, and look for the reason why a payment failed. The order of the lines is only as good as the clocks:
 

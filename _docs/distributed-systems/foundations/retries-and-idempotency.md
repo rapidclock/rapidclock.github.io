@@ -44,7 +44,7 @@ If you can phrase the request as "make it so" instead of "change it by", repeats
 
 **The answer is not the same.** Delete order 17 twice, and it is gone, as you wanted. But the second answer is "there is no order 17". At the door of a concert it is worse. "Mark ticket 71 as used, and tell me whether it was unused" leaves the same state however often you send it. If the first answer gets lost, the second one is "already used", and a guest with a good ticket is sent home. So whoever asks again has to get the *first* answer again. That takes a memory of answers, and Step 3 builds it.
 
-**It can come late.** can arrive after somebody has made another change:
+**It can come late.** A request that seemed to be lost can arrive after somebody has made another change:
 
 ```text
 set address = Old Street 1       sent, and it seems to be lost
@@ -56,7 +56,7 @@ Now the old address is back. If that can happen, send along which version you sa
 
 ### Step 3: For everything else, a key
 
-A payment cannot be phrased as "make it so". So give the action a name. The client invents a unique **idempotency key**, for example with `str(uuid.uuid4())` in Python, and sends it with every attempt. The server keeps a table of the keys it has seen, with the reply it gave.
+A payment cannot be phrased as "make it so". So give the action a name. The client invents a unique **idempotency key**, for example with `str(uuid.uuid4())` in Python, and sends it with every attempt. The server keeps a table of the keys it has seen, with the reply it gave. It must be a table that *every* server sees. Behind a load balancer, the retry often reaches another server, and a list in the memory of the first one is of no use there, or after a restart.
 
 ```text
 first time it sees key K:   do the work, store (K, reply), send reply
@@ -838,6 +838,59 @@ the bank knows keys: False. power cut after the charge
 The claim keeps two requests from working at the same moment. It cannot say what has become of a claim whose owner is dead. After the patience has run out, somebody takes over and asks the bank again. If the bank knows the key, that is safe. If it doesn't, the customer has paid twice.
 
 So there is one question to ask about every service that you call: **does it accept a key?** If yes, pass yours along. If no, don't take over by yourself. Look first whether the bank has a payment with your order number, or give the case to a person.
+
+**And if the bank says no?** A clear no is an answer as well. In the program above, it isn't treated as one. If `bank.charge` fails with "card declined", nothing is saved, and the claim stays open. Whoever asks again hears "in progress", and after the patience has run out, the bank is asked once more. So tell the two apart, as on [Partial Failure](/distributed-systems/foundations/partial-failure/#at-work-what-an-error-tells-you). A no is saved like a receipt. Only "I don't know", such as a timeout or a broken connection, leaves the claim open.
+
+```python
+# Goes below the program from "When the work is a call to somebody else".
+class Declined(Exception):
+    """The bank has said no, and has taken nothing."""
+
+
+class StrictBank(Bank):
+    def charge(self, amount: int, key: str) -> str:
+        if amount > 100:
+            raise Declined("card declined")
+        return super().charge(amount, key)
+
+
+def pay_or_no(bank: Bank, key: str, amount: int, now: float) -> str:
+    try:
+        return pay(bank, key, amount, now)
+    except Declined as no:  # a clear no is an answer. Save it like a receipt
+        with sqlite3.connect(FILE) as db:
+            db.execute(
+                "UPDATE request SET reply = ? WHERE key = ?", (str(no), key)
+            )
+        return str(no)
+
+
+if __name__ == "__main__":
+    with sqlite3.connect(FILE) as db:
+        db.execute("DROP TABLE IF EXISTS request")
+        db.execute(
+            "CREATE TABLE request (key TEXT PRIMARY KEY, reply TEXT, since REAL)"
+        )
+    bank = StrictBank(knows_keys=True)
+    for name, way in ("as above", pay), ("a no is saved", pay_or_no):
+        print(name)
+        for now in (0, 5, 100):
+            try:
+                print(f"  second {now:3}:", way(bank, name, 500, now))
+            except Declined as no:
+                print(f"  second {now:3}: an error, {no}")
+```
+
+```text
+as above
+  second   0: an error, card declined
+  second   5: in progress, ask again
+  second 100: an error, card declined
+a no is saved
+  second   0: card declined
+  second   5: card declined
+  second 100: card declined
+```
 
 When you write or review such code, ask these five questions:
 

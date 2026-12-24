@@ -53,6 +53,20 @@ A dead machine answers nobody, so everybody soon treats it as dead, and it is re
 
 A crashed machine sends nothing. A slow or cut-off machine also sends nothing, for a while. No test can separate them, because the test is itself a message that may be delayed. So a "failure detector" is always a guess with a timeout attached. Guess too quickly and you declare healthy machines dead. Guess too slowly and you wait on corpses.
 
+For a signal that comes regularly, you can put numbers on both mistakes. A machine says "I am alive" every 30 seconds. Such a signal is called a **heartbeat**. One in twenty gets lost on the way. You raise the alarm when so many are missing in a row:
+
+| Alarm after | A dead machine is noticed after | False alarms a day, if each loss comes alone | If they come ten in a row |
+| --- | --- | --- | --- |
+| 1 missing | 30 seconds | 137 | 14 |
+| 2 missing | 60 seconds | 7 | 14 |
+| 3 missing | 90 seconds | 0.35, one in three days | 14 |
+| 4 missing | 2 minutes | 0.01, one in three months | 14 |
+| 12 missing | 6 minutes | none | 0.09, one in eleven days |
+
+The second column is *misses × the time between two signals*, plus the longest time that a signal may take. The third column gets twenty times smaller with each line: three losses in a row have a chance of 0.05 × 0.05 × 0.05, and there are 2,880 signals in a day. So the choice looks easy. Take three or four.
+
+The last column is the warning. It is the same 5%, but the losses come the way real ones do: a cable is out for five minutes, or a machine stands still for a while. Then the third and the fourth missing signal buy you nothing, because a silence that has begun goes on. So before you choose, measure how long *your* silences are, and not only how many signals get lost. Exercise 5 counts all of this.
+
 No number of seconds is right, so good systems do something else as well. **They make a wrong guess harmless.** Suppose that one computer steers a machine, and a second one takes over when the first has been silent for ten seconds. Whoever takes over gets a number that is one higher than the last. The number goes along with every order, and the machine itself refuses any order that carries a lower number than one it has already seen:
 
 ```text
@@ -100,7 +114,7 @@ The lesson is not despair. It is a change of goal: stop trying to know what happ
 - **"A longer timeout gives a surer answer."** It gives fewer false alarms and slower detection of real failures. No length of timeout turns silence into knowledge.
 - **"TCP makes the network reliable."** Within a live connection it hides loss, duplication and reordering. It cannot tell you whether the other program acted on your bytes, and when the connection breaks it cannot tell you what got through.
 - **"A crashed process is the hard case."** A crash is clean: the process stops acting. The hard case is the process that pauses for twenty seconds and then carries on as if nothing had happened, acting on decisions that are no longer true.
-- **"Partitions are rare enough to ignore."** A partition is any time two machines cannot reach each other while both are running. An overloaded switch, a misapplied firewall rule and a long garbage collection pause all produce one.
+- **"Partitions are rare enough to ignore."** A partition is any time two machines cannot reach each other while both are running. An overloaded switch and a misapplied firewall rule produce one. A long garbage collection pause looks like one from outside.
 - **"A good enough protocol lets both sides be sure."** The two generals argument rules that out for any protocol whatever. The way forward is to stop needing certainty: let one side's durable record be the truth, and make every action safe to repeat.
 
 ## Try it yourself
@@ -177,6 +191,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **One more try.** Take the first program again, without the slow server, and let the client try once more after a timeout. How many customers are charged twice, how many not at all, and how many have paid and still see an error? (Of 10,000: about 720 twice and 210 not at all. About 300 see a timeout and have paid)
 3. **How long to wait?** Forget lost messages. Let the way there and the way back each take a random time between 0 and 100 milliseconds, and let the client give up after 190, 150, 100, 50 or 10. Print three things: how often it gives up, how many of those cards are charged at that moment, and how many are charged in the end. (At 190 ms it hardly ever gives up, and then the card is already charged. At 10 ms it nearly always gives up, and only 10% are charged at that moment. In the end it is always 100%)
 4. **Choose a timeout from what you have measured.** Make 1,000 answer times: 980 of them random between 50 and 150 milliseconds, 18 between 300 and 800, and 2 between 4,000 and 9,000. Print the average, and for timeouts of 100, 200, 1,000 and 10,000 milliseconds the share of healthy answers that you would throw away. Which one do you take? (The average is about 120. The false alarms are about 50%, 2%, 0.2% and none)
+5. **How many missing signals?** A machine sends a signal every 30 seconds, and 5% of them get lost. Count the false alarms a day if you raise the alarm after 1, 2, 3, 4 or 12 missing signals in a row. Do it twice: once with losses that come alone, and once with the same 5% in runs of ten. Use 1,000 days. (Alone: about 137, 7, 0.35, 0.01 and none. In runs: 14 each time, and 0.09 for twelve)
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: a slow server, and one more try</summary>
@@ -292,6 +307,71 @@ You find the number quickly on real data: sort the times, look at the one that 9
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Solution 5: how many missing signals?</summary>
+
+```python
+import random
+
+DAY = 24 * 60 * 60
+EVERY = 30  # seconds between two signals
+
+
+def lost_alone(rng: random.Random, n: int) -> list[bool]:
+    """Each signal is lost with a chance of 5%, whatever happened before."""
+    return [rng.random() < 0.05 for _ in range(n)]
+
+
+def lost_in_runs(rng: random.Random, n: int) -> list[bool]:
+    """Also 5% in all, but they come ten in a row: a cable that is out."""
+    lost, left = [], 0
+    for _ in range(n):
+        if left == 0 and rng.random() < 0.05 / 10 / 0.95:
+            left = 10
+        lost.append(left > 0)
+        left = max(0, left - 1)
+    return lost
+
+
+def false_alarms(lost: list[bool], misses: int) -> int:
+    """How often are `misses` signals in a row missing, although all is well?"""
+    alarms = row = 0
+    for gone in lost:
+        row = row + 1 if gone else 0
+        alarms += row == misses  # the alarm goes off once for each silence
+    return alarms
+
+
+if __name__ == "__main__":
+    days = 1000
+    n = days * DAY // EVERY
+    print("alarm after   noticed after   false alarms a day")
+    print("                              lost alone   lost in runs")
+    for misses in (1, 2, 3, 4, 12):
+        alone = false_alarms(lost_alone(random.Random(1), n), misses) / days
+        runs = false_alarms(lost_in_runs(random.Random(1), n), misses) / days
+        print(f"{misses:2} missing    {misses * EVERY:4} seconds   "
+              f"{alone:10.2f}   {runs:10.2f}")
+```
+
+```text
+alarm after   noticed after   false alarms a day
+                              lost alone   lost in runs
+ 1 missing      30 seconds       136.66        14.42
+ 2 missing      60 seconds         6.83        14.42
+ 3 missing      90 seconds         0.35        14.42
+ 4 missing     120 seconds         0.01        14.42
+12 missing     360 seconds         0.00         0.09
+```
+
+With losses that come alone, each further signal that you wait for makes false alarms twenty times rarer, and costs 30 seconds. Three or four is a good trade.
+
+With runs, waiting for the second, third and fourth signal changes nothing at all. Every silence lasts ten signals, so it passes each of these limits. Only a limit that is longer than the silence helps, and then a machine that is really dead goes unnoticed for six minutes.
+
+That is why no number is right for everybody. If your network loses single messages, a few missing signals are enough. If it has outages of minutes, you have to choose: live with false alarms, and make them harmless as the page shows, or notice late.
+
+</details>
+
 ## In code
 
 The same request, sent ten thousand times through a network that sometimes drops things. Count what the client sees against what really happened.
@@ -393,7 +473,7 @@ def call(url: str) -> str:
     except urllib.error.HTTPError as error:  # an answer came, and it says no
         return f"status {error.code}"
     except urllib.error.URLError as error:  # trouble before all of it was sent
-        return type(error.reason).__name__
+        return "not sent: " + type(error.reason).__name__
     except OSError as error:  # all was sent, and the answer did not come
         return type(error).__name__
 
@@ -409,15 +489,15 @@ if __name__ == "__main__":
     server.server_close()
     results["/server-gone"] = call(address + "/server-gone")
     for path, seen in results.items():
-        print(f"{path:13} client sees {seen:23} card charged: {path in charged}")
+        print(f"{path:13} {seen:32} card charged: {path in charged}")
 ```
 
 ```text
-/ok           client sees ok                      card charged: True
-/slow         client sees TimeoutError            card charged: True
-/no-answer    client sees RemoteDisconnected      card charged: True
-/error        client sees status 500              card charged: True
-/server-gone  client sees ConnectionRefusedError  card charged: False
+/ok           ok                               card charged: True
+/slow         TimeoutError                     card charged: True
+/no-answer    RemoteDisconnected               card charged: True
+/error        status 500                       card charged: True
+/server-gone  not sent: ConnectionRefusedError card charged: False
 ```
 
 (You may also see a long complaint that ends in `BrokenPipeError`. That is the server, which tried to answer a client that had already hung up. Nothing is wrong with your program.)

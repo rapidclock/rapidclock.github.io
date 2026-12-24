@@ -622,7 +622,7 @@ You will seldom write a chat. You will very likely write a service that reacts t
 
 There are three honest ways to deal with it:
 
-- **Park it.** Keep the event, and take it up when its cause arrives.
+- **Park it.** Keep the event, and take it up when its cause arrives. In a real service, the parked events live in a table and not in memory, and so does the list of what is done. Save both in the same transaction as the work, as on [Retries and Idempotency](/distributed-systems/foundations/retries-and-idempotency/#step-4-the-key-and-the-work-belong-together). After a restart, a memory has forgotten what was parked, and a repeated "paid" would ship the parcel a second time.
 - **Ask for it.** Call the order service: "tell me about order 17".
 - **Accept it half finished.** Create order 17 with an empty address, and fill the gap later.
 

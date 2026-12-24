@@ -52,6 +52,8 @@ If two clocks may differ by 10 ms, then two events on different machines closer 
 
 Last write wins turns that uncertainty into data loss: a write with a "too early" timestamp is dropped as if it were old.
 
+Those clocks were a little apart, and one write was lost. It gets worse if a clock is *far* off. Somebody plays with the date of a tablet, and it saves one version of a shopping list with a stamp from the year 2031. From now on, every honest change of this list carries an earlier time, and loses. All writes are lost, on every copy that the stamp has reached, until 2031. And a repair on the server alone doesn't last, because the next device that syncs brings the stamp back. Exercise 5 builds this, finds it and repairs it.
+
 ### Step 5: Three ways out
 
 1. **Let the write say what it is based on.** This repairs the story at the top of the page, and it needs no clock at all. The first save gets a number back, say version 7. The browser keeps the number and sends it along with the next save: "this one comes after version 7". Server B now knows that it holds the newer value, whatever its clock says. Build 5 does this.
@@ -196,6 +198,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **The smallest gap.** How far apart must two writes be, so that last write wins keeps the right one? Take the skews +120 and -90, and then find a formula. (211 ms. The first skew minus the second, plus 1)
 3. **Set back during a measurement.** Time a request that takes 0.3 seconds with a clock that is set back by 3.5 seconds in the middle. (-3.2 seconds)
 4. **Two devices.** Repeat Build 5, but let a phone and a laptop both start from version 1 and save different addresses, through different servers. Which one is kept? (Both get version 2, and it is a coin toss)
+5. **A write from the future.** A phone, a server and a tablet keep one shopping list, and the later stamp wins. For one day, the tablet's clock is five years ahead, and it saves once. Show that the phone can't change the list any more. Find the copies whose stamp can't be true. Repair it on the server alone, sync, and look again. Then give every copy a rule: a stamp that is more than a minute ahead of its own clock is not accepted, and its own stamp is set back once. (After the repair on the server, the old text is back on all three. With the rule, the phone's change stays, and a second mistake of the tablet reaches nobody)
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: the sawtooth, and the smallest gap</summary>
@@ -292,6 +295,104 @@ kept: alice@phone.example
 Both changes are based on version 1, and neither knows of the other. Both get the number 2. `max` then keeps the first of the two that it sees, and that is as good as tossing a coin.
 
 A number can say "this comes after that". Here nothing came after anything. The two changes are side by side, and a single number has no way to say so. The page on [vector clocks](/distributed-systems/time/vector-clocks/) builds a clock that can.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: a write from the future</summary>
+
+```python
+# This one stands alone.
+DAY = 24 * 60 * 60
+YEAR = 365 * DAY
+
+
+class Copy:
+    """A device or the server. It keeps one list. The later stamp wins."""
+
+    def __init__(self, name: str, ahead: int = 0) -> None:
+        self.name, self.ahead = name, ahead  # ahead: how wrong its clock is
+        self.stamp, self.text = 0, ""
+        self.limit: int | None = None  # how far ahead a stamp may be
+
+    def save(self, now: int, text: str) -> None:
+        self.stamp, self.text = now + self.ahead, text
+
+    def take(self, other: "Copy", now: int) -> None:
+        if self.limit is not None and other.stamp > now + self.limit:
+            return  # a stamp from the future: not accepted
+        if other.stamp > self.stamp:
+            self.stamp, self.text = other.stamp, other.text
+
+    def clean(self, now: int) -> None:
+        """Looks at its own stamp once, and sets it back if it can't be true."""
+        if self.limit is not None and self.stamp > now + self.limit:
+            self.stamp = now
+
+
+def sync(now: int, *copies: Copy) -> None:
+    for a in copies:
+        for b in copies:
+            a.take(b, now)
+
+
+def show(what: str, *copies: Copy) -> None:
+    print(f"{what:31}" + "".join(f"{c.text:13}" for c in copies).rstrip())
+
+
+if __name__ == "__main__":
+    phone, server, tablet = Copy("phone"), Copy("server"), Copy("tablet")
+    print(" " * 31 + "phone        server       tablet")
+    phone.save(1 * DAY, "milk")
+    sync(1 * DAY, phone, server, tablet)
+    tablet.ahead = 5 * YEAR  # somebody has played with the date
+    tablet.save(2 * DAY, "milk, toys")
+    sync(2 * DAY, phone, server, tablet)
+    tablet.ahead = 0  # and has put it right again
+    phone.save(3 * DAY, "milk, bread")
+    show("day 3, the phone has saved", phone, server, tablet)
+    sync(3 * DAY, phone, server, tablet)
+    show("  after the sync", phone, server, tablet)
+
+    now = 4 * DAY
+    late = [c.name for c in (phone, server, tablet) if c.stamp > now]
+    print("stamps from the future:", late)
+
+    server.save(now, "milk, bread")  # repair 1: put it right on the server
+    show("day 4, repaired on the server", phone, server, tablet)
+    sync(now, phone, server, tablet)
+    show("  after the sync", phone, server, tablet)
+
+    for copy in (phone, server, tablet):  # repair 2: a rule on every copy
+        copy.limit = 60
+        copy.clean(now)
+    phone.save(now + 1, "milk, bread")
+    sync(now + 1, phone, server, tablet)
+    show("day 4, a limit on every copy", phone, server, tablet)
+    tablet.ahead = 5 * YEAR  # and if it happens again?
+    tablet.save(5 * DAY, "toys, toys")
+    sync(5 * DAY, phone, server, tablet)
+    show("day 5, the tablet is ahead", phone, server, tablet)
+```
+
+```text
+                               phone        server       tablet
+day 3, the phone has saved     milk, bread  milk, toys   milk, toys
+  after the sync               milk, toys   milk, toys   milk, toys
+stamps from the future: ['phone', 'server', 'tablet']
+day 4, repaired on the server  milk, toys   milk, bread  milk, toys
+  after the sync               milk, toys   milk, toys   milk, toys
+day 4, a limit on every copy   milk, bread  milk, bread  milk, bread
+day 5, the tablet is ahead     milk, bread  milk, bread  toys, toys
+```
+
+**How do you prove it?** Look at the stamps, and not at the texts. A stamp that is later than now can't be true, and here all three copies have it. In a real system, that is one question to the database: which rows have a time in the future, and which device wrote them?
+
+**Why does the repair on the server not last?** The server gets a true stamp, and a true stamp is earlier than 2031. At the next sync, the tablet wins again. Under "the later one wins", a wrong stamp can only be beaten by a stamp that is even more wrong. So the repair has to reach *every* copy, and it has to be a rule and not a single correction.
+
+**What the rule doesn't do.** On day 5, the tablet stands alone with "toys, toys". Nobody takes it, which is good. But the tablet also takes nothing from the others, as long as it holds its own stamp from the future. So a device should compare its clock with the server's at every sync, and refuse to *save* while the two are far apart.
+
+**And for good?** The cause is that a device's clock decides. Go over to version numbers, as in Build 5. For a list that exists already, you do it once: the server keeps what it has as version 1, forgets the stamps, and from then on, every save says which version it is based on.
 
 </details>
 
@@ -406,6 +507,26 @@ The NTP estimate is 5 ms off, which is half of the 10 ms difference between the 
 | let one machine write an end, and another one judge it: a login, a voucher, a link that is good for a day | one clock for both, for example the database's: it writes `now() + 1 day`, and later it is asked `WHERE valid_until > now()` | a monotonic value. It counts from the start of one computer, and means nothing on another one, or after a restart |
 | show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, 2:30 in the morning happens twice |
 | decide which of two changes is newer | a version number, or a number that one database gives out | a timestamp |
+| measure something that begins on one machine and ends on another: a lap, a request that passes two services | one clock for both ends, if you can. If not, the two errors add up: with clocks that are right to within 20 ms each, the result is right to within 40 ms | a ranking that is finer than both errors together |
+
+One thing softens the last row. An error that stays the same is in *every* measurement, so it cancels when you compare two of them. If the clock at the finish line is 15 ms ahead all afternoon, every lap looks 15 ms too long, and the fastest one is still the fastest. That holds only as long as no clock is set in between, and that happens every few minutes without anybody telling you. So for a ranking, use the first way: both ends on one machine, on its monotonic clock.
+
+### A deadline, and many clocks
+
+Answers to an exam are accepted until 12:00:00. Forty servers take them, and each clock is right to within 50 ms. Two students press the button in the same moment, and one of them is turned away. Can that be? Yes. One server is 50 ms ahead and says "too late", and another one is 50 ms behind and says "in time". Write down what you really know:
+
+| The answer arrives, by the true time | The servers say |
+| --- | --- |
+| before 11:59:59.950 | all of them: in time |
+| in the 100 ms between | it depends on which server you reach |
+| after 12:00:00.050 | all of them: too late |
+
+So you can't promise "until 12:00:00". You can promise "certainly until 11:59:59.950", and you have to decide who gets the doubt. There are two honest ways.
+
+- **Be generous by the size of the error.** Every server accepts until its own clock shows 12:00:00.050. Then nobody who was in time is turned away. The price: some who were up to 100 ms late get in, and two students in the same moment can still be judged differently, only later.
+- **Let one clock judge.** All answers get their time in one place, for example from the database that stores them: `now()` in the same statement that writes the row. Then everybody is measured alike, even if that clock is a little wrong. The price: everything passes through one place, and it must not fail at noon.
+
+Better clocks make the doubtful time smaller, and never zero. And none of this covers the way from the student to you. The clock judges when the answer *arrives*. Say that in the rules of the exam, before the first complaint.
 
 Code that depends on time is hard to test, unless you can hand it a clock. So let the clock be a parameter. Then a test can turn the hands:
 
@@ -501,5 +622,5 @@ What about yesterday? Then look for effects that come before their causes. If re
 
 <details class="check">
 <summary>A cache stores each entry with "expires at 12:00:30" and one server's time-of-day clock is 40 seconds fast. What does that server do with fresh entries, and how should expiry have been written?</summary>
-<p>Even an entry that was written this very moment looks as if it had expired 10 seconds ago. So the server discards every entry, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
+<p>Even an entry that was written this very moment looks as if it had expired 10 seconds ago. The server discards every entry, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
 </details>
