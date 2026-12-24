@@ -499,7 +499,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop"
+EXTRAS="loop vlans bond"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -510,7 +510,7 @@ host() {
 }
 
 extra() {
-  local name=$1 s
+  local name=$1 s n v
   grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
   case $name in
     loop)
@@ -535,6 +535,56 @@ extra() {
       host pcb swb 10.77.0.2/24 02:00:00:00:77:02
       say "Two switches, swa and swb, with two cables between them (link1, link2)."
       say "pca (10.77.0.1) hangs on swa, pcb (10.77.0.2) on swb. Try: run swa bridge link" ;;
+    vlans)
+      # One switch that is cut into two networks, and a router on a trunk.
+      # pc1 and pc3 are staff (VLAN 10), pc2 is a guest (VLAN 20).
+      machine swv pc1 pc2 pc3 rtr
+      ip -n swv link add br0 type bridge vlan_filtering 1 stp_state 0 mcast_snooping 0
+      ip -n swv link set br0 up
+      on swv bridge vlan del dev br0 vid 1 self
+      n=1
+      for v in 10 20 10; do
+        cable pc$n eth0 02:00:00:00:00:1$n swv port$n -
+        ip -n swv link set port$n master br0 up
+        # A new port is in VLAN 1. Take it out, and make it an access port.
+        on swv bridge vlan del dev port$n vid 1
+        on swv bridge vlan add dev port$n vid $v pvid untagged
+        ip -n pc$n link set eth0 up
+        ip -n pc$n address add 10.0.$v.1$n/24 dev eth0
+        ip -n pc$n route add default via 10.0.$v.1
+        n=$((n + 1))
+      done
+      # The trunk: both numbers, and no frame travels without a tag.
+      cable rtr eth0 02:00:00:00:00:01 swv port4 -
+      ip -n swv link set port4 master br0 up
+      on swv bridge vlan del dev port4 vid 1
+      ip -n rtr link set eth0 up
+      for v in 10 20; do
+        on swv bridge vlan add dev port4 vid $v
+        ip -n rtr link add link eth0 name eth0.$v type vlan id $v
+        ip -n rtr address add 10.0.$v.1/24 dev eth0.$v
+        ip -n rtr link set eth0.$v up
+      done
+      on rtr sysctl -qw net.ipv4.ip_forward=1
+      say "A switch swv with pc1 (10.0.10.11) and pc3 (10.0.10.13) in VLAN 10, pc2 (10.0.20.12)"
+      say "in VLAN 20, and the router rtr on a trunk. Try: run swv bridge vlan show" ;;
+    bond)
+      # Two machines, two cables between them, and both ends treat the two
+      # as one (LACP).
+      machine b1 b2
+      cable b1 eth0 02:00:00:00:30:11 b2 eth0 02:00:00:00:30:21
+      cable b1 eth1 02:00:00:00:30:12 b2 eth1 02:00:00:00:30:22
+      n=1
+      for s in b1 b2; do
+        ip -n $s link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer3+4 miimon 100
+        ip -n $s link set eth0 master bond0
+        ip -n $s link set eth1 master bond0
+        ip -n $s link set bond0 up
+        ip -n $s address add 10.0.40.$n/24 dev bond0
+        n=$((n + 1))
+      done
+      say "b1 (10.0.40.1) and b2 (10.0.40.2), joined by two cables that act as one."
+      say "Try: run b1 cat /proc/net/bonding/bond0" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras

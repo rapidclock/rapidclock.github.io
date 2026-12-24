@@ -38,6 +38,8 @@ It puts four bytes into the Ethernet header, between the source address and the 
 
 A port that carries tagged frames for several VLANs is a **trunk**. A port for an ordinary device is an **access port**: frames go in and out without a tag, and the switch adds and removes it. The laptop never learns that VLANs exist.
 
+Many switches let one VLAN cross a trunk **without** a tag. It is called the **native VLAN** of that trunk, and on most products it is VLAN 1 until somebody changes it. Both ends have to name the same number. If one end says 1 and the other says 10, frames go in on one side as VLAN 1 and come out on the other as VLAN 10, and two networks that were meant to be separate are joined. The trunks on this page carry no untagged frames at all, which is the safest choice.
+
 ### Step 3: Getting from one to another
 
 Staff need the printer, which is in VLAN 30. How does a frame get from VLAN 10 to VLAN 30?
@@ -80,7 +82,15 @@ With 1,000 connections that is close to even: 520 and 480 in the program below. 
 
 ## See it for real
 
-Four namespaces: `pc1` and `pc3` in VLAN 10, `pc2` in VLAN 20, all on the switch `swv`, and a router `rtr` on a trunk. The switch's ports:
+The office in the lab has no VLANs, so the lab builds a small network beside it: `pc1` and `pc3` in VLAN 10, `pc2` in VLAN 20, all on the switch `swv`, and a router `rtr` on a trunk.
+
+```text
+$ sudo ./netlab.sh extra vlans
+A switch swv with pc1 (10.0.10.11) and pc3 (10.0.10.13) in VLAN 10, pc2 (10.0.20.12)
+in VLAN 20, and the router rtr on a trunk. Try: run swv bridge vlan show
+```
+
+The switch's ports:
 
 ```text
 swv$ bridge vlan show
@@ -92,15 +102,16 @@ port4             10
                   20
 ```
 
-`port4` is the trunk: two numbers, and none is `Untagged`. `PVID` marks the VLAN that untagged frames are put into.
+`port4` is the trunk: two numbers, and none is `Untagged`. `PVID` marks the VLAN that untagged frames are put into, and `Egress Untagged` says that frames leave without a tag. A port with one number and both words is an access port.
 
 The router has one cable and three interfaces:
 
 ```text
 rtr$ ip -br addr
+lo               UNKNOWN        127.0.0.1/8 ::1/128
 eth0.10@eth0     UP             10.0.10.1/24 fe80::ff:fe00:1/64
 eth0.20@eth0     UP             10.0.20.1/24 fe80::ff:fe00:1/64
-eth0@if130       UP             fe80::ff:fe00:1/64
+eth0@if150       UP             fe80::ff:fe00:1/64
 ```
 
 pc1 reaches pc2 only through it. Two hops, although both are plugged into the same switch:
@@ -108,21 +119,103 @@ pc1 reaches pc2 only through it. Two hops, although both are plugged into the sa
 ```text
 pc1$ traceroute -n -q 1 10.0.20.12
 traceroute to 10.0.20.12 (10.0.20.12), 30 hops max, 60 byte packets
- 1  10.0.10.1  7.554 ms
- 2  10.0.20.12  2.133 ms
+ 1  10.0.10.1  5.921 ms
+ 2  10.0.20.12  2.795 ms
 ```
 
-And this is that cable while one ping crosses it:
+And this is that cable while one ping crosses it. Start the recording on `rtr`, then run `ping -c 1 10.0.20.12` on `pc1`:
 
 ```text
 rtr$ tcpdump -t -e -n -i eth0 icmp
-02:00:00:00:00:11 > 02:00:00:00:00:01, ethertype 802.1Q (0x8100), length 102: vlan 10, p 0, ethertype IPv4 (0x0800), 10.0.10.11 > 10.0.20.12: ICMP echo request, id 7741, seq 1, length 64
-02:00:00:00:00:01 > 02:00:00:00:00:12, ethertype 802.1Q (0x8100), length 102: vlan 20, p 0, ethertype IPv4 (0x0800), 10.0.10.11 > 10.0.20.12: ICMP echo request, id 7741, seq 1, length 64
+02:00:00:00:00:11 > 02:00:00:00:00:01, ethertype 802.1Q (0x8100), length 102: vlan 10, p 0, ethertype IPv4 (0x0800), 10.0.10.11 > 10.0.20.12: ICMP echo request, id 2604, seq 1, length 64
+02:00:00:00:00:01 > 02:00:00:00:00:12, ethertype 802.1Q (0x8100), length 102: vlan 20, p 0, ethertype IPv4 (0x0800), 10.0.10.11 > 10.0.20.12: ICMP echo request, id 2604, seq 1, length 64
+02:00:00:00:00:12 > 02:00:00:00:00:01, ethertype 802.1Q (0x8100), length 102: vlan 20, p 0, ethertype IPv4 (0x0800), 10.0.20.12 > 10.0.10.11: ICMP echo reply, id 2604, seq 1, length 64
+02:00:00:00:00:01 > 02:00:00:00:00:11, ethertype 802.1Q (0x8100), length 102: vlan 10, p 0, ethertype IPv4 (0x0800), 10.0.20.12 > 10.0.10.11: ICMP echo reply, id 2604, seq 1, length 64
 ```
 
-It is the same packet twice, once up and once down. `ethertype 802.1Q (0x8100)` is the mark of the tag. It says `vlan 10` on the way to the router and `vlan 20` on the way back. The length is 102 instead of 98, because of the four bytes.
+The first two lines are the same packet, once up and once down, and the last two are the answer. `ethertype 802.1Q (0x8100)` is the mark of the tag. It says `vlan 10` on the way to the router and `vlan 20` on the way back. The length is 102 instead of 98, because of the four bytes.
 
-Here is a bond of two cables, as Linux describes it:
+### Change it yourself
+
+Reading a switch is half of the work. Here is the other half: three changes that people who run networks make every week, with the proof for each.
+
+**Move a device to another VLAN.** pc3 is to become a guest. Take its port out of VLAN 10 and put it into VLAN 20:
+
+```text
+swv$ bridge vlan del dev port3 vid 10
+swv$ bridge vlan add dev port3 vid 20 pvid untagged
+swv$ bridge vlan show
+port              vlan-id
+port1             10 PVID Egress Untagged
+port2             20 PVID Egress Untagged
+port3             20 PVID Egress Untagged
+port4             10
+                  20
+```
+
+The switch is right now, and pc3 is cut off:
+
+```text
+pc3$ ping -c 2 -W 1 10.0.10.11
+PING 10.0.10.11 (10.0.10.11) 56(84) bytes of data.
+
+--- 10.0.10.11 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1069ms
+```
+
+Its address still belongs to the staff network, and its router, 10.0.10.1, is on the other side of the wall now. A device that moves to another VLAN needs an address from that VLAN's range. With [DHCP](/networking/services/dhcp/) that happens by itself. Here you do it by hand:
+
+```text
+pc3$ ip addr flush dev eth0
+pc3$ ip addr add 10.0.20.13/24 dev eth0
+pc3$ ip route add default via 10.0.20.1
+pc3$ ping -c 1 10.0.20.12
+64 bytes from 10.0.20.12: icmp_seq=1 ttl=64 time=0.948 ms
+pc3$ ping -c 1 10.0.10.11
+64 bytes from 10.0.10.11: icmp_seq=1 ttl=63 time=1.70 ms
+```
+
+(Only the line with the answer is shown.) pc2 is a neighbour now, `ttl=64`. pc1 is reached through the router, `ttl=63`. That is the proof: the same two machines, and the hop count has changed places.
+
+**Add a VLAN.** Printers are to get VLAN 30. A new VLAN has to be allowed on every trunk on its way, and the router needs an interface and an address in it:
+
+```text
+swv$ bridge vlan add dev port4 vid 30
+rtr$ ip link add link eth0 name eth0.30 type vlan id 30
+rtr$ ip addr add 10.0.30.1/24 dev eth0.30
+rtr$ ip link set eth0.30 up
+swv$ bridge vlan show dev port4
+port              vlan-id
+port4             10
+                  20
+                  30
+```
+
+Forget the first line, and you have the most common VLAN fault there is: the VLAN works on one switch and ends at the trunk. The table under "When it breaks" has it.
+
+**Undo it.** `bridge vlan del dev port4 vid 30` takes the VLAN off the trunk, and `ip link del eth0.30` removes the router's interface. `sudo ./netlab.sh fix` puts everything back, the office too.
+
+### Two cables that act as one
+
+The second small network is two machines, `b1` and `b2`, with two cables between them:
+
+```text
+$ sudo ./netlab.sh extra bond
+b1 (10.0.40.1) and b2 (10.0.40.2), joined by two cables that act as one.
+Try: run b1 cat /proc/net/bonding/bond0
+```
+
+This is how the lab made the bond on each of the two. The bond is a new interface, the two cables are handed to it, and the address belongs to the bond and no longer to a cable:
+
+```bash
+ip link add bond0 type bond mode 802.3ad lacp_rate fast xmit_hash_policy layer3+4 miimon 100
+ip link set eth0 master bond0
+ip link set eth1 master bond0
+ip link set bond0 up
+ip address add 10.0.40.1/24 dev bond0
+```
+
+`802.3ad` is the mode with LACP, `layer3+4` lets addresses **and** ports choose the cable, and `miimon 100` looks at each cable ten times a second. Linux describes the result like this. The part about the second cable, and the details of LACP, are left out:
 
 ```text
 b1$ cat /proc/net/bonding/bond0
@@ -142,25 +235,88 @@ LACP rate: fast
 Min links: 0
 Aggregator selection policy (ad_select): stable
 System priority: 65535
-System MAC address: ee:66:6d:08:47:9e
+System MAC address: 02:00:00:00:30:11
 Active Aggregator Info:
 	Aggregator ID: 1
 	Number of ports: 2
 	Actor Key: 15
 	Partner Key: 15
-	Partner Mac Address: ee:85:af:52:9c:60
+	Partner Mac Address: 02:00:00:00:30:21
 
 Slave Interface: eth0
 MII Status: up
 Speed: 10000 Mbps
 Duplex: full
 Link Failure Count: 0
-Permanent HW addr: ee:66:6d:08:47:9e
+Permanent HW addr: 02:00:00:00:30:11
 Slave queue ID: 0
 Aggregator ID: 1
 ```
 
-Check three things: the mode, `MII Status: up` for each cable, and that `Number of ports` is as many as you plugged in. If both cables are up and the number is 1, the switch at the other end is not taking part.
+Check three things: the mode, `MII Status: up` for each cable, and that `Number of ports` is as many as you plugged in.
+
+**One download, and eight.** Start a server on b2 (`iperf3 -s -D`), send one stream from b1 for three seconds (`iperf3 -c 10.0.40.2 -t 3`), and look at how many bytes left on each cable. It is the first number in the last line of `ip -s link show`:
+
+```text
+b1$ ip -s link show eth0
+          1852      17      0       0       0       0
+b1$ ip -s link show eth1
+     260992775    5088      0       0       0       0
+```
+
+The whole download took `eth1`, and `eth0` carried 17 small frames of housekeeping, LACP among them. Now eight streams at once, `iperf3 -c 10.0.40.2 -t 3 -P 8`:
+
+```text
+b1$ ip -s link show eth0
+     486860776   10700      0       0       0       0
+b1$ ip -s link show eth1
+     547147812   11395      0       0       0       0
+```
+
+`eth0` has 487 million bytes more than before, and `eth1` 286 million. Eight connections were spread over two cables, not evenly, and each one stayed on its cable. That is Step 5 in real counters.
+
+**A cable breaks.** Let a ping run from b1, `ping -c 12 -i 0.5 -W 1 10.0.40.2`, and pull a cable while it runs: `sudo ./netlab.sh run b1 ip link set eth0 down`.
+
+```text
+12 packets transmitted, 12 received, 0% packet loss, time 5532ms
+b1$ grep -E "Number of ports|Slave Interface|MII Status|Link Failure" /proc/net/bonding/bond0
+MII Status: up
+	Number of ports: 1
+Slave Interface: eth0
+MII Status: down
+Link Failure Count: 1
+Slave Interface: eth1
+MII Status: up
+Link Failure Count: 0
+```
+
+Nothing was lost, and that is the danger. A bond with one dead cable works, so nobody looks, until the second cable breaks. `Link Failure Count` and `Number of ports` are what a monitoring system should watch. Put the cable back with `ip link set eth0 up`.
+
+**One end does not take part.** Take the second cable out of the bond on b2, and leave it plugged in:
+
+```text
+b2$ ip link set eth1 nomaster
+b2$ ip link set eth1 up
+b1$ grep -E "Number of ports|Slave Interface|MII Status|Aggregator ID" /proc/net/bonding/bond0
+MII Status: up
+	Aggregator ID: 1
+	Number of ports: 1
+Slave Interface: eth0
+MII Status: up
+Aggregator ID: 1
+Slave Interface: eth1
+MII Status: up
+Aggregator ID: 2
+```
+
+Both cables are up, and the number of ports is 1. LACP has noticed that nobody on the second cable answers for the bond, and has set it aside in a group of its own, `Aggregator ID: 2`. Without LACP, b1 would go on sending half of its traffic into that cable. The repair is on the other end, and a cable has to be down while it joins:
+
+```text
+b2$ ip link set eth1 down
+b2$ ip link set eth1 master bond0
+b1$ grep "Number of ports" /proc/net/bonding/bond0
+	Number of ports: 2
+```
 
 ## Build it by hand
 
@@ -169,6 +325,10 @@ You will extend the switch from the last page with tags, and build the function 
 ### Build 1: The tag
 
 ```python
+import struct
+import zlib
+
+
 def tag(frame: bytes, vlan: int) -> bytes:
     """Put the four-byte 802.1Q tag between the source address and the type."""
     return frame[:12] + struct.pack("!HH", 0x8100, vlan) + frame[12:]
@@ -180,7 +340,7 @@ def untag(frame: bytes) -> tuple[int | None, bytes]:
     return struct.unpack("!H", frame[14:16])[0] & 0x0FFF, frame[:12] + frame[16:]
 ```
 
-Four bytes cut into the header at position 12. `& 0x0FFF` keeps the lowest 12 bits. The upper ones hold a priority, which switches can use to let phone calls go first.
+The two imports are for packing numbers into bytes, and for a check sum that Build 4 uses as a hash. Four bytes cut into the header at position 12. `& 0x0FFF` keeps the lowest 12 bits. The upper ones hold a priority, which switches can use to let phone calls go first.
 
 ### Build 2: Two kinds of port
 
@@ -251,6 +411,8 @@ for cables in (["a", "b"], ["a", "b", "c"], ["a"]):
 print("one big download over 2 cables:", {cable_for(flows[0], ["a", "b"]) for _ in range(1000)})
 ```
 
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -276,9 +438,68 @@ one big download over 2 cables: {'a'}
 
 ### Take it further
 
-1. Give a port an access VLAN and a trunk at once. That is how a desk phone with a computer plugged into it works: the phone is tagged, the computer is not.
-2. Change `cable_for` to use only the two IP addresses, without ports. What happens when all your traffic goes to a single server?
-3. Take a cable away, and count how many of the 1,000 connections change cables although their own did not break. Look up "consistent hashing" for a way to move fewer.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Give a port an access VLAN and a trunk at once: `Port(access=10, trunk=(30,))`. That is how a desk phone with a computer plugged into it works: the phone is tagged, the computer is not. Send a broadcast without a tag and one with tag 30 into that port. (With a second port in VLAN 10 and an uplink for both, the computer's broadcast leaves as `{'desk': 'untagged', 'uplink': 'tag 10'}`, and the phone's as `{'uplink': 'tag 30'}`. The class can do it already.)
+2. Change `cable_for` to use only the two IP addresses, without ports. What happens when all your traffic goes to a single server? (All 1,000 connections take the same cable: `{'a': 1000, 'b': 0}`. That is the setting `layer2+3`, and why the lab's bond uses `layer3+4`.)
+3. Take the third cable away, and count how many of the 1,000 connections change cables although their own did not break. Look up "consistent hashing" for a way to move fewer. (With the remainder of a division, 327 connections on the two healthy cables move. Let every cable draw a number for each connection, and take the highest: then none of them moves, and the three cables get 341, 326 and 333.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+import hashlib
+
+
+def by_addresses(connection: tuple[str, int, str, int],
+                 cables: list[str]) -> str:
+    """2. Only the two IP addresses choose the cable."""
+    src, _, dst, _ = connection
+    return cables[zlib.crc32(repr((src, dst)).encode()) % len(cables)]
+
+
+def moved(choose, flows: list, before: list[str], after: list[str]) -> int:
+    """3. Connections that change cable although their own is still there."""
+    count = 0
+    for flow in flows:
+        old, new = choose(flow, before), choose(flow, after)
+        count += old in after and old != new
+    return count
+
+
+def highest_number(connection: tuple[str, int, str, int],
+                   cables: list[str]) -> str:
+    """3. Every cable draws a number for this connection. The highest wins."""
+    draw = lambda c: hashlib.sha256(repr((connection, c)).encode()).digest()
+    return max(cables, key=draw)
+
+
+if __name__ == "__main__":
+    mac = lambda n: bytes([2, 0, 0, 0, 0, n])
+    everyone = b"\xff" * 6
+    switch = VlanSwitch({"phone": Port(access=10, trunk=(30,)),
+                         "desk": Port(10), "uplink": Port(trunk=(10, 30))})
+    show = lambda out: {n: "untagged" if untag(f)[0] is None
+                        else f"tag {untag(f)[0]}" for n, f in out.items()}
+    computer = everyone + mac(1) + b"\x08\x06..."
+    print("1. the computer, no tag:", show(switch.receive("phone", computer)))
+    phone = tag(everyone + mac(7) + b"\x08\x06...", 30)
+    print("   the phone, tag 30:   ", show(switch.receive("phone", phone)))
+
+    flows = [("10.0.10.11", 50000 + i, "192.0.2.80", 443) for i in range(1000)]
+    share = [by_addresses(f, ["a", "b"]) for f in flows]
+    print("2. one server:", {c: share.count(c) for c in ("a", "b")})
+
+    three, two = ["a", "b", "c"], ["a", "b"]
+    print("3. cable c breaks. Moved without need:",
+          moved(cable_for, flows, three, two), "with the remainder,",
+          moved(highest_number, flows, three, two), "with the highest number")
+    share = [highest_number(f, three) for f in flows]
+    print("   highest number, 3 cables:", {c: share.count(c) for c in three})
+```
+
+</details>
 
 ## In code
 
@@ -381,8 +602,9 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
-| A device gets an address from the wrong range | Its port is in the wrong VLAN | Compare its address with the plan. `bridge vlan show`, or the switch's port list |
-| One VLAN works on this floor and not on the next | The number is missing on a trunk | List the allowed VLANs at **both** ends of every trunk on the way |
+| A device gets an address from the wrong range | Its port is in the wrong VLAN | Compare its address with the plan. `bridge vlan show`, or the switch's port list. Repair: `bridge vlan del` and `bridge vlan add ... pvid untagged`, as above |
+| One VLAN works on this floor and not on the next | The number is missing on a trunk | List the allowed VLANs at **both** ends of every trunk on the way. Repair: `bridge vlan add dev PORT vid NUMBER` |
+| Two VLANs that should be separate can see each other | The two ends of a trunk name different native VLANs | Compare the untagged VLAN (`PVID`) of the trunk port at both ends |
 | A device gets no address at all | Port in a VLAN that has no DHCP server | Record at the port: do requests go out, does anything come back? |
 | About half of all connections fail | One end has a bond, the other has not | `/proc/net/bonding/bond0`: number of ports, partner address |
 | Large packets fail across a trunk | An old device counts the tag as part of the 1,500 bytes | `ping -M do -s 1472` |
