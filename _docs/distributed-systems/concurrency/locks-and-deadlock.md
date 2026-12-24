@@ -818,7 +818,7 @@ Six habits cover most of what you need:
 
 - **Write next to the lock what it guards**, as in the comment above. A lock whose data nobody can name is a lock that somebody will forget.
 - **Always use `with`.** A thread that fails between `acquire()` and `release()` dies alone. The lock stays taken, and every other thread waits for ever.
-- **Look at every slow call under a lock.** Network, disk, `sleep`, and a call into code that you do not know, because it may take a lock of its own.
+- **Look at every slow call under a lock.** Network, disk, `sleep`, and a call into code that you do not know, because it may take a lock of its own. The most dangerous kind are calls that wait for *another thread*: `queue.put` on a full queue, `queue.get`, `join`, `event.wait`. That thread may need the very lock that you hold. So a full queue can be the second lock of a deadlock. The rule for all of them: before you wait for somebody, let go of everything that they might need.
 - **A method that is called while the lock is held must not take it.** `withdraw` takes the lock and calls `get_balance`, which takes the same lock. The thread waits for itself, for ever. So split it in two: `_balance()` expects that somebody has the lock already, and `get_balance()` takes it and calls `_balance()`. (Python also has `threading.RLock()`, which one thread may take several times. It helps in old code. But then nobody can see any more at which line the data is free.)
 - **Two locks need an order.** Sort them before you take them: `first, second = sorted((a, b), key=lambda account: account.number)`.
 - **Ask how many processes run the code.** If it is more than one, this lock is not enough.

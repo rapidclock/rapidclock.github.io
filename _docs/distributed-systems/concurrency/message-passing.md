@@ -809,6 +809,61 @@ A hundred deposits give 100 in every schedule, with no lock in the program. The 
 
 In Python you will meet this pattern most often in a program built on `asyncio`, such as a web server that handles many requests on one thread. An `async def` function is a task that can pause. At an `await` it may have to wait, and then the others go on.
 
+That sentence has a second half, and it is the most frequent mistake in such programs. **A task pauses only at an `await`.** Everything between two of them runs without a break, on the only thread there is. So a slow call without `await` stops *everybody*. Here is a clock that ticks ten times a second, and two requests that each ask a slow service.
+
+```python
+# This one stands alone.
+import asyncio
+import time
+
+
+async def clock(ticks: list[float]) -> None:
+    while True:
+        ticks.append(time.monotonic())
+        await asyncio.sleep(0.1)  # it pauses here, and the others go on
+
+
+def ask_a_service() -> str:
+    time.sleep(0.4)  # stands for requests.get(...), an ordinary slow call
+    return "an answer"
+
+
+async def stops_everybody() -> None:
+    ask_a_service()  # no await: the only thread is busy for 0.4 seconds
+
+
+async def in_a_thread() -> None:
+    await asyncio.to_thread(ask_a_service)  # another thread does the waiting
+
+
+async def main() -> None:
+    for handler in (stops_everybody, in_a_thread):
+        ticks: list[float] = []
+        ticking = asyncio.create_task(clock(ticks))  # start it, don't wait
+        await asyncio.sleep(0.21)
+        await asyncio.gather(handler(), handler())  # two at once, wait for both
+        await asyncio.sleep(0.21)
+        ticking.cancel()
+        gap = max(later - earlier for earlier, later in zip(ticks, ticks[1:]))
+        print(f"{handler.__name__:16} the clock stood still for {gap:.1f} s")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+stops_everybody  the clock stood still for 0.8 s
+in_a_thread      the clock stood still for 0.1 s
+```
+
+- **`create_task`** starts a task and comes back at once. The clock now runs next to everything else.
+- **`gather`** starts several tasks, and waits until all of them are finished.
+- **`stops_everybody`** makes an ordinary call. Python can't pause in the middle of it, so the clock, and every other player on this server, stands still until both calls are through. `time.sleep`, `requests.get`, a query with an ordinary database driver and a long loop all do this.
+- **`asyncio.to_thread`** hands the call to another thread and pauses the task until the answer is there. For `time.sleep`, write `await asyncio.sleep` instead. For calls over the network, there are libraries that are made for `asyncio`, such as `httpx`, `aiohttp` and `asyncpg`.
+
+So when somebody says "`asyncio` does many things at once", answer: yes, at each `await`, and nowhere else. This is also the good news. Between two `await`s, nobody can come in between, so `total += 1` is safe here. `total += await f()` is not.
+
 The program below pays from an account twice. First every task touches the balance itself. Then the balance gets an owner.
 
 ```python

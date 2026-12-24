@@ -285,7 +285,7 @@ Each exercise has its result in brackets. A hint and the solutions are below.
 
 Keep a list of the moments at which the last five calls have begun. The next one may begin one second after the oldest of them. So a caller looks at the list under a lock, works out how long it has to sleep, lets the lock go, sleeps, and looks *again*. Somebody else may have been faster.
 
-Write the class first with a method `wait_for_turn()`. If you call it `__enter__` and add an empty `__exit__`, then `with limit:` works, as it does for a semaphore.
+Write the class first with a method `wait_for_turn()`. If you call it `__enter__` and add `def __exit__(self, *_): pass`, then `with limit:` works, as it does for a semaphore. (Python hands three things about an error to `__exit__`, and `*_` takes them and ignores them.)
 
 </details>
 
@@ -822,7 +822,7 @@ You know every line of it by now. `with self.changed:` takes the lock. `wait()` 
 
 - **`wait(timeout=2)`** gives `False` when the time is over. Without a limit, a mistake somewhere else lets this thread sleep for ever.
 - **The `finally`.** If the database gives an error, the note "under way" has to go, and the others have to wake up. Then one of them asks again.
-- **`with threading.Semaphore(2):`** is all that it takes for "at most two at once". It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool.
+- **`with threading.Semaphore(2):`** is all that it takes for "at most two at once". It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool. Give the place back in a `finally`, or with `add_done_callback`, so that a job that fails returns it as well. [Overload](/distributed-systems/operations/overload/#two-more-protections-in-real-code) has the whole class, in a dozen lines.
 
 ## Where it shows up
 

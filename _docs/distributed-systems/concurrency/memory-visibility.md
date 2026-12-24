@@ -116,6 +116,8 @@ The tools work by placing a **memory barrier**, also called a **fence**, at the 
 
 Acquiring and releasing a lock include fences. So do operations on atomic variables. You almost never write one yourself.
 
+So what do you write for the puzzle from the top of the page? One of two things. Do the write and the read of each thread under one lock. Or declare both variables atomic with the strict ordering, which is the default for `std::atomic` in C++, and what `volatile` means in Java. Then (0, 0) can't come out.
+
 ### Step 7: You have just met three ideas from later in the track
 
 - **Happens-before** is the idea Leslie Lamport introduced for distributed systems in 1978, where the synchronising action is a message between machines. The page on [Lamport clocks](/distributed-systems/time/lamport-clocks/) builds on it.
@@ -705,7 +707,11 @@ one object:    wrong pairs seen: 0
 
 **Stopping.** `threading.Event` is a flag with everything built in: `set()`, `is_set()`, and `wait()`, which sleeps until somebody sets it. A worker that does something every ten seconds should write `while not stop.wait(10):` and not `time.sleep(10)`. Then it stops at once when it is told to.
 
-**Changing settings.** Do not change several fields in place. Build a complete new object, and replace the old one with a single assignment. A reader takes the object once, at the start of its work, and keeps to it. It gets all of the old settings or all of the new ones. No lock is needed, however many readers there are. It has two prices. For a moment, both versions are in memory. And whoever has begun with the old one finishes with the old one.
+**Changing settings.** Do not change several fields in place. Build a complete new object, and replace the old one with a single assignment. A reader takes the object once, at the start of its work, and keeps to it. It gets all of the old settings or all of the new ones. No lock is needed, however many readers there are. It has three prices. For a moment, both versions are in memory. Whoever has begun with the old one finishes with the old one. And every change costs a whole new copy.
+
+The third price decides when changes come often. Say that 50 changes a second come in, and building a new table takes 300 ms. Then you can't build one for each change. Gather them: put the changes into a queue, and let one thread take everything that is waiting, build once, and publish. With a new table every half second, a reader is at most that much behind. If that is too old for you, give up the trick, and change in place under a lock that the readers take as well.
+
+And "take it once" has to be meant literally. `if key in table: return table[key]` reads the name `table` twice. Between the two, another thread can publish a new table that no longer has the key, and once a week you get a `KeyError`. Write `t = table` first and use only `t`, or ask once with `table.get(key)`.
 
 But look out if *two* threads may change the settings. Both copy, both change their copy, both publish, and one change is gone. It is the lost update again. Then put a lock around copy, change and publish. The readers still need none.
 
