@@ -108,7 +108,7 @@ A log grows for ever. With **log compaction** it keeps only the latest record fo
 - **"A log is a queue."** A queue hands each message to one worker and forgets it. A log keeps everything and lets any number of readers move through it at their own pace. Reading does not consume.
 - **"First save it, then write it to Kafka."** Those are two writes, and one day only the first of them happens. Write to one place, and let the log get its records from there.
 - **"Kafka keeps my events in order."** Within one partition. Across partitions there is no order at all, so the key you produce with decides which events can be relied on to arrive in sequence.
-- **"We can add partitions when we need them."** Then `hash(key) % partitions` changes, and the new events of a customer land in another partition than the old ones. The order is lost at this point. So take enough from the beginning: as many as you will ever want workers, times two. But not thousands, because each partition costs files, memory and an election when a broker dies. (A *broker* is one of the servers on which Kafka keeps the partitions.)
+- **"We can add partitions when we need them."** Then `hash(key) % partitions` changes, and the new events of a customer land in another partition than the old ones. The order is lost at this point. So take enough from the beginning: as many as you will ever want workers, times two. But not thousands, because each partition costs files, memory and an election when a broker dies. (A *broker* is one of the servers on which Kafka keeps the partitions.) And if you have too few already? Then change the number in a way that keeps the order. Stop the writers for a moment. Let the readers work through everything that lies in the old partitions. Only then start writers and readers with the new number. Now no key has an old event waiting behind a new one. If the writers can't stop, let them write into a *new* topic with the new number, and let the readers finish the old topic before they begin with the new one.
 - **"Exactly-once delivery."** No such thing exists across a network. What exists is at-least-once delivery plus processing that is idempotent, or whose effects commit atomically with the offset. Outside the log's own transactions, that part is your code.
 - **"Committing the offset means the work is done."** It means "do not show me these again". Commit before the work is safely finished and a crash silently skips records.
 - **"The log is a pipe, and the database is the truth."** It can be the other way round. If every change goes through the log first, the log is the record, and each database, index and cache is a view that can be rebuilt by replaying it.
@@ -500,6 +500,8 @@ WHERE number IN (SELECT number FROM events WHERE NOT sent ORDER BY number LIMIT 
 RETURNING number, data;
 ```
 
+Mind where the `COMMIT` stands. Run this statement in a transaction, send the events, wait until the log has confirmed them, and commit only then. If you commit first and the program dies before it has sent anything, the events are marked and never sent. That is "save first" from Build 2. With "send, then commit", a crash sends some events a second time, so whoever receives them must be able to live with a repeat.
+
 **Several readers: a bookmark with two parts.** The row also stores which transaction wrote it. A reader stops in front of the oldest one that is still running, and its bookmark is the pair of transaction and number.
 
 ```sql
@@ -746,7 +748,7 @@ The first two mails went out twice. No transaction reaches into the mail service
 ## Limits
 
 - **No order across partitions.** If two related events have different keys, consumers may see them in either order.
-- **One bad record can block a partition.** A consumer that crashes on record 42 crashes again after every restart. You need a plan: skip, or park it in a separate "dead letter" topic.
+- **One bad record can block a partition.** A consumer that crashes on record 42 crashes again after every restart. You need a plan: skip, or park it in a separate "dead letter" topic. Think about what comes after it, too. If event 42 of an account is parked, event 43 of the same account may build on it. So park by key: as long as one event of account 77 is parked, the later ones of account 77 go to the same place, in their order, and all other accounts go on. And tell a person, because a parked event is a customer who is waiting.
 - **Consumer lag.** A slow consumer falls behind. If it falls behind further than the retention period, it loses data.
 - **Rebalances pause work.** When group membership changes, partitions are reassigned and consumption stops briefly.
 - **Partition count is hard to change.** Adding partitions changes which partition a key maps to, which breaks per-key ordering for existing data.

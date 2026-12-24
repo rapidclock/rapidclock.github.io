@@ -109,7 +109,59 @@ Here is the way to do it for any problem.
 The chat is cut by room now. The moderator knows only a user. An **index** is a second table that is sorted by something else and says where the rows are, like the index at the end of a book. An index on a column that is not the key is called a **secondary index**. Across many machines, there are two ways to build one.
 
 - **Each machine has an index of its own rows.** Writing stays cheap: row and index entry are on the same machine. But every question goes to all machines.
-- **One index for all, cut by the other column.** It is a table of its own, *user and time → room and message*. A question goes to one machine. But now every message is two writes on two machines, and if the second one fails, the index is wrong. (Making both happen is the subject of [sagas and the outbox](/distributed-systems/transactions/sagas/).)
+- **One index for all, cut by the other column.** It is a table of its own, *user and time → room and message*. A question goes to one machine. But now every message is two writes on two machines, and if the second one fails, the index is wrong. How you make both happen follows right below.
+
+**Two writes on two machines: how do they stay in step?** Take a login. The users lie on 20 machines, by their number, and people log in with their mail address. So there is a second table, *address → number of the user*, cut by the address. A new user is now two writes, and the program can stop between them.
+
+```python
+# This one stands alone.
+import random
+
+
+def mail(n: int) -> str:
+    return f"user{n}@example.com"
+
+
+def register(n: int, first: str, crash: bool, users: dict, by_mail: dict):
+    """Two writes on two machines. A crash stops the program between them."""
+    if first == "the user":
+        users[n] = mail(n)
+        if not crash:
+            by_mail[mail(n)] = n
+    else:
+        by_mail[mail(n)] = n
+        if not crash:
+            users[n] = mail(n)
+
+
+def login(address: str, users: dict, by_mail: dict) -> bool:
+    n = by_mail.get(address)
+    return n is not None and users.get(n) == address  # the user's row decides
+
+
+if __name__ == "__main__":
+    for first in ("the user", "the entry"):
+        rng, users, by_mail = random.Random(1), {}, {}
+        for n in range(10_000):
+            register(n, first, rng.random() < 0.01, users, by_mail)
+        locked_out = sum(not login(a, users, by_mail) for a in users.values())
+        left_over = sum(n not in users for n in by_mail.values())
+        print(f"{first} first: {len(users):6,} users, {locked_out:3} can't"
+              f" log in, {left_over:3} entries point at nobody")
+```
+
+```text
+the user first: 10,000 users, 111 can't log in,   0 entries point at nobody
+the entry first:  9,889 users,   0 can't log in, 111 entries point at nobody
+```
+
+- **Write the entry first.** If the user comes first, a crash leaves a user who exists and can never log in, and nobody notices. If the entry comes first, a crash leaves an entry that points at nobody. A login treats it as "no such user", which is true. So of the two halves, do the harmless one first.
+- **Clear up what is left over.** A helper deletes entries that have pointed at nobody for some minutes. Until then, the address is taken. So let a new registration take over such an entry, or the person who was cut off can't try again.
+- **The same address twice.** Two people register one address in the same second. The address is the `PRIMARY KEY` of the second table, and all writes for one address go to one machine. So the second one is turned away there, before a user row exists. That is the other reason to write the entry first.
+- **A change of address** is three steps: the new entry, then the user's row, then delete the old entry. If it stops in between, two entries point at the same user for a while. That does no harm as long as `login` compares the address with the one in the user's row, as the last line of the function does. The old address stops working at the second step.
+- **Every step is "make it so".** Setting an entry to a number twice changes nothing, so each step may be tried again.
+
+If nothing has to be unique, as with the index of the chat, there is a second way: write the row and a note in one transaction, and let a small program carry the note over. That is the outbox on [The Log](/distributed-systems/scaling/the-log/#step-7-how-does-a-change-get-into-the-log), and the second table is then a moment behind.
 
 Rare question: the first way. Frequent question: the second. And what is rare? Don't guess, multiply. *Questions a minute times machines asked* is the number of calls. The moderator asks ten times a day, and twenty machines answer. That makes 200 calls a day, which is nothing, compared with a second write for each of millions of messages. If the same question came a thousand times a second, it would be 20,000 calls a second, and the second table is the cheaper way.
 

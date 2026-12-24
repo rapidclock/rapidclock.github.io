@@ -127,6 +127,8 @@ The database says 14 and the cache says 12. Both programs did everything right. 
 
 **Write, then delete.** Whoever comes after the delete reads the new price. This is the one to use. And whoever deletes does not have to know how a page is made from a price.
 
+One word is missing in this rule, and it matters: *commit*. The write only counts when its transaction is finished. If you put both lines into one transaction, because you have learned to keep things together, then in truth the delete comes first. A visitor who comes after the delete and before the commit still reads the old price from the database, and stores it again. So it is: write, commit, and then delete. The same hole opens if the visitors read from a [follower](/distributed-systems/replication/leader-follower/) that is a moment behind. Then delete a second time, a little later, or give the entry a short expiry time.
+
 The delete itself is one line. Two questions around it are harder.
 
 *Which entries have to go?* The price of product 42 stands on its own page, in the list of its category, in some search results, and perhaps on the start page. The program that changes it must know all their keys. The more you put together into one entry, the harder this gets. So keep small entries with clear names, and give lists a short expiry time instead of hunting for them.
@@ -1027,7 +1029,7 @@ def get(key: str, load, keep: int = 60) -> str:
     raise TimeoutError(key)
 
 
-def delete(key: str) -> None:  # after the database has the new value
+def delete(key: str) -> None:  # after the database has committed it
     cache.delete(key, f"{key}:asking")
 ```
 

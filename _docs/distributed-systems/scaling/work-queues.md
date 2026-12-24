@@ -84,6 +84,7 @@ What you do about it: make the work [idempotent](/distributed-systems/foundation
 | --- | --- | --- |
 | Set the order to "paid" | no harm | nothing |
 | Make the invoice for order 4711 | no harm, if it is stored under the number of the order | the second one replaces the first |
+| Convert a video into a file | two workers write into the same file at the same time, and the result is a mixture of both | each try writes a file with a name of its own. When it is finished, it gets the final name in one step: `os.replace` on a disk, or the upload itself in an object storage. Whoever comes second replaces a whole file by a whole file |
 | Add 100 points | 200 points | save the points and the number of the job in one transaction |
 | Charge the card | an angry customer | send the number of the job along, as the key for the payment company |
 | Send a mail | a second mail | write "sent" right after sending. A few people a year will get two |
@@ -106,7 +107,7 @@ With 4 ticks, all workers are busy all day, and most jobs are never finished. Ev
 
 The nasty part is how it begins. For months, everything is fine. Then one day the work gets a little slower, perhaps because the database is busy. The first jobs run out of time and are done twice, and that makes the database even busier.
 
-So lend for clearly longer than the slowest normal job takes. And if some jobs take a minute and others an hour, don't lend for an hour. Let the worker say "**still at it**" from time to time, and extend the loan each time. A slow worker keeps its job, and a dead one loses it soon (exercise 2).
+So lend for clearly longer than the slowest normal job takes. And if some jobs take a minute and others an hour, don't lend for an hour. Let the worker say "**still at it**" from time to time, and extend the loan each time. A slow worker keeps its job, and a dead one loses it soon (exercise 2). [At work](#still-at-it-in-the-table) shows it with a table of jobs.
 
 One question is left. What if the slow worker comes back late and confirms, while somebody else already has the job? If the queue listened, it would delete a job in the middle of somebody's work. So every loan has a **receipt**, and only the newest receipt counts.
 
@@ -1024,6 +1025,59 @@ Five places are worth a second look.
 A was killed with a job in its hands. Nobody told the queue. One second later, the loan was over, and B or C took the job.
 
 The column `created` is there for the number that you should watch, the age of the oldest job. With it, that is one line: `SELECT min(created) FROM jobs WHERE state = 'waiting'`, and the clock minus that time is how late you are.
+
+### "Still at it", in the table
+
+The loan above is one second for every job. For a job that can take ten minutes, the worker has to say that it is still there. It is one more statement.
+
+```python
+# Goes below the program from "At work: a table of jobs".
+EXTEND = """
+UPDATE jobs SET not_before = ? WHERE id = ? AND tries = ? AND state = 'waiting'
+"""
+
+
+def still_at_it(db, number: int, tries: int, loan: float) -> bool:
+    """Call it between two pieces of a long job. False: no longer yours."""
+    changed = db.execute(EXTEND, [time.time() + loan, number, tries]).rowcount
+    return changed == 1
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        db = sqlite3.connect(f"{folder}/shop.db", isolation_level=None)
+        db.executescript(TABLES)
+        place_order(db, "customer 1")
+
+        def take() -> list:
+            lend = {"now": time.time(), "loan": 0.2}
+            return db.execute(TAKE, lend).fetchall()
+
+        number, _, tries = take()[0]
+        for piece in (1, 2, 3):  # 0.45 seconds of work, lent for 0.2
+            time.sleep(0.15)
+            mine = still_at_it(db, number, tries, loan=0.2)
+            print(f"piece {piece} is done. Still mine: {mine}")
+        print("can somebody else take it?", bool(take()))
+        time.sleep(0.5)  # now the worker stands still for too long
+        print("and now?", bool(take()))
+        print("the first worker wakes up. Still mine:",
+              still_at_it(db, number, tries, loan=0.2))
+        db.close()
+```
+
+```text
+piece 1 is done. Still mine: True
+piece 2 is done. Still mine: True
+piece 3 is done. Still mine: True
+can somebody else take it? False
+and now? True
+the first worker wakes up. Still mine: False
+```
+
+`EXTEND` asks for the same `tries` as `CONFIRM` does. So it does two things at once. It moves the end of the loan, and it tells the worker whether the job is still its own. Look at the last line. The worker was away for too long, somebody else has taken the job, and the statement changes no row. A worker that sees this stops, and throws away what it has made. It must not publish a result, because the other one is now at work.
+
+Call it from the place that does the work: after each tenth of the video, and not from a second thread that ticks whatever happens. Otherwise a worker that hangs holds its job for ever.
 
 ### The same in PostgreSQL
 
