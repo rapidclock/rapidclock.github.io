@@ -322,10 +322,11 @@ mail
 | `ftp` | An FTP server on web | [Moving files](/networking/services/file-transfer/) | `sudo apt install vsftpd` |
 | `share` | Three shared folders on files, over NFS and SMB | [Shared folders](/networking/services/file-sharing/) | `sudo apt install samba smbclient nfs-kernel-server` |
 | `mail` | Two mail servers, one on files and one on web | [Email](/networking/services/email/) | `sudo apt install postfix` |
+| `watch` | A router that answers questions and reports conversations, a collector for log lines, and three time servers, one of which lies | [Watching a network](/networking/services/monitoring/) | `sudo apt install snmpd snmp rsyslog chrony softflowd nfdump` |
 
 `sudo ./netlab.sh extra ospf` adds one to the running lab, and says which machines it has made. You use them like all the others: `sudo ./netlab.sh run r1 ip route`. The extra networks have no cable to the office, and `quic`, `ftp`, `share` and `mail` only add servers. So the office works as before, and `check` still passes. `fix` and `down` remove it.
 
-FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, and for the three servers behind the shared folders: `smbd`, `nmbd` and `nfs-server`. (Without the two extra packages, `bgp` still works, only without the signed list.)
+FRR is a routing program, and each router of `ospf` and `bgp` starts its own copy of it. After the installation, your computer may run one more copy for itself (`systemctl is-active frr` says so). That one has nothing to do, and the lab does not use it. `sudo systemctl disable --now frr` switches it off. The same is true for `stayrtr`, which hands out the signed list on the BGP page, for `vsftpd`, for `postfix`, for the three servers behind the shared folders (`smbd`, `nmbd` and `nfs-server`), and for `snmpd`, `softflowd` and `nfdump`. Two of the packages for `watch` you may keep running: `rsyslog` collects your own computer's log lines, and `chrony` keeps its clock right, in place of `systemd-timesyncd`. (Without the two extra packages, `bgp` still works, only without the signed list.)
 
 ## Mistakes that bite
 

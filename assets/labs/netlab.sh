@@ -20,7 +20,8 @@
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
 # Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
-# smbclient, nfs-kernel-server), mail (postfix).
+# smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
+# chrony, softflowd, nfdump).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -226,8 +227,9 @@ start_services() {
 # settings in $RUN, so the copies that your system may run are not touched.
 SERVICES="named dnsmasq nginx sshd"
 # And those that an extra brings along: vsftpd on web, smbd and nfs on files,
-# and two mail servers, mail-office on files and mail-harbor on web.
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor"
+# two mail servers, mail-office on files and mail-harbor on web, and what
+# watches the network: snmpd on gw, rsyslogd and chronyd on files.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -242,12 +244,14 @@ service() {
     vsftpd)  pid=$RUN/ftp/pid ;;
     smbd)    pid=$RUN/share/samba/smbd.pid ;;
     nfs)     pid=$RUN/share/nfs.pid ;;
+    snmpd|rsyslogd|chronyd) pid=$RUN/watch/$name.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
   esac
   if [ ! -d "${pid%/*}" ]; then
-    case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;; *) name="extra share" ;; esac
+    case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
+      smbd|nfs) name="extra share" ;; *) name="extra watch" ;; esac
     die "it is not here yet. First: $0 $name"
   fi
   if [ -n "${h:-}" ]; then
@@ -267,6 +271,9 @@ service() {
         vsftpd)  (exec ip netns exec web setsid vsftpd $RUN/ftp/vsftpd.conf) < /dev/null > $RUN/ftp/errors 2>&1 &
                  echo $! > "$pid"; sleep 0.5
                  kill -0 "$(cat "$pid")" 2>/dev/null || die "vsftpd did not start: $(cat $RUN/ftp/errors)" ;;
+        snmpd)   MIBS='' SNMP_PERSISTENT_DIR=$RUN/watch/snmp on gw snmpd -C -c $RUN/watch/snmpd.conf -p "$pid" -Lf $RUN/watch/snmpd.log ;;
+        rsyslogd) unconfined files rsyslogd -f $RUN/watch/rsyslog.conf -i "$pid" ;;
+        chronyd) unconfined files chronyd -x -u root -f $RUN/watch/chrony-files.conf ;;
         smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
         nfs)     nfs_start; echo $! > "$pid"; sleep 1
                  kill -0 "$(cat "$pid")" 2>/dev/null || die "nfs did not start: $(cat $RUN/share/nfs.log)" ;;
@@ -288,7 +295,7 @@ service() {
         sshd)    "$(program sshd)" -t -f $RUN/ssh/sshd_config || die "sshd keeps its old settings" ;;
         smbd)    testparm -s $RUN/share/smb.conf > /dev/null 2>&1 || die "smbd keeps its old settings (see: testparm $RUN/share/smb.conf)" ;;
         nfs)     cat $RUN/share/exports > /etc/netns/files/exports; in_nfs exportfs -r; return ;;
-        vsftpd)  die "vsftpd reads its settings only when it starts: use restart" ;;
+        vsftpd|rsyslogd|chronyd) die "$name reads its settings only when it starts: use restart" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
       [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
@@ -459,6 +466,61 @@ PY
     '_dmarc  IN TXT "v=DMARC1; p=none; rua=mailto:postmaster@office.example"' 'mail    IN A   203.0.113.2' > $RUN/named/office.zone
   sed -i 's/zone "harbor.example" {/zone "office.example" { type primary; file "office.zone"; }; &/' $RUN/named/named.conf
   service restart named
+}
+
+watch_files() {
+  local w=$RUN/watch
+  mkdir -p $w/snmp $w/logs $w/flows
+  cat > $w/snmpd.conf <<'C'
+# On a device of your own: /etc/snmp/snmpd.conf
+agentaddress udp:161
+# The password, and who may use it.
+rocommunity harbor 192.168.10.0/24
+sysName gw
+sysLocation the cupboard beside the kitchen
+sysContact ann@office.example
+C
+  cat > $w/rsyslog.conf <<C
+# On a server of your own: /etc/rsyslog.conf
+module(load="imudp")
+input(type="imudp" port="514")
+template(name="PerSender" type="string" string="$w/logs/%fromhost-ip%.log")
+template(name="Line" type="string" string="%timegenerated:::date-rfc3339% %syslogseverity-text% %syslogtag%%msg%\n")
+*.* action(type="omfile" dynaFile="PerSender" template="Line")
+C
+  # Three time servers: files, dns, and one on web that lies. And the laptop,
+  # which asks all three. None of them may set this computer's clock (-x).
+  printf 'local stratum 3\nallow 192.168.0.0/16\ncmdport 0\nbindcmdaddress /\npidfile %s\n' $w/chronyd.pid > $w/chrony-files.conf
+  printf 'local stratum 3\nallow all\ncmdport 0\nbindcmdaddress /\npidfile %s\n' $w/chrony-dns.pid > $w/chrony-dns.conf
+  cat > $w/chrony-laptop.conf <<C
+# On a computer of your own: /etc/chrony/chrony.conf
+server 192.168.20.5 iburst minpoll 1 maxpoll 2
+server 192.0.2.53 iburst minpoll 1 maxpoll 2
+server 192.0.2.80 iburst minpoll 1 maxpoll 2
+bindcmdaddress 127.0.0.1
+bindcmdaddress /
+pidfile $w/chrony-laptop.pid
+C
+  cat > $w/liar.py <<'PY'
+# A time server whose clock is ten minutes fast.
+import socket, struct, time
+
+BEFORE_1970 = 2208988800                       # NTP counts from the year 1900
+
+
+def stamp():
+    now = time.time() + 600 + BEFORE_1970
+    return struct.pack("!II", int(now), int(now % 1 * 2 ** 32))
+
+
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.bind(("", 123))
+while True:
+    question, who = s.recvfrom(1024)
+    came = stamp()
+    s.sendto(struct.pack("!BBbbII4s", 0x24, 3, 1, -20, 0, 0, b"\x7f\x7f\x01\x01")
+             + came + question[40:48] + came + stamp(), who)
+PY
 }
 
 share_files() {
@@ -774,7 +836,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1346,6 +1408,33 @@ C
       say "files is mail.office.example now, where Bob has his mailbox. web is mail.harbor.example,"
       say "where Ann has hers. The boxes are in $RUN/mail/boxes, the logs are $RUN/mail/files/log"
       say "and $RUN/mail/web/log. Try: run laptop nc 192.0.2.80 25" ;;
+    watch)
+      # What watches a network: the router answers questions (SNMP) and
+      # writes down every conversation; files collects both, and log lines.
+      for s in snmpd snmpget rsyslogd chronyd softflowd nfcapd nfdump; do
+        command -v $s > /dev/null || die "the extra 'watch' needs: apt install snmpd snmp rsyslog chrony softflowd nfdump"
+      done
+      watch_files
+      service start snmpd
+      service start rsyslogd
+      service start chronyd
+      unconfined dns chronyd -x -u root -f $RUN/watch/chrony-dns.conf
+      on web setsid python3 $RUN/watch/liar.py < /dev/null > $RUN/watch/liar.log 2>&1 &
+      unconfined laptop chronyd -x -u root -f $RUN/watch/chrony-laptop.conf
+      on files nfcapd -D -w $RUN/watch/flows -t 10 -p 2055 > $RUN/watch/nfcapd.log 2>&1
+      # One reporter for each inside line, because outside, behind the address
+      # translation, everybody has the same address.
+      for s in eth0 eth1; do
+        on gw setsid softflowd -d -i $s -n 192.168.20.5:2055 -v 9 -t maxlife=10 \
+          -t expint=2 -t tcp.fin=2 -t udp=5 -t icmp=5 \
+          -p $RUN/watch/softflowd-$s.pid -c $RUN/watch/softflowd-$s.ctl \
+          "not (src net 192.168.0.0/16 and dst net 192.168.0.0/16) and
+           not (src net 2001:db8::/42 and dst net 2001:db8::/42) and not ip6 multicast" \
+          < /dev/null > $RUN/watch/softflowd-$s.log 2>&1 &
+      done
+      say "gw answers questions over SNMP (the password is: harbor) and reports every conversation"
+      say "with the internet. files collects those reports, and log lines on UDP port 514."
+      say "files, dns and web are time servers. Try: run laptop snmpget -v2c -c harbor 192.168.10.1 1.3.6.1.2.1.1.5.0" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -1502,5 +1591,5 @@ case $cmd in
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
