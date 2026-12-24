@@ -2,7 +2,7 @@
 title: "SSH"
 description: Log in to a machine far away without a password, know whether it is the right machine, and reach things through it that you cannot reach yourself.
 level: Intermediate
-time: 25 min
+time: 60 min
 prereqs:
   - /networking/services/tls/
   - /networking/transport/ports-and-udp/
@@ -50,7 +50,20 @@ Now the server has to know who you are. With a password it is easy, and it is we
 
 It is better with your own key pair. Your **public key** is put into the file `~/.ssh/authorized_keys` on the server. When you log in, you sign something that exists only in this one connection. The server checks the signature.
 
+This is the whole arrangement:
+
+| | Private key | Public key |
+| --- | --- | --- |
+| Where | Only on your computer, `~/.ssh/id_ed25519` | On every server that lets you in, one line in `authorized_keys` |
+| Who may see it | Nobody | Everybody |
+| If a stranger copies it | They can log in as you, everywhere | Nothing happens |
+| To take the right away | | Delete the line |
+
+A server that ten people may use has ten lines. If one of them leaves the company, you delete one line, and the other nine notice nothing. With a shared password, all would need a new one.
+
 Your private key does not travel, and neither does anything that would be of use to a thief. Even a dishonest server learns nothing with which it could log in somewhere else as you.
+
+But the private key is a file, and a laptop can be stolen. So give it a **passphrase**. The file is then encrypted, and useless to a thief. You do not have to type the passphrase each time: a small program on your computer, the **agent** (`ssh-agent`), keeps the opened key in memory until you log out. On most desktops it runs already.
 
 ### Step 4: Many channels in one pipe
 
@@ -94,27 +107,205 @@ In many networks only one machine can be reached from outside: the **bastion**, 
 
 ## See it for real
 
-`ssh -v` tells you what happens. These are the lines that count:
+In [the lab](/networking/foundations/the-lab/), the file server runs an SSH server. All machines of the lab share your own home folder. So the lab keeps the files that are normally in `~/.ssh/` in `/run/netlab/ssh/`, in order not to touch yours.
+
+### The first visit
+
+Before you log in for the first time, get the fingerprint in some other way. Here, you can sit down at the server itself:
 
 ```text
-laptop$ ssh -v root@192.168.20.5 true
+files$ ss -ltnp 'sport = :22'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      128          0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=43756,fd=4))
+LISTEN 0      128             [::]:22           [::]:*    users:(("sshd",pid=43756,fd=5))
+files$ ssh-keygen -lf /run/netlab/ssh/host.pub
+256 SHA256:ssTIsgk8HsIGv3drkaIXnIr4sIVsUz9/rroeHtEpG8c files (ED25519)
+```
+
+An SSH server is running (`sshd`, on port 22), and this is the fingerprint of its host key. Now from the laptop:
+
+```text
+laptop$ ssh root@192.168.20.5 hostname
+The authenticity of host '192.168.20.5 (192.168.20.5)' can't be established.
+ED25519 key fingerprint is SHA256:ssTIsgk8HsIGv3drkaIXnIr4sIVsUz9/rroeHtEpG8c.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '192.168.20.5' (ED25519) to the list of known hosts.
+netlab
+```
+
+The two fingerprints are the same, so the answer is yes. (Instead of `yes`, you can paste the fingerprint that you have been given. Then ssh compares it for you, and does that better than your eyes.) `netlab` is the answer of the command `hostname`. All machines of the lab have this name.
+
+From now on, `ssh` no longer asks. `ssh -v` tells you what happens. These are the lines that count:
+
+```text
+laptop$ ssh -v root@192.168.20.5 true 2>&1 | grep -E 'Connect|KEXINIT|kex: alg|host key|matches|continue|Offering|accepts|Authenticated|Sending command'
 debug1: Connecting to 192.168.20.5 [192.168.20.5] port 22.
 debug1: Connection established.
 debug1: SSH2_MSG_KEXINIT sent
+debug1: SSH2_MSG_KEXINIT received
 debug1: kex: algorithm: sntrup761x25519-sha512@openssh.com
-debug1: Server host key: ssh-ed25519 SHA256:dsKcLAyL8Yn/zZWgY/0jOVN6EEBOELHMIDJzd3eOtXY
+debug1: kex: host key algorithm: ssh-ed25519
+debug1: Server host key: ssh-ed25519 SHA256:ssTIsgk8HsIGv3drkaIXnIr4sIVsUz9/rroeHtEpG8c
 debug1: Host '192.168.20.5' is known and matches the ED25519 host key.
 debug1: Authentications that can continue: publickey,password
-debug1: Offering public key: /tmp/h/id ED25519 SHA256:b7f34TI4KnRXxhsxkf3RvCqYBRABU4SmecSQZIYBhAU explicit
-debug1: Server accepts key: /tmp/h/id ED25519 SHA256:b7f34TI4KnRXxhsxkf3RvCqYBRABU4SmecSQZIYBhAU explicit
+debug1: Offering public key: /run/netlab/ssh/id ED25519 SHA256:JVsPGZCAjtnnQ/jo6nIBo6lz3eEE6ulspz3KLkFoAN8
+debug1: Server accepts key: /run/netlab/ssh/id ED25519 SHA256:JVsPGZCAjtnnQ/jo6nIBo6lz3eEE6ulspz3KLkFoAN8
 Authenticated to 192.168.20.5 ([192.168.20.5]:22) using "publickey".
 debug1: Sending command: true
 ```
 
-You can go down this list with every problem. The last line that appears tells you how far you got. Here is what the three most common failures look like. First, the key on the server has changed:
+You can go down this list with every problem. The last line that appears tells you how far you got.
+
+### Make your own key, and bring it to the server
+
+So far, you have used the key that the lab has made for the laptop. Now Ann gets one of her own:
 
 ```text
-laptop$ ssh root@192.168.20.5
+laptop$ ssh-keygen -t ed25519 -f /tmp/mykey -N '' -C ann@laptop
+Generating public/private ed25519 key pair.
+Your identification has been saved in /tmp/mykey
+Your public key has been saved in /tmp/mykey.pub
+The key fingerprint is:
+SHA256:6f1631efszuvBJXQsTObvW56NFhiaVlLHoOLJmYNUt4 ann@laptop
+The key's randomart image is:
++--[ED25519 256]--+
+|        ..  ..o. |
+|       ....  o.B |
+|        ..oE. & +|
+|         = + O X |
+|        S o + * .|
+|       . .   o oo|
+|        . .   o.=|
+|           ....Bo|
+|          .o.o*=X|
++----[SHA256]-----+
+laptop$ ls -l /tmp/mykey /tmp/mykey.pub; cat /tmp/mykey.pub
+-rw------- 1 root root 399 Dec 24 11:20 /tmp/mykey
+-rw-r--r-- 1 root root  92 Dec 24 11:20 /tmp/mykey.pub
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJBu+7R9/HXYQo2IwiGUxjbmBmwTjP7orpamsOJzrAaH ann@laptop
+```
+
+At home, `ssh-keygen -t ed25519` is enough. It suggests the usual place and asks for a passphrase. `-N ''` means "without one", which is fine only for a practice key. The second file is one line of text, and the word at its end is only a note that says whose it is.
+
+Nobody wants to type all this at every login. So write it down once, with an editor. In the lab, call the file `/tmp/my.conf`. On your own computer it is `~/.ssh/config`, and you need no `-F`:
+
+```text
+laptop$ cat /tmp/my.conf
+Host files
+  HostName 192.168.20.5
+  User root
+  IdentityFile /tmp/mykey
+  UserKnownHostsFile /run/netlab/ssh/known_hosts
+laptop$ ssh -F /tmp/my.conf -o BatchMode=yes files 'echo it works'
+root@192.168.20.5: Permission denied (publickey,password).
+files$ tail -4 /run/netlab/ssh/log
+Accepted publickey for root from 192.168.10.20 port 55202 ssh2: ED25519 SHA256:JVsPGZCAjtnnQ/jo6nIBo6lz3eEE6ulspz3KLkFoAN8
+Disconnected from user root 192.168.10.20 port 55202
+Connection closed by authenticating user root 192.168.10.20 port 55218 [preauth]
+```
+
+(`BatchMode=yes` means: do not ask me for a password, just fail.) The network is fine, the host key is fine, and still nobody lets Ann in. Of course: the server has never seen her key. The words in brackets are the ways to log in that it offers. Its log shows the lab's key from before as `Accepted`, and Ann's try as `closed`.
+
+Somebody who already has access must add her line. You do it with the lab's key:
+
+```text
+laptop$ ssh root@192.168.20.5 'cat >> /run/netlab/ssh/authorized' < /tmp/mykey.pub
+files$ cat /run/netlab/ssh/authorized
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMuT9sCAeS/3UqEaxXXHfz/Uirl66/1bLhtAuD6tVfeU laptop
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJBu+7R9/HXYQo2IwiGUxjbmBmwTjP7orpamsOJzrAaH ann@laptop
+laptop$ ssh -F /tmp/my.conf files 'echo it works'
+it works
+```
+
+Two lines, two people who may log in. On a real server, `ssh-copy-id -i mykey.pub ann@server` does the same. It asks for the password one last time and appends the line to `~/.ssh/authorized_keys`. (Do not use it in the lab: it would write into your own home folder.)
+
+### Rights that are too open
+
+These two faults make "Permission denied" out of a perfectly good key. The first is on your side:
+
+```text
+laptop$ chmod 644 /tmp/mykey
+laptop$ ssh -F /tmp/my.conf -o BatchMode=yes files 'echo it works'
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions 0644 for '/tmp/mykey' are too open.
+It is required that your private key files are NOT accessible by others.
+This private key will be ignored.
+Load key "/tmp/mykey": bad permissions
+root@192.168.20.5: Permission denied (publickey,password).
+laptop$ chmod 600 /tmp/mykey
+```
+
+A private key that others can read is not private, so ssh refuses to use it. This often happens when you copy a key from a USB stick. `chmod 600` is the repair.
+
+The second is on the server, and there you see **nothing** of the reason on your side:
+
+```text
+files$ chmod 666 /run/netlab/ssh/authorized
+laptop$ ssh -F /tmp/my.conf -o BatchMode=yes files 'echo it works'
+root@192.168.20.5: Permission denied (publickey,password).
+files$ tail -3 /run/netlab/ssh/log
+Connection closed by authenticating user root 192.168.10.20 port 55330 [preauth]
+Authentication refused: bad ownership or modes for file /run/netlab/ssh/authorized
+Connection closed by authenticating user root 192.168.10.20 port 55344 [preauth]
+```
+
+The middle line of the log says it. If everybody can write into the list of those who may log in, the list is worth nothing, and the server ignores it. The same happens if the user's home folder or `.ssh` is writable for others. On a real server, this log is `journalctl -u ssh`. Repair and proof:
+
+```text
+files$ chmod 600 /run/netlab/ssh/authorized
+laptop$ ssh -F /tmp/my.conf -o BatchMode=yes files 'echo it works'
+it works
+```
+
+### Switch passwords off
+
+If everybody has a key, nobody needs a password any more, and the machines that guess passwords all day have nothing left to guess. The server's settings are in one file. (On a real server: `/etc/ssh/sshd_config`.)
+
+```text
+files$ grep PasswordAuth /run/netlab/ssh/sshd_config
+PasswordAuthentication yes
+files$ sed -i 's/PasswordAuthentication yes/PasswordAuthentication no/' /run/netlab/ssh/sshd_config
+$ sudo ./netlab.sh reload sshd
+laptop$ ssh -F none -o BatchMode=yes -o UserKnownHostsFile=/run/netlab/ssh/known_hosts root@192.168.20.5
+root@192.168.20.5: Permission denied (publickey).
+laptop$ ssh -F /tmp/my.conf files 'echo it works'
+it works
+```
+
+The proof is in the brackets: before it was `(publickey,password)`, now it is `(publickey)`. And Ann still gets in.
+
+This step has locked out many administrators. On a real server, keep to this order:
+
+1. Log in with the key, and see that it works.
+2. **Stay logged in** in this window. A change of the settings does not end a session.
+3. Change the file, test it with `sudo sshd -t`, then `sudo systemctl reload ssh`.
+4. Log in from a **second** window. Only if that works, close the first.
+
+And ask the server what it has understood: `sudo sshd -T | grep -i passwordauth`. On many rented servers the answer is still `yes`, although you have changed the file. There are more settings in `/etc/ssh/sshd_config.d/`. They are read first, and the first value counts.
+
+### Take a right away
+
+Ann leaves the company:
+
+```text
+files$ sed -i '/ann@laptop/d' /run/netlab/ssh/authorized
+laptop$ ssh -F /tmp/my.conf files 'echo it works'
+root@192.168.20.5: Permission denied (publickey).
+```
+
+One line less. It counts from the next login on. A session that is already open stays open, so look with `who` whether anybody is still there, and end the session if so.
+
+### The server has changed
+
+The file server gets a new disk, and is installed again. In doing so, it makes itself a new host key:
+
+```text
+files$ rm /run/netlab/ssh/host*; ssh-keygen -q -t ed25519 -N '' -f /run/netlab/ssh/host
+$ sudo ./netlab.sh restart sshd
+laptop$ ssh root@192.168.20.5 hostname
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
 @    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
 @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
@@ -122,58 +313,88 @@ IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
 Someone could be eavesdropping on you right now (man-in-the-middle attack)!
 It is also possible that a host key has just been changed.
 The fingerprint for the ED25519 key sent by the remote host is
-SHA256:cILsYoG7gb+wOuWGCNUnUgvNNnf1OqoFwMLtfiQpCas.
+SHA256:EBbrF6mtTKK/EfuWd+42alVvNrDK2XIL8JzhcmU4LnU.
 Please contact your system administrator.
-Add correct host key in /tmp/h/kh to get rid of this message.
-Offending ED25519 key in /tmp/h/kh:1
+Add correct host key in /run/netlab/ssh/known_hosts to get rid of this message.
+Offending ED25519 key in /run/netlab/ssh/known_hosts:1
   remove with:
-  ssh-keygen -f '/tmp/h/kh' -R '192.168.20.5'
+  ssh-keygen -f '/run/netlab/ssh/known_hosts' -R '192.168.20.5'
 Host key for 192.168.20.5 has changed and you have requested strict checking.
 Host key verification failed.
 ```
 
-Second, a key that the server does not know:
+**Find it.** Don't delete anything yet. The message cannot tell you which of the two reasons it is. Ask in another way: call the person who runs the machine, or look at the server itself.
 
 ```text
-laptop$ ssh -i other root@192.168.20.5
-root@192.168.20.5: Permission denied (publickey,password).
+files$ ssh-keygen -lf /run/netlab/ssh/host.pub
+256 SHA256:EBbrF6mtTKK/EfuWd+42alVvNrDK2XIL8JzhcmU4LnU root@netlab (ED25519)
 ```
 
-The words in brackets are the ways that the server offers. And third, no SSH at all:
+It is the same fingerprint as in the warning. So the machine at the other end is really the file server, and nobody is in between. **Repair it:** delete the old line, log in, compare once more. **The proof** is that ssh does not ask any more at the next login:
 
 ```text
-laptop$ ssh root@192.168.10.1
-ssh: connect to host 192.168.10.1 port 22: Connection refused
+laptop$ ssh-keygen -f /run/netlab/ssh/known_hosts -R 192.168.20.5
+# Host 192.168.20.5 found: line 1
+/run/netlab/ssh/known_hosts updated.
+Original contents retained as /run/netlab/ssh/known_hosts.old
+laptop$ ssh root@192.168.20.5 'echo it works'
+The authenticity of host '192.168.20.5 (192.168.20.5)' can't be established.
+ED25519 key fingerprint is SHA256:EBbrF6mtTKK/EfuWd+42alVvNrDK2XIL8JzhcmU4LnU.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '192.168.20.5' (ED25519) to the list of known hosts.
+it works
+laptop$ ssh root@192.168.20.5 'echo it works'
+it works
 ```
 
-Now the tunnel. The laptop's port 8080 leads through the file server to the web server:
+If the fingerprints had been different, you would have stopped here, typed no password, and called for help.
+
+### A tunnel
+
+The laptop's port 8080 is to lead through the file server to the web server. `-N` means "no command, only the tunnel", and `-f` sends ssh into the background:
 
 ```text
 laptop$ ssh -f -N -L 8080:192.0.2.80:80 root@192.168.20.5
-```
-
-```text
-laptop$ ss -lntp sport = :8080
+laptop$ ss -ltnp 'sport = :8080'
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
-LISTEN 0      128        127.0.0.1:8080      0.0.0.0:*    users:(("ssh",pid=16610,fd=5))
-LISTEN 0      128            [::1]:8080         [::]:*    users:(("ssh",pid=16610,fd=4))
-```
-
-```text
+LISTEN 0      128        127.0.0.1:8080      0.0.0.0:*    users:(("ssh",pid=44012,fd=5))
+LISTEN 0      128            [::1]:8080         [::]:*    users:(("ssh",pid=44012,fd=4))
 laptop$ curl -s http://127.0.0.1:8080/
 <h1>Harbor</h1>
 ```
 
-It is the `ssh` program that listens here. Only on the laptop's own address, so nobody else in the office can use your tunnel. If nothing listens at the far end, the tunnel still stands, and the message comes from the far side:
+It is the `ssh` program that listens here, and only on the laptop's own address, so nobody else in the office can use your tunnel. To the web server, the visitor is the file server.
+
+A second tunnel on the same port cannot work, because the first one still holds it:
 
 ```text
-laptop$ ssh -N -L 8080:127.0.0.1:9999 root@192.168.20.5 &
-laptop$ curl http://127.0.0.1:8080/
+laptop$ ssh -f -N -L 8080:127.0.0.1:9999 root@192.168.20.5
+bind [127.0.0.1]:8080: Address already in use
+channel_setup_fwd_listener_tcpip: cannot listen to port: 8080
+Could not request local forwarding.
+```
+
+So take another port. This one leads to port 9999 of the file server, where nobody listens. (`&` instead of `-f`, so that you see what ssh has to say later.)
+
+```text
+laptop$ ssh -N -L 8081:127.0.0.1:9999 root@192.168.20.5 &
+laptop$ curl http://127.0.0.1:8081/ 2>&1 | tail -1
 curl: (56) Recv failure: Connection reset by peer
 channel 2: open failed: connect failed: Connection refused
 ```
 
-The last line is from `ssh`. Somebody at the other end said "refused", not your own computer.
+The tunnel stands, and your computer accepts the connection. Only then does the far side say "refused". The last line is from `ssh`: `open failed` always means *over there*. If your own port were wrong, curl would have said `Failed to connect`.
+
+A tunnel in the background has no window that you could close. The number after `pid=` ends it (yours is another one):
+
+```text
+laptop$ kill 44012
+laptop$ ss -ltnp 'sport = :8080'
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+```
+
+Clean up with `sudo ./netlab.sh fix`.
 
 ## Build it by hand
 
@@ -184,6 +405,11 @@ You will build the host key check, a login by signature, and port forwarding. Th
 These are the same calculations as on the [TLS page](/networking/services/tls/):
 
 ```python
+import hashlib
+from dataclasses import dataclass, field
+from random import Random
+
+
 P, G = 2 ** 127 - 1, 3                              # as on the TLS page
 
 
@@ -272,7 +498,7 @@ def forward(host: Host, ports: dict[int, str], port: int) -> str:
     return host.open(ports[port]) if port in ports else "connection refused (nobody listens here)"
 ```
 
-### Build 5: A day at work
+### Build 5: Use it
 
 ```python
 ann, eve = Keys(1000003, 1000033), Keys(1000037, 1000039)
@@ -292,6 +518,8 @@ print("\nssh -L from my own ports, through files")
 for port in (8080, 8081, 8082, 8083):
     print(f"  localhost:{port}  {forward(files, ports, port)}")
 ```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -317,9 +545,68 @@ ssh -L from my own ports, through files
 
 ### Take it further
 
-1. Build `-J`: a channel through one `Host` to another, with a second `connect` inside it.
-2. With hundreds of servers, nobody compares fingerprints. SSH has certificates too: a CA of your own signs host keys. What would `known_hosts` contain then?
-3. Write `~/.ssh/config` for your machines with `Host`, `HostName`, `User`, `ProxyJump`. It saves you more typing than any other file.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Build `-J`: a channel through one `Host` to another, with a second `connect` inside it. Whose keys does your computer check, and where is your signature needed? (Both host keys are checked and saved, and you sign twice. Your private key stays at home, and the bastion never holds anything that it could use.)
+2. With hundreds of servers, nobody compares fingerprints. SSH has certificates too: an authority of your own signs host keys. What would `known_hosts` contain then? (A single line for all servers, with the public key of the authority: `@cert-authority *.harbor.example ssh-ed25519 AAAA...`. A new server is accepted without a question, and an impostor who copies the certificate is not, because it belongs to another key.)
+3. Write `~/.ssh/config` for two machines, `files` behind the bastion `gate`. It saves you more typing than any other file. (Afterwards, `ssh files` does everything.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+
+
+def jump(pc: Client, through: Host, name: str, last: Host, user: str,
+         key: Keys) -> list[str]:
+    """1. ssh -J bastion files. Both logins are made by your computer."""
+    said = ["bastion: " + pc.connect("bastion", through, user, key)]
+    channel = through.open(f"{name}:22")        # the bastion opens the way ...
+    if "refused" in channel:
+        return said + [channel]
+    said.append(f"{name}: " + pc.connect(name, last, user, key))
+    return said                             # ... and sees only scrambled bytes
+
+
+def vouched_for(authority: tuple[int, int], name: str,
+                public: tuple[int, int], signature: int) -> bool:
+    """2. The check that takes the place of the question "yes/no?"."""
+    return signed_by(authority, f"{name} {public}", signature)
+
+
+ann = Keys(1000003, 1000033)
+bastion = Host(Keys(1000037, 1000039), {"ann": [ann.public]},
+               {"files:22": "SSH-2.0"})
+files = Host(Keys(1000081, 1000099), {"ann": [ann.public]})
+pc = Client()
+for line in jump(pc, bastion, "files", files, "ann", ann):
+    print("1.", line)
+print("1.", jump(pc, bastion, "printer", files, "ann", ann)[-1])
+
+authority = Keys(1000117, 1000121)
+paper = authority.sign(f"files {files.key.public}")     # done once, by hand
+impostor = Keys(1000133, 1000151)
+print("2. files:", vouched_for(authority.public, "files",
+                               files.key.public, paper))
+print("2. an impostor with the same paper:",
+      vouched_for(authority.public, "files", impostor.public, paper))
+```
+
+And the file for number 3:
+
+```text
+Host gate
+  HostName gate.harbor.example
+  User ann
+
+Host files
+  HostName 192.168.20.5
+  User ann
+  ProxyJump gate
+```
+
+</details>
 
 ## In code
 
@@ -449,18 +736,22 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | How far you got | Where to look |
+| What you see | How far you got | How to check, and the repair |
 | --- | --- | --- |
-| `Connection timed out` | Nowhere | Firewall, routing, wrong address |
-| `Connection refused` | The machine answers | Is sshd running, and on which port? |
-| `kex_exchange_identification: Connection closed` | TCP works, and the server hangs up | Too many connections, a block list, or something other than SSH |
-| `HOST IDENTIFICATION HAS CHANGED` | Key exchange | Ask for the new fingerprint, then `ssh-keygen -R` |
-| `Permission denied (publickey)` | Login | Right user? `ssh -v` shows which keys are offered. Are the file rights on the server too open? |
-| A long pause before the password | Login | The server looks up your address in DNS (`UseDNS`) |
+| `Connection timed out` | Nowhere | Firewall, routing, wrong address: [cannot connect](/networking/diagnosis/cannot-connect/) |
+| `Connection refused` | The machine answers | On the server: `ss -ltnp 'sport = :22'`. Nobody there: `sudo systemctl start ssh`. Perhaps it listens on another port |
+| `kex_exchange_identification: Connection closed` | TCP works, and the server hangs up | A block list, too many connections, or something other than SSH. Read the server's log |
+| `HOST IDENTIFICATION HAS CHANGED` | Key exchange | Get the fingerprint in another way. Only if it is the same: `ssh-keygen -R` |
+| `UNPROTECTED PRIVATE KEY FILE` | Login | `chmod 600` for your private key |
+| `Permission denied (publickey)` | Login | Right user? `ssh -v`: which keys are offered, and is yours among them? Then the server's log: is the line in `authorized_keys`, and are the rights strict enough? |
+| `Too many authentication failures` | Login | Your agent offers one key after the other, and the server has had enough. `IdentityFile` and `IdentitiesOnly yes` in the config |
+| A long pause before the login | Login | The server looks up your address in DNS. Repair that, or set `UseDNS no` |
 | Hangs right after `SSH2_MSG_KEXINIT sent` | Large packets get lost | [Path MTU](/networking/ip/the-ip-packet/) |
 | Freezes after a few minutes without typing | Connected | A NAT or firewall has forgotten you: `ServerAliveInterval 60` |
+| `bind: Address already in use` | A tunnel | An older tunnel has the port. `ss -ltnp` says which one: end it, or take another port |
+| `open failed: connect failed` | A tunnel | The far side cannot reach the target. Log in there and test it with `nc -zv` |
 
-For "Permission denied", the server knows more than it tells you. It writes the reason into its own log (`journalctl -u ssh`), for example that the directory of the user is writable by everybody.
+For "Permission denied", the server knows more than it tells you. It writes the reason into its own log (`journalctl -u ssh`).
 
 ## Check yourself
 

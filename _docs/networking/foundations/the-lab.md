@@ -276,7 +276,7 @@ Sooner or later a repair means changing a file or restarting a program. On a rea
 | The certificates, their keys and the lab's own certificate authority | `/run/netlab/tls/` |
 | The names of harbor.example, and the name server's settings | `/run/netlab/named/harbor.zone`, `/run/netlab/named/named.conf` |
 | The office router's settings for DHCP and names, its log, the addresses it has lent | `/run/netlab/dnsmasq.conf`, `/run/netlab/dnsmasq.log`, `/run/netlab/leases` |
-| The laptop's SSH key, the keys that the file server accepts, its log | `/run/netlab/ssh/id`, `/run/netlab/ssh/authorized`, `/run/netlab/ssh/log` |
+| The laptop's SSH key; the file server's SSH settings, the keys that it accepts, its log | `/run/netlab/ssh/id`; `/run/netlab/ssh/sshd_config`, `/run/netlab/ssh/authorized`, `/run/netlab/ssh/log` |
 | Which name server a machine asks | `/etc/netns/laptop/resolv.conf`, and the same for every other machine. On the machine itself it appears as `/etc/resolv.conf`. |
 | What the office router's firewall refuses | The kernel's log of your computer: <code>sudo dmesg &#124; grep gw-drop</code> |
 

@@ -243,8 +243,7 @@ service() {
         named)   unconfined dns named -c $RUN/named/named.conf ;;
         dnsmasq) unconfined gw dnsmasq -C $RUN/dnsmasq.conf ;;
         nginx)   on web nginx -c $RUN/nginx.conf ;;
-        sshd)    on files "$(program sshd)" -o HostKey=$RUN/ssh/host -o AuthorizedKeysFile=$RUN/ssh/authorized \
-                   -o StrictModes=no -o PermitRootLogin=yes -o PidFile=$RUN/ssh/pid -E $RUN/ssh/log ;;
+        sshd)    on files "$(program sshd)" -f $RUN/ssh/sshd_config -E $RUN/ssh/log ;;
       esac ;;
     stop)
       [ -s "$pid" ] && kill "$(cat "$pid")" 2>/dev/null || { say "$name was not running"; return 0; }
@@ -259,6 +258,7 @@ service() {
                    named-checkconf -z $RUN/named/named.conf | grep -v ': loaded serial' || true
                    die "named keeps its old settings"; } ;;
         nginx)   nginx -t -q -c $RUN/nginx.conf || die "nginx keeps its old settings" ;;
+        sshd)    "$(program sshd)" -t -f $RUN/ssh/sshd_config || die "sshd keeps its old settings" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
       [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
@@ -397,7 +397,20 @@ ssh_files() {
   [ -f $RUN/ssh/host ] || ssh-keygen -q -t ed25519 -N '' -C files -f $RUN/ssh/host
   [ -f $RUN/ssh/id ] || ssh-keygen -q -t ed25519 -N '' -C laptop -f $RUN/ssh/id
   cp $RUN/ssh/id.pub $RUN/ssh/authorized
-  chmod 600 $RUN/ssh/authorized
+  chmod 755 $RUN $RUN/ssh; chmod 600 $RUN/ssh/authorized
+  cat > $RUN/ssh/sshd_config <<C
+# The settings of the file server's SSH server.
+# On a server of your own they are in /etc/ssh/sshd_config.
+HostKey $RUN/ssh/host
+AuthorizedKeysFile $RUN/ssh/authorized
+PidFile $RUN/ssh/pid
+PermitRootLogin yes
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+UsePAM yes
+PrintMotd no
+Subsystem sftp internal-sftp
+C
   # The laptop is the one machine with the key. All machines of the lab share
   # your own home folder, so the lab keeps its key and its list of known
   # servers in its own place, and tells the laptop's ssh where they are.
