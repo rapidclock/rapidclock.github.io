@@ -758,7 +758,7 @@ Output:
 Few people write a Raft server. Many look after one, because it sits inside etcd, Consul, a Kafka controller or a database. These rules follow directly from the page.
 
 - **Three machines or five, not four.** With four, a majority is three, so you can still lose only one. The fourth costs money and time, and buys nothing.
-- **Three different places.** Two of three machines on the same power supply or in the same rack means that one accident takes your majority.
+- **Three different places.** Two of three machines on the same power supply or in the same rack means that one accident takes your majority. For whole buildings, see [below](#two-buildings-are-not-enough).
 - **A fast disk of its own.** Every write waits for a disk. If the disk is busy with something else, heartbeats come late, and the lead moves around for no reason.
 - **One machine at a time.** For an update, stop one, start it, wait until it has *caught up*, and only then go on to the next. The leader comes last, after it has handed over the lead.
 - **A dead machine: remove, then add. A living one: add, then remove.**
@@ -817,6 +817,22 @@ n3 is running again after its update, and still catching up
 If you had stopped `n2` at that moment, `n1` would have been alone with a server that does not have the last 20,600 entries. Nothing is lost, but nobody can write until `n3` has copied them all. The same question, "is the one I updated really ready?", comes back in [Changing a Running System](/distributed-systems/operations/changing-a-running-system/).
 
 Decide also, for every *read* in your program, whether it may be old. These systems let you choose, and the fast setting is the one that may be old. In etcd it is called `serializable`, in Consul `stale`. A page that shows a list of servers can live with that. A program that decides something cannot.
+
+### Two buildings are not enough
+
+A whole building should be allowed to burn down, and you have two of them. How do you spread five machines? Three here and two there? If the *larger* place is gone, two of five are left, and that isn't a majority. Three in each? Three of six isn't one either. Whatever you do, one of two places always holds at least half of the votes, and without it, everything stands still.
+
+| Where they stand | The largest place is gone |
+| --- | --- |
+| 3 + 2 | 2 of 5, stands still |
+| 3 + 3 | 3 of 6, stands still |
+| 2 + 1 | 1 of 3, stands still |
+| **2 + 2 + 1** | 3 of 5, goes on |
+| **1 + 1 + 1** | 2 of 3, goes on |
+
+So you need a *third* place. It may be a small one, with a single machine that votes and keeps the log, but never leads. Such a machine is often called a *witness*. It also decides what happens if both buildings stand and only the cable between them is cut. The one that still reaches the third place goes on, and the other one stops.
+
+It costs time. From now on, every write waits for an answer from another building. In the same city, that is a millisecond or two. Across an ocean it is [seventy or more](/distributed-systems/transactions/distributed-sql/#step-7-count-the-journeys).
 
 ## Where it shows up
 

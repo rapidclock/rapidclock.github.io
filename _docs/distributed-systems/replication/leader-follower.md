@@ -3,7 +3,7 @@ title: Leader and Follower Replication
 description: Keep copies of your data on several machines by sending every change through one leader. Covers synchronous and asynchronous replication, replication lag, failover, and the ways failover goes wrong.
 kind: concept
 level: Beginner
-time: 45 min
+time: 60 min
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
 next:
@@ -98,10 +98,25 @@ The price is that two leaders can change the same thing at the same moment, and 
 
 **Chain replication** arranges the copies in a line. Writes enter at the head and pass down the chain. Reads are served by the tail, which only ever holds changes every node has seen. So a read always returns the newest confirmed value, and the logic stays simple. The cost is a write latency that grows with the chain.
 
+### Step 9: The wrong command is copied, too
+
+Somebody wants to delete customer 17, and presses Enter too early: `DELETE FROM customers`. The leader deletes all of them. Less than a second later, so have the followers. They do what they are there for. How should they know that it wasn't meant like this?
+
+Copies help when a *machine* breaks. When a *command* was wrong, you need something from before: a **backup**. It is from last night, so you also need the log of everything that has happened since then. Load the backup onto a new machine. Then play the log up to the moment just before the mistake, and stop. This is called *point-in-time recovery*, and [further down](#at-work-back-to-1609), you do it with a real database.
+
+Two numbers tell you how good a backup is:
+
+- **How much is lost?** If the log is saved to another place every five minutes, then it's the last five minutes.
+- **How long does it take?** For a large database, it may be hours. If nobody has ever tried it, nobody knows this number. And nobody knows whether it works at all.
+
+In January 2017, an engineer at GitLab deleted the data of the main database, and believed to be on another machine. 4.5 of 300 gigabytes were left. Then it turned out that the nightly backups had been failing, and that nobody had noticed. What saved the company was a copy that somebody had made by hand, [six hours earlier](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/). The changes of these six hours were gone.
+
+So let a program load last night's backup onto an empty machine, once a week, and count the customers. And keep the backup where nobody can delete it with the same password as the database.
+
 ## What people get wrong
 
 - **"Ok" means the data is safe.** It means whatever the replication mode says it means. With asynchronous shipping, "ok" is a statement about one machine's disk.
-- **"Replication is a backup."** A replica faithfully copies everything, including the `DELETE` someone ran by mistake, within milliseconds. Backups protect against bad changes. Replicas protect against dead machines.
+- **"Replication is a backup."** A replica faithfully copies everything, including the `DELETE` someone ran by mistake, within milliseconds. Backups protect against bad changes. Replicas protect against dead machines. You need both (Step 9).
 - **"Read replicas are free capacity."** They move reads off the leader and hand the application stale data. Every read sent to a follower is a decision about how out of date an answer may be.
 - **"Synchronous replication is the safe setting."** Waiting for *all* followers makes every write depend on every machine, so the system is less available than a single server. Waiting for one, or for a majority, is the setting people actually run.
 - **"Failover is automatic, so it is solved."** Automatic failover acts on a timeout, and a timeout cannot tell dead from slow. Without agreement on who leads and a way to shut out the old leader, automation only makes split brain happen faster.
@@ -617,6 +632,91 @@ And this is what the settings of this page are called when you meet them:
 | Redis | `WAIT 1 100` after a write: wait for one replica, but at most 100 ms. It only tells you how many have it, and takes nothing back. |
 
 Whatever you use, put the lag of every follower on a screen, in seconds, and let it raise an alarm. Every cure of Step 3 gets worse with it, and so does the pile of writes that a crash would cost you.
+
+## At work: back to 16:09
+
+It is 16:20, and three machines agree that there is only one customer. This program gets the others back:
+
+```python
+import sqlite3
+
+
+class Shop:
+    """A leader, two copies, and the log of all changes, each one with its time."""
+
+    def __init__(self):
+        self.machines = [sqlite3.connect(":memory:", isolation_level=None) for _ in range(3)]
+        self.log = []
+
+    def change(self, time, command, *values):
+        self.log.append((time, command, values))
+        for machine in self.machines:
+            machine.execute(command, values)
+
+
+def count(machine):
+    return machine.execute("SELECT count(*) FROM customers").fetchone()[0]
+
+
+def back_to(time, backup, position, log):
+    """A new machine gets last night's backup, and then the log up to this time."""
+    machine = sqlite3.connect(":memory:", isolation_level=None)
+    backup.backup(machine)
+    for when, command, values in log[position:]:
+        if when >= time:
+            break
+        machine.execute(command, values)
+    return machine
+
+
+if __name__ == "__main__":
+    shop, new = Shop(), "INSERT INTO customers VALUES (?, ?)"
+    shop.change("00:00", "CREATE TABLE customers (id INTEGER PRIMARY KEY, city TEXT)")
+    for number in range(1, 1_001):
+        shop.change("00:00", new, number, "Berlin")
+
+    backup, position = sqlite3.connect(":memory:", isolation_level=None), len(shop.log)
+    shop.machines[0].backup(backup)  # at two in the morning, onto another machine
+
+    shop.change("09:30", new, 1_001, "Zurich")
+    shop.change("11:15", "UPDATE customers SET city = 'Rome' WHERE id = 4")
+    shop.change("14:40", new, 1_002, "Oslo")
+    print("16:09", [count(machine) for machine in shop.machines])
+    shop.change("16:10", "DELETE FROM customers")  # it was meant to end with: WHERE id = 17
+    shop.change("16:12", new, 1_003, "Paris")
+    print("16:20", [count(machine) for machine in shop.machines])
+
+    old = back_to("16:10", backup, position, shop.log)
+    print("on the new machine, just before 16:10:", count(old))
+    missing = old.execute("SELECT * FROM customers WHERE id <> 17").fetchall()
+    for customer in missing:
+        shop.change("16:45", "INSERT OR IGNORE INTO customers VALUES (?, ?)", *customer)
+    print("16:45", [count(machine) for machine in shop.machines])
+    for number in (4, 17, 1_002, 1_003):
+        row = shop.machines[1].execute("SELECT city FROM customers WHERE id = ?", [number])
+        print(f"  customer {number}:", *(row.fetchone() or ["not there"]))
+```
+
+Output:
+
+```text
+16:09 [1002, 1002, 1002]
+16:20 [1, 1, 1]
+on the new machine, just before 16:10: 1002
+16:45 [1002, 1002, 1002]
+  customer 4: Rome
+  customer 17: not there
+  customer 1002: Oslo
+  customer 1003: Paris
+```
+
+- **It works on a new machine.** The real one goes on. While you were looking for the backup, a customer from Paris has signed up. If you put everything back to 16:09, this one is lost.
+- **So only what is missing comes back.** `INSERT OR IGNORE` leaves those alone who are there. And customer 17 stays away, because that was the wish in the first place.
+- **The moves of the day are there.** Customer 4 has gone from Berlin to Rome at 11:15. Last night's backup alone doesn't know that. It is in the log.
+
+In PostgreSQL, the log is called WAL. You let the server copy it to another place all the time (`archive_command`), and when you restore, `recovery_target_time` says where to stop. If you rent your database in a cloud, there is a button for it. Press it once before you need it, and look at the clock.
+
+There is one more trick. A follower can be told to stay behind on purpose, for example by an hour (`recovery_min_apply_delay`). If somebody notices the mistake within this hour, the data is still there, and nothing has to be loaded at all.
 
 ## Where it shows up
 

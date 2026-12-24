@@ -679,6 +679,16 @@ One thing an HMAC cannot do. Both sides know the secret, so *you* could have mad
 
 Only the last line needs what this page is about. Go from top to bottom, and stop at the first line that covers your case.
 
+### Three sources for one price
+
+There is a second case that you will meet. Something that is broken often doesn't fall silent. It goes on talking, and what it says is wrong.
+
+A program wants to know the price of a share, and asks three sources: 14.10, 14.12 and 1412. Somebody has lost a decimal point. The average is 480, a price that nobody has ever seen. So don't take the average. Take the one *in the middle*, which is 14.12. Then one of the three can say whatever it likes. The middle one always stands between two honest ones, or is honest itself.
+
+Why are three enough here, when it takes *four* generals to stand one traitor? Because this program asks all three by itself, and decides alone. You need the fourth when *several* have to come to the same decision, and a liar can tell each of them something else.
+
+And the best rule is of no use if two of them are wrong for the same reason. Three websites that all copy from the same fourth one are not three sources. They are one.
+
 ## Where it shows up
 
 - **Public blockchains.** Bitcoin (proof of work), Ethereum (proof of stake with a PBFT-style finality layer), and Cosmos, Aptos and Sui (protocols in the Tendermint and HotStuff families).
