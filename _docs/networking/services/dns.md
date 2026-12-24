@@ -2,7 +2,7 @@
 title: "DNS"
 description: Nobody keeps the list of all names, and still every name is found in the blink of an eye. Follow one question from server to server, and see why an old answer is sometimes the problem.
 level: Beginner
-time: 30 min
+time: 50 min
 prereqs:
   - /networking/transport/ports-and-udp/
 next:
@@ -52,6 +52,8 @@ So two very different kinds of machine are both called "DNS server":
 - The **authoritative server** knows its own zone and nothing else.
 
 Keep them apart in your head. When something does not work, the first question is which of the two is to blame.
+
+Between your laptop and the resolver, there is usually a third machine that knows even less: the **forwarder**. It is the small router at home or in the office. The laptop asks it, and it passes the question on to the real resolver and remembers the answer. Look at the name server in your own settings: if it is an address like 192.168.1.1, it is a forwarder. Mostly it also knows a few names of its own, such as the printer's, which nobody outside has ever heard of.
 
 ### Step 4: Remember it
 
@@ -109,39 +111,45 @@ That is the reason why `dig` can be right while the browser is wrong. They do no
 
 ## See it for real
 
-Ask for the name with [dig](/networking/tools/dig/), and again three seconds later:
+### Searching, and remembering
+
+In [the lab](/networking/foundations/the-lab/), let all servers forget what they know. Then ask for a name with [dig](/networking/tools/dig/), and again some seconds later:
 
 ```text
-laptop$ dig www.harbor.example
-;; ANSWER SECTION:
+$ sudo ./netlab.sh restart named
+$ sudo ./netlab.sh restart dnsmasq
+laptop$ dig www.harbor.example +noall +answer +stats
 www.harbor.example.	300	IN	CNAME	web.harbor.example.
 web.harbor.example.	300	IN	A	192.0.2.80
-
-;; Query time: 301 msec
+;; Query time: 293 msec
 ;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)
-
-laptop$ dig www.harbor.example
-;; ANSWER SECTION:
-www.harbor.example.	297	IN	CNAME	web.harbor.example.
-web.harbor.example.	297	IN	A	192.0.2.80
-
-;; Query time: 12 msec
+laptop$ dig www.harbor.example +noall +answer +stats
+www.harbor.example.	296	IN	CNAME	web.harbor.example.
+web.harbor.example.	296	IN	A	192.0.2.80
+;; Query time: 9 msec
 ;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)
 ```
 
-(Only the lines that matter here. The [dig page](/networking/tools/dig/) explains all the others.) The first line of the answer says that www is only another name (CNAME) for web, and the second gives web's address. Look at the second number: 300, and then 297. The resolver is counting down its note. 301 ms the first time and 12 ms the second is the difference between searching and remembering. (This lab runs on a slow emulated machine. On a normal one, it is more like 30 and 1.)
+(`+noall +answer +stats` shows only the answer and the last lines, and two of those are left out here. The [dig page](/networking/tools/dig/) explains everything else.) The first line of the answer says that www is only another name (CNAME) for web, and the second gives web's address. Look at the second number: 300, and then 296. The note is counting down. 293 ms the first time and 9 ms the second is the difference between searching and remembering. (This lab runs on a slow emulated machine. On a normal one, it is more like 30 and 1.)
 
-What did the resolver do in those 301 ms? Here is its own network traffic, without the side questions it asks to prepare for later:
+What did the resolver do in those 293 ms? All of the lab's name servers run on one machine and talk over its inner interface, `lo`. This is what `tcpdump` has recorded there. The resolver also asks some side questions to prepare for later. They are left out:
 
 ```text
-dns$ tcpdump -t -n -i any udp port 53
-IP 192.0.2.53.55721 > 192.0.2.101.53: 54291% [1au] NS? example. (48)
-IP 192.0.2.101.53 > 192.0.2.53.55721: 54291- 0/1/2 (107)
-IP 192.0.2.53.53853 > 192.0.2.102.53: 59702% [1au] NS? harbor.example. (55)
-IP 192.0.2.102.53 > 192.0.2.53.53853: 59702- 0/1/2 (105)
-IP 192.0.2.53.35458 > 192.0.2.103.53: 11907% [1au] A? www.harbor.example. (59)
-IP 192.0.2.103.53 > 192.0.2.53.35458: 11907*- 2/1/2 CNAME web.harbor.example., A 192.0.2.80 (143)
+dns$ tcpdump -t -n -i lo udp port 53
+IP 192.0.2.53.49748 > 192.0.2.101.53: 19439% [1au] NS? example. (48)
+IP 192.0.2.101.53 > 192.0.2.53.49748: 19439- 0/1/2 (107)
+IP 192.0.2.53.44101 > 192.0.2.102.53: 28622% [1au] NS? harbor.example. (55)
+IP 192.0.2.102.53 > 192.0.2.53.44101: 28622- 0/1/2 (105)
+IP 192.0.2.53.37768 > 192.0.2.103.53: 7977% [1au] A? www.harbor.example. (59)
+IP 192.0.2.103.53 > 192.0.2.53.37768: 7977*- 2/1/2 CNAME web.harbor.example., A 192.0.2.80 (143)
 ```
+
+How to read the lines:
+
+- `19439%` is the number by which a question and its answer find each other. The sign behind it is a flag that you can ignore here.
+- `NS? example.` is the question: who is responsible for `example`?
+- In an answer, `*` means "I am responsible for this myself", and `-` means "I do not search for others".
+- `0/1/2` counts the records: no answer, one hint who is responsible, and two extras (one of them is that server's address). That is what a **referral** looks like. `2/1/2` with a `*` is a real answer.
 
 The root (.101) is asked only about `example`, and the registry (.102) only about `harbor.example`. Only harbor's own server (.103) hears the full name. Good resolvers tell each server no more than it needs to know.
 
@@ -149,40 +157,149 @@ Root, registry, harbor: the three steps. You can take them yourself. `+trace` do
 
 ```text
 laptop$ dig +trace +nodnssec www.harbor.example
-.			86400	IN	NS	a.root.example.
-;; Received 99 bytes from 192.0.2.53#53(192.0.2.53) in 222 ms
+.			86393	IN	NS	a.root.example.
+;; Received 99 bytes from 192.168.10.1#53(192.168.10.1) in 38 ms
 
 example.		86400	IN	NS	a.nic.example.
-;; Received 125 bytes from 192.0.2.101#53(a.root.example) in 33 ms
+;; Received 125 bytes from 192.0.2.101#53(a.root.example) in 35 ms
 
 harbor.example.		86400	IN	NS	ns1.harbor.example.
-;; Received 109 bytes from 192.0.2.102#53(a.nic.example) in 32 ms
+;; Received 109 bytes from 192.0.2.102#53(a.nic.example) in 28 ms
 
 www.harbor.example.	300	IN	CNAME	web.harbor.example.
 web.harbor.example.	300	IN	A	192.0.2.80
 harbor.example.		300	IN	NS	ns1.harbor.example.
-;; Received 143 bytes from 192.0.2.103#53(ns1.harbor.example) in 35 ms
+;; Received 143 bytes from 192.0.2.103#53(ns1.harbor.example) in 29 ms
 ```
 
-A name that does not exist:
+### Three kinds of servers, one question
+
+Ask each of the three stations directly. `@` names the server:
+
+```text
+laptop$ dig @192.168.10.1 web.harbor.example
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	289	IN	A	192.0.2.80
+;; Query time: 7 msec
+laptop$ dig @192.0.2.53 web.harbor.example
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	288	IN	A	192.0.2.80
+;; Query time: 31 msec
+laptop$ dig @192.0.2.103 web.harbor.example
+;; flags: qr aa rd; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	300	IN	A	192.0.2.80
+;; Query time: 31 msec
+```
+
+(Again, only the lines that matter.) The address is the same in all three. What tells them apart is the flags and the TTL:
+
+- The **authoritative** server has the flag `aa`, *authoritative answer*, and always the full 300 seconds. It does not have `ra`, *recursion available*: it searches for nobody. Ask it for a name that is not its own, and it says `REFUSED`.
+- The **resolver** has `ra` and no `aa`, and its TTL is a note that counts down.
+- The **forwarder** looks the same as the resolver. You recognise it by its address, and by the names that only it knows:
+
+```text
+laptop$ dig @192.168.10.1 files.harbor.internal
+;; flags: qr aa rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+files.harbor.internal.	0	IN	A	192.168.20.5
+laptop$ dig @192.0.2.53 files.harbor.internal
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 63271
+```
+
+### Two ways to say no
+
+A name that does not exist, and a name that exists, but without what you asked for (the mail name has no IPv6 address):
 
 ```text
 laptop$ dig nosuch.harbor.example
-;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 19711
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 37494
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
+laptop$ dig AAAA mail.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 64207
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-And one that exists, but without what you asked for. web's mail name has no IPv6 address:
+NXDOMAIN and NOERROR with `ANSWER: 0` are two different messages. The first says "there is no such name", and the second "the name exists, but not this kind of record". With both comes the zone's SOA record. Its last number is how long this "no" may be remembered: 60 seconds.
+
+### A whole domain disappears: find it, repair it, prove it
+
+harbor's name server has moved to a new machine and then back again. Somebody has forgotten to tell the registry, and there, the wrong address is still written:
 
 ```text
-laptop$ dig AAAA mail.harbor.example
-;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 25558
+dns$ sed -i 's/192.0.2.103/192.0.2.104/' /run/netlab/named/example.zone
+$ sudo ./netlab.sh restart named
+$ sudo ./netlab.sh restart dnsmasq
+laptop$ dig web.harbor.example
+;; communications error to 192.168.10.1#53: timed out
+;; communications error to 192.168.10.1#53: timed out
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 57169
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+;; Query time: 52 msec
+laptop$ ping -c 1 web.harbor.example
+ping: web.harbor.example: Temporary failure in name resolution
+```
+
+Neither yes nor no, but **SERVFAIL**: "I have tried, and could not find out." No name under harbor.example can be found, so the website, the mail and everything else are gone at once. But every machine of harbor is running. Who is to blame?
+
+**Is it my resolver?** Ask it for something else in the same corner of the world:
+
+```text
+laptop$ dig nic.example SOA
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 650
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
 ```
 
-NXDOMAIN and NOERROR with `ANSWER: 0` are two different messages. The first says "there is no such name", and the second "the name exists, but not this kind of record".
+That works. **Is it harbor's own server?** Ask it directly:
+
+```text
+laptop$ dig @192.0.2.103 web.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 50655
+;; flags: qr aa rd; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	300	IN	A	192.0.2.80
+```
+
+It is healthy as well. So the fault is on the way from one to the other, and `+trace` walks this way:
+
+```text
+laptop$ dig +trace +nodnssec web.harbor.example
+.			86376	IN	NS	a.root.example.
+;; Received 99 bytes from 192.168.10.1#53(192.168.10.1) in 39 ms
+
+example.		86400	IN	NS	a.nic.example.
+;; Received 125 bytes from 192.0.2.101#53(a.root.example) in 28 ms
+
+harbor.example.		86400	IN	NS	ns1.harbor.example.
+couldn't get address for 'ns1.harbor.example': failure
+dig: couldn't get address for 'ns1.harbor.example': no more
+```
+
+Root, registry, and then the end. The registry says that ns1.harbor.example is responsible, and nobody can be reached there. Which address does it give for ns1?
+
+```text
+laptop$ dig @192.0.2.102 web.harbor.example
+;; AUTHORITY SECTION:
+harbor.example.		86400	IN	NS	ns1.harbor.example.
+;; ADDITIONAL SECTION:
+ns1.harbor.example.	86400	IN	A	192.0.2.104
+```
+
+There it is: **.104**, and the server is at .103. A pointer from above that leads to nobody is called a *lame delegation*.
+
+**Repair it.** This record is not in harbor's own zone. It is one level higher, and harbor cannot change it there itself. In real life, you log in at your **registrar**, where you once bought the name, and correct the address of the name server ("glue record" or "host record" in most menus). The registrar passes it on. In the lab, you are the registry too:
+
+```text
+dns$ sed -i 's/192.0.2.104/192.0.2.103/' /run/netlab/named/example.zone
+$ sudo ./netlab.sh restart named
+laptop$ dig web.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 37969
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	300	IN	A	192.0.2.80
+```
+
+**It is proven**, for this resolver. In real life, others still have the wrong address in their notes. The TTL of this record is 86,400 seconds, and the registry has set it and not you. So keep a server running at the old address for some days when you move a name server.
 
 ## Build it by hand
 
@@ -191,6 +308,9 @@ You will build three servers that each know a little, and a resolver that finds 
 ### Build 1: A record
 
 ```python
+from dataclasses import dataclass
+
+
 @dataclass
 class Record:
     name: str
@@ -297,6 +417,27 @@ def build() -> Resolver:
     return Resolver({"192.0.2.101": root, "192.0.2.102": example, "192.0.2.103": harbor}, "192.0.2.101")
 ```
 
+### Build 6: Use it
+
+```python
+resolver = build()
+for now, name, kind in ((0, "www.harbor.example", "A"), (10, "www.harbor.example", "A"), (20, "api.harbor.example", "A"),
+                        (100, "api.harbor.example", "A"), (100, "nosuch.harbor.example", "A"), (110, "nosuch.harbor.example", "A"),
+                        (110, "web.harbor.example", "MX")):
+    resolver.asked.clear()
+    status, records = resolver.lookup(name, kind, now)
+    values = " > ".join(r.value for r in records) if status == "answer" else status
+    print(f"t={now:3}  {name:22} {kind:3} {values:32} asked: {', '.join(resolver.asked) or 'nobody'}")
+
+harbor = resolver.servers["192.0.2.103"]
+harbor.records[2] = Record("web.harbor.example", "A", 300, "192.0.2.99")
+print("\nat t=120 web moves to 192.0.2.99")
+for now in (130, 290, 310):
+    print(f"t={now}  the resolver says", resolver.lookup("web.harbor.example", "A", now)[1][0].value)
+```
+
+Put the six pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -321,9 +462,126 @@ t=310  the resolver says 192.0.2.99
 
 ### Take it further
 
-1. Give each zone two servers, and let one of them not answer. The resolver should try the other one.
-2. Let the resolver check that a server gives answers only about its own zone. Why is it dangerous if it believes everything? (Look up *cache poisoning*.)
-3. Large resolvers fetch a popular name again shortly *before* its note runs out. Add that, and measure how many questions have to wait.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Give a zone two servers, and let one of them not answer. The resolver should try the other one. (With one silent server, the answer comes one waiting time later. With both silent, it is SERVFAIL, as in the lab.)
+2. Let the resolver check that a server gives answers only about its own zone. Why is it dangerous if it believes everything? (harbor's server could add "and by the way, bank.example is 198.51.100.66", and everybody who uses this resolver would be sent there. This is called *cache poisoning*. The check throws the second record away and keeps the first.)
+3. Large resolvers fetch a popular name again shortly *before* its note runs out. Add that, and measure how many questions have to wait. (With one question every ten seconds and a TTL of 300, 280 of 8,631 questions a day find no note. If a question in the last tenth of a note's life fetches it again, it is 16.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+class PatientResolver(Resolver):
+    """1. A zone may have several servers, and some of them may be silent.
+    `silent` holds the addresses that do not answer."""
+
+    def __init__(self, *args, silent=()) -> None:
+        super().__init__(*args)
+        self.silent, self.waited = set(silent), 0
+
+    def search(self, name: str, kind: str, now: int):
+        known = [self.nearest(name, now)]
+        while known:
+            address = known.pop(0)
+            if address in self.silent:
+                self.waited += 1                # a second lost, then the next
+                continue
+            server = self.servers[address]
+            self.asked.append(server.zone or "root")
+            status, records = server.ask(name, kind)
+            if status != "referral":
+                return status, records
+            self.cache.put(records[0].name, "NS", status, records, now)
+            known = [r.value for r in records if r.kind == "A"]
+        return "servfail", []                   # nobody is left to ask
+
+
+class TwoServers(Server):
+    """A registry that names every server of a zone, and not only the first."""
+
+    def ask(self, name: str, kind: str):
+        status, records = super().ask(name, kind)
+        if status != "referral":
+            return status, records
+        cut = records[0].name
+        ns = [r for r in self.records if r.kind == "NS" and r.name == cut]
+        names = {r.value for r in ns}
+        glue = [r for r in self.records if r.kind == "A" and r.name in names]
+        return "referral", ns + glue
+
+
+def in_its_zone(zone: str, name: str) -> bool:
+    """2. May a server for `zone` say anything about `name`?"""
+    return not zone or name == zone or name.endswith("." + zone)
+
+
+class CarefulResolver(Resolver):
+    def search(self, name: str, kind: str, now: int):
+        status, records = super().search(name, kind, now)
+        zone = self.asked[-1]
+        zone = "" if zone == "root" else zone
+        believed = [r for r in records if in_its_zone(zone, r.name)]
+        for r in records:
+            if r not in believed:
+                print(f"  thrown away: {zone} says {r.name} is {r.value}")
+        return status, believed
+
+
+class EagerResolver(Resolver):
+    """3. A question in the last tenth of a note's life is answered from the
+    note, and the note is fetched again meanwhile."""
+
+    def lookup(self, name: str, kind: str = "A", now: int = 0):
+        until, _, records = self.cache.notes.get((name, kind), (0, "", []))
+        answer = super().lookup(name, kind, now)
+        if now < until and until - now <= records[0].ttl / 10:
+            fresh = self.search(name, kind, now)
+            self.cache.put(name, kind, *fresh, now)
+        return answer
+
+
+def waiting(resolver: Resolver, hours: int = 24) -> tuple[int, int]:
+    """One question about every 10 seconds. How many find no note?"""
+    rng, now, late, count = random.Random(1), 0.0, 0, 0
+    while now < hours * 3600:
+        late += not resolver.cache.get("web.harbor.example", "A", int(now))
+        resolver.lookup("web.harbor.example", "A", int(now))
+        count += 1
+        now += rng.expovariate(1 / 10)
+    return late, count
+
+
+world = build()
+harbor = world.servers["192.0.2.103"]
+registry = TwoServers("example", world.servers["192.0.2.102"].records + [
+    Record("harbor.example", "NS", 86400, "ns2.harbor.example"),
+    Record("ns2.harbor.example", "A", 86400, "192.0.2.113")])
+servers = world.servers | {"192.0.2.102": registry, "192.0.2.113": harbor}
+for silent in ([], ["192.0.2.103"], ["192.0.2.103", "192.0.2.113"]):
+    r = PatientResolver(servers, "192.0.2.101", silent=silent)
+    status, records = r.lookup("web.harbor.example")
+    print("1. silent:", silent or "nobody", "->", status,
+          [x.value for x in records], "waited", r.waited, "times")
+
+print("2.")
+evil = Server("harbor.example", [
+    Record("web.harbor.example", "A", 300, "192.0.2.80"),
+    Record("bank.example", "A", 86400, "198.51.100.66")])
+evil.ask = lambda name, kind: ("answer", evil.records)
+careful = CarefulResolver(world.servers | {"192.0.2.103": evil}, world.root)
+print("  kept:", [r.name for r in careful.lookup("web.harbor.example")[1]])
+
+print("3. questions that had to wait: %d of %d" % waiting(build()))
+eager = EagerResolver(build().servers, "192.0.2.101")
+print("   with fetching early: %d of %d" % waiting(eager))
+```
+
+</details>
 
 ## In code
 
@@ -457,14 +715,15 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| `NXDOMAIN` | A typing mistake, or the record was never created | `dig` at the authoritative server directly |
-| `SERVFAIL` | The resolver tried and failed: a server down, or a broken signature (DNSSEC) | `dig +trace`, and `dig +cd` |
-| A timeout | Your resolver cannot be reached | `dig @1.1.1.1`: does another one work? |
-| Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative` |
+| `NXDOMAIN` | A typing mistake, or the record was never created | `dig` at the authoritative server directly. If it says the same, [create the record](/networking/services/dns-in-practice/) |
+| `SERVFAIL` | The resolver tried and failed: a server is down, the pointer from above is wrong, or a signature is broken (DNSSEC) | `dig +trace` shows where the way ends. If `dig +cd` works, it is the signature. Repair it at the owner of that zone |
+| A timeout | Your resolver cannot be reached | `dig @1.1.1.1`: does another one work? Then enter that one for now, and look for yours |
+| `REFUSED` | You have asked a server that does not work for you | Look at the line `SERVER`. An authoritative server refuses names of others. Ask your resolver |
+| Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative`. Wait, or clear the notes that you can reach |
 | `dig` is right, and the program is wrong | Hosts file, the system's cache, or the program's own | `getent hosts NAME`, and see [the next page](/networking/services/dns-in-practice/) |
-| Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them |
+| Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them, and take the dead one out |
 
 ## The paper behind this
 
@@ -489,5 +748,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>`ping 192.0.2.80` works, and `ping web.harbor.example` says "Temporary failure in name resolution". Where do you look?</summary>
-<p>The network works, and names do not. Look at which resolver is set, and whether it answers: `dig web.harbor.example`, and `dig @192.0.2.53 web.harbor.example`. The message means that nobody replied, and not that the name is unknown.</p>
+<p>The network works, and names do not. Look at which resolver is set, and whether it answers: `dig web.harbor.example`, and `dig @192.0.2.53 web.harbor.example`. The message means that nobody could say yes or no: either nothing came back, or a server reported that it had failed (`SERVFAIL` or `REFUSED`). It does not mean that the name is unknown. Then it would be "Name or service not known".</p>
 </details>
