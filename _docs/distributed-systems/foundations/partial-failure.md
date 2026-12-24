@@ -3,7 +3,7 @@ title: Partial Failure and the Unreliable Network
 description: What a network can do to a message, what a machine can do behind your back, and why a timeout never tells you what happened. The vocabulary every later page relies on.
 kind: concept
 level: Beginner
-time: 18 min
+time: 32 min
 prereqs:
   - /distributed-systems/foundations/why-distributed/
 next:
@@ -37,7 +37,7 @@ Machines share no memory. The only way to learn anything about another machine i
 - **Duplicate it.** A retry at a lower layer delivers it twice.
 - **Reorder it.** Two messages take different paths and arrive swapped.
 
-TCP hides loss, duplicates and reordering inside one connection. It cannot hide a connection that breaks, and it cannot tell you whether the other side acted on what you sent.
+Most programs talk over TCP, a protocol in the operating system that numbers everything it sends and repeats what got lost. So TCP hides loss, duplicates and reordering inside one connection. It cannot hide a connection that breaks, and it cannot tell you whether the other side acted on what you sent.
 
 ### Step 3: What a machine may do
 
@@ -45,6 +45,9 @@ TCP hides loss, duplicates and reordering inside one connection. It cannot hide 
 - **Crash and come back.** Memory is gone. Whatever was written to disk remains.
 - **Pause.** A garbage collector, a virtual machine migration or a swapped-out process can freeze a program for seconds. When it resumes, it does not know time has passed. To everyone else it looked dead.
 - **Lie.** Send wrong or contradictory messages, through a bug or an attacker. This is a **Byzantine** fault. Most systems inside one company assume it doesn't happen. It gets [its own page](/distributed-systems/consensus/byzantine-faults/).
+- **Be half broken.** This one is the most common and the most annoying. A disk is dying, and every answer takes four seconds in place of four milliseconds. Or a firewall rule is wrong, and the machine can be reached from one side and not from the other. It answers the health check with "I am fine", because the health check is tiny and comes from the good side.
+
+A dead machine is replaced within seconds, because everybody agrees that it is dead. A half broken one can hurt you for hours. So judge a server by the answers that its real callers get, and how long they take. Do not judge it by what it says about itself.
 
 ### Step 4: Slow and dead look the same
 
@@ -57,10 +60,10 @@ A network fault that splits machines into groups that cannot reach each other is
 Algorithms are designed against a model of how bad timing can get:
 
 - **Synchronous.** Every message arrives within a known limit. Pleasant and unrealistic.
-- **Asynchronous.** No limits at all. Realistic about the worst case, but so harsh that some problems become unsolvable.
+- **Asynchronous.** No limits at all. Realistic about the worst case, but so harsh that some problems become unsolvable. The best known is getting several machines to agree on one value with a guarantee that they ever finish. The [consensus stage](/distributed-systems/consensus/the-problem/) begins with it.
 - **Partially synchronous.** The system behaves most of the time and misbehaves for unknown stretches. This matches real networks, and it is what practical algorithms assume.
 
-Good algorithms split their promises in two. **Safety** (nothing bad happens, such as two leaders) must hold always, even during the worst chaos. **Liveness** (something good eventually happens, such as a request finishing) only needs to hold once the network calms down.
+Good algorithms split their promises in two. **Safety** (nothing bad happens, such as two leaders that both get their orders carried out) must hold always, even during the worst chaos. **Liveness** (something good eventually happens, such as a request finishing) only needs to hold once the network calms down.
 
 ### Step 6: The two generals
 
@@ -68,7 +71,14 @@ Two armies camp on either side of a city. They win only if both attack at the sa
 
 General A sends "attack at dawn". Did it arrive? A needs a confirmation. B sends one. But did the confirmation arrive? B needs a confirmation of the confirmation. And so on.
 
-Suppose some finite exchange did make both certain. Take the last message in it. It might have been captured, and its sender must be willing to attack anyway. So that message was not needed. Remove it and repeat the argument. You end with no messages at all, which is absurd. **No protocol over a lossy channel can make both sides certain.**
+Could there be an exchange, however long, after which both can safely attack? Suppose there is one, and look at the last message in it.
+
+1. Its sender gets no answer to it, for it is the last. So the sender never learns whether it arrived, and has to attack in both cases.
+2. Then the receiver must attack in both cases too. Otherwise one general would attack alone whenever this message is captured.
+3. So this message changes nothing for anybody, and the exchange works just as well without it.
+4. Now the message before it is the last one, and the same argument removes it as well. And so on, until no message is left.
+
+But without any message the generals cannot have agreed on anything. So there never was such an exchange. **No protocol over a lossy channel can make both sides certain.**
 
 The lesson is not despair. It is a change of goal: stop trying to know what happened, and make it safe to try again. That is the next page.
 
@@ -93,7 +103,7 @@ Send messengers between the two camps and choose which ones are captured.
 
 ## Build it by hand
 
-You will build a model of one remote call that can fail in three different places, then measure what a timeout tells the caller. The program is short because the point is small and sharp: the caller's view is two outcomes, the truth is four.
+You will build a model of one remote call that can fail in three different places, then measure what a timeout tells the caller. The program is short because the point is small and sharp: the caller sees one of two outcomes, and behind them stand four different truths.
 
 ### Build 1: Write down the path of a call
 
@@ -104,6 +114,10 @@ A call that charges a card has four stages: the request travels, the server does
 The function returns a pair. The first item is all the client will ever know. The second is the truth, which only we, standing outside the simulation, can see.
 
 ```python
+import random
+from collections import Counter
+
+
 def call_charge(rng: random.Random) -> tuple[str, bool]:
     """One remote call. Returns (what the client sees, was the card charged)."""
     if rng.random() < 0.10:
@@ -140,14 +154,99 @@ The last three lines answer the question that matters to the caller: given that 
 ### Check it
 
 - There must be no row reading "ok, not charged". Success as seen by the client always means the work happened.
-- There must be two timeout rows, one charged and one not. If you only get one, a failure branch is missing.
-- Break it on purpose: set the reply-loss probability to 0. Every timeout now means "not charged" and retrying becomes safe. Lost replies are the whole problem.
+- There must be two timeout rows, one charged and one not. (A lost request and a crash before the charge end up in the same row, since nothing was charged in either case.) If you only get one row, a failure branch is missing.
+- Break it on purpose: set the reply-loss probability to 0. Every timeout now means "not charged" and retrying becomes safe. In this small model, lost replies are the whole problem. Exercise 1 adds a server that is only slow, and the doubt is back.
 
 ### Take it further
 
-1. Add a fourth failure: the server is slow, and replies after the client has given up. The client sees a timeout and the charge still lands, seconds later.
-2. Make the client retry once on a timeout. Count how many customers are charged twice. This is the next page's starting point.
-3. Replace the fixed probabilities with a delay drawn at random for each message, and a timeout value. Plot how the share of "timeout but charged" changes as the timeout gets shorter.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **A server that is only slow.** Let one server in twenty answer after the client has given up. The client sees a timeout, and the card is charged all the same. (About 2,700 timeouts, and 45% of them had charged)
+2. **One more try.** Let the client try once more after a timeout. How many customers are charged twice, how many not at all, and how many have paid and still see an error? (Of 10,000: about 720 twice and 210 not at all. About 300 see a timeout and have paid)
+3. **How long to wait?** Forget lost messages. Let the way there and the way back each take a random time between 0 and 100 milliseconds, and let the client give up after 190, 150, 100, 50 or 10. Print three things: how often it gives up, how many of those cards are charged at that moment, and how many are charged in the end. (At 190 ms it hardly ever gives up, and then the card is already charged. At 10 ms it nearly always gives up, and only 10% are charged at that moment. In the end it is always 100%)
+
+<details class="check" markdown="1">
+<summary>Solutions 1 and 2: a slow server, and one more try</summary>
+
+```python
+# Goes below the program from "In code".
+def call_slow(rng: random.Random) -> tuple[str, bool]:
+    """Like call_charge, and one server in twenty answers too late."""
+    result, charged = call_charge(rng)
+    if result == "ok" and rng.random() < 0.05:
+        return "timeout", True  # the work is done, after the client has left
+    return result, charged
+
+
+if __name__ == "__main__":
+    rng = random.Random(7)
+    seen = Counter(call_slow(rng) for _ in range(10_000))
+    timeouts = seen["timeout", True] + seen["timeout", False]
+    share = seen["timeout", True] / timeouts
+    print(f"with slow servers: {timeouts} timeouts, {share:.0%} had charged")
+
+    ends = Counter()
+    for _ in range(10_000):
+        result, charged = call_charge(rng)
+        times = int(charged)
+        if result == "timeout":  # try once more
+            result, charged = call_charge(rng)
+            times += charged
+        ends[result, times] += 1
+    print("one more try:")
+    for (result, times), count in sorted(ends.items()):
+        print(f"  client sees {result:8} charged {times} times  {count:5}")
+```
+
+```text
+with slow servers: 2708 timeouts, 45% had charged
+one more try:
+  client sees ok       charged 1 times   8833
+  client sees ok       charged 2 times    655
+  client sees timeout  charged 0 times    213
+  client sees timeout  charged 1 times    235
+  client sees timeout  charged 2 times     64
+```
+
+One more try helps most customers whose request was lost. It also charges about 7 customers in every 100 twice. And 299 have paid and still see an error. More tries make the last group smaller and the first one larger. The [next page](/distributed-systems/foundations/retries-and-idempotency/) removes both.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: how long to wait?</summary>
+
+```python
+# Goes below the program from "In code".
+def one_call(rng: random.Random, timeout: float) -> tuple[bool, bool]:
+    """Returns (did the client give up, was the card charged by then)."""
+    there, back = rng.uniform(0, 100), rng.uniform(0, 100)  # milliseconds
+    return there + back > timeout, there < timeout
+
+
+if __name__ == "__main__":
+    rng = random.Random(7)
+    print("timeout  gave up  of these: charged by then   charged in the end")
+    for timeout in (190, 150, 100, 50, 10):
+        calls = [one_call(rng, timeout) for _ in range(20_000)]
+        gave_up = [charged for late, charged in calls if late]
+        print(f"{timeout:4} ms {len(gave_up) / len(calls):8.0%}"
+              f"{sum(gave_up) / len(gave_up):19.0%}{1:23.0%}")
+```
+
+```text
+timeout  gave up  of these: charged by then   charged in the end
+ 190 ms       0%               100%                   100%
+ 150 ms      12%               100%                   100%
+ 100 ms      50%               100%                   100%
+  50 ms      88%                42%                   100%
+  10 ms      99%                10%                   100%
+```
+
+In this exercise no message is ever lost. Every single timeout is a false alarm, and every card is charged in the end. A short timeout does not change that. It only means that you give up more often, and often before the server has even begun. If you look at that moment, the card has not been charged, and you may feel safe. A little later it is.
+
+That is why "I checked, and nothing had happened" is no proof either, as long as the request may still be on its way.
+
+</details>
 
 ## In code
 
@@ -210,6 +309,80 @@ of 2266 timeouts, 37% had charged the card
 
 Roughly four in ten timeouts hide a successful charge. A client that treats timeout as "failed" and a client that treats it as "worked" are both wrong a large part of the time.
 
+## At work: what an error tells you
+
+Here is the ambiguity with a real server and a real client, both in one program. The server charges the card. Then it answers at once, or late, or not at all.
+
+```python
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+charged: set[str] = set()
+
+
+class Payments(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        if self.path == "/slow":
+            time.sleep(0.3)  # busy, not dead
+        charged.add(self.path)
+        if self.path == "/no-answer":
+            return  # crashes after the charge, before the reply
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *_) -> None:
+        pass  # keep the screen quiet
+
+
+def call(url: str) -> str:
+    try:
+        with urllib.request.urlopen(url, data=b"", timeout=0.1) as reply:
+            return reply.read().decode()
+    except urllib.error.URLError as error:  # the connection was never made
+        return type(error.reason).__name__
+    except OSError as error:  # the connection was there, and the answer did not come
+        return type(error).__name__
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Payments)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}"
+    results = {path: call(address + path) for path in ("/ok", "/slow", "/no-answer")}
+    time.sleep(0.5)  # look again a little later
+    server.shutdown()
+    server.server_close()
+    results["/server-gone"] = call(address + "/server-gone")
+    for path, seen in results.items():
+        print(f"{path:13} client sees {seen:23} card charged: {path in charged}")
+```
+
+```text
+/ok           client sees ok                      card charged: True
+/slow         client sees TimeoutError            card charged: True
+/no-answer    client sees RemoteDisconnected      card charged: True
+/server-gone  client sees ConnectionRefusedError  card charged: False
+```
+
+Two of these errors look like failures, and the card was charged. The last one is different: nobody was there to receive the request, so nothing can have happened. This is the question to ask of every error: **could the other side have got my request before this went wrong?**
+
+| What you see | Did it happen? |
+| --- | --- |
+| Connection refused, unknown host name, timeout while connecting | No. The request was never sent. |
+| Timeout while waiting for the answer | You do not know. |
+| The connection broke before the answer | You do not know. |
+| Status 500, "internal error" | You do not know. The server failed somewhere in the middle. |
+| Status 400 or 404, "I do not accept this" | No, and trying again will not help. |
+| Status 429 or 503, "too busy" | Almost always no. Try again later. |
+
+**Always set a timeout.** Many clients have none unless you ask for it, among them `urllib` and the popular library `requests`. Without one, a single server that never answers holds your thread for ever, and soon all your threads.
+
+**How long?** Look at how long good answers take. If 999 of 1,000 arrive within 300 milliseconds, a timeout of one second gives few false alarms and still notices a dead server quickly. Do not take the average. And ask who is waiting: if a person gives up after five seconds, a timeout of thirty helps nobody.
+
 ## Where it shows up
 
 - **Every timeout in your code.** HTTP clients, database drivers and message consumers all face the four-way ambiguity above.
@@ -244,7 +417,7 @@ The two generals appear where Gray explains why committing a transaction across 
 
 <details class="check">
 <summary>Which promise may an algorithm postpone during a partition: safety or liveness? Give an example of each for a system that elects a leader.</summary>
-<p>Liveness may be postponed. Safety: there are never two leaders at once. Liveness: a leader is eventually elected. During a partition the system may go without a leader for a while, but it must never have two.</p>
+<p>Liveness may be postponed. Safety: there are never two leaders whose orders are both carried out. Liveness: a leader is eventually elected. During a partition the system may go without a working leader for a while. (An old leader that was cut off may still <em>believe</em> that it leads. That does no harm as long as nobody obeys it, and the consensus pages show how to make sure of that.)</p>
 </details>
 
 <details class="check">

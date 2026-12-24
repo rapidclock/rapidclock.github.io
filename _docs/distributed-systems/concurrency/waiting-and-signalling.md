@@ -739,7 +739,7 @@ One more habit: put a `try` around the work inside the loop. A worker that dies 
 - **Thread pools.** Idle workers wait on a condition for work to arrive.
 - **Connection pools** are semaphores: a fixed number of permits, and callers wait for one.
 - **Go channels** are a bounded buffer offered as a language feature, which the page on [actors and channels](/distributed-systems/concurrency/message-passing/) builds on.
-- **Backpressure in distributed systems.** TCP's flow control and a bounded queue in front of a service are the same idea across machines. A [log such as Kafka](/distributed-systems/scale/the-log/) makes the opposite choice. It keeps everything on disk, never slows the producer down, and you have to watch how far behind the consumers are. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
+- **Backpressure in distributed systems.** TCP's flow control and a bounded queue in front of a service are the same idea across machines. A [log such as Kafka](/distributed-systems/scaling/the-log/) makes the opposite choice. It keeps everything on disk, never slows the producer down, and you have to watch how far behind the consumers are. The [overload page](/distributed-systems/operations/overload/) shows what happens to a queue with no bound.
 
 ## The papers
 

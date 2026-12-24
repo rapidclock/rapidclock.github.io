@@ -3,7 +3,7 @@ title: Why Distribute, and What It Costs
 description: The three reasons to spread a system over several machines, the new kind of failure you get in return, and how to tell whether more machines make you more reliable or less.
 kind: concept
 level: Beginner
-time: 14 min
+time: 26 min
 next:
   - /distributed-systems/foundations/partial-failure/
 papers:
@@ -38,22 +38,44 @@ This is **partial failure**: part of the system is broken, the rest keeps runnin
 
 ### Step 3: More machines means more failures
 
-Suppose each machine is up 99.9% of the time (about 9 hours down a year). What about a system built from many of them? It depends on how the system uses them.
+Suppose each machine is up 99.9% of the time, which people call "three nines". That is about 9 hours down a year. What about a system built from many of them? It depends on how the system uses them.
 
 - **You need all of them** (a request passes through each one). Availability is `0.999` multiplied by itself once per machine. With 100 machines that is 90.5%, about 35 days down a year.
 - **You need any one of them** (they are copies). The system is down only when every copy is down at once. With 3 copies that is one second in 30 years.
 
 Same machines, opposite results. **Adding machines makes you less reliable by default. Redundancy is something you design.**
 
+A chain that is too long can also be made shorter. Ask of every machine in it: is it needed *at the moment of the request*? The confirmation email does not have to be sent before the order page appears. Put a note into a queue, and the mail server may be down for an hour without a customer noticing. A price that changes once a day can be read from a copy. Every part that you take out of the moment is one factor less in the product.
+
 ### Step 4: Redundancy needs agreement
 
-Copies only help if they hold the same data. Keeping copies the same while machines fail halfway is the hard part, and many of the best solutions need "more than half of the machines" to be up. Remember that phrase. It comes back in [quorums](/distributed-systems/replication/quorums/) and in [consensus](/distributed-systems/consensus/the-problem/).
+Copies only help if they hold the same data. Keeping copies the same while machines fail halfway is the hard part, and many of the best solutions need "more than half of the machines" to be up. The reason is short: any two groups that are each more than half of the machines have at least one machine in common. So whatever one majority has decided, somebody in the next majority remembers. Keep that sentence. It comes back in [quorums](/distributed-systems/replication/quorums/) and in [consensus](/distributed-systems/consensus/the-problem/).
 
-### Step 5: A working definition
+### Step 5: How long things take, and how much one machine can do
+
+You cannot judge whether you need a second machine without a feeling for a few sizes. Nobody needs the exact figures. What matters is how many zeros they have.
+
+| What happens | About how long | Compared with one second |
+| --- | --- | --- |
+| Read something from memory | 100 nanoseconds | 10,000,000 times |
+| Read something from an SSD | 100 microseconds | 10,000 times |
+| Ask another machine in the same data centre | 500 microseconds | 2,000 times |
+| Ask a machine on the other side of a continent | 60 milliseconds | 16 times |
+| Ask a machine on the other side of the world | 200 milliseconds | 5 times |
+
+Asking the machine next door takes thousands of times longer than looking into your own memory. So a function that made 200 quick lookups in memory becomes a disaster when each lookup becomes a call to another service: 200 calls in a row, half a millisecond each, are a tenth of a second.
+
+Now the other half: how much work is there? Take the number of people, multiply by what each does in a day, and divide by the 86,400 seconds of a day. At busy times it is several times the average, so multiply by 5 or 10.
+
+A million people who open 20 pages a day make 20,000,000 / 86,400, or about 230 pages a second. Call it 2,000 at the busiest moment. That is within reach of a single good server, because one database on one machine can look up tens of thousands of rows a second. [At work](#at-work-is-one-machine-enough) lets you measure your own computer.
+
+So most systems do not need a second machine for the *amount* of work. They need it for the first and the third reason at the top of this page: a machine can die, and the world is large.
+
+### Step 6: A working definition
 
 A **distributed system** is a set of computers that share no memory, talk only by sending messages, and try to look like one system to their users. Leslie Lamport's version is less formal and more accurate: "A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable."
 
-### Step 6: Eight things that are not true
+### Step 7: Eight things that are not true
 
 In the 1990s Peter Deutsch and colleagues at Sun listed the assumptions that newcomers build into their code. All of them are false:
 
@@ -61,10 +83,10 @@ In the 1990s Peter Deutsch and colleagues at Sun listed the assumptions that new
 2. Latency is zero.
 3. Bandwidth is infinite.
 4. The network is secure.
-5. Topology doesn't change.
+5. Topology (which machine is connected to which) doesn't change.
 6. There is one administrator.
 7. Transport cost is zero.
-8. The network is homogeneous.
+8. The network is homogeneous (the same kind of equipment everywhere).
 
 The first two cause most of the bugs. The next two pages take them apart.
 
@@ -86,7 +108,7 @@ Set the number of machines and how reliable each one is, then switch between **n
 1. Start with 1 machine at 99.9%. Note the downtime.
 2. Go to 20 machines with **need all**. The system is down whenever any dot is red.
 3. Switch to **need any** with 3 machines. Try to catch an outage.
-4. Try **need a majority** with 3, then 4, then 5 machines. Four is no better than three. You will see why on the consensus pages.
+4. Try **need a majority** with 3, then 4, then 5 machines. Four is no better than three. Build 4 shows why.
 
 ## Build it by hand
 
@@ -98,9 +120,12 @@ One number describes a machine: `p`, the fraction of time it is up. 0.999 means 
 
 ### Build 2: Every machine is needed
 
-A request that passes through ten services needs all ten. Each is up with probability `p`, and for independent events you multiply.
+A request that passes through ten services needs all ten. Each is up with probability `p`, and for independent events you multiply. (The import is for Build 4.)
 
 ```python
+from math import comb
+
+
 def need_all(p: float, n: int) -> float:
     """Every one of n machines must be up, like links in a chain."""
     return p**n
@@ -135,7 +160,7 @@ def need_majority(p: float, n: int) -> float:
 
 ### Build 5: Make the numbers readable
 
-A figure like 99.9997% means little to a person. Turn it into downtime per year and print a table.
+A figure like 99.9997% means little to a person. Turn it into downtime per year.
 
 ```python
 def downtime_per_year(availability: float) -> str:
@@ -147,17 +172,124 @@ def downtime_per_year(availability: float) -> str:
     return f"{seconds:7.1f} seconds"
 ```
 
+### Build 6: The table
+
+```python
+p = 0.999
+rows = [
+    ("1 machine", p),
+    ("need all of 10", need_all(p, 10)),
+    ("need all of 100", need_all(p, 100)),
+    ("need any of 2", need_any(p, 2)),
+    ("need any of 3", need_any(p, 3)),
+    ("need majority of 3", need_majority(p, 3)),
+    ("need majority of 4", need_majority(p, 4)),
+    ("need majority of 5", need_majority(p, 5)),
+]
+for label, a in rows:
+    print(f"{label:20} {a * 100:11.7f}%  down {downtime_per_year(a)} a year")
+```
+
+Read it from top to bottom. The same machine, 99.9% available, gives you anything from 834 hours to a fraction of a second of downtime a year. What decides is how the machines are used together, and not how good each one is.
+
 ### Check it
 
 - `need_all(p, 1)`, `need_any(p, 1)` and `need_majority(p, 1)` must all equal `p`.
 - `need_majority(p, 3)` must be larger than `need_majority(p, 4)`.
-- Break it on purpose: change `n // 2 + 1` to `n // 2`. Now 2 of 4 counts as a majority and the 4-machine line looks better than the 3-machine line. That "improvement" is the split-brain bug of the consensus pages: two halves of a cluster each believing they are the majority.
+- Break it on purpose: change `n // 2 + 1` to `(n + 1) // 2`. Now 2 of 4 counts as enough, and the line for 4 machines shows 0.1 seconds a year where 3 machines have 1.6 minutes. That "improvement" is the split-brain bug of the consensus pages. If the network splits four machines into two and two, both halves believe that they may go on.
 
 ### Take it further
 
-1. Replace the formulas with a simulation. Give each machine random outages over a simulated year and measure how often each rule holds. Your measurements should land close to the formulas.
-2. Add correlated failure: with a small probability, a whole rack of machines goes down together. Watch "need any" lose most of its advantage.
-3. Model a service that needs a majority of 3 database nodes and all of 4 services in front of it that hold no data of their own. Which part dominates the downtime?
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Measure it.** Replace the formulas with a simulation of 200,000 hours, in which each of 3 machines is down at random. Use `p = 0.9`. With 0.999, outages are so rare that your result depends on luck. (All: about 0.73. A majority: 0.97. Any: 0.999. The formulas say 0.7290, 0.9720 and 0.9990)
+2. **A whole rack fails.** With a probability of 0.0001, all the machines go down together. What does "need any of 3" at `p = 0.999` still promise? (52.6 minutes a year in place of a fraction of a second)
+3. **Which part decides?** A request needs four services, one after the other, and then a majority of 3 database machines. Everything is up 99.9% of the time. Which part causes the downtime, and what is the cheapest repair? (The database 1.6 minutes a year, the services 35 hours. Two copies of each service bring the whole down to 3.7 minutes)
+4. **Back of an envelope.** A photo service has 3 million users. Each looks at 40 photos a day and uploads one a week. A photo is 2 MB. At the busiest moment there are five times as many as on average. How many views and uploads a second is that, and how much new storage in a year? Which of the three reasons for more machines applies? (No program needed)
+
+<details class="check" markdown="1">
+<summary>Solutions 1 and 2: a simulated year, and a rack that fails</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+HOURS = 200_000
+
+
+def measure(p: float, n: int, rack_down: float = 0) -> dict[str, float]:
+    rng = random.Random(1)
+    held = {"all": 0, "majority": 0, "any": 0}
+    for _ in range(HOURS):
+        up = sum(rng.random() < p for _ in range(n))
+        if rng.random() < rack_down:
+            up = 0  # the whole rack loses its power
+        held["all"] += up == n
+        held["majority"] += up > n // 2
+        held["any"] += up >= 1
+    return {rule: hours / HOURS for rule, hours in held.items()}
+
+
+if __name__ == "__main__":
+    p = 0.9
+    print("measured:", measure(p, 3))
+    formulas = need_all(p, 3), need_majority(p, 3), need_any(p, 3)
+    print("formulas:", *(f"{a:.4f}" for a in formulas))
+    for rack_down in (0, 0.0001):
+        up = need_any(0.999, 3) * (1 - rack_down)
+        print(f"rack down {rack_down}: any of 3 down {downtime_per_year(up)}")
+```
+
+```text
+measured: {'all': 0.728645, 'majority': 0.971665, 'any': 0.999075}
+formulas: 0.7290 0.9720 0.9990
+rack down 0: any of 3 down     0.0 seconds
+rack down 0.0001: any of 3 down    52.6 minutes
+```
+
+One failure that hits all the copies at once, in one hour out of 10,000, turns a fraction of a second into almost an hour a year. After that, a fourth and a fifth copy in the same rack change nothing. Put the copies in different places, and roll out changes to one of them at a time.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: which part decides?</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    database = need_majority(0.999, 3)
+    services = need_all(0.999, 4)
+    print("database:      ", downtime_per_year(database))
+    print("four services: ", downtime_per_year(services))
+    print("both together: ", downtime_per_year(database * services))
+    pairs = need_any(0.999, 2) ** 4
+    print("two of each:   ", downtime_per_year(database * pairs))
+```
+
+```text
+database:           1.6 minutes
+four services:     35.0 hours
+both together:     35.0 hours
+two of each:        3.7 minutes
+```
+
+The database is the part that everybody worries about, and it is not the problem. The four services in front of it, which hold no data, cause nearly all the downtime. They are also the easiest to repair: a second copy of each brings 35 hours down to under four minutes. Always look for the weakest link before you strengthen anything.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: back of an envelope</summary>
+
+- **Views:** 3,000,000 × 40 = 120 million a day. Divided by 86,400 that is about 1,400 a second, and 7,000 at the busiest moment.
+- **Uploads:** 3,000,000 / 7 is about 430,000 a day, or 5 a second, and 25 at the busiest moment.
+- **Storage:** 430,000 × 2 MB is 860 GB a day, and about 310 TB a year.
+- **Network:** 7,000 views × 2 MB is 14 GB a second. This is the surprising one.
+
+Looking up 7,000 entries a second is nothing special for one database, and 25 uploads even less. But no single machine sends 14 GB every second to the whole world, and none holds 310 TB more every year. So the photos themselves go to a storage service with copies near the users, and the list of who owns which photo can stay in one ordinary database, with a second machine ready in case the first one dies.
+
+That is the use of such a sum. It does not only say "more machines". It says for which part.
+
+</details>
 
 ## In code
 
@@ -244,6 +376,73 @@ A majority of 4 is slightly worse than a majority of 3: four machines still tole
 **These numbers assume machines fail independently.** They don't. Machines share racks, power, software versions and deploys. One bad config push takes down every copy at once, which is how most large outages happen. Treat the formulas as the best case.
 </div>
 
+## At work: is one machine enough?
+
+Somebody says: "We expect half a million customers, so we need a cluster." (A **cluster** is a group of machines that work as one system.) Before anybody buys anything, do two sums.
+
+**What will be asked of it?** This is a sum on the back of an envelope, and it is allowed to be wrong by a factor of two.
+
+**What can one machine do?** Measure it. This program does so with SQLite, the small database that comes with Python. Run it on your own computer and look at the numbers it prints when you take the comparisons out.
+
+```python
+import os
+import random
+import sqlite3
+import tempfile
+import time
+
+
+def per_second(count: int, work) -> float:
+    start = time.perf_counter()
+    for n in range(count):
+        work(n)
+    return count / (time.perf_counter() - start)
+
+
+def busiest_second(people: int, actions_per_day: float, peak: float = 10) -> float:
+    return people * actions_per_day / 86_400 * peak
+
+
+if __name__ == "__main__":
+    pages = busiest_second(500_000, actions_per_day=5)
+    print(f"needed at the busiest moment: {pages:.0f} pages, {5 * pages:.0f} reads a second")
+
+    db = sqlite3.connect(os.path.join(tempfile.mkdtemp(), "shop.db"))
+    db.execute("CREATE TABLE product (id INTEGER PRIMARY KEY, price INTEGER)")
+    db.executemany("INSERT INTO product VALUES (?, 1)", ((n,) for n in range(100_000)))
+    db.commit()
+
+    def read(_: int) -> None:
+        wanted = random.randrange(100_000)
+        db.execute("SELECT price FROM product WHERE id = ?", (wanted,)).fetchone()
+
+    def write(n: int) -> None:
+        db.execute("UPDATE product SET price = price + 1 WHERE id = ?", (n,))
+
+    def write_and_save(n: int) -> None:
+        write(n)
+        db.commit()  # returns when the change is safe on disk
+
+    reads = per_second(20_000, read)
+    saves = per_second(300, write_and_save)
+    writes = per_second(300, write)
+    db.commit()
+    print("this machine can do ten times that many reads:", reads > 50 * pages)
+    print("saving after every write is over 10 times slower:", saves < writes / 10)
+```
+
+```text
+needed at the busiest moment: 289 pages, 1447 reads a second
+this machine can do ten times that many reads: True
+saving after every write is over 10 times slower: True
+```
+
+On the computer that checked this page it was about 190,000 reads a second, and 1,300 writes that were each saved to disk. Written together and saved once, it was 260,000. That difference is worth remembering. Waiting for the disk costs far more than the work itself, and doing many things with one wait, called **batching**, will come up again and again in this track.
+
+So the answer to the half million customers is: one machine is enough for the work. It is still not enough for the shop, because at 2 a.m. it may die. That is a different reason, and it leads to a different design: a second machine that stands ready with a copy of the data, and not a cluster that shares out the load.
+
+Before you add machines for load, try the cheap things in this order: an index for the slow query, a [cache](/distributed-systems/scaling/caches/) for what is read again and again, a bigger machine, and [copies for reading](/distributed-systems/replication/leader-follower/). Splitting the data over [several machines](/distributed-systems/scaling/partitioning/) comes last.
+
 ## Where it shows up
 
 - **Any web app.** A browser, a load balancer, two app servers, a database and a cache are already a distributed system with five kinds of partial failure.
@@ -275,8 +474,8 @@ A majority of 4 is slightly worse than a majority of 3: four machines still tole
 </details>
 
 <details class="check">
-<summary>You add two more copies of a service and availability gets worse. What kind of failure would explain that?</summary>
-<p>A correlated one. If the copies share a bug, a config file or a dependency, they fail together, and the extra copies only add more moving parts. The independence assumption behind "need any of n" was false.</p>
+<summary>You add two more copies of a service, and availability gets worse. How can that be?</summary>
+<p>Look at how they are used. If a request needs all three copies, for example because every write waits for each of them, then every copy is one more thing that can be down. With "need any" it cannot get worse. It can only fail to get better, and then the copies share something that takes them all down together: a bug, a configuration file, a power supply.</p>
 </details>
 
 <details class="check">

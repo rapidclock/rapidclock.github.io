@@ -149,7 +149,7 @@ one counter:       16 threads take turns on it, every time
                    total = the sum of the 16, a moment old
 ```
 
-Writing becomes cheap and reading becomes a little dearer and slightly behind. For counting visits that is a good trade. Java has it ready-made as `LongAdder`. You will meet the same cure for a database row that everybody updates, in [partitioning](/distributed-systems/scale/partitioning/), and for counters on many machines, in [CRDTs](/distributed-systems/replication/crdts/).
+Writing becomes cheap and reading becomes a little dearer and slightly behind. For counting visits that is a good trade. Java has it ready-made as `LongAdder`. You will meet the same cure for a database row that everybody updates, in [partitioning](/distributed-systems/scaling/partitioning/), and for counters on many machines, in [CRDTs](/distributed-systems/replication/crdts/).
 
 ### Step 10: The same idea at every size
 

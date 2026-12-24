@@ -3,7 +3,7 @@ title: Timeouts, Retries and Idempotency
 description: How to call another machine safely when you can never be sure the call arrived. Delivery guarantees, idempotency keys, backoff with jitter, and why "exactly once" is something you build at the ends.
 kind: concept
 level: Beginner
-time: 19 min
+time: 45 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -18,13 +18,15 @@ papers:
 
 The `charge(card, $50)` call from the [previous page](/distributed-systems/foundations/partial-failure/) timed out. It was a **remote procedure call**, or **RPC**: a function that runs on another machine and is called as if it were local. You have two choices and both look bad. Retry, and you may charge the customer twice. Don't retry, and you may ship nothing and charge nothing. You want a third choice: retry as often as you like, with the charge happening once.
 
+This page builds that third choice piece by piece. If you take one page of this track to work tomorrow, take this one.
+
 ## Building the idea
 
 ### Step 1: Three delivery guarantees
 
 - **At most once.** Send it and never retry. The request may be lost.
 - **At least once.** Retry until you get an answer. The request may run several times.
-- **Exactly once.** The one everybody wants. The two generals problem says you cannot have it at the level of message delivery.
+- **Exactly once.** The one everybody wants. As a promise about messages, nobody can keep it. The sender cannot tell a lost request from a lost reply. After a lost request it must send again, and after a lost reply it must not. From where it stands, both look the same.
 
 What you can have is **exactly-once effect**: deliver at least once, and make repeats harmless.
 
@@ -38,34 +40,88 @@ An operation is **idempotent** if doing it twice leaves the same result as doing
 | `delete order 17` | `append "paid" to the log` |
 | `PUT /users/7` | `POST /payments` |
 
-If you can phrase the request as "make it so" instead of "change it by", you are done.
+If you can phrase the request as "make it so" instead of "change it by", repeats do no harm. One trap is left. A repeat can arrive *late*, after somebody has made another change:
 
-### Step 3: Make anything idempotent with a key
+```text
+set address = Old Street 1       sent, and it seems to be lost
+set address = New Street 9       done
+set address = Old Street 1       the first message arrives after all
+```
 
-For the rest, the client invents a unique **idempotency key** for the action (not for the attempt) and sends it with every retry. The server keeps a table of keys it has completed, with the reply it gave.
+Now the old address is back. If that can happen, send along which version you saw, and let the server refuse a message that is based on an old one. It is the [version check](/distributed-systems/concurrency/atomics-and-cas/) from the concurrency stage.
+
+### Step 3: For everything else, a key
+
+A payment cannot be phrased as "make it so". So give the action a name. The client invents a unique **idempotency key** and sends it with every attempt. The server keeps a table of the keys it has seen, with the reply it gave.
 
 ```text
 first time it sees key K:   do the work, store (K, reply), send reply
 any later time:             skip the work, send the stored reply
 ```
 
-One rule makes or breaks this: **the work and the key must be saved together, atomically.** If the server charges the card and crashes before recording the key, the retry charges again. In practice that means one database transaction for both.
+Three questions about the key decide whether this works.
 
-### Step 4: Pick the timeout on purpose
+**What does it name?** What the user meant: this one purchase. It does not name the attempt. A new key for every attempt tells the server that every retry is a new purchase.
+
+**When is it chosen, and where is it kept?** Before the first attempt, and in a place that survives. If the app chooses the key, sends the request, crashes, and chooses a new key after the restart, the customer pays twice. So write it down first, next to the order.
+
+**What if two machines may do the same job?** A nightly program sends the December invoice for customer 17. If it runs on two machines by mistake, two random keys do not help. Then make the key out of the job itself: `invoice-17-2026-12`. Both machines come up with the same name.
+
+### Step 4: The key and the work belong together
+
+The server does two things, the work and the note in the table. It can crash between the two, whichever comes first:
+
+- Work first, then the note: the customer is charged, no key is stored, and the retry charges again.
+- Note first, then the work: the key says "done", nothing was charged, and the retry is told that all is well.
+
+**The two must be saved together, atomically**, which means both or neither. A database offers exactly this under the name of a transaction: a group of changes that is stored as a whole, or, after a crash, not at all. So the key belongs in the *same database* as the work, and both go into *one* transaction. [At work](#at-work-the-key-and-the-work-in-one-transaction) builds it in a few lines.
+
+### Step 5: The retry that comes too early
+
+So far the first request was finished when the retry came. Now let the server be slow, and not dead. The client waits five seconds. The work takes eight.
+
+```text
+second 0   request 1:  key 42 is not in the table.  Work begins.
+second 5   the client gives up waiting, and tries again
+second 5   request 2:  key 42 is not in the table.  Work begins.
+second 8   request 1:  charges the card, stores key 42
+second 13  request 2:  charges the card, stores key 42
+```
+
+Two charges, and no crash anywhere. "Look whether the key is there, then do the work" is the [check-then-act race](/distributed-systems/concurrency/threads-and-races/), and a timeout makes it likely.
+
+The cure is to **claim the key before the work begins**. Write it into the table at once, with the note "in progress". The writing itself has to be a single step that only one request can win, and a database does this too: declare the key to be unique, and a second row with the same key is refused.
+
+What should request 2 be told in the meantime? The truth: "I have this one, and I am still working on it. Ask again in a moment." (Over HTTP that is usually status 409.) The client then asks again with the same key, and at some point it gets the reply.
+
+### Step 6: Effects that no transaction can reach
+
+An email cannot be put into your database transaction, and neither can a call to the bank. When it is sent, it is sent. Now you have to choose an order after all, and Step 1 already has the words for the two choices:
+
+- **Note first, then send.** After a crash in between, the email is never sent: at most once.
+- **Send first, then note.** After a crash in between, it is sent again: at least once.
+
+Ask which of the two is worse. A second "your parcel is on its way" is a small annoyance, so send first. A second parcel is expensive.
+
+Better than choosing is to hand the problem on. Many services accept an idempotency key of their own. Pass yours along, send as often as you need to, and *their* table drops the repeats.
+
+### Step 7: Pick the timeout on purpose
 
 Too short, and healthy-but-busy servers are treated as dead, which adds retries exactly when the server is struggling. Too long, and users stare at a spinner. A reasonable start is a little above the slowest normal response you see (for example the 99.9th percentile, the time that only one request in a thousand exceeds). Pass a **deadline** along with the request so downstream services stop working on something the caller has already given up on.
 
-### Step 5: Retry politely
+### Step 8: Retry politely
 
-A thousand clients that all retry after exactly one second hit the server as a synchronized wave, again and again.
+Imagine that a server drops a thousand connections at once. If all those clients retry after exactly one second, they hit it again as one wave, and again after another second.
 
 - **Exponential backoff.** Wait 100 ms, then 200, then 400, up to a cap.
-- **Jitter.** Wait a random time between zero and that value, so clients spread out.
+- **Jitter.** Wait a random time between zero and that value, so that clients which failed together do not come back together.
 - **Limits.** Cap the number of attempts, and retry only errors that can be transient. A "card declined" will be declined again.
+
+And after the last attempt? The honest result is "unknown", and not "failed". So do not tell the customer that the payment failed, or the customer will pay again somewhere else. Say "we are checking your payment", keep the key, and let a background job ask again later with the *same* key. It will get either the old reply or a new one, and both are fine.
 
 Retries protect one client and endanger the whole system. The page on [overload](/distributed-systems/operations/overload/) shows how they turn a blip into an outage.
 
-### Step 6: Only the ends can know
+### Step 9: Only the ends can know
 
 TCP already retransmits lost packets. Why isn't that enough? Because TCP's job ends when bytes reach the other machine's operating system. It knows nothing about whether your application charged the card, or crashed one line before. Only the two applications at the ends know what "done" means, so only they can guarantee it. This is the **end-to-end argument**, and it is why every layer of reliability below you still leaves you needing idempotency keys.
 
@@ -73,7 +129,8 @@ TCP already retransmits lost packets. Why isn't that enough? Because TCP's job e
 
 - **"Our queue guarantees exactly-once delivery."** Read the small print. It delivers at least once and deduplicates within its own boundary. The moment your handler does something outside that boundary, a redelivery does it again.
 - **"A new key for every attempt."** The key identifies what the user meant, one purchase, and must be chosen before the first attempt. A fresh key per retry tells the server that each retry is a new purchase.
-- **"Record the key, then do the work."** Or the other way round. Either order has a crash point between the two that leaves them disagreeing. They must be saved in one atomic step.
+- **"Record the key, then do the work."** Or the other way round. Either order has a crash point between the two that leaves them disagreeing. If both live in one database, save them in one transaction. If the work happens outside, choose on purpose which mistake you prefer.
+- **"The key is not in the table, so this is a new request."** Or the first one is still running. Claim the key before you begin, and not when you are done.
 - **"Retries are free reliability."** Each retry is extra load, sent at the moment the server is most likely to be struggling. Without backoff, jitter and a cap, retries are how a brief slowdown becomes an outage.
 - **"Retry on any error."** Retry what might be different next time: a timeout, a dropped connection, a "try again later". A declined card or a malformed request will fail identically for ever.
 - **"GET is safe to retry and POST is not, so the method decides."** The method is a convention. What decides is whether repeating the operation changes the outcome, and you make that true by design, with "set to" operations or with a key.
@@ -91,90 +148,390 @@ A client, a server and the network between them. Choose where the fault strikes 
 
 ## Build it by hand
 
-You will build a payment server, a network that loses replies, and a client that retries. Then you will add a few lines to the server that make retrying safe. The whole thing is under forty lines.
+You will build a payment server, a client whose replies get lost, and a table of keys that makes retrying safe. Then you will make the server slow, watch the protection fail, and repair it.
 
 ### Build 1: A server with a side effect
 
 Start with the server at its simplest: it adds to a running total and returns a receipt. The total stands for money taken from a customer.
 
 ```python
-class PaymentServer:
+from collections.abc import Generator
+
+
+class SimpleServer:
+    """Charges the card and gives a receipt."""
+
     def __init__(self) -> None:
         self.charged = 0
-        self.completed: dict[str, str] = {}  # idempotency key -> stored reply
+
+    def charge(self, amount: int, key: str) -> str:
+        self.charged += amount  # the side effect
+        return f"receipt for {amount}"
 ```
 
-`charged` is the side effect, the thing that must not happen twice. `completed` is empty for now. It becomes the table of requests already handled.
+`charged` is the side effect, the thing that must not happen twice. The server gets a key and does nothing with it yet.
 
-### Build 2: A network that loses the reply
-
-The dangerous failure is the one where the work happens and the answer does not come back. Model exactly that: always run the request, then maybe throw the reply away.
-
-```python
-def call(server: PaymentServer, amount: int, key: str | None, reply_lost: bool) -> str | None:
-    reply = server.charge(amount, key)  # the request arrived and ran
-    return None if reply_lost else reply  # None is what a timeout looks like
-```
-
-Returning `None` stands for a timeout. The caller cannot tell it apart from a lost request, even though here the request always ran.
-
-### Build 3: A client that retries
+### Build 2: A client that retries
 
 A caller that hears nothing has one sensible move: ask again. Loop until a reply arrives and count the attempts.
 
 ```python
-def charge_with_retries(server: PaymentServer, amount: int, key: str | None, lost_replies: int) -> int:
+def charge_with_retries(server: SimpleServer, amount: int, key: str, lost_replies: int) -> int:
     """Retry until a reply gets through. Returns the number of attempts."""
     attempt = 0
     while True:
         attempt += 1
-        reply = call(server, amount, key, reply_lost=attempt <= lost_replies)
-        if reply is not None:
+        reply = server.charge(amount, key)  # the request arrived and ran
+        if attempt > lost_replies:
             return attempt
+        # The reply was lost, and we cannot know that it ran. So we try again.
+        # Real code sleeps here: random.uniform(0, min(cap, base * 2 ** (attempt - 1)))
 ```
 
-`lost_replies=2` means the first two replies vanish and the third gets through. Run this against the simple server with no key and the customer pays three times.
+`lost_replies=2` means that the first two replies vanish and the third gets through. Note where the harm is done: the request always arrives and always runs, and only the answer gets lost. That is the most dangerous kind of failure, because it looks exactly like a lost request.
 
-### Build 4: Make the server remember
+Try it: `charge_with_retries(SimpleServer(), 50, "order-42", 2)`. Three attempts, and the customer pays three times.
 
-The fix is on the server. The client attaches a unique name to the request, an **idempotency key**, and sends the same key on every retry. The server looks the key up before doing anything.
+### Build 3: Make the server remember
 
 ```python
-    def charge(self, amount: int, key: str | None = None) -> str:
-        if key is not None and key in self.completed:
-            return self.completed[key]  # a repeat: answer without charging
-        self.charged += amount  # the side effect
-        reply = f"receipt for {amount}"
-        if key is not None:
-            self.completed[key] = reply  # saved together with the charge
-        return reply
+class RememberingServer(SimpleServer):
+    """Keeps the reply for every key, and answers a repeat from the table."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.completed: dict[str, str] = {}  # idempotency key -> stored reply
+
+    def charge(self, amount: int, key: str) -> str:
+        if key not in self.completed:
+            self.completed[key] = super().charge(amount, key)
+        return self.completed[key]
 ```
 
-Two lines do the work. The lookup at the top answers a repeat from the table without charging. The save at the bottom records the reply under the key. In a real system those two writes, the charge and the key, must commit in one database transaction. If the server could crash between them, a retry would find no key and charge again.
+The lookup answers a repeat from the table without charging. A new key is charged once, and the reply is stored under it. (`super().charge` calls the simple server's version.)
 
-### Build 5: Compare
+### Build 4: Compare
 
-Same client, same lost replies, with and without a key.
+Same client, same lost replies, with and without the table.
 
 ```python
-for label, key in [("no key", None), ("with key", "order-42")]:
-    server = PaymentServer()
-    attempts = charge_with_retries(server, 50, key, lost_replies=2)
-    print(f"{label:9} attempts: {attempts}  customer charged: {server.charged}")
+print("two replies are lost:")
+for server in (SimpleServer(), RememberingServer()):
+    attempts = charge_with_retries(server, 50, "order-42", lost_replies=2)
+    print(f"  {type(server).__name__:18} {attempts} attempts, customer charged {server.charged}")
 ```
+
+### Build 5: A server that takes its time
+
+Real work is not done in an instant. This server waits for the bank, and while it waits, other requests come in. It is a generator, as in the concurrency stage: at the `yield` the request pauses, and somebody else gets a turn.
+
+```python
+class SlowServer:
+    """The same table, but the bank takes eight seconds."""
+
+    def __init__(self, claim_first: bool) -> None:
+        self.claim_first = claim_first
+        self.charged = 0
+        self.table: dict[str, str] = {}  # key -> reply, or "in progress"
+
+    def charge(self, amount: int, key: str) -> Generator[None, None, str]:
+        if key in self.table:
+            return self.table[key]
+        if self.claim_first:
+            self.table[key] = "in progress"
+        yield  # waiting for the bank, while other requests come in
+        self.charged += amount
+        self.table[key] = f"receipt for {amount}"
+        return self.table[key]
+```
+
+With `claim_first` off, it works like the remembering server: the key goes into the table together with the receipt, at the end. With it on, the key goes in *before* the pause.
+
+A generator hands its return value over inside the `StopIteration` that ends it. This helper collects it:
+
+```python
+def finish(request: Generator[None, None, str]) -> str:
+    """Let a request run to its end, and return its reply."""
+    while True:
+        try:
+            next(request)
+        except StopIteration as end:
+            return end.value
+```
+
+### Build 6: The early retry
+
+```python
+print("the retry comes while the first request is still running:")
+for claim_first in (False, True):
+    server = SlowServer(claim_first)
+    first = server.charge(50, "order-42")
+    next(first)  # it has looked into the table, and now waits for the bank
+    early = finish(server.charge(50, "order-42"))  # the retry
+    finish(first)
+    late = finish(server.charge(50, "order-42"))  # one more, a little later
+    print(f"  claim the key first: {claim_first!s:5}  charged {server.charged}")
+    print(f"    the early retry was told: {early!r}, the late one: {late!r}")
+```
+
+`next(first)` lets the first request run up to the pause. Then the retry comes, and runs. Then the first one ends, and one more attempt arrives after that.
 
 ### Check it
 
-- Without a key: 3 attempts, charged 150. With a key: 3 attempts, charged 50.
-- Call `charge` twice with the same key and different amounts. The second call returns the first receipt. Decide whether that is right. Real services reject a reused key whose request body differs, and you can add that check in two lines.
-- Break it on purpose: generate a fresh key inside the retry loop. Each attempt now looks new and the protection is gone. The key must be chosen once, before the first attempt.
+- Two lost replies: 3 attempts both times, charged 150 without the table and 50 with it.
+- The early retry: charged 100 if the key is stored at the end, and 50 if it is claimed first. The late retry gets the receipt in both cases, so a test that only looks at late retries finds nothing wrong.
+- Break it on purpose: in `charge_with_retries`, send `f"{key}-{attempt}"` in place of `key`. Every attempt now has a key of its own, the table is of no use, and the customer is charged 150 again.
 
 ### Take it further
 
-1. Add the sleep the comment describes: exponential backoff with jitter. "Backoff" means waiting longer after each failure, and "jitter" means adding randomness so that many clients do not retry at the same instant.
-2. Give keys an expiry time and a clock. Show a retry that arrives after expiry being charged again, and think about how long is long enough.
-3. Split `charge` into two steps with a crash point between "add to total" and "save key". Show the double charge, then make the two steps atomic by building the new state first and swapping it in with one assignment.
-4. Put it on a real socket: `http.server` for the server, `urllib` with a timeout for the client, and an `Idempotency-Key` header.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **A thousand clients.** At second 0 a thousand clients lose their connection. The server is back after 2 seconds. Each client waits 0.1 seconds, then 0.2, 0.4 and so on, until it succeeds. How many requests come in the busiest 10 milliseconds, without jitter and with it? (1,000, and about 19)
+2. **How long to keep a key?** Let the server forget keys after 24 hours. The same purchase is sent at hour 0, 1, 23 and 25. What is charged? And how long would be long enough? (50, 50, 50, 100)
+3. **An email and a crash.** The email cannot be part of a transaction. Try both orders of "note" and "send", with a crash after each step and a retry. How many emails go out? (Note first: 1, 0, 1. Send first: 1, 2, 1. The middle number is the crash between the two)
+4. **Over a real network.** Build it with `http.server` and `urllib`, starting from the program on the [previous page](/distributed-systems/foundations/partial-failure/#at-work-what-an-error-tells-you). Send the key in a header called `Idempotency-Key`. Let the first two answers come too late. (3 attempts both times. Without a key 150 is charged, and with it 50)
+5. **Two more ways to go wrong.** First, a late copy of "set address" arrives after a newer one. Repair it with a version. Then, a client uses the same key for another amount. What should the server say? (The late copy is refused, and so is the second amount)
+
+<details class="check" markdown="1">
+<summary>Hints for 4</summary>
+
+- The server reads the body with `self.rfile.read(int(self.headers["Content-Length"]))` and the key with `self.headers.get("Idempotency-Key")`.
+- The client makes `request = urllib.request.Request(url, data=b"50")` and adds the key with `request.add_header("Idempotency-Key", key)`.
+- Use `ThreadingHTTPServer`. With the plain `HTTPServer` the late answers queue up behind each other, and you get more attempts than you planned.
+- Sleep *after* the charge and before the reply, or nothing dangerous happens.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: a thousand clients</summary>
+
+```python
+import random
+from collections import Counter
+
+
+def busiest_moment(jitter: bool) -> int:
+    """1,000 clients fail at second 0. The server is back after 2 seconds."""
+    rng, slots = random.Random(1), Counter()
+    for _ in range(1_000):
+        now, wait = 0.0, 0.1
+        while now < 2:  # still down: fail, wait, try again
+            now += rng.uniform(0, wait) if jitter else wait
+            wait = min(2.0, wait * 2)
+        slots[int(now * 100)] += 1  # the slot of 10 ms in which it succeeds
+    return max(slots.values())
+
+
+if __name__ == "__main__":
+    print("backoff alone: ", busiest_moment(False), "requests in 10 ms")
+    print("with jitter:   ", busiest_moment(True), "requests in 10 ms")
+```
+
+```text
+backoff alone:  1000 requests in 10 ms
+with jitter:    19 requests in 10 ms
+```
+
+Backoff alone makes the waves rarer, and leaves them just as high. Only chance breaks them up.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: how long to keep a key</summary>
+
+```python
+# Goes below the program from "In code".
+class ForgetfulServer(SimpleServer):
+    def __init__(self, keep_hours: float) -> None:
+        super().__init__()
+        self.keep_hours, self.seen = keep_hours, {}  # key -> (hour, reply)
+
+    def charge_at(self, hour: float, amount: int, key: str) -> str:
+        stored = self.seen.get(key)
+        if stored and hour - stored[0] <= self.keep_hours:
+            return stored[1]
+        self.seen[key] = (hour, super().charge(amount, key))
+        return self.seen[key][1]
+
+
+if __name__ == "__main__":
+    server = ForgetfulServer(keep_hours=24)
+    for hour in (0, 1, 23, 25):
+        server.charge_at(hour, 50, "order-42")
+        print(f"hour {hour:2}: charged {server.charged} so far")
+```
+
+```text
+hour  0: charged 50 so far
+hour  1: charged 50 so far
+hour 23: charged 50 so far
+hour 25: charged 100 so far
+```
+
+How long is long enough? Longer than the longest time after which anybody may still try again. Count everything: the retries of the app, the background job that asks again the next morning, a queue that was stuck over the weekend. If a message can sit in your queue for 14 days, keep the keys for more than 14 days.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: an email and a crash</summary>
+
+```python
+def emails_sent(note_first: bool, crash_after: int) -> int:
+    """One email, a crash after some step, then a retry. How many are sent?"""
+    steps = ("note", "send") if note_first else ("send", "note")
+    noted, sent = False, 0
+    for attempt in (1, 2):
+        if noted:
+            break  # the table says that it is done
+        for number, step in enumerate(steps, start=1):
+            if step == "note":
+                noted = True
+            else:
+                sent += 1
+            if attempt == 1 and number == crash_after:
+                break  # the crash
+    return sent
+
+
+if __name__ == "__main__":
+    for note_first in (True, False):
+        order = "note, then send" if note_first else "send, then note"
+        results = [emails_sent(note_first, step) for step in (0, 1, 2)]
+        print(f"{order}: no crash {results[0]}, crash after step 1: "
+              f"{results[1]}, after step 2: {results[2]}")
+```
+
+```text
+note, then send: no crash 1, crash after step 1: 0, after step 2: 1
+send, then note: no crash 1, crash after step 1: 2, after step 2: 1
+```
+
+Only the crash in the middle shows a difference. Noting first loses the email, and sending first sends it twice. There is no third order.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: over a real network</summary>
+
+```python
+import random
+import threading
+import time
+import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Payments(BaseHTTPRequestHandler):
+    lock = threading.Lock()  # guards everything below
+    charged, slow_requests, replies = 0, 2, {}
+
+    def do_POST(self) -> None:
+        amount = int(self.rfile.read(int(self.headers["Content-Length"])))
+        key = self.headers.get("Idempotency-Key")
+        with Payments.lock:  # look, work and store as one step
+            if key is None or key not in Payments.replies:
+                Payments.charged += amount
+                Payments.replies[key] = f"receipt for {amount}"
+            reply = Payments.replies[key]
+            slow = Payments.slow_requests > 0
+            Payments.slow_requests -= 1
+        if slow:
+            time.sleep(0.4)  # the answer comes after the client has left
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(reply.encode())
+
+    def log_message(self, *_) -> None:
+        pass
+
+
+def pay(url: str, amount: int, key: str | None) -> str:
+    for attempt in range(1, 6):
+        request = urllib.request.Request(url, data=str(amount).encode())
+        if key:
+            request.add_header("Idempotency-Key", key)
+        try:
+            with urllib.request.urlopen(request, timeout=0.15) as reply:
+                return f"{reply.read().decode()} after {attempt} attempts"
+        except OSError:  # a timeout, or a broken connection
+            time.sleep(random.uniform(0, 0.05 * 2 ** (attempt - 1)))
+    return "unknown"
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Payments)
+    server.handle_error = lambda *_: None  # a client that has left is no error
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/charge"
+    for key in (None, str(uuid.uuid4())):
+        Payments.charged, Payments.slow_requests, Payments.replies = 0, 2, {}
+        print(f"{'with a key' if key else 'no key':10} {pay(url, 50, key)}, "
+              f"customer charged {Payments.charged}")
+        time.sleep(0.5)
+    server.shutdown()
+```
+
+```text
+no key     receipt for 50 after 3 attempts, customer charged 150
+with a key receipt for 50 after 3 attempts, customer charged 50
+```
+
+`uuid.uuid4()` makes a random name so long that two people never get the same one. It is the usual way to choose a key.
+
+Here a lock keeps "look, work and store" together. That is enough as long as there is only one server process, and as long as it may forget everything at a restart. For more than that, take the database version above.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: a late copy, and a wrong amount</summary>
+
+```python
+# Goes below the program from "In code".
+class CustomerRecord:
+    def __init__(self) -> None:
+        self.address, self.version = "Old Street 1", 1
+
+    def set_if(self, address: str, seen: int) -> str:
+        if seen != self.version:
+            return f"refused, the version is {self.version} by now"
+        self.address, self.version = address, self.version + 1
+        return "done"
+
+
+class StrictServer(RememberingServer):
+    def __init__(self) -> None:
+        super().__init__()
+        self.amounts: dict[str, int] = {}
+
+    def charge(self, amount: int, key: str) -> str:
+        if self.amounts.setdefault(key, amount) != amount:
+            return "error: this key was used for another amount"
+        return super().charge(amount, key)
+
+
+if __name__ == "__main__":
+    record = CustomerRecord()
+    print("Hill Road 5: ", record.set_if("Hill Road 5", seen=1))
+    print("New Street 9:", record.set_if("New Street 9", seen=2))
+    print("late copy:   ", record.set_if("Hill Road 5", seen=1))
+    print("address now: ", record.address)
+
+    server = StrictServer()
+    print(server.charge(50, "order-42"), "/", server.charge(80, "order-42"))
+```
+
+```text
+Hill Road 5:  done
+New Street 9: done
+late copy:    refused, the version is 3 by now
+address now:  New Street 9
+receipt for 50 / error: this key was used for another amount
+```
+
+The version check does two jobs at once. It refuses a late copy of an old change, and it refuses a second copy of the same change, because the version has moved on. For "make it so" requests it is often all you need.
+
+</details>
 
 ## In code
 
@@ -183,18 +540,19 @@ for label, key in [("no key", None), ("with key", "order-42")]:
 
 ```text
 client:
-    key = new unique id for this purchase
+    key = new unique id for this purchase, written down first
     for attempt in 1..max_attempts:
         reply = send(charge, amount, key) with timeout
-        if reply arrived: return reply
-        sleep random(0, min(cap, base * 2^attempt))
-    give up and report "unknown"
+        if reply is a receipt: return it
+        sleep random(0, min(cap, base * 2^(attempt - 1)))
+    report "unknown", and ask again later with the same key
 
 server, on charge(amount, key):
-    in one transaction:
-        if key in completed: return completed[key]
-        take the money
-        completed[key] = reply
+    if key is in the table:
+        return what is stored: a receipt, or "in progress"
+    store (key, "in progress")          one request can win this
+    take the money
+    store (key, reply)
     return reply
 ```
 
@@ -202,43 +560,89 @@ server, on charge(amount, key):
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-class PaymentServer:
+from collections.abc import Generator
+
+
+class SimpleServer:
+    """Charges the card and gives a receipt."""
+
     def __init__(self) -> None:
         self.charged = 0
+
+    def charge(self, amount: int, key: str) -> str:
+        self.charged += amount  # the side effect
+        return f"receipt for {amount}"
+
+
+class RememberingServer(SimpleServer):
+    """Keeps the reply for every key, and answers a repeat from the table."""
+
+    def __init__(self) -> None:
+        super().__init__()
         self.completed: dict[str, str] = {}  # idempotency key -> stored reply
 
-    def charge(self, amount: int, key: str | None = None) -> str:
-        if key is not None and key in self.completed:
-            return self.completed[key]  # a repeat: answer without charging
-        self.charged += amount  # the side effect
-        reply = f"receipt for {amount}"
-        if key is not None:
-            self.completed[key] = reply  # saved together with the charge
-        return reply
+    def charge(self, amount: int, key: str) -> str:
+        if key not in self.completed:
+            self.completed[key] = super().charge(amount, key)
+        return self.completed[key]
 
 
-def call(server: PaymentServer, amount: int, key: str | None, reply_lost: bool) -> str | None:
-    reply = server.charge(amount, key)  # the request arrived and ran
-    return None if reply_lost else reply  # None is what a timeout looks like
-
-
-def charge_with_retries(server: PaymentServer, amount: int, key: str | None, lost_replies: int) -> int:
+def charge_with_retries(server: SimpleServer, amount: int, key: str, lost_replies: int) -> int:
     """Retry until a reply gets through. Returns the number of attempts."""
     attempt = 0
     while True:
         attempt += 1
-        reply = call(server, amount, key, reply_lost=attempt <= lost_replies)
-        if reply is not None:
+        reply = server.charge(amount, key)  # the request arrived and ran
+        if attempt > lost_replies:
             return attempt
-        # Timed out. We cannot know whether it ran, so we try again.
-        # Real code sleeps here: random.uniform(0, min(cap, base * 2**attempt))
+        # The reply was lost, and we cannot know that it ran. So we try again.
+        # Real code sleeps here: random.uniform(0, min(cap, base * 2 ** (attempt - 1)))
+
+
+class SlowServer:
+    """The same table, but the bank takes eight seconds."""
+
+    def __init__(self, claim_first: bool) -> None:
+        self.claim_first = claim_first
+        self.charged = 0
+        self.table: dict[str, str] = {}  # key -> reply, or "in progress"
+
+    def charge(self, amount: int, key: str) -> Generator[None, None, str]:
+        if key in self.table:
+            return self.table[key]
+        if self.claim_first:
+            self.table[key] = "in progress"
+        yield  # waiting for the bank, while other requests come in
+        self.charged += amount
+        self.table[key] = f"receipt for {amount}"
+        return self.table[key]
+
+
+def finish(request: Generator[None, None, str]) -> str:
+    """Let a request run to its end, and return its reply."""
+    while True:
+        try:
+            next(request)
+        except StopIteration as end:
+            return end.value
 
 
 if __name__ == "__main__":
-    for label, key in [("no key", None), ("with key", "order-42")]:
-        server = PaymentServer()
-        attempts = charge_with_retries(server, 50, key, lost_replies=2)
-        print(f"{label:9} attempts: {attempts}  customer charged: {server.charged}")
+    print("two replies are lost:")
+    for server in (SimpleServer(), RememberingServer()):
+        attempts = charge_with_retries(server, 50, "order-42", lost_replies=2)
+        print(f"  {type(server).__name__:18} {attempts} attempts, customer charged {server.charged}")
+
+    print("the retry comes while the first request is still running:")
+    for claim_first in (False, True):
+        server = SlowServer(claim_first)
+        first = server.charge(50, "order-42")
+        next(first)  # it has looked into the table, and now waits for the bank
+        early = finish(server.charge(50, "order-42"))  # the retry
+        finish(first)
+        late = finish(server.charge(50, "order-42"))  # one more, a little later
+        print(f"  claim the key first: {claim_first!s:5}  charged {server.charged}")
+        print(f"    the early retry was told: {early!r}, the late one: {late!r}")
 ```
 
 </div>
@@ -247,11 +651,99 @@ if __name__ == "__main__":
 Output:
 
 ```text
-no key    attempts: 3  customer charged: 150
-with key  attempts: 3  customer charged: 50
+two replies are lost:
+  SimpleServer       3 attempts, customer charged 150
+  RememberingServer  3 attempts, customer charged 50
+the retry comes while the first request is still running:
+  claim the key first: False  charged 100
+    the early retry was told: 'receipt for 50', the late one: 'receipt for 50'
+  claim the key first: True   charged 50
+    the early retry was told: 'in progress', the late one: 'receipt for 50'
 ```
 
-Two replies were lost, so the client sent the request three times. Without a key the customer paid three times. With a key the second and third attempts were recognised and answered from the table.
+Lost replies are repaired by the table. A slow server needs more: the key has to be claimed before the work begins, and the early retry has to be told that the work is under way.
+
+## At work: the key and the work in one transaction
+
+Now with a real database. SQLite comes with Python, and the same statements work in PostgreSQL or MySQL. A shop sends parcels. One table holds the parcels, and one holds the keys.
+
+```python
+import os
+import sqlite3
+import tempfile
+import threading
+import time
+
+FILE = os.path.join(tempfile.mkdtemp(), "shop.db")
+
+
+def order(key: str, item: str, seconds: float = 0, crash: bool = False) -> str:
+    db = sqlite3.connect(FILE, timeout=10)
+    try:
+        with db:  # one transaction: everything in this block, or nothing of it
+            db.execute("INSERT INTO request VALUES (?, NULL)", (key,))  # claim the key
+            time.sleep(seconds)  # the work takes a while
+            number = db.execute("INSERT INTO parcel (item) VALUES (?)", (item,)).lastrowid
+            if crash:
+                raise RuntimeError("power cut")
+            reply = f"parcel {number}: {item}"
+            db.execute("UPDATE request SET reply = ? WHERE key = ?", (reply, key))
+        return reply
+    except sqlite3.IntegrityError:  # the key is taken: this is a repeat
+        return db.execute("SELECT reply FROM request WHERE key = ?", (key,)).fetchone()[0]
+    finally:
+        db.close()
+
+
+def count_parcels() -> int:
+    return sqlite3.connect(FILE).execute("SELECT count(*) FROM parcel").fetchone()[0]
+
+
+if __name__ == "__main__":
+    with sqlite3.connect(FILE) as db:
+        db.execute("CREATE TABLE request (key TEXT PRIMARY KEY, reply TEXT)")
+        db.execute("CREATE TABLE parcel (number INTEGER PRIMARY KEY, item TEXT)")
+
+    try:
+        order("order-1", "lamp", crash=True)
+    except RuntimeError as error:
+        print(f"{error} in the middle. Parcels: {count_parcels()}")
+    print("try again:  ", order("order-1", "lamp"))
+    print("once more:  ", order("order-1", "lamp"))
+
+    replies: list[str] = []
+    slow = threading.Thread(target=lambda: replies.append(order("order-2", "chair", 0.3)))
+    slow.start()
+    time.sleep(0.1)
+    replies.append(order("order-2", "chair"))  # the retry comes too early
+    slow.join()
+    print("early retry:", replies)
+    print("parcels sent:", count_parcels())
+```
+
+```text
+power cut in the middle. Parcels: 0
+try again:   parcel 1: lamp
+once more:   parcel 1: lamp
+early retry: ['parcel 2: chair', 'parcel 2: chair']
+parcels sent: 2
+```
+
+Three things are at work, and each solves one of the problems above.
+
+- **`with db:`** is the transaction. The power fails after the parcel was written, and afterwards there is neither a parcel nor a key. The retry starts from a clean table.
+- **`PRIMARY KEY`** makes the key unique. A second `INSERT` with the same key raises `IntegrityError`, and that is how a repeat is noticed. There is no "look first, then insert", so there is no gap for a race.
+- **The early retry waits.** The first transaction is still open, so the second `INSERT` has to wait until it is decided. Then the key is there, and the stored reply is returned. If the first one had failed, the second would have won the key and done the work.
+
+One thing cannot go into this transaction, and that is the email to the customer. Write it into a third table in the same transaction, "email to be sent", and let a separate program send what it finds there. This is called an outbox, and the page on [sagas](/distributed-systems/transactions/sagas/) builds one.
+
+When you write or review such code, ask these five questions:
+
+1. What does the key name, and is it chosen before the first attempt?
+2. Does it survive a restart of the client?
+3. Is the key claimed in one step, before the work begins?
+4. Are the key and the work in one transaction? If not, which of the two mistakes did you choose?
+5. What does the customer see when the last attempt has failed?
 
 ## Where it shows up
 
@@ -270,10 +762,10 @@ Two replies were lost, so the client sent the request three times. Without a key
 ## Limits
 
 - **The key table grows.** Keys have to expire eventually (Stripe keeps them for at least 24 hours). A retry after expiry is a new request.
-- **Check-then-act races.** Two retries arriving together can both find the key missing. The lookup and the insert must be one atomic step, such as a unique constraint. This is the [check-then-act race](/distributed-systems/concurrency/threads-and-races/) from the concurrency stage in a new place.
+- **A claim whose owner has died.** If the work happens outside a transaction, a server can claim a key and crash. The key then says "in progress" for ever. Such a claim needs a time limit, after which somebody else may take over, and that opens a new question: what if the first one was only slow? The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) answers it.
 - **Same key, different request.** A client bug that reuses a key for a different amount should get an error, not the old reply.
-- **Retries multiply.** Three layers that each retry three times turn one failure into 27 requests.
-- **Side effects outside your database.** Sending an email or calling a third party cannot join your transaction. Pass your key through to them, or accept that the effect may happen more than once.
+- **Retries multiply.** The app calls a service, which calls a second one, which calls the database. If each of the three tries once and then retries three times, one failure at the bottom becomes 4 × 4 × 4 = 64 requests. Let only one layer retry.
+- **Side effects outside your database** cannot join your transaction. Step 6 is the best you can do, and it is a choice between two small evils.
 
 ## Check yourself
 
@@ -288,8 +780,13 @@ Two replies were lost, so the client sent the request three times. Without a key
 </details>
 
 <details class="check">
+<summary>A server has a table of keys, and stores each key together with the finished work. A customer still gets two parcels, and no machine has crashed. How?</summary>
+<p>The first request was slow. The client gave up waiting and sent the same key again, while the first request was still at work and had stored nothing yet. Both found no key, and both did the work. The key must be claimed before the work begins.</p>
+</details>
+
+<details class="check">
 <summary>All clients retry after a fixed 1 second. The server was down for 30 seconds and comes back. What happens, and what fixes it?</summary>
-<p>Every waiting client retries in the same instant, and again one second later, in synchronized waves that can knock the server over again. Exponential backoff with random jitter spreads the retries out in time.</p>
+<p>All the clients whose connections broke at the same moment also retry at the same moment, and again one second later, in waves that can knock the server over again. Exponential backoff with random jitter spreads the retries out in time.</p>
 </details>
 
 <details class="check">
