@@ -77,6 +77,7 @@ function begin(s) {
   s.run = s.program.run();
   s.status = "alive";
   s.undone = null;
+  s.last = false;
   s.want = s.run.next().value;
 }
 

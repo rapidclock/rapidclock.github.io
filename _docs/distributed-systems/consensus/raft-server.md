@@ -988,7 +988,7 @@ class Compact(Raft):
 
     def on_append(self, sender: str, m: Message) -> None:
         known = self.base - m["prev"]
-        if known > 0:  # an old letter: skip what my snapshot covers
+        if known > 0 and m["term"] == self.term:  # skip what I have for sure
             if known > len(m["entries"]):
                 self.role = "follower"
                 self.calm()
@@ -1040,6 +1040,8 @@ without snapshots: 36
 ```
 
 `on_append` needs one more thought than you might expect. A letter that was sent long ago may begin at a place that is now inside my own snapshot. I no longer have the entry to compare. But everything in a snapshot is committed, so it is right, and the server skips that part of the letter.
+
+And look at the term first. A letter from an old term must change nothing, however little of it is new. Without this check, a late heartbeat from a leader of long ago would turn the leader of today into a follower. No server would forget anything, so the trial says "fine" all the same. We had this mistake in our own program, and it took a review to find it.
 
 </details>
 

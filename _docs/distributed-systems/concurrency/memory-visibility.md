@@ -495,9 +495,9 @@ def count_zeros(seconds: float, locked: bool) -> int:
     b, zeros, turn = shared.buf, 0, 0
     b[GO] = 0
     ways = ((X, Y, SAW_0, READY_0), (Y, X, SAW_1, READY_1))
+    locks = [multiprocessing.Lock() if locked else None for _ in ways]
     cores = []
-    for way in ways:
-        lock = multiprocessing.Lock() if locked else None
+    for way, lock in zip(ways, locks):
         args = (shared.name, *way, lock)
         cores.append(multiprocessing.Process(target=core, args=args))
     for process in cores:
@@ -531,6 +531,8 @@ a lock between the two:   0, 0 came up: False
 ```
 
 On the computer that checked this page, which has an x86 processor, `0, 0` came up 344 times in 2,000,000 turns without the lock, and never with it. Each of these is a moment in which two cores held different views of memory, seen from ordinary Python.
+
+Why does the program keep both locks in a list? On a Mac, on Windows, and on Linux since Python 3.14, a new process first has to look its lock up. If nobody in the old process holds on to the lock any more, it has been thrown away by then, and the new process ends with a `FileNotFoundError`.
 
 The two processes, and the one that gives the signal, each need a core of their own for the few seconds that this takes. On a machine with fewer cores it can come out as False.
 
