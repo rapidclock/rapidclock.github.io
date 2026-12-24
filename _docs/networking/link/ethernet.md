@@ -101,20 +101,30 @@ What is my card's address?
 ```text
 laptop$ ip -br link
 lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
-eth0@if46        UP             02:00:00:00:10:20 <BROADCAST,MULTICAST,UP,LOWER_UP>
+eth0@if3         UP             02:00:00:00:10:20 <BROADCAST,MULTICAST,UP,LOWER_UP>
 ```
 
 `lo` is not a card, so its address is all zeros. `eth0` has a made-up address, and `<BROADCAST,...,UP,LOWER_UP>` says that it can broadcast, is turned on, and has a signal.
 
-Now ask the network a question and watch the question and the answer. `-e` shows the Ethernet header.
+Now ask the network a question and watch the question and the answer. Start the recording in one terminal. `-e` shows the Ethernet header, and `arp` keeps only the frames in which machines ask for each other's hardware addresses:
 
 ```text
 laptop$ tcpdump -n -e -i eth0 arp
-02:00:00:00:10:20 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 192.168.10.30 tell 192.168.10.20, length 28
-02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype ARP (0x0806), length 42: Reply 192.168.10.30 is-at 02:00:00:00:10:30, length 28
+04:47:40.850601 02:00:00:00:10:20 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 192.168.10.30 tell 192.168.10.20, length 28
+04:47:40.856510 02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype ARP (0x0806), length 42: Reply 192.168.10.30 is-at 02:00:00:00:10:30, length 28
 ```
 
-The question goes to everyone. The answer goes to one card only. The length is 42, although a frame has to be 64 with its check value: the recording was made on the sender, before the card added the padding.
+It prints nothing until something happens. In a second terminal, let the laptop forget which hardware addresses it knows, and then talk to the desk. The line holds a `;`, so it needs `sh -c` (see [the lab](/networking/foundations/the-lab/)):
+
+```text
+$ sudo ./netlab.sh run laptop sh -c 'ip neigh flush dev eth0; ping -c 1 192.168.10.30'
+PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=14.8 ms
+```
+
+Before the ping can leave, the laptop has to ask who has 192.168.10.30. Without the `flush`, a second try shows nothing at all: the laptop still knows the answer and does not ask again. [ARP](/networking/link/arp/) is the next page but one.
+
+The question goes to everyone. The answer goes to one card only. The length is 42, although a frame has to be 64 with its check value. There are two reasons. tcpdump never shows the four bytes of the check value. And the lab's cables are virtual: no card fills a short frame up there. On a real card, the frame that you **send** also shows 42, because the card pads it after the recording, and the frame that you **receive** shows 60: the 42 bytes and 18 of padding.
 
 ## Build it by hand
 
@@ -123,6 +133,9 @@ You will build frames with a real check value and a card that accepts or drops t
 ### Build 1: The check value
 
 ```python
+import zlib
+
+
 def crc32(data: bytes) -> int:
     crc = 0xFFFFFFFF
     for byte in data:
@@ -132,7 +145,7 @@ def crc32(data: bytes) -> int:
     return crc ^ 0xFFFFFFFF
 ```
 
-This is the long division, one bit at a time. `^` is subtraction without borrowing, which is all the arithmetic the method needs. `0xEDB88320` is Ethernet's fixed divisor. A card does the same in hardware while the bits stream past.
+The import is for the test at the end, which compares this function with the one that Python brings along. This is the long division, one bit at a time. `^` is subtraction without borrowing, which is all the arithmetic the method needs. `0xEDB88320` is Ethernet's fixed divisor. A card does the same in hardware while the bits stream past.
 
 ### Build 2: A frame
 
@@ -178,6 +191,8 @@ def flip(data: bytes, bit: int) -> bytes:
     out = bytearray(data)
     out[bit // 8] ^= 1 << (bit % 8)
     return bytes(out)
+
+
 assert crc32(b"123456789") == 0xCBF43926 == zlib.crc32(b"123456789")
 desk = CardFilter("02:00:00:00:10:30")
 good = frame("02:00:00:00:10:30", "02:00:00:00:10:20", 0x0800, b"hello, desk")
@@ -197,6 +212,8 @@ for text in ("02:00:00:00:10:20", "3c:22:fb:00:00:01", "ff:ff:ff:ff:ff:ff", "33:
     first = mac(text)[0]
     print(f"  {text}  first byte {first:08b}  {'group' if first & 1 else 'one card':8}  {'made up' if first & 2 else 'from the factory'}")
 ```
+
+Put the four pieces into one file in this order, and it runs. The complete program below is the same, with the lines after `flip` inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -218,9 +235,69 @@ your card's address and its two special bits
 
 ### Take it further
 
-1. Flip a run of 40 bits in random patterns, a million times, and count how many get past the CRC. Probably none: about one in four billion would.
-2. Write a "promiscuous" switch for `CardFilter` that accepts everything. That is what tcpdump turns on.
-3. Look up the first three bytes of your own card's address in the IEEE's public list of makers.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Flip a run of 40 bits in random patterns, a million times, and count how many get past the CRC. (None of 1,000,000: about one in four billion would. Your own `crc32` needs minutes for this. `zlib.crc32` gives the same values, as the assertion shows, and is done in a second or two.)
+2. Write a "promiscuous" switch for `CardFilter` that accepts everything undamaged. That is what tcpdump turns on. (After the page's three good frames the counts are `{'accepted': 3, 'not for me': 0, 'damaged': 0}`: the frame for the router is now read as well.)
+3. Look up the first three bytes of your own card's address in the IEEE's public list of makers. (`3c:22:fb` from the table above is Apple. The lab's `02:...` addresses are in no list: the second special bit says that software made them up. Many phones do the same for every Wi-Fi network they join, so that shops cannot follow them.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def burst(data: bytes, start: int, pattern: int) -> bytes:
+    """1. Damage up to 40 bits in a row: `pattern` says which of them flip."""
+    out = int.from_bytes(data, "big") ^ (pattern << start)
+    return out.to_bytes(len(data), "big")
+
+
+def slips_past(good: bytes, tries: int) -> int:
+    body_bits = (len(good) - 4) * 8
+    number, passed = 20261224, 0
+    for _ in range(tries):
+        number = number * 48271 % 2147483647           # the same on every run
+        start = number % (body_bits - 40)
+        number = number * 48271 % 2147483647
+        pattern = number | 1 << 39 | 1             # 40 bits, both ends flip
+        damaged = burst(good, start + 32, pattern)  # keep off the check value
+        body, check = damaged[:-4], damaged[-4:]
+        passed += zlib.crc32(body) == int.from_bytes(check, "little")
+    return passed
+
+
+class Listener(CardFilter):
+    """2. A card in promiscuous mode: everything undamaged is accepted."""
+
+    def receive(self, data: bytes) -> bytes | None:
+        body, check = data[:-4], int.from_bytes(data[-4:], "little")
+        verdict = "accepted" if crc32(body) == check else "damaged"
+        self.counts[verdict] += 1
+        return body[14:] if verdict == "accepted" else None
+
+
+def kind_of_address(text: str) -> str:
+    """3. Only an address from the factory can be in the makers' list."""
+    return "made up, in no list" if mac(text)[0] & 2 else f"look up {text[:8]}"
+
+
+if __name__ == "__main__":
+    laptop, desk = "02:00:00:00:10:20", "02:00:00:00:10:30"
+    good = frame(desk, laptop, 0x0800, b"hello, desk")
+    print("1. damaged frames that got past the check:",
+          slips_past(good, 1_000_000), "of 1,000,000")
+
+    ear = Listener(desk)
+    ear.receive(good)
+    ear.receive(frame("ff:ff:ff:ff:ff:ff", laptop, 0x0806, b"who has ...?"))
+    ear.receive(frame("02:00:00:00:10:01", laptop, 0x0800, b"for the router"))
+    print("2. after three good frames:", ear.counts)
+
+    for text in ("3c:22:fb:00:00:01", "02:00:00:00:10:20"):
+        print(f"3. {text}: {kind_of_address(text)}")
+```
+
+</details>
 
 ## In code
 
