@@ -21,7 +21,7 @@
 # Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
 # ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
 # smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
-# chrony, softflowd, nfdump).
+# chrony, softflowd, nfdump), balancer (haproxy, for its second half).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -227,9 +227,10 @@ start_services() {
 # settings in $RUN, so the copies that your system may run are not touched.
 SERVICES="named dnsmasq nginx sshd"
 # And those that an extra brings along: vsftpd on web, smbd and nfs on files,
-# two mail servers, mail-office on files and mail-harbor on web, and what
-# watches the network: snmpd on gw, rsyslogd and chronyd on files.
-EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd"
+# two mail servers, mail-office on files and mail-harbor on web, what watches
+# the network: snmpd on gw, rsyslogd and chronyd on files, and two balancers
+# on web, balancer (a second nginx) and haproxy, with three shops behind them.
+EXTRA_SERVICES="vsftpd smbd nfs mail-office mail-harbor snmpd rsyslogd chronyd balancer haproxy shop-a shop-b shop-c"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -245,13 +246,15 @@ service() {
     smbd)    pid=$RUN/share/samba/smbd.pid ;;
     nfs)     pid=$RUN/share/nfs.pid ;;
     snmpd|rsyslogd|chronyd) pid=$RUN/watch/$name.pid ;;
+    balancer|haproxy|shop-[abc]) pid=$RUN/lb/$name.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
     *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
   esac
   if [ ! -d "${pid%/*}" ]; then
     case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
-      smbd|nfs) name="extra share" ;; *) name="extra watch" ;; esac
+      smbd|nfs) name="extra share" ;; balancer|haproxy|shop-*) name="extra balancer" ;;
+      *) name="extra watch" ;; esac
     die "it is not here yet. First: $0 $name"
   fi
   if [ -n "${h:-}" ]; then
@@ -275,6 +278,14 @@ service() {
         rsyslogd) unconfined files rsyslogd -f $RUN/watch/rsyslog.conf -i "$pid" ;;
         chronyd) unconfined files chronyd -x -u root -f $RUN/watch/chrony-files.conf ;;
         smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
+        balancer) on web nginx -c $RUN/lb/nginx.conf ;;
+        haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy did not start"
+                 (exec ip netns exec web setsid haproxy -W -db -f $RUN/lb/haproxy.cfg) < /dev/null >> $RUN/lb/haproxy.log 2>> $RUN/lb/haproxy.errors &
+                 echo $! > "$pid"; sleep 0.5
+                 kill -0 "$(cat "$pid")" 2>/dev/null || die "haproxy did not start: $(tail -n 5 $RUN/lb/haproxy.errors)" ;;
+        shop-*)  (cd "$RUN/lb/$name"; exec ip netns exec "$name" setsid python3 ../shop.py "$name") < /dev/null >> "$RUN/lb/$name/log" 2>&1 &
+                 echo $! > "$pid"
+                 while [ -z "$(on "$name" ss -Hltn sport = :8000)" ] && [ $tries -lt 25 ]; do sleep 0.2; tries=$((tries + 1)); done ;;
         nfs)     nfs_start; echo $! > "$pid"; sleep 1
                  kill -0 "$(cat "$pid")" 2>/dev/null || die "nfs did not start: $(cat $RUN/share/nfs.log)" ;;
       esac ;;
@@ -295,7 +306,11 @@ service() {
         sshd)    "$(program sshd)" -t -f $RUN/ssh/sshd_config || die "sshd keeps its old settings" ;;
         smbd)    testparm -s $RUN/share/smb.conf > /dev/null 2>&1 || die "smbd keeps its old settings (see: testparm $RUN/share/smb.conf)" ;;
         nfs)     cat $RUN/share/exports > /etc/netns/files/exports; in_nfs exportfs -r; return ;;
-        vsftpd|rsyslogd|chronyd) die "$name reads its settings only when it starts: use restart" ;;
+        balancer) nginx -t -q -c $RUN/lb/nginx.conf || die "the balancer keeps its old settings" ;;
+        haproxy) haproxy -c -q -f $RUN/lb/haproxy.cfg || die "haproxy keeps its old settings"
+                 [ -s "$pid" ] && kill -USR2 "$(cat "$pid")" || die "haproxy is not running"
+                 return ;;
+        vsftpd|rsyslogd|chronyd|shop-*) die "$name reads its settings only when it starts: use restart" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
       [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
@@ -574,6 +589,111 @@ C
 C
 }
 
+# Three equal shops behind web, and two programs on web that share the work
+# out to them: nginx on port 8080 and HAProxy on port 8070.
+balancer_files() {
+  local n
+  mkdir -p $RUN/lb/nginx
+  for n in a b c; do
+    mkdir -p "$RUN/lb/shop-$n"
+    say "tea 3.00" > "$RUN/lb/shop-$n/prices"
+  done
+  cat > $RUN/lb/shop.py <<'C'
+# shop.py NAME: one of three equal servers, on port 8000. For every visitor it
+# reads the file "prices" in its folder. /health only says that the program is
+# alive, and /slow thinks for five seconds before it answers.
+import sys
+import time
+from http.server import BaseHTTPRequestHandler
+from socketserver import ThreadingTCPServer
+
+NAME = sys.argv[1]
+
+
+class Shop(BaseHTTPRequestHandler):
+    def do_GET(self):
+        code = 200
+        if self.path == "/health":
+            text = "alive"
+        else:
+            if self.path.split("?")[0] == "/slow":
+                time.sleep(5)
+            try:
+                with open("prices") as file:
+                    text = file.read().strip()
+            except OSError as error:
+                self.log_message("cannot sell anything: %s", error)
+                code, text = 500, "sorry"
+        asked_for = self.headers.get("X-Forwarded-For")
+        self.send_response(code)
+        self.end_headers()
+        self.wfile.write(f"{NAME}: {text}. You are {self.client_address[0]}, "
+                         f"X-Forwarded-For: {asked_for}\n".encode())
+
+
+ThreadingTCPServer.allow_reuse_address = True
+ThreadingTCPServer.daemon_threads = True
+ThreadingTCPServer(("0.0.0.0", 8000), Shop).serve_forever()
+C
+  cat > $RUN/lb/nginx.conf <<C
+user root;
+pid $RUN/lb/balancer.pid;
+error_log $RUN/lb/error.log;
+events { }
+http {
+  log_format pool '\$remote_addr "\$request" \$status from \$upstream_addr after \$request_time s';
+  access_log $RUN/lb/access.log pool;
+  client_body_temp_path $RUN/lb/nginx; proxy_temp_path $RUN/lb/nginx; fastcgi_temp_path $RUN/lb/nginx;
+  uwsgi_temp_path $RUN/lb/nginx; scgi_temp_path $RUN/lb/nginx;
+
+  upstream shops {
+    zone shops 64k;
+    server 10.0.0.1:8000;
+    server 10.0.0.2:8000;
+    server 10.0.0.3:8000;
+  }
+  server {
+    listen 8080;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 2s;
+    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    location / { proxy_pass http://shops; }
+  }
+}
+C
+  cat > $RUN/lb/haproxy.cfg <<C
+global
+  stats socket $RUN/lb/haproxy.sock mode 600 level admin
+
+defaults
+  mode http
+  log stdout format iso daemon
+  option httplog
+  timeout connect 1s
+  timeout client 10s
+  timeout server 10s
+  retries 0
+
+frontend door
+  bind :8070
+  default_backend shops
+
+backend shops
+  balance roundrobin
+  option forwardfor
+  option httpchk GET /health
+  default-server check inter 2s fall 3 rise 2
+  server shop-a 10.0.0.1:8000
+  server shop-b 10.0.0.2:8000
+  server shop-c 10.0.0.3:8000
+
+listen numbers
+  bind 127.0.0.1:8404
+  stats enable
+  stats uri /
+C
+}
+
 dns_files() {
   mkdir -p $RUN/named
   # One program plays four servers, told apart by the address you ask:
@@ -836,7 +956,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share mail watch balancer"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1435,6 +1555,27 @@ C
       say "gw answers questions over SNMP (the password is: harbor) and reports every conversation"
       say "with the internet. files collects those reports, and log lines on UDP port 514."
       say "files, dns and web are time servers. Try: run laptop snmpget -v2c -c harbor 192.168.10.1 1.3.6.1.2.1.1.5.0" ;;
+    balancer)
+      # Three shops in a network of their own, behind web's second card.
+      balancer_files
+      switch rack
+      plug web eth1 02:00:00:00:00:fe rack
+      ip -n web link set eth1 up
+      ip -n web address add 10.0.0.254/24 dev eth1
+      n=0
+      for s in shop-a shop-b shop-c; do
+        n=$((n + 1))
+        host $s rack 10.0.0.$n/24 02:00:00:00:00:0$n
+        ip -n $s route add default via 10.0.0.254
+        service start $s
+      done
+      service start balancer
+      if command -v haproxy > /dev/null; then service start haproxy
+      else say "(Without HAProxy, for the second half. It needs: apt install haproxy)"; fi
+      say "Three equal servers stand behind web: shop-a, shop-b and shop-c (10.0.0.1 to 10.0.0.3,"
+      say "port 8000). web shares the work out, with nginx on port 8080 and HAProxy on port 8070."
+      say "The settings are $RUN/lb/nginx.conf and $RUN/lb/haproxy.cfg"
+      say "Try: run laptop curl http://192.0.2.80:8080/" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
