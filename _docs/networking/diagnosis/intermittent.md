@@ -8,6 +8,7 @@ prereqs:
   - /networking/diagnosis/cannot-connect/
   - /networking/diagnosis/slow/
 next:
+  - /networking/diagnosis/a-chain-of-machines/
   - /networking/diagnosis/case-files/
   - /networking/diagnosis/final-challenge/
 ---

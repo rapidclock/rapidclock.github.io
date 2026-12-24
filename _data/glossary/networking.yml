@@ -137,6 +137,10 @@
 - term: "CIDR"
   home: /networking/ip/addresses-and-subnets/
   definition: "Classless inter-domain routing. Networks can have any size, written as address and prefix length."
+- term: "circuit breaker"
+  also: ["circuit breakers"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "A program that stops asking a failing service for a while, says no at once, and then tries a single question."
 - term: "ClientHello"
   home: /networking/services/tls/
   definition: "The first message of TLS: the methods I know, half of the key, and the name I want."
@@ -404,6 +408,9 @@
   also: ["load balancers"]
   home: /networking/machines/load-balancers/
   definition: "A machine that distributes requests over several servers behind it."
+- term: "load shedding"
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "Turning away at once whoever can't be served in time, so that the others are served."
 - term: "longest prefix match"
   home: /networking/ip/routing/
   definition: "If several routes fit, the most precise one wins, the one with the longest prefix."
@@ -585,6 +592,10 @@
 - term: "retransmission timeout"
   home: /networking/transport/tcp-reliability/
   definition: "How long the sender waits for an acknowledgement before it sends again. It doubles each time."
+- term: "retry storm"
+  also: ["retry storms"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "A slow service gets even more work, because everybody who gives up asks again. It can last long after the crowd has gone."
 - term: "reverse proxy"
   also: ["reverse proxies"]
   home: /networking/services/http/
@@ -773,6 +784,11 @@
   also: ["topologies"]
   home: /networking/design/topologies/
   definition: "The shape of a network: what is connected to what."
+- term: "trace"
+  also: ["traces"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  auto: false
+  definition: "The way of one request through all the programs that worked for it, with the time that each of them needed. It needs one number that everybody writes down and passes on."
 - term: "transceiver"
   also: ["transceivers"]
   home: /networking/link/cables-and-cards/

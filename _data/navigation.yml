@@ -394,6 +394,8 @@
       url: /networking/diagnosis/slow/
     - title: Sometimes It Works
       url: /networking/diagnosis/intermittent/
+    - title: A Chain of Machines
+      url: /networking/diagnosis/a-chain-of-machines/
     - title: Case Files
       url: /networking/diagnosis/case-files/
     - title: Networks You Have Never Seen

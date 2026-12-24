@@ -915,6 +915,7 @@ http {
     location / {
       proxy_pass http://10.50.2.10:8000;
       proxy_set_header X-Request-ID \$request_id;
+      add_header X-Request-ID \$request_id always;
       proxy_connect_timeout 2s;
       proxy_read_timeout 6s;
     }
@@ -927,6 +928,7 @@ data     = 10.50.2.20:5432
 patience = 4        # seconds that app waits for data
 tries    = 1        # how often it asks before it gives up
 places   = 8        # questions to data at the same time
+line     = 1000     # how many may wait for a place. More are sent away at once
 C
   cat > $RUN/cloud/data.conf <<'C'
 # The settings of data. After a change: sudo ./netlab.sh restart data
@@ -952,6 +954,7 @@ for line in open(sys.argv[1]):
 host, port = settings["data"].split(":")
 patience, tries = float(settings["patience"]), int(settings["tries"])
 places = threading.Semaphore(int(settings["places"]))
+door = threading.Semaphore(int(settings["places"]) + int(settings["line"]))
 
 
 def ask_data(number, what):
@@ -967,9 +970,11 @@ def ask_data(number, what):
 class App(BaseHTTPRequestHandler):
     def do_GET(self):
         number, start = self.headers.get("X-Request-ID", "-"), time.monotonic()
-        code, text, waited, asked = 200, "", 0.0, 0.0
+        code, text, waited, asked, attempt = 200, "", 0.0, 0.0, 0
         if self.path == "/health":
             text = "alive"
+        elif not door.acquire(blocking=False):
+            code, text = 503, "too many are waiting already"
         else:
             with places:
                 waited = time.monotonic() - start
@@ -983,6 +988,7 @@ class App(BaseHTTPRequestHandler):
                         code, text = 503, f"no answer from data ({error})"
                     finally:
                         asked += time.monotonic() - begin
+            door.release()
         total = time.monotonic() - start
         note = "" if code < 500 else f" {text}, tries={attempt}"
         print(f"{time.strftime('%H:%M:%S')} id={number} {self.path} {code} total={total:.3f} "

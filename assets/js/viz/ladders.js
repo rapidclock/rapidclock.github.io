@@ -413,4 +413,61 @@ export const LADDERS = {
       { from: "web", to: "laptop", text: "port unreachable", state: "done", say: "web answers differently, because nothing listens on that odd port. A different answer means that the end has been reached." },
     ],
   },
+
+  /* A fault in a chain of machines ----------------------------------- */
+  chainok: {
+    group: "chain", label: "A healthy request", time: true, actors: ["visitor", "front", "app", "data"],
+    intro: "One click, and three machines work for it, each on behalf of the one before it. The times are in milliseconds.",
+    steps: [
+      { from: "visitor", to: "front", text: "price of tea?", ms: 0, say: "The visitor knows only front." },
+      { at: "front", text: "id=6cb00d90", ms: 25, state: "new", say: "front gives the request a number. From now on everybody writes this number into their log." },
+      { from: "front", to: "app", text: "price? 6cb00d90", ms: 26, say: "front can't answer, so it asks app. Its own clock is running, because it is waiting now." },
+      { from: "app", to: "data", text: "6cb00d90 tea", ms: 28, say: "app can't answer either. Now two of them are waiting, for the same thing." },
+      { at: "data", text: "works 20 ms", ms: 29, say: "Here is the only real work." },
+      { from: "data", to: "app", text: "3.00", ms: 49, say: "data has needed 20 ms and writes this down." },
+      { from: "app", to: "front", text: "3.00", ms: 51, say: "app writes down: total 23, and 21 of it were spent waiting for data." },
+      { from: "front", to: "visitor", text: "3.00", ms: 53, state: "done", say: "front writes down: total 27, and 27 of it were spent waiting for app. Three logs, three different numbers, and all of them are true." },
+    ],
+    end: "Whoever stands in front counts the time of everybody behind.",
+  },
+  chainjoint: {
+    group: "chain", label: "data has never heard of it", time: true, actors: ["visitor", "front", "app", "data"],
+    intro: "Somebody has changed a security group. Packets from app to data are thrown away now. The times are in milliseconds.",
+    steps: [
+      { from: "visitor", to: "front", text: "price of tea?", ms: 0, say: "As always." },
+      { from: "front", to: "app", text: "price?", ms: 26, say: "As always." },
+      { from: "app", to: "data", text: "SYN", ms: 28, lost: true, say: "The question doesn't arrive. app can't know this. It only knows that nobody answers." },
+      { from: "app", to: "data", text: "SYN", ms: 1050, lost: true, say: "It tries again, and then again." },
+      { at: "app", text: "gives up", ms: 4028, state: "warn", say: "Its patience is 4 seconds. It writes down: waited 4.0 seconds for data. A graph of this looks exactly as if data were slow." },
+      { from: "app", to: "front", text: "503", ms: 4030, say: "app says honestly that it has nothing." },
+      { from: "front", to: "visitor", text: "503", ms: 4032, say: "The visitor blames front, front blames app, app blames data." },
+      { at: "data", text: "no line", ms: 4060, state: "done", say: "And in data's log, there is no line about this request. This is the proof that data is innocent: the fault lies between the two." },
+    ],
+  },
+  chainorder: {
+    group: "chain", label: "Patience in the wrong order", time: true, actors: ["visitor", "front", "app", "data"],
+    intro: "data needs 8 seconds today. front waits 6 seconds for app, and app waits 20 seconds for data.",
+    steps: [
+      { from: "visitor", to: "front", text: "price of tea?", ms: 0, say: "The clock of front starts: 6 seconds." },
+      { from: "front", to: "app", text: "price?", ms: 26, say: "The clock of app starts: 20 seconds." },
+      { from: "app", to: "data", text: "tea", ms: 28, say: "data begins, and it will take 8 seconds." },
+      { from: "front", to: "visitor", text: "504", ms: 6026, state: "warn", say: "front has lost its patience. The visitor gets a 504 and has already gone, or clicks again." },
+      { from: "data", to: "app", text: "3.00", ms: 8030, say: "Two seconds later the answer is ready. data has done all the work." },
+      { at: "app", text: "200 for nobody", ms: 8032, state: "warn", say: "app writes a cheerful 200 into its log. For app, everything went well. It has worked for somebody who left long ago." },
+    ],
+    end: "The one in front must wait longer than everybody behind it together.",
+  },
+  chainretry: {
+    group: "chain", label: "Everybody tries three times", time: true, actors: ["visitor", "front", "app", "data"],
+    intro: "data is busy, and a question takes 1.2 seconds. app waits 1 second and then tries again, three times altogether.",
+    steps: [
+      { from: "front", to: "app", text: "price?", ms: 0, say: "One question of one visitor." },
+      { from: "app", to: "data", text: "tea (1)", ms: 2, say: "First attempt. data begins." },
+      { from: "app", to: "data", text: "tea (2)", ms: 1002, say: "No answer yet, so app hangs up and asks again. But data does not notice. It is still working on the first one, and this one has to wait." },
+      { from: "data", to: "app", text: "3.00", ms: 1202, lost: true, say: "The first answer is ready. Nobody is listening there any more." },
+      { from: "app", to: "data", text: "tea (3)", ms: 2002, say: "Third attempt. data is working on the second." },
+      { from: "app", to: "front", text: "503", ms: 3002, state: "warn", say: "app gives up. For one visitor, data had to do the work three times, and every single answer came too late." },
+    ],
+    end: "Retries help against a lost packet. Against a slow machine they are more work for the one who has too much already.",
+  },
 };

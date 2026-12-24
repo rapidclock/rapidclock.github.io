@@ -17,6 +17,7 @@ The good news: it can be practised, and here you can do that without anybody sho
 | It does not connect | [It does not connect](/networking/diagnosis/cannot-connect/) |
 | It works, but slowly | [It is slow](/networking/diagnosis/slow/) |
 | Sometimes it works, sometimes it doesn't | [Sometimes it works](/networking/diagnosis/intermittent/) |
+| Several machines work together, and each blames the next | [A chain of machines](/networking/diagnosis/a-chain-of-machines/) |
 | I don't even know this network | [Map a network you have never seen](/networking/diagnosis/map-a-network/) |
 | I only need the command | [All Commands](/networking/tools/reference/) |
 
