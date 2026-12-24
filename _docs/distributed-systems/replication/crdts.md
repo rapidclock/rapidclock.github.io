@@ -103,6 +103,10 @@ Unless you change the question. Give each phone a **share** beforehand: 60 seats
 
 A real document is a mixture. Go through it field by field, and ask the question in the middle column each time.
 
+For a tick or a star, ask one more thing. Ann marks the entry "rope" with a star, while Ben removes it. With tags, the entry disappears together with its star, because Ben had seen the tag that Ann has marked. If the star is to win, let the star also be a new add. Then "rope" gets a fresh tag that Ben cannot know of.
+
+{% include drill.html id="ds-crdt-fields" %}
+
 ### Step 10: Local-first software
 
 CRDTs make a particular architecture possible. The copy on your device is the real one. The app reads and writes it instantly, online or off. Sync happens in the background, between devices or through a server that is only a relay. This is **local-first** software.
@@ -290,7 +294,14 @@ Each exercise has its result in brackets. The solutions are below.
 2. **The last writer wins.** Build a register that keeps the value with the highest `(time, device)`. The phone's clock is 80 ms ahead, and the laptop's change comes 20 ms after the phone's. (Both show the phone's value. The newer one is dropped)
 3. **Two checks, not one.** Test the set with 2,000 random histories on three replicas. Do they all agree after a full sync? And if milk is then removed by one of them, is it gone after the next sync? Test the broken `remove` as well. (Both sets always agree. In the broken one, the milk nearly always comes back)
 4. **A late letter.** Tombstones grow for ever. Everybody has seen the removal, so you forget the tag. Then a sync message arrives that was sent before the removal. (The milk is back)
-5. **Shares that can be lent.** 100 seats, 60 for the west and 40 for the east. Each side sells only from its own share, and can pass on some of it when they meet. (The east wants 70 and gets 60, while 10 stay unsold in the west. Never more than 100 are sold)
+5. **Shares that can be lent.** 100 seats, 60 for the west and 40 for the east. Each side sells only from its own share, and can pass on some of it when they meet. 30 people want a seat in the west and 70 in the east. After that, the west lends 20 to the east, they meet, and those who are still waiting in the east try again. The message about the loan may arrive twice. (The east gets 40, then 20 more. 10 seats stay unsold in the west. Never more than 100 are sold)
+
+<details class="check" markdown="1">
+<summary>Hint for 5</summary>
+
+Who may raise which number? "20 less for me, 20 more for you" are two steps, and a step that arrives twice counts twice. Write down totals. "The west has given the east 20 seats so far" is a number that only the west raises, and it only goes up. Each side can work out from such numbers what it has left.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solution 1: a counter that can go down</summary>
@@ -491,6 +502,7 @@ if __name__ == "__main__":
     print("70 want a seat in the east, and get", east.sell(70))
     west.give("east", 20)
     east.merge(west)  # they meet
+    east.merge(west)  # and the message arrives twice
     print("30 are still waiting in the east, and get", east.sell(30))
     west.merge(east)
     print("sold:", sum(west.sold.values()), " left in the west:", west.left())
@@ -691,7 +703,7 @@ adding steps:   3356
 largest totals: 3219
 ```
 
-As long as the *last* report of each server arrives at some time, the sum is exact. All the others may be lost, doubled or late. That is a G-Counter, and the merge is the word `max` in one line of SQL. (If a server is restarted, it begins at 0 again. So give it a new name on every start, for example `web1-2026-12-24T08:00`.)
+As long as the *last* report of each server arrives at some time, the sum is exact. All the others may be lost, doubled or late. That is a G-Counter, and the merge is the word `max` in one line of SQL. Read the line once more: insert the row. If there is one for this server already, keep the larger of the two, where `excluded.n` is the number that we have just tried to insert. (In PostgreSQL, write `greatest(totals.n, excluded.n)`, because `max` means something else there.) (If a server is restarted, it begins at 0 again. So give it a new name on every start, for example `web1-2026-12-24T08:00`.)
 
 The same thinking helps with everything that has to be synchronized with a phone. Never delete a row that others may still have. Set a column `deleted_at`, so that the removal can travel as well. That column is a tombstone.
 

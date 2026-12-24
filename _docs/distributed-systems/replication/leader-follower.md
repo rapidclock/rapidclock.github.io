@@ -33,7 +33,7 @@ Same starting point, same changes, same order: the copies end up identical. Read
 - **Asynchronous.** The leader answers at once and ships the change in the background. Fast, and unaffected by slow followers. But if the leader dies, recent writes that were acknowledged may exist nowhere else.
 - **Semi-synchronous.** Wait for one follower, not all. One other copy is always current. This is the common middle ground.
 
-Which one? Any one that answers. Do not name a fixed follower to wait for, or its death stops every write, exactly as if you waited for all. After a crash you look for the follower with the longest log, and that one has everything that was ever confirmed. The only way to lose a write is that the leader and that follower are both lost at the same time.
+Which one? Any one that answers. Do not name a fixed follower to wait for, or its death stops every write, exactly as if you waited for all. After a crash you look for the follower with the longest log, and that one has everything that was ever confirmed. As long as there is only one leader, a write can only be lost if the leader and that follower are both lost at the same time. (What happens with two leaders is the subject of Step 5.)
 
 ### Step 3: Followers lag, and readers notice
 
@@ -50,7 +50,7 @@ There are three cures, and they do not all help against both. In the log every e
 | **Read your own from the leader**: for some seconds after you wrote something, or always for your own profile | Cured | Cured for your own things | The leader gets some of the reads back |
 | **Remember the position**: "ok, that was entry 48,121". The next read says "at least 48,121, please", and a follower that is not there yet waits, or sends you on | Cured | Cured, if you also remember the position of what you have *read* | The number has to travel with the user, in a cookie or a session |
 
-You will measure this in Build 5. Pinning is the cure that people reach for first, and it leaves half of the missing comments missing.
+You will measure this in Build 5. Pinning is the cure that people reach for first. It does nothing against a missing comment. Whoever is pinned to a slow follower misses it on every look.
 
 ### Step 4: The leader dies
 
@@ -66,7 +66,7 @@ And what if the old leader comes back? It has to come back as a follower. Its lo
 
 ### Step 5: How failover goes wrong
 
-- **Lost writes.** With asynchronous replication, the new leader may be missing the old leader's last writes. Clients were told those writes succeeded.
+- **Lost writes.** With asynchronous replication, the new leader may be missing the old leader's last writes. Clients were told those writes succeeded. And everything that counts falls back with them. If the last order was number 1,020 and the new leader knows only 1,000, it hands out 1,001 a second time. Two customers then have the same order number, and the first sign of it may come days later.
 - **Split brain.** The old leader was not dead, only slow or cut off. It comes back still believing it is the leader. Now two machines accept writes and the copies diverge.
 - **False alarms.** A timeout is a guess. A short one triggers failovers during every network hiccup. A long one means long outages.
 
@@ -109,7 +109,7 @@ Two numbers tell you how good a backup is:
 - **How much is lost?** If the log is saved to another place every five minutes, then it's the last five minutes.
 - **How long does it take?** For a large database, it may be hours. If nobody has ever tried it, nobody knows this number. And nobody knows whether it works at all.
 
-In January 2017, an engineer at GitLab deleted the data of the main database, and believed to be on another machine. 4.5 of 300 gigabytes were left. Then it turned out that the nightly backups had been failing, and that nobody had noticed. What saved the company was a copy that somebody had made by hand, [six hours earlier](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/). The changes of these six hours were gone.
+In January 2017, an engineer at GitLab deleted the data of the main database, in the belief that it was another machine. 4.5 of 300 gigabytes were left. Then it turned out that the nightly backups had been failing, and that nobody had noticed. What saved the company was a copy that somebody had made by hand, [six hours earlier](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/). The changes of these six hours were gone.
 
 So let a program load last night's backup onto an empty machine, once a week, and count the customers. And keep the backup where nobody can delete it with the same password as the database.
 
@@ -232,7 +232,9 @@ for cure in ("nothing", "pin to one follower", "read from the leader", "remember
     print(f"{cure:24} {missing:14} {backwards:18}")
 ```
 
-Without a cure, three of four visits show the page without the new comment at least once. Pinning cures the jumping back and forth, as it should. But if you are pinned to a slow follower, your comment is missing on every look, in half of all visits.
+Without a cure, three of four visits show the page without the new comment at least once. Pinning cures the jumping back and forth, as it should. But half of all visits still miss the comment at least once. If you are pinned to a slow follower, you miss it again and again, where before the next look might have reached a quicker one.
+
+(`zip(*visits)` turns the list of pairs into two columns: all the first answers, and all the second ones.)
 
 ### Build 6: Shut out the old leader
 
@@ -262,13 +264,14 @@ def write(leader: Replica, reachable: list[Replica], entry: str, needed: int) ->
     return have_it >= needed
 ```
 
-Then the accident. The network breaks in two. The old leader `a` still reaches `c`. On the other side `b` takes over with epoch 2 and reaches `d` and `e`. Both sides have clients.
+Then the accident. The network breaks in two. The old leader `a` still reaches `c`. On the other side `b`, `d` and `e` choose `b`, so these three know epoch 2. Both sides have clients.
 
 ```python
 def split_brain(needed: int) -> None:
     a, b, c, d, e = (Replica() for _ in range(5))
-    # a leads. The network breaks: a and c here, b, d and e there. b takes over.
-    b.epoch = 2
+    # a leads. The network breaks: a and c here, b, d and e there.
+    for voter in (b, d, e):  # three of five make b the leader
+        voter.epoch = 2
     old_ok = write(a, [c], "old", needed)
     new_ok = write(b, [d, e], "new", needed)
     write(b, [a, c, d, e], "later", needed)  # the network is back
@@ -287,7 +290,8 @@ With 1 or 2 the old leader confirms a write that nobody will ever see again. Wit
 
 - `wait_for=0` must lose `w4` and `w5`. `wait_for=1` must lose nothing.
 - Break it on purpose: promote the follower with the *shortest* log. More writes are lost, and even `wait_for=1` now loses data. Choosing which follower to promote is part of the protocol, not an operational detail.
-- In Build 6, only the last line may show an empty list. Then let the old leader reach `[c, d]` in place of `[c]`. Now it has three of five, it says ok, and the entry is lost all the same. The program let `b` take over although `d` held an entry that `b` had never seen. So the majority must also look at the logs when it chooses: nobody may lead who is missing something that a voter has.
+- In Build 6, only the last line may show an empty list. Then let the old leader reach `[c, d]` in place of `[c]`. The last line does not change: `d` has taken part in the choice, so it knows epoch 2 and refuses.
+- Now move the line with `old_ok` above the choice, still with `[c, d]`. `a` has three of five, says ok, and rightly so, because at that moment it *is* the leader. Then `b` is chosen, and "old" is lost. The numbers cannot help here. The choice was wrong: `b` took over although `d` held an entry that `b` had never seen. So the voters must also look at the logs. Nobody may lead who is missing something that a voter has.
 
 ### Take it further
 
@@ -297,6 +301,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Read your writes.** Write a client that remembers the position of its last write and does not accept an answer from a copy that is behind it. Alice writes five times, and Bob never. The copies are at 2 and 3. (Bob gets `c2` from the first copy. Alice is sent on twice and gets `c5` from the leader)
 3. **The old leader comes back.** Its log is `w1 w2 w3 w4 w5`. The new leader has `w1 w2 w3 x4 x5 x6`. Write the function that decides what the old leader keeps and what it must put aside. (It puts aside `w4` and `w5`)
 4. **Any one, not a fixed one.** The first follower is dead. How many of five writes are confirmed if the leader waits for that one, and how many if it waits for any one? What does this change about the choice of the next leader? (0 and 5. You have to ask all of them before you choose)
+5. **Two web servers.** Take the `Router` from [At work](#at-work-reads-after-writes). Alice's write goes through web server 1, and the next request reaches web server 2, which has a `Router` of its own. Where does it send her? Repair it without letting the two servers talk to each other. (To a follower, so she misses her comment. With the time of her last write in a cookie, to the leader)
 
 <details class="check" markdown="1">
 <summary>Solution 1: followers that pull</summary>
@@ -356,6 +361,7 @@ class Client:
                 self.position = len(log)  # from now on, nothing older than this
                 return f"{name} answers {log[-1]}"
             print(f"  {name} is at {len(log)}, I need {self.position}")
+        self.position = len(self.leader)
         return f"the leader answers {self.leader[-1]}"
 
 
@@ -378,7 +384,7 @@ alice: the leader answers c5
 
 Bob has written nothing, so any copy is good enough for him. Alice needs position 5. Both followers are behind, and she ends up at the leader.
 
-The line that sets the position on a *read* cures the second symptom. Bob has now seen entry 2, and no later read will show him less than that.
+The lines that set the position on a *read* cure the second symptom. Bob has now seen entry 2, and no later read will show him less than that. Don't forget the second of them, for an answer from the leader. Without it, Bob reads `c5` there, and may get `c3` from a follower a moment later.
 
 </details>
 
@@ -436,6 +442,44 @@ any one must answer  5 of 5 writes are confirmed
 ```
 
 And after a crash of the leader? With "any one" you do not know beforehand who has everything. It may be n2 for one write and n3 for the next. But one follower received its entries in order, like all the others, so the one with the longest log has all the earlier entries too. You have to ask *every* follower that could have the longest log before you promote one. If one of them does not answer, you cannot be sure.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 5: two web servers</summary>
+
+```python
+import time
+
+
+class CookieRouter:
+    """Remembers nothing itself. What it needs travels with the user."""
+
+    def for_write(self, cookie: dict[str, str]) -> str:
+        cookie["last_write"] = str(time.time())
+        return "leader"
+
+    def for_read(self, cookie: dict[str, str]) -> str:
+        last_write = float(cookie.get("last_write", 0))
+        return "leader" if time.time() - last_write < 5 else "follower"
+
+
+if __name__ == "__main__":
+    web1, web2 = CookieRouter(), CookieRouter()
+    alices_browser: dict[str, str] = {}
+    bobs_browser: dict[str, str] = {}
+    print("web1, Alice writes:", web1.for_write(alices_browser))
+    print("web2, Alice reads: ", web2.for_read(alices_browser))
+    print("web2, Bob reads:   ", web2.for_read(bobs_browser))
+```
+
+```text
+web1, Alice writes: leader
+web2, Alice reads:  leader
+web2, Bob reads:    follower
+```
+
+The browser sends the cookie along with every request, so it doesn't matter which server gets it. Here the time of day is right, although it can be wrong: two machines have to compare, so the monotonic clock is of no use, and a clock that is off by a second only makes the five seconds a little shorter or longer. Put the *position* of the write into the cookie, and you need no clock at all.
 
 </details>
 
@@ -529,8 +573,9 @@ def write(leader: Replica, reachable: list[Replica], entry: str, needed: int) ->
 
 def split_brain(needed: int) -> None:
     a, b, c, d, e = (Replica() for _ in range(5))
-    # a leads. The network breaks: a and c here, b, d and e there. b takes over.
-    b.epoch = 2
+    # a leads. The network breaks: a and c here, b, d and e there.
+    for voter in (b, d, e):  # three of five make b the leader
+        voter.epoch = 2
     old_ok = write(a, [c], "old", needed)
     new_ok = write(b, [d, e], "new", needed)
     write(b, [a, c, d, e], "later", needed)  # the network is back
@@ -620,6 +665,10 @@ bob reads his balance to pay:    leader
 Web frameworks have this built in. Ruby on Rails, for example, sends a user's reads to the leader for two seconds after a write, unless you choose another time. With several web servers, `last_write` has to travel with the user, in the session or in a cookie, because the next request may reach another server.
 
 The last line of the program is the rule that is forgotten most often. **Never base a write on a read from a follower.** "Read the balance, subtract 50, write it back" needs the newest balance. Take it from the leader, or let the write check a version, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/).
+
+Now decide for these six.
+
+{% include drill.html id="ds-lag-where" %}
 
 And this is what the settings of this page are called when you meet them:
 

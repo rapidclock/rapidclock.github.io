@@ -1096,6 +1096,41 @@ ds-con-which:
       reply: "`UPDATE ... WHERE free > 0`, and a look at how many rows were changed. The check and the act are one step, in the one place that all five share."
   done: "Did you notice that two of the seven needed nothing? Ask that first, every time: *does this have to be shared at all?*"
 
+ds-lag-where:
+  kind: sort
+  text: A shop has one leader and three followers, and the followers are up to two seconds behind.
+  ask: Which copy may answer?
+  bins:
+    any: Any follower
+    seen: One that has seen what this person has seen
+    leader: Only the leader
+  lines:
+    - text: The list of lamps, for somebody who has just come to the shop.
+      bin: any
+      hint: Would this person notice that a lamp is missing that was added a second ago?
+      reply: Nobody can miss what they have never seen. This is most of the traffic, and it is what followers are for.
+    - text: The page "My details", right after the customer has saved a new phone number.
+      bin: seen
+      hint: Who would notice an old answer here, and only here?
+      reply: To this one person, an old number means "it was not saved". So go to the leader for some seconds, or to a follower that has reached the position of this write.
+    - text: The 50 euros on a voucher, from which the program is about to take 20.
+      bin: leader
+      hint: What happens to the answer? Is it only shown, or does a write come out of it?
+      reply: Never base a write on a read from a follower. And even at the leader, check and take in one step.
+    - text: The report for the tax office about last month. The query runs for four minutes.
+      bin: any
+      hint: How much does last month change in two seconds?
+      reply: Nothing in it is younger than two seconds. And the leader is glad to be left alone for these four minutes.
+    - text: Page two of the comments. The reader has just looked at page one.
+      bin: seen
+      hint: Page one may have come from a quick follower. What if page two comes from a slow one?
+      reply: Then comments are missing, or some come twice, and time goes backwards. The reader has written nothing, so remember the position of what was *read*.
+    - text: Is the name "sunny" still free? If yes, the new customer gets it.
+      bin: leader
+      hint: Somebody may have taken it one second ago.
+      reply: And two may ask at the same moment, so the leader's answer is not enough either. Let a `UNIQUE` column decide at the moment of writing.
+  done: "Two questions sort them all. Does a write come out of this read? Then the leader. Would this person notice that something they know is missing? Then a copy that is far enough."
+
 # "Consistency Models": the same five contracts, and four different cases.
 
 ds-contract-order:
@@ -1241,7 +1276,35 @@ ds-cut-rights:
       reply: >-
         What would you do to make up for a robbery? This way is for mistakes that have a price, and a small one.
   done: |-
-    Refusing is not a defeat. For rights, passwords and "who is in charge" it is the answer that you want.
+    Refusing is not a defeat. When somebody is to *get* a right, it is the answer that you want. The next one is about taking a right away.
+
+ds-cut-stolen:
+  kind: pick
+  text: |-
+    The same bank, and the link is still down. A card that opens the vault has been stolen, and its owner reports it at the smaller side.
+  ask: What should the smaller side do with the report?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        Then the thief has an hour, and you know about it. What would go wrong if both sides wrote this card down as blocked?
+        Nothing at all.
+    - text: "**Accept on both sides**, and merge afterwards"
+      right: true
+      reply: >-
+        Yes. "Blocked cards" is a list that only grows. Two such lists never contradict each other, and their union is right.
+        At this door, the card is dead from this second on.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        Whose part would a stolen card belong to? The thief may turn up at either door.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        What is there to decide? If the report was a mistake, the owner gets a new card tomorrow. If you wait, the vault is
+        empty tomorrow.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        There is nothing here that needs a limit. Block as many cards as people report.
+  done: |-
+    Giving a right needs both sides. Taking one away does not. One question is left: what does the *other* door do, which has not heard of it? It can trust its old list, or let nobody in until the link is back. That is a decision about risk, so ask the bank, and do it before the link breaks.
 
 ds-cut-doses:
   kind: pick
@@ -1299,6 +1362,73 @@ ds-cut-couch:
         Close. But you do not even have to take a risk, because the customer does not expect a final answer now.
   done: |-
     Listen to the words. "Received" is a fact that you can know alone. "Confirmed" is one that you can only know together.
+
+ds-quorum-enough:
+  kind: sort
+  text: A store without a leader, with N = 3 and W = R = 2. Both sides of the overlap are fine, and all the rules of this page are kept.
+  ask: Is a quorum enough for this write?
+  bins:
+    quorum: A quorum is enough
+    agree: The machines must agree who comes first
+  lines:
+    - text: The lamp costs 29 euros from now on. One person looks after the prices.
+      bin: quorum
+      hint: Does the new price depend on the old one?
+      reply: It is written as a whole, and it doesn't matter what was there before.
+    - text: This voucher is good for one purchase. Mark it as used, if it isn't used yet.
+      bin: agree
+      hint: Listen for the word "if".
+      reply: Two shops may both read "not used", and both write "used". Both reads and both writes were perfect, and the voucher was good for two purchases.
+    - text: Sensor 7 measured 21.4 degrees at 12:04.
+      bin: quorum
+      hint: Will anybody ever write a different value for sensor 7 at 12:04?
+      reply: Written once and never changed. Nothing can get in its way, and even a repeated message does no harm.
+    - text: One more like. There were 1,204.
+      bin: agree
+      hint: How does the program get to 1,205?
+      reply: It reads 1,204 and adds one, and so does somebody else. One like is lost. (There is a way out. Let every server count its own likes. The next page does that.)
+    - text: Somebody wants the name "sunny".
+      bin: agree
+      hint: What must not be there already?
+      reply: Unique things always depend on what was there before. "First come" needs somebody who knows who came first.
+    - text: The film was stopped at minute 41.
+      bin: quorum
+      hint: What is the worst that can happen if two devices write it at the same moment?
+      reply: One of the two minutes wins. That is a small nuisance, and the next write repairs it. Nothing was counted or used up.
+  done: "\"Set it to this\" is a job for a quorum. \"If it is still so\", \"one more\" and \"the first one\" are not."
+
+ds-crdt-fields:
+  kind: sort
+  text: A packing list for a trip with a boat. Four people have it on their phones, and there is often no connection. Go through it field by field.
+  ask: Which type does this field need?
+  bins:
+    count: A counter, one number for each phone
+    set: An OR-Set
+    lww: The last writer wins
+    both: Keep both, and ask a person
+    share: No merge can do it
+  lines:
+    - text: "The things to pack: tent, lamp, rope."
+      bin: set
+      hint: Ann adds a rope while Ben adds a lamp. And later somebody takes the tent off the list.
+      reply: Additions from both sides stay, and somebody can only remove what they have seen.
+    - text: The color of the list.
+      bin: lww
+      hint: Ann takes green while Ben takes blue. How sad would you be if one of the two is dropped?
+      reply: One of them wins, on all phones the same one. Nobody has to be asked about a color.
+    - text: "\"Used on 12 trips.\" Every phone adds one when somebody presses the button."
+      bin: count
+      hint: Two phones at 12 both press. Is it 13 or 14?
+      reply: Both count, so it is 14. Each phone raises only its own number, and the sum is what you show.
+    - text: "A field with one line of text: where the key of the boat house is."
+      bin: both
+      hint: Two people write two different places. What happens if the wrong one is dropped without a word?
+      reply: Then four people stand in front of a locked door. Show both places, and let somebody decide.
+    - text: The boat has four seats, and people put their names down for them.
+      bin: share
+      hint: What does a union of two lists with three names each look like?
+      reply: Five or six people for four seats. A limit cannot be merged. Give each side some seats beforehand, or let one place decide.
+  done: "The question was always the same: two people change this at the same time, and what should happen? Ask it for each field, not for the whole document."
 
 # "Consensus: The Problem": recognise it in everyday words.
 

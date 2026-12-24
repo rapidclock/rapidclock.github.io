@@ -82,6 +82,8 @@ The theorem speaks about two sides that must decide about the same thing, right 
 
 And when none of the four fits, refuse, and say it clearly. "Who may open the vault" is not a question that you want two answers to.
 
+Look twice, though. *Giving* somebody a right needs both sides. *Taking one away* fits the first way: "stolen cards" is a list that only grows, so each side can accept the report alone.
+
 ## What people get wrong
 
 - **"Pick two of three."** Partitions are not optional, so the only choice is what to do when one happens: answer with possibly stale data, or do not answer.
@@ -229,7 +231,7 @@ In the first plan 60 people will stand at the door with a ticket and without a s
 Each exercise has its result in brackets. The solutions are below.
 
 1. **Repair the read.** Give every copy a number that goes up with each write. A read asks all the nodes it can reach and takes the value with the highest number. Then repeat Build 6. (`n3` answers blue)
-2. **The link is back.** Write `heal()`, which makes all copies equal again. In CP mode the small side copies the big one. In AP mode, try "the newest wins" and "keep both". (CP: three times blue. AP: three times green, or "blue or green" everywhere)
+2. **The link is back.** Write `heal()`, which makes all copies equal again. In CP mode the small side copies the big one. In AP mode, try "the newest wins" and "keep both". (For "the newest", let one clock count for both sides, 1, 2, 3 and so on. The numbers from exercise 1 won't do. Both sides would call their write number 1, and nobody could say which one is newer.) (CP: three times blue. AP: three times green, or "blue or green" everywhere)
 3. **The everyday trade.** No partition now. `n2` is 45 ms away from `n1`, and `n3` 110 ms. A write either waits until all have answered, or returns after 1 ms. Somebody reads from a random node between 0 and 200 ms after the "ok". How long does a write take, and how often is the answer old? (220 ms and never, or 1 ms and in 25% of the cases)
 4. **An honest old answer.** Let the small side of a CP cluster answer reads, but with the words "possibly old". Many real systems offer this as an option for each request. (`red (possibly old)`, and writes are still refused)
 
@@ -257,7 +259,7 @@ class Numbered(Cluster):
         return answer
 
     def read(self, node: str) -> str:
-        if not self.has_majority(node):
+        if self.mode == "CP" and not self.has_majority(node):
             return "refused"
         return self.data[self.newest(node)]
 
@@ -527,35 +529,41 @@ def change_password(user: str) -> str:
     try:
         return ask_leader(f"new password for {user}")
     except TimeoutError:  # do not pretend
-        return "We could not save this. Your old password may still be valid."
+        return "We can't tell whether this was saved. Please try again in a minute."
 
 
-def order(product: str, inbox: list[str]) -> str:
+def order(key: str, product: str, inbox: list[tuple[str, str]]) -> str:
     try:
-        return ask_leader(f"order {product}")
+        return ask_leader(f"{key}: order {product}")
     except TimeoutError:  # keep it safe, and promise only what is certain
-        inbox.append(product)
+        inbox.append((key, product))  # it may have arrived! So keep its name
         return "We have received your order. The confirmation comes by mail."
 
 
 if __name__ == "__main__":
-    inbox: list[str] = []
+    inbox: list[tuple[str, str]] = []
     print("price:   ", show_price("lamp"))
     print("password:", change_password("ann"))
-    print("order:   ", order("lamp", inbox), inbox)
+    print("order:   ", order("order-17", "lamp", inbox))
+    print("inbox:   ", inbox)
 ```
 
 ```text
 price:    29 euros (as of 12:04)
-password: We could not save this. Your old password may still be valid.
-order:    We have received your order. The confirmation comes by mail. ['lamp']
+password: We can't tell whether this was saved. Please try again in a minute.
+order:    We have received your order. The confirmation comes by mail.
+inbox:    [('order-17', 'lamp')]
 ```
+
+Two of the three answers are careful about the same thing. After a timeout you don't know whether the leader has done it. So the password page doesn't say "not saved". And the order goes into the inbox together with its [key](/distributed-systems/foundations/retries-and-idempotency/), chosen before the first attempt. If the leader did get it, it recognizes the key when the inbox is sent on, and the customer gets one lamp and not two.
 
 Three operations, three different branches, in one program. That is what "the choice is per operation" looks like. An `except` branch that treats all three alike, or that only writes a line into a log file, has made the choice too. Nobody knows which one.
 
-Go through the `except` branches of a program that you know, and write down for each one: what may this side do alone? What does the customer see? How do the two sides come together afterwards? Then practice on these three. The answers to choose from are the same each time.
+Go through the `except` branches of a program that you know, and write down for each one: what may this side do alone? What does the customer see? How do the two sides come together afterwards? Then practice on these four. The answers to choose from are the same each time.
 
 {% include drill.html id="ds-cut-rights" %}
+
+{% include drill.html id="ds-cut-stolen" %}
 
 {% include drill.html id="ds-cut-doses" %}
 

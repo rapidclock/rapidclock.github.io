@@ -41,7 +41,7 @@ R + W > N
 
 then any R replicas and any W replicas must share at least one member. The reader is sure to ask at least one replica that has the latest write.
 
-Why? Put a white stone on each of the W replicas that took the write, and a black stone on each of the R replicas that you ask. If there are more stones than replicas, two stones lie on the same one. That replica has the latest write, and it is asked.
+Why? Put a white stone on each of the W replicas that took the write, and a black stone on each of the R replicas that you ask. If there are more stones than replicas, two stones lie on the same one. That replica has the latest write, and it is asked. A group that is large enough for this is called a **quorum**.
 
 With `N = 3`, `W = 2`, `R = 2` there are four stones on three replicas.
 
@@ -57,10 +57,12 @@ The obvious shortcut is wrong: ask only the replicas that you are about to write
 
 | Setting (N = 3) | Effect |
 | --- | --- |
-| W = 2, R = 2 | Balanced. Survives one dead replica for both reads and writes. |
+| W = 2, R = 2 | Balanced. One dead replica stops neither reads nor writes. |
 | W = 3, R = 1 | Fast reads. One dead replica blocks all writes. |
-| W = 1, R = 3 | Fast writes. One dead replica blocks all reads. |
+| W = 1, R = 3 | One dead replica blocks all reads. And it blocks all writes too, because a write begins with a read. |
 | W = 1, R = 1 | Fastest. No overlap, so reads may be stale. |
+
+So the third line makes sense only where a write doesn't have to ask. That is so when every value is written once and never changed, such as a measurement. Or a clock gives out the numbers. Cassandra does it like that: the later time wins. It saves the question, and it brings back all the trouble of the page about [clocks](/distributed-systems/time/physical-clocks/).
 
 ### Step 6: Repair the stragglers
 
@@ -90,7 +92,20 @@ That is the history that goes [back in time](/distributed-systems/replication/co
 
 The cure is one more step. **A read writes back.** Before Ann gets her answer, the newest value is stored on W replicas. Then it does not matter any more what happened to the writer. The new value is on two of three, and Bob cannot miss it. Read repair does the same work, but many stores do it later, in the background. It has to happen *before* the answer.
 
-With both rules, a write that asks first and a read that writes back, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive. We let 6,000 random runs go through the checker from the page about consistency models. Without the write-back 627 of them were not linearizable. With it, none.
+One hole is left, and it is easy to overlook. Messages can be late. Ann sets the price to 29, and Bob sets it to 35 a little later:
+
+```text
+                             replica 1    replica 2    replica 3
+Ann:  number 1, 29 euros        1: 29        1: 29     (still on its way)
+Bob:  number 2, 35 euros     (slow)          2: 35        2: 35
+Ann's last message arrives                                1: 29
+```
+
+Both writes were confirmed by two replicas. The next reader asks 1 and 3, finds 29 on both, and even writes it back. So the third replica must not simply store what arrives. **A replica never replaces a higher number by a lower one.** You have met this before. The [leader's epoch](/distributed-systems/replication/leader-follower/) works like that, and so does the version check: a number that only goes up, and a machine that refuses the lower one.
+
+These are the three rules: a write asks first, a read writes back, and a replica refuses what is older. With all three, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive.
+
+We let 2,000 random runs go through the checker from the page about consistency models, with messages that sometimes get stuck. Without the last two rules, 112 were not linearizable. With the write-back alone it was even 1,189, because now the readers send late messages, too. With all three rules, it was none. [The program is below](#take-it-further).
 
 One more warning. A **sloppy quorum** accepts writes on stand-in machines when the real homes of the key are not reachable. That keeps writes possible, and it breaks the counting with the stones, because some of them now lie somewhere else.
 
@@ -103,7 +118,9 @@ Ann reads:    1 ticket left        Bob reads:    1 ticket left
 Ann writes:   0 tickets left       Bob writes:   0 tickets left
 ```
 
-Every read and every write here was perfect, and the last ticket was sold twice. "Set the price to 29" needs a quorum. "Take one, if there is one" needs the machines to agree on *who comes first*, and that is [consensus](/distributed-systems/consensus/the-problem/). When you look at a system that has no leader, ask for each write: does it depend on what somebody read before? If not, quorums are enough.
+Every read and every write here was perfect, and the last ticket was sold twice. "Set the price to 29" needs a quorum. "Take one, if there is one" needs the machines to agree on *who comes first*, and that is [consensus](/distributed-systems/consensus/the-problem/). When you look at a system that has no leader, ask for each write: does it depend on what somebody read before? If not, quorums are enough. Try it on these six.
+
+{% include drill.html id="ds-quorum-enough" %}
 
 ## What people get wrong
 
@@ -127,7 +144,7 @@ Five replicas in a ring, each showing its value and version. Sliders set N, W an
 
 ## Build it by hand
 
-You will build a brute-force proof of the quorum rule: try every possible write set and read set and count the reads that miss the write. Then a quorum read with read repair, and in the same way the two rules that make many copies behave like one. Seeing the count hit exactly zero is worth more than the algebra.
+You will build a brute-force proof of the quorum rule: try every possible write set and read set and count the reads that miss the write. Then a quorum read with read repair, and in the same way the rules that make many copies behave like one. Seeing the count hit exactly zero is worth more than the algebra.
 
 ### Build 1: What a replica holds
 
@@ -207,7 +224,7 @@ def write(
     """Ask some replicas for the highest version, then store the next one."""
     version = max(replicas[i] for i in asked)[0] + 1
     for i in reached:
-        replicas[i] = (version, value)
+        replicas[i] = max(replicas[i], (version, value))  # refuse what is older
 
 
 def missed(ask_first: bool) -> tuple[int, int]:
@@ -258,15 +275,126 @@ Only 2 of 36 cases go wrong, and only in the short moment while a write is on it
 - Every row with `R + W > N` must show 0 stale reads. `W=2, R=3` must show some.
 - `W=1, R=1` on five replicas: 20 of 25 reads are stale. That is the moment right after the "ok". The write is on its way to the other four as well.
 - With `ask_first` and with `write_back`, the count must be exactly 0.
-- Break it on purpose: store `(value, version)` with the value first. `max` now compares strings, and "old" beats "new" alphabetically. The repair then writes "old" over the last good copy, with the best intentions.
+- Break it on purpose: store `(value, version)` with the value first. `max` now compares strings, and "old" beats "new" alphabetically. The repair then writes "old" over the one good copy that it has asked, with the best intentions.
 
 ### Take it further
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Who survives what?** For N = 5, go through all W with the smallest R that still overlaps. Which settings can still write, and which can still read, with one dead machine and with two? (With two dead, only W = 3, R = 3 can do both)
+1. **Who survives what?** For N = 5, go through all W with the smallest R that still overlaps. Which settings can still write, and which can still read, with one dead machine and with two? Remember that a write asks R machines first. (With two dead, only W = 3, R = 3 can do both)
 2. **Two writers at the same moment.** Both ask before either of them has written, so both choose version 2. Let one reach replicas 0 and 1, and the other one 1 and 2. Add the writer's name, so that all readers agree. What is lost? (Every reader gets Bob's cart. Ann's was confirmed too, and it is gone)
 3. **A stand-in keeps the letter.** N = 3, W = R = 2. Two of the three homes are down, and one write is taken by the third home and a stand-in. The homes come back before the stand-in has passed the value on. What does a read of these two return? (The old value, although R + W > N)
+
+<details class="check" markdown="1">
+<summary>The 2,000 random runs of Step 8, as a program</summary>
+
+One client writes four times and two others read four times. Most messages take 1 to 3 milliseconds, and one in four gets stuck for 40. The whole network is the list `under_way`.
+
+```python
+import random
+from collections.abc import Callable, Iterator
+from itertools import product
+from typing import NamedTuple
+
+
+class Op(NamedTuple):
+    kind: str
+    value: int
+    start: int
+    end: int
+
+
+def like_one_copy(ops: list[Op], value: int = 0) -> bool:
+    """The checker from the page about consistency models, in short."""
+    if not ops:
+        return True
+    first_end = min(op.end for op in ops)
+    return any(
+        like_one_copy(ops[:i] + ops[i + 1 :], op.value)
+        for i, op in enumerate(ops)
+        if op.start <= first_end and (op.kind == "write" or op.value == value)
+    )
+
+
+class World:
+    """Three replicas, one who writes and two who read, and slow messages."""
+
+    def __init__(self, seed: int, write_back: bool, refuse_older: bool) -> None:
+        self.rng, self.now = random.Random(seed), 0
+        self.write_back, self.refuse_older = write_back, refuse_older
+        self.replicas = [(0, 0)] * 3  # (number, value)
+        self.under_way: list[tuple[int, Callable]] = []
+        self.history: list[Op] = []
+
+    def later(self, action: Callable) -> None:
+        delay = self.rng.choice((1, 2, 3, 40))  # now and then one gets stuck
+        self.under_way.append((self.now + delay, action))
+
+    def look(self, i: int, _: tuple) -> tuple:
+        return self.replicas[i]
+
+    def store(self, i: int, new: tuple) -> tuple:
+        if not self.refuse_older or new > self.replicas[i]:
+            self.replicas[i] = new
+        return new
+
+    def ask_three(self, what: Callable, data: tuple = ()) -> Iterator[None]:
+        """Send to all three, and go on as soon as two have answered."""
+        answers: list[tuple] = []
+
+        def arrive(i: int) -> None:
+            answer = what(i, data)
+            self.later(lambda: answers.append(answer))
+
+        for i in range(3):
+            self.later(lambda i=i: arrive(i))
+        while len(answers) < 2:
+            yield
+        return max(answers)
+
+    def client(self, kind: str) -> Iterator[None]:
+        for turn in range(1, 5):
+            for _ in range(self.rng.randint(1, 5)):
+                yield  # a short pause
+            start = self.now
+            newest = yield from self.ask_three(self.look)
+            if kind == "write":
+                newest = (newest[0] + 1, turn)  # the next number
+            if kind == "write" or self.write_back:
+                yield from self.ask_three(self.store, newest)
+            self.history.append(Op(kind, newest[1], start, self.now))
+
+    def run(self) -> list[Op]:
+        clients = [self.client(kind) for kind in ("write", "read", "read")]
+        while clients:
+            self.now += 1
+            due = [m for m in self.under_way if m[0] <= self.now]
+            self.under_way = [m for m in self.under_way if m[0] > self.now]
+            for _, action in due:
+                action()
+            clients = [c for c in clients if next(c, "done") != "done"]
+        return self.history
+
+
+if __name__ == "__main__":
+    print("read writes back   older one refused   not like one copy")
+    for back, refuse in product((False, True), repeat=2):
+        runs = (World(seed, back, refuse).run() for seed in range(2_000))
+        bad = sum(not like_one_copy(history) for history in runs)
+        print(f"{back!s:18} {refuse!s:19} {bad:4} of 2000")
+```
+
+```text
+read writes back   older one refused   not like one copy
+False              False                112 of 2000
+False              True                  85 of 2000
+True               False               1189 of 2000
+True               True                   0 of 2000
+```
+
+Take one rule away and look for the smallest story that goes wrong. That is worth more than the numbers.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solution 1: who survives what?</summary>
@@ -278,20 +406,21 @@ if __name__ == "__main__":
         r = n + 1 - w  # the smallest R that still overlaps
         line = f"W={w} R={r}"
         for dead in (1, 2):
-            write, read = n - dead >= w, n - dead >= r
+            write = n - dead >= max(r, w)  # it asks R, and then stores on W
+            read = n - dead >= r
             line += f"   {dead} dead: write {write!s:5} read {read!s:5}"
         print(line)
 ```
 
 ```text
-W=1 R=5   1 dead: write True  read False   2 dead: write True  read False
-W=2 R=4   1 dead: write True  read True    2 dead: write True  read False
+W=1 R=5   1 dead: write False read False   2 dead: write False read False
+W=2 R=4   1 dead: write True  read True    2 dead: write False read False
 W=3 R=3   1 dead: write True  read True    2 dead: write True  read True
 W=4 R=2   1 dead: write True  read True    2 dead: write False read True
 W=5 R=1   1 dead: write False read True    2 dead: write False read True
 ```
 
-With two dead machines, only `W = 3, R = 3` can still do both. The middle is the strongest place. That is why majorities are the usual choice, and why an odd number of replicas is: with six, a majority is four, and you survive two dead machines, exactly as with five.
+With two dead machines, only `W = 3, R = 3` can still do both, and it is the only setting that can still write at all. And if a read has to write back, it needs W machines as well. The middle is the strongest place. That is why majorities are the usual choice, and why an odd number of replicas is: with six, a majority is four, and you survive two dead machines, exactly as with five.
 
 </details>
 
@@ -373,6 +502,10 @@ write(key, value):
     send (value, version) to all N replicas
     succeed when W have confirmed
 
+replica, when (value, version) arrives:
+    store it only if version is higher than mine
+    confirm it in any case
+
 read(key):
     ask all N replicas, wait for R answers
     newest = the answer with the highest version
@@ -414,7 +547,7 @@ def write(
     """Ask some replicas for the highest version, then store the next one."""
     version = max(replicas[i] for i in asked)[0] + 1
     for i in reached:
-        replicas[i] = (version, value)
+        replicas[i] = max(replicas[i], (version, value))  # refuse what is older
 
 
 def missed(ask_first: bool) -> tuple[int, int]:
@@ -480,7 +613,7 @@ read only looks   new, then old again: 2 of 36
 read writes back  new, then old again: 0 of 36
 ```
 
-Whenever `R + W > N` there is no way to choose the sets that produces a stale read. Below that, some choices do. The last four lines are the two rules, each time without it and with it.
+Whenever `R + W > N` there is no way to choose the sets that produces a stale read. Below that, some choices do. The last four lines are two of the three rules, each time without it and with it.
 
 ## At work: ask five, take the first three
 
@@ -593,7 +726,7 @@ One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 
 
 <details class="check">
 <summary>A write is sent with W = 2 but only one replica confirms before the client times out. The client reports failure. Is the write gone?</summary>
-<p>No. One replica has it. A later read that includes that replica will return it, and read repair may spread it to the others. A "failed" quorum write can still take effect, which is one reason quorum stores are not linearizable.</p>
+<p>No. One replica has it. A later read that includes that replica will return it, and read repair may spread it to the others. A "failed" quorum write can still take effect. That is allowed, even for a store that behaves like one copy: the client never heard "done", so the write may count at any later moment, or never. What the client must do is look again, or repeat the same write.</p>
 </details>
 
 <details class="check">

@@ -40,7 +40,7 @@ A value is **chosen** when a majority of acceptors has accepted it in the same a
 
 ### Step 2: Let acceptors change their minds, and watch it break
 
-To let acceptors change their vote without chaos, number the attempts. Each attempt carries a **ballot number** (the papers say proposal number), unique to it, and a higher ballot outranks a lower one. First rule, the simplest that avoids getting stuck: *an acceptor accepts any proposal with a higher ballot than the one it holds*.
+To let acceptors change their vote without chaos, number the attempts. Each attempt carries a **ballot number** (the papers say proposal number), and a higher ballot outranks a lower one. No two attempts may share a number. That is easy to arrange: with two proposers, one uses the odd numbers and the other the even ones. (You know this kind of number. The *epoch* of a [leader](/distributed-systems/replication/leader-follower/) is the same thing: it only goes up, and whoever has seen the higher one refuses the lower one.) First rule, the simplest that avoids getting stuck: *an acceptor accepts any proposal with a higher ballot than the one it holds*.
 
 Run it. Each row shows what the three acceptors hold after the event.
 
@@ -266,11 +266,12 @@ def phase1(who: str, ballot: int, wanted: str, quorum: list[Acceptor]) -> str | 
 The line with the comment is Step 6. `seen` holds every `(ballot, value)` the promises reported. If it is empty the proposer may use its own value. Otherwise it must use the value with the highest ballot, and `max` on tuples compares ballots first, so `max(seen)[1]` is exactly that.
 
 ```python
-def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> None:
-    """Send accept to the acceptors in `reach` and record who takes it."""
+def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> int:
+    """Send accept to the acceptors in `reach`. Returns how many take it."""
     took = [a.name for a in reach if a.accept(ballot, value)]
     votes.setdefault((ballot, value), set()).update(took)
     print(f"  {who} accept({ballot}, {value}): taken by {took or 'nobody'}")
+    return len(took)
 
 
 def attempt(
@@ -397,7 +398,7 @@ Each rule, removed alone, produces two winners in a run you can follow line by l
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **The same number twice.** Two proposers must never use the same ballot. Why not? Let both use 1, go through all orders in which their messages can arrive, and count the runs with two winners. Then change `>` to `>=` in `prepare` and count again. (None with `>`. With `>=`, 1,214 of 1,762)
+1. **The same number twice.** Two proposers must never use the same ballot. Why not? Let both use 1. Each asks two of the three acceptors, one after the other, and then sends its value to the same two. Go through all nine choices of whom they ask, and for each one through all orders in which the messages of the two can arrive. Count the runs with two winners. Then change `>` to `>=` in `prepare` and count again. (None with `>`. With `>=`, 506 of 630)
 2. **A network that loses and mixes up messages.** Replace the direct calls with messages that a random generator delays, reorders or drops. Run 1,000 seeds with two rivals and check after every step that at most one value is chosen. Then try each of the three breaks. This is the most valuable exercise on this page. The box below has a skeleton. (Correct: never two winners. "Take the lowest" fails in very few runs, so a short test would miss it)
 3. **How long is a duel?** Two proposers begin 5 ms apart, and each phase takes 10 ms. After a refusal they try again at once, after 20 ms, or after a random time up to 20 ms. How many attempts until somebody wins? (At once: nobody ever does. With a pause: two or three attempts on average)
 4. **A promise that is forgotten.** Save an acceptor's state to a file, and let a2 crash and restart between the two phases of the close race. Then leave out the saving in `prepare`. (With it: blue. Without it: blue and red)
@@ -434,18 +435,18 @@ from itertools import combinations
 
 
 def proposer(ballot: int, wanted: str, quorum: list[Acceptor]) -> Iterator:
-    """The same proposer as above, but one message at a time."""
+    """The same proposer as above, but it stops before each message."""
     replies = []
     for a in quorum:
-        replies.append(a.prepare(ballot))
         yield
+        replies.append(a.prepare(ballot))
     if all(ok for ok, _ in replies):
         seen = [accepted for _, accepted in replies if accepted is not None]
         value = max(seen)[1] if seen else wanted
         for a in quorum:
+            yield
             if a.accept(ballot, value):
                 votes.setdefault((ballot, value), set()).add(a.name)
-            yield
 
 
 def explore(ballots: tuple, quorums: tuple, order: tuple = ()) -> tuple:
@@ -454,13 +455,12 @@ def explore(ballots: tuple, quorums: tuple, order: tuple = ()) -> tuple:
     for i, wanted in enumerate(("red", "blue")):
         quorum = [acceptors[n] for n in quorums[i]]
         running[i] = proposer(ballots[i], wanted, quorum)
-    for i in order:
+        next(running[i])  # go to the first message
+    for i in order:  # one message of proposer i arrives
         if next(running[i], "done") == "done":
             del running[i]
-    if len(chosen()) > 1:
-        return 1, 1
     if not running:
-        return 1, 0
+        return 1, int(len(chosen()) > 1)
     parts = [explore(ballots, quorums, (*order, i)) for i in list(running)]
     return sum(all_ for all_, _ in parts), sum(bad for _, bad in parts)
 
@@ -484,10 +484,10 @@ if __name__ == "__main__":
 ```
 
 ```text
->  and ballots (1, 2): 0 of 1384 go wrong
->  and ballots (1, 1): 0 of 638 go wrong
->= and ballots (1, 2): 0 of 1384 go wrong
->= and ballots (1, 1): 1214 of 1762 go wrong
+>  and ballots (1, 2): 0 of 388 go wrong
+>  and ballots (1, 1): 0 of 188 go wrong
+>= and ballots (1, 2): 0 of 388 go wrong
+>= and ballots (1, 1): 506 of 630 go wrong
 ```
 
 With `>` an acceptor promises each number only once, so two proposers with the same number can never both get a majority. The program is safe by that one character. With `>=` both may get it, and then an acceptor takes `(1, red)`, and another one `(1, blue)`, and "the highest ballot" does not mean anything any more.
@@ -849,11 +849,12 @@ def phase1(who: str, ballot: int, wanted: str, quorum: list[Acceptor]) -> str | 
     return value
 
 
-def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> None:
-    """Send accept to the acceptors in `reach` and record who takes it."""
+def phase2(who: str, ballot: int, value: str, reach: list[Acceptor]) -> int:
+    """Send accept to the acceptors in `reach`. Returns how many take it."""
     took = [a.name for a in reach if a.accept(ballot, value)]
     votes.setdefault((ballot, value), set()).update(took)
     print(f"  {who} accept({ballot}, {value}): taken by {took or 'nobody'}")
+    return len(took)
 
 
 def attempt(
@@ -949,15 +950,18 @@ Here is that operation, made of the pieces of this page. The third acceptor is d
 
 ```python
 # Goes below the program from "In code".
+ALL = 3  # how many acceptors there are, whether they answer or not
+
+
 def create_if_absent(who: str, first_ballot: int, wanted: str, up: list[Acceptor]) -> str:
     """Returns the value that holds from now on. It may be somebody else's."""
+    if len(up) <= ALL // 2:
+        raise ConnectionError("no majority, so nothing can be decided")
     ballot = first_ballot
     while True:
         value = phase1(who, ballot, wanted, up)
-        if value is not None:
-            phase2(who, ballot, value, up)
-            if len(votes[ballot, value]) >= 2:
-                return value
+        if value is not None and phase2(who, ballot, value, up) > ALL // 2:
+            return value
         ballot += 2  # Ann takes the odd numbers and Bob the even ones
 
 
@@ -976,6 +980,8 @@ The name 'sunny' belongs to Ann
 The name 'sunny' belongs to Ann
 ```
 
+Look at `ALL`. It counts the acceptors that *exist*, and not those that answer. This is a popular mistake. With five acceptors and a fixed "two are enough", Ann may win two of them and Bob two others, and the name has two owners.
+
 Bob does not get an error message. He gets the *answer*, and it is Ann. That is worth copying in your own programs: let the loser find out who has won.
 
 In practice you take this from a store that has it. It goes by many names:
@@ -985,7 +991,7 @@ In practice you take this from a store that has it. It goes by many names:
 | an SQL database | `INSERT` into a table with a `UNIQUE` column |
 | Amazon S3 | a `PUT` with the header `If-None-Match: *` |
 | DynamoDB | a `PutItem` with the condition `attribute_not_exists(id)` |
-| etcd | a transaction with the condition that the key has never been created |
+| etcd | a transaction with the condition that the key does not exist (its create revision is 0) |
 | Cassandra | `INSERT … IF NOT EXISTS` |
 | Redis | `SET name ann NX`. One leader decides, and a failover may forget it, so use it only where a second winner does no great harm |
 
@@ -994,7 +1000,7 @@ And there is a habit to take along, even where no machine votes. **Before you do
 ## Where it shows up
 
 - **Google Chubby** and **Spanner** are built on Paxos. Chubby is the lock service the next pages discuss, and Spanner runs one Paxos group per slice of its data.
-- **Apache Cassandra** uses Paxos for its "lightweight transactions" (`INSERT ... IF NOT EXISTS`): the one place where an otherwise leaderless database needs all replicas to agree on who was first.
+- **Apache Cassandra** uses Paxos for its "lightweight transactions" (`INSERT ... IF NOT EXISTS`): the one place where an otherwise leaderless database needs a majority of the replicas to agree on who was first.
 - **Amazon DynamoDB** keeps each partition's replicas in agreement with a Paxos variant.
 - **Ceph** monitors and **Microsoft Azure Storage** use Paxos to manage cluster state.
 - **Raft** and **Viewstamped Replication** solve the same problem with the same core: numbered attempts, majorities, and a newcomer that must respect what earlier attempts may have decided. If you understand Step 6, you already understand the hardest rule in Raft.

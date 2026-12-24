@@ -250,7 +250,7 @@ And the last line: one username, two owners, and both contracts are satisfied. R
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Think ahead.** Trying all orders is hopeless with more than ten operations. Write a search that builds the order one operation at a time, and tries as the next one only operations that start *no later* than the earliest end among the remaining ones. This is the idea of Wing and Gong, behind real checkers. (The same verdict as brute force on 3,000 random histories, and 200 operations take a blink)
+1. **Think ahead.** Trying all orders is hopeless with more than ten operations. Write a search that builds the order one operation at a time, and tries as the next one only operations that start *no later* than the earliest end among the remaining ones. This is the idea of Wing and Gong, behind real checkers. (The same verdict as brute force on 3,000 random histories, and 200 operations take a blink, with an old read among them or without)
 2. **Writes without an answer.** A sends a write and never hears back. It may take effect at any later time, or never. Set its end to `float("inf")`, a number larger than every other, and try both. Can A look and see the old value, and B see the new one later? (Yes, that is possible. The new one first and the old one later is not)
 3. **Catch a real system.** Let three threads write and read a value that is protected by a lock, and record what they see. Then replace it with two copies, where the second one gets every write 5 ms later and each read picks one of them. (The first is never caught, the second almost always)
 
@@ -262,20 +262,28 @@ Each exercise has its result in brackets. The solutions are below.
 import random
 
 
-def search(remaining: list[Op], current: int = 0) -> list[Op] | None:
-    if not remaining:
-        return []
-    first_end = min(op.end for op in remaining)
-    for i, op in enumerate(remaining):
-        if op.start > first_end:
-            continue  # another one had finished before this one began
-        if op.kind == "read" and op.value != current:
-            continue  # a dead end, so do not look any further here
-        now = op.value if op.kind == "write" else current
-        rest = search(remaining[:i] + remaining[i + 1 :], now)
-        if rest is not None:
-            return [op, *rest]
-    return None
+def search(history: list[Op]) -> list[Op] | None:
+    tried: set[tuple[frozenset[int], int]] = set()
+
+    def go(left: frozenset[int], current: int) -> list[Op] | None:
+        if not left:
+            return []
+        if (left, current) in tried:
+            return None  # we have been here before, and it led nowhere
+        first_end = min(history[i].end for i in left)
+        for i in sorted(left):
+            op = history[i]
+            if op.start > first_end:
+                continue  # another one had finished before this one began
+            if op.kind == "read" and op.value != current:
+                continue  # a dead end, so do not look any further here
+            rest = go(left - {i}, op.value)
+            if rest is not None:
+                return [op, *rest]
+        tried.add((left, current))
+        return None
+
+    return go(frozenset(range(len(history))), 0)
 
 
 def random_history(rng: random.Random, size: int) -> list[Op]:
@@ -299,14 +307,19 @@ if __name__ == "__main__":
     for i in range(0, 1000, 10):  # the write and the read overlap each time
         long += [Op("A", "write", i, i, i + 8), Op("B", "read", i, i + 2, i + 9)]
     print("200 operations:", "linearizable" if search(long) else "NOT")
+    long[-1] = long[-1]._replace(value=0)  # the last read finds a very old value
+    print("one old read:  ", "linearizable" if search(long) else "NOT")
 ```
 
 ```text
 same verdict on 3000 of 3000, and 1289 are linearizable
 200 operations: linearizable
+one old read:   NOT
 ```
 
 The two versions of `continue` cut off whole branches. Brute force notices only at the end that an order was wrong from its second operation on. For 200 operations it would have to try more orders than there are atoms in the universe.
+
+`tried` is just as important, although you notice it only when something is wrong. If the history is fine, the search soon finds an order and stops. If it is *not*, the search has to go through everything, and comes to the same place on many ways: the same operations left, the same value stored. Without the memory, three clients and one old read among 60 operations keep it busy for minutes. A checker that hangs exactly when there is something to find is of no use.
 
 </details>
 
@@ -386,7 +399,10 @@ class LateCopy:
 
     def write(self, value: int) -> None:
         self.copies[0] = value
-        threading.Timer(0.005, self.copies.__setitem__, (1, value)).start()
+        threading.Timer(0.005, self.arrive, [value]).start()  # 5 ms from now
+
+    def arrive(self, value: int) -> None:
+        self.copies[1] = value
 
     def read(self) -> int:
         return random.choice(self.copies)
@@ -626,7 +642,7 @@ When you review somebody's code, look for reads of the first kind whose result d
 - **"Strong consistency" is not a defined term.** Vendors use it for several different models. Ask which one, and ask what happens during a network partition.
 - **Linearizability costs latency.** Before a replica may answer, it has to be sure that nothing newer exists. Usually that means a trip to a majority of the replicas, or to the one machine that decides.
 - **Weak models push work to you.** With eventual consistency the application must cope with stale reads and conflicting writes. That is real engineering effort, often underestimated.
-- **Checking is expensive.** The brute-force search above grows factorially. Real checkers handle thousands of operations with clever pruning, and the general problem is still NP-complete.
+- **Checking is expensive.** The brute-force search above grows factorially. Real checkers handle thousands of operations with clever pruning, and for the general problem nobody knows a way that is always fast. (In the language of theory, it is NP-complete.)
 
 ## Check yourself
 

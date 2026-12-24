@@ -743,7 +743,7 @@
 - term: "quorum"
   also: ["quorums"]
   home: /distributed-systems/replication/quorums/
-  definition: "The minimum number of replicas that must take part in an operation, chosen so that any two quorums share at least one member."
+  definition: "The number of replicas that must take part in a read or a write, chosen so that any read and any write share at least one member."
 - term: "race condition"
   also: ["race conditions"]
   home: /distributed-systems/concurrency/threads-and-races/
