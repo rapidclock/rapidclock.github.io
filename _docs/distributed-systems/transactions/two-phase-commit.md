@@ -3,7 +3,7 @@ title: Two-Phase Commit
 description: How several databases commit or abort one transaction together, why the protocol can get stuck when its coordinator fails, and how consensus removes that weakness.
 kind: concept
 level: Intermediate
-time: 19 min
+time: 60 min
 prereqs:
   - /distributed-systems/transactions/isolation/
   - /distributed-systems/foundations/partial-failure/
@@ -17,64 +17,120 @@ papers:
 
 ## The problem
 
-A bank has split its accounts across several databases, each piece called a shard. Alice's account is on shard 1 and Bob's is on shard 2. A transfer must subtract from one and add to the other. Each shard can run a local [transaction](/distributed-systems/transactions/isolation/), but they are separate machines.
+A bank has cut its accounts into pieces, called [shards](/distributed-systems/scaling/partitioning/), and put them on different machines. Alice's account is on shard 1, and Bob's is on shard 2. A transfer has to change both.
 
-Tell both "commit". Shard 1 commits. Shard 2 discovers a constraint violation, or crashes, and aborts. The money has left Alice and never reached Bob, and shard 1's commit cannot be taken back.
+On a single machine, you know how to change two things at once. You write everything into a [journal](/distributed-systems/transactions/isolation/#step-2-all-or-nothing-even-if-the-power-fails), and one word, "done", makes it valid. But here are two machines, so there are two journals, and two words. Between them there is always a moment in which one is written and the other is not.
 
-You need **atomic commit** across machines: either every participant commits, or none does.
+Two obvious attempts:
+
+- **First shard 1, then shard 2.** Shard 1 commits. Shard 2 refuses, because Bob's account has been closed, or it crashes. The money has left Alice and never reaches Bob.
+- **If shard 2 refuses, undo shard 1.** But a commit can't be taken back. Others have already seen it, and have acted on it. (You can book the money *back* later. That is a different promise, and it has [its own page](/distributed-systems/transactions/sagas/).)
+
+What you need is called **atomic commit** across machines. Either all of them commit, or none does.
 
 ## Building the idea
 
 ### Step 1: Ask before you tell
 
-Add a **coordinator**. The single "commit" message becomes two rounds, which gives the protocol its name: **two-phase commit**, often written 2PC.
+Think of a wedding. The registrar asks one of the two: "Do you want to marry?" "Yes." Then the other one. "Yes." Only then comes the sentence: "You are now married." At no moment is one of them married and the other one not. Until they have answered, both can still say no, and nothing has happened. But you can't say yes and then leave the room before the sentence is spoken.
 
-**Phase 1, prepare.** The coordinator asks every participant: "can you commit this?". Each participant does all the work short of committing. It checks constraints, takes its locks and writes the changes to disk in a form it can still either commit or undo. Then it votes **yes** or **no**.
+**Two-phase commit**, often written 2PC, works the same way. The registrar is called the **coordinator**, and the machines are the **participants**.
 
-A yes vote is a promise: "I will be able to commit this whatever happens next, even if I crash and restart."
+**Phase 1, prepare.** The coordinator asks everybody: "Can you commit this?" Each participant does all of the work, short of the last step. It checks its rules, takes its locks, and writes the changes to disk in such a way that it can still go in both directions. Then it votes **yes** or **no**.
 
-**Phase 2, commit or abort.** If every vote is yes, the coordinator decides **commit**. If any vote is no or is missing, it decides **abort**. It writes the decision to its own disk and tells every participant.
+A yes is a promise: "I will be able to commit this, whatever happens from now on. Even if I crash and restart."
+
+**Phase 2, commit or abort.** If all have said yes, the coordinator decides **commit**. If one says no, or doesn't answer in time, it decides **abort**. It writes the decision to its own disk and tells everybody.
 
 ```text
-coordinator          shard 1         shard 2
-    |--- prepare ------->|               |
-    |--- prepare ----------------------->|
-    |<-- yes ------------|               |
-    |<-- yes ----------------------------|
-    |  write "commit" to disk  <- the moment of no return
-    |--- commit -------->|               |
-    |--- commit ------------------------>|
+coordinator            shard 1            shard 2
+    |---- prepare ------->|                  |
+    |---- prepare -------------------------->|
+    |<--- yes ------------|                  |
+    |<--- yes -------------------------------|
+    |
+    |  writes "commit" to its disk
+    |
+    |---- commit -------->|                  |
+    |---- commit --------------------------->|
 ```
 
-### Step 2: The commit point
+### Step 2: One word, in one place
 
-The transaction is committed at the instant the coordinator's decision reaches its disk. Before that, anyone may still abort. After it, the outcome is fixed, and the coordinator keeps resending the decision until every participant has acted on it.
+Three machines, three journals. But the word that counts is in only one of them: the "commit" on the disk of the coordinator. This is the **commit point**. Before it, everything can still be called off. After it, the transaction *is* committed, although no participant knows about it yet. What follows is only the delivery of the news, repeated until everybody has heard it.
 
-### Step 3: What each failure does
+So the trick from the single machine still works. Many changes hang on a single write.
 
-- **A participant crashes before voting.** No vote arrives. The coordinator aborts.
-- **A participant crashes after voting yes.** It restarts, finds a prepared transaction in its log and asks the coordinator what was decided.
-- **The coordinator crashes before deciding.** Nothing was committed. On restart it aborts.
-- **The coordinator crashes after deciding, before telling anyone.** This is the bad case.
+### Step 3: Who may crash, and when?
 
-### Step 4: The blocking problem
+| Who crashes, and when | What happens |
+| --- | --- |
+| A participant, before its vote | No vote counts as a no. The coordinator aborts |
+| A participant, after its yes | It restarts, finds "prepared" on its disk, and asks the coordinator what was decided |
+| The coordinator, before its decision | It restarts, finds nothing in its log, and aborts. Nobody can have heard "commit" |
+| The coordinator, after its decision | It restarts, finds the decision, and tells everybody again |
 
-A participant voted yes and now hears nothing. Look at its position:
+In all four cases, everything comes right in the end. The trouble is the time until then.
 
-- It cannot **abort**. The coordinator may have decided commit, and another participant may already have committed.
-- It cannot **commit**. Another participant may have voted no.
+### Step 4: In doubt
 
-It is **in doubt**. It must wait for the coordinator to come back, and while it waits it **holds its locks**. Other transactions that need those rows queue behind it. One dead coordinator can freeze part of every database it was talking to.
+You are shard 1. You said yes a minute ago, and since then the coordinator has been silent. What do you do?
 
-This is why two-phase commit is called a **blocking** protocol. A three-phase version exists that avoids blocking, but only if message delays are bounded, which real networks do not promise.
+- **Abort?** The coordinator may have decided to commit, and shard 2 may have done so already.
+- **Commit?** Shard 2 may have voted no.
 
-### Step 5: The fix is to make the coordinator unable to die
+You are **in doubt**. All that is left is to wait, and while you wait, you **hold your locks**. If the coordinator is away for an hour, the rows stay locked for an hour.
 
-The weakness is that one machine holds the decision. So store the decision in a [consensus group](/distributed-systems/consensus/raft-log-replication/). The coordinator's log is replicated with Raft or Paxos. If the coordinator machine fails, another replica has the decision and finishes the job.
+Did the coordinator crash before its decision, or after it? It makes no difference to you. Both look exactly the same from where you stand: silence. But one ends with "abort", and the other with "commit". This is the whole problem of the protocol, and because of it, 2PC is called a **blocking** protocol.
 
-Modern distributed databases do exactly this. Every participant is a consensus group, and so is the coordinator. Blocking now needs a majority of a group to fail, not one machine.
+### Step 5: Ask the others
 
-### Step 6: Atomic commit is not consensus
+There is one more thing you can try. The coordinator is silent, but shard 2 is not. Ask it.
+
+| Another participant says | Then |
+| --- | --- |
+| "I have committed" | So that was the decision. Commit as well |
+| "I have aborted", or "I have not voted yet" | Nobody can have been told to commit. All abort. (Whoever has not voted has to say no from now on) |
+| All say: "I voted yes, and I have heard nothing" | Nobody can know. Wait |
+
+Why not commit in the last case? All have said yes! But were all votes *heard*? Perhaps the last one came too late, and the coordinator had already decided to abort. Only its log knows.
+
+You will build this below, and let the coordinator crash at every possible moment. Here is the result.
+
+| The coordinator dies when | shard 1 | shard 2 | together they find out | when it is back |
+| --- | --- | --- | --- | --- |
+| nobody has been asked | working | working | abort | abort |
+| shard 1 has voted | prepared | working | abort | abort |
+| shard 2 has voted | prepared | prepared | **nothing** | **abort** |
+| the decision is on the disk | prepared | prepared | **nothing** | **commit** |
+| shard 1 has been told | committed | prepared | commit | commit |
+| shard 2 has been told | committed | committed | commit | commit |
+
+Look at the two lines in the middle. Everything that the shards can see is the same. The end is not.
+
+A version with three phases avoids the waiting, but only if messages always arrive within a known time. In real networks, they don't.
+
+### Step 6: What the customers notice
+
+We left a transfer in doubt on a PostgreSQL 16, and tried to use Alice's row.
+
+| Somebody else wants to | What happens |
+| --- | --- |
+| read the balance | gets the old value, at once |
+| change the balance | waits |
+| `SELECT … FOR UPDATE` | waits |
+
+Reading works, because a [snapshot](/distributed-systems/transactions/isolation/) waits for nobody. So at first, everything looks fine. The website shows the balance. Then a withdrawal hangs. While it hangs, it holds a lock on another account, and the next transfer hangs on that one. In exercise 4, a single stuck transfer turns into five hundred.
+
+### Step 7: A decision that can't get lost
+
+The weak spot is that a single machine knows the decision. So let a group know it. The coordinator writes its log through [Raft or Paxos](/distributed-systems/consensus/raft-log-replication/). If its machine dies, another one has the log and finishes the job.
+
+Here is a trap. The other one, the **standby**, looks into the log and finds no decision. May it tell everybody to abort? Not yet! The old coordinator is perhaps not dead, only slow, and writes "commit" in the next moment. So the standby must not only *read* that there is nothing. It has to *write* "abort", in one step that works only if nothing is there yet. That is a [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). From then on, the old one comes too late, whatever it does (exercise 3).
+
+All large distributed databases work like this. Each participant is a group with a majority, and so is the coordinator. To block it, you would have to lose the majority of a group.
+
+### Step 8: Atomic commit is not consensus
 
 The two get confused because both end with "everyone agrees".
 
@@ -83,11 +139,24 @@ The two get confused because both end with "everyone agrees".
 
 Atomic commit asks for unanimity because the participants hold different data. Shard 2 cannot vote on shard 1's behalf.
 
+### Step 9: Do you need it at all?
+
+The best two-phase commit is the one that you can avoid. Go through this list from the top.
+
+1. **Can both rows live on the same machine?** Then an ordinary transaction is enough. Choose the [key](/distributed-systems/scaling/partitioning/) so that things that change together lie together.
+2. **Are both in one database that spans many machines?** Then write `BEGIN` and `COMMIT`. It does everything on this page [for you](/distributed-systems/transactions/distributed-sql/).
+3. **Is the second thing a message, a mail, an entry in a search index?** Then write it down in the first database, and deliver it later. That is the [outbox](/distributed-systems/transactions/sagas/).
+4. **Does the second one belong to somebody else?** They will not keep their rows locked until your server is back. Do one after the other, and undo what went wrong: a [saga](/distributed-systems/transactions/sagas/).
+5. **Two databases of your own, and not even for a second may only one of them be changed?** This is the case for two-phase commit.
+
+You have met a polite relative of it in a hotel. When you arrive, the hotel *reserves* 200 on your card. The bank has said yes, and has set the money aside. When you leave, the hotel takes it, or lets it go. This is a prepare, with one difference: the reservation ends by itself after some days. A promise with an end never blocks anybody for ever. In return, you can't rely on it for ever, either.
+
 ## What people get wrong
 
 - **"Prepare is a status check."** A yes vote is the most expensive message in the protocol. The participant has given up its right to abort and must hold its locks until told the outcome, however long that takes.
 - **"The transaction commits when the participants commit."** It commits when the coordinator's decision reaches its disk. The participants committing is the news spreading.
-- **"A participant that hears nothing should time out and abort."** Before it has voted, yes. After voting yes, that is the one thing it must never do, because another participant may already have committed.
+- **"A participant that hears nothing should time out and abort."** Before it has voted, yes. After voting yes, that is the one thing it must never do. It may only ask.
+- **"If all have voted yes, they can commit without the coordinator."** Perhaps the coordinator gave up waiting for the last vote. Only its log knows.
 - **"Two-phase commit is slow, and that is its problem."** Two round trips and a few disk writes are affordable. The problem is that a coordinator failure at the wrong moment leaves locks held with nobody able to release them.
 - **"Two-phase commit and consensus are the same thing."** Consensus needs a majority to agree on any value. Atomic commit needs every participant to say yes. Modern databases use both: consensus to make each party unable to forget, and two-phase commit across the parties.
 - **"Two-phase commit and two-phase locking are related."** Only by name. Two-phase locking is about [isolation](/distributed-systems/transactions/isolation/) on one database: take locks, then release them. Two-phase commit is about atomicity across several.
@@ -96,121 +165,383 @@ Atomic commit asks for unanimity because the participants hold different data. S
 
 {% include viz.html type="two-phase-commit" %}
 
-A coordinator and three participants on a message timeline, each showing its state.
+A coordinator and three participants. The hatched bars show how long the rows are locked.
 
-1. Run the **happy path**. Watch prepare, the votes, the decision written to disk, and commit.
-2. Make one participant vote **no**. Everyone aborts.
-3. Press **Reset**, then **Crash coordinator**, then **Run**. The coordinator dies right after the votes come in. The participants sit in "prepared", holding locks. Press **Try another transaction** to write one of the same rows.
-4. Press **Recover coordinator**. It reads its log and finishes. Change **Crash point** to "After logging the decision" and repeat: this time the log holds a decision, and recovery carries it out.
-5. Switch on **Replicated coordinator** and crash it again. A standby takes over and nobody waits.
+1. Press **Run**. Where is the commit point?
+2. Choose **Participant 2 votes no**, and run it again. When are the locks of participant 2 free?
+3. **Reset**, then **Crash coordinator**, then **Run**. Everybody is prepared. Now let another client read, and then write.
+4. Press **Let them ask each other**. Does it help? Then **Recover coordinator**.
+5. **Reset**. Choose the crash point **After logging the decision** and do the same. Compare the two endings.
+6. Try the other two crash points with **Let them ask each other**.
+7. Switch to **Replicated coordinator**, and crash it. How long are the rows locked now?
+
+<details class="check" markdown="1">
+<summary>What you should see</summary>
+
+1. At the third step. The word "commit" appears in the log at the top, while all three participants still show "prepared".
+2. As soon as it has voted no. Whoever says no has nothing to wait for.
+3. The reader gets the old value at once. The writer waits.
+4. It does not help. All three have voted yes, and nobody has heard a decision. The coordinator comes back and aborts.
+5. Up to the restart, the two pictures are the same. This time, it ends with commit.
+6. In both cases it helps. After asking only participant 1, the others have not voted yet, so all abort. After telling only participant 1, that one has committed, so all commit.
+7. For about 15 ms after the crash, until the standby has noticed it.
+
+</details>
 
 ## Build it by hand
 
-You will build two-phase commit as two small classes: participants that vote and then obey, and a coordinator that collects votes and decides. Then you will crash the coordinator at the one moment that leaves everyone stuck.
+You will build a shard that keeps its promises, a coordinator with a log, and the talk between shards that have lost their coordinator. Then you let the coordinator die at every possible moment and print the table of Step 5.
 
-### Build 1: A participant with three states
+### Build 1: A shard, and what its yes means
 
 ```python
-class Participant:
+from collections.abc import Iterator
+
+
+class Shard:
     def __init__(self, name: str, can_commit: bool = True) -> None:
-        self.name = name
-        self.can_commit = can_commit
-        self.state = "working"
-```
+        self.name, self.can_commit = name, can_commit
+        self.state = "working"  # all of this is on the disk of the shard
 
-`can_commit` stands for whether this participant is able to do its part: it might be out of disk, or the change might violate a constraint. `state` starts as "working".
-
-### Build 2: Phase 1, the vote
-
-```python
     def prepare(self) -> bool:
-        # "prepared" is a durable promise: changes are on disk and locks are held
-        self.state = "prepared" if self.can_commit else "aborted"
-        return self.can_commit
-```
+        """The vote. A yes is a promise: changes and locks are safe on the disk."""
+        if self.state == "working":
+            self.state = "prepared" if self.can_commit else "aborted"
+        return self.state == "prepared"
 
-Voting yes is a serious act. A participant that moves to "prepared" has promised that it *will* commit if told to, whatever happens next, including its own crash and restart. To keep that promise it must have written the changes to disk and must keep its locks. From this moment it has given up the right to decide alone.
-
-Voting no is free: the participant aborts immediately and has nothing more to do.
-
-### Build 3: Phase 2, the outcome
-
-```python
     def finish(self, decision: str) -> None:
-        if self.state == "prepared":
-            self.state = decision  # locks are released here
+        if self.state in ("working", "prepared"):
+            self.state = decision  # and the locks are free
 ```
 
-Only a prepared participant acts on the decision. One that already aborted ignores it.
+`can_commit` stands for all the reasons that a shard may have to refuse: the account is closed, the balance is too low, the disk is full.
 
-### Build 4: The coordinator
+`state` is the most important variable of the page, and it is on the disk. In `prepare`, the shard goes from "working" to "prepared". From now on, it has given its word. Look at who may leave this state: only `finish`, called with a decision from outside.
+
+A shard that votes no aborts at once. Saying no is free.
+
+### Build 2: The coordinator
 
 ```python
 class Coordinator:
-    def __init__(self) -> None:
-        self.log: str | None = None  # the decision, once it is on disk
+    def __init__(self, shards: list[Shard]) -> None:
+        self.shards = shards
+        self.log: str | None = None  # the decision, once it is on the disk
 
-    def run(self, participants: list[Participant], crash_before_deciding: bool = False) -> None:
-        votes = [p.prepare() for p in participants]  # phase 1
-        if crash_before_deciding:
-            return  # the coordinator dies with the votes in memory
+    def run(self) -> Iterator[str]:
+        """Each yield is a moment at which the coordinator may die."""
+        yield "nobody asked yet"
+        votes = []
+        for shard in self.shards:
+            votes.append(shard.prepare())
+            yield f"{shard.name} has voted"
         self.log = "committed" if all(votes) else "aborted"  # the commit point
-        for p in participants:  # phase 2
-            p.finish(self.log)
+        yield "decision on the disk"
+        for shard in self.shards:
+            shard.finish(self.log)
+            yield f"{shard.name} has been told"
 ```
 
-Phase 1 asks everyone. The line that sets `self.log` is the **commit point**: the instant the decision is written to the coordinator's disk. Before it, the transaction can still abort. After it, the outcome is fixed even if nobody has been told. Phase 2 only delivers the news.
+`run` is written as a generator. Each `yield` is a moment at which we can stop, and never go on. That is a crash. What was in `votes` is gone, because it was only in memory. What is in `self.log` stays, because that is the disk.
 
-`crash_before_deciding` makes the coordinator die between the two phases, having heard the votes and recorded nothing.
+Find the commit point: it is the line that writes `self.log`. The loop after it only delivers the news.
 
-### Build 5: Recovery
+### Build 3: The coordinator comes back
 
 ```python
-    def recover(self, participants: list[Participant]) -> None:
+    def recover(self) -> str:
+        """It is back. The votes are forgotten, the log is not."""
         if self.log is None:
-            self.log = "aborted"  # nothing was decided, so abort is safe
-        for p in participants:
-            p.finish(self.log)
+            self.log = "aborted"  # nobody can have heard anything else
+        for shard in self.shards:
+            shard.finish(self.log)
+        return self.log
 ```
 
-A restarted coordinator reads its log. If a decision is there, it delivers it again, which is safe because `finish` does nothing the second time. If the log is empty, nobody can have been told to commit, so abort is safe.
+If a decision is in the log, it is carried out. Some shards may hear it for the second time, and `finish` doesn't mind.
 
-### Build 6: Three runs
+If the log is empty, nobody can have been told to commit, because the log is written *before* anybody is told. So "aborted" is safe. This order of two lines, first the log, then the news, is what the whole protocol rests on.
+
+### Build 4: Without the coordinator
 
 ```python
-def states(participants: list[Participant]) -> str:
-    return ", ".join(f"{p.name}: {p.state}" for p in participants)
-
-shards = [Participant("shard-1"), Participant("shard-2")]
-Coordinator().run(shards)
-print("all vote yes:         ", states(shards))
-
-shards = [Participant("shard-1"), Participant("shard-2", can_commit=False)]
-Coordinator().run(shards)
-print("one votes no:         ", states(shards))
-
-shards = [Participant("shard-1"), Participant("shard-2")]
-coordinator = Coordinator()
-coordinator.run(shards, crash_before_deciding=True)
-print("coordinator crashes:  ", states(shards), " <- in doubt, holding locks")
-coordinator.recover(shards)
-print("coordinator recovers: ", states(shards))
+def ask_each_other(shards: list[Shard]) -> str:
+    """The coordinator is silent. What can the shards find out without it?"""
+    states = {shard.state for shard in shards}
+    if "committed" in states:
+        decision = "committed"  # so that was the decision
+    elif "aborted" in states or "working" in states:
+        decision = "aborted"  # one has not said yes, so nobody can have committed
+    else:
+        return "nobody knows"
+    for shard in shards:
+        shard.finish(decision)
+    return decision
 ```
 
-The third run is the one to study. After the crash both shards are "prepared". Neither can commit, since the other may have voted no. Neither can abort, since the coordinator may have decided to commit just before dying. They hold their locks and wait. Any other transaction touching those rows waits too. This is the **blocking problem**, and it lasts until the coordinator comes back.
+These are the three lines of the table in Step 5. Look at what happens to a shard that is still "working". `finish("aborted")` puts it into the state "aborted". If the coordinator was only slow and asks for its vote later, `prepare` answers no. That makes it safe.
+
+### Build 5: Die at a given moment
+
+```python
+def crash(moment: int, can_commit: bool = True) -> tuple[str, Coordinator]:
+    """Runs the protocol up to this moment, and no further."""
+    coordinator = Coordinator([Shard("shard-1"), Shard("shard-2", can_commit)])
+    for n, name in enumerate(coordinator.run()):
+        if n == moment:
+            break
+    return name, coordinator
+```
+
+### Build 6: Die at every moment
+
+```python
+print("the coordinator dies when  shard-1    shard-2    together      it is back")
+for moment in range(6):
+    name, coordinator = crash(moment)
+    states = [shard.state for shard in coordinator.shards]
+    together = ask_each_other(crash(moment)[1].shards)
+    end = coordinator.recover()
+    assert {shard.state for shard in coordinator.shards} == {end}  # never half
+    print(f"{name:27}{states[0]:11}{states[1]:11}{together:14}{end}")
+```
+
+There are six moments. For each of them, we run the protocol twice up to this point. Once we let the shards help themselves, and once we wait until the coordinator is back.
+
+The line with `assert` is the promise of the protocol. Never may one shard be committed and the other one aborted.
 
 ### Check it
 
-- All yes: both committed. One no: both aborted. Crash: both prepared, then both aborted after recovery.
-- No run may ever end with one participant committed and another aborted. Assert that after every scenario.
-- Break it on purpose: let a prepared participant give up after a timeout and abort by itself. Then crash the coordinator *after* it logs "committed" and has told only shard-1. Shard-1 commits, shard-2 times out and aborts. Half a transaction, which is exactly what the protocol exists to prevent.
+- The words "nobody knows" appear exactly twice, and the two lines end differently.
+- Call `crash(moment, can_commit=False)`, so that shard 2 votes no. Now "nobody knows" never appears. A single no sets everybody free.
+- Break it on purpose: in `run`, tell the shards first and write the log afterwards. (Move the line with `self.log` behind the loop, and use `decision = ...` for what you send.) If the coordinator dies in between, it comes back to an empty log and says "aborted", while shard 1 has committed. The `assert` finds it.
 
 ### Take it further
 
-1. Add the crash you just used as a proper scenario: the coordinator logs its decision, tells one participant and dies. Check that `recover` finishes the job from the log.
-2. Let participants crash and restart too. A restarted participant that finds itself "prepared" must ask the coordinator for the outcome. Add that query.
-3. Add locks. Give each participant a set of locked keys, taken at prepare and released at finish, and measure how long keys stay locked when the coordinator is slow to recover.
-4. Remove the blocking: store the coordinator's decision in the compare-and-swap register from the [after Raft page](/distributed-systems/consensus/after-raft/), so that any standby can read it and finish. You have built the core of what Spanner and CockroachDB do.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Impatience.** Shard 2 is prepared, hears nothing for a minute, and aborts by itself. Then the coordinator comes back. At which moments of the crash does this end in half a transfer? (At 2 of the 6: when the decision is on the disk, and when shard 1 has been told)
+2. **The third answer.** Now shards crash as well. A shard that restarts and finds itself prepared asks the coordinator: "What was decided?" But the coordinator may still be collecting votes. Let it answer "aborted" in that case, in 20,000 random runs with three shards. Then repair it. (About 2,600 runs end half. With the answer "not decided yet": 0)
+3. **Read, or claim?** Put the decision into a register that a standby can see. The coordinator is not dead, only slow. At each of the six moments, the standby steps in, tells shard 1 the outcome, and then the old coordinator goes on. (If the standby only reads: half a transfer at 2 of 6 moments. If it claims: never)
+4. **How one stuck transfer spreads.** 1,000 accounts, and in each tick one new transfer between two of them. It locks the first account, then the second. Two accounts belong to a transfer in doubt. How many transfers are stuck after 1,000, 2,000, 3,000, 4,000 and 5,000 ticks? What if each one gives up after 20 ticks? (About 8, 30, 84, 216, 505. With giving up: none)
+
+<details class="check" markdown="1">
+<summary>Hints for exercises 2 and 3</summary>
+
+- **2:** Give the shard a switch `up`. If it is down, `prepare` returns `False`, and `finish` does nothing. At each `yield` of the coordinator, roll the dice for each shard: does it go down, or come back? In the end, let all of them come back and ask.
+- **3:** You need one method, `claim(wish)`: write my wish if nothing is there, and return what is there. Both coordinators use it. `next(steps)` lets the generator go on by one step, so you can stop the old coordinator, do something else, and let it go on.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 1: impatience</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    for moment in range(6):
+        name, coordinator = crash(moment)
+        one, two = coordinator.shards
+        if two.state == "prepared":
+            two.finish("aborted")  # "a minute is long enough"
+        coordinator.recover()
+        half = one.state != two.state
+        print(f"{name:27}{one.state:11}{two.state:11}{'HALF' if half else ''}")
+```
+
+```text
+nobody asked yet           aborted    aborted
+shard-1 has voted          aborted    aborted
+shard-2 has voted          aborted    aborted
+decision on the disk       committed  aborted    HALF
+shard-1 has been told      committed  aborted    HALF
+shard-2 has been told      committed  committed
+```
+
+In four of the six cases, nothing goes wrong. That is what makes it dangerous. The timeout works in every test in which the coordinator dies early, and after a year somebody finds the first missing 100.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: the third answer</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+from collections import Counter
+
+
+class Fragile(Shard):
+    up = True
+
+    def prepare(self) -> bool:
+        return self.up and super().prepare()  # no answer counts as a no
+
+    def finish(self, decision: str) -> None:
+        if self.up:
+            super().finish(decision)
+
+    def ask(self, coordinator: Coordinator, hasty: bool) -> None:
+        """I am prepared, and I have missed the news. What was decided?"""
+        answer = coordinator.log
+        if answer is None and hasty:
+            answer = "aborted"  # "nothing decided, so it is no commit"
+        if self.state == "prepared" and answer is not None:
+            self.finish(answer)
+
+
+def one_day(rng: random.Random, hasty: bool) -> str:
+    shards = [Fragile(f"shard-{n}") for n in range(3)]
+    coordinator = Coordinator(shards)
+    for _ in coordinator.run():
+        for shard in shards:
+            if shard.up and rng.random() < 0.15:
+                shard.up = False
+            elif not shard.up and rng.random() < 0.5:
+                shard.up = True
+                shard.ask(coordinator, hasty)
+    for shard in shards:  # in the end, all are back
+        shard.up = True
+        shard.ask(coordinator, hasty)
+        if shard.state == "working":
+            shard.finish("aborted")  # it has never voted
+    ends = {shard.state for shard in shards}
+    return "half" if len(ends) > 1 else ends.pop()
+
+
+if __name__ == "__main__":
+    for hasty in (True, False):
+        rng = random.Random(1)
+        ends = Counter(one_day(rng, hasty) for _ in range(20_000))
+        print("it says 'aborted'    " if hasty else "it says 'not decided'", dict(ends))
+```
+
+```text
+it says 'aborted'     {'aborted': 9428, 'committed': 7998, 'half': 2574}
+it says 'not decided' {'aborted': 9428, 'committed': 10572}
+```
+
+Where is the mistake in the hasty answer? The coordinator is in the middle of phase 1. It says "aborted" to one shard, doesn't write that down, collects the last yes, and decides "committed". Two answers to the same question. In `recover`, the same reasoning was right, because there it *writes* "aborted" into the log before it tells anybody.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: read, or claim?</summary>
+
+```python
+# Goes below the program from "In code".
+class Register:
+    """Holds the decision. A consensus group keeps it safe."""
+    value: str | None = None
+
+    def claim(self, wish: str) -> str:
+        """In one step: write my wish if nothing is there. Return what is there."""
+        if self.value is None:
+            self.value = wish
+        return self.value
+
+
+class Slow(Coordinator):
+    """The same as before, but the decision lies in the register."""
+
+    def __init__(self, shards: list[Shard], register: Register) -> None:
+        super().__init__(shards)
+        self.register = register
+
+    def run(self) -> Iterator[str]:
+        yield "nobody asked yet"
+        votes = []
+        for shard in self.shards:
+            votes.append(shard.prepare())
+            yield f"{shard.name} has voted"
+        decision = self.register.claim("committed" if all(votes) else "aborted")
+        yield "decision on the disk"
+        for shard in self.shards:
+            shard.finish(decision)
+            yield f"{shard.name} has been told"
+
+
+if __name__ == "__main__":
+    for claims in (False, True):
+        half = []
+        for moment in range(6):
+            register, shards = Register(), [Shard("shard-1"), Shard("shard-2")]
+            steps = Slow(shards, register).run()
+            for _ in range(moment + 1):
+                name = next(steps)
+            # The coordinator is slow. The standby steps in and tells shard-1.
+            if claims:
+                shards[0].finish(register.claim("aborted"))
+            else:
+                shards[0].finish(register.value or "aborted")
+            # Now the old coordinator wakes up and goes on.
+            for _ in steps:
+                pass
+            if shards[0].state != shards[1].state:
+                half.append(name)
+        print("the standby claims:" if claims else "the standby reads: ", half)
+```
+
+```text
+the standby reads:  ['shard-1 has voted', 'shard-2 has voted']
+the standby claims: []
+```
+
+This is the same mistake as in exercise 2, made by another machine. To look and find nothing is not enough. Between your look and your action, somebody else may write. You know this from [seat 14C](/distributed-systems/transactions/isolation/), and from the very first page of this track.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: how one stuck transfer spreads</summary>
+
+```python
+# This one stands alone.
+import random
+
+
+def bank(ticks: int, patience: float, seed: int) -> int:
+    """One new transfer in each tick. How many are stuck in the end?"""
+    rng = random.Random(seed)
+    locked = {0, 1}  # these two accounts belong to the transfer in doubt
+    waiting, running = [], []
+    for now in range(ticks):
+        for transfer in [t for t in running if t["until"] <= now]:
+            running.remove(transfer)
+            locked -= {transfer["first"], transfer["second"]}
+        first, second = rng.sample(range(1000), 2)
+        waiting.append({"first": first, "second": second, "since": now, "one": False})
+        for t in list(waiting):
+            if not t["one"] and t["first"] not in locked:
+                locked.add(t["first"])
+                t["one"] = True  # it has the first lock
+            if t["one"] and t["second"] not in locked:
+                locked.add(t["second"])
+                waiting.remove(t)
+                running.append(t | {"until": now + 3})
+            elif now - t["since"] > patience:  # give up
+                waiting.remove(t)
+                if t["one"]:
+                    locked.remove(t["first"])
+    return len(waiting)
+
+
+if __name__ == "__main__":
+    for patience in (float("inf"), 20):
+        stuck = []
+        for ticks in (1000, 2000, 3000, 4000, 5000):
+            runs = [bank(ticks, patience, seed) for seed in range(20)]
+            stuck.append(round(sum(runs) / len(runs)))
+        print(f"wait for up to {patience:>3} ticks: {stuck}")
+```
+
+```text
+wait for up to inf ticks: [8, 30, 84, 216, 505]
+wait for up to  20 ticks: [0, 0, 0, 0, 0]
+```
+
+The number of stuck transfers grows like a disease. Each one that hangs on its second account holds its first one, and infects whoever needs that. So give every wait for a lock an end (`SET lock_timeout = '2s'` in PostgreSQL). A participant that has *not voted yet* may always give up. Only the two accounts of the prepared transfer have to stay locked, and those you must repair at the root.
+
+</details>
 
 ## In code
 
@@ -233,67 +564,94 @@ participant, on decision:
     commit or abort, then release locks
 
 participant, prepared and hearing nothing:
-    keep the locks and keep asking the coordinator
+    ask the coordinator, and ask the others
+    one has committed:                   commit
+    one has aborted or not voted yet:    abort
+    otherwise keep the locks, and ask again
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-class Participant:
+from collections.abc import Iterator
+
+
+class Shard:
     def __init__(self, name: str, can_commit: bool = True) -> None:
-        self.name = name
-        self.can_commit = can_commit
-        self.state = "working"
+        self.name, self.can_commit = name, can_commit
+        self.state = "working"  # all of this is on the disk of the shard
 
     def prepare(self) -> bool:
-        # "prepared" is a durable promise: changes are on disk and locks are held
-        self.state = "prepared" if self.can_commit else "aborted"
-        return self.can_commit
+        """The vote. A yes is a promise: changes and locks are safe on the disk."""
+        if self.state == "working":
+            self.state = "prepared" if self.can_commit else "aborted"
+        return self.state == "prepared"
 
     def finish(self, decision: str) -> None:
-        if self.state == "prepared":
-            self.state = decision  # locks are released here
+        if self.state in ("working", "prepared"):
+            self.state = decision  # and the locks are free
 
 
 class Coordinator:
-    def __init__(self) -> None:
-        self.log: str | None = None  # the decision, once it is on disk
+    def __init__(self, shards: list[Shard]) -> None:
+        self.shards = shards
+        self.log: str | None = None  # the decision, once it is on the disk
 
-    def run(self, participants: list[Participant], crash_before_deciding: bool = False) -> None:
-        votes = [p.prepare() for p in participants]  # phase 1
-        if crash_before_deciding:
-            return  # the coordinator dies with the votes in memory
+    def run(self) -> Iterator[str]:
+        """Each yield is a moment at which the coordinator may die."""
+        yield "nobody asked yet"
+        votes = []
+        for shard in self.shards:
+            votes.append(shard.prepare())
+            yield f"{shard.name} has voted"
         self.log = "committed" if all(votes) else "aborted"  # the commit point
-        for p in participants:  # phase 2
-            p.finish(self.log)
+        yield "decision on the disk"
+        for shard in self.shards:
+            shard.finish(self.log)
+            yield f"{shard.name} has been told"
 
-    def recover(self, participants: list[Participant]) -> None:
+    def recover(self) -> str:
+        """It is back. The votes are forgotten, the log is not."""
         if self.log is None:
-            self.log = "aborted"  # nothing was decided, so abort is safe
-        for p in participants:
-            p.finish(self.log)
+            self.log = "aborted"  # nobody can have heard anything else
+        for shard in self.shards:
+            shard.finish(self.log)
+        return self.log
 
 
-def states(participants: list[Participant]) -> str:
-    return ", ".join(f"{p.name}: {p.state}" for p in participants)
+def ask_each_other(shards: list[Shard]) -> str:
+    """The coordinator is silent. What can the shards find out without it?"""
+    states = {shard.state for shard in shards}
+    if "committed" in states:
+        decision = "committed"  # so that was the decision
+    elif "aborted" in states or "working" in states:
+        decision = "aborted"  # one has not said yes, so nobody can have committed
+    else:
+        return "nobody knows"
+    for shard in shards:
+        shard.finish(decision)
+    return decision
+
+
+def crash(moment: int, can_commit: bool = True) -> tuple[str, Coordinator]:
+    """Runs the protocol up to this moment, and no further."""
+    coordinator = Coordinator([Shard("shard-1"), Shard("shard-2", can_commit)])
+    for n, name in enumerate(coordinator.run()):
+        if n == moment:
+            break
+    return name, coordinator
 
 
 if __name__ == "__main__":
-    shards = [Participant("shard-1"), Participant("shard-2")]
-    Coordinator().run(shards)
-    print("all vote yes:         ", states(shards))
-
-    shards = [Participant("shard-1"), Participant("shard-2", can_commit=False)]
-    Coordinator().run(shards)
-    print("one votes no:         ", states(shards))
-
-    shards = [Participant("shard-1"), Participant("shard-2")]
-    coordinator = Coordinator()
-    coordinator.run(shards, crash_before_deciding=True)
-    print("coordinator crashes:  ", states(shards), " <- in doubt, holding locks")
-    coordinator.recover(shards)
-    print("coordinator recovers: ", states(shards))
+    print("the coordinator dies when  shard-1    shard-2    together      it is back")
+    for moment in range(6):
+        name, coordinator = crash(moment)
+        states = [shard.state for shard in coordinator.shards]
+        together = ask_each_other(crash(moment)[1].shards)
+        end = coordinator.recover()
+        assert {shard.state for shard in coordinator.shards} == {end}  # never half
+        print(f"{name:27}{states[0]:11}{states[1]:11}{together:14}{end}")
 ```
 
 </div>
@@ -302,11 +660,77 @@ if __name__ == "__main__":
 Output:
 
 ```text
-all vote yes:          shard-1: committed, shard-2: committed
-one votes no:          shard-1: aborted, shard-2: aborted
-coordinator crashes:   shard-1: prepared, shard-2: prepared  <- in doubt, holding locks
-coordinator recovers:  shard-1: aborted, shard-2: aborted
+the coordinator dies when  shard-1    shard-2    together      it is back
+nobody asked yet           working    working    aborted       aborted
+shard-1 has voted          prepared   working    aborted       aborted
+shard-2 has voted          prepared   prepared   nobody knows  aborted
+decision on the disk       prepared   prepared   nobody knows  committed
+shard-1 has been told      committed  prepared   committed     committed
+shard-2 has been told      committed  committed  committed     committed
 ```
+
+## At work: two real databases
+
+PostgreSQL knows the part of the participant. `PREPARE TRANSACTION 'name'` is the yes. After it, the transaction belongs to nobody. It survives a crash of your program and a restart of the database, and any connection can end it, with `COMMIT PREPARED 'name'` or `ROLLBACK PREPARED 'name'`.
+
+What you have to bring yourself is the coordinator. Here it is, with the library `psycopg`. The decision goes into a table on the first database.
+
+```python
+def decide(one: psycopg.Connection, name: str, wish: str) -> str:
+    """Writes my wish if nobody has decided yet. Returns what has been decided."""
+    one.execute(
+        "INSERT INTO decision VALUES (%s, %s) ON CONFLICT DO NOTHING", (name, wish)
+    )
+    return one.execute(
+        "SELECT outcome FROM decision WHERE name = %s", (name,)
+    ).fetchone()[0]
+
+
+def transfer(one, two, name: str, amount: int) -> None:
+    for db, change in ((one, -amount), (two, amount)):
+        db.execute("BEGIN")
+        db.execute("UPDATE account SET balance = balance + %s", (change,))
+        db.execute(f"PREPARE TRANSACTION '{name}/{db.info.dbname}'")  # yes
+    outcome = decide(one, name, "COMMIT")  # the commit point
+    for db in (one, two):
+        db.execute(f"{outcome} PREPARED '{name}/{db.info.dbname}'")
+
+
+def clean_up(one, two) -> None:
+    """For transactions whose coordinator does not come back."""
+    for db in (one, two):
+        found = db.execute(
+            "SELECT gid FROM pg_prepared_xacts WHERE database = current_database()"
+        )
+        for (gid,) in found.fetchall():
+            outcome = decide(one, gid.split("/")[0], "ROLLBACK")
+            db.execute(f"{outcome} PREPARED '{gid}'")
+```
+
+The two connections are opened with `autocommit=True`, and both servers need `max_prepared_transactions` above 0. It is 0 unless you change it, and that is a hint. The [manual](https://www.postgresql.org/docs/current/sql-prepare-transaction.html) says: unless you're writing a transaction manager, you probably shouldn't use this command.
+
+We killed the program in two places, with 90 on the first account and 10 on the second, in the middle of a transfer of 10.
+
+| The program dies | The balances | Another `UPDATE` | After `clean_up` |
+| --- | --- | --- | --- |
+| before `decide` | 90 and 10 | waits | 90 and 10 |
+| right after `decide` | 90 and 10 | waits | 80 and 20 |
+
+You can see the whole page in these forty lines:
+
+- **`decide` is the only place where anything is decided.** The coordinator calls it with "COMMIT", the cleaner with "ROLLBACK". Whoever comes first wins, and the other one gets the same answer. So the cleaner may run while a coordinator is only slow. It is the compare-and-swap of Step 7.
+- **Nothing in the table means: not committed.** That is called **presumed abort**. Therefore the coordinator has to write only its commits, and a crash before that leaves nothing behind.
+- **Somebody has to call `clean_up`.** Every minute, and for transactions that are older than a minute. A prepared transaction that everybody has forgotten keeps its locks until the end of days, and stops the database from [sweeping up old versions](/distributed-systems/transactions/isolation/#take-it-further). Let an alarm look at `pg_prepared_xacts`.
+
+### Practice: in doubt
+
+{% include drill.html id="ds-2pc-allyes" %}
+
+{% include drill.html id="ds-2pc-notasked" %}
+
+{% include drill.html id="ds-2pc-morning" %}
+
+{% include drill.html id="ds-2pc-need" %}
 
 ## Where it shows up
 
@@ -326,6 +750,7 @@ coordinator recovers:  shard-1: aborted, shard-2: aborted
 - **In-doubt transactions block.** With an unreplicated coordinator, a crash leaves locks held until someone repairs it. Forgotten prepared transactions in PostgreSQL also stop the database from cleaning up old row versions.
 - **Latency adds up.** Two rounds of messages and several forced disk writes. The transaction is as slow as its slowest participant.
 - **Availability multiplies down.** Every participant must be up for anything to commit. Five participants at 99.9% each give 99.5% together.
+- **Deadlocks that nobody sees.** Two transfers in opposite directions can lock each other out, each holding one shard. Neither shard sees a [circle](/distributed-systems/concurrency/locks-and-deadlock/). So waiting for a lock needs a time limit, and that is allowed as long as you have not voted.
 - **Mixed systems are painful.** Two-phase commit across different vendors' products, through XA, tends to fail in ways that need manual clean-up.
 - **Some participants cannot take part at all.** A third-party payment API has no "prepare" call. For those you need [sagas](/distributed-systems/transactions/sagas/).
 
@@ -347,11 +772,21 @@ coordinator recovers:  shard-1: aborted, shard-2: aborted
 </details>
 
 <details class="check">
-<summary>A coordinator crashes after writing "commit" to its disk and before sending anything. Shard 1 and shard 2 have both voted yes. A customer reads Alice's balance on shard 1. What happens, and for how long?</summary>
-<p>The read waits, or fails, because shard 1 holds a lock on Alice's row for a transaction whose outcome it does not know. That lasts until the coordinator restarts, reads "commit" from its log and resends the decision. If the coordinator's disk is gone, it lasts until a human resolves the transaction by hand. This is the blocking problem.</p>
+<summary>A coordinator crashes after writing "commit" to its disk and before sending anything. Shard 1 and shard 2 have both voted yes. A customer looks at Alice's balance on shard 1, and then wants to withdraw money. What happens, and for how long?</summary>
+<p>The balance is shown at once, and it is the old one, because a reader gets the last committed version. The withdrawal waits for the lock on Alice's row. That lasts until the coordinator restarts, finds "commit" in its log and sends it again. Asking shard 2 does not help, because both have voted yes and neither has heard a decision. If the coordinator's disk is gone, somebody has to end it by hand, and in the same way on both shards.</p>
 </details>
 
 <details class="check">
 <summary>A transfer touches three shards. Each one independently has a 1% chance of voting no. Roughly how often does the transfer abort, and what does that say about transactions that span many participants?</summary>
 <p>It commits only if all three say yes: 0.99 × 0.99 × 0.99 is about 0.97, so about 3% abort. With 20 participants it would be about 18%. Unanimity makes every extra participant another way to fail, which is why systems work hard to keep transactions on as few shards as possible.</p>
+</details>
+
+<details class="check">
+<summary>The coordinator is silent. You are prepared, and shard 3 tells you that it has aborted. What do you do, and why can that not be wrong?</summary>
+<p>Abort, and free your locks. Shard 3 has aborted because it voted no, or because it heard "abort". In both cases, nobody can have been told to commit, now or later.</p>
+</details>
+
+<details class="check">
+<summary>A shop wants to use two-phase commit between its own database and a payment company. What do you say?</summary>
+<p>That the company would have to promise something and then hold it until your coordinator is back, for hours if need be. It won't do that for every shop in the world. What it may offer is a reservation that ends after some days. Use that, or book first and refund if something goes wrong. That is a saga.</p>
 </details>

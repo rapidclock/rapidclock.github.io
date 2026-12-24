@@ -1733,3 +1733,103 @@ ds-iso-flaw:
         It gives the lock back only after the ticket is safe. That is right.
   done: |-
     Lock first, then look. The other way round, you decide with what you saw before you had to wait.
+
+# "Two-Phase Commit": in doubt, and do you need it?
+
+ds-2pc-allyes:
+  kind: pick
+  text: |-
+    You are shard 1 of three. You voted yes a minute ago, and the coordinator is silent. You ask the other two. Shard 2 says: "I voted yes, and I have heard nothing." Shard 3 says the same.
+  ask: What do you do?
+  lines:
+    - text: "Commit. All three have voted yes, so that must be the decision."
+      reply: >-
+        Must it? Perhaps the vote of shard 3 was slow, and the coordinator didn't want to wait any longer. Then the word
+        "abort" is in its log, and the customer has already been told that it didn't work.
+    - text: "Abort. A minute is long enough."
+      reply: >-
+        Perhaps "commit" is in the log, and the customer has been told that the money is on its way. You have promised not to
+        go back.
+    - text: "Wait, keep the locks, and ask again."
+      right: true
+      reply: >-
+        Yes. It is unpleasant, and it is the only thing that can't be wrong. The one who knows is not here.
+    - text: "Let the three vote. The majority wins."
+      reply: >-
+        A majority can agree on something new. But here it may have been decided already, and a vote can't find out what
+        stands in a log that nobody can read.
+  done: |-
+    All prepared, and nobody has heard anything: that is the only case in which asking the others doesn't help.
+
+ds-2pc-notasked:
+  kind: pick
+  text: |-
+    The same situation. This time shard 3 answers: "Which transaction? Nobody has asked me for my vote."
+  ask: What now?
+  lines:
+    - text: "Wait. The coordinator will ask it soon."
+      reply: >-
+        Perhaps, perhaps not. But you don't have to sit there and hold your locks. You know enough.
+    - text: "All abort, and shard 3 writes down that it says no if it is asked later."
+      right: true
+      reply: >-
+        Yes. Without the vote of shard 3, nobody can have been told to commit. And since shard 3 will say no from now on, that
+        stays so, even if the coordinator is not dead, but only slow.
+    - text: "All abort. Shard 3 has nothing to do, because it wasn't involved."
+      reply: >-
+        Nearly. If the coordinator is only slow, its question still comes. Shard 3 says yes, all votes are in, and the
+        decision is commit. By then, you have aborted.
+    - text: "Shard 3 votes yes now, and then all commit."
+      reply: >-
+        Its vote must reach the coordinator, because only there does it count. The coordinator may have decided "abort" long
+        ago.
+  done: |-
+    Whoever has not voted is free, and can set the others free. It only has to stay with its no.
+
+ds-2pc-morning:
+  kind: pick
+  text: |-
+    Since three o'clock at night, all withdrawals of one customer have been hanging. Reading the balance works. In PostgreSQL you find this in the table `pg_prepared_xacts`: `transfer-4711`, prepared at 02:58. The machine with the coordinator crashed at that time, and has been replaced.
+  ask: What do you do first?
+  lines:
+    - text: "`ROLLBACK PREPARED 'transfer-4711'`, so that the customer can go on."
+      reply: >-
+        Perhaps the other shard has committed. Then you have just made money appear or disappear.
+    - text: "Restart PostgreSQL."
+      reply: >-
+        A prepared transaction survives that. It must, because it has promised to.
+    - text: "Look up in the coordinator's log, and on the other shards, what became of `transfer-4711`."
+      right: true
+      reply: >-
+        Yes. If there is a decision, carry it out. If there is none, write "abort" there first, so that nobody can decide
+        otherwise, and then roll it back everywhere.
+    - text: "Delete the row of the customer and add it again."
+      reply: >-
+        Deleting needs the lock, too. So this hangs like all the others.
+  done: |-
+    First find out what was decided. Then give all of them the same end.
+
+ds-2pc-need:
+  kind: pick
+  text: |-
+    Four teams want to use two-phase commit. For one of them, it is the right tool.
+  ask: Which one?
+  lines:
+    - text: "An order and the number of items in stock. Two tables, one PostgreSQL."
+      reply: >-
+        One database, one journal. An ordinary transaction does it.
+    - text: "An order in our database, and the confirmation mail."
+      reply: >-
+        A mail can't be prepared. Once it is out, it is out. Write "mail to be sent" into the same transaction as the order,
+        and let a worker send it.
+    - text: "A flight at one airline and a hotel at another company, through their web interfaces."
+      reply: >-
+        They will not hold their rows locked until your server is back. Here you book one after the other, and cancel if
+        something goes wrong.
+    - text: "Two databases of our own bank. The books of the two must agree at every moment, and both know `PREPARE TRANSACTION`."
+      right: true
+      reply: >-
+        Yes. Both sides can keep a promise, both belong to you, and half a transfer is not allowed for a second. Now make
+        sure that the decision can't get lost.
+  done: |-
+    It needs participants that can promise, that belong to you, and a rule that allows nothing in between.
