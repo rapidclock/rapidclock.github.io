@@ -79,7 +79,7 @@ That is what all of these tools are for. Each of them makes one of the four kind
 Two things to be careful about:
 
 - **Rarer isn't gone.** With a tenth of the customers, two of them will hardly ever want the last hat in the same second. But it can still happen. *Gone* means that it can't happen any more.
-- **It may be two.** If two of the worlds help, look for tools in both places.
+- **It may be two.** If two of the worlds help, you have two ladders, and often only one of them has a rung for you. Ask this to choose: *is something left behind, or does something only run out?* If wrong data is still there when the rush is over, begin with that. If everything is right again as soon as it is quiet, then it is only *too much*, and the other ladder has nothing for you.
 
 ### If none of the four helps
 
@@ -109,7 +109,7 @@ Before you have a story, you have signs. Two questions bring you far: *When does
 | --- | --- |
 | Two at once | Now and then, by chance. More often when much is going on. Never on your laptop. |
 | Half done | After a new version, a crash, a network fault. It stays wrong until somebody repairs it. |
-| Old news | It goes away by itself. You reload, and see new, old, new. |
+| Old news | It goes away by itself. You reload, and see new, old, new. One kind stays: two places have both changed the same thing while they couldn't talk. |
 | Too much | At certain hours. All of it is slow, and each thing alone is quick. |
 
 {% include drill.html id="ds-ch-kind" %}
@@ -159,8 +159,11 @@ There are copies everywhere: the page in the browser, the cache, the follower, t
 2. **People miss their own change.** They save something, and don't see it. For a few seconds after a change, this one person reads from the main database, or sends along [how far the copy has to be](/distributed-systems/replication/leader-follower/#at-work-reads-after-writes). *It costs a little work on the main database.*
 3. **Somebody decides with it.** Then it doesn't help to make the reading newer. However new the number is, it is old when they press the button. Let the *writing* check it: "only if at least one is left", "only if it's still version 7". That is the first ladder. The page may stay as old as it is. *Now and then, somebody reads "one left" and gets a no.*
 4. **Messages overtake each other.** Whoever sends them numbers them, separately for each thing: order 17, message 1, 2, 3. The receiver keeps the highest number and drops what is lower, or waits if something is missing. And never sort by the [clocks of two machines](/distributed-systems/time/physical-clocks/#step-4-timestamps-cannot-order-close-events). *For each thing, one place gives out the numbers.*
-5. **It has to be the newest one for everybody**, and there is no write in the end that could check it. A door, a warning, "who is in charge?" Then ask where the truth is kept: [the leader, and it first makes sure](/distributed-systems/consensus/raft-in-production/#step-3-reads-that-are-never-stale) that it still is the leader. *Every question costs the way there. If the line is cut, there is no answer.*
-6. **Two places have to go on writing although they can't talk.** Share it out beforehand: of the 20 hats, 10 are for the shop in Bern. Or choose something that [can be merged](/distributed-systems/replication/crdts/#step-9-which-type-for-what) afterwards. *One shop runs out while the other one still has some, or you need a rule for every conflict.*
+5. **A job takes "everything until now".** An export, a bill or a report reads all rows of yesterday, by their time. A row with the time 23:59:59 that was saved, or reached the copy, at 00:00:02 is in neither night. Starting ten minutes later only makes it rarer. So don't ask the clock which rows are yours. Ask your own notes: mark each row that you have taken, or remember how far you got, like the reader of a [log](/distributed-systems/scaling/the-log/#step-2-readers-keep-their-own-place) and the sender of an outbox. Then take everything that isn't marked yet. *The job needs a note of its own, and a late row comes one run later.*
+6. **It has to be the newest one for everybody**, and there is no write in the end that could check it. A door, a warning, "who is in charge?" Then ask where the truth is kept: [the leader, and it first makes sure](/distributed-systems/consensus/raft-in-production/#step-3-reads-that-are-never-stale) that it still is the leader. *Every question costs the way there. If the line is cut, there is no answer.*
+7. **Two places have to go on writing although they can't talk.** Share it out beforehand: of the 20 hats, 10 are for the shop in Bern. Or choose something that [can be merged](/distributed-systems/replication/crdts/#step-9-which-type-for-what) afterwards. *One shop runs out while the other one still has some, or you need a rule for every conflict.*
+
+And if it has happened already? The line was cut, both offices have changed the same contract, and now each sees its own text. This is the one kind of old news that doesn't go away by itself, because neither side is the old one. Don't let the later clock win, or one person's work disappears without a word. First you must be able to *see* that it is a conflict. Give each text a count for each place that has changed it, and if neither count includes the other, both are new ([Vector Clocks](/distributed-systems/time/vector-clocks/#step-4-version-vectors-for-stored-data)). Then keep both, show them side by side, and let a person or a rule put them together. For next time, decide which rung you want: only one office may change a contract at a time, or the text is of a kind that merges.
 
 {% include drill.html id="ds-ch-old" %}
 

@@ -80,6 +80,8 @@ Look at the table for a moment, because it holds the whole design:
 
 One more number, with [Little's law](/distributed-systems/operations/waiting-and-capacity/#step-1-how-many-are-inside). If 50 people come in every second, and each of them stays for three minutes to choose and to type in a card, then 50 × 180 = 9,000 people are inside at the same time. Each holds two tickets, so that makes 18,000 of the 20,000. For most of the sale, nearly every ticket is in somebody's hand while they look for their card. So it matters a lot what happens to a ticket that is held and not paid.
 
+**If the things are big, add one line to the table: the network.** Everything here is tiny, and that isn't always so. Suppose that 60,000 pupils hand in a file of 5 MB each, and most of them in the last ten minutes. A hundred uploads a second of 5 MB make 500 MB a second. That is 4 gigabits a second, more than the line of most servers can carry, and every web worker would be busy with one file for seconds. So big things don't travel through your servers. The server only hands out a *permission*: an address at the [object storage](/distributed-systems/frontier/object-storage/) that is signed and good for a few minutes, as the waiting number is signed below. The browser sends the file straight there, in pieces of some megabytes, so that a broken line costs one piece and not the whole file. Then it tells your server, which looks whether the file has really arrived, and writes one small row. Your own system is tiny again: a hundred rows a second.
+
 {% include drill.html id="ds-de-bracket" %}
 
 ## Step 3: The simplest thing
@@ -112,13 +114,20 @@ Three details, and you know all of them from somewhere:
 
 - *Who gives out the numbers?* In the first minute there are 2,500 people a second. One row that counts them all would be a hot row. So each server fetches a block of 1,000 numbers and [hands them out by itself](/distributed-systems/scaling/partitioning/#step-8-hot-keys). The order isn't exact to the second any more. Nobody has promised that, but tell the festival. This is also the only moment in which the web servers have real work. If one of them can give out 1,000 numbers a second (measure yours), then three are enough for the first minute. Take five, so that one may die and there is still some reserve.
 - *Who moves the board?* One small program does it, once a second. It should run on two machines, in case one dies. Won't the number go up by 100 then? Not with the lowest rung of the first ladder: `UPDATE board SET number = number + 50, moved = now() WHERE moved <= now() - interval '1 second'`. Whoever comes second in the same second changes no row. (We let two programs do it in PostgreSQL for ten seconds, and the board went up nine times.) `now()` is the clock of the *database*. If each program used its own, and one of them were a minute fast, then the board would stand still for a minute after that one had died.
-- *What if somebody writes a better number into the address of the page?* The server puts a stamp on the number that only it can make, a [signature](https://docs.python.org/3/library/hmac.html). Without the right stamp, the number doesn't count.
+- *What if somebody writes a better number into the address of the page?* The server puts a stamp on the number that only it can make, a [signature](https://docs.python.org/3/library/hmac.html). (You have made one with `hmac` on [Byzantine Faults](/distributed-systems/consensus/byzantine-faults/#step-5-signatures-help).) Without the right stamp, the number doesn't count.
 
 ### From the server to the database: two at once, half done
 
 50 orders a second want the same row, the stock. So it's **two at once**, and all of them pass one row. The lowest rung holds: `UPDATE stock SET free = free - 2 WHERE free >= 2`. This is a hot row, but each transaction takes only a millisecond or two, and 50 times two is far below a second. (With the bank inside of it, it would have been eight hours. You have worked it out above.)
 
-"Up to four tickets" is decided here, too, and not on the page, where anybody can change it. Two rules in the table are enough: `CHECK (tickets BETWEEN 1 AND 4)`, and each mail address only once among the orders that aren't expired or refused.
+"Up to four tickets" is decided here, too, and not on the page, where anybody can change it. Two rules in the table are enough: `CHECK (tickets BETWEEN 1 AND 4)`, and each mail address only once among the orders that aren't expired or refused. The second one needs care. A plain `UNIQUE (mail)` would lock out everybody whose first order has expired. Databases can limit such a rule to some of the rows:
+
+```sql
+CREATE UNIQUE INDEX one_open_order ON orders (mail)
+    WHERE state NOT IN ('expired', 'refused');
+```
+
+We tried it in SQLite, and PostgreSQL takes the same line. A second order with the same address is turned away, and once the first one has expired, a new one is accepted.
 
 The customer needs some minutes to pay. So the order gets a state, "held", and a time at which this ends. That is **half done** on purpose. If the customer goes away, a small helper finds the order after ten minutes and puts the tickets back. This keeps promise 3.
 
@@ -347,7 +356,7 @@ bad days  left out                      what happens most
      221  the mail in the same step     tickets, and no mail
 ```
 
-With nothing left out, there isn't a single bad day in 2,000. That is no proof, but it is a good sign, and you know from [Testing](/distributed-systems/operations/testing/) how much it's worth. Now look at the other lines. **Each part is there because one of the promises breaks without it.** You can't give a better reason for a part. And if you could take one away and the number stayed at zero, you should throw it out.
+The program plays 14,000 days, and it prints nothing for about ten seconds. That is normal. With nothing left out, there isn't a single bad day in 2,000. That is no proof, but it is a good sign, and you know from [Testing](/distributed-systems/operations/testing/) how much it's worth. Now look at the other lines. **Each part is there because one of the promises breaks without it.** You can't give a better reason for a part. And if you could take one away and the number stayed at zero, you should throw it out.
 
 One line is worth a closer look. The state "paying" seems like a small thing, one more word in a table. Without it, more than half of the days go wrong. This is one of the stories, as the program tells it:
 
@@ -781,7 +790,7 @@ If your sheet was nearly empty, you have done it right. **A small design that yo
 
 </details>
 
-**Now attack this design with a program**, as we did with the festival. It is small enough for half an hour. One mother has two steps, "is it still open?" and "write the order". The kitchen has two as well, "close" and "make the list". Play them in every order in which these four steps can fall. How often does she read "you are in", and her child isn't on the list? Then put her two steps into one transaction, and let the kitchen close *before* it makes the list. (4 of 6, and then 0 of 3)
+**Now attack this design with a program**, as we did with the festival. It is small enough for half an hour. One mother has two steps, "is it still open?" and "write the order". The kitchen has two as well. First it makes the list, and then it closes. Play them in every order in which these four steps can fall. How often does she read "you are in", and her child isn't on the list? Then put her two steps into one transaction, and let the kitchen close *before* it makes the list. (4 of 6, and then 0 of 3)
 
 <details class="check" markdown="1">
 <summary>A hint</summary>

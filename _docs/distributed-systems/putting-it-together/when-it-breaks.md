@@ -268,7 +268,7 @@ servers A, B, C, D     12 workers each
 
 | Page | What it needs |
 | --- | --- |
-| home | the cache |
+| home | the cache, and the database if the cache doesn't have it. On the screens, this question is called *what sells best* |
 | lamp | the cache, and the database if the cache doesn't have the lamp |
 | search | the database, for 0.3 seconds |
 | my orders | the copy of the database. You must be logged in |
