@@ -1,169 +1,280 @@
-// Deterministic simulation testing, at toy scale: one purchase over a lossy
-// network, every fault decided by a seeded generator. The same system as the
-// page's Python program; JavaScript's generator differs from Python's, so the
-// failing seed numbers differ too.
+// One order, a clock and a network that do exactly what a plan says. The
+// reader decides which message gets lost or slow, and looks for a plan with
+// which the customer is charged twice. The model is the one of the page's
+// Python program: "Try all plans" gives the same numbers there and here. Only
+// the plans made by chance differ, because the generators differ.
 import { Recorder, inputError, rng } from "./engine.js";
 
-const W = 720;
-const H = 400;
-const PRICE = 50;
-const SEARCH_LIMIT = 200;
+const W = 560;
+const H = 480;
+const LANES = { shop: 134, payments: 310, bank: 482 };
+const HEAD = 82;
+const TOP = 112;
+const FIRST = 12; // a plan is about the first 12 messages
 
-/** One simulated purchase. Returns the amount charged and the event trace. */
-export function runSeed(seed, { faultRate = 0.2, idempotent = false } = {}) {
-  const r = rng(seed);
-  let charged = 0;
-  const seen = new Set();
-  const trace = [];
-  let t = 0;
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    t += 10;
-    if (r.uniform() < faultRate) {
-      trace.push({ t, text: `attempt ${attempt}: request lost`, kind: "lost" });
-      t += 30;
-      continue;
+/** One evening. The same events in the same order as in the Python program. */
+export function evening(plan, version) {
+  const s = { story: [], charges: 0, told: false, ignored: [] };
+  const todo = [];
+  const paid = new Set();
+  let now = 0;
+  let number = 0;
+  let busy = false;
+  let written = false;
+
+  const after = (seconds, what) => todo.push({ at: now + seconds, n: ++number, what });
+  const send = (from, to, text, why, what) => {
+    const n = s.story.length + 1;
+    const luck = plan[n];
+    const message = { n, at: now, from, to, text, why, luck, lands: null };
+    s.story.push(message);
+    if (luck !== "lost") {
+      after(luck === "slow" ? 2.5 : 0.1, () => {
+        message.lands = s.story.length; // the row of the message that this one sets off
+        what();
+      });
     }
-    if (idempotent && seen.has("order-42")) {
-      trace.push({ t: t + 5, text: `attempt ${attempt}: server recognises the key, no charge`, kind: "dedup" });
-    } else {
-      charged += PRICE;
-      seen.add("order-42");
-      trace.push({ t: t + 5, text: `attempt ${attempt}: server charges ${PRICE}`, kind: "charge", count: charged / PRICE });
+  };
+
+  const askTheBank = (why) => send("payments", "bank", "charge", why, () => {
+    const again = version === "pass" && s.charges > 0;
+    if (!again) s.charges++;
+    const said = again ? "The bank knows order 42 already. It takes nothing, and says: charged." : s.charges > 1 ? "The bank takes 50 from the card. Again." : "The bank takes 50 from the card.";
+    send("bank", "payments", "charged", said, () => {
+      paid.add(42);
+      written = true;
+      send("payments", "shop", "paid", version === "pass" ? "Payments tells the shop." : version === "note" ? "The bank has answered, and payments tells the shop." : "Now payments writes down order 42, and tells the shop.", () => { s.told = true; });
+    });
+    s.story.at(-1).took = again ? 0 : s.charges;
+  });
+
+  const pay = () => {
+    const known = paid.has(42) && version !== "pass";
+    if (known) {
+      send("payments", "shop", "paid already", written ? "Order 42 is in the notes. No need to ask the bank." : "Order 42 is in the notes, so it must be paid. Nobody has asked whether the bank ever knew.", () => { s.told = true; });
+      return;
     }
-    if (r.uniform() < faultRate) {
-      trace.push({ t: t + 10, text: `attempt ${attempt}: reply lost, client times out`, kind: "replylost" });
-      t += 30;
-      continue;
+    if (version === "busy" && busy) {
+      s.ignored.push(s.story.length);
+      return;
     }
-    trace.push({ t: t + 10, text: `attempt ${attempt}: client gets the reply`, kind: "ok" });
-    break;
+    busy = true;
+    const second = s.story.some((m) => m.to === "bank");
+    if (version === "note") {
+      paid.add(42);
+      askTheBank("Payments writes down order 42 first, and then asks the bank.");
+    } else if (version === "pass") askTheBank(second ? "Payments asks the bank again. It's always the same order 42." : "Payments asks the bank, and names the order: 42.");
+    else askTheBank(second ? "Nothing about order 42 is in the notes, because no answer has come from the bank. So payments asks the bank once more." : "Nothing about order 42 is in the notes. So payments asks the bank.");
+  };
+
+  const ask = (attempt) => {
+    if (s.told || attempt > 4) return;
+    send("shop", "payments", "pay 42", attempt === 1 ? "The shop wants the money for order 42." : "A second has passed without an answer. The shop asks again.", pay);
+    after(1, () => ask(attempt + 1));
+  };
+
+  ask(1);
+  while (todo.length) {
+    let next = 0;
+    for (let i = 1; i < todo.length; i++) if (todo[i].at < todo[next].at || (todo[i].at === todo[next].at && todo[i].n < todo[next].n)) next = i;
+    const [event] = todo.splice(next, 1);
+    now = event.at;
+    event.what();
   }
-  return { charged, trace };
+  s.complaint = s.charges > 1 ? "twice" : s.told && !s.charges ? "never" : !s.told ? "silent" : null;
+  return s;
 }
 
-function opts(params) {
-  const f = Number(params.fault_rate);
-  return { faultRate: Math.max(0, Math.min(50, Number.isFinite(f) ? f : 20)) / 100, idempotent: params.fix === "key" };
+/** All plans with at most so many faults, the ones with few faults first. */
+export function* everyPlan(most) {
+  function* pick(many, from, plan) {
+    if (!many) {
+      yield plan;
+      return;
+    }
+    for (let n = from; n <= FIRST - many + 1; n++) for (const luck of ["lost", "slow"]) yield* pick(many - 1, n + 1, { ...plan, [n]: luck });
+  }
+  for (let many = 0; many <= most; many++) yield* pick(many, 1, {});
 }
 
-function newState() {
-  return { seed: null, result: null, shown: 0, tried: [], firstFail: null, lastKey: null, same: null };
-}
-
-function draw(s) {
+const COMPLAINTS = {
+  twice: "The customer has paid more than once.",
+  never: "The shop was told \"paid\", but nobody has charged the card. The shop sends the goods for nothing.",
+  silent: "The shop never gets an answer. It doesn't know whether the customer has paid.",
+};
+const words = (plan) => {
+  const list = Object.entries(plan).map(([n, luck]) => `${n} ${luck}`);
+  return list.length ? list.join(", ") : "none";
+};
+function draw(view) {
+  const { run, plan, shown } = view;
   const scene = [];
-  const tr = s.result ? s.result.trace.slice(0, s.shown) : [];
-  const cur = tr.at(-1);
-  scene.push({ k: "node", id: "client", shape: "rect", x: 100, y: 60, w: 110, h: 44, label: "client", sub: "buys order-42", state: "path" });
-  scene.push({ k: "node", id: "net", shape: "rect", x: 360, y: 60, w: 150, h: 44, label: "network", sub: "seeded faults", state: cur && (cur.kind === "lost" || cur.kind === "replylost") ? "warn" : undefined });
-  scene.push({ k: "node", id: "server", shape: "rect", x: 620, y: 60, w: 130, h: 44, label: "payments", sub: s.result ? `charged ${tr.filter((e) => e.kind === "charge").length * PRICE}` : "charged 0", state: cur && cur.kind === "charge" && cur.count > 1 ? "warn" : "active" });
-  scene.push({ k: "edge", id: "e1", x1: 156, y1: 60, x2: 284, y2: 60, state: "muted" });
-  scene.push({ k: "edge", id: "e2", x1: 436, y1: 60, x2: 554, y2: 60, state: "muted" });
-  // Trace panel.
-  scene.push({ k: "text", id: "trace-title", x: 40, y: 118, text: s.result ? `trace for seed ${s.seed}${s.same ? " · identical to the previous run" : ""}` : "trace", anchor: "start", size: 12, variant: "muted", state: s.same ? "done" : undefined });
-  const all = s.result ? s.result.trace : [];
-  // The lost reply that caused a second charge, if any.
-  const second = all.findIndex((e) => e.kind === "charge" && e.count > 1);
-  const cause = second > 0 ? all.slice(0, second).map((e, i) => [e, i]).filter(([e]) => e.kind === "replylost").at(-1)?.[1] : null;
-  all.forEach((e, i) => {
-    const visible = i < s.shown;
-    const state = !visible ? "muted" : e.kind === "charge" && e.count > 1 ? "warn" : i === cause ? "warn" : e.kind === "ok" ? "done" : undefined;
-    scene.push({ k: "text", id: `tr-${i}`, x: 40, y: 140 + i * 19, text: visible ? `t=${String(e.t).padStart(3)} ms  ${e.text}${i === cause && i < s.shown && s.shown > second ? "   ← the cause" : ""}` : "", anchor: "start", size: 12, variant: "mono", state });
+  const rows = run.story.length;
+  const high = Math.min(38, (H - TOP - 14) / rows);
+  const y = (row) => TOP + row * high;
+  for (const [lane, x] of Object.entries(LANES)) {
+    scene.push({ k: "node", id: `lane-${lane}`, shape: "rect", x, y: HEAD, w: 100, h: 28, label: lane });
+    scene.push({ k: "edge", id: `line-${lane}`, x1: x, y1: HEAD + 15, x2: x, y2: y(rows) + 8, state: "muted", dashed: true });
+  }
+  scene.push({ k: "text", id: "head-n", x: 22, y: HEAD, text: "no.", size: 13, variant: "muted" });
+  scene.push({ k: "text", id: "head-t", x: 60, y: HEAD, text: "sec.", size: 13, variant: "muted" });
+  run.story.slice(0, shown).forEach((m, i) => {
+    const luck = plan[m.n];
+    const state = luck === "lost" ? "warn" : luck === "slow" ? "active" : "path";
+    const x0 = LANES[m.from];
+    const x1 = LANES[m.to];
+    const dir = Math.sign(x1 - x0);
+    const y0 = y(i);
+    scene.push({ k: "node", id: `n-${m.n}`, x: 22, y: y0, r: 10, label: String(m.n), state: luck ? state : undefined });
+    scene.push({ k: "text", id: `t-${m.n}`, x: 60, y: y0, text: m.at.toFixed(1), size: 13, variant: "mono" });
+    const label = luck && m.text.length < 9 ? `${m.text} (${luck})` : m.text;
+    // On the way back, the label stands between this arrow and the one before it.
+    let place = { x: x0 + 9, y: y0 - 6, anchor: "start" };
+    if (dir < 0) place = luck === "slow" ? { x: x0 - 60, y: y0 + 16, anchor: "middle" } : { x: x0 - 90, y: y0, anchor: "middle" };
+    scene.push({ k: "text", id: `l-${m.n}`, ...place, text: label, size: 14, state: luck ? state : undefined });
+    if (luck === "lost") {
+      const end = x0 + dir * 112;
+      scene.push({ k: "path", id: `a-${m.n}`, points: [[x0, y0], [end, y0 + high * 0.6]], state });
+      scene.push({ k: "dot", id: `x-${m.n}`, x: end + dir * 7, y: y0 + high * 0.64, r: 6, shape: "cross", state });
+    } else {
+      const down = y(m.lands ?? rows) - 3;
+      const points = luck === "slow" ? [[x0, y0], [x0 + dir * 112, y0 + 6], [x1 - dir * 3, down]] : [[x0, y0], [x1 - dir * 3, down]];
+      scene.push({ k: "path", id: `a-${m.n}`, points, state, arrow: true });
+    }
+    if (m.took) scene.push({ k: "text", id: `took-${m.n}`, x: LANES.bank + 12, y: y0, text: "−50", size: 16, anchor: "start", variant: "title", state: m.took > 1 ? "warn" : "done" });
   });
-  // One square per seed tried.
-  s.tried.slice(-60).forEach((t, i) => {
-    scene.push({ k: "node", id: `seed-${i}`, shape: "rect", x: 46 + (i % 30) * 21, y: 342 + Math.floor(i / 30) * 21, w: 17, h: 17, label: "", state: t.ok ? "done" : "warn" });
+  run.ignored.forEach((row, i) => {
+    if (shown >= row) scene.push({ k: "text", id: `ignored-${i}`, x: LANES.payments + 8, y: y(row) - 2, text: "not again!", size: 14, anchor: "start", variant: "muted" });
   });
-  if (s.tried.length) scene.push({ k: "text", id: "seeds-title", x: 40, y: 326, text: `seeds tried${s.tried.length > 60 ? " (last 60)" : ""}: teal passed, red broke the invariant`, anchor: "start", size: 11, variant: "muted" });
   return scene;
 }
 
-function panels(s) {
-  return [
-    { label: "Seeds tried", value: s.tried.length },
-    { label: "First failing seed", value: s.firstFail ?? "none yet", state: s.firstFail != null ? "warn" : undefined },
-    { label: "Charged against the price", value: s.result ? `${s.result.charged} for a ${PRICE} order` : "-", state: s.result && s.result.charged > PRICE ? "warn" : undefined },
-  ];
+function panels(s, view, end) {
+  const { run, plan } = view;
+  const list = [{ label: "Trouble with message", value: words(plan) }];
+  if (end) {
+    list.push({ label: "Charged", value: `${run.charges}×`, state: run.charges === 1 ? undefined : "warn" });
+    list.push({ label: "The shop heard", value: run.told ? "paid" : "nothing", state: run.told ? undefined : "warn" });
+  }
+  if (s.search) list.push({ label: "All plans", value: s.search });
+  return list;
 }
 
-function play(s, rec, seed, o, intro) {
-  const key = JSON.stringify([seed, o]);
-  const result = runSeed(seed, o);
-  s.same = s.lastKey === key && JSON.stringify(result) === JSON.stringify(s.result);
-  s.seed = seed;
-  s.result = result;
-  s.lastKey = key;
-  s.shown = 0;
-  rec.snap(intro, { panels: panels(s) });
-  const second = result.trace.findIndex((e) => e.kind === "charge" && e.count > 1);
-  result.trace.forEach((e, i) => {
-    s.shown = i + 1;
-    let text = e.text[0].toUpperCase() + e.text.slice(1) + ".";
-    if (e.kind === "replylost") text += " The server has already charged; the client cannot know that.";
-    if (i === second) text = `${e.text.split(":")[0][0].toUpperCase()}${e.text.split(":")[0].slice(1)}: the server charges ${PRICE} again. The lost reply marked above is the cause. The client retried a request that had already succeeded.`;
-    if (e.kind === "dedup") text += " The idempotency key makes the retry harmless.";
-    rec.snap(text, { panels: panels(s) });
+/** Every message is one frame. The last one says how the evening ended. */
+function film(s, intro) {
+  const run = evening(s.plan, s.version);
+  const view = { run, plan: s.plan, shown: 0 };
+  const rec = new Recorder(() => draw(view));
+  s.length = run.story.length;
+  const ignore = (row) => {
+    if (run.ignored.includes(row)) rec.snap("Payments is still busy with order 42. It does nothing, and doesn't answer.", { panels: panels(s, view, false) });
+  };
+  run.story.forEach((m, i) => {
+    ignore(i);
+    view.shown = i + 1;
+    const luck = m.luck === "lost" ? " This message gets lost." : m.luck === "slow" ? " This message needs 2.5 seconds." : "";
+    rec.snap(`${m.why}${luck}`, { panels: panels(s, view, false) });
   });
-  const verdict = result.charged > PRICE ? `The invariant "never charge more than the price" is broken: ${result.charged} charged for a ${PRICE} order.` : `The invariant holds: charged ${result.charged}.`;
-  rec.snap(`${verdict}${s.same ? " Same seed, same settings: the trace is identical to the previous run." : " Run the same seed again: the trace will be identical."}`, { panels: panels(s) });
+  ignore(run.story.length);
+  const end = run.complaint ? COMPLAINTS[run.complaint] : "The customer has paid once, and the shop knows it.";
+  rec.snap(`${intro ? `${intro} ` : ""}${end}`, { panels: panels(s, view, true) });
+  return rec.frames;
+}
+
+function chance(seed) {
+  const r = rng(seed);
+  const plan = {};
+  for (let n = 1; n <= FIRST; n++) if (r.uniform() < 0.2) plan[n] = r.uniform() < 0.5 ? "lost" : "slow";
+  return plan;
 }
 
 export default {
-  title: "Deterministic simulation testing",
+  title: "You are the bad luck",
   size: [W, H],
   layout: "wide",
+  clickable: true,
   legend: [
-    ["done", "passed"],
-    ["warn", "broke the invariant, or its cause"],
+    ["path", "a message, 0.1 seconds"],
+    ["active", "slow, 2.5 seconds"],
+    ["warn", "lost, or a mistake"],
   ],
   fields: [
-    { name: "seed", label: "Seed", type: "number", value: 1, keep: true, action: "go" },
-    { name: "fault_rate", label: "Fault rate (%)", type: "range", min: 0, max: 50, step: 5, value: 20, keep: true },
-    { name: "fix", label: "Fix", type: "select", value: "none", keep: true, options: [{ value: "none", label: "No idempotency key" }, { value: "key", label: "Idempotency key" }] },
+    {
+      name: "version", label: "Payments", type: "select", value: "asis", keep: true, action: "again",
+      options: [
+        { value: "asis", label: "as it is: notes the order at the end" },
+        { value: "note", label: "repair 1: notes the order first" },
+        { value: "busy", label: "repair 2: one request at a time" },
+        { value: "pass", label: "repair 3: tells the bank the number" },
+      ],
+    },
+    { name: "message", label: "Message", type: "select", value: "1", keep: true, options: Array.from({ length: FIRST }, (_, i) => ({ value: String(i + 1), label: `no. ${i + 1}` })) },
   ],
   actions: [
-    { id: "go", label: "Run", primary: true },
-    { id: "search", label: "Search seeds" },
-    { id: "reset", label: "Reset" },
+    { id: "lose", label: "Lose it", primary: true },
+    { id: "slow", label: "Make it slow", primary: true },
+    { id: "reset", label: "No trouble" },
+    { id: "chance", label: "By chance" },
+    { id: "all", label: "Try all plans" },
   ],
 
-  setup() {
-    const s = newState();
-    const rec = new Recorder(() => draw(s));
-    rec.snap("A client buys one order for 50 through a network that loses requests and replies. One number, the seed, decides every loss. Pick a seed and press Run, or press Search seeds.", { panels: panels(s) });
-    return { state: s, frames: rec.frames };
+  setup(params) {
+    const s = { plan: {}, version: params.version || "asis", seed: 0, search: null, length: 0 };
+    return { state: s, frames: film(s, "An evening without trouble, with four messages.") };
   },
 
-  act(id, s, params) {
-    const rec = new Recorder(() => draw(s));
-    const o = opts(params);
-    if (id === "go") {
-      const seed = Math.round(Number(params.seed));
-      if (!Number.isFinite(seed) || seed < 0 || seed > 1e9) throw inputError("Type a whole number for the seed, such as 7.");
-      const r = runSeed(seed, o);
-      s.tried.push({ seed, ok: r.charged <= PRICE });
-      play(s, rec, seed, o, `Seed ${seed}, fault rate ${Math.round(o.faultRate * 100)}%, ${o.idempotent ? "with" : "without"} an idempotency key.`);
-      return rec.frames;
-    }
-    if (id === "search") {
-      let found = null;
-      for (let seed = 1; seed <= SEARCH_LIMIT; seed++) {
-        const r = runSeed(seed, o);
-        s.tried.push({ seed, ok: r.charged <= PRICE });
-        if (r.charged > PRICE) {
-          found = seed;
-          break;
-        }
+  act(id, s, params, options) {
+    const version = ["asis", "note", "busy", "pass"].includes(params.version) ? params.version : "asis";
+    if (version !== s.version) s.search = null;
+    s.version = version;
+    let intro = "";
+    let set = null;
+    const change = (n, luck) => {
+      if (n > s.length) throw inputError(`This evening has only ${s.length} messages. Choose one of them.`);
+      const plan = { ...s.plan };
+      if (luck && plan[n] !== luck) plan[n] = luck;
+      else delete plan[n];
+      s.plan = plan;
+      intro = plan[n] ? `Message ${n} ${luck === "lost" ? "got lost" : "was slow"}.` : `Message ${n} arrives as usual again.`;
+    };
+
+    if (id === "click") {
+      const hit = /^[nltax]-(\d+)$/.exec(options?.target ?? "");
+      if (!hit) return null;
+      const n = Number(hit[1]);
+      if (n > FIRST) return null;
+      change(n, { lost: "slow", slow: null }[s.plan[n]] ?? (s.plan[n] ? null : "lost"));
+      set = { message: String(n) };
+    } else if (id === "lose" || id === "slow") change(Number(params.message) || 1, id === "lose" ? "lost" : "slow");
+    else if (id === "chance") {
+      s.seed++;
+      const { story } = evening(chance(s.seed), s.version);
+      s.plan = Object.fromEntries(story.filter((m) => m.luck).map((m) => [m.n, m.luck]));
+      intro = `Seed ${s.seed} has made this plan.`;
+    } else if (id === "all") {
+      const count = { twice: 0, never: 0, silent: 0 };
+      let first = null;
+      let plans = 0;
+      for (const plan of everyPlan(3)) {
+        plans++;
+        const { complaint } = evening(plan, s.version);
+        if (!complaint) continue;
+        count[complaint]++;
+        first ??= plan;
       }
-      if (found == null) {
-        s.result = null;
-        rec.snap(`${SEARCH_LIMIT} seeds passed. ${o.idempotent ? "With the idempotency key, no schedule of losses causes a double charge." : "No failure at this fault rate; raise it and search again."}`, { panels: panels(s) });
-        return rec.frames;
-      }
-      s.firstFail = found;
-      play(s, rec, found, o, `${found > 1 ? `Seeds 1 to ${found - 1} passed. ` : ""}Seed ${found} breaks the invariant. Here is its trace, step by step.`);
-      return rec.frames;
-    }
-    throw inputError("Unknown action.");
+      const bad = count.twice + count.never + count.silent;
+      s.plan = first ?? {};
+      s.search = bad ? `${bad} of ${plans} are bad` : `0 of ${plans} are bad`;
+      if (first) {
+        const list = [[count.twice, "charged more than once"], [count.never, "never charged"], [count.silent, "no answer"]].filter(([n]) => n).map(([n, what]) => `${n} times ${what}`);
+        intro = `All ${plans} plans with up to three faults: ${list.join(", ")}. This is the shortest one of them.`;
+      } else intro = `None of the ${plans} plans with up to three faults goes wrong. This is the evening without trouble.`;
+    } else if (id === "again") intro = Object.keys(s.plan).length ? "The same trouble for the other program." : "The other program, without trouble.";
+    else throw inputError("Unknown action.");
+
+    const frames = film(s, intro);
+    frames.startAt = frames.length - 1;
+    if (set) frames.set = set;
+    return frames;
   },
 };

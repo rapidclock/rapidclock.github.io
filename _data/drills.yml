@@ -2384,3 +2384,126 @@ ds-change-canary:
         know is whether something rare goes wrong.
   done: |-
     No error in *n* requests means: fewer than about 3 in *n* go wrong. So ask first how rare the mistake is that you want to rule out, and then you know how long you have to wait.
+
+# "Testing Distributed Systems": what to ask for, whether a test can see anything, and which technique fits.
+
+ds-test-invariant:
+  kind: pick
+  text: |-
+    A cinema sells its seats on a website. A search shall go through thousands of evenings in which messages get lost, and after each evening it shall check one sentence.
+  ask: Which sentence is a good one to check?
+  lines:
+    - text: No seat is sold to two people.
+      right: true
+      reply: >-
+        Yes. It must hold in every evening, no matter how bad the network is. And a look at the list of sold seats is enough
+        to decide it.
+    - text: Every visitor gets an answer within one second.
+      reply: >-
+        One slow message breaks it, and no program can prevent that. The search would show you a thousand evenings in which
+        the program has done nothing wrong. Soon nobody reads its messages any more. What you can ask: once the network is
+        calm again, does everybody get an answer in the end?
+    - text: The program doesn't crash.
+      reply: >-
+        Check it as well, it costs nothing. But a program can sell the same seat ten times without a single crash.
+    - text: The page shows how many seats are free.
+      reply: >-
+        It always shows some number. Whether it is the right one, this sentence doesn't ask. Better: the free seats and the
+        sold ones are 200 together.
+  done: |-
+    A good sentence holds in *every* evening, also in the worst one, and a program can decide it alone. Think of what somebody would complain about, or of what the accountant counts.
+
+ds-test-green:
+  kind: flaw
+  text: |-
+    A colleague has repaired a double charge and explains why the work is done. One of the four sentences doesn't follow from the others.
+  ask: Which one?
+  lines:
+    - text: With seed 2, the old program charged the card more than once.
+      reply: That is what the search has found. Anybody can see it again with the same seed.
+    - text: The repaired program sends other messages than the old one, or in another order.
+      reply: >-
+        True for nearly every repair. Keep it in mind for a moment. What does it mean for the note that says "message 3 gets
+        lost"?
+    - text: With seed 2, the repaired program charges the card once.
+      reply: That is what the colleague has seen, and it is true.
+    - text: So the mistake is gone.
+      right: true
+      reply: >-
+        Here it is. Message 3 is now another message, so seed 2 tells a new story, and perhaps the mistake never got its
+        chance in it. One good evening says nothing about the others. After a repair, the whole search has to run again.
+  done: |-
+    A seed repeats an evening only as long as the program stays the same. To *understand* a mistake, run its seed. To *trust* a repair, run all of them.
+
+ds-test-nothing:
+  kind: pick
+  text: |-
+    A new colleague has written a simulation of your job queue. "It has gone through a million evenings and hasn't found anything", says the message.
+  ask: What do you do first?
+  lines:
+    - text: I put the queue into service. A million evenings are more than we will ever see.
+      reply: >-
+        Perhaps not one message got lost in all of them, because somebody forgot to switch that on. You don't know what the
+        search has looked at.
+    - text: I let it run over the weekend. A million may still be too few.
+      reply: >-
+        If the search is blind for some kind of trouble, then it is still blind after a billion evenings.
+    - text: I take one rule out of the queue on purpose, and see whether the search notices it.
+      right: true
+      reply: >-
+        Yes. Let the queue forget to give a lost job back, for example. If the search doesn't notice that either, its million
+        evenings were worth nothing. If it does, "nothing found" begins to mean something.
+    - text: I make the trouble worse. From now on, every second message gets lost.
+      reply: >-
+        Too much trouble can make it blind as well. Nearly no job would ever get so far that something interesting can go
+        wrong. First find out whether the search can see anything at all.
+  done: |-
+    "Nothing found" is only worth something if the search *could* have found something. Plant a mistake, and count how often the dangerous moment came up.
+
+ds-test-board:
+  kind: pick
+  text: |-
+    Two colleagues have a plan on the whiteboard for moving a customer's data from one server to another while the customer is working. It has seven steps, and each server can crash after each of them. Nothing is programmed yet.
+  ask: What finds a mistake in this plan soonest?
+  lines:
+    - text: The whole team goes through the plan once more, step by step.
+      reply: >-
+        Worth an hour, and it will find something. But nobody goes through hundreds of orders at a whiteboard without
+        skipping the ones that "can't happen". The mistake sits in one of those.
+    - text: Write the rules down as a small model, and let a search go through every order of steps and crashes.
+      right: true
+      reply: >-
+        Yes. There are only a few steps, so the search is done in a second, and it doesn't skip anything. If the idea is wrong,
+        you know it this afternoon, and not after three months of programming.
+    - text: Program it, and then test it from the outside while servers are switched off.
+      reply: >-
+        That will be needed, too. But by then, the wrong idea is in 5,000 lines of code, and each find says only "a customer has
+        lost data", and not which step was wrong.
+    - text: Try it with a few customers first, and watch.
+      reply: >-
+        A canary finds what goes wrong soon and often. A crash between step 4 and step 5 comes up once in ten thousand moves.
+  done: |-
+    A mistake in the *idea* is cheapest to find before there is any code. A few rules, a few steps, a few crashes: a computer goes through all of it while you get a coffee.
+
+ds-test-standby:
+  kind: pick
+  text: |-
+    If your main database fails, a second machine shall take over within 30 seconds. That is what the plan says. It has never been tried since the two were set up two years ago.
+  ask: How do you find out whether it is still true?
+  lines:
+    - text: A simulation of the change-over, with 10,000 seeds.
+      reply: >-
+        It tells you whether the *rules* are right. But what goes wrong after two years is a password that has expired, or a disk
+        that has become too small. Neither is in your simulation.
+    - text: I read the manual of the database again, very carefully.
+      reply: The manual describes the database. The question is about your two machines.
+    - text: I wait. When it really happens, we will see.
+      reply: >-
+        You will, at three in the morning, on the day with the most orders. And whoever set it up two years ago has left.
+    - text: I switch the main database off, on a Tuesday at ten, first in the test system, then in the real one.
+      right: true
+      reply: >-
+        Yes. Only the real machines know what is wrong with them. At ten on a Tuesday, everybody who can repair something is
+        awake, and you decide when it begins and when it ends.
+  done: |-
+    A plan that has never been tried is a guess. Try it when you want to, so that you don't have to when you don't.
