@@ -117,7 +117,9 @@ The list `way_back` is only a variable in memory. But that is fine, because afte
 
 It only works if the gate writes down the no as well, and throws it again in the next life. The function must get to hear *everything* a second time, also what it didn't like.
 
-And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down: a no. (The small gate that you build below doesn't ask again, because in its little world everybody answers. The engine under "At work" does.)
+And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down.
+
+But it must not write a no. A no means "nothing has happened", and nobody knows that here. Perhaps the bank took the money at the first try, and only its answers got lost. Now look at the function above. After a no from `charge`, there is no `refund` on the list, so the customer would pay for a guitar that goes back on the shelf. Giving up is a third answer: ***I don't know***. The gate writes that down, and the function has to take this step back as well. It asks for the refund under the same key, which changes nothing if no money was taken. If that gets no answer either, the order is set aside, and a person is called. (The small gate that you build below doesn't ask again, because in its little world everybody answers. The engine under "At work" does.)
 
 {% include drill.html id="ds-dur-no" %}
 
@@ -1253,6 +1255,8 @@ main()
 ```
 
 Start it, and kill it during the first five seconds. Then start it again. The bank doesn't get a second request, and the mails arrive. If you kill it *inside* `charge`, the bank gets the request again, with the same key `customer-ann/1`.
+
+And `max_attempts=5`? If `charge` fails five times, DBOS raises `DBOSMaxStepRetriesExceeded` in `sign_up`. That is the "I don't know" of Step 5, and not a no. Whoever catches it has to take the charge back under the same key, or call a person.
 
 For a first try, a file for SQLite is enough. For real work, the makers recommend PostgreSQL.
 

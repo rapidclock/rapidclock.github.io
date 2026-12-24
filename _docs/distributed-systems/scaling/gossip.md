@@ -638,15 +638,19 @@ def alive(db: sqlite3.Connection, now: int) -> set[str]:
     return {name for (name,) in db.execute(question, [now - DEAD_AFTER])}
 
 
-def believe(answer: set[str], last: set[str]) -> set[str]:
-    """Half of them gone at once? Then it is the list, and not the servers."""
-    return last if len(answer) < len(last) / 2 else answer
+def believe(answer: set[str], last: set[str], fresh: bool) -> set[str]:
+    """Is the list fresh, or are half of them gone at once? Then it is the
+    list, and not the servers: nobody is taken off."""
+    if fresh or len(answer) < len(last) / 2:
+        return last | answer
+    return answer
 
 
 if __name__ == "__main__":
     db = sqlite3.connect(":memory:")
     db.execute("CREATE TABLE servers (name PRIMARY KEY, seen)")
     plain = careful = set()
+    back = 0  # since when the list can be asked
     for now in range(300):
         list_is_away = 200 <= now < 230
         for n in range(30):
@@ -655,26 +659,28 @@ if __name__ == "__main__":
             if now % EVERY == n % EVERY and not (crashed or busy or list_is_away):
                 db.execute(REPORT, {"name": f"w{n}", "now": now})
         if list_is_away:
+            back = now + 1
             continue  # nobody can ask, so everybody goes on with what they know
         answer = alive(db, now)
+        fresh = now - back < DEAD_AFTER  # not everybody had the time to report
         if now > 10 and answer != plain:
             print(f"second {now}: the list has {len(answer)}", end="")
-            print(f", we believe {len(believe(answer, careful))}")
-        plain, careful = answer, believe(answer, careful)
+            print(f", we believe {len(believe(answer, careful, fresh))}")
+        plain, careful = answer, believe(answer, careful, fresh)
 ```
 
 ```text
 second 72: the list has 29, we believe 29
 second 230: the list has 6, we believe 29
 second 231: the list has 12, we believe 29
-second 232: the list has 17, we believe 17
-second 233: the list has 23, we believe 23
+second 232: the list has 17, we believe 29
+second 233: the list has 23, we believe 29
 second 234: the list has 29, we believe 29
 ```
 
-Three things happen in these five minutes. Worker 7 crashes in second 60, and 12 seconds later it is off the list. Worker 9 is busy for 12 seconds and stays on it, because three missed reports in a row are allowed.
+Three things happen in these five minutes. Worker 7 crashes in second 60, and 12 seconds later it is off the list. Worker 9 is busy for 12 seconds and stays on it. It misses two reports, and only the third one in a row counts.
 
-And from second 200 to 230, the *list* is away. When it comes back, all the old reports are older than 15 seconds. In that second, only 6 of 29 healthy workers seem to be alive. A program that starts new workers for all the dead ones would now start 23 at once, for nothing. `believe` stops that with the same precaution as above: if half of them die in the same moment, doubt the list first. Five seconds later all have reported again. (If half of them really are gone, this rule holds on to the old answer for ever. So let it call a person as well.)
+And from second 200 to 230, the *list* is away. When it comes back, all the old reports are older than 15 seconds. In that second, only 6 of 29 healthy workers seem to be alive. A program that starts new workers for all the dead ones would now start 23 at once, for nothing. `believe` stops that with two precautions. For 15 seconds after the list has come back, it takes nobody off, because not everybody has had the time to report yet. The same holds when the program itself has just started. (Our first version lacked this rule. In second 232 it saw 17 reports, took that for the truth, and would have replaced 12 healthy workers.) And as above: if half of them die in the same moment, doubt the list first. (If half of them really are gone, this rule holds on to the old answer for ever. So let it call a person as well.)
 
 In a real program the time comes from the database, `now()` in PostgreSQL, and not from the servers, because [their clocks differ](/distributed-systems/time/physical-clocks/). And let each server send its report from the place that does the work, for example after each job. A second thread that reports every five seconds, whatever happens, says "I am here" for ever, also when the work has been stuck since Tuesday.
 

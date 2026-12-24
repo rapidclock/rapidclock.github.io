@@ -143,7 +143,7 @@ copy where cents is empty      14.99    1999   it isn't empty
 V3 shows order 23                       1999   the discount is gone
 ```
 
-Nobody has seen an error, and when the column `price` is dropped, the right price is gone for ever. So copy ***wherever the two don't fit together***, and not only where one of them is missing. Once is enough, because from step 2 on, every change fills in both.
+Nobody has seen an error, and when the column `price` is dropped, the right price is gone for ever. So copy ***wherever the two don't fit together***, and not only where one of them is missing. Once is enough, because from step 2 on, every change fills in both. But that holds only as long as the version of step 2 stays. If you have gone back to the old version in between, even for ten minutes, it has written prices that the new column never saw. Then copy once more before you go on.
 
 Behind the whole list is one rule. **Readers first, writers second.** Nobody may write *only* the new form before everybody can read it. And go on writing the old form until its last reader is gone.
 
@@ -1485,6 +1485,7 @@ If you say nothing about the first two numbers, a quarter of the servers may be 
 <details class="check">
 <summary>Jobs in your queue have a field "user". It shall be called "customer". Which versions do you need, and in which order do you bring them out?</summary>
 <p>First workers that take "customer", and if it is missing, "user". Then a shop that writes "customer". Then you wait until the queue has been empty once. Then workers that know only "customer". Nothing has to be copied, because old jobs disappear by themselves.</p>
+<p>And the way back? From the moment the shop writes "customer", the workers must not go back behind the version that reads both, or they can't read what is in the queue. So keep that version as the one you would go back to, and let the shop write "customer" only when you are sure of it.</p>
 </details>
 
 <details class="check">

@@ -645,7 +645,10 @@ class Copy(Replica):
 
 
 def first_difference(a: Copy, b: Copy, log: list[Entry]) -> int:
+    """After which entry do the two part? 0: playing the log again shows none."""
     good, bad = 0, len(log)  # equal after `good` entries, different after `bad`
+    if a.fingerprint(log, bad) == b.fingerprint(log, bad):
+        return 0  # check the claim about `bad` before you build on it
     while bad - good > 1:
         middle = (good + bad) // 2
         if a.fingerprint(log, middle) == b.fingerprint(log, middle):
@@ -673,7 +676,7 @@ after all entries: b92905ca bbce8221
 they part at entry 2717 ('shop', 2717, ('draw a winner', '', 0))
 ```
 
-Twelve comparisons for 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
+One comparison at the end, and twelve more to find the place among 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) And what if the live copies differ, but playing the log again gives the same state on both? Then the cause isn't in the log. Somebody changed a copy by hand, or an entry asked another system and got another answer that day. The search says 0 then, and doesn't name an innocent entry. Only fingerprints that were written down at the time can tell you when it happened. Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
 
 **And how do they become equal again?** Repairing the program is not enough, because the difference is already in the state. Decide which copy is right, or repair one by hand. Then make a snapshot of it, throw away the state of the others, let them begin with this snapshot, and let them apply the rest of the log.
 

@@ -74,7 +74,7 @@ Replicas that missed a write need to catch up. Three mechanisms do it:
 
 ### Step 7: Concurrent writes still conflict
 
-Two clients write the same key at the *same* time. Both ask, both hear "version 1", and both store a version 2. Asking first does not help here, because neither could know of the other. The system must either detect the conflict with [vector clocks](/distributed-systems/time/vector-clocks/) and keep both versions, or choose one of them by some fixed rule, such as the later timestamp, and silently drop the other, with the [clock problems](/distributed-systems/time/physical-clocks/) that brings.
+Two clients write the same key at the *same* time. Both ask, both hear "version 1", and both store a version 2. Asking first does not help here, because neither could know of the other. The system must either detect the conflict with [vector clocks](/distributed-systems/time/vector-clocks/) and keep both versions, or choose one of them by some fixed rule and silently drop the other. One such rule is the later timestamp, with the [clock problems](/distributed-systems/time/physical-clocks/) that brings. A rule without a clock is the writer's name: a version is the pair of number and name, and between two equal numbers the name decides. Whatever the rule is, *every replica must apply the same one*. Otherwise some replicas keep one of the two values and some the other, both under the number 2, and nothing ever brings them together.
 
 ### Step 8: Is it like one copy now?
 
@@ -103,9 +103,9 @@ Ann's last message arrives                                1: 29
 
 Both writes were confirmed by two replicas. The next reader asks 1 and 3, finds 29 on both, and even writes it back. So the third replica must not simply store what arrives. **A replica never replaces a higher number by a lower one.** You have met this before. The [leader's epoch](/distributed-systems/replication/leader-follower/) works like that, and so does the version check: a number that only goes up, and a machine that refuses the lower one.
 
-These are the three rules: a write asks first, a read writes back, and a replica refuses what is older. With all three, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive.
+These are the three rules: a write asks first, a read writes back, and a replica refuses what is older. "Older" must mean the same to everybody, so equal numbers are decided by the writer's name, as in Step 7. With all of this, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive.
 
-We let 2,000 random runs go through the checker from the page about consistency models, with messages that sometimes get stuck. Without the last two rules, 112 were not linearizable. With the write-back alone it was even 1,189, because now the readers send late messages, too. With all three rules, it was none. [The program is below](#take-it-further).
+We let 2,000 random runs go through the checker from the page about consistency models, with messages that sometimes get stuck. Without the last two rules, 112 were not linearizable. With the write-back alone it was even 1,189, because now the readers send late messages, too. With all three rules, it was none. Then we added a second writer who picks the same number at the same moment. With the number alone, 45 of 1,000 runs were not like one copy. With number and name, it was none again. [The program is below](#take-it-further).
 
 One more warning. A **sloppy quorum** accepts writes on stand-in machines when the real homes of the key are not reachable. That keeps writes possible, and it breaks the counting with the stones, because some of them now lie somewhere else.
 
@@ -498,12 +498,12 @@ Try every possible choice of write set and read set, and count how often the rea
 ```text
 write(key, value):
     ask all N replicas for their version, wait for R answers
-    version = the highest one + 1
+    version = (the highest number + 1, my name)
     send (value, version) to all N replicas
     succeed when W have confirmed
 
 replica, when (value, version) arrives:
-    store it only if version is higher than mine
+    store it only if version is higher than mine    (equal numbers: by name)
     confirm it in any case
 
 read(key):

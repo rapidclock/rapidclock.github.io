@@ -172,7 +172,7 @@ In a supermarket, each checkout has a line of its own, and yours is always the s
 
 In the right column, more workers don't help at all. A hundred shops with one worker each have the same trouble a hundred times. Somebody stands in a line, and two lines further on, a worker is bored. With one line for all, that can't happen. You only wait if *everybody* is busy.
 
-Do you have a pool of your own, and want to know its wait without a program? Look up in Step 2 what one worker would do, and *divide by the number of workers in the line*. 197 ÷ 4 is 49 ms, and the table says 44. For 100 workers it says 2 ms, and the truth is 0.6. So you are always on the safe side. But one thing doesn't get smaller, and that is the time to make up for a lost minute from Step 3. It depends only on how busy you are, with one worker or with two hundred.
+Do you have a pool of your own, and want to know its wait without a program? Look up in Step 3 what one worker would do, and *divide by the number of workers in the line*. 197 ÷ 4 is 49 ms, and the table says 44. For 100 workers it says 2 ms, and the truth is 0.6. So you are always on the safe side. But one thing doesn't get smaller, and that is the time to make up for a lost minute from Step 3. It depends only on how busy you are, with one worker or with two hundred.
 
 So share one line if you can: one pool of threads with one list of tasks, one work queue, one pool of connections for the whole program.
 
@@ -429,7 +429,7 @@ print(f"100 a second x {stay:.4f} seconds: {100 * stay:.1f} inside")
 - For one worker, the average waits must be about 22 ms times 1, 4, 9, 19 and 99. The last one is too high here. At 99%, even 200,000 customers are not enough to find the average.
 - With one worker, both columns of the third table must be the same. One line for all and a line for each are then the same thing.
 - The last two lines must agree. `inside` knows nothing of a formula. It only counts heads.
-- Break it on purpose: in `one_line`, write `starts = free_at[0]`, and `waits.append(max(0, starts - comes))`. Now a worker can save up free time, and serve customers before they come. All waits become 0 ms, even at 99%. So the whole waiting on this page comes from the one thing that no worker can do.
+- Break it on purpose: in `one_line`, write `starts = free_at[0]`, and `waits.append(max(0, starts - comes))`. Now a worker can save up free time, and serve customers before they come. All waits in the column for one line become 0 ms, even at 99%. So the whole waiting on this page comes from the one thing that no worker can do.
 - Break it again: in `own_lines`, let the workers take turns. Write `for n, (comes, takes) in enumerate(customers):`, and `mine = n % workers`. The averages of the right column become 197, 101, 55, 21 and 11 ms. That is much better than chance, and still worse than one line. Why does it not work as well if there is an elephant among the mice? Exercise 4 shows it.
 
 ### Take it further
@@ -1002,6 +1002,13 @@ class Meter:
             still_there = self.inside * now - self.begins  # their stays so far
             return (self.stayed + still_there) / (now - self.opened)
 
+    def photo(self) -> tuple[float, float, int]:
+        """The counters at this moment. Two photos tell what was in between."""
+        with self.lock:
+            now = time.monotonic()
+            still_there = self.inside * now - self.begins
+            return now, self.stayed + still_there, self.finished
+
 
 def shop(workers: int, per_second: float, until: float) -> tuple[float, float]:
     """Real threads. The requests come by the clock, whoever is free."""
@@ -1042,7 +1049,43 @@ a fifth worker cuts the waiting to less than a third: True
 
 `still_there` is important. If a neighbor hangs, nobody leaves. A meter that counts only finished visits would say "0 places taken" on exactly the evening on which all of them are.
 
-The two numbers from the beginning are in there as well: `finished ÷ time` is how many come per second, and `stayed ÷ finished` is how long they stay. Set all of them back to 0 once a minute. An average since last Tuesday doesn't tell you anything about now.
+The two numbers from the beginning are nearly in there as well. `stayed ÷ finished` is how long they stay. `finished ÷ time` is how many *get through* per second. On a good day, that is also how many come. On a bad evening it is less: when 285 a second came to four threads of 20 ms, the meter said 197, because no more than that fit through. So count those who come at the door, before they wait, with a counter of its own.
+
+An average since last Tuesday doesn't tell you anything about now. But don't set the counters back to 0 for that. Whoever is inside at that moment would be counted wrongly: we tried it with four visits that hang, and half a second later the meter said "64 of 4 places". Take a photo of the counters once a minute instead, and subtract the photo of the minute before.
+
+```python
+# Goes below the program from "At work: a meter around your code".
+def between(before: tuple, after: tuple) -> tuple[float, float]:
+    """Two photos: places taken on average, and visits finished per second."""
+    seconds = after[0] - before[0]
+    return (after[1] - before[1]) / seconds, (after[2] - before[2]) / seconds
+
+
+if __name__ == "__main__":
+    meter = Meter()
+
+    def hangs() -> None:
+        with meter.visit():
+            time.sleep(1.5)  # a neighbor that doesn't answer
+
+    threads = [threading.Thread(target=hangs) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    time.sleep(0.5)
+    first = meter.photo()
+    time.sleep(0.5)
+    taken, per_second = between(first, meter.photo())
+    print(f"the last half second: {taken:.1f} of 4 places taken,",
+          f"{per_second:.0f} finished")
+    for thread in threads:
+        thread.join()
+```
+
+```text
+the last half second: 4.0 of 4 places taken, 0 finished
+```
+
+Nobody has finished, and still the meter sees that all four places are taken. That is the evening on which you need it.
 
 These are real threads, and here is what they said on our machine. With 4 threads, a request waited for 38 ms on average, with 5 for 5 ms, with 6 for 2 ms, and with 8 for 0.4 ms.
 
