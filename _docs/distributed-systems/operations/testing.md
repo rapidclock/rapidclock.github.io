@@ -211,7 +211,7 @@ In June 2025, the testers of Jepsen looked at TigerBeetle, the database from Ste
 So don't only ask "Did it find something?" Ask "*Could* it have found something?" There are two ways to know:
 
 - **Plant a mistake.** Take one rule out of the program, on purpose. Without the look into the notes, 1,215 of the 2,049 evenings go wrong. If the search doesn't notice that, then it is worth nothing. You have done the same with the [Raft server](/distributed-systems/consensus/raft-server/#step-8-does-the-test-notice-anything).
-- **Count the dangerous moments.** In how many evenings were two requests for the same order under way at the same time? In 880. If the answer were 0, then the search would never have been where this mistake lives.
+- **Count the dangerous moments.** In how many evenings were two requests for the same order under way at the same time? In 880 (exercise 9 counts them). If the answer were 0, then the search would never have been where this mistake lives.
 
 {% include drill.html id="ds-test-nothing" %}
 
@@ -527,6 +527,7 @@ Each exercise has its result in brackets. The solutions are below.
 6. **Be a customer.** A value lives on two machines. Writes go to the first one, which confirms them and passes them on. Reads go to the second one. Write down only what the customers see, and find an evening in which a read brings something old. (2 of 25 plans with up to one fault)
 7. **A real cable.** Write a small program that listens on a port and passes everything on to a real web server, and the answers back. It swallows every third answer. Send ten orders through it, with a shop that asks again. (14 charges)
 8. **Eight evenings, all of them fine.** Below, under [Every call fails once](#every-call-fails-once), a shop goes wrong in 5 of 8 evenings. Repair it. You may change what it says to the customer, and you may write a `clean_up` that runs a minute later. The bank can be asked whether an order is paid. What must hold in the end: money is taken only for orders that are done, nobody is told "try again" after paying, and nobody waits for a mail that never comes. (Afterwards, none of the 8 goes wrong. In two of them, the customer gets the mail twice)
+9. **Was the search ever there?** Count the evenings in which `Payments` is on its way to the bank a second time, before the first answer is in its notes. Do it for all plans with up to three faults, then for those that only lose messages, and then for those that only touch messages 9 to 12. Next to each number, print how many evenings end with "charged twice". (880 of 2,049, 123 of 299, and 0 of 65)
 
 <details class="check" markdown="1">
 <summary>Hints: where do you begin?</summary>
@@ -539,6 +540,7 @@ Each exercise has its result in brackets. The solutions are below.
 - **Exercise 6.** A read is wrong if it *began* after the end of a write, and still brought something older.
 - **Exercise 7.** `asyncio.start_server` calls your function for each connection. Read the whole answer from the server, and then decide whether to write it to the customer.
 - **Exercise 8.** Before the charge, a failure is harmless. After it, you don't know. So the answer to the customer must be another one. And look at the order of the steps: what does an order that is still "new" tell you after a minute?
+- **Exercise 9.** You don't have to change `Payments`. Make a class that inherits from it, counts in `ask_the_bank`, and then calls the real one. `evening` takes it as `payments=`.
 
 </details>
 
@@ -1086,6 +1088,51 @@ There are three thoughts in it, and you can use each of them elsewhere.
 Two customers get the mail twice, because the mail service can't be asked. Better twice than never. You know this choice from [Work Queues](/distributed-systems/scaling/work-queues/).
 
 And it isn't the end. Here, only one thing goes wrong in each evening. `clean_up` itself can fail, and a slow request can reach the bank *after* somebody has looked. For that, you need the search over all plans, and a payment that carries an end date.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 9: was the search ever there?</summary>
+
+```python
+# Goes below the program from "In code".
+def two_at_once(plan: Plan, payments=Payments) -> bool:
+    """Did a second request go to the bank before the first was noted?"""
+    asked = []
+
+    class Counting(payments):
+        def ask_the_bank(self, key: str, answer: Callable) -> None:
+            asked.append(key)
+            super().ask_the_bank(key, answer)
+
+    evening(plan, payments=Counting)
+    return len(asked) > 1
+
+
+if __name__ == "__main__":
+    every = list(every_plan(3))
+    for name, plans in (
+        ("up to 3 faults, lost or slow", every),
+        ("only lost messages", [p for p in every if "slow" not in p.values()]),
+        ("only messages 9 to 12", [p for p in every if all(n > 8 for n in p)]),
+    ):
+        there = sum(two_at_once(plan) for plan in plans)
+        found = sum(evening(plan)[0] == "charged twice" for plan in plans)
+        print(f"{name:30} {len(plans):5} evenings,"
+              f" {there:4} dangerous, {found:4} found")
+```
+
+```text
+up to 3 faults, lost or slow    2049 evenings,  880 dangerous,  689 found
+only lost messages               299 evenings,  123 dangerous,   67 found
+only messages 9 to 12             65 evenings,    0 dangerous,    0 found
+```
+
+In 880 of the 2,049 evenings, the search stood where the mistake lives, and in 689 of them the customer paid twice. In the other 191, one of the two questions got lost on its way to the bank, so only one charge was made.
+
+The third line is what a blind search looks like. Those 65 evenings only touch messages 9 to 12, and by then the order is long done. They are all green, and they prove nothing, because none of them was ever dangerous. If your test only reported "65 evenings, no complaint", you could not tell this from a program that is right. With the second number next to it, you can.
+
+So build this counter into every search of your own. First say what the dangerous moment is: two at the same time, a crash between two writes, a message that arrives after its timeout. Then count how often the search got there. If the answer is 0, change the plans, not the program.
 
 </details>
 

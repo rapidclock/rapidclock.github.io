@@ -176,6 +176,17 @@ Then the first V4 saves its first order. V1 and V2 can't show this order. From h
 
 So ask before each step: *can yesterday's version live with what I am going to write today?* If the answer is no, you are standing in front of a one-way door. Do everything else first, and wait before you go through. Run V3 for a week or two. That costs nothing but a column that nobody needs.
 
+**Two programs, two ways back.** So far, one program changed, and "yesterday's version" was clear. Now a shop writes messages into a queue, and workers of another team read them, up to two days later. The price shall no longer be `"price": "19.99"`, but `"price_cents": 1999`. Each team releases when it likes, and each may have to go back by one version at any moment. Then the question from above has to be asked for *both* sides: can the version that the others would go back to live with what I do next?
+
+| Step | Who | What | Before the next step |
+| --- | --- | --- | --- |
+| 1 | workers | read `price_cents`, and if it is missing, `price` | nothing |
+| 2 | shop | writes both fields | the workers have had *one more release* that still reads both |
+| 3 | shop | writes only `price_cents` | two days have passed since step 2 was on all servers |
+| 4 | workers | read only `price_cents` | |
+
+Try to break it. After step 1 and after step 2, either team may go back, and nothing happens. A message with both fields can be read by every version, and the workers of step 1 can read the old messages, too. The wait before step 3 is the part that people forget. Without it, the workers' way back leads to a version that knows only `price`, and it can't read what the shop writes from step 3 on. So step 3 is the one-way door for that old version: it can never run again. The shop itself can still go back to writing both, and that harms nobody. Step 4 is cleaning up. Before it, the last message with `price` alone must be gone from the queue, and the shop must not be able to return to a version that writes `price` alone. Since step 3, its way back leads to "writes both", so that holds. If the workers put their results into a second queue, turn the table around for that one.
+
 ### Step 9: A few customers first
 
 Tests don't find everything. Customers do, but not all of them have to help you. Give the new version to one server of a hundred, and watch it. If it makes more errors than the others, or if it is slower, take it back. This is called a **canary**. Miners once took these birds into the mine, because a canary notices bad air before people do.
@@ -193,6 +204,8 @@ How long do you have to watch? Longer than most people think.
 The rule is *3 ÷ requests*. If 1 in 100 goes wrong, then 300 requests bring 3 errors on average, and only one time in twenty none at all.
 
 Often some errors are normal, say 1 in 1,000. Then compare the canary with the other servers, in the same minutes. Ten times as many errors show up within 1,000 requests. To see that errors have doubled, you need about 40,000 (exercise 4).
+
+And when do you stop? Have the rule ready before you begin, or you will argue about it while the errors come in. From the other servers, you know how many errors to expect in so many requests. Chance moves that number up and down by about its square root. So stop if the canary shows more than *expected + 3 × the root of expected*. After 10,000 requests with 1 error in 1,000, you expect 10, and you stop above 10 + 3 × 3.2, which is from 20 errors on. A good version nearly never gets there. Do the same sum for the time: write down how slow the slowest request in a hundred may be.
 
 And some things a canary never shows: a memory that fills up in three days, the report on the first of the month, and everything that only happens if *all* servers run the new version. So go on in stages: one server, 10%, half, all, with a pause after each one.
 
@@ -247,6 +260,70 @@ You know all the parts of this story. An old name got a new meaning. Nobody aske
 On November 18, 2025, a large part of the web showed an error page. [Cloudflare](https://blog.cloudflare.com/18-november-2025-outage/), which stands in front of millions of websites, had changed a permission in a database. Because of that, a small file with settings became twice as long. Within minutes, it went to *all* machines, and the program on them couldn't read a file of that length. In June of the same year, a setting with empty fields went to all regions of [Google's cloud](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW) within seconds. The program there wasn't prepared for empty fields.
 
 Nobody had updated a program on those two days. The programs had gone through all the stages, long before. The settings went everywhere at once. Since 2026, Cloudflare [sends out its settings in stages](https://blog.cloudflare.com/code-orange-fail-small-complete/) as well.
+
+What do you build so that it doesn't happen to you? Four things, and the first two are a few lines in every program that reads settings.
+
+```python
+# This one stands alone.
+import json
+
+ALLOWED = {"open_files": (1024, 1_000_000), "workers": (1, 256)}
+
+
+def wrong_with(new: dict) -> list[str]:
+    """Everything that is wrong with these settings. Empty means fine."""
+    wrong = []
+    for name, (low, high) in ALLOWED.items():
+        value = new.get(name)
+        if not isinstance(value, int) or not low <= value <= high:
+            wrong.append(f"{name} = {value!r}, allowed is {low} to {high}")
+    return wrong
+
+
+class Settings:
+    def __init__(self, first: dict):
+        self.good = first                   # the last ones that were fine
+
+    def take(self, text: str) -> None:
+        try:
+            new = json.loads(text)
+            wrong = wrong_with(new)
+        except ValueError:
+            wrong = ["can't be read"]
+        if wrong:
+            print("  refused:", "; ".join(wrong))
+        else:
+            self.good = new
+        print("  working with", self.good)
+
+
+settings = Settings({"open_files": 4096, "workers": 16})
+for text in ('{"open_files": 8192, "workers": 16}',
+             '{"open_files": 409, "workers": 16}',
+             '{"open_files": 8192, "workers": 16',
+             '{"open_files": 8192}'):
+    print("new settings:", text)
+    settings.take(text)
+```
+
+```text
+new settings: {"open_files": 8192, "workers": 16}
+  working with {'open_files': 8192, 'workers': 16}
+new settings: {"open_files": 409, "workers": 16}
+  refused: open_files = 409, allowed is 1024 to 1000000
+  working with {'open_files': 8192, 'workers': 16}
+new settings: {"open_files": 8192, "workers": 16
+  refused: can't be read
+  working with {'open_files': 8192, 'workers': 16}
+new settings: {"open_files": 8192}
+  refused: workers = None, allowed is 1 to 256
+  working with {'open_files': 8192, 'workers': 16}
+```
+
+1. **Check before you take.** Each setting has a range that makes sense. A slip of the finger, 409 for 4096, never gets in. Run the same check where the settings are *sent*, so that the mistake is stopped before it travels.
+2. **Keep the last good ones.** A server that can't use the new settings goes on with the old ones, and says so loudly. Keep them in a file on its own disk, so that it finds them after a restart, even when the settings service is down.
+3. **Send them in stages.** A check can't know everything. 2,000 open files are allowed, and may still be too few for this program. So settings go the way of a new version: one server, look, ten servers, look, all. And "look" means the canary rule from Step 9, with the same numbers.
+4. **The way back must not need the thing that is broken.** If the tool that changes settings runs on the servers that the settings have just broken, taking it back takes as long as the outage. Keep it somewhere else, and try the way back on a normal day. [Overload](/distributed-systems/operations/overload/#step-9-the-way-out) asks the same of the switch at the front door.
 
 ### Seven questions before a change
 

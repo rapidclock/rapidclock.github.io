@@ -125,7 +125,7 @@ And on a normal day, when nothing stands still? Then every small bunch of custom
 average wait = work x busy/free x chance
 ```
 
-This is for one worker. "Chance" stands for how uneven everything is. It is 0 if everything runs like clockwork, about one half if people come by chance and all need about the same time, and it gets big if some of them need very long. The next step is about that. The program on this page counted the following for one worker and requests of 20 to 60 ms.
+This is for one worker. "Chance" stands for how uneven everything is. It is 0 if everything runs like clockwork, about one half if people come by chance and all need about the same time, and it gets big if some of them need very long. The next step is about that. For your own service, you don't have to guess this number. Put your own measured times into `day` in the program [below](#build-it-by-hand), and let it count. The program on this page counted the following for one worker and requests of 20 to 60 ms.
 
 | Busy | Average wait | One in a hundred waits longer than |
 | --- | --- | --- |
@@ -260,6 +260,10 @@ So before you buy anything, work out for each station how busy it is: *per secon
 Now you make the query twice as fast, 10 ms in place of 20. The connections can do 500 a second then. And because a web worker waits for its query, it is free after 40 ms and not after 50, so the 16 of them can do 16 ÷ 0.04 = 400. That is the new limit of the whole thing. The *web workers* are the bottleneck now. That is normal. There is always one. Just ask before each repair whether the next station can take what will come.
 
 One trap is left. The 50 ms of a web worker *contain* the 20 ms of the query. If the database gets slow, the web workers wait for it, and their places fill up, too. Your screen says "web workers: 100% busy", and the processor has nothing to do. Don't add web workers. Go down the chain, station by station. **The last one that is full is the one to look at.** All those in front of it are only waiting for it.
+
+**Whose places are they?** A pool belongs to *one copy* of your program. If each web server has its own 5 connections, then one more server brings 5 more connections, and the narrow place does get wider. It is the expensive way: a whole machine for five connections, which are one line in the settings. And it only moves the question to the next station, because the database has one limit for all copies together ([below](#how-many-database-connections)). The 250 stays 250 only where the places are shared, such as one pooler in front of the database, or the limit of the database itself. So write down for each station who owns its places, and multiply, before you say "more servers bring nothing".
+
+**Close to the limit is slow already.** The limit is for requests that come evenly. Take 10 connections that are held for 30 ms each. That makes at most 333 a second. We sent 300 a second to them in a small program, so they were 90% busy. As long as it really is 300 in every second, a request waits 11 ms for its connection on average, and one in a hundred waits more than 71 ms. Nobody would call that slow. But the "300 a second" on your screen is the average of a minute. If it is another number between 240 and 360 every ten seconds, then the average wait is 55 ms, and one in a hundred waits more than half a second. That is Step 3 again. The seconds with 360 leave a line, and at 90% busy, only a tenth of the time is free to work it off. At 340 a second, more comes in than can go out, and the line grows without end. So a station is your bottleneck long before the screen says 100%. Plan it with the rule from Step 6: 9 busy connections want 9 + 2 × 3 = 15 places.
 
 ## What people get wrong
 

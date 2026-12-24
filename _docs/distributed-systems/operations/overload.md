@@ -199,6 +199,8 @@ It has happened. The rush is long over, and the shop is down. What do you do now
 
 So on that evening, you need a *switch* that turns away 80 or 90 of 100 customers. It belongs at the front door, in the load balancer, or in the first lines of your own service. [Below](#two-more-protections-in-real-code), you can see both. You must have tried it before. Afterwards, open up step by step: 40, 60, 80, and then all of them.
 
+And the switch must work *while the shop is down*. Ask of everything that you need for the way out: does it run on what it is meant to repair? A page for the switch that is served by the overloaded servers can't be opened on that evening. A setting that is handed out by a service behind the same full line never arrives. A login that asks the same database lets nobody in. In October 2021, Facebook was gone for six hours. One reason was that the tools for the repair needed the very network that was down. People had to travel to the data centers and work on the machines by hand. So keep the switch somewhere else: on the load balancer, in a small file on each server, or in a tool that runs in another place. Then practise the way there, on a normal Tuesday.
+
 And if there is no switch tonight? Then close the shop for a short time. Stop all servers, and wait until the clients have used up their attempts. With 3 attempts of 3 seconds each, that is 10 seconds. Then start all of them at once, not one after the other. In our program, this works as well, and the shop is fine from the first second. Real people are more stubborn than programs and press "reload" for longer, so be ready to do it a second time with a longer break.
 
 ### Step 10: Keep the damage small
@@ -227,11 +229,13 @@ Retries are only one of these circles. One question finds them all, and it is wo
 | --- | --- | --- |
 | Retries | everybody asks again | a budget |
 | An [empty cache](/distributed-systems/scaling/caches/) | the cache isn't filled, so everybody asks the database | one asks for all of them, and a limit |
-| Health checks | full servers count as dead, and the others get their customers | never take out more than a few |
+| Health checks | full servers count as dead, and the others get their customers | never take out more than a few (see below) |
 | Database connections | every request opens one more, and all of them get slower | a small pool |
 | Coming back | thousands lose their connection, and all return at the same moment | random pauses |
 
 {% include drill.html id="ds-over-loop" %}
+
+The third row is worth a second look, because the remedy is a setting that you can check today. A health check can't tell "this server is broken" from "all servers are full". In the second case, taking servers out is the push over the hill: 10 servers at 90% become 9 at 100%, the next one fails its check, and so on. So good load balancers stop believing their own checks when too many fail. Envoy calls it the *panic threshold*: if fewer than half of the servers count as healthy, it sends to all of them again. Amazon's load balancers do the same when every server fails its check. Look for this setting in yours. And make the check itself cheap: it should ask "does the program run?", and not "is the database fast right now?", or one slow database takes out every server at once.
 
 ### A real one: Amazon, October 2025
 
@@ -1290,6 +1294,57 @@ server {
 
 `nginx -s reload` brings a change into effect, without a break.
 
+One of the lines without an end from [Step 4](#step-4-a-line-with-a-limit) is in the program above: the list of tasks of the `ThreadPoolExecutor`. Here it gets an end. The pool has 2 workers, 3 more may wait, and everybody else hears "no" at once.
+
+```python
+# This one stands alone.
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+
+class Full(Exception):
+    pass
+
+
+class LimitedPool:
+    """A thread pool whose line has an end."""
+
+    def __init__(self, workers: int, may_wait: int):
+        self.pool = ThreadPoolExecutor(workers)
+        self.places = threading.BoundedSemaphore(workers + may_wait)
+
+    def submit(self, work, *args):
+        if not self.places.acquire(blocking=False):
+            raise Full                      # say no now, not in 30 seconds
+        future = self.pool.submit(work, *args)
+        future.add_done_callback(lambda _: self.places.release())
+        return future
+
+
+def page(number: int) -> int:
+    time.sleep(0.1)
+    return number
+
+
+pool = LimitedPool(workers=2, may_wait=3)
+taken, turned_away = [], 0
+for number in range(10):                    # ten come in the same moment
+    try:
+        taken.append(pool.submit(page, number))
+    except Full:
+        turned_away += 1
+print("taken:", [f.result() for f in taken], " turned away:", turned_away)
+print("later:", pool.submit(page, 99).result())
+```
+
+```text
+taken: [0, 1, 2, 3, 4]  turned away: 5
+later: 99
+```
+
+`add_done_callback` gives the place back when the task is over, whether it worked or not. How many may wait? Take the rule from Step 4: no more than the workers get through in half of the customer's patience.
+
 ### How do you say "no" on the web?
 
 ```text
@@ -1298,6 +1353,14 @@ Retry-After: 5
 ```
 
 **503** means "I can't at the moment". **429** means "*you* ask too often", and is for a single client that takes more than its share. `Retry-After` says how many seconds the client should wait. This is how a server pushes back: it tells the others to slow down. It only works if they listen, so look for this line in the clients that you write, and add a little random time to it.
+
+**And the clients that don't listen?** Some clients are not yours to change, for example an old app on 400,000 phones. It fetches a timetable at every full hour, and after an error it tries again after exactly 60 seconds. Your servers can answer 300 a second. Then each "no" that you send at once comes back in the same second, one minute later. We let a program play it: after an hour, 18,000 of the 400,000 phones have their timetable. Three things help, and none of them needs a new app.
+
+- **Spread them yourself.** Hold back each "no" for a random time between 0 and 60 seconds. The phones wait their 60 seconds after that, so they come back spread over a minute. In the program, the largest second then has 6,800 requests and not 399,700, and all phones are served after 24 minutes. The price is one open connection for each phone that waits. A server with one thread for each connection can't pay it. A server with one loop for all of them can (that is `asyncio`, as on [Message Passing](/distributed-systems/concurrency/message-passing/#at-work-an-owner-in-asyncio)).
+- **Make the answer cheap.** 6,800 a second is still much more than 300. So the "no" must cost almost nothing: give it at the front door, before your program does any work. And if everybody asks for the *same* thing, as with a timetable, put it into a [cache](/distributed-systems/scaling/caches/) in front, and the wave isn't a problem any more.
+- **Use what the old app reads.** If the answer has a field like "next check at", give each phone another time. Then the app spreads itself, and no new version is needed.
+
+In the new app, each phone then picks its own random second of the hour, once, and waits a random and growing time after an error. But the old one stays in the field for years (see [the oldest thing that can still turn up](/distributed-systems/operations/changing-a-running-system/#step-7-what-is-the-oldest-thing-that-can-still-turn-up)).
 
 ### You don't have to build everything yourself
 
