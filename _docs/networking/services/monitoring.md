@@ -301,7 +301,7 @@ files$ nfdump -R /run/netlab/watch/flows -q -O tstart -o 'fmt:%ts %td %sa %sp %d
 
 One after the other, 20.2 MB in 3.5 seconds each. That is 46 Mbit/s, and the line can do 50. (There were five downloads. The last one is not in the list yet, because the router writes the bill when a conversation is over, or after a while.) You could ask the same question tomorrow about today: `-t 2026/12/24.03:00-2026/12/24.03:30` picks out half an hour. (Only conversations that began *and* ended in that time are shown. So choose it generously.)
 
-So a machine does its work, and it takes the whole line for it. That is not a fault, and you cannot switch it off. **Repair it** by giving the work a limit. For `curl` it is `--limit-rate`, for `rsync` `--bwlimit`, and for `scp` `-l`. (Or move the work to a time when nobody waits, or let the [router](/networking/transport/congestion-control/) sort the queue.)
+So a machine does its work, and it takes the whole line for it. That is not a fault, and you cannot switch it off. **Repair it** by giving the work a limit. For `curl` it is `--limit-rate`, for `rsync` `--bwlimit`, and for `scp` `-l`. (Or move the work to a time when nobody waits, or let the [router](/networking/transport/tcp-congestion/) sort the queue.)
 
 ```text
 files$ curl -4 -s --limit-rate 1M -o /dev/null http://web.harbor.example/big.bin &
