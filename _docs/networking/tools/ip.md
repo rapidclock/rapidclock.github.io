@@ -130,15 +130,29 @@ A card can have many addresses, and `add` never removes an old one. On a Mac it 
 There is a trap on Linux too. Switch the card off and on again, as people do when nothing works:
 
 ```text
-laptop$ ip link set eth0 down && ip link set eth0 up
-```
-
-```text
+laptop$ sh -c "ip link set eth0 down; ip link set eth0 up"
 laptop$ ip route
 192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20
+laptop$ ip -br addr show eth0
+eth0@if3         UP             192.168.10.20/24 fe80::ff:fe00:1020/64
 ```
 
-The default route has gone. The kernel removes all routes through a card when it goes down, and brings back only the one that belongs to its address. Normally a program such as NetworkManager notices and puts the rest back. On a machine where someone typed the route by hand, nobody does.
+(The two commands are wrapped in `sh -c "…"` so that both run on the laptop, also when you type them with `netlab.sh run laptop` in front.) Compare it with the healthy state. The default route has gone, and so have the global IPv6 address and the default route for IPv6. When a card goes down, the kernel removes all routes through it and its IPv6 addresses. When it comes up again, the kernel brings back only what it can work out by itself: the route that belongs to the IPv4 address, and the `fe80::` address. Normally a program such as NetworkManager notices and puts the rest back. On a machine where someone typed the route by hand, nobody does. So put it back:
+
+```text
+laptop$ ip route add default via 192.168.10.1
+```
+
+**Take a route away again.** `add` and `del` are twins: the same words after both.
+
+```text
+laptop$ ip route add 192.168.20.0/24 via 192.168.10.1
+laptop$ ip route del 192.168.20.0/24
+laptop$ ip route del 192.168.20.0/24
+RTNETLINK answers: No such process
+```
+
+The last message means "there is nothing to delete". If you do not know whether a route exists, `ip route replace` is the friendliest of the three: it changes it, or makes it. (`sudo ./netlab.sh fix` brings the laptop's IPv6 back.)
 
 <div class="callout callout-warn" markdown="1">
 **Before you change anything over SSH,** ask yourself: is this the card, the address or the route through which I am connected right now? If it is, arrange a way back first, for example `sudo sh -c 'sleep 120; reboot' &`. If everything works, stop it. If you have locked yourself out, wait two minutes.
@@ -220,11 +234,13 @@ Build [the lab](/networking/foundations/the-lab/). Run `sudo ./netlab.sh break`,
 <details class="check">
 <summary>Run <code>netlab.sh break gateway</code>. Which line is wrong, and how could you have known without knowing the right address?</summary>
 <p><code>ip route</code> says <code>default via 192.168.10.254</code>. That could be a perfectly good router. The proof comes from the third table: after a ping, <code>ip neigh</code> says <code>192.168.10.254 FAILED</code>. The laptop has called for its router, and nobody has answered.</p>
+<p><strong>Repair and proof:</strong> <code>ip route replace default via 192.168.10.1</code>, then <code>netlab.sh check</code>. In real life, ask first where the wrong number came from: typed by hand, or handed out by a DHCP server? If it was the second, all your neighbours will have it tomorrow.</p>
 </details>
 
 <details class="check">
 <summary>Run <code>netlab.sh break mask</code>. Compare <code>ip route get</code> for <code>192.168.10.30</code>, <code>192.168.20.5</code> and <code>192.0.2.80</code>. Which ones will work?</summary>
 <p>The first has no <code>via</code>, and that is right: the desk really is next door. The second has no <code>via</code> either, and that is wrong. The third goes through the router, as it should. So the desk and the web site work, and only the file server is unreachable.</p>
+<p><strong>Repair and proof:</strong> <code>ip address add 192.168.10.20/24 dev eth0</code>, then <code>ip address del 192.168.10.20/16 dev eth0</code>. Now <code>ip route get 192.168.20.5</code> shows a <code>via</code>, and <code>netlab.sh check</code> passes.</p>
 </details>
 
 <details class="check">

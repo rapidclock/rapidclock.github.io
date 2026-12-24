@@ -73,7 +73,7 @@ nmap does what `nc` does, with one trick to be faster. It begins to open a conne
 
 ### Level 1: Who is there?
 
-`-sn` looks only for machines, not for doors:
+`-sn` looks only for machines, not for doors. (The lab always runs its commands as root. On your own computer, write `sudo` in front, or the lines with the hardware addresses are missing, and nmap has to guess with ordinary connections who is there.)
 
 ```text
 laptop$ nmap -sn -n 192.168.10.0/24
@@ -193,6 +193,7 @@ And there are about 600 small programs for special questions. For networks, thes
 <details class="check">
 <summary>Scan <code>web</code> from the laptop and then from <code>dns</code>. Do both see the same ports? Now run <code>netlab.sh break firewall</code> and repeat it.</summary>
 <p>At first yes. After the fault, 443 is <code>filtered</code> from the laptop and still <code>open</code> from <code>dns</code>. So the filter is on the way from the office, and not on the server.</p>
+<p><strong>Repair and proof:</strong> <code>run gw nft -a list chain inet filter forward</code> shows the rule and its number, <code>nft delete rule inet filter forward handle NUMBER</code> removes it, and a new scan from the laptop says <code>open</code>.</p>
 </details>
 
 <details class="check">

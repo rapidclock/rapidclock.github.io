@@ -272,6 +272,7 @@ On a Mac, the cards have other names (`en0`), and there is one special thing: Ap
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break return-route</code>. Listen on <code>web</code> and on <code>laptop</code> while the laptop pings 192.0.2.80. What do you see at each place?</summary>
 <p>On <code>web</code>, the requests arrive and the answers go out. On <code>laptop</code>, only the requests go out. So it is lost on the way back. Go to <code>isp2</code> next: there the answers come in on one card and never go out on the other. It has no route for them.</p>
+<p><strong>Repair and proof:</strong> <code>run isp2 ip route add 203.0.113.0/29 via 198.51.100.1</code>, then <code>netlab.sh check</code>. This router belongs to the provider. In real life you cannot repair it, but you can send them exactly these two observations.</p>
 </details>
 
 <details class="check">

@@ -26,7 +26,7 @@ There are only a few possible reasons: the certificate has expired, it was made 
 {% capture out %}
 
 ```text
-laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null
 depth=1 CN = [[Harbor Lab CA]]
 verify return:1
 depth=0 CN = www.harbor.example
@@ -62,16 +62,17 @@ DONE
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-Three parts of the command are easy to forget:
+Two parts of the command are easy to forget:
 
 - **`-servername`** says which name you want. One server often has many sites with many certificates. Without it, you may be shown the wrong one, and you go looking for a fault that does not exist.
 - **`</dev/null`** means: I have nothing to say. Without it, `s_client` waits for you to type something, and seems to hang.
-- **`-CAfile ca.crt`** is needed only for a private authority, as in the lab. For public web sites, leave it out.
+
+And one thing you need only for a private authority: `-CAfile ca.crt`, with the certificate of the authority. The lab has already told its machines about its own one (it is in `/run/netlab/tls/ca.crt`). For public web sites you never need it.
 
 If the page is too long for you, `-brief` gives you nine lines:
 
 ```text
-laptop$ openssl s_client -brief -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+laptop$ openssl s_client -brief -connect web.harbor.example:443 -servername web.harbor.example </dev/null
 CONNECTION ESTABLISHED
 Protocol version: TLSv1.3
 Ciphersuite: TLS_AES_256_GCM_SHA384
@@ -127,7 +128,17 @@ notAfter=Apr  1 00:00:00 2026 GMT
 
 Clear. But often somebody says: "I have renewed it last week!" Then the new file is on the disk, and the server is still showing the old one, because it reads the file only when it starts. **Look at what the server shows, not at the file.** The cure is to reload the service.
 
-**It is for another name.** The certificate is good, and your name is not in the list. Typical cases: `harbor.example` is in it and `www.harbor.example` is not. Or there is a star. `*.harbor.example` fits `www.harbor.example`, but neither `harbor.example` nor `a.b.harbor.example`.
+**It is for another name.** The certificate is good, and your name is not in the list. Typical cases: `harbor.example` is in it and `www.harbor.example` is not. Or there is a star. `*.harbor.example` fits `www.harbor.example`, but neither `harbor.example` nor `a.b.harbor.example`. Be careful: `s_client` does not look at the name unless you tell it to.
+
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername shop.harbor.example </dev/null 2>&1 | grep "Verify return\|verify error"
+Verify return code: 0 (ok)
+laptop$ openssl s_client -connect web.harbor.example:443 -verify_hostname shop.harbor.example </dev/null 2>&1 | grep "Verify return\|verify error"
+verify error:num=62:hostname mismatch
+Verify return code: 62 (hostname mismatch)
+```
+
+The first says that all is well, although `shop.harbor.example` is not in the list. The second gives the browser's opinion.
 
 **Something is missing in the middle.** Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
 
@@ -138,7 +149,9 @@ verify error:num=21:unable to verify the first certificate
 
 This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, the middle one is missing.
 
-You also get the same message with a private authority that this machine does not know. In the lab, that is the reason, and `-CAfile` is the cure.
+You also get the same message with a private authority that this machine does not know. Then `-CAfile` is the cure for the test, and [telling the machine about the authority](/networking/services/tls/) is the cure for good.
+
+The lab can cause both: `break expired-cert` and `break half-chain`. The [TLS page](/networking/services/tls/) repairs both, with every command: a new certificate, the right file, the reload, and the proof.
 
 ### Level 3: Not only for the web
 

@@ -119,17 +119,25 @@ From 192.168.10.1 icmp_seq=1 Destination Host Unreachable
 
 Now it is the router, 192.168.10.1, reporting. Everything up to the router works. It looked on the last network and found nobody there. **Always read the `From` address**: it is the last place your packet was alive.
 
-**Silence.** Nothing comes back at all, and after a while you see this:
+**Silence.** Nothing comes back at all. To see it in the lab, put a rule on the router that swallows every ping:
+
+```bash
+sudo ./netlab.sh run gw nft add table ip quiet
+sudo ./netlab.sh run gw nft add chain ip quiet forward '{ type filter hook forward priority 0; }'
+sudo ./netlab.sh run gw nft add rule ip quiet forward icmp type echo-request drop
+```
 
 ```text
 laptop$ ping -c 3 -W 1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 
 --- 192.0.2.80 ping statistics ---
-3 packets transmitted, 0 received, 100% packet loss, time 2028ms
+3 packets transmitted, 0 received, 100% packet loss, time 2066ms
+laptop$ curl -4 -sS https://web.harbor.example/
+<h1>Harbor</h1>
 ```
 
-Silence is the least informative answer. A firewall may be dropping the packets, the reply may be getting lost, or the machine may be up and set to ignore pings. In this case it was a firewall rule on `gw`, and the web site itself still worked. When you get silence, do not conclude that the machine is down. Go to [traceroute](/networking/tools/traceroute/) to see how far packets get, and try the real service with [curl](/networking/tools/curl/) or [nc](/networking/tools/netcat/).
+Not one ping comes back, and the web site itself works. So silence is the least informative answer. A firewall may be dropping the packets, the reply may be getting lost, or the machine may be up and set to ignore pings. When you get silence, do not conclude that the machine is down. Go to [traceroute](/networking/tools/traceroute/) to see how far packets get, and try the real service with [curl](/networking/tools/curl/) or [nc](/networking/tools/netcat/). (`run gw nft delete table ip quiet` lets the pings through again.)
 
 ### Level 3: Measure loss properly
 
@@ -232,6 +240,7 @@ Build [the lab](/networking/foundations/the-lab/) and try these. Work out your a
 <details class="check">
 <summary>Run <code>netlab.sh break mask</code>. From the laptop, <code>desk</code> and <code>web</code> answer but 192.168.20.5 does not. Who is speaking in the error message, and what does that tell you?</summary>
 <p>The <code>From</code> address is 192.168.10.20, the laptop itself. So the laptop looked for 192.168.20.5 on its own network and never sent anything to the router, although that address is on a different network. The laptop has the wrong idea of where its own network ends: its prefix is /16 and should be /24.</p>
+<p><strong>Repair and proof:</strong> <code>ip address add 192.168.10.20/24 dev eth0</code>, then <code>ip address del 192.168.10.20/16 dev eth0</code>, then <code>netlab.sh check</code>. In this order, because the default route needs one of the two all the time.</p>
 </details>
 
 <details class="check">

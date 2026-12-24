@@ -68,7 +68,7 @@ tasks:
     linux: "ss -s"
     macos: "netstat -an -p tcp | awk '{print $6}' | sort | uniq -c"
   - want: "Which clients have the most connections?"
-    linux: "ss -Htn state established | awk '{print $4}' | sort | uniq -c | sort -rn | head"
+    linux: 'ss -Htn state established | awk ''{ sub(/:[0-9]+$/, "", $4); print $4 }'' | sort | uniq -c | sort -rn | head'
     macos: "none"
     macos_note: "`netstat -an -p tcp`, then count the fifth column."
   - group: "Is something stuck?"

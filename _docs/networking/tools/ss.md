@@ -90,7 +90,11 @@ If the list is empty, nobody is listening at all. The program has crashed, or it
 
 ### Level 2: Who is talking to whom?
 
-Leave out the `l`, and you see the conversations instead:
+Leave out the `l`, and you see the conversations instead. To have something to look at, the laptop opens two connections and then does nothing with them. (Type this in a shell on the laptop, `sudo ./netlab.sh shell laptop`. `/dev/tcp/ADDRESS/PORT` is a trick of bash: a connection that looks like a file.)
+
+```bash
+sleep 600 3<>/dev/tcp/192.0.2.80/80 4<>/dev/tcp/192.168.20.5/22 &
+```
 
 ```text
 laptop$ ss -tnp
@@ -142,12 +146,21 @@ ss -tan 'sport = :443'               only to my own port 443
 ss -tan state syn-sent               calls that nobody has answered yet
 ```
 
-The space before the colon and the quotation marks are necessary. The last one is useful when a program hangs at the start: if there are many lines in `SYN-SENT`, the program is trying to reach someone who does not answer, and you can read there who it is.
+The spaces around the equals sign are necessary. The last one is useful when a program hangs at the start: if there are many lines in `SYN-SENT`, the program is trying to reach someone who does not answer, and you can read there who it is.
 
-Sums are often better than lines. How many are in which state?
+Sums are often better than lines. How many are in which state? And who has the most connections to this server?
 
 ```text
 ss -tan | awk 'NR > 1 { print $1 }' | sort | uniq -c
+ss -Htn state established | awk '{ sub(/:[0-9]+$/, "", $4); print $4 }' | sort | uniq -c | sort -rn
+```
+
+The `sub` in the second one cuts off the port. Without it, every line is different, and every sum is 1:
+
+```text
+web$ ss -Htn state established | awk '{ sub(/:[0-9]+$/, "", $4); print $4 }' | sort | uniq -c | sort -rn
+      3 203.0.113.2
+      1 192.0.2.53
 ```
 
 ### Level 5: Look inside a connection
@@ -213,9 +226,82 @@ The star in `*:80` means the same as `0.0.0.0`: on every address.
 
 ## Practise
 
+### Whose fault is it? Find out in ten seconds
+
+A download on the laptop has stopped. The network people say it is the program, and the programmers say it is the network. This hides one of three faults. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+
+```bash
+run="sudo ./netlab.sh run"
+fault=$((RANDOM % 3))
+if [ $fault = 2 ]; then $run web sh -c 'sleep 900 | nc -l 9000 > /dev/null' &
+else $run web sh -c 'nc -l 9000 < /dev/zero > /dev/null' & fi
+sleep 1
+if [ $fault = 0 ]; then $run laptop sh -c 'sleep 900 | nc 192.0.2.80 9000 | sleep 900' &
+else $run laptop sh -c 'sleep 900 | nc 192.0.2.80 9000 > /dev/null' & fi
+sleep 2
+if [ $fault = 1 ]; then
+  $run gw nft add table ip oops
+  $run gw nft add chain ip oops forward '{ type filter hook forward priority 0; }'
+  $run gw nft add rule ip oops forward tcp sport 9000 drop
+fi
+sleep 4
+```
+
+You may use only `ss`, on both machines: `run laptop ss -tn dport = :9000` and `run web ss -tn sport = :9000`. Who has to work this evening? (`sudo ./netlab.sh fix` tidies up.)
+
+<details class="solution" markdown="1">
+<summary>The three pictures, and who is to blame</summary>
+
+**Picture 1: the program on the laptop.** (Fault 0)
+
+```text
+laptop$ ss -tn dport = :9000
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 437736 0      192.168.10.20:34446   192.0.2.80:9000
+web$ ss -tn sport = :9000
+State Recv-Q Send-Q  Local Address:Port Peer Address:Port Process
+ESTAB 0      1446344    192.0.2.80:9000  203.0.113.2:34446
+```
+
+Both numbers are high, and this is the trap. If you had looked only at the server, `Send-Q` would have said "the network". But on the laptop, 437,736 bytes have arrived, and the program does not pick them up. The laptop's kernel has no room left and has told the server to wait. **`Send-Q` tells you that the other side does not confirm. Only `Recv-Q` over there tells you why.**
+
+**Picture 2: the network.** (Fault 1)
+
+```text
+laptop$ ss -tn dport = :9000
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0      192.168.10.20:47528   192.0.2.80:9000
+web$ ss -tn sport = :9000
+State Recv-Q Send-Q  Local Address:Port Peer Address:Port Process
+ESTAB 0      2391360    192.0.2.80:9000  203.0.113.2:47528
+web$ ss -tin sport = :9000 | grep -o "retrans:[0-9/]*\|lastack:[0-9]*\|unacked:[0-9]*"
+lastack:5456
+retrans:1/4
+```
+
+The laptop has nothing in its hands, and the server has 2.4 million bytes that nobody confirms. So they are lost on the way. `-i` proves it: the last confirmation came 5 seconds ago, and the server is sending things again.
+
+**Picture 3: the program on the server.** (Fault 2)
+
+```text
+laptop$ ss -tn dport = :9000
+State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+ESTAB 0      0      192.168.10.20:44716   192.0.2.80:9000
+web$ ss -tn sport = :9000
+State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+ESTAB 0      0         192.0.2.80:9000  203.0.113.2:44716
+```
+
+A healthy connection with nothing in it. Nobody is sending. The server's program is thinking, or waiting for something itself. Now look at *its* connections: `ss -tnp` on the server. Perhaps it is a client of a third machine, and the same three pictures begin again there.
+
+</details>
+
+### Questions
+
 <details class="check">
 <summary>In the lab, run <code>netlab.sh break service-down</code> and then <code>fix</code>, and then <code>netlab.sh break localhost-only</code>. From the laptop, do the two faults look different?</summary>
 <p>No. Both give <code>Connection refused</code>, because in both cases nobody is listening on 192.0.2.80. Only on the server can you see the difference: with the first fault there is no line for port 80, and with the second there is one with 127.0.0.1.</p>
+<p><strong>Repair and proof:</strong> the first is <code>netlab.sh start nginx</code>. The second is a <a href="/networking/transport/ports-and-udp/">word in the settings and a restart</a>. After both, <code>netlab.sh check</code>.</p>
 </details>
 
 <details class="check">

@@ -180,7 +180,7 @@ timeout 2 bash -c '</dev/tcp/192.0.2.80/80' && echo open
 | `Connection refused`, but only from some places | A firewall that refuses politely | [nft](/networking/tools/nft/) on the way |
 | `timed out` | Somebody swallows it, or the machine is off | [traceroute](/networking/tools/traceroute/) with `-T -p PORT` |
 | `No route to host` | A router, or your own machine, cannot find it. Some firewalls also answer like this | [ping](/networking/tools/ping/) and [arp](/networking/tools/arp/) |
-| `Network is unreachable` | Your own machine knows no way | [ip route](/networking/tools/ip/) |
+| `Network is unreachable` | Your own machine knows no way. Or a router on the way knows none, and has said so | [ip route](/networking/tools/ip/) here first. If it is fine, `ping` names the router: `From ADDRESS` |
 | `Name or service not known` | DNS | [dig](/networking/tools/dig/) |
 | It connects, and then nothing happens | Normal, if the server waits for you to speak | Say something |
 | It connects and is closed at once | The server does not want **you**: an access list, too many connections | The server's log |

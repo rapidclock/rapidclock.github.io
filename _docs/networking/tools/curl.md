@@ -99,9 +99,11 @@ laptop$ curl -sS -m 3 http://192.0.2.99/
 curl: (28) Connection timed out after 3002 milliseconds
 laptop$ curl -sS https://web.harbor.example:80/
 curl: (35) OpenSSL/3.0.13: error:0A00010B:SSL routines::wrong version number
-laptop$ curl -sS https://web.harbor.example/
+laptop$ env -u CURL_CA_BUNDLE curl -sS https://web.harbor.example/
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 ```
+
+(The last command makes curl forget the lab's own authority for once. Normally all machines in the lab trust it.)
 
 | Number | It stopped at | Next tool |
 | --- | --- | --- |
@@ -185,7 +187,7 @@ Curl believes that the name has this address. Everything else is real, the certi
 
 **Leave out one of the two IP versions.** `-4` or `-6`. If a site is slow to start in the browser and fast with `-4`, then [IPv6 is broken](/networking/ip/ipv6-in-practice/) somewhere.
 
-**Leave out the certificate check.** `-k`. It shows whether **only** the certificate is wrong. But only for looking: with `-k` anybody could be answering. It never belongs in a script. If you use a private authority, give curl its certificate with `--cacert ca.crt`.
+**Leave out the certificate check.** `-k`. It shows whether **only** the certificate is wrong. But only for looking: with `-k` anybody could be answering. It never belongs in a script. If you use a private authority, give curl its certificate with `--cacert ca.crt`. (The lab does this for you, with the variable `CURL_CA_BUNDLE`.)
 
 ### Level 5: Redirects, and speaking to an API
 
@@ -237,8 +239,8 @@ With `-d`, curl uses POST by itself, so you can leave out `-X POST`. And most br
 ## Practise
 
 <details class="check">
-<summary>In <a href="/networking/foundations/the-lab/">the lab</a>, break these one after the other: <code>wrong-record</code>, <code>service-down</code>, <code>firewall</code>, <code>expired-cert</code>. For each, ask <code>curl -4 -sS -m 5 --cacert /run/netlab/tls/ca.crt https://web.harbor.example/</code>. Which number do you get each time, and how fast? Then leave out <code>-4</code>.</summary>
-<p>With the wrong record, 7, after three seconds: nobody lives at this address, and in the end a router says so. With the stopped service, 7, at once. With the firewall, 28. With the expired certificate, 60, and the reason stands behind it. Four faults, and you can tell them apart without opening a second tool.</p>
+<summary>In <a href="/networking/foundations/the-lab/">the lab</a>, break these one after the other: <code>wrong-record</code>, <code>service-down</code>, <code>firewall</code>, <code>expired-cert</code>. For each, ask <code>curl -4 -sS -m 5 https://web.harbor.example/</code>. Which number do you get each time, and how fast? Then leave out <code>-4</code>.</summary>
+<p>With the wrong record, 7, after three seconds: nobody lives at this address, and in the end a router says so. With the stopped service, 7, at once. With the firewall, 28. With the expired certificate, 60, and the reason stands behind it. Four faults, and you can tell them apart without opening a second tool. For the repair of each, see <a href="/networking/diagnosis/case-files/">the case files</a>.</p>
 <p>Without <code>-4</code>, the first and the third fault are gone. Curl quietly takes IPv6, where nothing is broken. That is good for the users. It is bad for you, because nobody notices half a fault.</p>
 </details>
 
