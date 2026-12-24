@@ -502,6 +502,8 @@
       url: /distributed-systems/operations/waiting-and-capacity/
     - title: Overload
       url: /distributed-systems/operations/overload/
+    - title: Changing a Running System
+      url: /distributed-systems/operations/changing-a-running-system/
     - title: Testing
       url: /distributed-systems/operations/testing/
   - title: The 2026 Frontier

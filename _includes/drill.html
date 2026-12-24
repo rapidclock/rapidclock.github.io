@@ -4,10 +4,11 @@
   assets/js/drill.js makes the lines clickable, and gives an answer to every
   choice. Without JavaScript, the lines are a list, and the answers are folded.
   The kinds and the keys are described in docs/authoring.md.
+  (The key "first" needs brackets: Liquid takes d.first for the first pair of d.)
 {%- endcomment -%}
 {%- assign d = site.data.drills[include.id] -%}
 {%- assign gap = '<span class="drill-gap">…</span>' -%}
-<div class="drill" data-kind="{{ d.kind }}" data-id="{{ include.id }}"{% if d.first %} data-first="{{ d.first | escape }}"{% endif %}{% if d.early %} data-early="{{ d.early | escape }}"{% endif %}>
+<div class="drill" data-kind="{{ d.kind }}" data-id="{{ include.id }}"{% if d["first"] %} data-first="{{ d["first"] | escape }}"{% endif %}{% if d.early %} data-early="{{ d.early | escape }}"{% endif %}>
 {%- if d.text %}
 <div class="drill-text">{{ d.text | markdownify | replace: "[gap]", gap }}</div>
 {%- endif %}

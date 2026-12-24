@@ -9,6 +9,7 @@ prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
   - /distributed-systems/operations/waiting-and-capacity/
 next:
+  - /distributed-systems/operations/changing-a-running-system/
   - /distributed-systems/operations/testing/
   - /distributed-systems/frontier/state-of-the-field/
 papers:

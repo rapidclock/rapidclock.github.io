@@ -82,6 +82,7 @@ routes:
       - /distributed-systems/transactions/distributed-sql/
       - /distributed-systems/operations/overload/
       - /distributed-systems/consensus/raft-server/
+      - /distributed-systems/operations/changing-a-running-system/
       - /distributed-systems/frontier/state-of-the-field/
   - id: arc
     title: "Concurrency to consensus to today"
@@ -107,6 +108,7 @@ routes:
       - /distributed-systems/consensus/raft-server/
       - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
+      - /distributed-systems/operations/changing-a-running-system/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/object-storage/
       - /distributed-systems/frontier/durable-execution/
@@ -181,5 +183,6 @@ routes:
       - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
+      - /distributed-systems/operations/changing-a-running-system/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/state-of-the-field/

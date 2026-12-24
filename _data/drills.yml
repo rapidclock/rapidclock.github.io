@@ -2252,3 +2252,135 @@ ds-over-night:
   mixed: [restart, up, bug, down, cause, look, wait]
   done: |-
     Turn down, empty, open up slowly. If you restart first, all those who are waiting see an error at the same moment and knock again. Three seconds later, it is as bad as before. And if there is no switch for the second step, then build one tomorrow.
+
+# "Changing a Running System": who must be able to read what, for how long, and how much a small test tells.
+
+ds-change-health:
+  kind: pick
+  text: |-
+    A platform asks each server two questions. If the answer to `/alive` is no, it kills the server and starts a new one. If the answer to `/ready` is no, it sends no customers there for now. Your server needs a database for its work.
+  ask: What do the two answers depend on?
+  lines:
+    - text: Both ask the database. If it doesn't answer, my server can't work.
+      reply: >-
+        One slow minute of the database, and every server says "I'm not alive". The platform kills all of them at the same
+        moment. They come back with empty caches and all connect to the slow database at once. That is a loop, as on the page
+        about overload.
+    - text: "`/alive` says yes if the program can answer at all. `/ready` says yes if the start is over and nobody has told the server to stop."
+      right: true
+      reply: >-
+        Yes. A new copy would not make the database any faster, so nobody is killed for it. Customers get an error for a
+        minute, and when the database is back, everything goes on.
+    - text: "`/alive` asks the database. `/ready` always says yes, so that no server is lost."
+      reply: >-
+        Both are the wrong way round. A slow database gets healthy servers killed, and a server that has only just started
+        gets customers at once.
+    - text: Both always say yes. Then nothing can go wrong with them.
+      reply: >-
+        A server that hangs would stay in service for ever. And during an update, customers would go to servers that are still
+        starting.
+  done: |-
+    Ask of each answer: *what does the platform do if I say no, and does that help?* A new copy helps a program that hangs. It doesn't help a database.
+
+ds-change-first:
+  kind: pick
+  text: |-
+    A web shop puts jobs into a queue, and workers make invoices from them. Until now, all prices were in dollars. From now on, each job shall say in which `currency` the customer pays. The shop writes this field, and the workers read it.
+  ask: Which of the two do you update first?
+  lines:
+    - text: The shop. Before that, there is nothing to read for the new workers.
+      reply: >-
+        Then jobs come in with a field that the old workers don't know. They ignore it, as always. The customer in Tokyo has
+        ordered for 5,000 yen and gets an invoice for 5,000 dollars.
+    - text: The workers. If the field is missing, the new ones take dollars.
+      right: true
+      reply: >-
+        Yes. Readers first, writers second. The new workers understand both kinds of jobs, so the shop can begin to write the
+        new kind whenever it likes.
+    - text: Both in the same minute, at night, when nobody orders anything.
+      reply: >-
+        Jobs from the evening may still wait in the line, and they have no currency. And there is no "same minute". One of the
+        servers is always the last.
+    - text: It doesn't matter, if both have been tested well.
+      reply: >-
+        Each of them is right on its own. The trouble comes from an old one and a new one together, and no test has looked at
+        this pair.
+  done: |-
+    Nobody may write the new form before everybody can read it. Say this sentence whenever two programs share a format, and you know who goes first.
+
+ds-change-cookie:
+  kind: pick
+  text: |-
+    After the login, your shop gives the browser a cookie. It is good for 30 days. Now its format has to change. By March 1, all servers can read both formats. By March 3, all of them write the new one.
+  ask: When may you remove the code that reads the old format?
+  lines:
+    - text: On March 3, when the last server has been updated.
+      reply: >-
+        The servers are new, but a million browsers still have an old cookie. All these customers would have to log in again,
+        on the same day.
+    - text: On March 31, 30 days after all servers could read the new format.
+      reply: >-
+        Nearly. But what counts is the last *writer*, not the last reader. On March 2, some server has still written an old
+        cookie, and it is good until April 1.
+    - text: On April 2, 30 days after the last old cookie was written.
+      right: true
+      reply: >-
+        Yes. After that day, no old cookie is good any more, wherever it is. Wait for a few days longer, because nothing
+        hurries you.
+    - text: Never. Some browser may always have an old one.
+      reply: >-
+        It may, but after 30 days the cookie isn't good any more, and the customer has to log in anyway. That is what an end
+        date is good for. Without one, "never" would be right.
+  done: |-
+    Look for the oldest thing that can still turn up, and count from the day on which the last one was made.
+
+ds-change-field:
+  kind: order
+  text: |-
+    Ten shops call your payment service. From now on, each call must say for which `country` the payment is. In the end, a call without it shall be refused.
+  ask: What is the order? One step doesn't belong here.
+  lines:
+    - id: accept
+      text: "The payment service reads `country`, and still works if it is missing."
+    - id: send
+      text: "One shop after the other begins to send `country`."
+      after: [accept]
+    - id: look
+      text: "Look into the log of the payment service, until there has been no call without `country` for two weeks."
+      after: [send]
+    - id: refuse
+      text: "The payment service refuses calls without `country`."
+      after: [look]
+    - id: same
+      text: Update the payment service and all ten shops in the same night.
+      reply: >-
+        Eleven updates in one night, and for hours old and new are mixed all the same. If one of them goes wrong at three
+        o'clock, you have to take back all the others as well.
+  mixed: [refuse, same, send, look, accept]
+  done: |-
+    First become more generous, then let everybody move at their own pace, then look, and only then become strict. It takes weeks, and nobody has to get up at night for it.
+
+ds-change-canary:
+  kind: pick
+  text: |-
+    100 servers run the shop. One of them gets the new version. After ten minutes, it has answered 600 requests, and there was no error.
+  ask: What do you know now?
+  lines:
+    - text: The new version works.
+      reply: >-
+        It worked 600 times. Suppose that one request in 1,000 goes wrong. Then more than half of all such tests don't see
+        an error either.
+    - text: Fewer than about 1 in 200 requests go wrong.
+      right: true
+      reply: >-
+        Yes, 3 ÷ 600. If more of them went wrong, you would very likely have seen one. A smaller mistake can still be in it.
+    - text: Fewer than 1 in 600 requests go wrong.
+      reply: >-
+        That sounds right, and it is too good. If exactly 1 in 600 goes wrong, then every third test of this kind sees
+        nothing. You had three times fewer requests than you need for that sentence.
+    - text: Nothing. 600 requests are far too few.
+      reply: >-
+        You know a lot. Many bad updates break something for everybody, and that is out of the question now. What you don't
+        know is whether something rare goes wrong.
+  done: |-
+    No error in *n* requests means: fewer than about 3 in *n* go wrong. So ask first how rare the mistake is that you want to rule out, and then you know how long you have to wait.

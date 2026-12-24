@@ -716,6 +716,42 @@ gray-1978:
   tracks: [distributed-systems]
 
 
+rae-2013:
+  title: "Online, Asynchronous Schema Change in F1"
+  authors: "Rae, Rollins, Shute, Sodhi, Vingralek"
+  year: 2013
+  venue: "VLDB"
+  url: "https://doi.org/10.14778/2536222.2536229"
+  why: "How Google changes the tables of its advertising database while hundreds of servers use them: as a row of small steps, in which each step can stand next to the one before it."
+  problem: |-
+    F1 is the database behind Google's advertising business. Its data are shared, and hundreds of servers work on them. A server keeps a copy of the schema (which tables, columns and indexes there are), and the servers do not get a new schema at the same moment. Suppose that some servers know a new index and others do not. A server with the new schema adds a row and its index entry. A server with the old schema deletes the row, knows nothing of the index, and leaves the entry behind. Now the index points to a row that does not exist. Stopping all servers for each change was out of the question.
+  idea: |-
+    The authors ask which two schemas may be in use at the same time without damaging the data. "No index" and "index" may not. So they put states in between. In the first, *delete-only*, a server removes entries from the index, but adds none. In the second, *write-only*, it adds and removes entries, but nobody reads the index yet. Then the old rows are filled in, and only then may queries use the index. Each state can stand next to the one before it. The system makes sure that at any moment, at most two neighboring states are in use, and it does that with time: a server that has not been able to renew its schema for long enough stops working.
+  impact: |-
+    Changes of the schema became an everyday matter at Google, without a pause and without locks on whole tables. Distributed SQL databases such as TiDB took over the protocol. Outside databases, the same thought is known as expand and contract, or parallel change.
+  read: |-
+    The introduction and the part on intermediate states are enough for the idea. Read the example with the index, and find out for each pair of states what would go wrong. The proofs make sure that no pair was forgotten.
+  tracks: [distributed-systems]
+
+
+zhang-2021:
+  title: "Understanding and Detecting Software Upgrade Failures in Distributed Systems"
+  authors: "Zhang, Yang, Jin, Sethi, Rodrigues, Lu, Yuan"
+  year: 2021
+  venue: "SOSP"
+  url: "https://doi.org/10.1145/3477132.3483577"
+  why: "123 real failures during an update, in eight well-known systems. Two of three came from data that one version had written and the other could not read, or understood differently."
+  problem: |-
+    An update is the moment in which a system is changed on purpose while it is needed. If it goes wrong, the outage of the update and the outage of the failure add up. Everybody knew that this is dangerous, but nobody had looked at a large number of cases and asked what they have in common.
+  idea: |-
+    The authors collected 123 upgrade failures that users of eight systems had reported, among them Cassandra, HBase, HDFS and Kafka. About two thirds of them come from data that cross the border between two versions. Six in ten of these data were on a disk, and the others were messages in the network. Often the form had changed, and in the other cases the form was the same but its meaning had changed. Most of these failures were catastrophic, far more often than other bugs. And yet they are easy to trigger: three machines are always enough, and hardly any of them depends on luck. Most had simply not been tried before the release.
+  impact: |-
+    From this follow two tools. One takes the tests that a project already has, and runs them while a small cluster is updated from one version to the next. It found 20 new failures in four systems. The other compares the formats of two versions without running anything, and found more than 800 places where they do not fit.
+  read: |-
+    The findings are printed as short numbered sentences. Read these first, and then two or three of the cases in detail. Ask of each one: who wrote it, and who could not read it?
+  tracks: [distributed-systems]
+
+
 little-1961:
   title: "A Proof for the Queuing Formula: L = λW"
   authors: "Little"
