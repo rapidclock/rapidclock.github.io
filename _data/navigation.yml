@@ -474,10 +474,14 @@
       url: /distributed-systems/scaling/partitioning/
     - title: Consistent Hashing
       url: /distributed-systems/scaling/consistent-hashing/
+    - title: Caches
+      url: /distributed-systems/scaling/caches/
     - title: Gossip
       url: /distributed-systems/scaling/gossip/
     - title: The Log
       url: /distributed-systems/scaling/the-log/
+    - title: Work Queues
+      url: /distributed-systems/scaling/work-queues/
     - title: Batch and Stream
       url: /distributed-systems/scaling/batch-and-stream/
   - title: Transactions

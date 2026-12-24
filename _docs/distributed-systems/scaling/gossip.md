@@ -607,7 +607,7 @@ So before you write a check, decide what it is for. There are two different ques
 
 If the database is slow, that says nothing about *this* server, and taking it away helps nobody.
 
-And a last safety net. If a monitor sees half of its servers die in the same minute, the most likely explanation is that something is wrong with the monitor, or with the network around it. Good load balancers have a rule for this. When too few servers look healthy, they stop believing the checks and send requests to all of them again.
+And one last precaution. If a monitor sees half of its servers die in the same minute, the most likely explanation is that something is wrong with the monitor, or with the network around it. Good load balancers have a rule for this. When too few servers look healthy, they stop believing the checks and send requests to all of them again.
 
 When do you need gossip, then? When there are thousands of nodes, or when there is no single place that all of them can reach. If you run Cassandra or Consul, it is already in there, and now you know what you are looking at when a node is *suspect*.
 

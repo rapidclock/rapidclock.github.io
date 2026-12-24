@@ -716,6 +716,26 @@ gray-1978:
   tracks: [distributed-systems]
 
 
+gray-1995:
+  title: "Queues Are Databases"
+  authors: "Gray"
+  year: 1995
+  venue: "Microsoft Research, HPTS position paper"
+  url: "https://arxiv.org/abs/cs/0701158"
+  why: "A few pages with a claim in the title: whoever builds a good queue builds a database on the way. It also names the one new thing that a database needs for it."
+  problem: |-
+    In the 1990s, message queues became an industry of their own. Large companies bought special products that sat beside their databases, with their own storage, their own recovery and their own rules. Jim Gray had spent his life on transactions, and asked whether this was a new kind of system at all.
+  idea: |-
+    Look at what a queue has to do. It must not lose anything in a crash. It must hand out each entry once, although many ask at the same time. It has to join the taking of a job with the results of the job, so that both happen or neither. It needs access rights, backups, statistics and somebody who repairs it. A database has all of this already. So a queue should be a table with a few special operations, not a second system.
+
+    One thing was missing. If each worker locks the first row of the table, all others wait for it, and only one can work at a time. A worker does not want the first row. It wants the first one that *nobody else has*. So Gray asks for **read past**: a way of reading that skips rows which others have locked.
+  impact: |-
+    The databases have learned it. SQL Server calls it `READPAST`, and in PostgreSQL, MySQL and Oracle it is `SKIP LOCKED`. A table of jobs with these two words is what many teams use today instead of a second system. The paper is also the shortest answer to a question that comes up in every company: do we need a message queue for this?
+  read: |-
+    It is short and has no formulas. Read the four claims at the beginning, and then the part on concurrency control. The rest is about products that have disappeared.
+  tracks: [distributed-systems]
+
+
 gray-2006:
   title: "Consensus on Transaction Commit"
   authors: "Gray, Lamport"
@@ -1350,6 +1370,29 @@ newcombe-2015:
     Writing a TLA+ or similar specification before building a consensus or replication protocol is now common practice, and new protocols are routinely published with one.
   read: |-
     All of it. It is short and written for practitioners. The table of systems, with what was specified and what was found in each, is the evidence, and the section on what formal specification is not good for is as valuable as the rest.
+  tracks: [distributed-systems]
+
+
+nishtala-2013:
+  title: "Scaling Memcache at Facebook"
+  authors: "Nishtala, Fugal, Grimm, Kwiatkowski, Lee, Li, McElroy, Paleczny, Peek, Saab, Stafford, Tung, Venkataramani"
+  year: 2013
+  venue: "USENIX NSDI"
+  url: "https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala"
+  why: "How a table in the memory of one machine became a cache that answers billions of questions a second, and every way in which it went wrong on the way."
+  tier: landmark
+  problem: |-
+    One popular page at Facebook was put together from 521 small pieces on average, and a billion people were asking for pages. The databases could never have answered that. Memcached could, but it is only a hash table in the memory of one machine. It knows nothing about other machines, about the database behind it, or about who else is asking the same thing. The paper asks what has to be added when you put thousands of them in front of your databases.
+  idea: |-
+    Keep the cache simple, and make the clients and a few helpers clever. A program looks in the cache, asks the database if nothing is there, and stores the answer. When something changes, it writes to the database and then **deletes** the entry. The authors delete because a delete can be repeated without harm.
+
+    Two troubles remain, and one small mechanism repairs both. Whoever finds nothing gets a **lease**, a number that belongs to this entry. An answer can be stored only with a valid lease, and a delete makes it invalid, so an old value cannot come back. And the cache gives out only one lease per entry every ten seconds. Everybody else is told to wait a moment and look again. For entries that were often asked for by many at once, this cut the peak from 17,000 database questions a second to 1,300.
+
+    The rest of the paper follows one principle: protect the databases. A small spare pool of about 1% of the machines takes over when a cache server dies. A helper reads the database's own list of changes and sends out the deletes, so that none is forgotten. And a new, empty group of servers first asks a full one instead of the database, which makes it ready in hours instead of days.
+  impact: |-
+    This is the description of a cache that engineers still point to when they design one. Its way of thinking has spread further than its code: how likely an old value is, the authors say, is a knob to turn, like speed, and not a mistake to rule out. Memcached itself later got commands that tell exactly one client to fetch a missing entry.
+  read: |-
+    Easy to read from beginning to end. If you have half an hour, take Section 2, then 3.2.1 on leases, 3.3 on what happens when servers fail, and 4.3 on starting with an empty cache.
   tracks: [distributed-systems]
 
 

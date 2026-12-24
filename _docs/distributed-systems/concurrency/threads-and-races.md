@@ -15,7 +15,7 @@ papers:
 
 Two bank tellers serve the same account at the same moment. Each deposits 1. The balance starts at 0 and ends at 1. One deposit has vanished, and no line of code is wrong.
 
-This page finds out where the deposit went. It is the first of six on concurrency within a single machine. A distributed system is the same set of problems with the safety nets removed, so it pays to see each problem clearly here first, where everything can be controlled. If you have read [Concurrency](/languages/general/detailed-concurrency/) in the Languages track, you know how to use threads and locks in Python, Rust and Go. These pages go underneath that: why the tools are shaped the way they are.
+This page finds out where the deposit went. It is the first of six on concurrency within a single machine. A distributed system is the same set of problems with the protection taken away, so it pays to see each problem clearly here first, where everything can be controlled. If you have read [Concurrency](/languages/general/detailed-concurrency/) in the Languages track, you know how to use threads and locks in Python, Rust and Go. These pages go underneath that: why the tools are shaped the way they are.
 
 ## Building the idea
 

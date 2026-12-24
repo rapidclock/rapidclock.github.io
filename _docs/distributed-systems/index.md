@@ -9,7 +9,7 @@ A distributed system is several computers that have to behave like one. That is 
 
 You need to be comfortable reading Python. You do not need any background in threads, networking, databases or theory. Every page starts from a concrete situation, builds one idea at a time, and then walks you through building it yourself, a few lines at a time, with something to run and something to break.
 
-The track begins on a single machine. Its first stage is about what goes wrong when two things happen at once inside one program: races, locks, deadlock, waiting, what one thread can see of another's work, and message passing. Distributed systems are those same problems with the safety nets removed, so they are much easier to follow once you have seen each one up close. If threads and locks are already familiar, start at stage 2 and follow the links back when you need them.
+The track begins on a single machine. Its first stage is about what goes wrong when two things happen at once inside one program: races, locks, deadlock, waiting, what one thread can see of another's work, and message passing. Distributed systems are those same problems with the protection taken away, so they are much easier to follow once you have seen each one up close. If threads and locks are already familiar, start at stage 2 and follow the links back when you need them.
 
 Every term is explained where it first appears, and the [glossary](/distributed-systems/glossary/) has them all in one place.
 

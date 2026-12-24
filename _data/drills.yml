@@ -1410,3 +1410,201 @@ ds-key-likes:
         posts that need it, and keep the sum somewhere for a second.
   done: |-
     Partitioning spreads *many* keys. For one hot key, first ask: is it hot from reading or from writing? Reading calls for copies, writing calls for pieces.
+
+# "Caches": what gains from one, and what may be old.
+
+ds-cache-worth:
+  kind: pick
+  text: |-
+    Four answers of a web shop come from the database. You have time to put *one* of them into a cache.
+  ask: Which one brings the most?
+  lines:
+    - text: The tax report of a customer. It takes 40 seconds, and each customer wants it once a year.
+      reply: >-
+        The slowest of all, and nobody asks twice. A cache only ever helps the *second* one who asks.
+    - text: The free text search. 300 ms, 50 times a second, and hardly two searches are the same.
+      reply: >-
+        It would fill up with answers that nobody asks for again. Look at the list of searches first. If a few of them are
+        very frequent, it is worth it for these.
+    - text: The start page. 60 ms, 900 times a second, and it changes a few times an hour.
+      right: true
+      reply: >-
+        Yes. 900 times 60 ms are 54 seconds of work in each second. With a cache that keeps it for a minute, it is 60 ms in
+        a minute.
+    - text: The number of free seats that the checkout looks at before it sells one. 5 ms, 20 times a second.
+      reply: >-
+        Something is decided here. With an old number you sell a seat twice. And 20 times 5 ms was never the trouble.
+  done: |-
+    Multiply how long it takes by how often it is asked *with the same key*. How slow a single answer is says very little.
+
+ds-cache-where:
+  kind: pick
+  text: |-
+    A shop sells tickets for concerts. It keeps "12 seats left" in a cache for 30 seconds. The number is used in four places.
+  ask: Which of them has to ask the database?
+  lines:
+    - text: The list of all concerts, with a green dot for "free" and a red one for "sold out".
+      reply: >-
+        A dot may be 30 seconds old. Whoever clicks on it will see more.
+    - text: The page of a concert, which says "12 seats left".
+      reply: >-
+        A hint for people. By the time somebody has read it, it is old anyway, with or without a cache.
+    - text: The checkout, which takes a seat and charges the card.
+      right: true
+      reply: >-
+        Yes. Here something is decided, and money moves. The database has to check and take the seat in *one* step, or two
+        people get the last one.
+    - text: The mail "Only a few seats left", which goes out at noon.
+      reply: >-
+        It is read hours later. Thirty seconds do not matter to a mail.
+  done: |-
+    **Show from the cache, decide with the database.**
+
+ds-cache-peak:
+  kind: pick
+  text: |-
+    Every night at three, a program fills the cache with all 2,000 pages. Each is good for one hour. At four, at five and at six o'clock, the database is at its limit for some seconds, and people wait. In between it has nothing to do.
+  ask: What do you change?
+  lines:
+    - text: You buy a bigger database.
+      reply: >-
+        It would be bored for 3,590 of 3,600 seconds. The work is not too much, it only comes all at once.
+    - text: The pages are good for two hours.
+      reply: >-
+        Then it happens half as often, and exactly as hard.
+    - text: Each page is good for an hour, plus or minus up to ten minutes, by chance.
+      right: true
+      reply: >-
+        Yes. They were filled in together, so they expire together. With some chance in it, the same work is spread over
+        twenty minutes.
+    - text: At most 100 questions may wait at the database, and the others are turned away.
+      reply: >-
+        A good idea on any day, since it protects the database. But now you turn people away every hour, for nothing. The
+        cause is still there.
+  done: |-
+    A peak that comes back on the hour has a clock behind it. Look for what was started together.
+
+ds-cache-back:
+  kind: pick
+  text: |-
+    A customer moves house and changes the address. The program writes it into the database, and then deletes the entry in the cache. The entry is good for 24 hours. The customer sees the new address. A moment later the *old* one is back, and it stays until the next day.
+  ask: What has happened?
+  lines:
+    - text: The database has lost the change.
+      reply: >-
+        Then the old address would stand in the database, too, and it would not go away the next day. Look there first. That
+        takes ten seconds and settles it.
+    - text: The delete never reached the cache.
+      reply: >-
+        Then the old address would never have gone away in between. But the customer has seen the new one.
+    - text: Somebody had read the old address just before the change, and stored it just after the delete.
+      right: true
+      reply: >-
+        Yes. This is the one bad order. It is rare, and with enough visitors rare things happen every day.
+    - text: The cache was full and has thrown out the new address.
+      reply: >-
+        Then the entry is missing. The next one who asks reads the database, and there stands the new address.
+  done: |-
+    A ticket closes the gap. And an entry that is good for five minutes makes *every* mistake of this kind end after five minutes.
+
+# "Work Queues": what belongs in a line, and what goes wrong there.
+
+ds-queue-what:
+  kind: pick
+  text: |-
+    Four things happen in a photo app. For one of them, a work queue is the right tool.
+  ask: Which one?
+  lines:
+    - text: Somebody logs in, and the password has to be checked.
+      reply: >-
+        They are standing at the door and need the answer now. That is a direct call.
+    - text: Every upload interests three other teams. Next year there may be a fourth, and it will want the old ones as well.
+      reply: >-
+        A job is done by *one* worker, and then it is gone. Here everybody wants to read everything, some of them later and
+        again. That is a log.
+    - text: From each uploaded photo, five smaller versions have to be made.
+      right: true
+      reply: >-
+        Yes. It is work for one worker, it takes some seconds, and nobody has to stand and wait. If it is done twice, the
+        second version simply replaces the first.
+    - text: The app shows how much space you have left.
+      reply: >-
+        A question, and the answer is needed on this very page. That is a direct call, perhaps with a cache.
+  done: |-
+    Say it as a sentence. "Tell me …" is a call. "Do this, some time soon" is a job. "This has happened" is a record in a log.
+
+ds-queue-twice:
+  kind: pick
+  text: |-
+    A queue lends jobs out, so now and then a job is done twice. You look at four jobs, just as they were written.
+  ask: Which one can stay as it is?
+  lines:
+    - text: "Add 100 points to the account of Ann."
+      reply: >-
+        Twice makes 200 points. Write down the number of the job together with the points, in one transaction, and look
+        there first.
+    - text: "Take 50 euros from the card of order 4711."
+      reply: >-
+        The most expensive one to do twice. Send the number of the job along as a key, so that the bank can tell the second
+        try from a second order.
+    - text: "Set order 4711 to 'sent'."
+      right: true
+      reply: >-
+        Yes. Afterwards it says "sent", however often you do it. A job that says how things should *be* can be repeated. One
+        that says what to *add* cannot.
+    - text: "Print a label for the parcel of order 4711."
+      reply: >-
+        Two labels, and perhaps two parcels. Store the label under the number of the order, and print it only if there is
+        none yet.
+  done: |-
+    Read each job aloud with the words "and then once more". If you flinch, it needs a key.
+
+ds-queue-busy:
+  kind: pick
+  text: |-
+    A queue lends jobs out for 60 seconds. The workers turn videos into three formats. For a month all was well. Since customers may upload longer videos, all ten workers are busy day and night, the line gets longer, and some videos are converted five times.
+  ask: What do you change first?
+  lines:
+    - text: Twenty workers instead of ten.
+      reply: >-
+        Then twice as many workers convert the same videos five times. The line does not get shorter, only the bill gets
+        longer.
+    - text: The queue deletes a job as soon as it is taken.
+      reply: >-
+        Nothing is done twice any more. But each time a worker is restarted, ten videos disappear, and nobody hears about it.
+    - text: The worker says "still at it" every 20 seconds, and each time the loan is extended.
+      right: true
+      reply: >-
+        Yes. The long videos need more than 60 seconds, so their time ran out while somebody was still working on them. Now a
+        slow worker keeps its job, and a dead one still loses it after 60 seconds.
+    - text: Three tries at most, and then the job is set aside.
+      reply: >-
+        A good rule in any case, and it would end the storm. But now the long videos are set aside, although nothing is wrong
+        with them.
+  done: |-
+    Everybody is busy, nothing gets finished, and things are done several times: compare the loan with the time that the work *really* takes.
+
+ds-queue-order:
+  kind: pick
+  text: |-
+    A customer changes the address, and a minute later the parcel is sent. Both are jobs in the same queue. A few times a week, a parcel goes to the *old* address.
+  ask: Which change removes the cause?
+  lines:
+    - text: Only one worker from now on, so that everything goes one after the other.
+      reply: >-
+        If the first job fails once, it comes back behind the second one, and the parcel goes to the old address again. And
+        now everything waits for one worker.
+    - text: The parcel waits five seconds before it is sent.
+      reply: >-
+        That makes it rarer. If the first job is tried again after ten seconds, five are too few. A guess about time is not an
+        order.
+    - text: The job says only "look after the parcel of order 4711". The worker reads the address in the database when it prints the label.
+      right: true
+      reply: >-
+        Yes. The job no longer carries a copy of the address, so no copy can be old. It does not matter any more which job
+        comes first. (The program that takes the new address has to write it into the database at once, and not by a job.)
+    - text: The job gets the address from the moment at which the customer ordered.
+      reply: >-
+        That is how it is now. The address in the job is a copy, and copies grow old.
+  done: |-
+    A job that says *where to look* is better than one that carries what was true a minute ago.

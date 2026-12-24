@@ -64,7 +64,9 @@ routes:
       - /distributed-systems/replication/quorums/
       - /distributed-systems/consensus/the-problem/
       - /distributed-systems/scaling/consistent-hashing/
+      - /distributed-systems/scaling/caches/
       - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/work-queues/
       - /distributed-systems/operations/testing/
       - /distributed-systems/replication/crdts/
       - /distributed-systems/consensus/paxos/
@@ -154,8 +156,10 @@ routes:
       - /distributed-systems/replication/quorums/
       - /distributed-systems/scaling/partitioning/
       - /distributed-systems/scaling/consistent-hashing/
+      - /distributed-systems/scaling/caches/
       - /distributed-systems/scaling/gossip/
       - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/work-queues/
       - /distributed-systems/scaling/batch-and-stream/
       - /distributed-systems/frontier/object-storage/
   - id: transactions
