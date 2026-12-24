@@ -2,7 +2,7 @@
 title: "DHCP"
 description: You plug in, and seconds later your laptop has an address, a way out and a name server. See the four messages that do it, and recognise at a glance when they went missing.
 level: Beginner
-time: 25 min
+time: 50 min
 prereqs:
   - /networking/ip/routing/
   - /networking/transport/ports-and-udp/
@@ -45,9 +45,9 @@ This has a consequence that you should remember: **if the DHCP server fails, not
 
 ### Step 4: Nobody answers
 
-A device that hears nothing makes an address up: something that begins with **169.254**. It is called a link-local address. With it, devices on the same cable can talk to each other, and nothing more.
+A Windows PC, a Mac or a phone that hears nothing makes an address up: something that begins with **169.254**. It is called a link-local address. With it, devices on the same cable can talk to each other, and nothing more. On Linux it depends on the program that asks. Most desktops and servers simply stay without an IPv4 address.
 
-If you see 169.254 anywhere, you know at once what is wrong: **this machine asked for an address and got no answer.** Do not look at routing, DNS or the browser.
+If you see 169.254 anywhere, or no address at all, you know at once what is wrong: **this machine asked for an address and got no answer.** Do not look at routing, DNS or the browser.
 
 ### Step 5: Always the same address
 
@@ -65,7 +65,7 @@ Broadcasts end at the router. Does every VLAN need its own server? No. The route
 
 DHCP has no protection. The device believes the first answer. If someone plugs a home router into a socket in the wall, with the cable in the wrong port, it answers too, and often faster. Then some machines get an address from a foreign network, and that box as their router.
 
-Good switches can be told: DHCP answers may only come from this one port. The feature is called **DHCP snooping**.
+Good switches can be told: DHCP answers may only come from this one port. The feature is called **DHCP snooping**. Further down, you will watch such a box take over a phone, find it, and shut it out.
 
 ## What people get wrong
 
@@ -85,93 +85,351 @@ Good switches can be told: DHCP answers may only come from this one port. The fe
 
 ## See it for real
 
-The phone in the lab is plugged in:
+### A phone that has never been here
+
+In [the lab](/networking/foundations/the-lab/), the phone is switched off at first. Switch it on, record what it says on the cable, and let it ask for an address. The client is called `dhclient` (from the package `isc-dhcp-client`). `-lf` names the file in which it remembers its address. A file that does not exist yet means: this phone has never been here.
 
 ```text
-phone$ dhclient -4 -v eth0
-DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0x762f8015)
-DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0x15802f76)
-bound to 192.168.10.110 -- renewal in 1421 seconds.
+phone$ ip link set eth0 up
+phone$ tcpdump -n -i eth0 -w /tmp/d.pcap 'udp port 67 or udp port 68' &
+phone$ dhclient -4 -v -lf /tmp/guest1 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xd16fae67)
+DHCPOFFER of 192.168.10.110 from 192.168.10.1
+DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0x67ae6fd1)
+DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0xd16fae67)
+bound to 192.168.10.110 -- renewal in 1392 seconds.
 ```
 
-(The first question went unanswered for a moment. The server first checks with ARP and a ping whether somebody is already using the address.) And this is what it has now:
+(The introduction that `dhclient` prints is left out here and below. The offer takes about three seconds. The server first checks with a ping whether somebody is already using the address.) There they are, the four messages of Step 2. On the wire:
+
+```text
+phone$ tcpdump -t -n -r /tmp/d.pcap
+IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
+IP 192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 309
+IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
+IP 192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 317
+```
+
+The questions go from 0.0.0.0 to everybody. The answers go straight to the phone's card. The last one, read with `-v`, shows the real content, the options:
+
+```text
+phone$ tcpdump -t -n -v -r /tmp/d.pcap
+...
+IP (tos 0xc0, ttl 64, id 6612, offset 0, flags [none], proto UDP (17), length 345)
+    192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 317, xid 0xd16fae67, Flags [none]
+    Your-IP 192.168.10.110
+    Server-IP 192.168.10.1
+    Client-Ethernet-Address 02:00:00:00:10:40
+    Vendor-rfc1048 Extensions
+      Magic Cookie 0x63825363
+      DHCP-Message (53), length 1: ACK
+      Server-ID (54), length 4: 192.168.10.1
+      Lease-Time (51), length 4: 3600
+      RN (58), length 4: 1800
+      RB (59), length 4: 3150
+      Subnet-Mask (1), length 4: 255.255.255.0
+      BR (28), length 4: 192.168.10.255
+      Domain-Name (15), length 15: "harbor.internal"
+      Hostname (12), length 6: "netlab"
+      Domain-Name-Server (6), length 4: 192.168.10.1
+      Default-Gateway (3), length 4: 192.168.10.1
+```
+
+`RN` is the time after which the phone asks for an extension (half of it), and `RB` the time after which it asks everybody (7/8). And this is what the phone has made of it:
 
 ```text
 phone$ ip -4 addr show dev eth0
-262: eth0@if261: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000 link-netns sw1
-    inet 192.168.10.110/24 scope global dynamic eth0
-       valid_lft 3596sec preferred_lft 3596sec
+1585: eth0@if1584: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default qlen 1000 link-netns sw1
+    inet 192.168.10.110/24 brd 192.168.10.255 scope global dynamic eth0
+       valid_lft 3594sec preferred_lft 3594sec
+phone$ ip route
+default via 192.168.10.1 dev eth0
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.110
+phone$ cat /etc/resolv.conf
+domain harbor.internal
+search harbor.internal
+nameserver 192.168.10.1
 ```
 
+`dynamic` and `valid_lft 3594sec` show that the address comes from DHCP and how long it is still good. An address that was typed in says `forever` instead.
+
+### The other side: the server's settings and its list
+
+On the lab's router, a small program called dnsmasq is the DHCP server. These lines are everything that it needs to know:
+
 ```text
+gw$ grep 'dhcp-[ro]' /run/netlab/dnsmasq.conf
+dhcp-range=192.168.10.100,192.168.10.150,255.255.255.0,1h
+dhcp-option=option:router,192.168.10.1
+dhcp-option=option:dns-server,192.168.10.1
+dhcp-range=2001:db8:10::,ra-stateless,64,1h
+```
+
+The first line is the pool, with the lease at its end. The next two are the options that you have just seen arrive. (The last one is for [IPv6](/networking/ip/ipv6-in-practice/).) And this is the server's list, and its diary:
+
+```text
+gw$ cat /run/netlab/leases
+1798112645 02:00:00:00:10:40 192.168.10.110 netlab *
+gw$ grep -o 'DHCP[A-Z]*(.*' /run/netlab/dnsmasq.log
+DHCPDISCOVER(eth0) 02:00:00:00:10:40
+DHCPOFFER(eth0) 192.168.10.110 02:00:00:00:10:40
+DHCPREQUEST(eth0) 192.168.10.110 02:00:00:00:10:40
+DHCPACK(eth0) 192.168.10.110 02:00:00:00:10:40 netlab
+```
+
+In the list, the first number is the time at which the lease ends, in seconds since 1970 (`date -d @1798112645` makes it readable). Then come the hardware address, the address and the name. **The diary is the first place to look for every DHCP fault**: it shows whether a question arrived at all, and what the server thought of it.
+
+When the phone comes back later, it does not start from the beginning. It asks for its old address, and two messages are enough:
+
+```text
+phone$ dhclient -x
+phone$ dhclient -4 -v -lf /tmp/guest1 eth0
+DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0x45ae78ab)
+DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0xab78ae45)
+bound to 192.168.10.110 -- renewal in 1364 seconds.
+```
+
+### Give the phone a fixed address
+
+A **reservation** is one more line in the server's settings. dnsmasq reads them only when it starts:
+
+```text
+gw$ echo 'dhcp-host=02:00:00:00:10:40,192.168.10.9' >> /run/netlab/dnsmasq.conf
+$ sudo ./netlab.sh restart dnsmasq
+phone$ dhclient -x
+phone$ dhclient -4 -v -lf /tmp/guest1 eth0
+DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0x6a58015)
+DHCPNAK from 192.168.10.1 (xid=0x1580a506)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x2347c61f)
+DHCPOFFER of 192.168.10.9 from 192.168.10.1
+DHCPREQUEST for 192.168.10.9 on eth0 to 255.255.255.255 port 67 (xid=0x1fc64723)
+DHCPACK of 192.168.10.9 from 192.168.10.1 (xid=0x2347c61f)
+bound to 192.168.10.9 -- renewal in 1437 seconds.
+phone$ ip -4 -br address show dev eth0
+eth0@if1584      UP             192.168.10.9/24
+```
+
+Look at the second line of the conversation. The phone has asked for its old address, and the server says no: **DHCPNAK**. So the phone starts from the beginning and gets the reserved one. You see the same when a laptop comes from another network and asks for the address that it had there.
+
+Note what did *not* happen: the server did not tell the phone. Without `dhclient -x` and a new question, the phone would have kept the old address until half of the lease was over.
+
+### No address: find it, repair it, prove it
+
+Stop the server:
+
+```text
+$ sudo ./netlab.sh stop dnsmasq
+phone$ ping -c 1 192.0.2.80 | tail -n 2
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+Nothing happens. The phone has its lease, and everything works. Now a guest arrives:
+
+```text
+phone$ dhclient -x; ip address flush dev eth0
+phone$ timeout 25 dhclient -4 -v -1 -lf /tmp/guest2 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x6d447923)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 8 (xid=0x6d447923)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 21 (xid=0x6d447923)
+phone$ ip -4 -br address show dev eth0
+```
+
+Three questions, no answer, no address. Another client, `dhcpcd`, behaves as Windows and macOS do, and makes one up. (It is in the package `dhcpcd-base`. `-B` keeps it in the foreground, and Ctrl+C ends it.)
+
+```text
+phone$ dhcpcd -4 -B eth0
+eth0: soliciting a DHCP lease
+eth0: probing for an IPv4LL address
+eth0: using IPv4LL address 169.254.97.104
+eth0: adding route to 169.254.0.0/16
+eth0: adding default route
+phone$ ip -4 -br address show dev eth0
+eth0@if1584      UP             169.254.97.104/16
+```
+
+**Find it.** The question is whether anybody listens where the questions arrive:
+
+```text
+gw$ ss -ulnp "sport = :67"
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+```
+
+Nobody has port 67. **Repair it and prove it:**
+
+```text
+$ sudo ./netlab.sh start dnsmasq
+gw$ ss -ulnp "sport = :67"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+UNCONN 0      0            0.0.0.0:67        0.0.0.0:*    users:(("dnsmasq",pid=33266,fd=4))
+phone$ timeout 25 dhclient -4 -v -1 -lf /tmp/guest2 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x2c441776)
+DHCPOFFER of 192.168.10.9 from 192.168.10.1
+DHCPREQUEST for 192.168.10.9 on eth0 to 255.255.255.255 port 67 (xid=0x7617442c)
+DHCPACK of 192.168.10.9 from 192.168.10.1 (xid=0x2c441776)
+bound to 192.168.10.9 -- renewal in 1411 seconds.
+```
+
+On a server of your own, that is `sudo systemctl start dnsmasq`, and `journalctl -u dnsmasq` shows why it had stopped.
+
+If port 67 had been open, the next question would have been whether the shouting reaches it: `tcpdump -n -i eth0 port 67` on the server. If nothing arrives, look at the cable, the VLAN and the relay. If it does arrive, look at the diary. For example like this:
+
+### The pool is empty
+
+Make the pool so small that it has only one address. Then two guests arrive. The second one is the same phone with another hardware address, which is exactly how the server sees it:
+
+```text
+gw$ sed -i 's/192.168.10.150/192.168.10.100/' /run/netlab/dnsmasq.conf
+$ sudo ./netlab.sh restart dnsmasq
+phone$ dhclient -4 -v -lf /tmp/guest3 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x5a94f02c)
+DHCPOFFER of 192.168.10.100 from 192.168.10.1
+DHCPREQUEST for 192.168.10.100 on eth0 to 255.255.255.255 port 67 (xid=0x2cf0945a)
+DHCPACK of 192.168.10.100 from 192.168.10.1 (xid=0x5a94f02c)
+bound to 192.168.10.100 -- renewal in 1467 seconds.
+phone$ dhclient -x
+phone$ ip address flush dev eth0; ip link set eth0 address 02:00:00:00:10:41
+phone$ timeout 25 dhclient -4 -v -1 -lf /tmp/guest4 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xe2ee9b09)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 4 (xid=0xe2ee9b09)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 9 (xid=0xe2ee9b09)
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 15 (xid=0xe2ee9b09)
+```
+
+For the second guest, it looks exactly like a server that is switched off. Only the diary knows better:
+
+```text
+gw$ grep 'no address' /run/netlab/dnsmasq.log | tail -n 1
+Dec 24 10:46:55 dnsmasq-dhcp[33922]: 3807288073 DHCPDISCOVER(eth0) 02:00:00:00:10:41 no address available
+gw$ cat /run/netlab/leases
+1798112793 02:00:00:00:10:40 192.168.10.100 netlab *
+```
+
+`no address available`, and the only address belongs to a device that has long gone. There are two repairs. Make the pool larger, or make the lease shorter, so that the addresses of guests come back sooner:
+
+```text
+gw$ sed -i 's/192.168.10.100,192.168.10.100/192.168.10.100,192.168.10.150/' /run/netlab/dnsmasq.conf
+$ sudo ./netlab.sh restart dnsmasq
+phone$ timeout 25 dhclient -4 -v -1 -lf /tmp/guest4 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x7003173b)
+DHCPOFFER of 192.168.10.111 from 192.168.10.1
+DHCPREQUEST for 192.168.10.111 on eth0 to 255.255.255.255 port 67 (xid=0x3b170370)
+DHCPACK of 192.168.10.111 from 192.168.10.1 (xid=0x7003173b)
+bound to 192.168.10.111 -- renewal in 1529 seconds.
+```
+
+### A foreign server in your network
+
+Somebody brings an old home router and plugs it into the wall, with the cable in the wrong port. In the lab, the desk plays that box:
+
+```text
+desk$ ip address add 192.168.1.1/24 dev eth0
+desk$ dnsmasq --keep-in-foreground --conf-file=/dev/null \
+    --port=0 --interface=eth0 --bind-interfaces \
+    --dhcp-range=192.168.1.100,192.168.1.150,1h --no-ping \
+    --dhcp-leasefile=/tmp/home-router --pid-file=/tmp/home-router.pid
+```
+
+**How it is noticed.** Some people have no internet since this morning, and others have. A phone that is switched on now:
+
+```text
+phone$ dhclient -4 -v -lf /tmp/guest5 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x2f6c7e01)
+DHCPOFFER of 192.168.1.110 from 192.168.1.1
+DHCPREQUEST for 192.168.1.110 on eth0 to 255.255.255.255 port 67 (xid=0x17e6c2f)
+DHCPACK of 192.168.1.110 from 192.168.1.1 (xid=0x2f6c7e01)
+bound to 192.168.1.110 -- renewal in 1631 seconds.
+phone$ ip -4 -br address show dev eth0; ip route
+eth0@if1650      UP             192.168.1.110/24
+default via 192.168.1.1 dev eth0
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.110
+phone$ ping -c 1 -W 2 192.0.2.80 | tail -n 2
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+Everything looks healthy: an address, a router, a lease. But your office is 192.168.**10**, and not 192.168.**1**. That is the whole trick of this fault: you have to know what the *right* answer would be. The recording shows how it came about (`-e` adds the hardware addresses):
+
+```text
+phone$ tcpdump -t -e -n -r /tmp/r1.pcap
+02:00:00:00:10:40 > ff:ff:ff:ff:ff:ff, ethertype IPv4 (0x0800), length 342: 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
+02:00:00:00:10:30 > 02:00:00:00:10:40, ethertype IPv4 (0x0800), length 342: 192.168.1.1.67 > 192.168.1.110.68: BOOTP/DHCP, Reply, length 300
+02:00:00:00:10:40 > ff:ff:ff:ff:ff:ff, ethertype IPv4 (0x0800), length 342: 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
+02:00:00:00:10:30 > 02:00:00:00:10:40, ethertype IPv4 (0x0800), length 342: 192.168.1.1.67 > 192.168.1.110.68: BOOTP/DHCP, Reply, length 300
+02:00:00:00:10:01 > 02:00:00:00:10:40, ethertype IPv4 (0x0800), length 351: 192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 309
+```
+
+The box with the card `...10:30` has answered at once. The real server, `...10:01`, comes last, because it checks the address first. It is too late.
+
+This time it is an accident. With the same trick, an attacker makes their own machine everybody's router and name server, and reads along. So treat it as a security incident until you know better.
+
+**First aid: find the box and cut it off.** The phone knows its "router", so it knows its card. And the switch knows behind which port each card lives:
+
+```text
+phone$ ping -c 1 192.168.1.1 > /dev/null; ip neigh show 192.168.1.1
+192.168.1.1 dev eth0 lladdr 02:00:00:00:10:30 DELAY
+sw1$ bridge fdb show | grep 02:00:00:00:10:30
+02:00:00:00:10:30 dev desk master br0
+sw1$ ip link set desk down
+```
+
+The port is called `desk` here. In a building, it is a number, and the label at the patch panel says which room. Everyone who has caught a wrong address keeps it until the lease is over. So tell them to turn their Wi-Fi or cable off and on:
+
+```text
+phone$ dhclient -x; ip address flush dev eth0; dhclient -4 -v -lf /tmp/guest6 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xbbbced28)
+DHCPOFFER of 192.168.10.110 from 192.168.10.1
+DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0x28edbcbb)
+DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0xbbbced28)
+bound to 192.168.10.110 -- renewal in 1673 seconds.
 phone$ ip route
 default via 192.168.10.1 dev eth0
 192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.110
 ```
 
-`dynamic` and `valid_lft 3596sec` show that it comes from DHCP and how long it is still good.
-
-On the wire, the acknowledgement looks like this. Look at the options, which are the real content:
+**Block it for good.** Answers of DHCP servers come from port 67. Only one port of the switch may send such packets, the one that leads to the real server. On a switch that you buy, this is called DHCP snooping, and is a few lines in its settings. The lab's switch is a Linux bridge, and can do it with one rule:
 
 ```text
-phone$ tcpdump -t -n -v -i eth0 'udp port 67 or udp port 68'
-IP (tos 0xc0, ttl 64, id 22896, offset 0, flags [none], proto UDP (17), length 342)
-    192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 314, xid 0xc7228418, secs 3, Flags [none]
-  Your-IP 192.168.10.110
-  Server-IP 192.168.10.1
-  Client-Ethernet-Address 02:00:00:00:10:40
-  Vendor-rfc1048 Extensions
-    Magic Cookie 0x63825363
-    DHCP-Message (53), length 1: ACK
-    Server-ID (54), length 4: 192.168.10.1
-    Lease-Time (51), length 4: 3600
-    RN (58), length 4: 1800
-    RB (59), length 4: 3150
-    Subnet-Mask (1), length 4: 255.255.255.0
-    BR (28), length 4: 192.168.10.255
-    Domain-Name (15), length 15: "harbor.internal"
-    Hostname (12), length 3: "lab"
-    Domain-Name-Server (6), length 4: 192.168.10.1
-    Default-Gateway (3), length 4: 192.168.10.1
+sw1$ nft add table bridge snooping
+sw1$ nft add chain bridge snooping forward '{ type filter hook forward priority 0; }'
+sw1$ nft add rule bridge snooping forward iifname != gw udp sport 67 counter drop
+sw1$ ip link set desk up
 ```
 
-What the server has in its list:
+**Prove it.** The box is plugged in again and still answers. A new guest:
 
 ```text
-gw$ cat /run/netlab/leases
-1797984691 02:00:00:00:10:40 192.168.10.110 lab *
+phone$ dhclient -x; ip address flush dev eth0; dhclient -4 -v -lf /tmp/guest7 eth0
+DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x578b110f)
+DHCPOFFER of 192.168.10.110 from 192.168.10.1
+DHCPREQUEST for 192.168.10.110 on eth0 to 255.255.255.255 port 67 (xid=0xf118b57)
+DHCPACK of 192.168.10.110 from 192.168.10.1 (xid=0x578b110f)
+bound to 192.168.10.110 -- renewal in 1612 seconds.
+sw1$ nft list table bridge snooping
+table bridge snooping {
+	chain forward {
+		type filter hook forward priority 0; policy accept;
+		iifname != "gw" udp sport 67 counter packets 2 bytes 656 drop
+	}
+}
 ```
 
-The first number is the time at which the lease ends, in seconds since 1970. Then come the hardware address, the address and the name.
+The phone is right, and the counter says that two answers have been thrown away. The desk itself can work as before: only this one kind of packet is forbidden to it.
 
-When the phone comes back later, it does not start from the beginning. It asks for its old address, and two messages are enough:
+**The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens (802.1X). Then end the lab's box with Ctrl+C, and clean up with `sudo ./netlab.sh fix`.
 
-```text
-phone$ tcpdump -t -n -i eth0 'udp port 67 or udp port 68'
-IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 02:00:00:00:10:40, length 300
-IP 192.168.10.1.67 > 192.168.10.110.68: BOOTP/DHCP, Reply, length 314
-```
+### On your own machine
 
-And without a server:
-
-```text
-phone$ dhclient -4 -v eth0
-DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0xbb967837)
-DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 6 (xid=0xbb967837)
-DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 4 (xid=0xbb967837)
-No DHCPOFFERS received.
-No working leases in persistent database - sleeping.
-```
-
-To see the same thing on your own machine, run `sudo tcpdump -n -v 'port 67 or port 68'`, turn the Wi-Fi off and on again, and read.
+Run `sudo tcpdump -n -v 'port 67 or port 68'`, turn the Wi-Fi off and on again, and read.
 
 ## Build it by hand
 
-You will build a server with a small pool, devices that borrow from it, and then the two classic accidents: the pool runs out, and a second server appears. It is about 75 lines.
+You will build a server with a small pool, devices that borrow from it, and then the two classic accidents: the pool runs out, and a second server appears. It is about 80 lines.
 
 ### Build 1: One kind of message for everything
 
 ```python
+from dataclasses import dataclass
+
+
 @dataclass
 class Message:
     kind: str                       # DISCOVER, OFFER, REQUEST, ACK or NAK
@@ -203,7 +461,7 @@ class Server:
             if a not in taken:
                 return a
         for old, (a, until) in self.leases.items():              # nothing new left: reuse an expired one
-            if until < now:
+            if until < now and a not in self.fixed.values():
                 del self.leases[old]
                 return a
         return None
@@ -214,21 +472,23 @@ The order says a lot about how real servers behave: a reservation first, then th
 ### Build 3: Answer
 
 ```python
-def handle(self, m: Message, now: int) -> Message | None:
-    if m.kind == "DISCOVER":
-        a = self.choose(m.card, now)
-        return a and Message("OFFER", m.card, m.number, a, self.me, self.router, self.seconds)
-    if m.kind == "REQUEST":
-        if m.server and m.server != self.me:                 # the device has chosen somebody else
-            return None
-        if self.choose(m.card, now) != m.address:
-            return Message("NAK", m.card, m.number, m.address, self.me)
-        self.leases[m.card] = (m.address, now + self.seconds)
-        return Message("ACK", m.card, m.number, m.address, self.me, self.router, self.seconds)
-    return None
+    def handle(self, m: Message, now: int) -> Message | None:
+        if m.kind == "DISCOVER":
+            a = self.choose(m.card, now)
+            if a and m.card not in self.leases:
+                self.leases[m.card] = (a, now + 30)              # set aside until the REQUEST comes
+            return a and Message("OFFER", m.card, m.number, a, self.me, self.router, self.seconds)
+        if m.kind == "REQUEST":
+            if m.server and m.server != self.me:                 # the device has chosen somebody else
+                return None
+            if self.choose(m.card, now) != m.address:
+                return Message("NAK", m.card, m.number, m.address, self.me)
+            self.leases[m.card] = (m.address, now + self.seconds)
+            return Message("ACK", m.card, m.number, m.address, self.me, self.router, self.seconds)
+        return None
 ```
 
-A **NAK** says: "No, not this address." A laptop gets one when it wakes up in another network and asks for the address from the last one.
+This is one more method of `Server`, so it is indented. An offered address is set aside for 30 seconds. Otherwise two devices that ask at the same moment would be offered the same one. A **NAK** says: "No, not this address." A laptop gets one when it wakes up in another network and asks for the address from the last one.
 
 ### Build 4: The device
 
@@ -259,6 +519,38 @@ class Device:
         return "no answer, but still valid" if now < self.until else "expired: I must give it back"
 ```
 
+### Build 5: Use it
+
+```python
+office = Server("192.168.10.1", "192.168.10.1", [f"192.168.10.{n}" for n in range(100, 103)])
+office.fixed["printer"] = "192.168.10.9"
+
+phone = Device("phone")
+phone.join([office], now=0)
+print("phone:  ", phone.address, "router", phone.router, "until", phone.until)
+printer = Device("printer")
+printer.join([office], now=0)
+print("printer:", printer.address, "(always the same)")
+
+print("\nhalf an hour later:", phone.renew(office, 1800))
+print("the server is off:  ", phone.renew(None, 3600))
+print("and still off:      ", phone.renew(None, 6000))
+
+print("\nthree more guests, and only three addresses in all")
+for t, name in ((1800, "guest1"), (1800, "guest2"), (1800, "guest3"), (9000, "guest3")):
+    d = Device(name)
+    d.join([office], now=t)
+    print(f"  t={t}: {name} gets {d.address}")
+
+print("\nsomeone plugs in a second server")
+rogue = Server("192.168.10.77", "192.168.10.77", ["192.168.10.200"])
+victim = Device("laptop")
+victim.join([rogue, office], now=9000)
+print("  laptop:", victim.address, "and sends everything to", victim.router)
+```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -282,13 +574,105 @@ someone plugs in a second server
 - When the server is off at 3600, nobody notices. At 6000 the phone has to give its address back.
 - `guest3` finds the pool empty, and two hours later it gets the phone's old address.
 - The last laptop has a perfectly good address, and sends all of its traffic to a stranger.
-- **Break it on purpose:** put `office` before `rogue` in the list. Now the laptop is lucky. In a real network, this order is a matter of milliseconds, so *some* machines have trouble and others do not.
+- **Break it on purpose:** put `office` before `rogue` in the list. Now the laptop is lucky: it gets 192.168.10.101, whose old lease has run out, and the right router. In a real network, this order is a matter of milliseconds, so *some* machines have trouble and others do not.
 
 ### Take it further
 
-1. Write the relay: a function that takes a DISCOVER from another network, writes its own address into `came_through`, and hands it to the server. The server chooses the pool by it.
-2. Give the server a list of ranges to leave out, and let it ping an address before it offers it.
-3. How large must the pool be for a café with 40 seats, if guests stay for an hour and the lease is 24 hours? Try it, and then try a lease of one hour.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Write the relay: a function that takes a DISCOVER from another network, writes its own address into `came_through`, and hands it to the server. The server chooses the pool by it. (Behind the relay 192.168.40.1, a device gets an address that begins with 192.168.40, and this relay as its router. Behind a relay for which the server has no pool, it gets nothing and ends with 169.254. That is the fault "it works in all VLANs except the new one".)
+2. Give the server a list of addresses to leave out, and let it ping an address before it offers it. (If somebody has typed in 192.168.10.101 by hand, the server reports it and offers the next one.)
+3. How large must the pool be for a café with 40 seats, if guests stay for an hour and the lease is 24 hours? Try it, and then try a lease of one hour. (On a day of twelve hours, 480 addresses are lent at the same time, although never more than 40 guests are there. A usual pool has about 250, and is empty after six hours. With a lease of one hour, 40 are enough, and a careful person takes 80.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+
+
+class CentralServer:
+    """1. One server with a pool for each network. A relay writes its own
+    address into the question, and that says which network it came from."""
+
+    def __init__(self, pools: dict[str, Server]) -> None:
+        self.pools = pools                      # "192.168.40." -> Server
+
+    def handle(self, m: Message, now: int) -> Message | None:
+        for start, server in self.pools.items():
+            if m.came_through.startswith(start):
+                return server.handle(m, now)
+        return None                             # no pool for this network
+
+
+class Relay:
+    """Stands in the other network. To the devices there, it looks like
+    a server."""
+
+    def __init__(self, me: str, server: CentralServer) -> None:
+        self.me, self.server = me, server
+
+    def handle(self, m: Message, now: int) -> Message | None:
+        m.came_through = self.me
+        return self.server.handle(m, now)
+
+
+class CarefulServer(Server):
+    """2. Leaves out some addresses, and pings before it offers one."""
+
+    def __init__(self, *args, leave_out=(), ping=lambda a: False) -> None:
+        super().__init__(*args)
+        self.pool = [a for a in self.pool if a not in leave_out]
+        self.ping = ping
+
+    def choose(self, card: str, now: int) -> str | None:
+        known = card in self.fixed or card in self.leases
+        a = super().choose(card, now)
+        while a and not known and self.ping(a):
+            print(f"  {a} answers a ping, although I never gave it out")
+            self.pool.remove(a)
+            a = super().choose(card, now)
+        return a
+
+
+def cafe(lease: int, hours: int = 12, seats: int = 40) -> int:
+    """3. Every hour, 40 new guests. How many addresses are lent at once?"""
+    pool = [f"10.0.{n // 250}.{n % 250 + 1}" for n in range(2000)]
+    server = Server("10.0.9.1", "10.0.9.1", pool, lease)
+    most = 0
+    for hour in range(hours):
+        now = hour * 3600
+        for seat in range(seats):
+            Device(f"guest-{hour}-{seat}").join([server], now + seat)
+        lent = sum(until > now + seats for _, until in server.leases.values())
+        most = max(most, lent)
+    return most
+
+
+print("1. two networks, one server")
+central = CentralServer({
+    "192.168.10.": Server("10.1.1.1", "192.168.10.1", ["192.168.10.100"]),
+    "192.168.40.": Server("10.1.1.1", "192.168.40.1", ["192.168.40.100"]),
+})
+for gateway in ("192.168.10.1", "192.168.40.1", "192.168.50.1"):
+    d = Device("someone")
+    d.join([Relay(gateway, central)], now=0)
+    print(f"  through {gateway}: {d.address} {d.router}")
+
+print("2. somebody has typed in 192.168.10.101")
+s = CarefulServer("192.168.10.1", "192.168.10.1",
+                  [f"192.168.10.{n}" for n in range(100, 104)],
+                  leave_out=["192.168.10.100"],
+                  ping=lambda a: a == "192.168.10.101")
+d = Device("new")
+d.join([s], now=0)
+print("  new gets", d.address)
+
+print("3. addresses lent at once, with a lease of 24 hours:", cafe(24 * 3600))
+print("   with a lease of one hour:", cafe(3600))
+```
+
+</details>
 
 ## In code
 
@@ -344,7 +728,7 @@ class Server:
             if a not in taken:
                 return a
         for old, (a, until) in self.leases.items():              # nothing new left: reuse an expired one
-            if until < now:
+            if until < now and a not in self.fixed.values():
                 del self.leases[old]
                 return a
         return None
@@ -352,6 +736,8 @@ class Server:
     def handle(self, m: Message, now: int) -> Message | None:
         if m.kind == "DISCOVER":
             a = self.choose(m.card, now)
+            if a and m.card not in self.leases:
+                self.leases[m.card] = (a, now + 30)              # set aside until the REQUEST comes
             return a and Message("OFFER", m.card, m.number, a, self.me, self.router, self.seconds)
         if m.kind == "REQUEST":
             if m.server and m.server != self.me:                 # the device has chosen somebody else
@@ -422,14 +808,15 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| An address that begins with 169.254 | No answer from any server | Cable, VLAN, relay; tcpdump on port 67 on the server |
-| Old devices work, and new ones get nothing | The pool is empty, or the server is down | The server's list of leases |
-| It fails in one VLAN only | No relay there | tcpdump on the server: do the questions arrive? |
-| An address from a completely different range | A second server | `dhclient -v` or the lease file shows the server's address; find it in the switch |
-| "Address already in use" | Somebody typed in an address from the pool | [ARP](/networking/link/arp/): two cards for one address |
-| Address is fine, and no name works | Wrong name server in the options | `resolvectl status`, or `scutil --dns` on macOS |
+| An address that begins with 169.254, or none | No answer from any server | `ss -ulnp 'sport = :67'` on the server: does it run? Then `tcpdump` on port 67 there: do questions arrive? If not, look at cable, VLAN and relay |
+| Old devices work, and new ones get nothing | The pool is empty, or the server is down | The server's diary: `no address available`. Make the pool larger or the lease shorter, and restart it |
+| It fails in one VLAN only | No relay there | `tcpdump` on the server: do the questions arrive? Set up the relay on that network's router: `ip helper-address 192.168.20.5` on Cisco, `dhcp-relay=192.168.40.1,192.168.20.5` in dnsmasq (its own address there, then the server's) |
+| An address from a completely different range | A second server | `ip route` names the foreign router, `ip neigh` its card, and the switch its port. Cut it off, then allow answers from one port only |
+| "Address already in use" | Somebody typed in an address from the pool | [ARP](/networking/link/arp/): two cards for one address. Give that device a reservation, or an address outside of the pool |
+| Address is fine, and no name works | Wrong name server in the options | `resolvectl status`, or `scutil --dns` on macOS. Correct `dhcp-option=option:dns-server` on the server, and let the device ask again |
+| A change on the server has no effect | The device still has its old lease | It asks again at half of the time. `sudo dhclient -r && sudo dhclient`, `ipconfig /renew` on Windows, or plug it out and in |
 
 ## Check yourself
 
