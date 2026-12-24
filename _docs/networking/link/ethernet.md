@@ -239,7 +239,7 @@ Try each one before you open the solutions. The results to expect are in bracket
 
 1. Flip a run of 40 bits in random patterns, a million times, and count how many get past the CRC. (None of 1,000,000: about one in four billion would. Your own `crc32` needs minutes for this. `zlib.crc32` gives the same values, as the assertion shows, and is done in a second or two.)
 2. Write a "promiscuous" switch for `CardFilter` that accepts everything undamaged. That is what tcpdump turns on. (After the page's three good frames the counts are `{'accepted': 3, 'not for me': 0, 'damaged': 0}`: the frame for the router is now read as well.)
-3. Look up the first three bytes of your own card's address in the IEEE's public list of makers. (`3c:22:fb` from the table above is Apple. The lab's `02:...` addresses are in no list: the second special bit says that software made them up. Many phones do the same for every Wi-Fi network they join, so that shops cannot follow them.)
+3. Look up the first three bytes of your own card's address in the IEEE's public list of makers. (`3c:22:fb` from the last lines of the output is Apple. The lab's `02:...` addresses are in no list: the second special bit says that software made them up. Many phones do the same for every Wi-Fi network they join, so that shops cannot follow them.)
 
 <details class="check" markdown="1">
 <summary>Solutions</summary>
