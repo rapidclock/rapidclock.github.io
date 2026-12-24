@@ -3,7 +3,7 @@ title: "Where networking stands"
 description: What is changing in networks at the end of 2026, why, and what it means for somebody who has to repair them.
 kind: survey
 level: Intermediate
-time: 15 min
+time: 25 min
 as_of: 2026-12
 prereqs:
   - /networking/ip/ipv6-in-practice/
@@ -53,7 +53,7 @@ Behind nearly all news there are only five forces. If you know them, you can sor
 IPv6 is no longer the future, and IPv4 is not the past. Mobile networks and large providers run on IPv6 and carry IPv4 only as a guest. Many offices still have only IPv4. You will need both for the rest of your career, and above all the ability to see **which of the two** is broken.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** about half of Google's users come over IPv6. On 28 March 2026 it was [more than 50 % on a single day](https://www.shopifreaks.com/google-data-shows-ipv6-carried-50-1-of-internet-traffic-for-a-single-day-in-march-a-symbolic-milestone-for-the-long-delayed-protocol/) for the first time. The differences are huge: [73 % in France and 72 % in India, 10 % in Spain](https://pulse.internetsociety.org/en/blog/18-years-later-ipv6-reaches-majority/).
+**As of December 2026:** about half of Google's users come over IPv6. On 28 March 2026 it was [50.1 %, more than half for the first time](https://pulse.internetsociety.org/en/blog/18-years-later-ipv6-reaches-majority/). The same report shows how large the differences are: 73 % in France and 72 % in India, 10 % in Spain.
 </div>
 
 ### Encryption
@@ -67,7 +67,7 @@ TLS 1.3 is the normal case. Three things are happening on top of it.
 **Certificates live for a shorter time.** A stolen key should be useful for only a few weeks. So renewal has to run by itself. If it does not, you will get a visit from the fault *expired certificate* much more often.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** [73 % of the HTTPS connections](https://itwire.com/guest-articles/guest-opinion/a-year-in-milliseconds-2026-radar-year-in-review) that people make to Cloudflare use the new keys, up from about 60 % in January. ECH has been a standard since March 2026, as [RFC 9849](https://www.rfc-editor.org/info/rfc9849/). Since 15 March 2026 a public certificate may live for at most 200 days. From March 2027 it will be 100, and from March 2029 only [47 days](https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI).
+**As of December 2026:** [73 % of the HTTPS connections](https://itwire.com/guest-articles/guest-opinion/a-year-in-milliseconds-2026-radar-year-in-review) that people make to Cloudflare use the new keys, up from about 60 % in January. (This is Cloudflare's own review of the year, reprinted.) Of the servers *behind* Cloudflare, [only about 15 %](https://blog.cloudflare.com/post-quantum-visibility/) can do it. ECH has been a standard since March 2026, as [RFC 9849](https://www.rfc-editor.org/info/rfc9849/). Since 15 March 2026 a public certificate may live for at most 200 days. From March 2027 it will be 100, and from March 2029 only [47 days](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/).
 </div>
 
 ### Transport
@@ -85,7 +85,7 @@ The next idea concerns [full queues](/networking/transport/tcp-congestion/). Unt
 [BGP](/networking/ip/bgp/) still believes what it is told. But two signatures are being added. **RPKI** says: this address range belongs to this network. So nobody can claim it by mistake any more. What it does not notice is a wrong *way* to the right owner. For this there is **ASPA**: each network signs who its providers are. A path that goes uphill again after going downhill is then recognisably nonsense.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** [around 70 % of all routes](https://bgpkit.com/blog/rpki-validation-ris-2016-2026/) are signed with RPKI. But a signature protects only those who check it, and [many networks still do not](https://ipregistry.co/blog/rpki-blind-spots/). ASPA is at the very beginning: a few per cent of the networks.
+**As of December 2026:** [70 % of all routes](https://ipinfo.io/blog/rpki-protects-70-internet-routes) are signed with RPKI, up from 54 % a year ago. But a signature protects only those who check it, and [many networks still do not](https://ipregistry.co/blog/rpki-blind-spots/). ASPA is at the very beginning: [about 3,400 networks](https://www.arin.net/participate/meetings/ARIN58/materials/ARIN58_routingsecurity.pdf) had signed a list of their providers in the autumn.
 </div>
 
 ### Speed
@@ -95,7 +95,7 @@ Data centres double their speed every two to three years, and the reason is AI. 
 At home, Wi-Fi is no longer about the highest number. The next version promises something better: fewer dropouts.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** Ethernet with 1.6 Tbit/s became [a standard on 9 December](https://techblog.comsoc.org/2026/12/12/what-the-ieee-802-3dj-standard-and-1-6tbe-mean-for-high-speed-lans-and-infiniband/). That is one hundred and sixty times the 10 Gbit/s of a good office switch. Ultra Ethernet has had [version 1.0](https://www.linuxfoundation.org/press/uec-launches-spec-1.0) since June 2025. Wi-Fi 7 is in the shops. Wi-Fi 8 is a draft and is expected [in 2028](https://en.wikipedia.org/wiki/Wi-Fi_8).
+**As of December 2026:** Ethernet with 1.6 Tbit/s became [a standard on 9 December](https://convergedigest.com/ieee-approves-802-3dj-2026-standard-for-200g-per-lane-signaling-and-1-6-terabit-ethernet/), called IEEE 802.3dj. That is one hundred and sixty times the 10 Gbit/s of a good office switch. Ultra Ethernet has had [version 1.0](https://www.linuxfoundation.org/press/uec-launches-spec-1.0) since June 2025. Wi-Fi 7 is in the shops. Wi-Fi 8 is a draft and is expected [in 2028](https://techblog.comsoc.org/2026/10/30/intel-and-broadcom-demonstrate-ieee-802-11bn-wi-fi-8-interoperability/).
 </div>
 
 ### From space
@@ -103,7 +103,7 @@ At home, Wi-Fi is no longer about the highest number. The next version promises 
 Satellites used to be 36,000 km up, and a ping took more than half a second. The new ones fly at about 550 km, and it takes 25 to 50 ms. In return they race across the sky, and your connection moves to another satellite every few seconds or minutes. If somebody's ping jumps in a regular rhythm, ask what is on their roof.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** Starlink reported [12 million customers](https://mezha.ua/en/news/starlink-12m-users-312001/) in June. A second provider, Amazon Leo, has several hundred satellites in the sky and [wants to begin soon](https://www.lightreading.com/satellite/amazon-leo-inches-toward-service-launch).
+**As of December 2026:** Starlink reported [12 million customers](https://www.techspot.com/news/112669-starlink-crosses-12-million-active-users-spacex-outlines.html) in June. A second provider, Amazon Leo, has more than 400 satellites in the sky and [wants to begin before the end of the year](https://www.cnbc.com/2026/07/02/amazon-has-deployed-enough-satellites-to-launch-leo-service-this-year.html).
 </div>
 
 ### Attacks
@@ -111,7 +111,7 @@ Satellites used to be 36,000 km up, and a ping took more than half a second. The
 [Floods](/networking/design/attacks-and-defences/) have become so large that hardly anybody can survive them alone. Most come from hundreds of thousands of cheap devices: cameras, TV boxes, routers whose owners know nothing about it. Protection against them has become a service that you buy, like electricity.
 
 <div class="callout callout-dated" markdown="1">
-**As of December 2026:** the largest publicly reported flood had [31.4 Tbit/s and lasted 35 seconds](https://www.stingrai.io/blog/ddos-attack-statistics-2026). In the third quarter of 2026, Cloudflare counted [18.2 million attacks on networks](https://securityonline.info/cloudflare-ddos-report-q3-2026/). There were more than ever, but fewer giant ones, after the police had switched off four large botnets.
+**As of December 2026:** the largest publicly reported flood had [31.4 Tbit/s](https://blog.cloudflare.com/ddos-threat-report-2025-q4/) and lasted [35 seconds](https://blog.cloudflare.com/500-tbps-of-capacity). In the third quarter of 2026, Cloudflare counted [18.2 million attacks on networks](https://blog.cloudflare.com/ddos-threat-report-2026-q3/). The giant ones, with more than 1 Tbit/s, had become rarer by two thirds since the quarter before, after the police had switched off four large botnets.
 </div>
 
 ### Inside the machine
@@ -119,6 +119,20 @@ Satellites used to be 36,000 km up, and a ping took more than half a second. The
 Here, much has already been settled. With **eBPF** you can load small, checked programs into the running Linux kernel. They can look at every packet, count it, redirect it or throw it away, without a new kernel and without a restart. Many container networks and load balancers are built this way, and so are good diagnostic tools (`bpftrace`, `pwru`). In the case of a fault, this means: `nft list ruleset` may be empty, and *still* somebody is throwing packets away. Look with `bpftool net` too.
 
 And the network card is becoming a computer of its own (**SmartNIC** or **DPU**), with its own processor and its own Linux. In large clouds, the firewall and the virtual network run there. The server does not even notice them.
+
+### Look for yourself
+
+Numbers in a text are somebody else's numbers. You can measure most of this from your own chair in ten minutes. Take three websites that you use every day, and fill in the table.
+
+| Question | Command | What to look for |
+| --- | --- | --- |
+| Do I reach it over IPv6 at all? | `curl -6 -sI https://SITE` | An answer, or `Could not resolve host` (it has no IPv6 address), or `Network is unreachable` (*you* have none) |
+| How long does its certificate live? | <code>echo &#124; openssl s_client -connect SITE:443 -servername SITE 2&gt;/dev/null &#124; openssl x509 -noout -dates</code> | The days between the two dates. 200 or fewer since March 2026 |
+| Does it offer HTTP/3? | <code>curl -sI https://SITE &#124; grep -i alt-svc</code> | `h3=":443"` |
+| Does it offer to hide its name? | `dig +short HTTPS SITE` | `ech=` in the answer. `alpn="h3,h2"` is the offer of HTTP/3, once more |
+| Which kind of key does my browser use with it? | The developer tools of Chrome, "Privacy and security" | `X25519MLKEM768` is the new pair, `X25519` alone is the old key |
+
+The last column is also a small diagnosis. If all three sites say `h3`, but your browser's developer tools show only `h2`, then something between you and them blocks UDP port 443.
 
 ### What does not change
 
